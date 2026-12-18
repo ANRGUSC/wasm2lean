@@ -1,0 +1,11 @@
+== wasi dev, run c2-F-wasi-dev-retry, commit 001737b ==
+modules: 2   programs: 2   programs whose every run agrees with Node and wasmtime: 0
+items (module x case): 5
+  agree with both runtimes     3  60.00%
+    the two runtimes agree with each other on 5; the model agrees with Node on 3, with wasmtime on 3
+  c     zigcc-Os                  3/5   
+outcomes on the model: exit 3, timeout 2
+host calls on the model: 14   calls that were given a pointer out of bounds: 0
+  FAIL wasi/c_primes/zigcc-Os [larger] model: timeout ; node: status exit, model timeout; wasmtime: status exit, model timeout
+  FAIL wasi/c_random_clock/zigcc-Os [default] model: timeout ; node: status exit, model timeout; wasmtime: status exit, model timeout
+wall time: 292s

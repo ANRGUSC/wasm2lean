@@ -35,6 +35,146 @@ def loopD (body : Config σ → Res σ) (np nr : Nat) (below : List Value) : Nat
     | .br (l+1) c' => .br l c'
     | r => r
 
+/-! ### writes and calls that leave the store with one owner
+
+  Compiled Lean updates a byte array in place when nothing else refers to it, and copies it
+  otherwise.  Since traps carry the store, `storeK op c.store.mem ea v ok (.trap c.store) …`
+  builds the trap result, which refers to the memory, before the write: every store then
+  copies the whole memory (1.4 ms per store on a memory of 257 pages).  The functions below
+  are the same functions (`storeD_eq`, `fillD_eq`, `copyD_eq`, `callD_eq`, `hostCallD_eq`),
+  written so that compiled code takes the configuration apart first and tests the bounds
+  before it writes.  The CPS semantics is untouched; `plainStep_eq` and `invoke_eq` below
+  are proved against it as before. -/
+
+/-- Write the `n` low bytes of `v` at `ea`: bounds first, then the write. -/
+def writeD (n ea v : Nat) (stk locals : List Value) : Store σ → Res σ
+  | ⟨⟨bytes, maxPages⟩, globals, world⟩ =>
+    if ea + n ≤ bytes.size then
+      .ok ⟨stk, locals, ⟨⟨Mem.writeLE bytes ea n v, maxPages⟩, globals, world⟩⟩
+    else .trap ⟨⟨bytes, maxPages⟩, globals, world⟩
+
+/-- A store instruction (the direct-style `storeK`, see `storeD_eq`). -/
+def storeD (op : StoreOp) (ea : Nat) (v : Value) (stk locals : List Value) (st : Store σ) : Res σ :=
+  match op, v with
+  | .i32, .i32 x => writeD 4 ea x.toNat stk locals st
+  | .i64, .i64 x => writeD 8 ea x.toNat stk locals st
+  | .f32, .f32 x => writeD 4 ea x.toNat stk locals st
+  | .f64, .f64 x => writeD 8 ea x.toNat stk locals st
+  | .i32_8, .i32 x => writeD 1 ea (x.setWidth 8).toNat stk locals st
+  | .i32_16, .i32 x => writeD 2 ea (x.setWidth 16).toNat stk locals st
+  | .i64_8, .i64 x => writeD 1 ea (x.setWidth 8).toNat stk locals st
+  | .i64_16, .i64 x => writeD 2 ea (x.setWidth 16).toNat stk locals st
+  | .i64_32, .i64 x => writeD 4 ea (x.setWidth 32).toNat stk locals st
+  | _, _ => .invalid
+
+/-- `memory.fill`: bounds first. -/
+def fillD (d : Nat) (v : BitVec 32) (n : Nat) (stk locals : List Value) : Store σ → Res σ
+  | ⟨⟨bytes, maxPages⟩, globals, world⟩ =>
+    if d + n ≤ bytes.size then
+      .ok ⟨stk, locals, ⟨⟨Mem.fillBytes bytes d (UInt8.ofNat (v.toNat % 256)) n, maxPages⟩, globals, world⟩⟩
+    else .trap ⟨⟨bytes, maxPages⟩, globals, world⟩
+
+/-- `memory.copy`: bounds first. -/
+def copyD (d s n : Nat) (stk locals : List Value) : Store σ → Res σ
+  | ⟨⟨bytes, maxPages⟩, globals, world⟩ =>
+    if s + n ≤ bytes.size ∧ d + n ≤ bytes.size then
+      .ok ⟨stk, locals, ⟨⟨bytes.copySlice s bytes d n, maxPages⟩, globals, world⟩⟩
+    else .trap ⟨⟨bytes, maxPages⟩, globals, world⟩
+
+/-- A call of import `f`: the store is taken apart before the host runs. -/
+def hostCallD (h : Host σ) (f : Nat) (args : List Value) : Store σ → FRes σ
+  | ⟨mem, globals, ⟨hs, trace⟩⟩ =>
+    let pages := mem.pages
+    match h.call f args mem globals hs with
+    | .ok vals m g hs' => .ok vals ⟨m, g, ⟨hs', ⟨.imp f, args, pages, some vals⟩ :: trace⟩⟩
+    | .trap m g hs' => .trap ⟨m, g, ⟨hs', ⟨.imp f, args, pages, none⟩ :: trace⟩⟩
+    | .exit c m g hs' => .exit c ⟨m, g, ⟨hs', ⟨.imp f, args, pages, none⟩ :: trace⟩⟩
+    | .oof => .oof
+    | .invalid => .invalid
+    | .unsupported => .unsupported
+
+/-- `callFn` with `hostCallD`. -/
+def callFnD (env : Env σ) (f : Nat) (args : List Value) (st : Store σ) : FRes σ :=
+  if f < env.module.nImportedFuncs then hostCallD env.host f args st else env.call f args st
+
+/-- The return of a call: what is left of the caller's stack and its locals are read before
+    the callee runs, so that the callee holds the only reference to the store. -/
+def callD (env : Env σ) (ft : FuncType) (run : List Value → Store σ → FRes σ)
+    (stack locals : List Value) (st : Store σ) : Res σ :=
+  let below := stack.drop ft.params.length
+  let args := (stack.take ft.params.length).reverse
+  callRetK ft.results env.module.globalTypes (run args st)
+    (fun rs m gs w => Res.ok ⟨(encodeTuple ft.results rs).reverse ++ below,
+                              locals, ⟨m, encodeTuple env.module.globalTypes gs, w⟩⟩)
+    (fun st => Res.trap st) (fun x st => Res.exit x st) .oof .invalid .unsupported
+
+theorem writeD_eq8 (ea : Nat) (x : BitVec 8) (stk locals : List Value) (st : Store σ) :
+    writeD 1 ea x.toNat stk locals st =
+      optK (st.mem.store8 ea x) (fun m => Res.ok ⟨stk, locals, ⟨m, st.globals, st.world⟩⟩) (.trap st) := by
+  obtain ⟨⟨bytes, maxPages⟩, globals, world⟩ := st
+  by_cases h : ea + 1 ≤ bytes.size <;>
+    simp only [writeD, Mem.store8_eq, Mem.store8Impl, Mem.size, h, ↓reduceIte, optK]
+
+theorem writeD_eq16 (ea : Nat) (x : BitVec 16) (stk locals : List Value) (st : Store σ) :
+    writeD 2 ea x.toNat stk locals st =
+      optK (st.mem.store16 ea x) (fun m => Res.ok ⟨stk, locals, ⟨m, st.globals, st.world⟩⟩) (.trap st) := by
+  obtain ⟨⟨bytes, maxPages⟩, globals, world⟩ := st
+  by_cases h : ea + 2 ≤ bytes.size <;>
+    simp only [writeD, Mem.store16_eq, Mem.store16Impl, Mem.size, h, ↓reduceIte, optK]
+
+theorem writeD_eq32 (ea : Nat) (x : BitVec 32) (stk locals : List Value) (st : Store σ) :
+    writeD 4 ea x.toNat stk locals st =
+      optK (st.mem.store32 ea x) (fun m => Res.ok ⟨stk, locals, ⟨m, st.globals, st.world⟩⟩) (.trap st) := by
+  obtain ⟨⟨bytes, maxPages⟩, globals, world⟩ := st
+  by_cases h : ea + 4 ≤ bytes.size <;>
+    simp only [writeD, Mem.store32_eq, Mem.store32Impl, Mem.size, h, ↓reduceIte, optK]
+
+theorem writeD_eq64 (ea : Nat) (x : BitVec 64) (stk locals : List Value) (st : Store σ) :
+    writeD 8 ea x.toNat stk locals st =
+      optK (st.mem.store64 ea x) (fun m => Res.ok ⟨stk, locals, ⟨m, st.globals, st.world⟩⟩) (.trap st) := by
+  obtain ⟨⟨bytes, maxPages⟩, globals, world⟩ := st
+  by_cases h : ea + 8 ≤ bytes.size <;>
+    simp only [writeD, Mem.store64_eq, Mem.store64Impl, Mem.size, h, ↓reduceIte, optK]
+
+/-- `storeD` is `storeK` on direct-style results. -/
+theorem storeD_eq (op : StoreOp) (ea : Nat) (v : Value) (stk locals : List Value) (st : Store σ) :
+    storeD op ea v stk locals st =
+      storeK op st.mem ea v (fun m => Res.ok ⟨stk, locals, ⟨m, st.globals, st.world⟩⟩) (.trap st) .invalid := by
+  cases op <;> cases v <;>
+    simp only [storeD, storeK, writeD_eq8, writeD_eq16, writeD_eq32, writeD_eq64]
+
+theorem fillD_eq (d : Nat) (v : BitVec 32) (n : Nat) (stk locals : List Value) (st : Store σ) :
+    fillD d v n stk locals st =
+      optK (st.mem.fill d v n) (fun m => Res.ok ⟨stk, locals, ⟨m, st.globals, st.world⟩⟩) (.trap st) := by
+  obtain ⟨⟨bytes, maxPages⟩, globals, world⟩ := st
+  by_cases h : d + n ≤ bytes.size <;>
+    simp only [fillD, Mem.fill_eq, Mem.fillImpl, Mem.size, h, ↓reduceIte, optK]
+
+theorem copyD_eq (d s n : Nat) (stk locals : List Value) (st : Store σ) :
+    copyD d s n stk locals st =
+      optK (st.mem.copy d s n) (fun m => Res.ok ⟨stk, locals, ⟨m, st.globals, st.world⟩⟩) (.trap st) := by
+  obtain ⟨⟨bytes, maxPages⟩, globals, world⟩ := st
+  by_cases h : s + n ≤ bytes.size ∧ d + n ≤ bytes.size <;>
+    simp [copyD, Mem.copy_eq, Mem.copyImpl, Mem.size, h, optK]
+
+theorem hostCallD_eq (h : Host σ) (f : Nat) (args : List Value) (st : Store σ) :
+    hostCallD h f args st = hostCall h f args st := by
+  obtain ⟨mem, globals, ⟨hs, trace⟩⟩ := st
+  simp only [hostCallD, hostCall, hostRes]
+  cases h.call f args mem globals hs <;> rfl
+
+theorem callFnD_eq (env : Env σ) (f : Nat) (args : List Value) (st : Store σ) :
+    callFnD env f args st = callFn env f args st := by
+  simp only [callFnD, callFn, hostCallD_eq]
+
+theorem callD_eq (env : Env σ) (ft : FuncType) (run : List Value → Store σ → FRes σ)
+    (stack locals : List Value) (st : Store σ) :
+    callD env ft run stack locals st =
+      callRetK ft.results env.module.globalTypes (run ((stack.take ft.params.length).reverse) st)
+        (fun rs m gs w => Res.ok ⟨(encodeTuple ft.results rs).reverse ++ stack.drop ft.params.length,
+                                  locals, ⟨m, encodeTuple env.module.globalTypes gs, w⟩⟩)
+        (fun st => Res.trap st) (fun x st => Res.exit x st) .oof .invalid .unsupported := rfl
+
 /-- One instruction that is not a structured control instruction (direct style).
     Mirrors `plainStep` case by case. -/
 def step : Instr → Env σ → Config σ → Res σ
@@ -57,20 +197,12 @@ def step : Instr → Env σ → Config σ → Res σ
   | .call f => fun env c =>
     match env.module.funcType f with
     | some ft =>
-      callRetK ft.results env.module.globalTypes
-        (callFn env f ((c.stack.take ft.params.length).reverse) c.store)
-        (fun rs m gs w => Res.ok ⟨(encodeTuple ft.results rs).reverse ++ c.stack.drop ft.params.length,
-                                  c.locals, ⟨m, encodeTuple env.module.globalTypes gs, w⟩⟩)
-        (fun st => Res.trap st) (fun x st => Res.exit x st) .oof .invalid .unsupported
+      callD env ft (callFnD env f) c.stack c.locals c.store
     | none => .invalid
   | .callIndirect ty tb => fun env c =>
     match env.module.types[ty]?, c.stack with
     | some ft, .i32 i :: stk =>
-      callRetK ft.results env.module.globalTypes
-        (callIndirectFn env tb ft i ((stk.take ft.params.length).reverse) c.store)
-        (fun rs m gs w => Res.ok ⟨(encodeTuple ft.results rs).reverse ++ stk.drop ft.params.length,
-                                  c.locals, ⟨m, encodeTuple env.module.globalTypes gs, w⟩⟩)
-        (fun st => Res.trap st) (fun x st => Res.exit x st) .oof .invalid .unsupported
+      callD env ft (callIndirectFn env tb ft i) stk c.locals c.store
     | _, _ => .invalid
   | .drop => fun _ c =>
     match c.stack with
@@ -110,9 +242,7 @@ def step : Instr → Env σ → Config σ → Res σ
     | _ => .invalid
   | .store op _ off => fun _ c =>
     match c.stack with
-    | v :: .i32 a :: stk =>
-      storeK op c.store.mem (a.toNat + off) v
-        (fun m => Res.ok ⟨stk, c.locals, ⟨m, c.store.globals, c.store.world⟩⟩) ((.trap c.store)) .invalid
+    | v :: .i32 a :: stk => storeD op (a.toNat + off) v stk c.locals c.store
     | _ => .invalid
   | .memorySize => fun _ c =>
     .ok ⟨.i32 (BitVec.ofNat 32 c.store.mem.pages) :: c.stack, c.locals, c.store⟩
@@ -123,15 +253,11 @@ def step : Instr → Env σ → Config σ → Res σ
     | _ => .invalid
   | .memoryCopy => fun _ c =>
     match c.stack with
-    | .i32 n :: .i32 s :: .i32 d :: stk =>
-      optK (c.store.mem.copy d.toNat s.toNat n.toNat)
-        (fun m => Res.ok ⟨stk, c.locals, ⟨m, c.store.globals, c.store.world⟩⟩) ((.trap c.store))
+    | .i32 n :: .i32 s :: .i32 d :: stk => copyD d.toNat s.toNat n.toNat stk c.locals c.store
     | _ => .invalid
   | .memoryFill => fun _ c =>
     match c.stack with
-    | .i32 n :: .i32 v :: .i32 d :: stk =>
-      optK (c.store.mem.fill d.toNat v n.toNat)
-        (fun m => Res.ok ⟨stk, c.locals, ⟨m, c.store.globals, c.store.world⟩⟩) ((.trap c.store))
+    | .i32 n :: .i32 v :: .i32 d :: stk => fillD d.toNat v n.toNat stk c.locals c.store
     | _ => .invalid
   | .i32Const v => fun _ c => .ok ⟨.i32 v :: c.stack, c.locals, c.store⟩
   | .i64Const v => fun _ c => .ok ⟨.i64 v :: c.stack, c.locals, c.store⟩
@@ -243,7 +369,7 @@ end
 def invokeD (host : Host σ) : Nat → Module → Nat → List Value → Store σ → FRes σ
   | 0, _, _, _, _ => .oof
   | fuel+1, m, f, args, st =>
-    if f < m.nImportedFuncs then hostCall host f args st
+    if f < m.nImportedFuncs then hostCallD host f args st
     else
       match m.funcs[f - m.nImportedFuncs]? with
       | some fn =>
@@ -362,12 +488,12 @@ theorem plainStep_eq (i : Instr) (env : Env σ) (c : Config σ) (k : Kont σ) :
     simp only [plainStep, step]
     cases env.module.funcType f with
     | none => rfl
-    | some ft => exact callRetK_comm k _ _ _ _ _ _ _ _ _
+    | some ft => simp only [callD_eq, callFnD_eq]; exact callRetK_comm k _ _ _ _ _ _ _ _ _
   | callIndirect ty tb =>
     simp only [plainStep, step]
     cases env.module.types[ty]? with
     | none => rfl
-    | some ft => stk1 stack <;> first | rfl | exact callRetK_comm k _ _ _ _ _ _ _ _ _
+    | some ft => stk1 stack <;> first | rfl | (simp only [callD_eq]; exact callRetK_comm k _ _ _ _ _ _ _ _ _)
   | drop => stk1 stack <;> rfl
   | select =>
     stk3 stack <;> first | rfl | (simp only [plainStep, step]; cases selectV _ _ _ <;> rfl)
@@ -383,14 +509,14 @@ theorem plainStep_eq (i : Instr) (env : Env σ) (c : Config σ) (k : Kont σ) :
   | load op al off =>
     stk1 stack <;> first | rfl | (simp only [plainStep, step]; exact loadK_comm k _ _ _ _ _)
   | store op al off =>
-    stk2 stack <;> first | rfl | (simp only [plainStep, step]; exact storeK_comm k _ _ _ _ _ _ _)
+    stk2 stack <;> first | rfl | (simp only [plainStep, step, storeD_eq]; exact storeK_comm k _ _ _ _ _ _ _)
   | memorySize => rfl
   | memoryGrow =>
     stk1 stack <;> first | rfl | (simp only [plainStep, step]; exact growK_comm k _ _ _)
   | memoryCopy =>
-    stk3 stack <;> first | rfl | (simp only [plainStep, step]; exact optK_comm k _ _ _)
+    stk3 stack <;> first | rfl | (simp only [plainStep, step, copyD_eq]; exact optK_comm k _ _ _)
   | memoryFill =>
-    stk3 stack <;> first | rfl | (simp only [plainStep, step]; exact optK_comm k _ _ _)
+    stk3 stack <;> first | rfl | (simp only [plainStep, step, fillD_eq]; exact optK_comm k _ _ _)
   | i32Const _ => rfl
   | i64Const _ => rfl
   | f32Const _ => rfl
@@ -517,7 +643,7 @@ theorem invoke_eq (host : Host σ) : ∀ (fuel : Nat) (m : Module) (f : Nat) (ar
   | fuel+1, m, f, args, st => by
     have ih : invoke host fuel m = invokeD host fuel m := by
       funext f args st; exact invoke_eq host fuel m f args st
-    simp only [invoke, invokeD]
+    simp only [invoke, invokeD, hostCallD_eq]
     split
     · rfl
     · cases m.funcs[f - m.nImportedFuncs]? with

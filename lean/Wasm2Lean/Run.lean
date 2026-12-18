@@ -4,6 +4,7 @@
   Not part of any proof.
 -/
 import Wasm2Lean.Semantics
+import Wasm2Lean.Direct
 import Wasm2Lean.Decode
 namespace Wasm2Lean
 
@@ -116,8 +117,16 @@ def zeroHost (m : Module) (nan : NanChoice := nanX86) : Host Unit :=
 
 def runFuel : Nat := 1000000000
 
+/-- Run an export: the direct-style interpreter, which is the reference semantics by
+    `invoke_eq` and writes the memory in place, or with `cps` the reference definition
+    `invoke` itself as the compiler translates it. -/
+def runInvoke {σ : Type} (cps : Bool) (host : Host σ) (m : Module) (f : Nat) (args : List Value)
+    (st : Store σ) : FRes σ :=
+  if cps then invoke host runFuel m f args st else invokeD host runFuel m f args st
+
 /-- one test vector `name|args|writes` → result line -/
-def runVector {σ : Type} (host : Host σ) (m : Module) (st0 : Store σ) (line : String) : String :=
+def runVector {σ : Type} (host : Host σ) (m : Module) (st0 : Store σ) (line : String)
+    (cps : Bool := false) : String :=
   match line.splitOn "|" with
   | [name, args, writes] =>
     let nm := name.toUTF8.toList.map (·.toNat)
@@ -127,7 +136,7 @@ def runVector {σ : Type} (host : Host σ) (m : Module) (st0 : Store σ) (line :
       let argv := (args.splitOn " ").filter (· ≠ "") |>.filterMap parseValue
       let bytes := ((writes.splitOn " ").filter (· ≠ "")).foldl applyWrite st0.mem.bytes
       let st : Store σ := ⟨⟨bytes, st0.mem.maxPages⟩, st0.globals, st0.world⟩
-      match invoke host runFuel m e.idx argv st with
+      match runInvoke cps host m e.idx argv st with
       | .ok vs st' => "ok " ++ " ".intercalate (vs.map Value.show) ++ s!"|{fnv32 st'.mem.bytes}:{st'.mem.bytes.size}"
       | .trap _ => "trap"
       | .exit c _ => s!"exit {c.toNat}"

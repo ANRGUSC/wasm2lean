@@ -46,6 +46,49 @@ def loopD (body : Config σ → Res σ) (np nr : Nat) (below : List Value) : Nat
   before it writes.  The CPS semantics is untouched; `plainStep_eq` and `invoke_eq` below
   are proved against it as before. -/
 
+/-! `memory.grow` without the detour of the reference definition.  `Mem.growImpl` appends
+    `ByteArray.mk (Array.replicate (n * pageSize) 0)`: as compiled code that is an array of
+    boxed bytes, eight times the memory it describes, before it becomes a byte array.  A
+    program that asks for two gigabytes (Rust's `Vec::with_capacity` does, when told to)
+    exhausts the machine.  Here the zeros are appended a page at a time, bytes to bytes. -/
+
+/-- one page of zeros -/
+def zeroPage : ByteArray := ByteArray.mk (Array.replicate Mem.pageSize 0)
+
+/-- `b` followed by `n` pages of zeros -/
+def appendPages (b : ByteArray) : Nat → ByteArray
+  | 0 => b
+  | n+1 => appendPages (b ++ zeroPage) n
+
+theorem appendPages_eq (b : ByteArray) (n : Nat) :
+    appendPages b n = b ++ ByteArray.mk (Array.replicate (n * Mem.pageSize) 0) := by
+  induction n generalizing b with
+  | zero => apply ByteArray.ext; simp [appendPages]
+  | succ n ih =>
+    rw [appendPages, ih, ByteArray.append_assoc]
+    congr 1
+    apply ByteArray.ext
+    simp only [zeroPage, ByteArray.data_append, Array.replicate_append_replicate]
+    congr 1
+    rw [Nat.succ_mul, Nat.add_comm]
+
+def growD (m : Mem) (n : Nat) : Option Mem :=
+  if m.pages + n ≤ m.maxPages then some ⟨appendPages m.bytes n, m.maxPages⟩ else none
+
+theorem growD_eq (m : Mem) (n : Nat) : growD m n = m.grow n := by
+  simp only [growD, Mem.grow_eq, Mem.growImpl, appendPages_eq]
+
+/-- `growK` on `growD` -/
+def growKD {α : Type} (m : Mem) (n : BitVec 32) (k : Mem → BitVec 32 → α) : α :=
+  match growD m n.toNat with
+  | some m' => k m' (BitVec.ofNat 32 m.pages)
+  | none => k m 0xFFFFFFFF#32
+
+theorem growKD_eq {α : Type} (m : Mem) (n : BitVec 32) (k : Mem → BitVec 32 → α) :
+    growKD m n k = growK m n k := by
+  simp only [growKD, growK, growD_eq]
+  cases m.grow n.toNat <;> rfl
+
 /-- Write the `n` low bytes of `v` at `ea`: bounds first, then the write. -/
 def writeD (n ea v : Nat) (stk locals : List Value) : Store σ → Res σ
   | ⟨⟨bytes, maxPages⟩, globals, world⟩ =>
@@ -249,7 +292,7 @@ def step : Instr → Env σ → Config σ → Res σ
   | .memoryGrow => fun _ c =>
     match c.stack with
     | .i32 n :: stk =>
-      growK c.store.mem n (fun m r => Res.ok ⟨.i32 r :: stk, c.locals, ⟨m, c.store.globals, c.store.world⟩⟩)
+      growKD c.store.mem n (fun m r => Res.ok ⟨.i32 r :: stk, c.locals, ⟨m, c.store.globals, c.store.world⟩⟩)
     | _ => .invalid
   | .memoryCopy => fun _ c =>
     match c.stack with
@@ -512,7 +555,7 @@ theorem plainStep_eq (i : Instr) (env : Env σ) (c : Config σ) (k : Kont σ) :
     stk2 stack <;> first | rfl | (simp only [plainStep, step, storeD_eq]; exact storeK_comm k _ _ _ _ _ _ _)
   | memorySize => rfl
   | memoryGrow =>
-    stk1 stack <;> first | rfl | (simp only [plainStep, step]; exact growK_comm k _ _ _)
+    stk1 stack <;> first | rfl | (simp only [plainStep, step, growKD_eq]; exact growK_comm k _ _ _)
   | memoryCopy =>
     stk3 stack <;> first | rfl | (simp only [plainStep, step, copyD_eq]; exact optK_comm k _ _ _)
   | memoryFill =>

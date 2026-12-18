@@ -24,6 +24,12 @@ grows far beyond the memory of the module:
   mcopy       200 `memory.copy` of 64 bytes  (a copy still duplicates the memory: `ByteArray.copySlice`
               with the same array as source and destination; reported, not limited)
   trap_after  1,000 stores, then a store out of bounds: must trap
+  grow        `memory.grow` by 4,096 pages (256 MB) on a module of one page.  The reference
+              definition appends `ByteArray.mk (Array.replicate n 0)`, which as compiled code
+              is an array of boxed bytes, eight times the memory, before it is a byte array;
+              a Rust program that reserved 2 GB (the track of workstream H has one) took the
+              machine down.  `growD` appends zeros a page at a time.  Limit: four times the
+              memory plus 200 MB.  The answer for 16 pages must equal the reference's.
 
 The same module with one page of memory is run in both interpreters (`--cps` is the
 reference definition `invoke` as compiled) with 2,000 iterations; their answers, memory
@@ -96,6 +102,18 @@ WAT = '''(module
     (i32.store (i32.const -2) (i32.const 1))
     (i32.const 0)))
 '''
+
+# memory.grow: one page becomes n + 1, the last byte of the new memory is written and read back
+GROW_WAT = '''(module
+  (memory (export "memory") 1)
+  (func (export "grow") (param $n i32) (result i32) (local $old i32) (local $last i32)
+    (local.set $old (memory.grow (local.get $n)))
+    (local.set $last (i32.sub (i32.mul (memory.size) (i32.const 65536)) (i32.const 1)))
+    (i32.store8 (local.get $last) (i32.const 7))
+    (i32.add (i32.mul (memory.size) (i32.const 1000))
+             (i32.add (local.get $old) (i32.sub (i32.load8_u (local.get $last)) (i32.const 7))))))
+'''
+GROW_PAGES = 4096
 
 # (export, argument, time limit applies)
 CASES = [('fill', 200000, True), ('fill_callee', 200000, True), ('call_each', 50000, True),
@@ -171,7 +189,34 @@ def main():
                          'seconds': round(wall, 2), 'peak_rss_mb': round(rss, 1), 'limited': limited, 'ok': ok, 'why': why})
             print('%-12s %9d  %-22s %8.2f %9.0f %9.0f   %s' % (name, n, val(out)[:22], wall, rss, cps_rss,
                                                              'ok' if ok else 'BAD: ' + '; '.join(why)), flush=True)
-    print('in-place writes on a memory of 257 pages: %s' % ('all as expected' if not bad else '%d case(s) not as expected' % bad))
+        # memory.grow by 4,096 pages
+        gw = os.path.join(d, 'grow.wasm')
+        open(os.path.join(d, 'grow.wat'), 'w').write(GROW_WAT)
+        subprocess.run(['node', os.path.join(ROOT, 'wat2wasm.js'), os.path.join(TOP, 'tools', 'node_modules', 'wabt'),
+                        os.path.join(d, 'grow.wat'), gw], check=True, capture_output=True)
+        few_d, _, _ = run_measured(gw, 'grow', 16, False, 120, d)
+        few_c, _, cps_rss = run_measured(gw, 'grow', 16, True, 120, d)
+        out, wall, rss = run_measured(gw, 'grow', GROW_PAGES, False, max(a.limit * 4, 120), d)
+        grow_mb = (GROW_PAGES + 1) * 65536 / 1048576.0
+        grow_limit = 4 * grow_mb + 200        # eight times the memory is what the boxed zeros alone cost
+        why = []
+        if few_d != few_c or not few_d.startswith('ok '):
+            why.append('16 pages: direct `%s`, cps `%s`' % (few_d[:60], few_c[:60]))
+        if out.split('|')[0] != 'ok i32:%d' % ((GROW_PAGES + 1) * 1000 + 1):
+            why.append('answer `%s`' % out[:60])
+        if wall > a.limit:
+            why.append('%.1f s, limit %.0f s' % (wall, a.limit))
+        if rss > grow_limit:
+            why.append('%.0f MB resident, limit %.0f MB: the zeros are built as boxed values' % (rss, grow_limit))
+        ok = not why
+        bad += not ok
+        rows.append({'case': 'grow', 'n': GROW_PAGES, 'answer': out, 'one_page_few': {'n': 16, 'direct': few_d, 'cps': few_c,
+                     'cps_peak_rss_mb': round(cps_rss, 1)}, 'seconds': round(wall, 2), 'peak_rss_mb': round(rss, 1),
+                     'limited': True, 'ok': ok, 'why': why})
+        print('%-12s %9d  %-22s %8.2f %9.0f %9.0f   %s' % ('grow', GROW_PAGES, out.split('|')[0][:22], wall, rss, cps_rss,
+                                                         'ok' if ok else 'BAD: ' + '; '.join(why)), flush=True)
+    print('in-place writes on a memory of 257 pages, growth by %d pages: %s' % (
+        GROW_PAGES, 'all as expected' if not bad else '%d case(s) not as expected' % bad))
     if a.name:
         out = os.path.join(ROOT, 'results', a.name)
         os.makedirs(out, exist_ok=True)

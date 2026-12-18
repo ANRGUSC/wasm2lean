@@ -14,3 +14,4 @@ tools/wasi-sdk/
 tools/wasmtime/
 tools/wasmtime-py
 bench/results/tmp-*/
+bench/results/*/done/

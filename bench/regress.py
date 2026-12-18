@@ -30,6 +30,7 @@ TOP = os.path.dirname(ROOT)
 STEPS = {
     'controls':          ('python3 bench/controls.py --name {n}', 'negative controls and stress cases'),
     'trap-store':        ('python3 bench/trap_store.py --name {n}', 'stores after traps and exits, live instances, against Node and wasmtime'),
+    'inplace':           ('python3 bench/inplace.py --name {n}', 'stores on a memory of 257 pages are written in place (time and memory)'),
     'spec':              ('python3 bench/spec.py run --name {n}', 'official core suite, direct-style interpreter'),
     'spec-cps':          ('python3 bench/spec.py run --cps --name {n}', 'official core suite, the semantics itself (CPS)'),
     'dev':               ('python3 -u bench/run.py eval --split dev --name {n} -j 2', 'campaign-1 corpus, dev split'),
@@ -54,7 +55,7 @@ STEPS = {
     'fuzz-link':         ('python3 -u bench/link.py eval --manifest bench/fuzz_link_manifest.json --name {n} -j 2', 'generated programs of several modules'),
 }
 LINK = ['trap-mutants', 'spec-link', 'spec-link-cps', 'multi-heldout', 'multi-dev', 'fuzz-link']
-QUICK = ['controls', 'trap-store', 'spec', 'spec-cps', 'heldout', 'dev', 'fuzz', 'floats-dev', 'floats-heldout', 'wild',
+QUICK = ['controls', 'trap-store', 'inplace', 'spec', 'spec-cps', 'heldout', 'dev', 'fuzz', 'floats-dev', 'floats-heldout', 'wild',
          'summaries-dev', 'summaries-heldout']
 
 HEAD = re.compile(r'ALL THREE|all as expected|agree and every|FAILED|^total|^all +\d|^TOTAL|pass.*fail.*skip|not as expected|functions fully|agree with both|mutants, \d+ killed', re.M)

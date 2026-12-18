@@ -1,10 +1,19 @@
 """wasm2lean command line.
 
-  python3 -m wasm2lean module.wasm -o Module.lean [-n Namespace]
-                       [--func NAME_OR_INDEX ...] [--no-callees]
-                       [--strip-custom | --keep-custom] [--report report.json]
+  wasm2lean lift  module.wasm -o Module.lean        one Lean file
+  wasm2lean lift  module.wasm -o DIR --split        several files, checkable in parallel
+  wasm2lean check module.wasm [-d DIR] [-j N]       lift, then let Lean check everything
+
+`lift` only writes Lean text.  `check` also runs Lean on it and reports whether the
+decode certificate and every equation were accepted by the kernel and which axioms
+they use; its exit status is 0 only for a fully certified module.
+
+Common options: -n NAMESPACE, --func NAME_OR_INDEX (repeatable), --no-callees,
+--strip-custom | --keep-custom, --report report.json.
+
+`python3 -m wasm2lean module.wasm -o Module.lean` (no subcommand) is `lift`.
 """
-import sys, json, argparse, re
+import sys, json, argparse, os, re
 from .lift import ModuleLifter
 
 
@@ -34,10 +43,8 @@ def callees(m, roots):
     return seen
 
 
-def main():
-    ap = argparse.ArgumentParser(prog='wasm2lean', description='Lift a .wasm module to certified Lean 4 summaries')
+def common(ap):
     ap.add_argument('wasm')
-    ap.add_argument('-o', '--out', required=True, help='output .lean file')
     ap.add_argument('-n', '--name', help='Lean namespace (default: derived from the file name)')
     ap.add_argument('--func', action='append', default=[],
                     help='lift only this function (export name, name-section name or index); repeatable')
@@ -46,7 +53,13 @@ def main():
     g.add_argument('--strip-custom', action='store_true', help='certify the module without its custom sections')
     g.add_argument('--keep-custom', action='store_true', help='certify the file byte for byte, whatever its size')
     ap.add_argument('--report', help='write a JSON report here')
-    a = ap.parse_args()
+    s = ap.add_mutually_exclusive_group()
+    s.add_argument('--split', dest='split', action='store_true', default=None,
+                   help='write several files (default for modules over 32 KB)')
+    s.add_argument('--single', dest='split', action='store_false', help='write one file')
+
+
+def load(a):
     data = open(a.wasm, 'rb').read()
     name = a.name or re.sub(r'[^A-Za-z0-9_]', '_', a.wasm.split('/')[-1].rsplit('.', 1)[0])
     if not name[0].isalpha():
@@ -68,18 +81,90 @@ def main():
             else:
                 sys.exit('wasm2lean: no function named %r (exports: %s)' % (f, ', '.join(sorted(byname))))
         only = roots if a.no_callees else callees(m, roots)
-    src = ml.lift(only=only)
-    open(a.out, 'w').write(src)
+    return ml, only
+
+
+def summary(ml, a):
     if a.report:
         json.dump(ml.report, open(a.report, 'w'), indent=1)
     rep = ml.report
     partial = [k for k, v in rep['functions'].items() if v['partial']]
     print('namespace %s: %d functions lifted (%d reach an instruction without semantics), %d skipped, %d equations'
-          % (name, len(rep['functions']), len(partial), len(rep['skipped']), rep['equations']))
+          % (ml.name, len(rep['functions']), len(partial), len(rep['skipped']), rep['equations']))
     for k, why in rep['skipped'].items():
         print('  skipped f%s: %s' % (k, why))
-    if rep['stripped_custom']:
-        print('  note: certificate covers the module without its custom sections (%d bytes)' % rep['certified_bytes'])
+
+
+def cmd_lift(argv):
+    ap = argparse.ArgumentParser(prog='wasm2lean lift', description='Lift a .wasm module to Lean 4 with certificates')
+    common(ap)
+    ap.add_argument('-o', '--out', required=True, help='output .lean file, or a directory with --split')
+    a = ap.parse_args(argv)
+    ml, only = load(a)
+    if a.split:
+        files, levels = ml.lift_files(only=only)
+        for path, text in files.items():
+            full = os.path.join(a.out, path)
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            with open(full, 'w') as f:
+                f.write(text)
+        print('%d files in %s; check them level by level:' % (len(files), a.out))
+        for lv in levels:
+            print('  ' + ' '.join(lv) if len(lv) <= 4 else '  %s … %s (%d files, any order)' % (lv[0], lv[-1], len(lv)))
+    else:
+        with open(a.out, 'w') as f:
+            f.write(ml.lift(only=only))
+    summary(ml, a)
+
+
+def cmd_check(argv):
+    from . import check as C
+    ap = argparse.ArgumentParser(prog='wasm2lean check',
+                                 description='Lift a .wasm module and have Lean check every certificate')
+    common(ap)
+    ap.add_argument('-d', '--dir', default=None, help='where to write the Lean files (default: lean/Generated)')
+    ap.add_argument('-j', '--jobs', type=int, default=max(1, min(4, (os.cpu_count() or 2) - 1)),
+                    help='Lean processes in parallel')
+    ap.add_argument('--timeout', type=int, default=0, help='seconds (default: none)')
+    a = ap.parse_args(argv)
+    ml, only = load(a)
+    out = a.dir or os.path.join(C.LEAN_DIR, 'Generated')
+    out = os.path.abspath(out)
+    ck = C.check(ml, out, jobs=a.jobs, timeout=a.timeout or None, split=a.split, only=only)
+    summary(ml, a)
+    bad_funcs, decode_ok, other = C.classify(ck['bad'])
+    au = ck['audit']
+    print('%d Lean files (%d bytes) in %s' % (len(ck['files']), ck['lean_bytes'], out))
+    print('checked in %.1f s (%.1f CPU-seconds, largest process %.0f MB)' % (ck['wall'], ck['cpu'], ck['rss_mb']))
+    print('decode certificate: %s' % ('accepted by the kernel' if decode_ok and not ck['timed_out'] else 'NOT accepted'))
+    nf = len(ml.report['functions'])
+    print('equations: %d of %d functions fully accepted' % (nf - len(bad_funcs), nf))
+    if au:
+        print('audit: %d theorems; axioms of the equations: %s; of the decode certificate: %s' % (
+            au['theorems'], ', '.join(sorted(au['axioms'])) or 'none', ', '.join(sorted(au['decode_axioms'])) or 'none'))
+    else:
+        print('audit: missing')
+    ok = ck['ok'] and not ck['bad'] and C.audit_clean(au)
+    if not ok:
+        for line in ck['out'].split('\n'):
+            if 'error' in line:
+                print('  ' + line[:300])
+                break
+    print('RESULT: %s' % ('certified' if ok else 'NOT certified'))
+    sys.exit(0 if ok else 1)
+
+
+COMMANDS = {'lift': cmd_lift, 'check': cmd_check}
+
+
+def main():
+    argv = sys.argv[1:]
+    if argv and argv[0] in COMMANDS:
+        return COMMANDS[argv[0]](argv[1:])
+    if not argv or argv[0] in ('-h', '--help'):
+        print(__doc__)
+        return
+    return cmd_lift(argv)
 
 
 if __name__ == '__main__':

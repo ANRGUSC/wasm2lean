@@ -5,12 +5,24 @@ import Wasm2Lean
 open Wasm2Lean
 set_option maxRecDepth 1000000
 set_option maxHeartbeats 0
-set_option linter.unusedVariables false
+set_option linter.all false
 set_option autoImplicit false
 namespace GcdO2
 
-def bytes : List Nat := (unpackBytes 414 0x7478652d6e676973082b736c61626f6c672d656c626174756d0f2b0273657275746165665f7465677261740f2c00293175746e756275312820332e312e383111676e616c632075746e7562550c0179622d6465737365636f72700c017372656375646f72700938007265746e696f705f6b636174735f5f0f000112076d636c03026365725f646367070164636703000314016d7361772e324f2d676e616c635f5f6d636c5f646367161700656d616e0448000b6c01206e042000200b0f0041000d0020042100200b0b020c000d03200221042003217004220320022040030321012002210020000d450120400240027f0301400b02200b000d01200021022001217002220120002040030b0f0020000d012040027f0101240b02200b000d01200021022001217002220120002040030b0f0020000d012040027f01012403018c0a0103657361625f706165685f5f0b02006d636c0301006365725f64636707000064636703000279726f6d656d06052e070b01888041007f0b01888041017f020f0602000103050000000304037f017f7f0260010701000000016d736100 [])
+/-! ### the file: 414 bytes, as numeric literals of 256 bytes (least significant byte first)
+    at the leaves of a binary tree -/
+def blob.root : Decode.Blob :=
+  (.node
+   (.leaf 0x635f5f6d636c5f646367161700656d616e0448000b6c01206e042000200b0f0041000d0020042100200b0b020c000d03200221042003217004220320022040030321012002210020000d450120400240027f0301400b02200b000d01200021022001217002220120002040030b0f0020000d012040027f0101240b02200b000d01200021022001217002220120002040030b0f0020000d012040027f01012403018c0a0103657361625f706165685f5f0b02006d636c0301006365725f64636707000064636703000279726f6d656d06052e070b01888041007f0b01888041017f020f0602000103050000000304037f017f7f0260010701000000016d736100)
+   (.leaf 0x7478652d6e676973082b736c61626f6c672d656c626174756d0f2b0273657275746165665f7465677261740f2c00293175746e756275312820332e312e383111676e616c632075746e7562550c0179622d6465737365636f72700c017372656375646f72700938007265746e696f705f6b636174735f5f0f000112076d636c03026365725f646367070164636703000314016d7361772e324f2d676e616c))
+/-- The file. -/
+def file : Decode.File := ⟨blob.root, 1, 414⟩
+/-- The bytes of the file. -/
+def bytes : List Nat := file.bytes
 
+noncomputable section
+
+/-! ### function 0 gcd: code and its decoding -/
 def f0.g0 (R1 : Instrs) : Instrs := .block .empty (.localGet 1 ;; .brIf 0 ;; .localGet 0 ;; .ret ;; Instrs.nil) ;; R1
 def f0.g1 (R1 : Instrs) (R2 : Instrs) : Instrs := .loop .empty R1 ;; R2
 def f0.g2 : Instrs := .localGet 0 ;; .localGet 1 ;; .localTee 2 ;; .ibinop .w32 .remU ;; .localSet 1 ;; .localGet 2 ;; .localSet 0 ;; .localGet 1 ;; .brIf 0 ;; Instrs.nil
@@ -19,6 +31,9 @@ def f0.c2 : Instrs := f0.g2
 def f0.c0_2 : Instrs := f0.g3
 def f0.c0_1 : Instrs := f0.g1 f0.c2 f0.c0_2
 def f0.c0 : Instrs := f0.g0 f0.c0_1
+theorem f0.code : Decode.Reads file (Decode.code false) 97 134 ([.i32], f0.c0) := Decode.Reads.leaf krfl% (fun _ => krfl%)
+
+/-! ### function 1 gcd_rec: code and its decoding -/
 def f1.g0 (R1 : Instrs) : Instrs := .block .empty (.localGet 1 ;; .brIf 0 ;; .localGet 0 ;; .ret ;; Instrs.nil) ;; R1
 def f1.g1 (R1 : Instrs) (R2 : Instrs) : Instrs := .loop .empty R1 ;; R2
 def f1.g2 : Instrs := .localGet 0 ;; .localGet 1 ;; .localTee 2 ;; .ibinop .w32 .remU ;; .localSet 1 ;; .localGet 2 ;; .localSet 0 ;; .localGet 1 ;; .brIf 0 ;; Instrs.nil
@@ -27,6 +42,9 @@ def f1.c2 : Instrs := f1.g2
 def f1.c0_2 : Instrs := f1.g3
 def f1.c0_1 : Instrs := f1.g1 f1.c2 f1.c0_2
 def f1.c0 : Instrs := f1.g0 f1.c0_1
+theorem f1.code : Decode.Reads file (Decode.code false) 134 171 ([.i32], f1.c0) := Decode.Reads.leaf krfl% (fun _ => krfl%)
+
+/-! ### function 2 lcm: code and its decoding -/
 def f2.g0 (R1 : Instrs) (R2 : Instrs) (R3 : Instrs) : Instrs := .block .empty (.block .empty (.localGet 1 ;; .ieqz .w32 ;; .brIf 0 ;; .localGet 0 ;; .localSet 2 ;; .localGet 1 ;; .localSet 3 ;; .loop .empty R3 ;; Instrs.nil) ;; R1) ;; R2
 def f2.g1 : Instrs := .localGet 0 ;; .localSet 4 ;; .localGet 0 ;; .brIf 0 ;; .i32Const 0#32 ;; .ret ;; Instrs.nil
 def f2.g2 : Instrs := .localGet 2 ;; .localGet 3 ;; .localTee 4 ;; .ibinop .w32 .remU ;; .localSet 3 ;; .localGet 4 ;; .localSet 2 ;; .localGet 3 ;; .brIf 0 ;; .br 2 ;; Instrs.nil
@@ -35,24 +53,63 @@ def f2.c3 : Instrs := f2.g2
 def f2.c1_1 : Instrs := f2.g1
 def f2.c0_1 : Instrs := f2.g3
 def f2.c0 : Instrs := f2.g0 f2.c1_1 f2.c0_1 f2.c3
+theorem f2.code : Decode.Reads file (Decode.code false) 171 236 ([.i32, .i32, .i32], f2.c0) := Decode.Reads.leaf krfl% (fun _ => krfl%)
+
+def codes.l0 : List (List ValType × Instrs) := [([.i32], f0.c0),
+    ([.i32], f1.c0),
+    ([.i32, .i32, .i32], f2.c0)]
+def funcTys.l0 : List Nat := [0, 0, 0]
+def funcs.l0 : List Func := [⟨0, [.i32], f0.c0⟩,
+    ⟨0, [.i32], f1.c0⟩,
+    ⟨0, [.i32, .i32, .i32], f2.c0⟩]
+theorem sec10.g0 : Decode.Reads file (Decode.vecN (Decode.code false) 3) 97 236 codes.l0 := by kernel_exact (Decode.Reads.vecN_cons f0.code (Decode.Reads.vecN_cons f1.code (Decode.Reads.vecN_one f2.code)))
+theorem zip.g0 : Decode.zipFuncs funcTys.l0 codes.l0 = some funcs.l0 := by kernel_rfl
+
+/-! ### the module and its decoding -/
+def types : List (FuncType) := [⟨[.i32, .i32], [.i32]⟩]
+theorem sec1.r : Decode.Reads file (Decode.vec Decode.funcType) 10 17 types := Decode.Reads.leaf krfl% (fun _ => krfl%)
+def funcTys : List (Nat) := funcTys.l0
+theorem sec3.r : Decode.Reads file (Decode.vec Decode.u32) 19 23 funcTys := Decode.Reads.leaf krfl% (fun _ => krfl%)
+def mems : List (Limits) := [⟨2, none⟩]
+theorem sec5.r : Decode.Reads file (Decode.vec Decode.limits) 25 28 mems := Decode.Reads.leaf krfl% (fun _ => krfl%)
+def globals : List (Global) := [⟨.i32, true, .i32Const 17408#32 ;; Instrs.nil⟩, ⟨.i32, false, .i32Const 17408#32 ;; Instrs.nil⟩]
+theorem sec6.r : Decode.Reads file (Decode.vec Decode.global) 30 45 globals := Decode.Reads.leaf krfl% (fun _ => krfl%)
+def exports : List (Export) := [⟨[109, 101, 109, 111, 114, 121], 2, 0⟩, ⟨[103, 99, 100], 0, 0⟩, ⟨[103, 99, 100, 95, 114, 101, 99], 0, 1⟩, ⟨[108, 99, 109], 0, 2⟩, ⟨[95, 95, 104, 101, 97, 112, 95, 98, 97, 115, 101], 3, 1⟩]
+theorem sec7.r : Decode.Reads file (Decode.vec Decode.«export») 47 93 exports := Decode.Reads.leaf krfl% (fun _ => krfl%)
+def codes : List (List ValType × Instrs) := codes.l0
+theorem sec10.t0 : Decode.Reads file (Decode.vecN (Decode.code false) 3) 97 236 codes := by kernel_exact sec10.g0
+theorem sec10.r : Decode.Reads file (Decode.vec (Decode.code false)) 96 236 codes := by kernel_exact (Decode.Reads.vec (Decode.Reads.leaf krfl% (fun _ => krfl%) : Decode.Reads file Decode.u32 96 97 3) sec10.t0)
+def imports : List (Import) := []
+def tables : List (Table) := []
+def elems : List (Elem) := []
+def datas : List (Data) := []
+def funcs : List Func := funcs.l0
+theorem zip : Decode.zipFuncs funcTys codes = some funcs := by kernel_exact zip.g0
 
 def module : Module :=
-  { types := [⟨[.i32, .i32], [.i32]⟩],
-    imports := [],
-    funcs := [⟨0, [.i32], f0.c0⟩,
-      ⟨0, [.i32], f1.c0⟩,
-      ⟨0, [.i32, .i32, .i32], f2.c0⟩],
-    tables := [],
-    mems := [⟨2, none⟩],
-    globals := [⟨.i32, true, .i32Const 17408#32 ;; Instrs.nil⟩, ⟨.i32, false, .i32Const 17408#32 ;; Instrs.nil⟩],
-    exports := [⟨[109, 101, 109, 111, 114, 121], 2, 0⟩, ⟨[103, 99, 100], 0, 0⟩, ⟨[103, 99, 100, 95, 114, 101, 99], 0, 1⟩, ⟨[108, 99, 109], 0, 2⟩, ⟨[95, 95, 104, 101, 97, 112, 95, 98, 97, 115, 101], 3, 1⟩],
-    start := none,
-    elems := [],
-    datas := [],
+  { types := types, imports := imports, funcs := funcs, tables := tables, mems := mems,
+    globals := globals, exports := exports, start := none, elems := elems, datas := datas,
     dataCount := none }
 
-/-- The module literal is exactly what the decoder reads from the bytes. -/
-theorem decode_eq : decode bytes = some module := by kernel_rfl
+def raw0 : Decode.Raw := {}
+def raw1 : Decode.Raw := { raw0 with types := types }
+def raw2 : Decode.Raw := { raw1 with funcTys := funcTys }
+def raw3 : Decode.Raw := { raw2 with mems := mems }
+def raw4 : Decode.Raw := { raw3 with globals := globals }
+def raw5 : Decode.Raw := { raw4 with exports := exports }
+def raw6 : Decode.Raw := { raw5 with codes := codes }
+theorem chain8 : Decode.sections 999992 (Decode.sectionRank 10) (file.sl 368 file.len []) raw6 = some raw6 := by kernel_exact (Decode.sections_custom (f := 999991) (prev := (Decode.sectionRank 10)) (raw := raw6) (b := 414) (Decode.Reads.leaf krfl% (fun _ => krfl%) : Decode.Reads file Decode.custHdr 368 386 (44, 16)) krfl% krfl% krfl% (Decode.sections_end (F := file) 999990 (Decode.sectionRank 10) raw6))
+theorem chain7 : Decode.sections 999993 (Decode.sectionRank 10) (file.sl 310 file.len []) raw6 = some raw6 := by kernel_exact (Decode.sections_custom (f := 999992) (prev := (Decode.sectionRank 10)) (raw := raw6) (b := 368) (Decode.Reads.leaf krfl% (fun _ => krfl%) : Decode.Reads file Decode.custHdr 310 322 (56, 10)) krfl% krfl% krfl% chain8)
+theorem chain6 : Decode.sections 999994 (Decode.sectionRank 10) (file.sl 236 file.len []) raw6 = some raw6 := by kernel_exact (Decode.sections_custom (f := 999993) (prev := (Decode.sectionRank 10)) (raw := raw6) (b := 310) (Decode.Reads.leaf krfl% (fun _ => krfl%) : Decode.Reads file Decode.custHdr 236 243 (72, 5)) krfl% krfl% krfl% chain7)
+theorem chain5 : Decode.sections 999995 (Decode.sectionRank 7) (file.sl 93 file.len []) raw5 = some raw6 := by kernel_exact (Decode.sections_sec (f := 999994) (prev := (Decode.sectionRank 7)) (raw := raw5) (raw' := raw6) (b := 236) (Decode.Reads.leaf krfl% (fun _ => krfl%) : Decode.Reads file Decode.secHdr 93 96 (10, 140)) krfl% krfl% krfl% krfl% (Decode.sectionBody_codes (raw := raw5) false (by kernel_rfl) sec10.r) chain6)
+theorem chain4 : Decode.sections 999996 (Decode.sectionRank 6) (file.sl 45 file.len []) raw4 = some raw6 := by kernel_exact (Decode.sections_sec (f := 999995) (prev := (Decode.sectionRank 6)) (raw := raw4) (raw' := raw5) (b := 93) (Decode.Reads.leaf krfl% (fun _ => krfl%) : Decode.Reads file Decode.secHdr 45 47 (7, 46)) krfl% krfl% krfl% krfl% (Decode.sectionBody_exports (raw := raw4) sec7.r) chain5)
+theorem chain3 : Decode.sections 999997 (Decode.sectionRank 5) (file.sl 28 file.len []) raw3 = some raw6 := by kernel_exact (Decode.sections_sec (f := 999996) (prev := (Decode.sectionRank 5)) (raw := raw3) (raw' := raw4) (b := 45) (Decode.Reads.leaf krfl% (fun _ => krfl%) : Decode.Reads file Decode.secHdr 28 30 (6, 15)) krfl% krfl% krfl% krfl% (Decode.sectionBody_globals (raw := raw3) sec6.r) chain4)
+theorem chain2 : Decode.sections 999998 (Decode.sectionRank 3) (file.sl 23 file.len []) raw2 = some raw6 := by kernel_exact (Decode.sections_sec (f := 999997) (prev := (Decode.sectionRank 3)) (raw := raw2) (raw' := raw3) (b := 28) (Decode.Reads.leaf krfl% (fun _ => krfl%) : Decode.Reads file Decode.secHdr 23 25 (5, 3)) krfl% krfl% krfl% krfl% (Decode.sectionBody_mems (raw := raw2) sec5.r) chain3)
+theorem chain1 : Decode.sections 999999 (Decode.sectionRank 1) (file.sl 17 file.len []) raw1 = some raw6 := by kernel_exact (Decode.sections_sec (f := 999998) (prev := (Decode.sectionRank 1)) (raw := raw1) (raw' := raw2) (b := 23) (Decode.Reads.leaf krfl% (fun _ => krfl%) : Decode.Reads file Decode.secHdr 17 19 (3, 4)) krfl% krfl% krfl% krfl% (Decode.sectionBody_funcTys (raw := raw1) sec3.r) chain2)
+theorem chain0 : Decode.sections 1000000 0 (file.sl 8 file.len []) raw0 = some raw6 := by kernel_exact (Decode.sections_sec (f := 999999) (prev := 0) (raw := raw0) (raw' := raw1) (b := 17) (Decode.Reads.leaf krfl% (fun _ => krfl%) : Decode.Reads file Decode.secHdr 8 10 (1, 7)) krfl% krfl% krfl% krfl% (Decode.sectionBody_types (raw := raw0) sec1.r) chain1)
+
+/-- The module literal is exactly what the decoder reads from the bytes of the file. -/
+theorem decode_eq : decode bytes = some module := by kernel_exact (decode_of (F := file) krfl% krfl% chain0 zip krfl%)
 
 /-- wasm function 0: `gcd` -/
 def f0 (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) : FRes :=
@@ -218,5 +275,6 @@ theorem f2.n3.eq (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : B
     f2.n3 host fuel mem g0 g1 l0 l1 l2 l3 l4 =
     bif I32.isZero l4 then .trap else (.ok [.i32 ((l0 / l4) * l1)] ⟨mem, [.i32 g0, .i32 g1]⟩) := by kernel_exact (f2.n3.seg host fuel f2.K0 mem g0 g1 l0 l1 l2 l3 l4)
 
+end
 end GcdO2
 #w2l_audit GcdO2

@@ -376,6 +376,67 @@ def host_controls(ns):
         yield (cid, desc, s1, ('reject-incl', {nm}))
 
 
+# WASI: frame contracts under the interface contract of the standard
+WASI_CTL = '''(module
+  (import "wasi_snapshot_preview1" "fd_write" (func $fd_write (param i32 i32 i32 i32) (result i32)))
+  (import "wasi_snapshot_preview1" "fd_close" (func $fd_close (param i32) (result i32)))
+  (import "env" "log" (func $log (param i32)))
+  (memory (export "memory") 1)
+  (global $n (mut i32) (i32.const 0))
+  (func (export "say") (param i32) (result i32)
+    (i32.store (i32.const 0) (i32.const 16))
+    (i32.store (i32.const 4) (local.get 0))
+    (call $fd_write (i32.const 1) (i32.const 0) (i32.const 1) (i32.const 8)))
+  (func (export "shut") (param i32) (result i32)
+    (global.set $n (i32.add (global.get $n) (i32.const 1)))
+    (call $fd_close (local.get 0)))
+  (func (export "note") (param i32) (call $log (local.get 0))))
+'''
+
+
+def wasi_controls(ns):
+    """WASI: the effects assumed for the functions of the standard are checked against the
+    interface contract (`Wasi.importsOK`), and an import outside the standard gets none"""
+    wat = os.path.join(CTL, 'wasi-ctl.wat')
+    wasm = os.path.join(CTL, 'wasi-ctl.wasm')
+    open(wat, 'w').write(WASI_CTL)
+    subprocess.run(['node', os.path.join(ROOT, 'wat2wasm.js'), os.path.join(TOP, 'tools', 'node_modules', 'wabt'), wat, wasm],
+                   check=True, capture_output=True)
+    data = open(wasm, 'rb').read()
+
+    def lift(tamper=None):
+        ml = ModuleLifter(data, ns)
+        ml.wasi_tamper = tamper
+        return ml.lift(), ml
+
+    def set_eff(f, e):
+        def t(eff, tsup):
+            eff = list(eff)
+            eff[f] = e
+            return eff, tsup
+        return t
+    src, ml = lift()
+    we = {int(k): tuple(v) for k, v in ml.frame_report['wasi']['effects'].items()}
+    # imports 0 fd_write, 1 fd_close, 2 env.log; functions 3 say, 4 shut, 5 note
+    assert not we[3][0] and not we[4][0] and we[5][0], we
+    yield ('wasi-unmodified', 'module that calls fd_write, fd_close and an import outside the standard: '
+           'the callers of the first two get a frame contract, the caller of the third none', src, ('accept',))
+    yield ('wasi-writing-import-claimed-silent', 'fd_write (returns through memory) given the effect "no memory write"',
+           lift(set_eff(0, (False, False, False, 0, 1)))[0], ('reject-incl', {'wasi.imports'}))
+    yield ('wasi-unknown-import-given-contract', 'an import outside the standard given the effect of a function of the standard',
+           lift(set_eff(2, (False, False, False, 0, 4)))[0], ('reject-incl', {'wasi.imports'}))
+    yield ('wasi-import-wrong-bit', 'fd_close claimed to be a call of import 0',
+           lift(set_eff(1, (False, False, False, 0, 1)))[0], ('reject-incl', {'wasi.imports'}))
+    yield ('wasi-caller-claimed-silent', 'a function that calls fd_write claimed not to write memory',
+           lift(set_eff(3, (False, False, False, 0, 1)))[0], ('reject-incl', {'f3.wasi_ok'}))
+    yield ('wasi-global-dropped', 'the global a caller of fd_close sets removed from its effect',
+           lift(set_eff(4, (False, False, False, 0, 2)))[0], ('reject-incl', {'f4.wasi_ok'}))
+    s2, nm = sub_first(src, r'^theorem wasi\.count : Frame\.countFramed wasi\.effs \d+ = (\d+)',
+                       lambda m: m.group(0)[:m.start(1) - m.start()] + str(int(m.group(1)) + 1))
+    yield ('wasi-count-overstated', 'the number of functions with a frame contract under the WASI contract overstated by one',
+           s2, ('reject-incl', {'wasi.count'}))
+
+
 # float instructions: arithmetic, comparison, trapping and saturating truncation, conversions
 FLOAT_CTL = '''(module
   (func (export "sub") (param f64 f64) (result f64) (f64.sub (local.get 0) (local.get 1)))
@@ -477,6 +538,7 @@ def main():
     todo += list(frame_controls(open(a.frame_wasm, 'rb').read(), open(a.host_wasm, 'rb').read(), 'CtlF'))
     todo += list(float_controls('CtlFl'))
     todo += list(host_controls('CtlH'))
+    todo += list(wasi_controls('CtlW'))
     for cid, desc, msrc, exp in todo:
         if a.only and not re.search(a.only, cid):
             continue

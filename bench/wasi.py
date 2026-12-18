@@ -263,7 +263,10 @@ def eval_module(mod, outdir, timeout, lean_jobs, do_lift):
                        t_lift=ck['t_lift'], t_lean=ck['wall'], cpu_lean=ck['cpu'], rss_mb=ck['rss_mb'], files=len(ck['files']),
                        lean_bytes=ck['lean_bytes'], frame_functions=fr.get('functions', 0),
                        frame_framed=fr.get('framed', 0) if cert_ok else 0, frame_kinds=fr.get('kinds', {}) if cert_ok else {},
-                       host=rep.get('host'))
+                       wasi_functions=(fr.get('wasi') or {}).get('functions', 0),
+                       wasi_framed=(fr.get('wasi') or {}).get('framed', 0) if cert_ok else 0,
+                       wasi_kinds=(fr.get('wasi') or {}).get('kinds', {}) if cert_ok else {},
+                       host=fr.get('host') if cert_ok else None)
             open(os.path.join(work, 'lean.log'), 'w').write(ck['out'])
             if not cert_ok:
                 first = re.search(r'^.*error.*$', ck['out'], re.M)
@@ -322,7 +325,22 @@ def summarize(results, label, lifted=True):
         ff = sum(r.get('frame_functions', 0) for r in results)
         if ff:
             fd = sum(r.get('frame_framed', 0) for r in results)
-            L.append('frame contracts for every host (effect other than "anything"): %d of %d functions  %.2f%%' % (fd, ff, 100.0 * fd / ff))
+            L.append('frame contracts, nothing assumed about the imports (effect other than "anything"): %d of %d functions  %.2f%%' % (fd, ff, 100.0 * fd / ff))
+        wf = sum(r.get('wasi_functions', 0) for r in results)
+        if wf:
+            wd = sum(r.get('wasi_framed', 0) for r in results)
+            kinds = {}
+            for r in results:
+                for k, v in (r.get('wasi_kinds') or {}).items():
+                    kinds[k] = kinds.get(k, 0) + v
+            L.append('frame contracts for every host that satisfies the WASI interface contract: %d of %d functions  %.2f%%   [%s]' % (
+                wd, wf, 100.0 * wd / wf, ', '.join('%s %d' % kv for kv in sorted(kinds.items()))))
+        hosts = [r['host'] for r in results if r.get('host')]
+        if hosts:
+            ne = sum(len(h['exports']) for h in hosts)
+            pairs = sum(len(e['may_call']) + len(e['never_calls']) for h in hosts for e in h['exports'].values())
+            never = sum(len(e['never_calls']) for h in hosts for e in h['exports'].values())
+            L.append('host-interaction report: %d exported functions; of %d (export, import) pairs, %d are proved "never called"' % (ne, pairs, never))
         L.append('time: lean %.0fs (cpu %.0fs)   differential runs %.0fs' % (
             sum(r.get('t_lean', 0) for r in results), sum(r.get('cpu_lean', 0) for r in results), sum(r.get('t_diff', 0) for r in results)))
     st = {}

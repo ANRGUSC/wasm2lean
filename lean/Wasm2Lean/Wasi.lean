@@ -597,11 +597,52 @@ def Fn.names : List (String × Fn) :=
 
 def strBytes (s : String) : List Nat := s.toUTF8.toList.map (·.toNat)
 
-def moduleName : List Nat := strBytes "wasi_snapshot_preview1"
+/-- the same table with the names as bytes, as they are in a module (a closed term: the
+    kernel evaluates `Fn.ofImport` on it without unfolding any string function) -/
+def Fn.table : List (List Nat × Fn) :=
+  [([97, 114, 103, 115, 95, 103, 101, 116], .argsGet),
+   ([97, 114, 103, 115, 95, 115, 105, 122, 101, 115, 95, 103, 101, 116], .argsSizesGet),
+   ([101, 110, 118, 105, 114, 111, 110, 95, 103, 101, 116], .environGet),
+   ([101, 110, 118, 105, 114, 111, 110, 95, 115, 105, 122, 101, 115, 95, 103, 101, 116], .environSizesGet),
+   ([99, 108, 111, 99, 107, 95, 114, 101, 115, 95, 103, 101, 116], .clockResGet),
+   ([99, 108, 111, 99, 107, 95, 116, 105, 109, 101, 95, 103, 101, 116], .clockTimeGet),
+   ([102, 100, 95, 97, 100, 118, 105, 115, 101], .fdAdvise),
+   ([102, 100, 95, 99, 108, 111, 115, 101], .fdClose),
+   ([102, 100, 95, 100, 97, 116, 97, 115, 121, 110, 99], .fdDatasync),
+   ([102, 100, 95, 102, 100, 115, 116, 97, 116, 95, 103, 101, 116], .fdFdstatGet),
+   ([102, 100, 95, 102, 100, 115, 116, 97, 116, 95, 115, 101, 116, 95, 102, 108, 97, 103, 115], .fdFdstatSetFlags),
+   ([102, 100, 95, 102, 105, 108, 101, 115, 116, 97, 116, 95, 103, 101, 116], .fdFilestatGet),
+   ([102, 100, 95, 102, 105, 108, 101, 115, 116, 97, 116, 95, 115, 101, 116, 95, 115, 105, 122, 101], .fdFilestatSetSize),
+   ([102, 100, 95, 112, 114, 101, 97, 100], .fdPread),
+   ([102, 100, 95, 112, 114, 101, 115, 116, 97, 116, 95, 103, 101, 116], .fdPrestatGet),
+   ([102, 100, 95, 112, 114, 101, 115, 116, 97, 116, 95, 100, 105, 114, 95, 110, 97, 109, 101], .fdPrestatDirName),
+   ([102, 100, 95, 112, 119, 114, 105, 116, 101], .fdPwrite),
+   ([102, 100, 95, 114, 101, 97, 100], .fdRead),
+   ([102, 100, 95, 114, 101, 97, 100, 100, 105, 114], .fdReaddir),
+   ([102, 100, 95, 115, 101, 101, 107], .fdSeek),
+   ([102, 100, 95, 115, 121, 110, 99], .fdSync),
+   ([102, 100, 95, 116, 101, 108, 108], .fdTell),
+   ([102, 100, 95, 119, 114, 105, 116, 101], .fdWrite),
+   ([112, 97, 116, 104, 95, 99, 114, 101, 97, 116, 101, 95, 100, 105, 114, 101, 99, 116, 111, 114, 121], .pathCreateDirectory),
+   ([112, 97, 116, 104, 95, 102, 105, 108, 101, 115, 116, 97, 116, 95, 103, 101, 116], .pathFilestatGet),
+   ([112, 97, 116, 104, 95, 111, 112, 101, 110], .pathOpen),
+   ([112, 97, 116, 104, 95, 114, 101, 109, 111, 118, 101, 95, 100, 105, 114, 101, 99, 116, 111, 114, 121], .pathRemoveDirectory),
+   ([112, 97, 116, 104, 95, 114, 101, 110, 97, 109, 101], .pathRename),
+   ([112, 97, 116, 104, 95, 117, 110, 108, 105, 110, 107, 95, 102, 105, 108, 101], .pathUnlinkFile),
+   ([112, 114, 111, 99, 95, 101, 120, 105, 116], .procExit),
+   ([114, 97, 110, 100, 111, 109, 95, 103, 101, 116], .randomGet),
+   ([115, 99, 104, 101, 100, 95, 121, 105, 101, 108, 100], .schedYield)]
+
+/-- `"wasi_snapshot_preview1"` -/
+def moduleName : List Nat := [119, 97, 115, 105, 95, 115, 110, 97, 112, 115, 104, 111, 116, 95, 112, 114, 101, 118, 105, 101, 119, 49]
 
 /-- the function of the model an import stands for -/
 def Fn.ofImport (i : Import) : Option Fn :=
-  if i.module = moduleName then (Fn.names.find? fun p => strBytes p.1 = i.name).map (·.2) else none
+  if i.module = moduleName then (Fn.table.find? fun p => p.1 = i.name).map (·.2) else none
+
+-- the byte table is the table of names (evaluated when the library is built)
+#guard Fn.table == Fn.names.map (fun p => (strBytes p.1, p.2))
+#guard moduleName == strBytes "wasi_snapshot_preview1"
 
 /-- the function imports of a module, in index order -/
 def funcImports (m : Module) : List Import :=

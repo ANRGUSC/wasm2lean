@@ -63,6 +63,15 @@ def tok_trap(st):
     return '\x01T:%s\x02' % st.w
 
 
+# The functions of WASI preview 1 that the model has (lean/Wasm2Lean/Wasi.lean, `Fn`), and those that
+# return nothing through memory (`Fn.writes = false`).  Untrusted: Lean checks `Wasi.importsOK`.
+WASI_FNS = frozenset("""args_get args_sizes_get environ_get environ_sizes_get clock_res_get clock_time_get fd_advise
+fd_close fd_datasync fd_fdstat_get fd_fdstat_set_flags fd_filestat_get fd_filestat_set_size fd_pread fd_prestat_get
+fd_prestat_dir_name fd_pwrite fd_read fd_readdir fd_seek fd_sync fd_tell fd_write path_create_directory
+path_filestat_get path_open path_remove_directory path_rename path_unlink_file proc_exit random_get sched_yield""".split())
+WASI_NOWRITE = frozenset("""fd_advise fd_close fd_datasync fd_fdstat_set_flags fd_filestat_set_size fd_sync
+path_create_directory path_remove_directory path_rename path_unlink_file proc_exit sched_yield""".split())
+
 class Unsupported(Exception):
     pass
 
@@ -1252,6 +1261,8 @@ class ModuleLifter:
                 raise Unsupported('global type ' + t)
         self.report = {}
         self.frame_tamper = None        # negative controls replace the computed effects
+        self.wasi_tamper = None
+        self.wasi_frames = True         # also analyse under the WASI interface contract
 
     def entry_params(self, f, fuel):
         ps, _ = self.m.func_type(f)
@@ -1466,9 +1477,24 @@ class ModuleLifter:
         return out
 
     # ---- frame analysis: an effect for every function, checked by Lean (Wasm2Lean.Frame)
-    def frame_effects(self):
+    def wasi_imports(self):
+        """{function import index: name} for the imports that are functions of the WASI model"""
+        out, i = {}, 0
+        for mod, name, d in self.m.imports:
+            if d[0] != 'func':
+                continue
+            if bytes(mod) == b'wasi_snapshot_preview1' and bytes(name).decode('utf8', 'replace') in WASI_FNS:
+                out[i] = bytes(name).decode()
+            i += 1
+        return out
+
+    def frame_effects(self, wasi=False):
         """The effect (top, wr, gr, gs, imp) of every function index, and of the table;
         `imp` is the bit mask of the imports the function may call.
+
+        `wasi`: an import that is a function of WASI preview 1 is given the effect its
+        interface contract allows (memory writes only if the function returns something
+        through memory, no growth, no global) instead of "anything".
 
         Untrusted: Lean checks every body against the effect claimed here, so a wrong
         answer gives a rejected `fN.frame_ok`, never a wrong contract."""
@@ -1500,7 +1526,9 @@ class ModuleLifter:
                     elif op == 'call_indirect':
                         ind = True
             local.append((wr, gr, gs, sorted(calls), ind))
-        eff = [(True, False, False, 0, 1 << i) for i in range(nimp)] + [(False, l[0], l[1], l[2], 0) for l in local]
+        wi = self.wasi_imports() if wasi else {}
+        eff = [((False, wi[i] not in WASI_NOWRITE, False, 0, 1 << i) if i in wi else (True, False, False, 0, 1 << i))
+               for i in range(nimp)] + [(False, l[0], l[1], l[2], 0) for l in local]
         table = sorted(set(x for _, fs in m.elems for x in fs if x is not None and x < n))
 
         def join(a, b):
@@ -1528,19 +1556,59 @@ class ModuleLifter:
         return eff, tsup
 
     def frame_parts(self):
-        """Lean text of the frame analysis: (module level, per group, closing part)"""
-        m = self.m
-        nimp = m.n_imported_funcs
-        n = nimp + len(m.funcs)
+        """Lean text of the frame analyses: (module level, per group, closing part).
+
+        Always: the analysis that assumes nothing about the imports (`frame`, for every host
+        whose table is private).  When the module imports functions of WASI preview 1: a
+        second one under their interface contract (`wasi.frame`, for every host that
+        satisfies `Wasi.Contract`)."""
         eff, tsup = self.frame_effects()
         if self.frame_tamper is not None:           # negative controls only
             eff, tsup = self.frame_tamper(eff, tsup)
+        mod, groups, fin, self.frame_report = self.frame_emit(eff, tsup, False)
+        self.frame_report['host'] = self.host_report(eff)
+        if self.wasi_imports() and self.wasi_frames:
+            eff2, tsup2 = self.frame_effects(wasi=True)
+            if self.wasi_tamper is not None:        # negative controls only
+                eff2, tsup2 = self.wasi_tamper(eff2, tsup2)
+            m2, g2, f2, rep2 = self.frame_emit(eff2, tsup2, True)
+            mod = mod + m2
+            groups = [a + b for a, b in zip(groups, g2)]
+            fin = fin + f2
+            self.frame_report['wasi'] = rep2
+        return mod, groups, fin
+
+    def host_report(self, eff):
+        """what every exported function may ask of the host: read off the import masks"""
+        m = self.m
+        nimp = m.n_imported_funcs
+        names = []
+        for mod, name, d in m.imports:
+            if d[0] == 'func':
+                names.append('%s.%s' % (bytes(mod).decode('utf8', 'replace'), bytes(name).decode('utf8', 'replace')))
+        out = {}
+        for name, kind, idx in m.exports:
+            if kind != 0 or idx >= len(eff):
+                continue
+            mask = eff[idx][4]
+            out[bytes(name).decode('utf8', 'replace')] = {
+                'function': idx,
+                'may_call': [names[i] for i in range(nimp) if mask >> i & 1],
+                'never_calls': [names[i] for i in range(nimp) if not mask >> i & 1]}
+        return {'imports': names, 'exports': out}
+
+    def frame_emit(self, eff, tsup, wasi):
+        m = self.m
+        nimp = m.n_imported_funcs
+        n = nimp + len(m.funcs)
         BOT = (False, False, False, 0, 0)
+        E, T, FR = ('wasi.effs', 'wasi.tsup', 'wasi') if wasi else ('effs', 'tsup', 'frame')
+        OK, FN, MAIN = ('wasi_ok', 'wasi_frame', 'wasi.frame') if wasi else ('frame_ok', 'frame', 'frame')
         names = {}
 
         def ename(e):
             if e not in names:
-                names[e] = 'effs.e%d' % len(names)
+                names[e] = '%s.e%d' % (E, len(names))
             return names[e]
         runs = []                                   # (first index, effect)
         for i, e in enumerate(eff + [BOT]):         # indices past the last function: nothing
@@ -1554,70 +1622,85 @@ class ModuleLifter:
             return '.node %d (%s) (%s)' % (runs[mid][0], tree(lo, mid), tree(mid, hi))
         body = tree(0, len(runs))
         tname = ename(tsup)
-        mod = ['/-! ### frame analysis: the effect of every function (checked below, see Wasm2Lean.Frame) -/']
-        for e, nm in sorted(names.items(), key=lambda kv: int(kv[1][6:])):
+        if wasi:
+            mod = ['/-! ### frame analysis under the interface contract of WASI preview 1 (see Wasm2Lean.WasiContract) -/']
+        else:
+            mod = ['/-! ### frame analysis: the effect of every function (checked below, see Wasm2Lean.Frame) -/']
+        for e, nm in sorted(names.items(), key=lambda kv: int(kv[1][len(E) + 2:])):
             mod.append('def %s : Frame.Eff := ⟨%s, %s, %s, %d, %d⟩' % (
                 nm, *('true' if x else 'false' for x in e[:3]), e[3], e[4]))
-        mod.append('def effs.tree : Frame.ETree := %s' % body)
-        mod.append('def effs (i : Nat) : Frame.Eff := effs.tree.get i')
-        mod.append('def tsup : Frame.Eff := %s' % tname)
-        mod.append('theorem frame.table : Frame.checkTable effs tsup elems = true := krfl%')
-        mod.append('theorem frame.imports : Frame.importsTop effs %d = true := krfl%%\n' % nimp)
+        mod.append('def %s.tree : Frame.ETree := %s' % (E, body))
+        mod.append('def %s (i : Nat) : Frame.Eff := %s.tree.get i' % (E, E))
+        mod.append('def %s : Frame.Eff := %s' % (T, tname))
+        mod.append('theorem %s.table : Frame.checkTable %s %s elems = true := krfl%%' % (FR, E, T))
+        if wasi:
+            mod.append('theorem wasi.imports : Wasi.importsOK module wasi.effs %d = true := krfl%%\n' % nimp)
+            hyp = '(hc : Wasi.Contract module host)'
+            hostok = '(Wasi.Contract.hostOK hc wasi.effs (by kernel_exact wasi.imports))'
+        else:
+            mod.append('theorem frame.imports : Frame.importsTop effs %d = true := krfl%%\n' % nimp)
+            hyp = '(hp : host.indirect = none)'
+            hostok = '(Frame.hostOK_of_top module effs (by kernel_exact frame.imports) host hp)'
         groups = []
         for j, (i0, i1) in enumerate(self.fgroups):
             o = []
             fls = [self.lifters[i + nimp] for i in range(i0, i1)]
             for fl in fls:
-                o.append('theorem %s.frame_ok : Frame.checkFn effs tsup (effs %d) %s = true := krfl%%' % (
-                    fl.F, fl.fidx, fl.body_name()))
-            proof = '(Frame.CheckFrom.nil effs tsup %d)' % (nimp + i1)
+                o.append('theorem %s.%s : Frame.checkFn %s %s (%s %d) %s = true := krfl%%' % (
+                    fl.F, OK, E, T, E, fl.fidx, fl.body_name()))
+            proof = '(Frame.CheckFrom.nil %s %s %d)' % (E, T, nimp + i1)
             for fl in reversed(fls):
-                proof = '(Frame.CheckFrom.cons %d %s %s.frame_ok %s)' % (fl.tidx, vt_list(fl.decl_locals), fl.F, proof)
-            o.append('theorem frame.g%d : Frame.CheckFrom effs tsup %d funcs.l%d := by kernel_exact %s\n' % (
-                j, nimp + i0, j, proof))
+                proof = '(Frame.CheckFrom.cons %d %s %s.%s %s)' % (fl.tidx, vt_list(fl.decl_locals), fl.F, OK, proof)
+            o.append('theorem %s.g%d : Frame.CheckFrom %s %s %d funcs.l%d := by kernel_exact %s\n' % (
+                FR, j, E, T, nimp + i0, j, proof))
             groups.append(o)
         ng = len(self.fgroups)
-        fin = ['/-! ### frame contracts -/']
+        if wasi:
+            fin = ['/-! ### frame contracts for every host that satisfies the interface contract of WASI preview 1 -/']
+        else:
+            fin = ['/-! ### frame contracts -/']
         if ng == 0:
-            fin.append('theorem frame.funcs : Frame.CheckFrom effs tsup module.nImportedFuncs module.funcs := '
-                       'by kernel_exact (Frame.CheckFrom.nil effs tsup %d)' % nimp)
+            fin.append('theorem %s.funcs : Frame.CheckFrom %s %s module.nImportedFuncs module.funcs := '
+                       'by kernel_exact (Frame.CheckFrom.nil %s %s %d)' % (FR, E, T, E, T, nimp))
         for j in range(ng - 1, -1, -1):
             i0, i1 = self.fgroups[j]
-            nm = 'frame.funcs' if j == 0 else 'frame.t%d' % j
+            nm = '%s.funcs' % FR if j == 0 else '%s.t%d' % (FR, j)
             lst = 'funcs' if j == 0 else 'funcs.tl%d' % j
             start = 'module.nImportedFuncs' if j == 0 else '%d' % (nimp + i0)
             if j == ng - 1:
-                proof = 'frame.g%d' % j
+                proof = '%s.g%d' % (FR, j)
             else:
-                proof = '(Frame.CheckFrom.append funcs.l%d funcs.tl%d %d %d frame.g%d krfl%% frame.t%d)' % (
-                    j, j + 1, nimp + i0, nimp + i1, j, j + 1)
-            fin.append('theorem %s : Frame.CheckFrom effs tsup %s %s := by kernel_exact %s' % (
-                nm, start, 'module.funcs' if j == 0 else lst, proof))
+                proof = '(Frame.CheckFrom.append funcs.l%d funcs.tl%d %d %d %s.g%d krfl%% %s.t%d)' % (
+                    j, j + 1, nimp + i0, nimp + i1, FR, j, FR, j + 1)
+            fin.append('theorem %s : Frame.CheckFrom %s %s %s %s := by kernel_exact %s' % (
+                nm, E, T, start, 'module.funcs' if j == 0 else lst, proof))
         fin.append('/-- Every invocation, at every fuel, leaves a store related to the initial one by the frame\n'
                    '    relation of the function\'s effect. -/')
-        fin.append('theorem frame {σ : Type} (host : Host σ) (hp : host.indirect = none) (fuel f : Nat) (args : List Value) (st : Store σ) :\n'
-                   '    Frame.FSat (effs f).R st (invoke host fuel module f args st) :=\n'
-                   '  Frame.sound module effs tsup frame.funcs frame.table host\n'
-                   '    (Frame.hostOK_of_top module effs (by kernel_exact frame.imports) host hp) fuel f args st')
+        fin.append('theorem %s {σ : Type} (host : Host σ) %s (fuel f : Nat) (args : List Value) (st : Store σ) :\n'
+                   '    Frame.FSat (%s f).R st (invoke host fuel module f args st) :=\n'
+                   '  Frame.sound module %s %s %s.funcs %s.table host\n'
+                   '    %s fuel f args st' % (MAIN, hyp, E, E, T, FR, FR, hostok))
         framed = sum(1 for e in eff[nimp:] if not e[0])
-        fin.append('theorem frame.count : Frame.countFramed effs %d = %d := krfl%%' % (n, framed))
+        # countFramed ranges over every function index: under the WASI contract the imports count too
+        fin.append('theorem %s.count : Frame.countFramed %s %d = %d := krfl%%' % (
+            FR, E, n, framed + sum(1 for e in eff[:nimp] if not e[0])))
         for i in range(nimp, n):
             e = eff[i]
-            fin.append('theorem f%d.frame {σ : Type} (host : Host σ) (hp : host.indirect = none) (fuel : Nat) (args : List Value) (st : Store σ) :\n'
+            fin.append('theorem f%d.%s {σ : Type} (host : Host σ) %s (fuel : Nat) (args : List Value) (st : Store σ) :\n'
                        '    Frame.FSat (Frame.Eff.R %s) st (invoke host fuel module %d args st) :=\n'
-                       '  Frame.sound_at module effs tsup frame.funcs frame.table host\n'
-                       '    (Frame.hostOK_of_top module effs (by kernel_exact frame.imports) host hp) %d %s krfl%% fuel args st' % (
-                           i, ename(e), i, i, ename(e)))
+                       '  Frame.sound_at module %s %s %s.funcs %s.table host\n'
+                       '    %s %d %s krfl%% fuel args st' % (
+                           i, FN, hyp, ename(e), i, E, T, FR, FR, hostok, i, ename(e)))
         fin.append('')
         kinds = {}
         for e in eff[nimp:]:
             k = 'top' if e[0] else ('pure' if not (e[1] or e[2] or e[3]) else
                                     '+'.join(x for x, on in (('writes', e[1]), ('grows', e[2]), ('globals', e[3])) if on))
             kinds[k] = kinds.get(k, 0) + 1
-        self.frame_report = {'functions': n - nimp, 'framed': framed, 'kinds': kinds,
-                             'effects': {str(i): list(eff[i]) for i in range(nimp, n)},
-                             'table': list(tsup)}
-        return mod, groups, fin
+        rep = {'functions': n - nimp, 'framed': framed, 'kinds': kinds,
+               'effects': {str(i): list(eff[i]) for i in range(nimp, n)},
+               'table': list(tsup)}
+        return mod, groups, fin, rep
 
     def module_part(self):
         """module literal and its decode certificate"""

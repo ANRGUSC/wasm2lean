@@ -242,9 +242,10 @@ ERR = re.compile(r'^[^\n:]*:(\d+):\d+: error', re.M)
 SEP = re.compile(r'w2l_summary (f\d+)\.stackfree: (\d+) separation hypotheses')
 
 
-def run_stackfree(ml, outdir, jobs=1, timeout=1800):
+def run_stackfree(ml, outdir, jobs=1, timeout=1800, mutate=None):
     """lift + check the module, then attempt the stack-free summary of every function.
 
+    mutate: a function applied to the text of the commands before Lean sees it.
     Returns dict(check=…, functions={f: 'proved' | 'proved (separation)' | 'not proved' |
                  'skipped: reason'}, frame={f: bytes}, hyps={f: number of separation hypotheses},
                  wall=seconds, out=Lean output)"""
@@ -264,6 +265,8 @@ def run_stackfree(ml, outdir, jobs=1, timeout=1800):
         for f in spans:
             res['functions'][f] = 'not proved'
         return res
+    if mutate:
+        text = mutate(text)      # negative controls tamper with the commands here
     path = os.path.join(ml.name, 'Props.lean')
     with open(os.path.join(outdir, path), 'w') as fh:
         fh.write(text)

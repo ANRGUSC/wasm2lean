@@ -328,6 +328,15 @@ def frame_controls(data, hdata, ns):
            lift(hdata, set_eff(caller, BOT))[0], ('reject-incl', {'f%d.frame_ok' % caller, 'decode_eq'}))
 
 
+# a function whose result depends on the stack pointer: it stores the address of a local
+SUMMARY_LEAK = '''(module (memory 1) (global $sp (mut i32) (i32.const 65536))
+  (func (export "leak") (param i32) (local i32)
+    global.get $sp i32.const 16 i32.sub local.tee 1 global.set $sp
+    local.get 1 i32.const 7 i32.store offset=12
+    local.get 0 local.get 1 i32.const 12 i32.add i32.store
+    local.get 1 i32.const 16 i32.add global.set $sp))
+'''
+
 STRESS = {
     'fib-unrolled-40': lambda: '(module (func (export "f") (param i32 i32) (result i32) (local i32)\n' +
     '  local.get 0 local.get 1 i32.add local.set 2 local.get 1 local.set 0 local.get 2 local.set 1\n' * 40 +
@@ -353,6 +362,7 @@ def main():
     ap.add_argument('--data-wasm', default=os.path.join(ROOT, 'build', 'c', 'switch_dense__clang-O2.wasm'))
     ap.add_argument('--frame-wasm', default=os.path.join(ROOT, 'build', 'c', 'callback__clang-O0.wasm'))
     ap.add_argument('--host-wasm', default=os.path.join(ROOT, 'build', 'wat', 'w_host__wat.wasm'))
+    ap.add_argument('--summary-wasm', default=os.path.join(ROOT, 'build', 'c', 'outparams__clang-O0.wasm'))
     a = ap.parse_args()
     os.makedirs(CTL, exist_ok=True)
     rows = []
@@ -408,6 +418,35 @@ def main():
             rows.append({'id': cid, 'kind': 'control', 'description': desc, 'expected': 'accept' if want else 'reject',
                          'observed': 'accept (%d files)' % len(ck['files']) if good else 'reject %s' % sorted(set(map(str, ck['bad'])))[:3],
                          'ok': good == want, 'seconds': round(ck['wall'], 1)})
+    # --- stack-free summaries: Lean computes them; a wrong claim about the frame must not pass
+    if not a.only or re.search(a.only, 'summary'):
+        from wasm2lean import props
+        sdata = open(a.summary_wasm, 'rb').read()
+        leak_wat = os.path.join(CTL, 'summary-leak.wat')
+        leak_wasm = os.path.join(CTL, 'summary-leak.wasm')
+        open(leak_wat, 'w').write(SUMMARY_LEAK)
+        subprocess.run(['node', os.path.join(ROOT, 'wat2wasm.js'), os.path.join(TOP, 'tools', 'node_modules', 'wabt'), leak_wat, leak_wasm],
+                       check=True, capture_output=True)
+        for cid, desc, d, mut, want in (
+                ('summary-unmodified', 'unoptimised functions with out-parameters: stack-free summaries accepted', sdata, None, True),
+                ('summary-frame-too-small', 'the dead range claimed 8 bytes smaller than the frame', sdata,
+                 lambda t: t.replace('.toNat - 16)', '.toNat - 8)').replace('(hsp : 16 ≤', '(hsp : 8 ≤'), False),
+                ('summary-frame-misplaced', 'the dead range claimed 16 bytes above the stack pointer', sdata,
+                 lambda t: re.sub(r'\((g\d+)\.toNat - 16\) \1\.toNat', r'\1.toNat (\1.toNat + 16)', t), False),
+                ('summary-no-separation', 'the search for separation hypotheses switched off', sdata,
+                 lambda t: re.sub(r' around g\d+ \(g\d+\.toNat - \d+\) g\d+\.toNat', '', t), False),
+                ('summary-escaping-local', 'a function that stores the address of a local through a pointer: not stack-free',
+                 open(leak_wasm, 'rb').read(), None, False)):
+            ml = ModuleLifter(d, 'CtlSum')
+            r = props.run_stackfree(ml, os.path.join(R.GEN, cid.replace('-', '_')), jobs=1, mutate=mut)
+            att = {f: st for f, st in r['functions'].items() if not st.startswith('skipped')}
+            proved = sorted(f for f, st in att.items() if st.startswith('proved'))
+            good = bool(att) and len(proved) == len(att)
+            none = bool(att) and not proved
+            rows.append({'id': cid, 'kind': 'control', 'description': desc,
+                         'expected': 'all summaries proved' if want else 'no summary proved',
+                         'observed': '%d of %d proved' % (len(proved), len(att)),
+                         'ok': good if want else none, 'seconds': round(r['wall'], 1)})
     for sid, gen in STRESS.items():
         if a.only and not re.search(a.only, sid):
             continue

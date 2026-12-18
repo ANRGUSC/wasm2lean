@@ -51,7 +51,7 @@ wasm2lean link A=a.wasm B=b.wasm             # several modules as one certified 
 wasm2lean --help                             # every command; exit status 0 holds, 1 does not, 2 usage
 ```
 
-Every push runs the fast subset in CI (`sh bench/ci.sh`, about 15 minutes): library build,
+Every push runs the fast subset in CI (`sh bench/ci.sh`, about 6 minutes with a warm build cache): library build,
 official spec suite in both interpreters, trap-state regression, negative controls and
 stress cases, and the tutorial.
 

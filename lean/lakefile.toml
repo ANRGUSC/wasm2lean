@@ -24,3 +24,7 @@ root = "Spec"
 [[lean_exe]]
 name = "w2lwasi"
 root = "WasiMain"
+
+[[lean_exe]]
+name = "w2llink"
+root = "LinkMain"

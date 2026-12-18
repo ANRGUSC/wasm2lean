@@ -2,6 +2,11 @@
 
 All runs: Lean 4.37.1, 2 cores, 7 GB RAM. Raw data is in `bench/results/<run>/results.json`.
 
+Commit ids below refer to this repository. The development history was rewritten once
+before publication to drop vendored build artefacts (`node_modules`, `.lake`) and the
+third-party binaries; source files and their order are unchanged. The run log
+`bench/results/HELDOUT_TOUCHES.log` keeps the original ids and records the mapping.
+
 ## Corpus split (the 80/20 benchmark)
 
 An item is one exported function with a test spec. It passes when it is lifted completely
@@ -11,20 +16,20 @@ reference semantics agrees with V8 on 16 generated vectors.
 
 | Run | Commit | Modules | Items | Lifted | Certified | Agree with V8 | All three | Lean time |
 |---|---|---|---|---|---|---|---|---|
-| dev-01 (first full dev run) | 3801c8c | 355 | 1133 | 1133 | 1130 | 1133 | 99.74% | 466 s |
-| dev-02 | 1dbc12a | 355 | 1133 | 1133 | 1133 | 1133 | 100% | 429 s |
-| **heldout-first-touch** | 8540010 | 85 | 228 | 228 | 228 | 228 | **100%** | 102 s |
-| dev-03 (after performance refactor) | 5ef98ed | 355 | 1133 | 1133 | 1133 | 1133 | 100% | 399 s |
-| heldout-after-refactor | 5ef98ed | 85 | 228 | 228 | 228 | 228 | 100% | 97 s |
+| dev-01 (first full dev run) | 12c2063 | 355 | 1133 | 1133 | 1130 | 1133 | 99.74% | 466 s |
+| dev-02 | c2e8af0 | 355 | 1133 | 1133 | 1133 | 1133 | 100% | 429 s |
+| **heldout-first-touch** | 2f6f505 | 85 | 228 | 228 | 228 | 228 | **100%** | 102 s |
+| dev-03 (after performance refactor) | f4475eb | 355 | 1133 | 1133 | 1133 | 1133 | 100% | 399 s |
+| heldout-after-refactor | f4475eb | 85 | 228 | 228 | 228 | 228 | 100% | 97 s |
 
-Totals at 5ef98ed: 7,853 equations over 71,209 Wasm instructions; 21,776 test vectors,
+Totals at f4475eb: 7,853 equations over 71,209 Wasm instructions; 21,776 test vectors,
 178 of them traps; no disagreement with V8.
 
 The one dev-01 failure was the elaborator's heartbeat limit on a 650 KB byte-list
 literal (a Zig `ReleaseFast` build with debug sections), fixed by writing bytes as
 numeric literals and certifying large files without their custom sections.
 
-Per configuration (items passing / items, dev + held-out at 5ef98ed):
+Per configuration (items passing / items, dev + held-out at f4475eb):
 
 | Family | Configuration | Dev | Held-out |
 |---|---|---|---|
@@ -77,8 +82,8 @@ lifted completely and kernel-certified. Fetch them with `bench/wild_fetch.py`.
 
 | | Functions certified | Lean time |
 |---|---|---|
-| First touch (8540010) | 274 / 427 (64.2%) | 1,422 s |
-| After fixes (5ef98ed) | 423 / 427 (99.1%) | 689 s |
+| First touch (2f6f505) | 274 / 427 (64.2%) | 1,422 s |
+| After fixes (f4475eb) | 423 / 427 (99.1%) | 689 s |
 
 First-touch failures were two whole modules:
 

@@ -150,7 +150,7 @@ concrete kernel behaviour.
 The split is over programs, 20% of each family, chosen by a salted hash and frozen in
 `bench/split.json` before the lifter was run on the corpus. All configurations of a
 program stay on the same side. Development used the dev split and the fuzzer only. The
-held-out split was run for the first time at commit `8540010` after dev reached 100%;
+held-out split was run for the first time at commit `2f6f505` after dev reached 100%;
 every held-out run is appended to `bench/results/HELDOUT_TOUCHES.log`.
 
 ## Limits

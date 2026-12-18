@@ -1,2 +1,5 @@
 2026-12-18 06:00:11 run=heldout-first-touch commit=8540010a7721983cd667d790b5d245bac3af05d5 dirty=no filter=None modules=85
 2026-12-18 06:50:59 run=heldout-after-refactor commit=5ef98eddf8c2729a136ff3ff19630ab7c22ce2e2 dirty=no filter=None modules=85
+# history rewritten before publication (build artefacts and third-party binaries removed; sources unchanged):
+#   8540010a7721983cd667d790b5d245bac3af05d5 -> 2f6f505f3224059cb5e349d73fcd6b37ba4cada1
+#   5ef98eddf8c2729a136ff3ff19630ab7c22ce2e2 -> f4475eb7aaacfa73ab3918aa8213a938ae506d7c

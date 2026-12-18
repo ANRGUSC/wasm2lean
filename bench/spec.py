@@ -282,9 +282,14 @@ def run_file(wast, workroot, cps, timeout):
     dead = {}           # slot -> reason, for modules that failed to come up
     tainted = set()     # slots whose state is unknown: an earlier command had no semantics
     taint_all = False
+    registered = False  # some instance is importable: a module that was not run may share its state
     for e in plan:
+        if e['kind'] == 'register':
+            registered = True
         if 'skip' in e:
             st, why = 'skip', e['skip']
+            if e['kind'] in ('module', 'module_instance', 'assert_uninstantiable') and registered:
+                taint_all = True
         elif (taint_all or e.get('slot') in tainted) and e['kind'] not in (
                 'module', 'module_instance', 'assert_malformed', 'assert_invalid'):
             st, why = 'skip', 'dep:nosem'
@@ -299,6 +304,12 @@ def run_file(wast, workroot, cps, timeout):
                 elif g.startswith('nolink'):
                     st, why = 'skip', 'nolink'
                     dead[e['slot']] = 'nolink'
+                    taint_all = True      # it may have changed state shared with other instances
+                elif g == 'decode-failed' and e.get('scope') == 'decode':
+                    # outside the claimed scope the decoder may refuse
+                    st, why = 'skip', 'refused'
+                    dead[e['slot']] = 'nolink'
+                    taint_all = True
                 else:
                     dead[e['slot']] = 'failed'
             elif t == 'register':
@@ -334,13 +345,14 @@ def run_file(wast, workroot, cps, timeout):
             elif t == 'assert_unlinkable':
                 if g.startswith('unlinkable'):
                     st = 'pass'
-                elif g.startswith('nolink'):
+                elif g.startswith('nolink') or g == 'decode-failed':
                     st, why = 'skip', 'nolink'
             elif t == 'assert_uninstantiable':
                 if g.startswith('insttrap'):
                     st = 'pass'
-                elif g.startswith('nolink'):
+                elif g.startswith('nolink') or g == 'decode-failed':
                     st, why = 'skip', 'nolink'
+                    taint_all = True      # a failed instantiation may leave writes in shared state
         res['commands'].append({'kind': e['kind'], 'line': e['line'], 'status': st, 'why': why,
                                 'text': e.get('text')})
     return res

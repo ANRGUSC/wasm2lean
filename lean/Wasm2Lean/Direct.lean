@@ -61,11 +61,11 @@ def step : Instr → Env → Config → Res
                                 c.locals, ⟨m, encodeTuple env.module.globalTypes gs⟩⟩)
         .trap .oof .invalid .unsupported
     | none => .invalid
-  | .callIndirect ty _ => fun env c =>
+  | .callIndirect ty tb => fun env c =>
     match env.module.types[ty]?, c.stack with
     | some ft, .i32 i :: stk =>
       callRetK ft.results env.module.globalTypes
-        (callIndirectFn env ft i ((stk.take ft.params.length).reverse) c.store)
+        (callIndirectFn env tb ft i ((stk.take ft.params.length).reverse) c.store)
         (fun rs m gs => Res.ok ⟨(encodeTuple ft.results rs).reverse ++ stk.drop ft.params.length,
                                 c.locals, ⟨m, encodeTuple env.module.globalTypes gs⟩⟩)
         .trap .oof .invalid .unsupported

@@ -115,12 +115,21 @@ def instantiate (useCps : Bool) (fuel : Nat) (registry : List (List Nat × Nat))
       if imp.name ≠ utf8 "table" then return .unlinkable "unknown import (table)"
       if rt ≠ .funcref || !limitsMatch ⟨10, some 20⟩ lim then
         return .unlinkable "incompatible import type (table)"
+      return .nolink "imported table (tables are not part of the store yet)"
   -- globals
   let mut globals := impGlobals
   for g in m.globals do
     match constExpr? globals g.init with
     | some v => globals := globals ++ [v]
     | none => return .nolink "global initialiser is not a plain constant"
+  -- tables: only a statically known table 0 has a semantics
+  if !m.staticTable then return .nolink "element segment outside the static table model"
+  let tableSize := match m.tables with | t :: _ => t.lim.min | [] => 0
+  for e in m.elems do
+    match e.mode with
+    | .active _ (.cons (.i32Const off) .nil) =>
+      if off.toNat + e.funcs.length > tableSize then return .trap "out of bounds table access (element segment)"
+    | _ => pure ()
   -- memory
   let lim : Limits := match memLim with
     | some l => l

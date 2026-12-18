@@ -1,0 +1,127 @@
+[
+ {
+  "id": "unmodified",
+  "kind": "control",
+  "expected": "accept",
+  "observed": "accept",
+  "ok": true,
+  "seconds": 3.4
+ },
+ {
+  "id": "code-bit-flip",
+  "kind": "control",
+  "description": "one bit flipped inside the code section of `bytes`",
+  "expected": "reject decode_eq",
+  "observed": "reject ['decode_eq']",
+  "ok": true,
+  "seconds": 0.9
+ },
+ {
+  "id": "wrong-value",
+  "kind": "control",
+  "description": "a constant changed in one equation",
+  "expected": "reject f0.eq_succ",
+  "observed": "reject ['f0.eq_succ']",
+  "ok": true,
+  "seconds": 0.8
+ },
+ {
+  "id": "wrong-argument",
+  "kind": "control",
+  "description": "a variable replaced by another one in one equation",
+  "expected": "reject f0.eq_succ",
+  "observed": "reject ['f0.eq_succ']",
+  "ok": true,
+  "seconds": 0.9
+ },
+ {
+  "id": "wrong-outcome",
+  "kind": "control",
+  "description": "a `.trap` leaf replaced by `.oof` in one equation",
+  "expected": "reject f0.n2.eq_succ",
+  "observed": "reject ['f0.n2.eq_succ']",
+  "ok": true,
+  "seconds": 0.8
+ },
+ {
+  "id": "custom-payload-bit-flip",
+  "kind": "control",
+  "description": "one bit flipped in the payload of a custom section (documented: not pinned)",
+  "expected": "accept",
+  "observed": "accept",
+  "ok": true,
+  "seconds": 0.8
+ },
+ {
+  "id": "duplicate-section",
+  "kind": "control",
+  "description": "a second copy of the type section appended to `bytes`",
+  "expected": "reject decode_eq",
+  "observed": "reject ['decode_eq']",
+  "ok": true,
+  "seconds": 0.8
+ },
+ {
+  "id": "leb-unused-bits",
+  "kind": "control",
+  "description": "a section size re-encoded in 5 bytes with a set bit beyond 32 bits",
+  "expected": "reject decode_eq",
+  "observed": "reject ['decode_eq']",
+  "ok": true,
+  "seconds": 0.8
+ },
+ {
+  "id": "leb-padded",
+  "kind": "control",
+  "description": "a section size re-encoded in 5 bytes, same value (the format allows it)",
+  "expected": "accept",
+  "observed": "accept",
+  "ok": true,
+  "seconds": 0.8
+ },
+ {
+  "id": "wrong-code-literal",
+  "kind": "control",
+  "description": "an instruction of the module literal changed",
+  "expected": "reject",
+  "observed": "reject ['decode_eq', 'f0.n2.eq_succ']",
+  "ok": true,
+  "seconds": 0.8
+ },
+ {
+  "id": "fib-unrolled-40",
+  "kind": "stress",
+  "expected": "certified within 120 s",
+  "observed": "certified",
+  "ok": true,
+  "seconds": 1.2,
+  "equations": 3
+ },
+ {
+  "id": "br_if-on-x-minus-1",
+  "kind": "stress",
+  "expected": "certified within 120 s",
+  "observed": "certified",
+  "ok": true,
+  "seconds": 0.6,
+  "equations": 5
+ },
+ {
+  "id": "i64-br_if-on-x-minus-1",
+  "kind": "stress",
+  "expected": "certified within 120 s",
+  "observed": "certified",
+  "ok": true,
+  "seconds": 0.6,
+  "equations": 5
+ },
+ {
+  "id": "diamonds-30",
+  "kind": "stress",
+  "expected": "certified within 120 s",
+  "observed": "certified",
+  "ok": true,
+  "seconds": 1.8,
+  "equations": 32
+ }
+]

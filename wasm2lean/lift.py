@@ -465,8 +465,8 @@ class FuncLifter:
                 del S[len(S) - n:]
                 store = self.store_term(st.mem, st.globals)
                 if op == 'call_indirect':
-                    callee = 'callIndirectFn %s ⟨%s, %s⟩ %s %s %s' % (
-                        self.ENV, vt_list(ps), vt_list(rs), idx, self.vals(args), store)
+                    callee = 'callIndirectFn %s %d ⟨%s, %s⟩ %s %s %s' % (
+                        self.ENV, ins[2], vt_list(ps), vt_list(rs), idx, self.vals(args), store)
                 elif ins[1] < self.m.n_imported_funcs:
                     callee = 'host %d %s %s' % (ins[1], self.vals(args), store)
                 else:

@@ -1,6 +1,6 @@
 {
  "run": "c2-F-trap-store",
- "commit": "0b88f1f03eb33946b35d12822ca0bd41e70b823d",
+ "commit": "8e51e896f8bfe94272273733a1a9a062933bcf05",
  "compared": [
   "direct",
   "cps",
@@ -11,7 +11,7 @@
  "cases": 16,
  "steps": 77,
  "failed": 0,
- "seconds": 3.8,
+ "seconds": 4.1,
  "rows": [
   {
    "case": "callee-writes",

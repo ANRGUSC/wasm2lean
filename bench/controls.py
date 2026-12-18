@@ -570,6 +570,77 @@ PROVE_A = '''(module (memory 1)
   (func (export "inc") (param i32) (result i32) local.get 0 i32.const 1 i32.add)
   (func (export "twice") (param i32) (result i32) local.get 0 local.get 0 i32.add))
 '''
+PROVE_L = '''(module
+  (func $sq (param i32) (result i32) (i32.mul (local.get 0) (local.get 0)))
+  (func $safe_div (param i32 i32) (result i32)
+    (if (result i32) (i32.eqz (local.get 1)) (then (i32.const 0)) (else (i32.div_u (local.get 0) (local.get 1)))))
+  ;; counted loop, no trap
+  (func (export "sum_to") (param $n i32) (result i32) (local $i i32) (local $s i32)
+    (block $out
+      (loop $top
+        (br_if $out (i32.ge_u (local.get $i) (local.get $n)))
+        (local.set $s (i32.add (local.get $s) (local.get $i)))
+        (local.set $i (i32.add (local.get $i) (i32.const 1)))
+        (br $top)))
+    (local.get $s))
+  ;; gcd: the divisor is tested before each division
+  (func (export "gcd") (param $a i32) (param $b i32) (result i32) (local $t i32)
+    (block $out
+      (loop $top
+        (br_if $out (i32.eqz (local.get $b)))
+        (local.set $t (i32.rem_u (local.get $a) (local.get $b)))
+        (local.set $a (local.get $b))
+        (local.set $b (local.get $t))
+        (br $top)))
+    (local.get $a))
+  ;; divides by an argument that never changes: traps exactly when it is zero and n > 0
+  (func (export "div_acc") (param $n i32) (param $d i32) (result i32) (local $i i32) (local $s i32)
+    (block $out
+      (loop $top
+        (br_if $out (i32.ge_u (local.get $i) (local.get $n)))
+        (local.set $s (i32.add (local.get $s) (i32.div_u (local.get $i) (local.get $d))))
+        (local.set $i (i32.add (local.get $i) (i32.const 1)))
+        (br $top)))
+    (local.get $s))
+  ;; two loops one after the other, the second calls functions without loops
+  (func (export "two") (param $n i32) (param $m i32) (result i32) (local $i i32) (local $s i32)
+    (block $out
+      (loop $top
+        (br_if $out (i32.ge_u (local.get $i) (local.get $n)))
+        (local.set $s (i32.add (local.get $s) (call $sq (local.get $i))))
+        (local.set $i (i32.add (local.get $i) (i32.const 1)))
+        (br $top)))
+    (local.set $i (i32.const 0))
+    (block $out2
+      (loop $top2
+        (br_if $out2 (i32.ge_u (local.get $i) (local.get $m)))
+        (local.set $s (i32.add (local.get $s) (call $safe_div (local.get $s) (local.get $i))))
+        (local.set $i (i32.add (local.get $i) (i32.const 1)))
+        (br $top2)))
+    (local.get $s))
+  ;; unreachable inside the loop on a path that can be taken
+  (func (export "bad") (param $n i32) (result i32) (local $i i32)
+    (block $out
+      (loop $top
+        (br_if $out (i32.ge_u (local.get $i) (local.get $n)))
+        (if (i32.eq (local.get $i) (i32.const 1000)) (then unreachable))
+        (local.set $i (i32.add (local.get $i) (i32.const 1)))
+        (br $top)))
+    (local.get $i))
+  ;; i64 collatz step count with a guard
+  (func (export "collatz") (param $x i64) (result i32) (local $c i32)
+    (block $out
+      (loop $top
+        (br_if $out (i64.le_u (local.get $x) (i64.const 1)))
+        (if (i64.eqz (i64.and (local.get $x) (i64.const 1)))
+          (then (local.set $x (i64.div_u (local.get $x) (i64.const 2))))
+          (else (local.set $x (i64.add (i64.mul (local.get $x) (i64.const 3)) (i64.const 1)))))
+        (local.set $c (i32.add (local.get $c) (i32.const 1)))
+        (br $top)))
+    (local.get $c))
+)
+'''
+
 PROVE_B = '''(module (memory 1)
   (func (export "div") (param i32 i32) (result i32)
     (if (result i32) (local.get 1) (then (i32.div_u (local.get 0) (local.get 1))) (else (i32.const 0))))
@@ -821,10 +892,10 @@ def main():
                          'observed': '%d of %d proved' % (len(proved), len(att)),
                          'ok': good if want else none, 'seconds': round(r['wall'], 1)})
     # --- push-button properties: Lean computes the verdicts; a wrong claim must not be counted
-    if not a.only or re.search(a.only, 'prove'):
+    if not a.only or any(re.search(a.only, k) for k in ('prove', 'equiv', 'loop')):
         from wasm2lean import prove
         pd = {}
-        for nm, text in (('prove-a', PROVE_A), ('prove-b', PROVE_B)):
+        for nm, text in (('prove-a', PROVE_A), ('prove-b', PROVE_B), ('prove-l', PROVE_L)):
             wat, wasm = os.path.join(CTL, nm + '.wat'), os.path.join(CTL, nm + '.wasm')
             open(wat, 'w').write(text)
             subprocess.run(['node', os.path.join(ROOT, 'wat2wasm.js'), os.path.join(TOP, 'tools', 'node_modules', 'wabt'), wat, wasm],
@@ -856,6 +927,30 @@ def main():
                          'expected': ', '.join('%s %s' % kv for kv in sorted(want.items())),
                          'observed': ', '.join('%s %s' % kv for kv in sorted(got.items())),
                          'ok': got == want, 'seconds': round(time.time() - t0, 1)})
+        # loops: the invariant is computed by Lean and proved by induction; `bad` traps at its 1001st
+        # iteration, which no test of one iteration at entry sees: its proof must fail, and a
+        # forced one must not be counted
+        want_l = {'sum_to': 'proved', 'gcd': 'proved', 'div_acc': 'conditional', 'two': 'proved', 'bad': 'failed',
+                  'collatz': 'proved'}
+        for cid, desc, mut in (
+                ('loop-verdicts', 'trap-freedom of loops: proved, proved under a condition, and not proved (a trap at iteration 1001)', None),
+                ('loop-sorry-not-counted', 'the induction step of the loop that traps closed with `sorry`',
+                 lambda t: re.sub(r'w2l_loop_cases \[ih\] \[f6\.[^\]]*\]', 'sorry', t, count=1)),
+                ('loop-axiom-not-counted', 'the induction step of the loop that traps closed with an axiom of the file',
+                 lambda t: re.sub(r'w2l_loop_cases \[ih\] \[f6\.[^\]]*\]', 'exact cheat _', t, count=1).replace(
+                     '\nset_option allowUnsafeReducibility', '\naxiom cheat (b : Bool) : b = false\nset_option allowUnsafeReducibility', 1))):
+            t0 = time.time()
+            ml = ModuleLifter(pd['prove-l'], 'CtlPrL')
+            r = prove.run_module(ml, gen, jobs=1, mutate=mut)
+            if mut:
+                src = open(os.path.join(gen, 'CtlPrL', 'Prove.lean')).read()
+                assert ('sorry' in src) if 'sorry' in cid else ('exact cheat _' in src), 'the mutation did not apply'
+            got = {e['name']: e.get('loop', {}).get('no_trap', {}).get('status', 'not attempted')
+                   for e in r['functions'].values() if 'loop' in e}
+            rows.append({'id': cid, 'kind': 'control', 'description': desc,
+                         'expected': ', '.join('%s %s' % kv for kv in sorted(want_l.items())),
+                         'observed': ', '.join('%s %s' % kv for kv in sorted(got.items())),
+                         'ok': got == want_l, 'seconds': round(time.time() - t0, 1)})
         want_e = {'div': 'residual', 'safe_div': 'proved', 'peek': 'proved', 'inc': 'proved', 'twice': 'residual'}
         ra = prove.run_module(ModuleLifter(pd['prove-a'], 'CtlPrA'), gen, jobs=1)
         rb = prove.run_module(ModuleLifter(pd['prove-b'], 'CtlPrB'), gen, jobs=1)

@@ -215,28 +215,46 @@ def plain(op, r):
     raise ParseError('unsupported opcode %#x' % op)
 
 
-def instrs(r):
-    """returns (list, terminator)"""
+def instrs_sp(r):
+    """returns (list, terminator, spans).  `spans` is parallel to the list and records
+    where each instruction sits in the file (the decode certificate is cut along it):
+      plain instruction   (start, end)
+      block / loop        (start, end, end of block type, spans of the body)
+      if                  (start, end, end of block type, spans of then, spans of else or None)"""
     out = []
+    sp = []
     while True:
+        a = r.p
         op = r.byte()
         if op == 0x0B or op == 0x05:
-            return out, op
+            return out, op, sp
         if op in (0x02, 0x03):
             bt = blocktype(r)
-            body, t = instrs(r)
+            be = r.p
+            body, t, bsp = instrs_sp(r)
             if t != 0x0B: raise ParseError('else in block')
             out.append(('block' if op == 0x02 else 'loop', bt, body))
+            sp.append((a, r.p, be, bsp))
         elif op == 0x04:
             bt = blocktype(r)
-            thn, t = instrs(r)
+            be = r.p
+            thn, t, tsp = instrs_sp(r)
             els = []
+            esp = None
             if t == 0x05:
-                els, t2 = instrs(r)
+                els, t2, esp = instrs_sp(r)
                 if t2 != 0x0B: raise ParseError('bad if')
             out.append(('if', bt, thn, els))
+            sp.append((a, r.p, be, tsp, esp))
         else:
             out.append(plain(op, r))
+            sp.append((a, r.p))
+
+
+def instrs(r):
+    """returns (list, terminator)"""
+    out, t, _ = instrs_sp(r)
+    return out, t
 
 
 def expr(r):
@@ -268,6 +286,7 @@ class Module:
     datas: list = field(default_factory=list)       # (mode, bytes)
     data_count: object = None
     func_names: dict = field(default_factory=dict)  # from the name section (informational)
+    layout: dict = field(default_factory=dict)      # where things sit in the file (see parse)
 
     @property
     def imported_func_types(self):
@@ -301,20 +320,52 @@ def elem_expr(r):
     raise ParseError('unsupported element expression')
 
 
+def vec_sp(q, f):
+    """a vector with the position after its count and the span of every item"""
+    n = q.u()
+    ce = q.p
+    items, spans = [], []
+    for _ in range(n):
+        a = q.p
+        items.append(f(q))
+        spans.append((a, q.p))
+    return items, ce, spans
+
+
 def parse(data: bytes) -> Module:
+    """Parse a module.  Besides the AST, `m.layout` records the byte layout, from which
+    the lifter cuts the decode certificate into pieces:
+      layout['sections']  one dict per section, in file order:
+          id, start (the id byte), body (first byte after the size), end;
+          custom sections: name (bytes), name_end;
+          vector sections: count_end, items [(start, end)];
+          data: 'data' [dict(flag, flag_end, mi_end, expr_end, len_end)] per segment;
+          elements: 'elem' [dict(flag, flag_end, expr_end, count_end) or None] per segment
+      layout['codes']     per function: start, body, locals_end, end, decls [(n, type)],
+                          spans (see instrs_sp)"""
     if data[:8] != b'\x00asm\x01\x00\x00\x00':
         raise ParseError('bad magic/version')
     r = R(data, 8)
     m = Module()
+    lay = m.layout = {'sections': [], 'codes': []}
     func_tys = []
     codes = []
     while not r.eof():
+        start = r.p
         sid = r.byte()
         size = r.u()
         s = r.sub(size)
+        sec = {'id': sid, 'start': start, 'body': s.p, 'end': s.end}
+        lay['sections'].append(sec)
         if sid == 0:
+            nm = s.name()
             try:
-                nm = s.name()
+                nm.decode('utf8')
+            except UnicodeDecodeError:
+                raise ParseError('custom section name is not UTF-8')
+            sec['name'] = nm
+            sec['name_end'] = s.p
+            try:
                 if nm == b'name':
                     while not s.eof():
                         sub = s.byte(); ssz = s.u(); ss = s.sub(ssz)
@@ -329,7 +380,7 @@ def parse(data: bytes) -> Module:
                 if q.byte() != 0x60: raise ParseError('bad functype')
                 ps = q.vec(valtype); rs = q.vec(valtype)
                 return (ps, rs)
-            m.types = s.vec(ft)
+            m.types, sec['count_end'], sec['items'] = vec_sp(s, ft)
         elif sid == 2:
             def imp(q):
                 mn = q.name(); nm = q.name(); k = q.byte()
@@ -341,27 +392,35 @@ def parse(data: bytes) -> Module:
                     t = valtype(q); d = ('global', t, q.byte() == 1)
                 else: raise ParseError('bad import kind')
                 return (mn, nm, d)
-            m.imports = s.vec(imp)
+            m.imports, sec['count_end'], sec['items'] = vec_sp(s, imp)
         elif sid == 3:
-            func_tys = s.vec(lambda q: q.u())
+            func_tys, sec['count_end'], sec['items'] = vec_sp(s, lambda q: q.u())
         elif sid == 4:
-            m.tables = s.vec(lambda q: (valtype(q), limits(q)))
+            m.tables, sec['count_end'], sec['items'] = vec_sp(s, lambda q: (valtype(q), limits(q)))
         elif sid == 5:
-            m.mems = s.vec(limits)
+            m.mems, sec['count_end'], sec['items'] = vec_sp(s, limits)
         elif sid == 6:
             def glob(q):
                 t = valtype(q); mu = q.byte() == 1
                 return (t, mu, expr(q))
-            m.globals = s.vec(glob)
+            m.globals, sec['count_end'], sec['items'] = vec_sp(s, glob)
         elif sid == 7:
-            m.exports = s.vec(lambda q: (q.name(), q.byte(), q.u()))
+            m.exports, sec['count_end'], sec['items'] = vec_sp(s, lambda q: (q.name(), q.byte(), q.u()))
         elif sid == 8:
             m.start = s.u()
         elif sid == 9:
+            einfo = sec['elem'] = []
+
             def elem(q):
                 flag = q.u()
+                fe = q.p
                 if flag == 0:
-                    off = expr(q); return (('active', 0, off), q.vec(lambda z: z.u()))
+                    off = expr(q)
+                    ee = q.p
+                    fs, ce, _ = vec_sp(q, lambda z: z.u())
+                    einfo.append(dict(flag=0, flag_end=fe, expr_end=ee, count_end=ce))
+                    return (('active', 0, off), fs)
+                einfo.append(None)
                 if flag in (1, 3):
                     q.byte(); return (('passive',) if flag == 1 else ('declarative',), q.vec(lambda z: z.u()))
                 if flag == 2:
@@ -375,29 +434,45 @@ def parse(data: bytes) -> Module:
                     t = q.u(); off = expr(q); q.byte()
                     return (('active', t, off), q.vec(elem_expr))
                 raise ParseError('bad elem flag')
-            m.elems = s.vec(elem)
+            m.elems, sec['count_end'], sec['items'] = vec_sp(s, elem)
         elif sid == 10:
             def code(q):
+                a = q.p
                 sz = q.u(); b = q.sub(sz)
+                decls = []
                 ls = []
                 for _ in range(b.u()):
                     n = b.u(); t = valtype(b)
+                    decls.append((n, t))
+                    if len(ls) + n > 50000: raise ParseError('too many locals')
                     ls.extend([t] * n)
-                body = expr(b)
+                le = b.p
+                body, t, sp = instrs_sp(b)
+                if t != 0x0B: raise ParseError('bad expr')
                 if not b.eof(): raise ParseError('trailing bytes in code entry')
+                lay['codes'].append(dict(start=a, body=b.end - sz, locals_end=le, end=b.end, decls=decls, spans=sp))
                 return (ls, body)
-            codes = s.vec(code)
+            codes, sec['count_end'], sec['items'] = vec_sp(s, code)
         elif sid == 11:
+            dinfo = sec['data'] = []
+
             def dat(q):
                 flag = q.u()
+                fe = q.p
                 if flag == 0:
-                    off = expr(q); return (('active', 0, off), bytes(q.take(q.u())))
+                    off = expr(q); ee = q.p; n = q.u()
+                    dinfo.append(dict(flag=0, flag_end=fe, mi_end=fe, expr_end=ee, len_end=q.p))
+                    return (('active', 0, off), bytes(q.take(n)))
                 if flag == 1:
-                    return (('passive',), bytes(q.take(q.u())))
+                    n = q.u()
+                    dinfo.append(dict(flag=1, flag_end=fe, mi_end=fe, expr_end=fe, len_end=q.p))
+                    return (('passive',), bytes(q.take(n)))
                 if flag == 2:
-                    mi = q.u(); off = expr(q); return (('active', mi, off), bytes(q.take(q.u())))
+                    mi = q.u(); me = q.p; off = expr(q); ee = q.p; n = q.u()
+                    dinfo.append(dict(flag=2, flag_end=fe, mi_end=me, expr_end=ee, len_end=q.p))
+                    return (('active', mi, off), bytes(q.take(n)))
                 raise ParseError('bad data flag')
-            m.datas = s.vec(dat)
+            m.datas, sec['count_end'], sec['items'] = vec_sp(s, dat)
         elif sid == 12:
             m.data_count = s.u()
         else:

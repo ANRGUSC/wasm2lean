@@ -78,6 +78,10 @@ class CodeList:
     def __init__(self, cid, instrs):
         self.id = cid
         self.instrs = instrs
+        self.spans = []       # byte span of each instruction (see wasmparse.instrs_sp)
+        self.term = 0x0B      # terminator byte: `end`, or `else` for a then-branch
+        self.end = 0          # position after the terminator
+        self.virtual = False  # the missing else-branch of an `if` without `else`
 
 
 @dataclass
@@ -164,24 +168,57 @@ def nat_list(xs):
     return '[' + ', '.join(str(x) for x in xs) + ']'
 
 
-BYTE_CHUNK = 1024
-STRIP_THRESHOLD = 32768   # larger files are certified without their custom sections
-NATIVE_DECODE_THRESHOLD = 65536   # above this the decode certificate uses native_decide
+RUN_INSTRS = 48      # plain instructions decoded by one kernel evaluation
+RUN_BYTES = 384      # ... and at most this many bytes (one longer instruction is allowed)
+GROUP_ITEMS = 32     # items of a vector section decoded by one kernel evaluation
+GROUP_BYTES = 512
+FUNC_GROUP = 32      # functions per group of the function / code sections (kept aligned)
+PAY_CHUNK = 64       # bytes per numeric literal of a byte string that is only copied
 SEQUENTIAL_THRESHOLD = 8192       # above this the file is checked one declaration at a time
 
 
-def byte_list(bs):
-    """Lean term for a byte string: short ones as a list literal, long ones as
-    little-endian numeric literals unpacked by `unpackBytes`"""
+def hexnat(bs):
+    """bytes as one little-endian numeric literal (see `unpackBytes`)"""
     bs = bytes(bs)
-    if len(bs) <= 64:
-        return nat_list(bs)
-    out = '[]'
-    starts = list(range(0, len(bs), BYTE_CHUNK))
-    for i in reversed(starts):
-        ch = bs[i:i + BYTE_CHUNK]
-        out = '(unpackBytes %d 0x%s %s)' % (len(ch), ch[::-1].hex() or '0', out)
-    return out
+    return '0x' + bs[::-1].hex() if bs else '0'
+
+
+def unpack(bs, rest):
+    return '(unpackBytes %d %s %s)' % (len(bs), hexnat(bs), rest)
+
+
+def flat_bytes(bs):
+    """the file as one literal: numerals of PAY_CHUNK bytes, least significant byte first"""
+    bs = bytes(bs)
+    full = len(bs) // PAY_CHUNK
+    tail = bs[full * PAY_CHUNK:]
+    last = unpack(tail, '[]') if tail else '[]'
+    if full == 0:
+        return last
+    xs = ',\n    '.join(hexnat(bs[i * PAY_CHUNK:(i + 1) * PAY_CHUNK]) for i in range(full))
+    return 'Decode.unpackAll %d [\n    %s] %s' % (PAY_CHUNK, xs, last)
+
+
+def byte_list(bs):
+    """Lean term for a short byte string"""
+    return nat_list(bytes(bs))
+
+
+def reads(parser, bs, value):
+    """a decode fact the kernel checks by running `parser` on the literal bytes"""
+    return '(Decode.Reads.unpack (by intro rest; kernel_rfl) : Decode.Reads %s (unpackBytes %d %s) %d %s)' % (
+        parser, len(bs), hexnat(bs), len(bs), value)
+
+
+BT_FACTS = {('empty',): 'Decode.Reads.bt_empty', ('val', 'i32'): 'Decode.Reads.bt_i32',
+            ('val', 'i64'): 'Decode.Reads.bt_i64', ('val', 'f32'): 'Decode.Reads.bt_f32',
+            ('val', 'f64'): 'Decode.Reads.bt_f64'}
+
+
+def bt_fact(bt, bs):
+    if tuple(bt) in BT_FACTS:
+        return BT_FACTS[tuple(bt)]
+    return reads('Decode.blockType', bs, bt_term(bt))
 
 
 def vt_list(ts):
@@ -210,7 +247,8 @@ class FuncLifter:
         self.ltys = list(self.ft[0]) + list(self.decl_locals)
         self.gtys = self.m.global_types
         self.lists = {}
-        self.root = self.wrap(body)
+        self.cl = self.m.layout['codes'][fidx - self.m.n_imported_funcs]
+        self.root = self.wrap(body, self.cl['spans'], 0x0B, self.cl['end'])
         self.frames = {}
         self.nodes = {}
         self.work = []
@@ -227,15 +265,24 @@ class FuncLifter:
         self.stats = dict(nodes=0, instrs=0)
 
     # ---------- code ----------
-    def wrap(self, instrs):
+    def wrap(self, instrs, spans, term, end):
         cl = CodeList(len(self.lists), None)
         self.lists[cl.id] = cl
+        cl.spans, cl.term, cl.end = spans, term, end
         out = []
-        for ins in instrs:
+        for ins, sp in zip(instrs, spans):
             if ins[0] in ('block', 'loop'):
-                out.append((ins[0], ins[1], self.wrap(ins[2])))
+                out.append((ins[0], ins[1], self.wrap(ins[2], sp[3], 0x0B, sp[1])))
             elif ins[0] == 'if':
-                out.append(('if', ins[1], self.wrap(ins[2]), self.wrap(ins[3])))
+                if sp[4] is None:
+                    thn = self.wrap(ins[2], sp[3], 0x0B, sp[1])
+                    els = self.wrap([], [], 0x0B, sp[1])
+                    els.virtual = True
+                else:
+                    tend = (sp[3][-1][1] if sp[3] else sp[2]) + 1
+                    thn = self.wrap(ins[2], sp[3], 0x05, tend)
+                    els = self.wrap(ins[3], sp[4], 0x0B, sp[1])
+                out.append(('if', ins[1], thn, els))
             else:
                 out.append(ins)
         cl.instrs = out
@@ -334,6 +381,119 @@ class FuncLifter:
 
     def body_name(self):
         return self.cname(self.root, 0)
+
+    # ---------- decode certificate ----------
+    def dname(self, kind, L, pos):
+        return '%s.%s%d%s' % (self.F, kind, L.id, '_%d' % pos if pos else '')
+
+    def dmeasure(self):
+        """fuel the decoder needs and number of bytes, for every suffix of every list"""
+        self.dfuel, self.dlen = {}, {}
+
+        def go(L):
+            n = len(L.instrs)
+            fu = [1] * (n + 1)
+            ln = [1] * (n + 1)
+            for p in range(n - 1, -1, -1):
+                ins, sp = L.instrs[p], L.spans[p]
+                if ins[0] in ('block', 'loop'):
+                    go(ins[2])
+                    fu[p] = max(self.dfuel[ins[2].id][0], fu[p + 1]) + 1
+                elif ins[0] == 'if':
+                    go(ins[2])
+                    if sp[4] is None:
+                        fu[p] = max(self.dfuel[ins[2].id][0], fu[p + 1]) + 1
+                    else:
+                        go(ins[3])
+                        fu[p] = max(self.dfuel[ins[2].id][0], max(self.dfuel[ins[3].id][0], fu[p + 1])) + 1
+                else:
+                    fu[p] = fu[p + 1] + 1
+                ln[p] = L.end - sp[0]
+            self.dfuel[L.id], self.dlen[L.id] = fu, ln
+        go(self.root)
+
+    def dpiece(self, L, pos, top):
+        """Decode fact for the suffix of `L` from `pos`, up to the next code constant.
+        Returns (bytes as a function of the text of what follows, proof term)."""
+        dc = self.ml.dc_term
+        data = self.ml.data
+        items = []
+        p, n = pos, len(L.instrs)
+        while True:
+            if p >= n:
+                term_b = (lambda rest, t=L.term: '(%d :: %s)' % (t, rest))
+                term_p = '(Decode.Parses.%s %s)' % ('end_' if L.term == 0x0B else 'else_', dc)
+                break
+            if (p > pos or not top) and (L.id, p) in self.consts:
+                term_b = (lambda rest, nm=self.dname('b', L, p): '(%s %s)' % (nm, rest))
+                term_p = self.dname('p', L, p)
+                break
+            ins = L.instrs[p]
+            if ins[0] in ('block', 'loop', 'if'):
+                sp = L.spans[p]
+                btb = data[sp[0] + 1:sp[2]]
+                btp = bt_fact(ins[1], btb)
+                b1, p1 = self.dpiece(ins[2], 0, False)
+                if ins[0] == 'if' and sp[4] is not None:
+                    b2, p2 = self.dpiece(ins[3], 0, False)
+                    items.append((lambda rest, btb=btb, b1=b1, b2=b2: '(4 :: %s)' % unpack(btb, b1(b2(rest))),
+                                  lambda sub, btp=btp, p1=p1, p2=p2: '(Decode.Parses.ite_else %s %s %s %s)' % (btp, p1, p2, sub)))
+                else:
+                    op, lem = {'block': (2, 'block'), 'loop': (3, 'loop'), 'if': (4, 'ite')}[ins[0]]
+                    items.append((lambda rest, op=op, btb=btb, b1=b1: '(%d :: %s)' % (op, unpack(btb, b1(rest))),
+                                  lambda sub, lem=lem, btp=btp, p1=p1: '(Decode.Parses.%s %s %s %s)' % (lem, btp, p1, sub)))
+                p += 1
+            else:
+                q = p
+                while q < n and q - p < RUN_INSTRS and L.instrs[q][0] not in ('block', 'loop', 'if'):
+                    if q > p and ((L.id, q) in self.consts or L.spans[q][1] - L.spans[p][0] > RUN_BYTES):
+                        break
+                    q += 1
+                bs = data[L.spans[p][0]:L.spans[q - 1][1]]
+                fact = reads('(Decode.plains %s %d)' % (dc, q - p), bs,
+                             '[' + ', '.join(self.instr_term(i) for i in L.instrs[p:q]) + ']')
+                items.append((lambda rest, bs=bs: unpack(bs, rest),
+                              lambda sub, fact=fact: '(Decode.Parses.plains %s %s)' % (fact, sub)))
+                p = q
+
+        def bfun(rest):
+            t = term_b(rest)
+            for wb, _ in reversed(items):
+                t = wb(t)
+            return t
+        proof = term_p
+        for _, wp in reversed(items):
+            proof = wp(proof)
+        return bfun, proof
+
+    def decode_defs(self):
+        """byte definitions and decode facts of the function, one per code constant, and
+        the fact for its entry in the code section (`F.code`).  Call after code_defs."""
+        self.dmeasure()
+        dc = self.ml.dc_term
+        data = self.ml.data
+        out = []
+        for (cid, pos) in sorted(self.consts, key=lambda k: (-k[0], -k[1])):
+            L = self.lists[cid]
+            bfun, proof = self.dpiece(L, pos, True)
+            out.append('def %s (rest : List Nat) : List Nat := %s' % (self.dname('b', L, pos), bfun('rest')))
+            out.append('theorem %s : Decode.Parses %s %d %s %d %s %d := by kernel_exact %s' % (
+                self.dname('p', L, pos), dc, self.dfuel[cid][pos], self.dname('b', L, pos), self.dlen[cid][pos],
+                self.cname(L, pos), L.term, proof))
+        cl = self.cl
+        if (self.root.id, 0) in self.consts:
+            rb, rp = (lambda rest: '(%s %s)' % (self.dname('b', self.root, 0), rest)), self.dname('p', self.root, 0)
+        else:
+            rb, rp = self.dpiece(self.root, 0, True)
+        szb, locb = data[cl['start']:cl['body']], data[cl['body']:cl['locals_end']]
+        out.append('def %s.bytes (rest : List Nat) : List Nat := %s' % (self.F, unpack(szb, unpack(locb, rb('rest')))))
+        decls = '[' + ', '.join('(%d, .%s)' % d for d in cl['decls']) + ']'
+        out.append('theorem %s.code : Decode.Reads (Decode.code %s) %s.bytes %d (%s, %s) := by kernel_exact '
+                   '(Decode.Reads.code %s %s %s (by kernel_refl) (by kernel_refl) (by kernel_refl))' % (
+                       self.F, dc, self.F, cl['end'] - cl['start'], vt_list(self.decl_locals), self.body_name(),
+                       reads('Decode.u32', szb, '%d' % (cl['end'] - cl['body'])),
+                       reads('(Decode.vec Decode.localDecl)', locb, decls), rp))
+        return out
 
     # ---------- parameters ----------
     def lf_params(self, n):
@@ -902,23 +1062,44 @@ STORES = {'i32': ('store32', None), 'i64': ('store64', None), 'f32': ('store32',
           'i64_32': ('store32', '(BitVec.setWidth 32 %s)')}
 
 
+SEC_FIELD = {1: 'types', 2: 'imports', 3: 'funcTys', 4: 'tables', 5: 'mems', 6: 'globals', 7: 'exports',
+             8: 'start', 9: 'elems', 10: 'codes', 11: 'datas', 12: 'dataCount'}
+SEC_LEMMA = {1: 'types', 2: 'imports', 3: 'funcTys', 4: 'tables', 5: 'mems', 6: 'globals', 7: 'exports',
+             8: 'start', 9: 'elems', 10: 'codes', 11: 'datas', 12: 'dataCount'}
+SEC_PARSER = {1: ('Decode.funcType', 'FuncType'), 2: ('Decode.«import»', 'Import'), 3: ('Decode.u32', 'Nat'),
+              4: ('Decode.table', 'Table'), 5: ('Decode.limits', 'Limits'), 6: ('Decode.global', 'Global'),
+              7: ('Decode.«export»', 'Export'), 9: ('Decode.elem', 'Elem'),
+              10: (None, 'List ValType × Instrs'), 11: ('Decode.data', 'Data')}
+LIST_NAMES = [('types', 'FuncType'), ('imports', 'Import'), ('funcTys', 'Nat'), ('tables', 'Table'),
+              ('mems', 'Limits'), ('globals', 'Global'), ('exports', 'Export'), ('elems', 'Elem'),
+              ('codes', 'List ValType × Instrs'), ('datas', 'Data')]
+
+
 class ModuleLifter:
-    def __init__(self, data: bytes, name: str, strip_custom=None, decode_cert=None):
-        """strip_custom: True/False, or None = strip only when the file is large.
-        The certificate `decode bytes = some module` is about `self.data`: the
-        original file, or the file with its custom sections removed."""
+    """Lifts one module.  The output has three kinds of parts, which `lift` joins into
+    one file and `lift_files` writes as several files that are checked in parallel:
+
+      code parts    per function: its code (constants and segment code), the bytes it
+                    is decoded from, and the decode facts for them;
+      module part   the module literal, the decode facts of the sections, and
+                    `decode_eq : decode bytes = some module`;
+      function parts  per function: node functions, segment lemmas, equations.
+
+    The decode certificate is assembled from one small kernel-checked fact per run of
+    instructions, per function and per section (see lean/Wasm2Lean/Cert.lean), so it is
+    checked by the kernel alone at any module size, in time linear in the file size.
+    `bytes` is the file as one literal; `bytes_eq` shows it equal to the byte list the
+    facts are about."""
+
+    def __init__(self, data: bytes, name: str, strip_custom=False):
+        """The certificate `decode bytes = some module` is about `self.data`: the file,
+        or (strip_custom=True) the file with its custom sections removed."""
         self.orig = data
-        self.m = wasmparse.parse(data)
-        if strip_custom is None:
-            strip_custom = len(data) > STRIP_THRESHOLD
         self.stripped = bool(strip_custom)
         self.data = wasmparse.strip_custom(data) if self.stripped else data
+        self.m = wasmparse.parse(self.data)
         self.name = name
-        # how `decode bytes = some module` is proved: by the kernel alone, or (for very
-        # large modules) by `native_decide`, which additionally trusts the Lean compiler
-        if decode_cert is None:
-            decode_cert = 'native' if len(self.data) > NATIVE_DECODE_THRESHOLD else 'kernel'
-        self.decode_cert = decode_cert
+        self.dc_term = 'false' if self.m.data_count is None else 'true'
         self.gtys = self.m.global_types
         for t in self.gtys:
             if t not in NUMERIC:
@@ -936,46 +1117,391 @@ class ModuleLifter:
         ps, _ = self.m.func_type(f)
         return ' mem' + ''.join(' g%d' % i for i in range(len(self.gtys))) + ''.join(' a%d' % i for i in range(len(ps)))
 
-    def seg_mode(self, mode, fl):
+    # ---------- module literal ----------
+    def const_expr(self, instrs):
+        return ' ;; '.join([self.anyfl.instr_term(i) for i in instrs] + ['Instrs.nil'])
+
+    def seg_mode(self, mode):
         if mode[0] == 'active':
-            return '(.active %d (%s))' % (mode[1], ' ;; '.join([fl.instr_term(i) for i in mode[2]] + ['Instrs.nil']))
+            return '(.active %d (%s))' % (mode[1], self.const_expr(mode[2]))
         return '.' + mode[0]
 
-    def module_term(self, fl):
+    @staticmethod
+    def lim(l):
+        return '⟨%d, %s⟩' % (l[0], 'none' if l[1] is None else 'some %d' % l[1])
+
+    def item_terms(self, sid):
+        """Lean terms of the items of a vector section"""
         m = self.m
-        types = '[' + ', '.join('⟨%s, %s⟩' % (vt_list(p), vt_list(r)) for p, r in m.types) + ']'
+        lim = self.lim
+        if sid == 1:
+            return ['⟨%s, %s⟩' % (vt_list(p), vt_list(r)) for p, r in m.types]
+        if sid == 2:
+            def desc(d):
+                if d[0] == 'func': return '.func %d' % d[1]
+                if d[0] == 'table': return '.table .%s %s' % (d[1], lim(d[2]))
+                if d[0] == 'mem': return '.mem %s' % lim(d[1])
+                return '.global .%s %s' % (d[1], 'true' if d[2] else 'false')
+            return ['⟨%s, %s, %s⟩' % (nat_list(a), nat_list(b), desc(d)) for a, b, d in m.imports]
+        if sid == 3:
+            return ['%d' % t for t, _, _ in m.funcs]
+        if sid == 4:
+            return ['⟨.%s, %s⟩' % (rt, lim(l)) for rt, l in m.tables]
+        if sid == 5:
+            return [lim(l) for l in m.mems]
+        if sid == 6:
+            return ['⟨.%s, %s, %s⟩' % (t, 'true' if mu else 'false', self.const_expr(init)) for t, mu, init in m.globals]
+        if sid == 7:
+            return ['⟨%s, %d, %d⟩' % (nat_list(n), k, i) for n, k, i in m.exports]
+        if sid == 9:
+            return ['⟨%s, [%s]⟩' % (self.seg_mode(mode), ', '.join('none' if f is None else 'some %d' % f for f in fs))
+                    for mode, fs in m.elems]
+        raise KeyError(sid)
 
-        def lim(l):
-            return '⟨%d, %s⟩' % (l[0], 'none' if l[1] is None else 'some %d' % l[1])
+    # ---------- decode certificate: building blocks ----------
+    def payload(self, out, name, bs, size_text=None):
+        """`def name (rest)`: the bytes `bs` in front of `rest`, never unpacked by the
+        decode certificate; `theorem name.ch : Decode.Chunk name <size>`"""
+        bs = bytes(bs)
+        n = len(bs)
+        size_text = size_text or '%d' % n
+        full = n // PAY_CHUNK
+        tail = bs[full * PAY_CHUNK:]
+        if n == 0:
+            out.append('def %s (rest : List Nat) : List Nat := rest' % name)
+            proof = 'Decode.Chunk.id'
+        elif full == 0:
+            out.append('def %s.x : Nat := %s' % (name, hexnat(bs)))
+            out.append('def %s (rest : List Nat) : List Nat := unpackBytes %d %s.x rest' % (name, n, name))
+            proof = '(Decode.Chunk.unpack %d %s.x)' % (n, name)
+        else:
+            out.append('def %s.xs : List Nat := [\n    %s]' % (
+                name, ',\n    '.join(hexnat(bs[i * PAY_CHUNK:(i + 1) * PAY_CHUNK]) for i in range(full))))
+            if tail:
+                out.append('def %s.x : Nat := %s' % (name, hexnat(tail)))
+                out.append('def %s (rest : List Nat) : List Nat := Decode.unpackAll %d %s.xs (unpackBytes %d %s.x rest)'
+                           % (name, PAY_CHUNK, name, len(tail), name))
+                proof = '(Decode.Chunk.comp (Decode.Chunk.unpackAll %d %s.xs) (Decode.Chunk.unpack %d %s.x))' % (
+                    PAY_CHUNK, name, len(tail), name)
+            else:
+                out.append('def %s (rest : List Nat) : List Nat := Decode.unpackAll %d %s.xs rest' % (name, PAY_CHUNK, name))
+                proof = '(Decode.Chunk.unpackAll %d %s.xs)' % (PAY_CHUNK, name)
+        out.append('theorem %s.ch : Decode.Chunk %s %s := by kernel_exact %s' % (name, name, size_text, proof))
 
-        def desc(d):
-            if d[0] == 'func': return '.func %d' % d[1]
-            if d[0] == 'table': return '.table .%s %s' % (d[1], lim(d[2]))
-            if d[0] == 'mem': return '.mem %s' % lim(d[1])
-            return '.global .%s %s' % (d[1], 'true' if d[2] else 'false')
-        imports = '[' + ', '.join('⟨%s, %s, %s⟩' % (nat_list(a), nat_list(b), desc(d)) for a, b, d in m.imports) + ']'
+    def const_expr_fact(self, a, b, instrs):
+        """Parses fact for a constant expression at bytes [a, b): (bytes fn, proof, fuel, length)"""
+        for ins in instrs:
+            if ins[0] in ('block', 'loop', 'if'):
+                raise Unsupported('structured instruction in a constant expression')
+        data = self.data
+        if not instrs:
+            return (lambda rest: '(11 :: %s)' % rest), '(Decode.Parses.end_ true)'
+        bs = data[a:b - 1]
+        fact = reads('(Decode.plains true %d)' % len(instrs), bs,
+                     '[' + ', '.join(self.anyfl.instr_term(i) for i in instrs) + ']')
+        return (lambda rest: unpack(bs, '(11 :: %s)' % rest)), '(Decode.Parses.plains %s (Decode.Parses.end_ true))' % fact
+
+    def vec_cert(self, out, pfx, lname, lty, parser, c0, c1, count, items, group=None):
+        """Decode fact for a vector: count at bytes [c0, c1), then `items`, each
+        ('eval', a, b, term) — decoded by kernel evaluation, in groups — or
+        ('fact', bytes fn, length, term, fact) — decoded by an earlier fact.
+        Emits the list `lname` (in groups `lname.l<j>` and tails `lname.tl<j>` when it
+        is long), `def pfx.b`, and `theorem pfx.r : Reads (vec parser) pfx.b <len> lname`.
+        Returns (length, number of groups)."""
+        data = self.data
+        groups = []
+        cur = None
+        for it in items:
+            if group is not None:
+                fits = cur is not None and cur[0] == it[0] and len(cur[1]) < group
+            elif it[0] == 'eval':
+                fits = (cur is not None and cur[0] == 'eval' and len(cur[1]) < GROUP_ITEMS
+                        and it[2] - cur[1][0][1] <= GROUP_BYTES)
+            else:
+                fits = cur is not None and cur[0] == 'fact' and len(cur[1]) < GROUP_ITEMS
+            if not fits:
+                cur = (it[0], [])
+                groups.append(cur)
+            cur[1].append(it)
+        cb = data[c0:c1]
+        if len(groups) <= 1 and (not groups or groups[0][0] == 'eval'):
+            its = groups[0][1] if groups else []
+            end = its[-1][2] if its else c1
+            bs = data[c0:end]
+            out.append('def %s : List (%s) := [%s]' % (lname, lty, ', '.join(it[3] for it in its)))
+            out.append('def %s.b (rest : List Nat) : List Nat := %s' % (pfx, unpack(bs, 'rest')))
+            out.append('theorem %s.r : Decode.Reads (Decode.vec %s) %s.b %d %s := by kernel_exact %s' % (
+                pfx, parser, pfx, len(bs), lname, reads('(Decode.vec %s)' % parser, bs, lname)))
+            return len(bs), 1
+        m = len(groups)
+        gbytes, glen, gcount = [], [], []
+        for j, (kind, its) in enumerate(groups):
+            lj = '%s.l%d' % (lname, j)
+            out.append('def %s : List (%s) := [%s]' % (lj, lty, ', '.join(it[3] for it in its)))
+            if kind == 'eval':
+                bs = data[its[0][1]:its[-1][2]]
+                out.append('theorem %s.g%d : Decode.Reads (Decode.vecN %s %d) (unpackBytes %d %s) %d %s := Decode.Reads.unpack (by intro rest; kernel_rfl)'
+                           % (pfx, j, parser, len(its), len(bs), hexnat(bs), len(bs), lj))
+                gbytes.append(lambda rest, bs=bs: unpack(bs, rest))
+                glen.append(len(bs))
+            else:
+                def gb(rest, its=its):
+                    t = rest
+                    for it in reversed(its):
+                        t = '(%s %s)' % (it[1], t)
+                    return t
+                proof = '(Decode.Reads.vecN_one %s)' % its[-1][4]
+                for it in reversed(its[:-1]):
+                    proof = '(Decode.Reads.vecN_cons %s %s)' % (it[4], proof)
+                n = sum(it[2] for it in its)
+                out.append('def %s.gb%d (rest : List Nat) : List Nat := %s' % (pfx, j, gb('rest')))
+                out.append('theorem %s.g%d : Decode.Reads (Decode.vecN %s %d) %s.gb%d %d %s := by kernel_exact %s'
+                           % (pfx, j, parser, len(its), pfx, j, n, lj, proof))
+                gbytes.append(lambda rest, nm='%s.gb%d' % (pfx, j): '(%s %s)' % (nm, rest))
+                glen.append(n)
+            gcount.append(len(its))
+        cnt = tot = 0
+        for j in range(m - 1, -1, -1):
+            cnt += gcount[j]
+            tot += glen[j]
+            tl = lname if j == 0 else '%s.tl%d' % (lname, j)
+            if j == m - 1:
+                out.append('def %s : List (%s) := %s.l%d' % (tl, lty, lname, j))
+                out.append('def %s.tb%d (rest : List Nat) : List Nat := %s' % (pfx, j, gbytes[j]('rest')))
+                proof = '%s.g%d' % (pfx, j)
+            else:
+                out.append('def %s : List (%s) := %s.l%d ++ %s.tl%d' % (tl, lty, lname, j, lname, j + 1))
+                out.append('def %s.tb%d (rest : List Nat) : List Nat := %s' % (
+                    pfx, j, gbytes[j]('(%s.tb%d rest)' % (pfx, j + 1))))
+                proof = '(Decode.Reads.vecN_append %s.g%d %s.t%d)' % (pfx, j, pfx, j + 1)
+            out.append('theorem %s.t%d : Decode.Reads (Decode.vecN %s %d) %s.tb%d %d %s := by kernel_exact %s'
+                       % (pfx, j, parser, cnt, pfx, j, tot, tl, proof))
+        out.append('def %s.b (rest : List Nat) : List Nat := %s' % (pfx, unpack(cb, '(%s.tb0 rest)' % pfx)))
+        out.append('theorem %s.r : Decode.Reads (Decode.vec %s) %s.b %d %s := by kernel_exact (Decode.Reads.vec %s %s.t0)'
+                   % (pfx, parser, pfx, len(cb) + tot, lname, reads('Decode.u32', cb, '%d' % count), pfx))
+        return len(cb) + tot, m
+
+    def section_cert(self, out, sec):
+        """decode fact `sec<id>.r` for the body of a non-custom section"""
+        sid = sec['id']
+        data = self.data
+        m = self.m
+        pfx = 'sec%d' % sid
+        if sid in (8, 12):
+            bs = data[sec['body']:sec['end']]
+            out.append('def %s.b (rest : List Nat) : List Nat := %s' % (pfx, unpack(bs, 'rest')))
+            out.append('theorem %s.r : Decode.Reads Decode.u32 %s.b %d %d := by kernel_exact %s' % (
+                pfx, pfx, len(bs), m.start if sid == 8 else m.data_count,
+                reads('Decode.u32', bs, '%d' % (m.start if sid == 8 else m.data_count))))
+            return
+        parser, lty = SEC_PARSER[sid]
+        lname = SEC_FIELD[sid]
+        spans = sec['items']
+        group = None
+        if sid == 10:
+            parser = '(Decode.code %s)' % self.dc_term
+            nimp = m.n_imported_funcs
+            items = []
+            for i, (a, b) in enumerate(spans):
+                fl = self.lifters[i + nimp]
+                items.append(('fact', '%s.bytes' % fl.F, b - a,
+                              '(%s, %s)' % (vt_list(fl.decl_locals), fl.body_name()), '%s.code' % fl.F))
+            group = FUNC_GROUP
+        elif sid == 11:
+            items = []
+            for i, ((a, b), (mode, payload), di) in enumerate(zip(spans, m.datas, sec['data'])):
+                d = 'd%d' % i
+                self.payload(out, d + '.pay', payload)
+                flag = data[a:di['flag_end']]
+                lenb = data[di['expr_end']:di['len_end']]
+                bv = '(Decode.Reads.bytesVec %s %s.pay.ch)' % (reads('Decode.u32', lenb, '%d' % len(payload)), d)
+                tail = unpack(lenb, '(%s.pay rest)' % d)
+                if di['flag'] == 1:
+                    bfn = unpack(flag, tail)
+                    proof = '(Decode.Reads.data_passive %s %s)' % (reads('Decode.u32', flag, '1'), bv)
+                else:
+                    eb, ep = self.const_expr_fact(di['mi_end'], di['expr_end'], mode[2])
+                    if di['flag'] == 0:
+                        bfn = unpack(flag, eb(tail))
+                        proof = '(Decode.Reads.data_active0 %s %s (by kernel_refl) %s)' % (reads('Decode.u32', flag, '0'), ep, bv)
+                    else:
+                        mib = data[di['flag_end']:di['mi_end']]
+                        bfn = unpack(flag, unpack(mib, eb(tail)))
+                        proof = '(Decode.Reads.data_active %s %s %s (by kernel_refl) %s)' % (
+                            reads('Decode.u32', flag, '2'), reads('Decode.u32', mib, '%d' % mode[1]), ep, bv)
+                term = '⟨%s, %s.pay []⟩' % (self.seg_mode(mode), d)
+                out.append('def %s.b (rest : List Nat) : List Nat := %s' % (d, bfn))
+                out.append('theorem %s.r : Decode.Reads Decode.data %s.b %d %s := by kernel_exact %s' % (d, d, b - a, term, proof))
+                items.append(('fact', d + '.b', b - a, term, d + '.r'))
+        elif sid == 9:
+            terms = self.item_terms(9)
+            items = []
+            for i, ((a, b), (mode, fs), ei) in enumerate(zip(spans, m.elems, sec['elem'])):
+                if ei is None or (len(fs) <= GROUP_ITEMS and b - a <= GROUP_BYTES):
+                    items.append(('eval', a, b, terms[i]))
+                    continue
+                e = 'e%d' % i
+                r = wasmparse.R(data, ei['count_end'], b)
+                sub = []
+                for f in fs:
+                    p0 = r.p
+                    r.u()
+                    sub.append(('eval', p0, r.p, 'some %d' % f))
+                vlen, _ = self.vec_cert(out, e + '.v', e + '.fs', 'Option Nat', 'Decode.funcIdxOpt',
+                                        ei['expr_end'], ei['count_end'], len(fs), sub)
+                flag = data[a:ei['flag_end']]
+                eb, ep = self.const_expr_fact(ei['flag_end'], ei['expr_end'], mode[2])
+                term = '⟨%s, %s.fs⟩' % (self.seg_mode(mode), e)
+                out.append('def %s.b (rest : List Nat) : List Nat := %s' % (e, unpack(flag, eb('(%s.v.b rest)' % e))))
+                out.append('theorem %s.r : Decode.Reads Decode.elem %s.b %d %s := by kernel_exact '
+                           '(Decode.Reads.elem0 %s %s (by kernel_refl) %s.v.r)' % (
+                               e, e, b - a, term, reads('Decode.u32', flag, '0'), ep, e))
+                items.append(('fact', e + '.b', b - a, term, e + '.r'))
+        else:
+            terms = self.item_terms(sid)
+            items = [('eval', a, b, t) for (a, b), t in zip(spans, terms)]
+            if sid == 3:
+                group = FUNC_GROUP
+        _, ng = self.vec_cert(out, pfx, lname, lty, parser, sec['body'], sec['count_end'], len(spans), items, group)
+        self.ngroups[sid] = ng
+
+    def module_part(self):
+        """module literal and its decode certificate"""
+        m = self.m
+        data = self.data
+        out = []
+        secs = m.layout['sections']
+        self.ngroups = {}
+        present = set(s['id'] for s in secs)
+        nc = 0
+        for sec in secs:
+            if sec['id'] == 0:
+                sec['cs'] = 'cs%d' % nc
+                nc += 1
+                self.payload(out, sec['cs'] + '.pay', data[sec['name_end']:sec['end']],
+                             '(%d - %d)' % (sec['end'] - sec['body'], sec['name_end'] - sec['body']))
+            else:
+                self.section_cert(out, sec)
+        for sid, (lname, lty) in zip((1, 2, 3, 4, 5, 6, 7, 9, 10, 11), LIST_NAMES):
+            if sid not in present:
+                out.append('def %s : List (%s) := []' % (lname, lty))
+        # functions = function section zipped with code section
         nimp = m.n_imported_funcs
-        funcs = '[' + ',\n      '.join('⟨%d, %s, %s⟩' % (t, vt_list(ls), self.lifters[i + nimp].body_name())
-                                        for i, (t, ls, _) in enumerate(m.funcs)) + ']'
-        tables = '[' + ', '.join('⟨.%s, %s⟩' % (rt, lim(l)) for rt, l in m.tables) + ']'
-        mems = '[' + ', '.join(lim(l) for l in m.mems) + ']'
-        globs = '[' + ', '.join('⟨.%s, %s, %s⟩' % (t, 'true' if mu else 'false',
-                                 ' ;; '.join([fl.instr_term(i) for i in init] + ['Instrs.nil']))
-                                 for t, mu, init in m.globals) + ']'
-        exports = '[' + ', '.join('⟨%s, %d, %d⟩' % (nat_list(n), k, i) for n, k, i in m.exports) + ']'
-        elems = '[' + ', '.join('⟨%s, [%s]⟩' % (self.seg_mode(mode, fl),
-                                 ', '.join('none' if f is None else 'some %d' % f for f in fs))
-                                 for mode, fs in m.elems) + ']'
-        datas = '[' + ',\n      '.join('⟨%s, %s⟩' % (self.seg_mode(mode, fl), byte_list(b)) for mode, b in m.datas) + ']'
-        return ('{ types := %s,\n    imports := %s,\n    funcs := %s,\n    tables := %s,\n    mems := %s,\n'
-                '    globals := %s,\n    exports := %s,\n    start := %s,\n    elems := %s,\n    datas := %s,\n'
-                '    dataCount := %s }') % (
-            types, imports, funcs, tables, mems, globs, exports,
-            'none' if m.start is None else 'some %d' % m.start, elems, datas,
-            'none' if m.data_count is None else 'some %d' % m.data_count)
+        fterms = ['⟨%d, %s, %s⟩' % (t, vt_list(ls), self.lifters[i + nimp].body_name())
+                  for i, (t, ls, _) in enumerate(m.funcs)]
+        ng = self.ngroups.get(3, 1)
+        if ng <= 1:
+            out.append('def funcs : List Func := [%s]' % ',\n    '.join(fterms))
+            out.append('theorem zip : Decode.zipFuncs funcTys codes = some funcs := by kernel_rfl')
+        else:
+            for j in range(ng - 1, -1, -1):
+                out.append('def funcs.l%d : List Func := [%s]' % (j, ',\n    '.join(fterms[j * FUNC_GROUP:(j + 1) * FUNC_GROUP])))
+                out.append('theorem zip.g%d : Decode.zipFuncs funcTys.l%d codes.l%d = some funcs.l%d := by kernel_rfl' % (j, j, j, j))
+                nm = (lambda base, j=j: base if j == 0 else '%s.tl%d' % (base, j))
+                if j == ng - 1:
+                    out.append('def %s : List Func := funcs.l%d' % (nm('funcs'), j))
+                    proof = 'zip.g%d' % j
+                else:
+                    out.append('def %s : List Func := funcs.l%d ++ funcs.tl%d' % (nm('funcs'), j, j + 1))
+                    proof = '(Decode.zipFuncs_append zip.g%d zip.t%d)' % (j, j + 1)
+                out.append('theorem %s : Decode.zipFuncs %s %s = some %s := by kernel_exact %s' % (
+                    'zip' if j == 0 else 'zip.t%d' % j, nm('funcTys'), nm('codes'), nm('funcs'), proof))
+        out.append('\ndef module : Module :=\n  { types := types, imports := imports, funcs := funcs, tables := tables, mems := mems,\n'
+                   '    globals := globals, exports := exports, start := %s, elems := elems, datas := datas,\n'
+                   '    dataCount := %s }\n' % ('none' if m.start is None else 'some %d' % m.start,
+                                               'none' if m.data_count is None else 'some %d' % m.data_count))
+        # the sections, last to first
+        out.append('def raw0 : Decode.Raw := {}')
+        nraw = 0
+        for sec in secs:
+            sec['raw_in'] = nraw
+            if sec['id'] != 0:
+                nraw += 1
+                fld = SEC_FIELD[sec['id']]
+                val = fld if sec['id'] not in (8, 12) else 'some %d' % (m.start if sec['id'] == 8 else m.data_count)
+                out.append('def raw%d : Decode.Raw := { raw%d with %s := %s }' % (nraw, nraw - 1, fld, val))
+        n = len(secs)
+        prev = '0'
+        for sec in secs:
+            sec['prev'] = prev
+            if sec['id'] != 0:
+                prev = '(Decode.sectionRank %d)' % sec['id']
+        last_prev = prev
+        for j in range(n - 1, -1, -1):
+            sec = secs[j]
+            sid = sec['id']
+            szb = data[sec['start'] + 1:sec['body']]
+            size = sec['end'] - sec['body']
+            nxt = 'tail%d' % (j + 1) if j + 1 < n else '[]'
+            fuel = 1000000 - j
+            if j + 1 < n:
+                hn = 'chain%d' % (j + 1)
+            else:
+                hn = '(Decode.sections_nil %d %s raw%d)' % (fuel - 2, last_prev, nraw)
+            hu = reads('Decode.u32', szb, '%d' % size)
+            if sid == 0:
+                nmb = data[sec['body']:sec['name_end']]
+                nm = nat_list(sec['name'])
+                used = sec['name_end'] - sec['body']
+                out.append('def tail%d : List Nat := 0 :: %s' % (j, unpack(szb, unpack(nmb, '(%s.pay %s)' % (sec['cs'], nxt)))))
+                proof = ('(Decode.sections_custom (f := %d) (prev := %s) (raw := raw%d) (rest := %s) %s %s '
+                         '(by intro r; kernel_rfl : ∀ r : List Nat, Decode.lebSize 5 (unpackBytes %d %s r) + (%s : List Nat).length = %d) '
+                         '(by kernel_refl) %s.pay.ch %s)') % (
+                             fuel - 1, sec['prev'], sec['raw_in'], nxt, hu, reads('Decode.name', nmb, nm),
+                             len(nmb), hexnat(nmb), nm, used, sec['cs'], hn)
+            else:
+                out.append('def tail%d : List Nat := %d :: %s' % (j, sid, unpack(szb, '(sec%d.b %s)' % (sid, nxt))))
+                if sid == 10:
+                    hb = '(Decode.sectionBody_codes (raw := raw%d) %s (by kernel_rfl) sec10.r)' % (sec['raw_in'], self.dc_term)
+                else:
+                    hb = '(Decode.sectionBody_%s (raw := raw%d) sec%d.r)' % (SEC_LEMMA[sid], sec['raw_in'], sid)
+                proof = ('(Decode.sections_sec (f := %d) (prev := %s) (id := %d) (raw := raw%d) (raw\' := raw%d) (rest := %s) '
+                         '(by kernel_refl) (by kernel_refl) %s sec%d.r.1 %s %s)') % (
+                             fuel - 1, sec['prev'], sid, sec['raw_in'], sec['raw_in'] + 1, nxt, hu, sid, hb, hn)
+            out.append('theorem chain%d : Decode.sections %d %s tail%d raw%d = some raw%d := by kernel_exact %s' % (
+                j, fuel, sec['prev'], j, sec['raw_in'], nraw, proof))
+        if n == 0:
+            out.append('def tail0 : List Nat := []')
+            out.append('theorem chain0 : Decode.sections 1000000 0 tail0 raw0 = some raw0 := by kernel_exact (Decode.sections_nil 999999 0 raw0)')
+        out.append('\n/-- the bytes of the module as the decode facts see them: one chunk per function, per')
+        out.append('    group of section items and per byte string that is only copied -/')
+        out.append('def sbytes : List Nat := 0 :: 97 :: 115 :: 109 :: 1 :: 0 :: 0 :: 0 :: tail0')
+        out.append('theorem decode_s : decode sbytes = some module := by kernel_exact (decode_of chain0 zip (by kernel_refl))')
+        return out
 
-    def lift(self, only=None):
-        """returns the Lean source text; fills self.report"""
+    def cert_part(self):
+        out = []
+        out.append('/-- The file, byte for byte (numeric literals of %d bytes, least significant byte first). -/' % PAY_CHUNK)
+        out.append('def bytes : List Nat := %s' % flat_bytes(self.data))
+        out.append('theorem bytes_eq : bytes = sbytes := Decode.bytesEq_sound (by kernel_rfl)')
+        out.append('/-- The module literal is exactly what the decoder reads from the bytes. -/')
+        out.append('theorem decode_eq : decode bytes = some module := (congrArg decode bytes_eq).trans decode_s\n')
+        return out
+
+    def entries(self):
+        m = self.m
+        out = []
+        nimp = m.n_imported_funcs
+        for f in range(nimp + len(m.funcs)):
+            ps, rs = m.func_type(f)
+            if not all(t in NUMERIC for t in list(ps) + list(rs)):
+                continue
+            nm = m.func_names.get(f)
+            if nm:
+                out.append('/-- wasm function %d: `%s` -/' % (f, nm.replace('-/', '- /')))
+            out.append('def f%d %s : FRes :=\n  invoke host fuel module %d %s ⟨mem, %s⟩' % (
+                f, self.entry_params(f, True), f,
+                '[' + ', '.join('.%s a%d' % (t, i) for i, t in enumerate(ps)) + ']',
+                '[' + ', '.join('.%s g%d' % (t, i) for i, t in enumerate(self.gtys)) + ']'))
+        out.append('')
+        return out
+
+    HEADER = ['import Wasm2Lean', 'open Wasm2Lean', 'set_option maxRecDepth 1000000', 'set_option maxHeartbeats 0',
+              'set_option linter.unusedVariables false', 'set_option autoImplicit false']
+
+    def build(self, only=None):
+        """lift everything; fills self.parts and self.report"""
+        import hashlib
         m = self.m
         nimp = m.n_imported_funcs
         lifters = self.lifters = {}
@@ -992,62 +1518,31 @@ class ModuleLifter:
                     skipped[f] = str(e)
                     fl = FuncLifter(self, f)     # code only
             lifters[f] = fl
-        out = []
-        import hashlib
-        out.append('/- generated by wasm2lean — do not edit')
-        out.append('   source file : %d bytes, sha256 %s' % (len(self.orig), hashlib.sha256(self.orig).hexdigest()))
-        out.append('   `bytes`     : %d bytes, sha256 %s%s -/' % (
-            len(self.data), hashlib.sha256(self.data).hexdigest(),
-            '  (source file with custom sections removed)' if self.stripped else '  (the source file)'))
-        out.append('import Wasm2Lean')
-        out.append('open Wasm2Lean')
-        out.append('set_option maxRecDepth 1000000')
-        out.append('set_option maxHeartbeats 0')
-        out.append('set_option linter.unusedVariables false')
-        out.append('set_option autoImplicit false')
-        if len(self.data) > SEQUENTIAL_THRESHOLD:
-            out.append('set_option Elab.async false')
-        out.append('namespace %s\n' % self.name)
-        out.append('def bytes : List Nat := %s\n' % byte_list(self.data))
-        anyfl = None
+        self.anyfl = next(iter(lifters.values())) if lifters else FuncLifter.__new__(FuncLifter)
+        code = {}
         for f, fl in lifters.items():
-            out.extend(fl.code_defs())
-            anyfl = fl
-        if anyfl is None:
-            anyfl = FuncLifter.__new__(FuncLifter)
-        out.append('\ndef module : Module :=\n  %s\n' % self.module_term(anyfl))
-        out.append('/-- The module literal is exactly what the decoder reads from the bytes. -/')
-        if self.decode_cert == 'native':
-            out.append('theorem decode_eq : decode bytes = some module := by native_decide\n')
-        else:
-            out.append('theorem decode_eq : decode bytes = some module := by kernel_rfl\n')
-        # entries
-        for f in range(nimp + len(m.funcs)):
-            ps, rs = m.func_type(f)
-            ok = all(t in NUMERIC for t in list(ps) + list(rs))
-            if not ok:
-                continue
-            nm = m.func_names.get(f)
-            if nm:
-                out.append('/-- wasm function %d: `%s` -/' % (f, nm.replace('-/', '- /')))
-            out.append('def f%d %s : FRes :=\n  invoke host fuel module %d %s ⟨mem, %s⟩' % (
-                f, self.entry_params(f, True), f,
-                '[' + ', '.join('.%s a%d' % (t, i) for i, t in enumerate(ps)) + ']',
-                '[' + ', '.join('.%s g%d' % (t, i) for i, t in enumerate(self.gtys)) + ']'))
-        out.append('')
+            code[f] = ['/-! ### function %d %s: code and its decoding -/' % (f, m.func_names.get(f, ''))] \
+                + fl.code_defs() + fl.decode_defs() + ['']
+        fn = {}
         neq = 0
         for f in todo:
             fl = lifters[f]
-            out.append('/-! ### function %d %s -/' % (f, m.func_names.get(f, '')))
-            out.extend(fl.kdefs)
-            out.extend(fl.ndefs)
-            out.extend(fl.lemmas)
+            o = ['/-! ### function %d %s -/' % (f, m.func_names.get(f, ''))]
+            o.extend(fl.kdefs)
+            o.extend(fl.ndefs)
+            o.extend(fl.lemmas)
             for nm, params, lhs, rhs, proof in fl.eqs:
-                out.append('theorem %s %s :\n    %s =\n    %s := by %s' % (nm, params, lhs, rhs, proof))
+                o.append('theorem %s %s :\n    %s =\n    %s := by %s' % (nm, params, lhs, rhs, proof))
                 neq += 1
-            out.append('')
-        out.append('end %s' % self.name)
-        out.append('#w2l_audit %s' % self.name)
+            o.append('')
+            fn[f] = o
+        self.parts = dict(
+            banner=['/- generated by wasm2lean — do not edit',
+                    '   source file : %d bytes, sha256 %s' % (len(self.orig), hashlib.sha256(self.orig).hexdigest()),
+                    '   `bytes`     : %d bytes, sha256 %s%s -/' % (
+                        len(self.data), hashlib.sha256(self.data).hexdigest(),
+                        '  (source file with custom sections removed)' if self.stripped else '  (the source file)')],
+            code=code, module=self.module_part(), cert=self.cert_part(), entries=self.entries(), fn=fn)
         self.report = {
             'functions': {str(f): {'name': m.func_names.get(f, ''), 'nodes': lifters[f].stats['nodes'],
                                    'instrs': lifters[f].stats['instrs'], 'partial': lifters[f].partial,
@@ -1058,7 +1553,25 @@ class ModuleLifter:
             'exports': {n.decode('utf8', 'replace'): i for n, k, i in m.exports if k == 0},
             'n_imported_funcs': nimp,
             'stripped_custom': self.stripped,
-            'decode_cert': self.decode_cert,
+            'decode_cert': 'kernel',
             'certified_bytes': len(self.data),
         }
+
+    def lift(self, only=None):
+        """returns the Lean source text of the whole module as one file; fills self.report"""
+        self.build(only)
+        P = self.parts
+        out = list(P['banner']) + list(self.HEADER)
+        if len(self.data) > SEQUENTIAL_THRESHOLD:
+            out.append('set_option Elab.async false')
+        out.append('namespace %s\n' % self.name)
+        for f in P['code']:
+            out.extend(P['code'][f])
+        out.extend(P['module'])
+        out.extend(P['cert'])
+        out.extend(P['entries'])
+        for f in P['fn']:
+            out.extend(P['fn'][f])
+        out.append('end %s' % self.name)
+        out.append('#w2l_audit %s' % self.name)
         return '\n'.join(out) + '\n'

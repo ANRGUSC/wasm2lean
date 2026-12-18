@@ -25,6 +25,16 @@ elab "kernel_rfl" : tactic => do
     | _ => pure lhs
   g.assign (mkApp2 (mkConst ``Eq.refl [u]) ty lhs')
 
+/-- `kernel_refl` closes `lhs = rhs` by `Eq.refl rhs`, again leaving the check to the
+    kernel.  Used for side conditions on numeric literals (`Nat.ble 12 40 = true`): the
+    left-hand side is not unfolded, so the kernel's arithmetic on literals applies. -/
+elab "kernel_refl" : tactic => do
+  let g ← getMainGoal
+  let t ← instantiateMVars (← g.getType)
+  let some (ty, _, rhs) := t.eq? | throwError "kernel_refl: goal is not an equality"
+  let u ← getLevel ty
+  g.assign (mkApp2 (mkConst ``Eq.refl [u]) ty rhs)
+
 /-- `kernel_exact t` closes the goal with the term `t` without asking the elaborator
     whether the type of `t` matches the goal: the kernel decides that when the
     declaration is added.  Node equations are instances of segment lemmas; their
@@ -74,29 +84,49 @@ end Wasm2Lean
 namespace Wasm2Lean
 open Lean Elab Command
 
+structure AuditState where
+  seen   : NameSet := {}
+  axioms : NameSet := {}
+
+/-- Axioms reachable from `c`, with one visited set shared by a whole audit
+    (calling `Lean.collectAxioms` once per theorem is quadratic in the module). -/
+partial def auditCollect (kenv : Lean.Kernel.Environment) (c : Name) : StateM AuditState Unit := do
+  if (← get).seen.contains c then return
+  modify fun s => { s with seen := s.seen.insert c }
+  let go (e : Expr) : StateM AuditState Unit := e.getUsedConstants.forM (auditCollect kenv)
+  match kenv.find? c with
+  | some (.axiomInfo v)  => modify (fun s => { s with axioms := s.axioms.insert c }); go v.type
+  | some (.defnInfo v)   => go v.type *> go v.value
+  | some (.thmInfo v)    => go v.type *> go v.value
+  | some (.opaqueInfo v) => go v.type *> go v.value
+  | some (.quotInfo _)   => pure ()
+  | some (.ctorInfo v)   => go v.type
+  | some (.recInfo v)    => go v.type
+  | some (.inductInfo v) => go v.type *> v.ctors.forM (auditCollect kenv)
+  | none                 => pure ()
+
 /-- `#w2l_audit Ns` — union of the axioms used by every theorem of namespace `Ns`,
     in the current file and in the files it imports; the decode certificate
-    (`Ns.decode_eq` and the theorems under `Ns.decode`) is reported separately.  The benchmark requires the equations to stay within Lean's three
-    standard axioms (no `sorryAx`, no compiler trust). -/
+    (`Ns.decode_eq` and the theorems under `Ns.decode`) is reported separately.
+    The benchmark requires the equations to stay within Lean's three standard
+    axioms (no `sorryAx`, no compiler trust).  Constants are read from the kernel
+    environment, so a declaration the kernel rejected is not counted. -/
 elab "#w2l_audit " ns:ident : command => do
   let env ← getEnv
+  let kenv := env.checked.get
   let nsName := ns.getId
-  let mut axs : NameSet := {}
-  let mut daxs : NameSet := {}
-  let mut n : Nat := 0
+  let isDecode (c : Name) : Bool :=
+    (`decode).isPrefixOf (c.replacePrefix nsName .anonymous) || c == nsName ++ `decode_eq
   -- constants of this file and of the files it imports (a module may be split)
-  let thms : Array Name := env.constants.fold (init := #[]) fun acc c info =>
+  let thms : Array Name := kenv.constants.fold (init := #[]) fun acc c info =>
     if nsName.isPrefixOf c then
       match info with
       | .thmInfo _ => acc.push c
       | _ => acc
     else acc
-  for c in thms do
-    n := n + 1
-    for a in (← Lean.collectAxioms c) do
-      if (`decode).isPrefixOf (c.replacePrefix nsName .anonymous) || c == nsName ++ `decode_eq then
-        daxs := daxs.insert a
-      else axs := axs.insert a
-  logInfo m!"w2l_audit theorems={n} axioms={axs.toList} decode_axioms={daxs.toList}"
+  let run (cs : Array Name) : NameSet := ((cs.forM (auditCollect kenv)).run {}).2.axioms
+  let axs := run (thms.filter (!isDecode ·))
+  let daxs := run (thms.filter isDecode)
+  logInfo m!"w2l_audit theorems={thms.size} axioms={axs.toList} decode_axioms={daxs.toList}"
 
 end Wasm2Lean

@@ -348,7 +348,7 @@ Regression of workstream B (commit `5da2b43`):
 |---|---|---|
 | `c2-B-dev` | dev split | 1133 / 1133 items, 18,128 vectors agree with V8 |
 | `c2-B-heldout` | held-out split | 228 / 228 items |
-| `c2-B-fuzz` | 300 fuzz modules | 1348 / 1348 exported functions (761 before: float functions are now lifted) |
+| `c2-B-fuzz` | 300 fuzz modules | 1348 / 1348 exported functions under the fuzz rule (761 before: exports with float signatures were not run); 1,827 of 1,894 functions lifted completely, 67 partial because of `memory.init` / `data.drop` |
 | `c2-B-wild` | 27 third-party modules | 423 / 427 functions (the same 4 `v128` functions) |
 | `c2-B-spec`, `c2-B-spec-cps` | official suite, both interpreters | 27,177 pass, 0 fail, 38,352 skipped |
 | `c2-B-controls` | negative controls and stress cases | all as expected |

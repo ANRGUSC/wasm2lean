@@ -248,10 +248,13 @@ counts are identical.
   Out-of-distribution set: 10 float-heavy binaries from public npm packages (FFT,
   resampler, noise suppression, physics, image resize, polygon clipping, 3D geometry),
   1.38 MB, pinned by hash from opcode counts alone before any was lifted.
-- **Fuzzer.** binaryen's generator was already producing floats; before B its float
-  functions were lifted as partial. 294 of the 300 fuzz modules and 1,552 of their
-  1,894 functions use floats; all 1,348 exported functions are now lifted completely,
-  certified and agree with V8 (761 before B).
+- **Fuzzer.** binaryen's generator was already producing floats; before B, exports with
+  float signatures were not run and float code was lifted as partial. 294 of the 300
+  fuzz modules and 1,552 of their 1,894 functions use floats. Under the fuzz rule (every
+  equation of every function accepted, no vector disagrees, a vector that reaches an
+  instruction without semantics is skipped) all 1,348 exported functions pass (761
+  before B). 1,827 of the 1,894 functions are lifted completely; the 67 partial ones, in
+  62 modules, reach `memory.init` or `data.drop`, which have no semantics.
 - **A lifter bug found by the regression** (a true negative of invariant 2): when the
   host became a structure (function plus NaN oracle), the lifter still applied it as a
   function at import call sites. Lean rejected every module with an import call (one dev

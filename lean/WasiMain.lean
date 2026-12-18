@@ -11,6 +11,10 @@
       --argv0 NAME      argv[0] (default: the name of the wasm file)
       --report FILE     write a JSON report: outcome, host calls per import, faults
       --fuel N          bound on calls and loop iterations (default 10^11)
+      --strict          a call with a pointer out of bounds, or a value outside an enumeration,
+                        traps (as wasmtime does) instead of returning an error number (as Node does)
+      --cps             run the continuation-passing semantics itself instead of the direct-style
+                        interpreter that is proved equal to it (`invoke_eq`); slow, deep native stack
       --nan x86|arm|canonical
 
   Standard output and standard error of the program go to those of this process.  The
@@ -22,6 +26,7 @@
 -/
 import Wasm2Lean.Run
 import Wasm2Lean.Wasi
+import Wasm2Lean.Direct
 open Wasm2Lean
 
 structure Opts where
@@ -33,6 +38,8 @@ structure Opts where
   argv0 : Option String := none
   report : Option String := none
   fuel : Nat := 100000000000
+  cps : Bool := false
+  strict : Bool := false
   nan : NanChoice := nanX86
   rest : List String := []
 
@@ -44,6 +51,8 @@ partial def parseOpts (o : Opts) : List String → Except String Opts
   | "--out-dir" :: d :: r => parseOpts { o with outDir := some d } r
   | "--argv0" :: a :: r => parseOpts { o with argv0 := some a } r
   | "--report" :: f :: r => parseOpts { o with report := some f } r
+  | "--cps" :: r => parseOpts { o with cps := true } r
+  | "--strict" :: r => parseOpts { o with strict := true } r
   | "--fuel" :: n :: r =>
     match n.toNat? with
     | some k => parseOpts { o with fuel := k } r
@@ -79,8 +88,24 @@ def countCalls (m : Module) (trace : List Event) : List (String × Nat) :=
     let c : Nat := counts.getD f 0
     if c > 0 then some (importName m f, c) else none
 
-def faults (trace : List Event) : Nat :=
-  (trace.filter fun ev => ev.ret == some [.i32 (BitVec.ofNat 32 Wasi.EFAULT)]).length
+/-- the files and directories below `d`, as the model names them -/
+partial def loadTree (d : System.FilePath) (pre : Wasi.Path) : IO (List Wasi.File × List Wasi.Path) := do
+  let ents ← System.FilePath.readDir d
+  let ents := ents.qsort (fun a b => a.fileName < b.fileName)
+  let mut fs : List Wasi.File := []
+  let mut ds : List Wasi.Path := []
+  for e in ents do
+    let p := pre ++ [bytesOf e.fileName]
+    if (← e.path.isDir) then
+      let (f2, d2) ← loadTree e.path p
+      ds := ds ++ [p] ++ d2
+      fs := fs ++ f2
+    else
+      fs := fs ++ [⟨p, (← IO.FS.readBinFile e.path).toList, true⟩]
+  pure (fs, ds)
+
+def pathStr (root : System.FilePath) (p : Wasi.Path) : System.FilePath :=
+  p.foldl (fun acc c => acc / String.fromUTF8! (ByteArray.mk c.toArray)) root
 
 def main (argv : List String) : IO UInt32 := do
   match parseOpts {} argv with
@@ -96,29 +121,24 @@ def main (argv : List String) : IO UInt32 := do
       let stdin ← match o.stdin with
         | some f => do pure (← IO.FS.readBinFile f).toList
         | none => pure []
-      let files ← match o.dir with
-        | some d => do
-          let mut fs : List Wasi.File := []
-          let ents ← System.FilePath.readDir d
-          let ents := ents.qsort (fun a b => a.fileName < b.fileName)
-          for e in ents do
-            if !(← e.path.isDir) then
-              fs := fs ++ [⟨bytesOf e.fileName, (← IO.FS.readBinFile e.path).toList, true⟩]
-          pure fs
-        | none => pure []
+      let (files, dirs) ← match o.dir with
+        | some d => loadTree d []
+        | none => pure ([], [])
       let argv0 := o.argv0.getD ((System.FilePath.mk wasm).fileName.getD wasm)
-      let hs := Wasi.State.init ((argv0 :: args).map bytesOf) (o.env.map bytesOf) stdin files (bytesOf o.preopen)
-      let host := Wasi.host m o.nan
+      let hs := Wasi.State.init ((argv0 :: args).map bytesOf) (o.env.map bytesOf) stdin files dirs (bytesOf o.preopen)
+      let host := Wasi.host m o.nan o.strict
       let st0 : Store Wasi.State := m.initStore hs
       let unknown := (List.range m.nImportedFuncs).filter (fun f => (Wasi.fnOf m f).isNone) |>.map (importName m)
       -- the start function, then `_start`
+      let run : Nat → List Value → Store Wasi.State → FRes Wasi.State := fun f as st =>
+        if o.cps then invoke host o.fuel m f as st else invokeD host o.fuel m f as st
       let r0 : FRes Wasi.State := match m.start with
         | none => .ok [] st0
-        | some f => invoke host o.fuel m f [] st0
+        | some f => run f [] st0
       let r : FRes Wasi.State := match r0 with
         | .ok _ st =>
           match m.exports.find? (fun e => e.kind = 0 ∧ e.name = Wasi.strBytes "_start") with
-          | some e => invoke host o.fuel m e.idx [] st
+          | some e => run e.idx [] st
           | none => .invalid
         | r => r
       let (status, code, world) : String × UInt32 × Option (World Wasi.State) := match r with
@@ -138,9 +158,11 @@ def main (argv : List String) : IO UInt32 := do
         err.flush
         if let some d := o.outDir then
           IO.FS.createDirAll d
+          for p in w.hs.dirs do
+            IO.FS.createDirAll (pathStr d p)
           for f in w.hs.files do
             if f.live then
-              IO.FS.writeBinFile (System.FilePath.mk d / String.fromUTF8! (ByteArray.mk f.name.toArray)) (ByteArray.mk f.data.toArray)
+              IO.FS.writeBinFile (pathStr d f.path) (ByteArray.mk f.data.toArray)
       | none => pure ()
       if status == "trap" then IO.eprintln "w2lwasi: wasm trap"
       if status != "exit" && status != "trap" then
@@ -148,7 +170,7 @@ def main (argv : List String) : IO UInt32 := do
         unless unknown.isEmpty do IO.eprintln s!"w2lwasi: imports without a model: {unknown}"
       if let some rf := o.report then
         let calls := match world with | some w => countCalls m w.trace | none => []
-        let nf := match world with | some w => faults w.trace | none => 0
+        let nf := match world with | some w => w.hs.faults | none => 0
         let ncalls := match world with | some w => w.trace.length | none => 0
         let js := "{" ++ ", ".intercalate
           [s!"\"status\": {jsonStr status}", s!"\"code\": {code}", s!"\"host_calls\": {ncalls}",

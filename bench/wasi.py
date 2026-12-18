@@ -33,20 +33,58 @@ GEN = os.path.join(LEAN_DIR, 'Generated')
 ARGV0 = 'prog'
 
 
-def unlimited_stack():
+MODEL_RSS_MB = 4096
+
+
+def big_stack():
+    # the native stack of the direct-style interpreter is as deep as the Wasm call stack
     try:
-        resource.setrlimit(resource.RLIMIT_STACK, (resource.RLIM_INFINITY, resource.RLIM_INFINITY))
+        resource.setrlimit(resource.RLIMIT_STACK, (1 << 30, 1 << 30))
     except Exception:
         pass
 
 
+unlimited_stack = big_stack
+
+
+class Done:
+    def __init__(self, rc, out, err):
+        self.returncode, self.stdout, self.stderr = rc, out, err
+
+
+def run_limited(cmd, timeout, rss_mb=MODEL_RSS_MB):
+    """Run the model with a bound on its resident memory (a watchdog; an address-space limit
+    would stop the Lean runtime from starting).  None on timeout; return code -9 when killed."""
+    of, ef = tempfile.TemporaryFile(), tempfile.TemporaryFile()
+    p = subprocess.Popen(cmd, stdout=of, stderr=ef, stdin=subprocess.DEVNULL, preexec_fn=big_stack)
+    t0 = time.time()
+    while p.poll() is None:
+        if time.time() - t0 > timeout:
+            p.kill()
+            p.wait()
+            return None
+        try:
+            with open('/proc/%d/statm' % p.pid) as f:
+                if int(f.read().split()[1]) * 4096 > rss_mb * (1 << 20):
+                    p.kill()
+        except Exception:
+            pass
+        time.sleep(0.01)
+    of.seek(0)
+    ef.seek(0)
+    return Done(p.returncode, of.read(), ef.read())
+
+
 def read_dir(d):
+    """the files below d (relative path -> contents) and its directories (path/ -> '')"""
     out = {}
-    for f in sorted(os.listdir(d)):
-        p = os.path.join(d, f)
-        if os.path.isfile(p):
-            out[f] = open(p, 'rb').read().hex()
-    return out
+    for base, dirs, files in os.walk(d):
+        rel = os.path.relpath(base, d)
+        for x in dirs:
+            out[os.path.normpath(os.path.join(rel, x)) + '/'] = ''
+        for f in files:
+            out[os.path.normpath(os.path.join(rel, f))] = open(os.path.join(base, f), 'rb').read().hex()
+    return dict(sorted(out.items()))
 
 
 def setup(work, rt, case):
@@ -55,23 +93,23 @@ def setup(work, rt, case):
     d = os.path.join(w, 'dir')
     os.makedirs(d)
     for name, text in (case.get('files') or {}).items():
+        os.makedirs(os.path.dirname(os.path.join(d, name)), exist_ok=True)
         open(os.path.join(d, name), 'wb').write(text.encode('utf8'))
     data = bytes.fromhex(case['stdin_hex']) if 'stdin_hex' in case else (case.get('stdin') or '').encode('utf8')
     open(os.path.join(w, 'stdin'), 'wb').write(data)
     return w, d
 
 
-def run_model(wasm, case, work, timeout):
-    w, d = setup(work, 'model', case)
+def run_model(wasm, case, work, timeout, strict=False):
+    w, d = setup(work, 'model-strict' if strict else 'model', case)
     o = os.path.join(w, 'out')
     cmd = [MODEL, '--stdin', os.path.join(w, 'stdin'), '--dir', d, '--out-dir', o, '--argv0', ARGV0,
-           '--report', os.path.join(w, 'report.json')]
+           '--report', os.path.join(w, 'report.json')] + (['--strict'] if strict else [])
     for k, v in (case.get('env') or {}).items():
         cmd += ['--env', '%s=%s' % (k, v)]
     cmd += ['--', wasm] + list(case.get('args') or [])
-    try:
-        p = subprocess.run(cmd, capture_output=True, timeout=timeout, preexec_fn=unlimited_stack)
-    except subprocess.TimeoutExpired:
+    p = run_limited(cmd, timeout)
+    if p is None:
         return {'status': 'timeout', 'code': None, 'stdout': '', 'stderr': '', 'files': {}}
     rep = {}
     try:
@@ -152,6 +190,40 @@ def compare(rs):
 def run_case(wasm, case, work, timeout=120):
     rs = {rt: fn(wasm, case, work, timeout) for rt, fn in RUNTIMES}
     return rs, compare(rs)
+
+
+def divergent(a):
+    """The programs on which the reference runtimes disagree with each other
+    (bench/tracks/wasi/divergent): the model run leniently against Node, strictly against wasmtime."""
+    d = os.path.join(ROOT, 'tracks', 'wasi', 'divergent')
+    out = os.path.join(ROOT, 'build', 'wasi', 'divergent')
+    os.makedirs(out, exist_ok=True)
+    lines, bad = [], 0
+    for f in sorted(os.listdir(d)):
+        if not f.endswith('.wat'):
+            continue
+        wasm = os.path.join(out, f[:-4] + '.wasm')
+        subprocess.run(['wat2wasm', os.path.join(d, f), '-o', wasm], check=True)
+        with tempfile.TemporaryDirectory() as work:
+            case = {'name': 'default'}
+            rs = {'model': run_model(wasm, case, work, 60), 'model-strict': run_model(wasm, case, work, 60, strict=True),
+                  'node': run_node(wasm, case, work, 60), 'wasmtime': run_wasmtime(wasm, case, work, 60)}
+        key = lambda r: (r['status'], r['code'] if r['status'] == 'exit' else None, r['stdout'], r['stderr'], r['files'])
+        ok1, ok2 = key(rs['model']) == key(rs['node']), key(rs['model-strict']) == key(rs['wasmtime'])
+        refsame = key(rs['node']) == key(rs['wasmtime'])
+        bad += (not ok1) + (not ok2)
+        lines.append('%-18s node: %-8s model: %-8s %s   wasmtime: %-8s model --strict: %-8s %s%s' % (
+            f[:-4], '%s %s' % (rs['node']['status'], rs['node']['code']), '%s %s' % (rs['model']['status'], rs['model']['code']),
+            'agree ' if ok1 else 'DIFFER', '%s %s' % (rs['wasmtime']['status'], rs['wasmtime']['code']),
+            '%s %s' % (rs['model-strict']['status'], rs['model-strict']['code']), 'agree ' if ok2 else 'DIFFER',
+            '   (the two runtimes agree here)' if refsame else ''))
+    txt = '\n'.join(lines) + '\n%d programs, %d disagreements with the runtime of the same kind\n' % (len(lines), bad)
+    print(txt, end='')
+    if a.name:
+        od = os.path.join(ROOT, 'results', a.name)
+        os.makedirs(od, exist_ok=True)
+        open(os.path.join(od, 'summary.txt'), 'w').write(txt)
+    sys.exit(1 if bad else 0)
 
 
 def cases_of(mod):
@@ -287,7 +359,11 @@ def main():
     e.add_argument('--timeout', type=int, default=3600)
     e.add_argument('--no-lift', action='store_true')
     e.add_argument('--resume', action='store_true')
+    dv = sub.add_parser('divergent')
+    dv.add_argument('--name', default=None)
     a = ap.parse_args()
+    if a.cmd == 'divergent':
+        divergent(a)
     if a.cmd == 'run':
         case = json.load(open(a.case)) if a.case else {'name': 'cli', 'args': a.args}
         cases = case if isinstance(case, list) else [case]
@@ -325,10 +401,13 @@ def main():
     os.makedirs(os.path.join(outdir, 'done'), exist_ok=True)
     os.makedirs(GEN, exist_ok=True)
     commit = subprocess.run(['git', '-C', TOP, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip()
-    if label == 'heldout' and not a.filter:
+    if label == 'heldout':
+        dirty = subprocess.run(['git', '-C', TOP, 'status', '--porcelain', '--untracked-files=no'], capture_output=True, text=True).stdout.strip()
+        full = subprocess.run(['git', '-C', TOP, 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
         with open(os.path.join(ROOT, 'results', 'HELDOUT_TOUCHES.log'), 'a') as f:
-            f.write('%s commit=%s run=%s track=%s%s\n' % (time.strftime('%Y-%m-%dT%H:%M:%S'), commit, name, a.track,
-                                                        ' resume=yes' if a.resume else ''))
+            f.write('%s run=%s commit=%s dirty=%s filter=%s modules=%d track=%s%s%s\n' % (
+                time.strftime('%Y-%m-%d %H:%M:%S'), name, full, 'yes' if dirty else 'no', a.filter, len(mods), a.track,
+                ' lift=no' if a.no_lift else '', ' resume=yes' if a.resume else ''))
     t0 = time.time()
     results = []
 

@@ -1,0 +1,8958 @@
+{
+ "run": "c2-G2-summaries-dev",
+ "split": "dev",
+ "track": null,
+ "results": [
+  {
+   "id": "c/adler/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "adler",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 32,
+    "1": 32
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/adler/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "adler",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/adler/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "adler",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/adler/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "adler",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/adler/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "adler",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/adler/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "adler",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/arith_basic/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "arith_basic",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16,
+    "3": 16
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 1.3737733364105225,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/arith_basic/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "arith_basic",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.7684149742126465,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/arith_basic/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "arith_basic",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.6853511333465576,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/arith_basic/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "arith_basic",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.7536654472351074,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/arith_basic/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "arith_basic",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.7068648338317871,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/arith_basic/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "arith_basic",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 2.634814739227295,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/array_sum/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "array_sum",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16,
+    "3": 16
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/array_sum/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "array_sum",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/array_sum/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "array_sum",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/array_sum/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "array_sum",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/array_sum/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "array_sum",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/array_sum/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "array_sum",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/binsearch/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "binsearch",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 32,
+    "1": 32
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/binsearch/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "binsearch",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/binsearch/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "binsearch",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/binsearch/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "binsearch",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/binsearch/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "binsearch",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/binsearch/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "binsearch",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/bits_builtin/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "bits_builtin",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16,
+    "3": 16,
+    "4": 16
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "wall": 0.9662950038909912,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/bits_builtin/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "bits_builtin",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "wall": 0.7503974437713623,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/bits_builtin/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "bits_builtin",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "wall": 0.7653851509094238,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/bits_builtin/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "bits_builtin",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "wall": 0.7627925872802734,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/bits_builtin/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "bits_builtin",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "wall": 1.0099518299102783,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/bits_builtin/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "bits_builtin",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "wall": 0.967907190322876,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/bits_loop/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "bits_loop",
+   "functions": {
+    "0": "skipped: loop",
+    "2": "skipped: loop",
+    "1": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16,
+    "3": 16
+   },
+   "hyps": {
+    "1": 0,
+    "3": 0
+   },
+   "wall": 1.1126072406768799,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/bits_loop/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "bits_loop",
+   "functions": {
+    "2": "skipped: loop",
+    "0": "proved",
+    "1": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "3": 0
+   },
+   "wall": 0.7250540256500244,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/bits_loop/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "bits_loop",
+   "functions": {
+    "2": "skipped: loop",
+    "0": "proved",
+    "1": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "3": 0
+   },
+   "wall": 0.7263216972351074,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/bits_loop/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "bits_loop",
+   "functions": {
+    "2": "skipped: loop",
+    "0": "proved",
+    "1": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "3": 0
+   },
+   "wall": 0.6594421863555908,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/bits_loop/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "bits_loop",
+   "functions": {
+    "2": "skipped: loop",
+    "0": "proved",
+    "1": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "3": 0
+   },
+   "wall": 0.8089215755462646,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/bits_loop/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "bits_loop",
+   "functions": {
+    "0": "skipped: loop",
+    "2": "skipped: loop",
+    "1": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "1": 0,
+    "3": 0
+   },
+   "wall": 1.222306728363037,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/bitset/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "bitset",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "3": "skipped: loop",
+    "4": "skipped: loop",
+    "2": "proved (separation)",
+    "5": "proved (separation)"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16,
+    "3": 16,
+    "4": 16,
+    "5": 16
+   },
+   "hyps": {
+    "2": 1,
+    "5": 1
+   },
+   "wall": 1.2794649600982666,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/bitset/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "bitset",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/bitset/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "bitset",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/bitset/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "bitset",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/bitset/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "bitset",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/bitset/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "bitset",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "3": "skipped: loop",
+    "2": "proved (separation)"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16,
+    "3": 16
+   },
+   "hyps": {
+    "2": 1
+   },
+   "wall": 1.0378658771514893,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/bool_logic/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "bool_logic",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16,
+    "3": 16
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 1.4384891986846924,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/bool_logic/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "bool_logic",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.8020350933074951,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/bool_logic/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "bool_logic",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.9093606472015381,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/bool_logic/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "bool_logic",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.8035242557525635,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/bool_logic/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "bool_logic",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.8553919792175293,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/bool_logic/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "bool_logic",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 1.4484732151031494,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/branchless/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "branchless",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16,
+    "3": 16,
+    "4": 16
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "wall": 1.8556342124938965,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/branchless/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "branchless",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "wall": 0.9306855201721191,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/branchless/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "branchless",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "wall": 0.788506269454956,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/branchless/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "branchless",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "wall": 0.7333199977874756,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/branchless/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "branchless",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "wall": 0.8038730621337891,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/branchless/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "branchless",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "wall": 1.541855812072754,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/callback/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "callback",
+   "functions": {
+    "0": "skipped: calls a function without summary",
+    "2": "skipped: loop",
+    "3": "skipped: calls a function without summary",
+    "5": "skipped: loop",
+    "1": "proved",
+    "4": "proved",
+    "6": "proved",
+    "7": "proved"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 32,
+    "3": 16,
+    "4": 16,
+    "5": 32,
+    "6": 16,
+    "7": 16
+   },
+   "hyps": {
+    "1": 0,
+    "4": 0,
+    "6": 0,
+    "7": 0
+   },
+   "wall": 1.2844979763031006,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/callback/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "callback",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {
+    "3": 0,
+    "4": 0
+   },
+   "wall": 0.8081703186035156,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/callback/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "callback",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {
+    "3": 0,
+    "4": 0
+   },
+   "wall": 0.7144467830657959,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/callback/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "callback",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {
+    "3": 0,
+    "4": 0
+   },
+   "wall": 0.7889177799224854,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/callback/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "callback",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {
+    "3": 0,
+    "4": 0
+   },
+   "wall": 0.7225899696350098,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/callback/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "callback",
+   "functions": {
+    "0": "skipped: calls a function without summary",
+    "2": "skipped: loop",
+    "3": "skipped: calls a function without summary",
+    "5": "skipped: loop",
+    "1": "proved",
+    "4": "proved",
+    "6": "proved",
+    "7": "proved"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 32,
+    "3": 16,
+    "4": 16,
+    "5": 32,
+    "6": 16,
+    "7": 16
+   },
+   "hyps": {
+    "1": 0,
+    "4": 0,
+    "6": 0,
+    "7": 0
+   },
+   "wall": 1.1488850116729736,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/collatz/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "collatz",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/collatz/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "collatz",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/collatz/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "collatz",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/collatz/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "collatz",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/collatz/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "collatz",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/collatz/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "collatz",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/crc32/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "crc32",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 32,
+    "1": 32
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/crc32/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "crc32",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/crc32/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "crc32",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/crc32/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "crc32",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/crc32/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "crc32",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/crc32/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "crc32",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/div_ops/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "div_ops",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16,
+    "3": 16
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 1.6350107192993164,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/div_ops/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "div_ops",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.9158327579498291,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/div_ops/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "div_ops",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.7767901420593262,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/div_ops/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "div_ops",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.7617955207824707,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/div_ops/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "div_ops",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.8135583400726318,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/div_ops/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "div_ops",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 2.0516626834869385,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/dotprod/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "dotprod",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 32,
+    "1": 32,
+    "2": 32
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/dotprod/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "dotprod",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/dotprod/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "dotprod",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/dotprod/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "dotprod",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/dotprod/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "dotprod",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/dotprod/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "dotprod",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/early_exit/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "early_exit",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 32,
+    "1": 16,
+    "2": 16,
+    "3": 32
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/early_exit/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "early_exit",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/early_exit/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "early_exit",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/early_exit/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "early_exit",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/early_exit/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "early_exit",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/early_exit/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "early_exit",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/factorial/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "factorial",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: recursion",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 32,
+    "1": 16,
+    "2": 32
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/factorial/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "factorial",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/factorial/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "factorial",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/factorial/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "factorial",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/factorial/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "factorial",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/factorial/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "factorial",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: recursion",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 32,
+    "1": 16,
+    "2": 32
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/fib/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "fib",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: recursion"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/fib/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "fib",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/fib/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "fib",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/fib/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "fib",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/fib/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "fib",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/fib/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "fib",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: recursion"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/fnv/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "fnv",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 32
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/fnv/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "fnv",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/fnv/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "fnv",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/fnv/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "fnv",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/fnv/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "fnv",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/fnv/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "fnv",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/funcptr/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "funcptr",
+   "functions": {
+    "0": "skipped: indirect call",
+    "1": "skipped: indirect call",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved",
+    "5": "proved",
+    "6": "proved",
+    "7": "proved",
+    "8": "proved",
+    "9": "proved"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16,
+    "3": 16,
+    "4": 16,
+    "5": 16,
+    "6": 16,
+    "7": 16,
+    "8": 16,
+    "9": 16
+   },
+   "hyps": {
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0,
+    "7": 0,
+    "8": 0,
+    "9": 0
+   },
+   "wall": 1.3968110084533691,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/funcptr/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "funcptr",
+   "functions": {
+    "0": "skipped: indirect call",
+    "1": "skipped: indirect call",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved",
+    "5": "proved",
+    "6": "proved",
+    "7": "proved",
+    "8": "proved",
+    "9": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0,
+    "7": 0,
+    "8": 0,
+    "9": 0
+   },
+   "hyps": {
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0,
+    "7": 0,
+    "8": 0,
+    "9": 0
+   },
+   "wall": 0.8184573650360107,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/funcptr/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "funcptr",
+   "functions": {
+    "0": "skipped: indirect call",
+    "1": "skipped: indirect call",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved",
+    "5": "proved",
+    "6": "proved",
+    "7": "proved",
+    "8": "proved",
+    "9": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0,
+    "7": 0,
+    "8": 0,
+    "9": 0
+   },
+   "hyps": {
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0,
+    "7": 0,
+    "8": 0,
+    "9": 0
+   },
+   "wall": 0.7437572479248047,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/funcptr/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "funcptr",
+   "functions": {
+    "0": "skipped: indirect call",
+    "1": "skipped: indirect call",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved",
+    "5": "proved",
+    "6": "proved",
+    "7": "proved",
+    "8": "proved",
+    "9": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0,
+    "7": 0,
+    "8": 0,
+    "9": 0
+   },
+   "hyps": {
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0,
+    "7": 0,
+    "8": 0,
+    "9": 0
+   },
+   "wall": 0.7762389183044434,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/funcptr/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "funcptr",
+   "functions": {
+    "0": "skipped: indirect call",
+    "1": "skipped: indirect call",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved",
+    "5": "proved",
+    "6": "proved",
+    "7": "proved",
+    "8": "proved",
+    "9": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0,
+    "7": 0,
+    "8": 0,
+    "9": 0
+   },
+   "hyps": {
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0,
+    "7": 0,
+    "8": 0,
+    "9": 0
+   },
+   "wall": 0.788543701171875,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/funcptr/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "funcptr",
+   "functions": {
+    "0": "skipped: indirect call",
+    "1": "skipped: indirect call",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved",
+    "5": "proved",
+    "6": "proved",
+    "7": "proved",
+    "8": "proved",
+    "9": "proved"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16,
+    "3": 16,
+    "4": 16,
+    "5": 16,
+    "6": 16,
+    "7": 16,
+    "8": 16,
+    "9": 16
+   },
+   "hyps": {
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0,
+    "7": 0,
+    "8": 0,
+    "9": 0
+   },
+   "wall": 1.3112103939056396,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/gcd_lcm/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "gcd_lcm",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: recursion",
+    "2": "skipped: calls a function without summary"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/gcd_lcm/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "gcd_lcm",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/gcd_lcm/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "gcd_lcm",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/gcd_lcm/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "gcd_lcm",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/gcd_lcm/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "gcd_lcm",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/gcd_lcm/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "gcd_lcm",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: recursion",
+    "2": "skipped: calls a function without summary"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/globals_state/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "globals_state",
+   "functions": {
+    "2": "skipped: loop",
+    "0": "proved (separation)",
+    "1": "proved (separation)"
+   },
+   "frame": {
+    "0": 0,
+    "1": 16,
+    "2": 16
+   },
+   "hyps": {
+    "0": 1,
+    "1": 1
+   },
+   "wall": 0.9471797943115234,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/globals_state/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "globals_state",
+   "functions": {
+    "2": "skipped: loop",
+    "0": "proved (separation)",
+    "1": "proved (separation)"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "0": 1,
+    "1": 1
+   },
+   "wall": 0.7869839668273926,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/globals_state/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "globals_state",
+   "functions": {
+    "2": "skipped: loop",
+    "0": "proved (separation)",
+    "1": "proved (separation)"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "0": 1,
+    "1": 1
+   },
+   "wall": 0.7582104206085205,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/globals_state/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "globals_state",
+   "functions": {
+    "2": "skipped: loop",
+    "0": "proved (separation)",
+    "1": "proved (separation)"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "0": 1,
+    "1": 1
+   },
+   "wall": 0.808753490447998,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/globals_state/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "globals_state",
+   "functions": {
+    "2": "skipped: loop",
+    "0": "proved (separation)",
+    "1": "proved (separation)"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "0": 1,
+    "1": 1
+   },
+   "wall": 0.8277873992919922,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/globals_state/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "globals_state",
+   "functions": {
+    "2": "skipped: loop",
+    "0": "proved (separation)",
+    "1": "proved (separation)"
+   },
+   "frame": {
+    "0": 0,
+    "1": 16,
+    "2": 16
+   },
+   "hyps": {
+    "0": 1,
+    "1": 1
+   },
+   "wall": 0.9633514881134033,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/hexenc/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "hexenc",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "proved",
+    "3": "proved",
+    "2": "proved"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 48,
+    "3": 16
+   },
+   "hyps": {
+    "1": 0,
+    "3": 0,
+    "2": 0
+   },
+   "wall": 3.678504228591919,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/hexenc/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "hexenc",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {
+    "1": 0
+   },
+   "wall": 0.618236780166626,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/hexenc/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "hexenc",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {
+    "1": 0
+   },
+   "wall": 0.594951868057251,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/hexenc/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "hexenc",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {
+    "1": 0
+   },
+   "wall": 0.6123309135437012,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/hexenc/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "hexenc",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {
+    "1": 0
+   },
+   "wall": 0.5898988246917725,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/hexenc/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "hexenc",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "proved",
+    "3": "proved",
+    "2": "proved"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 48,
+    "3": 16
+   },
+   "hyps": {
+    "1": 0,
+    "3": 0,
+    "2": 0
+   },
+   "wall": 3.4743058681488037,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/i64_arith/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "i64_arith",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved",
+    "5": "proved"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16,
+    "3": 16,
+    "4": 16,
+    "5": 16
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0
+   },
+   "wall": 1.4057836532592773,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/i64_arith/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "i64_arith",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved",
+    "5": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0
+   },
+   "wall": 0.7214839458465576,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/i64_arith/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "i64_arith",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved",
+    "5": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0
+   },
+   "wall": 0.730017900466919,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/i64_arith/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "i64_arith",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved",
+    "5": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0
+   },
+   "wall": 0.727459192276001,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/i64_arith/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "i64_arith",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved",
+    "5": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0
+   },
+   "wall": 0.7548015117645264,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/i64_arith/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "i64_arith",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved",
+    "5": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0
+   },
+   "wall": 1.467423439025879,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/insertion_sort/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "insertion_sort",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 32,
+    "1": 32
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/insertion_sort/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "insertion_sort",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/insertion_sort/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "insertion_sort",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/insertion_sort/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "insertion_sort",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/insertion_sort/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "insertion_sort",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/insertion_sort/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "insertion_sort",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/itoa/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "itoa",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: calls a function without summary",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 32,
+    "1": 16,
+    "2": 16
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/itoa/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "itoa",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/itoa/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "itoa",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/itoa/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "itoa",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: calls a function without summary",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 16,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/itoa/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "itoa",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/itoa/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "itoa",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: calls a function without summary",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 32,
+    "1": 16,
+    "2": 16
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/matmul/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "matmul",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 32,
+    "1": 16,
+    "2": 32
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/matmul/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "matmul",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/matmul/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "matmul",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/matmul/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "matmul",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/matmul/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "matmul",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/matmul/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "matmul",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/memgrow/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "memgrow",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved (separation)"
+   },
+   "frame": {
+    "0": 0,
+    "1": 16,
+    "2": 32
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 2
+   },
+   "wall": 3.8916187286376953,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/memgrow/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "memgrow",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved (separation)"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 2
+   },
+   "wall": 0.9459841251373291,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/memgrow/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "memgrow",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved (separation)"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 2
+   },
+   "wall": 0.9020493030548096,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/memgrow/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "memgrow",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved (separation)"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 2
+   },
+   "wall": 1.0060782432556152,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/memgrow/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "memgrow",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved (separation)"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 2
+   },
+   "wall": 0.9422698020935059,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/memgrow/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "memgrow",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "wall": 26.985167026519775,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/memops/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "memops",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 32,
+    "1": 32,
+    "2": 32,
+    "3": 32
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/memops/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "memops",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/memops/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "memops",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/memops/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "memops",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/memops/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "memops",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/memops/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "memops",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/minmax/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "minmax",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 32,
+    "3": 16
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 2.1066315174102783,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/minmax/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "minmax",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.6372966766357422,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/minmax/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "minmax",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.6731371879577637,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/minmax/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "minmax",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.6984763145446777,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/minmax/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "minmax",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.6951167583465576,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/minmax/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "minmax",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 2.9019222259521484,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/mutual/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "mutual",
+   "functions": {
+    "0": "skipped: recursion",
+    "1": "skipped: recursion",
+    "2": "skipped: recursion",
+    "3": "skipped: recursion"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16,
+    "3": 16
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/mutual/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "mutual",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: calls a function without summary",
+    "2": "skipped: recursion",
+    "3": "skipped: recursion"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/mutual/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "mutual",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: recursion",
+    "3": "skipped: recursion"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/mutual/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "mutual",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: recursion",
+    "3": "skipped: recursion"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/mutual/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "mutual",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: recursion",
+    "3": "skipped: recursion"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/mutual/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "mutual",
+   "functions": {
+    "0": "skipped: recursion",
+    "1": "skipped: recursion",
+    "2": "skipped: recursion",
+    "3": "skipped: recursion"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16,
+    "3": 16
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/nested_loops/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "nested_loops",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 16,
+    "1": 32,
+    "2": 32
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/nested_loops/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "nested_loops",
+   "functions": {
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "0": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "0": 0
+   },
+   "wall": 0.6065576076507568,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/nested_loops/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "nested_loops",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/nested_loops/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "nested_loops",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/nested_loops/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "nested_loops",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/nested_loops/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "nested_loops",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/powmod/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "powmod",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 32,
+    "1": 16
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/powmod/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "powmod",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/powmod/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "powmod",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/powmod/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "powmod",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/powmod/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "powmod",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/powmod/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "powmod",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/prefix/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "prefix",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 16,
+    "1": 32,
+    "2": 16
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/prefix/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "prefix",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/prefix/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "prefix",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/prefix/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "prefix",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/prefix/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "prefix",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/prefix/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "prefix",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/primes/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "primes",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/primes/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "primes",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/primes/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "primes",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/primes/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "primes",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/primes/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "primes",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/primes/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "primes",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/recursion/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "recursion",
+   "functions": {
+    "0": "skipped: recursion",
+    "1": "skipped: recursion",
+    "2": "skipped: recursion",
+    "3": "skipped: recursion"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16,
+    "3": 16
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/recursion/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "recursion",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: recursion",
+    "2": "skipped: recursion",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/recursion/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "recursion",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: recursion",
+    "2": "skipped: recursion",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/recursion/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "recursion",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: recursion",
+    "2": "skipped: recursion",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/recursion/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "recursion",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: recursion",
+    "2": "skipped: recursion",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/recursion/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "recursion",
+   "functions": {
+    "0": "skipped: recursion",
+    "1": "skipped: recursion",
+    "2": "skipped: recursion",
+    "3": "skipped: recursion"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16,
+    "3": 16
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/rot_hash/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "rot_hash",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16,
+    "3": 32
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 1.530721664428711,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/rot_hash/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "rot_hash",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.6856176853179932,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/rot_hash/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "rot_hash",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.6709167957305908,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/rot_hash/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "rot_hash",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.7376425266265869,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/rot_hash/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "rot_hash",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.6569802761077881,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/rot_hash/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "rot_hash",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16,
+    "3": 32
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 1.5008857250213623,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/shifts/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "shifts",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16,
+    "3": 16,
+    "4": 16
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "wall": 1.1823232173919678,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/shifts/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "shifts",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "wall": 0.7646908760070801,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/shifts/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "shifts",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "wall": 0.7294385433197021,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/shifts/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "shifts",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "wall": 0.7874064445495605,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/shifts/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "shifts",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "wall": 0.7653377056121826,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/shifts/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "shifts",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "wall": 1.3262979984283447,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/sieve/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "sieve",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/sieve/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "sieve",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/sieve/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "sieve",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/sieve/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "sieve",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/sieve/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "sieve",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/sieve/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "sieve",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/sign_ext/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "sign_ext",
+   "functions": {
+    "4": "skipped: loop",
+    "5": "skipped: loop",
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16,
+    "3": 16,
+    "4": 16,
+    "5": 16
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.8236191272735596,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/sign_ext/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "sign_ext",
+   "functions": {
+    "4": "skipped: loop",
+    "5": "skipped: loop",
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.673785924911499,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/sign_ext/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "sign_ext",
+   "functions": {
+    "4": "skipped: loop",
+    "5": "skipped: loop",
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.7432467937469482,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/sign_ext/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "sign_ext",
+   "functions": {
+    "4": "skipped: loop",
+    "5": "skipped: loop",
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.6628260612487793,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/sign_ext/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "sign_ext",
+   "functions": {
+    "4": "skipped: loop",
+    "5": "skipped: loop",
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.6703200340270996,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/sign_ext/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "sign_ext",
+   "functions": {
+    "4": "skipped: loop",
+    "5": "skipped: loop",
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.8548846244812012,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/stack_vm/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "stack_vm",
+   "functions": {
+    "0": "skipped: loop"
+   },
+   "frame": {
+    "0": 64
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/stack_vm/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "stack_vm",
+   "functions": {
+    "0": "skipped: loop"
+   },
+   "frame": {
+    "0": 32
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/stack_vm/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "stack_vm",
+   "functions": {
+    "0": "skipped: loop"
+   },
+   "frame": {
+    "0": 32
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/stack_vm/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "stack_vm",
+   "functions": {
+    "0": "skipped: loop"
+   },
+   "frame": {
+    "0": 32
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/stack_vm/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "stack_vm",
+   "functions": {
+    "0": "skipped: loop"
+   },
+   "frame": {
+    "0": 32
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/stack_vm/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "stack_vm",
+   "functions": {
+    "0": "skipped: loop"
+   },
+   "frame": {
+    "0": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/state_machine/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "state_machine",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/state_machine/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "state_machine",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/state_machine/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "state_machine",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/state_machine/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "state_machine",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/state_machine/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "state_machine",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/state_machine/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "state_machine",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/str_convert/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "str_convert",
+   "functions": {
+    "0": "skipped: loop",
+    "2": "skipped: loop",
+    "1": "proved"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16
+   },
+   "hyps": {
+    "1": 0
+   },
+   "wall": 0.8529679775238037,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/str_convert/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "str_convert",
+   "functions": {
+    "0": "skipped: loop",
+    "2": "skipped: loop",
+    "1": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "1": 0
+   },
+   "wall": 0.6933102607727051,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/str_convert/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "str_convert",
+   "functions": {
+    "0": "skipped: loop",
+    "2": "skipped: loop",
+    "1": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "1": 0
+   },
+   "wall": 0.6967995166778564,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/str_convert/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "str_convert",
+   "functions": {
+    "0": "skipped: loop",
+    "2": "skipped: loop",
+    "1": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "1": 0
+   },
+   "wall": 0.6537151336669922,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/str_convert/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "str_convert",
+   "functions": {
+    "0": "skipped: loop",
+    "2": "skipped: loop",
+    "1": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "1": 0
+   },
+   "wall": 0.6611583232879639,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/str_convert/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "str_convert",
+   "functions": {
+    "0": "skipped: loop",
+    "2": "skipped: loop",
+    "1": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "1": 0
+   },
+   "wall": 1.009242296218872,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/strings/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "strings",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16,
+    "3": 16
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/strings/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "strings",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/strings/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "strings",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/strings/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "strings",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/strings/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "strings",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/strings/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "strings",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/structs/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "structs",
+   "functions": {
+    "2": "skipped: loop",
+    "1": "proved",
+    "0": "proved (separation)",
+    "3": "proved (separation)"
+   },
+   "frame": {
+    "0": 32,
+    "1": 16,
+    "2": 16,
+    "3": 16
+   },
+   "hyps": {
+    "1": 0,
+    "0": 4,
+    "3": 2
+   },
+   "wall": 9.51371955871582,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/structs/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "structs",
+   "functions": {
+    "1": "skipped: loop",
+    "0": "proved (separation)",
+    "2": "proved (separation)"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "0": 4,
+    "2": 2
+   },
+   "wall": 1.0703177452087402,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/structs/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "structs",
+   "functions": {
+    "1": "skipped: loop",
+    "0": "proved (separation)",
+    "2": "proved (separation)"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "0": 4,
+    "2": 2
+   },
+   "wall": 1.0545001029968262,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/structs/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "structs",
+   "functions": {
+    "1": "skipped: loop",
+    "0": "proved (separation)",
+    "2": "proved (separation)"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "0": 4,
+    "2": 2
+   },
+   "wall": 1.0474896430969238,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/structs/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "structs",
+   "functions": {
+    "1": "skipped: loop",
+    "0": "proved (separation)",
+    "2": "proved (separation)"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "0": 4,
+    "2": 2
+   },
+   "wall": 1.166797399520874,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/structs/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "structs",
+   "functions": {
+    "1": "skipped: loop",
+    "0": "not proved",
+    "2": "proved (separation)"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16
+   },
+   "hyps": {
+    "2": 2
+   },
+   "wall": 44.34527635574341,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": "P_c_structs_wopt_O3/Props.lean:18:0: error: w2l_summary: the result still depends on the avoided variable, in"
+  },
+  {
+   "id": "c/switch_dense/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "switch_dense",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "wall": 2.0770480632781982,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/switch_dense/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "switch_dense",
+   "functions": {
+    "0": "proved",
+    "1": "proved (separation)",
+    "2": "proved (separation)"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 1,
+    "2": 1
+   },
+   "wall": 0.7729659080505371,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/switch_dense/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "switch_dense",
+   "functions": {
+    "0": "proved",
+    "1": "proved (separation)",
+    "2": "proved (separation)"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 1,
+    "2": 1
+   },
+   "wall": 0.9253668785095215,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/switch_dense/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "switch_dense",
+   "functions": {
+    "0": "proved",
+    "1": "proved (separation)",
+    "2": "proved (separation)"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 1,
+    "2": 1
+   },
+   "wall": 0.9465689659118652,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/switch_dense/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "switch_dense",
+   "functions": {
+    "0": "proved",
+    "1": "proved (separation)",
+    "2": "proved (separation)"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 1,
+    "2": 1
+   },
+   "wall": 3.1095008850097656,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/switch_dense/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "switch_dense",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "wall": 4.6641011238098145,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/switch_sparse/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "switch_sparse",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved"
+   },
+   "frame": {
+    "0": 16,
+    "1": 32,
+    "2": 16
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "wall": 1.5162413120269775,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/switch_sparse/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "switch_sparse",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "wall": 0.6817100048065186,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/switch_sparse/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "switch_sparse",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "wall": 0.6895656585693359,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/switch_sparse/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "switch_sparse",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "wall": 0.7379624843597412,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/switch_sparse/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "switch_sparse",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "wall": 0.6660990715026855,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/switch_sparse/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "switch_sparse",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved"
+   },
+   "frame": {
+    "0": 16,
+    "1": 32,
+    "2": 16
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "wall": 1.5327329635620117,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/tree/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "tree",
+   "functions": {
+    "0": "skipped: recursion",
+    "1": "skipped: recursion",
+    "2": "skipped: recursion",
+    "3": "skipped: recursion",
+    "4": "skipped: loop"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16,
+    "3": 32,
+    "4": 16
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/tree/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "tree",
+   "functions": {
+    "0": "skipped: calls a function without summary",
+    "1": "skipped: loop",
+    "2": "skipped: recursion",
+    "3": "skipped: recursion",
+    "4": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/tree/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "tree",
+   "functions": {
+    "0": "skipped: calls a function without summary",
+    "1": "skipped: loop",
+    "2": "skipped: recursion",
+    "3": "skipped: recursion",
+    "4": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/tree/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "tree",
+   "functions": {
+    "0": "skipped: calls a function without summary",
+    "1": "skipped: loop",
+    "2": "skipped: recursion",
+    "3": "skipped: recursion",
+    "4": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/tree/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "tree",
+   "functions": {
+    "0": "skipped: calls a function without summary",
+    "1": "skipped: loop",
+    "2": "skipped: recursion",
+    "3": "skipped: recursion",
+    "4": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/tree/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "tree",
+   "functions": {
+    "0": "skipped: recursion",
+    "1": "skipped: recursion",
+    "2": "skipped: recursion",
+    "3": "skipped: recursion",
+    "4": "skipped: loop"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16,
+    "3": 32,
+    "4": 16
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/utf8/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "utf8",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "proved",
+    "2": "proved (separation)"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16
+   },
+   "hyps": {
+    "1": 0,
+    "2": 4
+   },
+   "wall": 12.961225032806396,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/utf8/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "utf8",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "proved",
+    "2": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "1": 0,
+    "2": 0
+   },
+   "wall": 1.1795361042022705,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/utf8/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "utf8",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "proved",
+    "2": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "1": 0,
+    "2": 0
+   },
+   "wall": 1.0565831661224365,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/utf8/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "utf8",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "proved",
+    "2": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "1": 0,
+    "2": 0
+   },
+   "wall": 1.0343730449676514,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/utf8/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "utf8",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "proved",
+    "2": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "1": 0,
+    "2": 0
+   },
+   "wall": 1.0557541847229004,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/utf8/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "utf8",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "proved",
+    "2": "not proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "1": 0
+   },
+   "wall": 71.70887923240662,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": "P_c_utf8_wopt_O3/Props.lean:29:2: error: `simp` failed: maximum number of steps exceeded"
+  },
+  {
+   "id": "c/xorshift/clang-O0",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "xorshift",
+   "functions": {
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "0": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16,
+    "3": 16
+   },
+   "hyps": {
+    "0": 0,
+    "3": 0
+   },
+   "wall": 0.9356987476348877,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/xorshift/clang-O1",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "xorshift",
+   "functions": {
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "0": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "3": 0
+   },
+   "wall": 0.6410903930664062,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/xorshift/clang-O2",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "xorshift",
+   "functions": {
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "0": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "3": 0
+   },
+   "wall": 0.6552889347076416,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/xorshift/clang-Os-bulk",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "xorshift",
+   "functions": {
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "0": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "3": 0
+   },
+   "wall": 0.6605675220489502,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/xorshift/zigcc-O2",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "xorshift",
+   "functions": {
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "0": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "3": 0
+   },
+   "wall": 0.648707389831543,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "c/xorshift/wopt-O3",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "xorshift",
+   "functions": {
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "0": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 16,
+    "1": 16,
+    "2": 16,
+    "3": 16
+   },
+   "hyps": {
+    "0": 0,
+    "3": 0
+   },
+   "wall": 0.9479985237121582,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "zig/z_arith/zig-ReleaseSmall",
+   "family": "zig",
+   "cfg": "zig-ReleaseSmall",
+   "prog": "z_arith",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.7107160091400146,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "zig/z_arith/zig-ReleaseFast",
+   "family": "zig",
+   "cfg": "zig-ReleaseFast",
+   "prog": "z_arith",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.6652414798736572,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "zig/z_array/zig-ReleaseSmall",
+   "family": "zig",
+   "cfg": "zig-ReleaseSmall",
+   "prog": "z_array",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "zig/z_array/zig-ReleaseFast",
+   "family": "zig",
+   "cfg": "zig-ReleaseFast",
+   "prog": "z_array",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "zig/z_bits/zig-ReleaseSmall",
+   "family": "zig",
+   "cfg": "zig-ReleaseSmall",
+   "prog": "z_bits",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "wall": 0.6514263153076172,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "zig/z_bits/zig-ReleaseFast",
+   "family": "zig",
+   "cfg": "zig-ReleaseFast",
+   "prog": "z_bits",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "wall": 0.7136886119842529,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "zig/z_gcd/zig-ReleaseSmall",
+   "family": "zig",
+   "cfg": "zig-ReleaseSmall",
+   "prog": "z_gcd",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "zig/z_gcd/zig-ReleaseFast",
+   "family": "zig",
+   "cfg": "zig-ReleaseFast",
+   "prog": "z_gcd",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "zig/z_hash/zig-ReleaseSmall",
+   "family": "zig",
+   "cfg": "zig-ReleaseSmall",
+   "prog": "z_hash",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "proved",
+    "2": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "1": 0,
+    "2": 0
+   },
+   "wall": 0.6439330577850342,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "zig/z_hash/zig-ReleaseFast",
+   "family": "zig",
+   "cfg": "zig-ReleaseFast",
+   "prog": "z_hash",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "proved",
+    "2": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "1": 0,
+    "2": 0
+   },
+   "wall": 0.6248483657836914,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "zig/z_i64/zig-ReleaseSmall",
+   "family": "zig",
+   "cfg": "zig-ReleaseSmall",
+   "prog": "z_i64",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 16
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "wall": 0.7220304012298584,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "zig/z_i64/zig-ReleaseFast",
+   "family": "zig",
+   "cfg": "zig-ReleaseFast",
+   "prog": "z_i64",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 16
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "wall": 0.6872549057006836,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "zig/z_loops/zig-ReleaseSmall",
+   "family": "zig",
+   "cfg": "zig-ReleaseSmall",
+   "prog": "z_loops",
+   "functions": {
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "0": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "0": 0
+   },
+   "wall": 0.6343286037445068,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "zig/z_loops/zig-ReleaseFast",
+   "family": "zig",
+   "cfg": "zig-ReleaseFast",
+   "prog": "z_loops",
+   "functions": {
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "0": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "0": 0
+   },
+   "wall": 0.6128625869750977,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "zig/z_primes/zig-ReleaseSmall",
+   "family": "zig",
+   "cfg": "zig-ReleaseSmall",
+   "prog": "z_primes",
+   "functions": {
+    "0": "skipped: calls a function without summary",
+    "1": "skipped: loop",
+    "2": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "zig/z_primes/zig-ReleaseFast",
+   "family": "zig",
+   "cfg": "zig-ReleaseFast",
+   "prog": "z_primes",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "zig/z_sort/zig-ReleaseSmall",
+   "family": "zig",
+   "cfg": "zig-ReleaseSmall",
+   "prog": "z_sort",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "zig/z_sort/zig-ReleaseFast",
+   "family": "zig",
+   "cfg": "zig-ReleaseFast",
+   "prog": "z_sort",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "zig/z_switch/zig-ReleaseSmall",
+   "family": "zig",
+   "cfg": "zig-ReleaseSmall",
+   "prog": "z_switch",
+   "functions": {
+    "0": "proved (separation)",
+    "1": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {
+    "0": 1,
+    "1": 0
+   },
+   "wall": 1.8020679950714111,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "zig/z_switch/zig-ReleaseFast",
+   "family": "zig",
+   "cfg": "zig-ReleaseFast",
+   "prog": "z_switch",
+   "functions": {
+    "0": "proved (separation)",
+    "1": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {
+    "0": 1,
+    "1": 0
+   },
+   "wall": 1.7626373767852783,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "as/as_bits/asc-O0",
+   "family": "as",
+   "cfg": "asc-O0",
+   "prog": "as_bits",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.6999697685241699,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "as/as_bits/asc-O3",
+   "family": "as",
+   "cfg": "asc-O3",
+   "prog": "as_bits",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.6261887550354004,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "as/as_crc/asc-O0",
+   "family": "as",
+   "cfg": "asc-O0",
+   "prog": "as_crc",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "as/as_crc/asc-O3",
+   "family": "as",
+   "cfg": "asc-O3",
+   "prog": "as_crc",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "as/as_funcref/asc-O0",
+   "family": "as",
+   "cfg": "asc-O0",
+   "prog": "as_funcref",
+   "functions": {
+    "4": "skipped: indirect call",
+    "7": "skipped: indirect call",
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "5": "proved",
+    "6": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0,
+    "7": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "5": 0,
+    "6": 0
+   },
+   "wall": 0.701948881149292,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "as/as_funcref/asc-O3",
+   "family": "as",
+   "cfg": "asc-O3",
+   "prog": "as_funcref",
+   "functions": {
+    "0": "skipped: indirect call",
+    "6": "skipped: indirect call",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved",
+    "5": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0
+   },
+   "hyps": {
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0
+   },
+   "wall": 0.5741498470306396,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "as/as_globals/asc-O0",
+   "family": "as",
+   "cfg": "asc-O0",
+   "prog": "as_globals",
+   "functions": {
+    "2": "skipped: loop",
+    "0": "not proved",
+    "1": "not proved",
+    "3": "not proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.6384503841400146,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": "P_as_as_globals_asc_O0/Props.lean:18:0: error: w2l_summary: the result still depends on the avoided variable, in"
+  },
+  {
+   "id": "as/as_globals/asc-O3",
+   "family": "as",
+   "cfg": "asc-O3",
+   "prog": "as_globals",
+   "functions": {
+    "3": "skipped: loop",
+    "0": "not proved",
+    "1": "not proved",
+    "2": "not proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.6844730377197266,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": "P_as_as_globals_asc_O3/Props.lean:18:0: error: w2l_summary: the result still depends on the avoided variable, in"
+  },
+  {
+   "id": "as/as_i64/asc-O0",
+   "family": "as",
+   "cfg": "asc-O0",
+   "prog": "as_i64",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.581963300704956,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "as/as_i64/asc-O3",
+   "family": "as",
+   "cfg": "asc-O3",
+   "prog": "as_i64",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.6270241737365723,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "as/as_loops/asc-O0",
+   "family": "as",
+   "cfg": "asc-O0",
+   "prog": "as_loops",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "as/as_loops/asc-O3",
+   "family": "as",
+   "cfg": "asc-O3",
+   "prog": "as_loops",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "skipped: loop",
+    "3": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "as/as_memory/asc-O0",
+   "family": "as",
+   "cfg": "asc-O0",
+   "prog": "as_memory",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.8642866611480713,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "as/as_memory/asc-O3",
+   "family": "as",
+   "cfg": "asc-O3",
+   "prog": "as_memory",
+   "functions": {
+    "1": "skipped: loop",
+    "3": "skipped: loop",
+    "0": "proved",
+    "2": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "2": 0
+   },
+   "wall": 0.8518002033233643,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "as/as_recursion/asc-O0",
+   "family": "as",
+   "cfg": "asc-O0",
+   "prog": "as_recursion",
+   "functions": {
+    "0": "skipped: recursion",
+    "1": "skipped: recursion",
+    "2": "skipped: recursion"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "as/as_recursion/asc-O3",
+   "family": "as",
+   "cfg": "asc-O3",
+   "prog": "as_recursion",
+   "functions": {
+    "0": "skipped: recursion",
+    "1": "skipped: recursion",
+    "2": "skipped: recursion"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "as/as_sort/asc-O0",
+   "family": "as",
+   "cfg": "asc-O0",
+   "prog": "as_sort",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "as/as_sort/asc-O3",
+   "family": "as",
+   "cfg": "asc-O3",
+   "prog": "as_sort",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "as/as_switch/asc-O0",
+   "family": "as",
+   "cfg": "asc-O0",
+   "prog": "as_switch",
+   "functions": {
+    "1": "skipped: more than 64 paths",
+    "0": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {
+    "0": 0
+   },
+   "wall": 0.5951290130615234,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "as/as_switch/asc-O3",
+   "family": "as",
+   "cfg": "asc-O3",
+   "prog": "as_switch",
+   "functions": {
+    "0": "proved",
+    "1": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0
+   },
+   "wall": 0.6168191432952881,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "wat/w_bitops/wat",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "w_bitops",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "wall": 0.626300573348999,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "wat/w_block_result/wat",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "w_block_result",
+   "functions": {
+    "0": "proved",
+    "1": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0
+   },
+   "wall": 0.5862512588500977,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "wat/w_brtable/wat",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "w_brtable",
+   "functions": {
+    "1": "skipped: loop",
+    "0": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {
+    "0": 0
+   },
+   "wall": 0.6095120906829834,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "wat/w_bulk/wat",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "w_bulk",
+   "functions": {
+    "3": "skipped: loop",
+    "0": "proved",
+    "1": "proved",
+    "2": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "wall": 0.5759592056274414,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "wat/w_callind/wat",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "w_callind",
+   "functions": {
+    "4": "skipped: indirect call",
+    "5": "skipped: indirect call",
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.6327059268951416,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "wat/w_convert/wat",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "w_convert",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "wall": 0.9929351806640625,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "wat/w_divtrap/wat",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "w_divtrap",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "wall": 0.6502039432525635,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "wat/w_host/wat",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "w_host",
+   "functions": {
+    "2": "skipped: call to an import",
+    "3": "proved"
+   },
+   "frame": {
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "3": 0
+   },
+   "wall": 0.5645468235015869,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "wat/w_i32ops/wat",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "w_i32ops",
+   "functions": {
+    "0": "proved",
+    "1": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0
+   },
+   "wall": 0.6632814407348633,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "wat/w_i64ops/wat",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "w_i64ops",
+   "functions": {
+    "0": "proved",
+    "1": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0
+   },
+   "wall": 0.62803053855896,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "wat/w_loads/wat",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "w_loads",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved",
+    "5": "proved",
+    "6": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0
+   },
+   "wall": 25.02190589904785,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "wat/w_loop_param/wat",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "w_loop_param",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "wat/w_memsize/wat",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "w_memsize",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "wall": 0.8947501182556152,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "wat/w_multivalue/wat",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "w_multivalue",
+   "functions": {
+    "3": "skipped: loop",
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "4": 0
+   },
+   "wall": 0.6362805366516113,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "wat/w_nested_loops/wat",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "w_nested_loops",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "skipped: loop"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "wat/w_rec/wat",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "w_rec",
+   "functions": {
+    "0": "skipped: recursion",
+    "1": "skipped: recursion",
+    "2": "skipped: recursion",
+    "3": "skipped: recursion"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {},
+   "wall": 0.0,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "wat/w_return/wat",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "w_return",
+   "functions": {
+    "0": "skipped: loop",
+    "1": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {
+    "1": 0
+   },
+   "wall": 0.6138770580291748,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "wat/w_signext/wat",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "w_signext",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved",
+    "3": "proved",
+    "4": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "wall": 0.6100215911865234,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "wat/w_start_data/wat",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "w_start_data",
+   "functions": {
+    "3": "skipped: loop",
+    "0": "proved",
+    "1": "proved (separation)",
+    "2": "not proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 1
+   },
+   "wall": 0.7795209884643555,
+   "error": "",
+   "sp": 0,
+   "certified": true,
+   "first_error": "P_wat_w_start_data_wat/Props.lean:36:0: error: w2l_summary: the result still depends on the avoided variable, in"
+  },
+  {
+   "id": "wat/w_tee_drop/wat",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "w_tee_drop",
+   "functions": {
+    "0": "proved",
+    "1": "proved",
+    "2": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "hyps": {
+    "0": 0,
+    "1": 0,
+    "2": 0
+   },
+   "wall": 0.6065478324890137,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  },
+  {
+   "id": "wat/w_unreachable/wat",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "w_unreachable",
+   "functions": {
+    "1": "skipped: loop",
+    "0": "proved"
+   },
+   "frame": {
+    "0": 0,
+    "1": 0
+   },
+   "hyps": {
+    "0": 0
+   },
+   "wall": 0.6531350612640381,
+   "error": "",
+   "sp": null,
+   "certified": true,
+   "first_error": ""
+  }
+ ]
+}

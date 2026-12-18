@@ -74,7 +74,7 @@ def unlimited_stack():
         pass
 
 
-def eval_module(mod, outdir, timeout):
+def eval_module(mod, outdir, timeout, lean_jobs=1):
     mid = mod['id']
     ns = ns_of(mid)
     wasm = os.path.join(ROOT, mod['wasm'])
@@ -87,7 +87,7 @@ def eval_module(mod, outdir, timeout):
     try:
         ml = ModuleLifter(data, ns)
         m = ml.m
-        ck = check.check(ml, GEN, jobs=1, timeout=timeout)
+        ck = check.check(ml, GEN, jobs=lean_jobs, timeout=timeout)
         rep = ml.report
     except Exception as e:      # noqa
         res['errors'].append('lift: %s: %s' % (type(e).__name__, e))
@@ -103,6 +103,7 @@ def eval_module(mod, outdir, timeout):
     res['t_lean'] = ck['wall']
     res['cpu_lean'] = ck['cpu']
     res['rss_mb'] = ck['rss_mb']
+    res['files'] = len(ck['files'])
     out = ck['out']
     timed_out = ck['timed_out']
     open(os.path.join(work, 'lean.log'), 'w').write(out)
@@ -148,11 +149,11 @@ def eval_module(mod, outdir, timeout):
     diff = {}
     try:
         p = subprocess.run(['node', os.path.join(ROOT, 'harness.mjs'), wasm, os.path.join(work, 'plan.json'), vec, expf],
-                           capture_output=True, text=True, timeout=120)
+                           capture_output=True, text=True, timeout=120 + len(exps))
         if p.returncode != 0:
             raise RuntimeError('harness: ' + (p.stderr or p.stdout)[:300])
         p = subprocess.run([RUNNER] + (['--zero-host'] if fuzz else []) + [wasm, vec], capture_output=True, text=True,
-                           timeout=300, preexec_fn=unlimited_stack)
+                           timeout=300 + 2 * len(exps), preexec_fn=unlimited_stack)
         open(actf, 'w').write(p.stdout)
         if p.returncode != 0:
             raise RuntimeError('runner rc=%d %s' % (p.returncode, p.stderr[:200]))
@@ -244,20 +245,25 @@ def summarize(results, label):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('cmd', choices=['eval'])
-    ap.add_argument('--split', required=True, choices=['dev', 'heldout', 'fuzz', 'wild'])
+    ap.add_argument('--split', required=True, choices=['dev', 'heldout', 'ood', 'fuzz', 'wild'])
+    ap.add_argument('--track', default=None, help='a campaign-2 track: bench/tracks/<track>/manifest.json')
+    ap.add_argument('--lean-jobs', type=int, default=1, help='parallel Lean processes inside one module')
     ap.add_argument('--filter', default=None)
     ap.add_argument('--name', default=None)
     ap.add_argument('-j', type=int, default=2)
     ap.add_argument('--timeout', type=int, default=900)
     ap.add_argument('--limit', type=int, default=0)
     a = ap.parse_args()
-    man = json.load(open(os.path.join(ROOT, {'fuzz': 'fuzz_manifest.json', 'wild': 'wild_manifest.json'}.get(a.split, 'manifest.json'))))
+    if a.track:
+        man = json.load(open(os.path.join(ROOT, 'tracks', a.track, 'manifest.json')))
+    else:
+        man = json.load(open(os.path.join(ROOT, {'fuzz': 'fuzz_manifest.json', 'wild': 'wild_manifest.json'}.get(a.split, 'manifest.json'))))
     mods = [m for m in man['modules'] if m['split'] == a.split]
     if a.filter:
         mods = [m for m in mods if re.search(a.filter, m['id'])]
     if a.limit:
         mods = mods[:a.limit]
-    name = a.name or (a.split + '-' + time.strftime('%Y%m%d-%H%M%S'))
+    name = a.name or ((a.track + '-' if a.track else '') + a.split + '-' + time.strftime('%Y%m%d-%H%M%S'))
     outdir = os.path.join(ROOT, 'results', name)
     os.makedirs(outdir, exist_ok=True)
     os.makedirs(GEN, exist_ok=True)
@@ -266,14 +272,15 @@ def main():
         rev = subprocess.run(['git', 'rev-parse', 'HEAD'], capture_output=True, text=True, cwd=TOP).stdout.strip()
         dirty = subprocess.run(['git', 'status', '--porcelain', 'wasm2lean', 'lean/Wasm2Lean'], capture_output=True, text=True, cwd=TOP).stdout.strip()
         with open(log, 'a') as f:
-            f.write('%s run=%s commit=%s dirty=%s filter=%s modules=%d\n' % (
-                time.strftime('%Y-%m-%d %H:%M:%S'), name, rev, 'yes' if dirty else 'no', a.filter, len(mods)))
+            f.write('%s run=%s commit=%s dirty=%s filter=%s modules=%d%s\n' % (
+                time.strftime('%Y-%m-%d %H:%M:%S'), name, rev, 'yes' if dirty else 'no', a.filter, len(mods),
+                ' track=' + a.track if a.track else ''))
     t0 = time.time()
     results = []
     done = [0]
 
     def work(m):
-        r = eval_module(m, outdir, a.timeout)
+        r = eval_module(m, outdir, a.timeout, a.lean_jobs)
         done[0] += 1
         bad = [n for n, it in r['items'].items() if not (it['lift'] and it['cert'] and it['diff'])]
         if bad or r['errors']:
@@ -283,10 +290,10 @@ def main():
         return r
     with ThreadPoolExecutor(max_workers=a.j) as ex:
         results = list(ex.map(work, mods))
-    text, ok, tot = summarize(results, '%s split, run %s' % (a.split, name))
+    text, ok, tot = summarize(results, '%s%s split, run %s' % (a.track + ' track, ' if a.track else '', a.split, name))
     text += '\nwall time: %.0fs' % (time.time() - t0)
     print(text)
-    json.dump({'run': name, 'split': a.split, 'results': results}, open(os.path.join(outdir, 'results.json'), 'w'), indent=1)
+    json.dump({'run': name, 'split': a.split, 'track': a.track, 'results': results}, open(os.path.join(outdir, 'results.json'), 'w'), indent=1)
     open(os.path.join(outdir, 'summary.txt'), 'w').write(text + '\n')
 
 

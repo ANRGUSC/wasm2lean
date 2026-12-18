@@ -12,7 +12,7 @@ descriptions; the axis table is repeated in `bench/RESULTS.md`.
 | | Workstream | Branch | State |
 |---|---|---|---|
 | A | Conformance (spec suite, CPS = direct style) | `campaign2/A-conformance` | pull request open; validator for `assert_invalid` deferred (see Decisions) |
-| C | Scale (modular checking, split decode certificate, 1 MB) | | not started |
+| C | Scale (modular checking, byte-range decode certificate, parallel files, 1 MB) | `campaign2/C-scale` | certificate, checker and controls done; a 1,056,860-byte third-party module certified; large-modules track frozen and running; scaling report and pull request pending |
 | D | Memory (lemma library, frame contracts, typed views) | | not started |
 | B | Floats | | not started |
 | F | Host and WASI preview 1 | | not started |
@@ -172,6 +172,72 @@ counts are identical.
   `nosem` 74; `scope:reference-types` 33; `refused` 1. Workstreams B and G turn the
   `dep`, `nosem`, `nolink` and reference-type skips into passes.
 
+## Workstream C: what was done
+
+Read this before touching `lift.py`, `Cert.lean` or `Slice.lean`.
+
+**Node equations (modular scheme, commit `de701db`).** Every function is cut into
+segments of at most 200 instructions. `f.gN R1 … Rn` is the code of a segment with its
+nested bodies as parameters; `f.nN.seg` states what `execK` does on that code for every
+continuation `k` (closed by `kernel_rfl`); the node equation `f.nN.eq` is an instance of
+it (`kernel_exact`). Loop headers go through `loopK_succ`, calls through `invoke_succ`.
+The continuation combinators `seqK`, `blockK`, `loopStepK` became `abbrev` in
+`Semantics.lean`: a reducibility hint only, the definitions are unchanged (spec suite
+re-run after the change).
+
+**Decode certificate by byte ranges ("design S", commits `acee5f3`, `afb9e1b`).** The
+file is written once, as a balanced tree of 256-byte numerals (`Decode.File`, in
+`Slice.lean`). Every fact is about a byte range of that one file:
+`Reads F p a b x` (parser `p` reads `x` from bytes `[a, b)` and leaves the rest) and
+`Parses F dc c a b code t` (the instruction parser, for every fuel `≥ c`). A *leaf* is
+one kernel evaluation over at most 1024 bytes (`Reads.leaf`, `Parses.leaf`); everything
+above the leaves is a lemma application that compares literal endpoints
+(`Reads.vec_cons`, `Parses.items_block`, `sectionBody_*`, `sections_sec`, …), so the
+kernel never walks a long list. `decode_of` assembles `decode file.bytes = some module`.
+Data segments appear in the module literal as slices of the file, not as copies.
+
+**Several files.** `Blob` (the bytes), then `C<k>` (function bodies and their decode
+facts, independent of each other), then `Module` (sections, the module literal,
+`decode_eq`), then `F<k>` (node functions and equations, independent of each other),
+then the root file with `#w2l_audit`. `wasm2lean/check.py` runs the levels in order and
+the files of a level in parallel.
+
+**Lean keeps a rejected theorem as an axiom.** After a kernel rejection Lean 4.37
+reports the error and adds the declaration as an axiom, so later declarations still
+elaborate. Soundness of the pipeline therefore rests on two checks, both enforced by
+`check.py`: any error message fails the module, and `#w2l_audit` roots at every theorem
+*and every axiom* of the namespace, so a rejected declaration shows up as a
+non-standard axiom whether or not anything depends on it. The negative controls test
+both (`bench/controls.py`, 32 controls).
+
+**Result.** `brotli-wasm` 3.0.1 (`pkg.web/brotli_wasm_bg.wasm`, 1,056,860 bytes, 944
+functions, 159,699 instructions): decode certificate and all 11,530 equations accepted
+by the kernel on the first attempt, 36 files, 6.7 minutes of wall time with 3 processes,
+17 CPU-minutes, peak 3.0 GB per process. (The commit message of `afb9e1b` says
+"brotli-wasm 1.5.x"; the version is 3.0.1.)
+
+**Benchmark track.** `bench/tracks/large`: ten generated C programs, 64 KB to 1.28 MB of
+wasm, 18,945 exported functions; split frozen in `bench/splits/large.json` (commit
+`a7eda58`) before any run on it. Out-of-distribution set: nine npm packages pinned in
+`bench/tracks/large/ood.json`, fetched by `bench/fetch_npm.py`.
+
 ## Dead ends
 
-(none yet)
+- **Decode certificate as nested byte-list functions with one flat `bytes_eq`** (commit
+  `06df12e`, superseded). Each function body was its own `List Nat` definition and a
+  final theorem identified the concatenation with the file. The final equality is one
+  kernel comparison over the whole file: about 50 µs and 25 to 50 KB of kernel memory
+  per byte, so 1 MB needs tens of GB. Byte ranges of a single blob avoid the comparison
+  altogether.
+- **One big numeral for the file.** Lean's numeral parser is quadratic in the length of
+  the literal; a 48 KB literal already takes seconds. 256-byte numerals in a tree cost
+  nothing measurable.
+- **Auditing each theorem separately.** `collectAxioms` per theorem made the audit
+  quadratic in the number of theorems (minutes at 20,000 theorems). One traversal over
+  all of them is linear.
+- **`krfl%` as plain `Eq.refl rhs`.** The elaborator's `ensureHasType` then runs its own
+  definitional-equality check on the leaf (slow, and not the kernel). Wrapping the term
+  in `@id (lhs = rhs) (Eq.refl rhs)` leaves the elaborator nothing to unify.
+- **Expecting downstream errors from a tampered leaf** in the negative controls. Because
+  of the axiom fallback described above, only the tampered declaration itself errors;
+  the controls now expect that error plus a tainted audit.

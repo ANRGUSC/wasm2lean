@@ -1,0 +1,32 @@
+{
+ "note": "Out-of-distribution set of the large-modules track: binaries published on the npm registry, neither written nor compiled here. Fetched by fetch_ood.py, never committed. brotli_wasm was the first module ever tried at this size; its first run is the first-touch number.",
+ "modules": [
+  {"name": "brotli_wasm", "package": "brotli-wasm", "version": "3.0.1", "license": "Apache-2.0",
+   "member": "package/pkg.web/brotli_wasm_bg.wasm", "bytes": 1056860,
+   "sha256": "9ef0a025046bf7d87b7cdb8eac3f73a5c8fea2f1adb848cc9768345573fcd8a9"},
+  {"name": "sqlite3", "package": "@sqlite.org/sqlite-wasm", "version": "3.55.0-build1", "license": "Apache-2.0",
+   "member": "package/dist/sqlite3.wasm", "bytes": 909466,
+   "sha256": "179b9ead9276152427a51ff88a9e670fb35a13ff432713f9fdf0a4788ecdb3b5"},
+  {"name": "resvg", "package": "@resvg/resvg-wasm", "version": "2.6.2", "license": "MPL-2.0",
+   "member": "package/index_bg.wasm", "bytes": 2478606,
+   "sha256": "22bf6e9f9a100d972da0411a69c5ba504367fc1fa87b3b64e3f35e53926d2d70"},
+  {"name": "rollup", "package": "@rollup/wasm-node", "version": "5.0.2", "license": "MIT",
+   "member": "package/dist/wasm-node/bindings_wasm_bg.wasm", "bytes": 589500,
+   "sha256": "2ba1425664eb56f2befdc56f8203210a80e90b7085296187c3d1101f4cd7691f"},
+  {"name": "sql_js", "package": "sql.js", "version": "1.17.0", "license": "MIT",
+   "member": "package/dist/sql-wasm.wasm", "bytes": 688280,
+   "sha256": "6918fd54c1192011b85af0365a819411285bb5579b9ae6a7308778a1750a2765"},
+  {"name": "harfbuzz", "package": "harfbuzzjs", "version": "1.6.4", "license": "MIT",
+   "member": "package/dist/harfbuzz.wasm", "bytes": 444394,
+   "sha256": "6eeed8e1bc9ad7773038e48ff8f9e07e0ad228572c594b45e5357e9c2f7a0b2e"},
+  {"name": "harfbuzz_subset", "package": "harfbuzzjs", "version": "1.6.4", "license": "MIT",
+   "member": "package/dist/harfbuzz-subset.wasm", "bytes": 683531,
+   "sha256": "62415fe6bad92ef16f3e5d2dbed6c66a4adec7f5a59c6d27084811c92cce1ba5"},
+  {"name": "quickjs", "package": "@jitl/quickjs-wasmfile-release-sync", "version": "0.32.0", "license": "MIT",
+   "member": "package/dist/emscripten-module.wasm", "bytes": 503134,
+   "sha256": "105c3bed22d457e43e3d1c3c1c6959fda62a8fe06f0fc8a985303c3a2be72232"},
+  {"name": "tree_sitter", "package": "web-tree-sitter", "version": "0.27.3", "license": "MIT",
+   "member": "package/web-tree-sitter.wasm", "bytes": 212756,
+   "sha256": "b64cf74c14a04c90fd4fc8a343632fd25a29ef9d91ae0ada0fe3eaf80cdcd658"}
+ ]
+}

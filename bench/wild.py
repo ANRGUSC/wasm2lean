@@ -44,6 +44,8 @@ def main():
     ap.add_argument('--name', default='wild-' + time.strftime('%Y%m%d-%H%M%S'))
     ap.add_argument('--timeout', type=int, default=3600)
     ap.add_argument('-j', type=int, default=3, help='Lean processes in parallel (modules written as several files)')
+    ap.add_argument('--dir', default=os.path.join(ROOT, 'wild'), help='directory of .wasm files (default bench/wild)')
+    ap.add_argument('--prefix', default='W_', help='namespace prefix of the generated Lean')
     g = ap.add_mutually_exclusive_group()
     g.add_argument('--split', dest='split', action='store_true', default=None, help='always write several files')
     g.add_argument('--single', dest='split', action='store_false', help='always write one file')
@@ -51,13 +53,13 @@ def main():
     outdir = os.path.join(ROOT, 'results', a.name)
     os.makedirs(outdir, exist_ok=True)
     os.makedirs(R.GEN, exist_ok=True)
-    files = sorted(f for f in os.listdir(os.path.join(ROOT, 'wild')) if f.endswith('.wasm'))
+    files = sorted(f for f in os.listdir(a.dir) if f.endswith('.wasm'))
     if a.filter:
         files = [f for f in files if re.search(a.filter, f)]
     rows = []
     for f in files:
-        ns = 'W_' + re.sub(r'[^A-Za-z0-9]', '_', f[:-5])
-        data = open(os.path.join(ROOT, 'wild', f), 'rb').read()
+        ns = a.prefix + re.sub(r'[^A-Za-z0-9]', '_', f[:-5])
+        data = open(os.path.join(a.dir, f), 'rb').read()
         row = {'module': f, 'bytes': len(data)}
         try:
             ml = ModuleLifter(data, ns)
@@ -75,7 +77,8 @@ def main():
         row.update(funcs=nfun, lean_bytes=ck['lean_bytes'], equations=rep['equations'],
                    instrs=sum(v['instrs'] for v in rep['functions'].values()),
                    stripped_custom=rep['stripped_custom'], unsupported=dict(unsupported_ops(ml.m).most_common(6)),
-                   files=len(ck['files']), t_lean=ck['wall'], cpu_lean=ck['cpu'], rss_mb=ck['rss_mb'])
+                   files=len(ck['files']), t_lean=ck['wall'], cpu_lean=ck['cpu'], rss_mb=ck['rss_mb'],
+                   jobs=a.j, per_file=ck.get('per_file'))
         out, timed_out = ck['out'], ck['timed_out']
         open(os.path.join(outdir, ns + '.lean.log'), 'w').write(out)
         badf, decode_ok, other = check.classify(ck['bad'])

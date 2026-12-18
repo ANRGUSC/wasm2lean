@@ -96,6 +96,13 @@ def main():
             except Trap:
                 results.append('trap')
                 continue
+            except WasmtimeError as e:
+                # a host function that fails (WASI: a pointer out of bounds) unwinds the
+                # instance like a trap; the embedding reports it as an error, not as a Trap
+                if 'error while executing' not in str(e):
+                    raise
+                results.append('trap')
+                continue
             if op == 'wasi_start':
                 results.append('exit 0')
                 continue

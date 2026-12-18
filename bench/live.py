@@ -33,7 +33,7 @@ import json, os, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 TOP = os.path.dirname(ROOT)
-BIN = os.path.join(TOP, 'lean', '.lake', 'build', 'bin')
+BIN = os.environ.get('W2L_BIN') or os.path.join(TOP, 'lean', '.lake', 'build', 'bin')      # W2L_BIN: other runners (bench/trap_mutants.py)
 WASMTIME_PY = os.environ.get('WASMTIME_PY') or os.path.join(TOP, 'tools', 'wasmtime-py')
 
 SPECTEST_FUNCS = (('print', ''), ('print_i32', '(param i32)'), ('print_i64', '(param i64)'),

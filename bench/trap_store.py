@@ -463,6 +463,24 @@ def wasi_app(stop):
     (i32.store (i32.const 100) (i32.const 3))))''' % stop
 
 
+# The outside refuses a call: the pointer to the io vectors is not in the memory.  Node
+# answers with an error number and the program goes on; wasmtime traps.  The model does
+# either (lenient, strict); the trap of the strict host must keep what the caller wrote.
+WASI_APP_BAD_POINTER = '''(module
+  (import "wasi_snapshot_preview1" "fd_write" (func $fd_write (param i32 i32 i32 i32) (result i32)))
+  (import "wasi_snapshot_preview1" "proc_exit" (func $exit (param i32)))
+  (import "lib" "memory" (memory 1))
+  (import "lib" "say_lib" (func $say_lib))
+  (import "lib" "count" (global $count (mut i32)))
+  (export "memory" (memory 0))
+  (func (export "_start")
+    (i32.store (i32.const 100) (i32.const 1))
+    (global.set $count (i32.add (global.get $count) (i32.const 10)))
+    (call $say_lib)
+    (drop (call $fd_write (i32.const 1) (i32.const 0xFFFFFFF0) (i32.const 1) (i32.const 20)))
+    (i32.store (i32.const 100) (i32.const 2))
+    (call $exit (i32.const 7))))'''
+
 for _name, _stop, _status, _read in (
         ('wasi-two-instances-app-exits', '(call $exit (i32.const 3))', 'exit 3', 'ok i32:2 i32:0 i32:11 i32:4'),
         ('wasi-two-instances-app-traps', 'unreachable', 'trap', 'ok i32:2 i32:0 i32:11 i32:4'),
@@ -471,6 +489,13 @@ for _name, _stop, _status, _read in (
     WASI_LINK_CASES.append((_name, [('lib', WASI_LIB), ('app', wasi_app(_stop))], [], ['lib:read', 'lib:say_lib', 'lib:read'],
                             {'status': _status, 'stdout': 'lib\napp\nlib\n',
                              'then': [_read, 'ok', _read.replace('i32:11 ', 'i32:12 ').replace('i32:111 ', 'i32:112 ')]}))
+
+WASI_LINK_CASES.append(('wasi-two-instances-outside-refuses', [('lib', WASI_LIB), ('app', WASI_APP_BAD_POINTER)], [],
+                        ['lib:read', 'lib:say_lib', 'lib:read'],
+                        {'status': 'exit 7', 'stdout': 'lib\nlib\n',
+                         'then': ['ok i32:2 i32:0 i32:11 i32:4', 'ok', 'ok i32:2 i32:0 i32:12 i32:4']},
+                        {'status': 'trap', 'stdout': 'lib\nlib\n',           # the strict host and wasmtime
+                         'then': ['ok i32:1 i32:0 i32:11 i32:4', 'ok', 'ok i32:1 i32:0 i32:12 i32:4']}))
 
 # ---- WASI: (name, module, arguments, readers, expected {status, stdout, then} or None)
 WASI_CASES = []
@@ -597,7 +622,7 @@ def main():
                     print('       %-9s %s' % (k, v))
                 if expect is not None:
                     print('       %-9s %s' % ('expected', expect))
-        for name, mods, args, thens, expect in (WASI_LINK_CASES if link else []):
+        for name, mods, args, thens, expect, *strict_expect in (WASI_LINK_CASES if link else []):
             work = os.path.join(tmp, name)
             os.makedirs(work)
             files = [(n, live.wat2wasm(wat, os.path.join(work, n + '.wasm'))) for n, wat in mods]
@@ -606,10 +631,16 @@ def main():
                    'link-strict': live.wasi_link_model(files, args, thens, work, strict=True)}
             for r in refs:
                 got[r] = live.wasi_link_ref(r, files, args, thens, work)
-            ok = all(v == got['link'] for v in got.values()) and (expect is None or got['link'] == expect)
+            if strict_expect:
+                # the two reference runtimes differ here: lenient model = Node, strict model = wasmtime
+                ok = all(got[k] == expect for k in ('link', 'link-cps', 'node') if k in got) and \
+                    all(got[k] == strict_expect[0] for k in ('link-strict', 'wasmtime') if k in got)
+            else:
+                ok = all(v == got['link'] for v in got.values()) and (expect is None or got['link'] == expect)
             bad += not ok
             steps += 1 + len(thens)
-            rows.append({'case': name, 'kind': 'wasi instances', 'ok': ok, 'expected': expect, 'outcomes': got})
+            rows.append({'case': name, 'kind': 'wasi instances', 'ok': ok, 'expected': expect,
+                         'expected_strict': strict_expect[0] if strict_expect else None, 'outcomes': got})
             d = got['link']
             print('%-4s %-34s %s, output %r, then %s' % ('ok' if ok else 'FAIL', name, d['status'], d['stdout'], ' | '.join(d['then'])))
             if not ok:

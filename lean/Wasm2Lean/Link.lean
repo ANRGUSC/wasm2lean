@@ -529,6 +529,21 @@ theorem host_call_ext (insts : List Inst) (ext : Nat → Host σ) (n i f : Nat) 
       outside i f args ps ((ext i).call f args mem globals ps.hs) := by
   simp only [host, hostWith, hi, hf]
 
+/-- a call into the program from outside is `invoke` on the module of the instance, with
+    the rest of the program as its host -/
+theorem call_inst (insts : List Inst) (ext : Nat → Host σ) (fuel i f : Nat) (args : List Value) (ps : PState σ)
+    (it : Inst) (hi : insts[i]? = some it) :
+    call insts ext fuel i f args ps =
+      match invoke (host insts ext fuel i) fuel it.mod f args
+          ⟨(checkout it ps).1, (checkout it ps).2.1, ⟨(checkout it ps).2.2, []⟩⟩ with
+      | .ok vals st => .ok vals (commit it st.mem st.globals st.world.hs)
+      | .trap w => .trap w.hs
+      | .exit c w => .exit c w.hs
+      | .oof => .oof
+      | .invalid => .invalid
+      | .unsupported => .unsupported := by
+  simp only [call, callWith, hi, host]
+
 /-- an instance with a private table has no `indirect` hook: its frame contracts
     (which ask for `host.indirect = none`) hold inside the program -/
 theorem host_indirect_priv (insts : List Inst) (ext : Nat → Host σ) (n i : Nat) (it : Inst)

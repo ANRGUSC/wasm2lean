@@ -187,6 +187,10 @@ def run_entry(entry, work, timeout=120, model=True):
                 rm = model_invoke(mods, c, timeout)
                 it.update(status=rm['kind'], vals=rm.get('vals'), model_node=norm(rm) == norm(rn), model_wasmtime=norm(rm) == norm(rw))
                 it['diff'] = it['model_node'] and it['model_wasmtime']
+                # the run reached an instruction without semantics (memory.init, data.drop, ...): the model says so
+                it['unsupported'] = rm['kind'] == 'error' and rm.get('message', '').startswith('unsupported')
+                if entry.get('split') == 'fuzz' and it['unsupported']:
+                    it['skip'] = True        # random modules: such a run is skipped and counted, as in bench/run.py
                 if not it['diff']:
                     it['why'] = 'model %s, node %s, wasmtime %s' % (json.dumps(rm)[:150], json.dumps(rn)[:120], json.dumps(rw)[:120])
             items[c['name']] = it
@@ -218,16 +222,21 @@ def load(split, filt):
 def cmd_run(a):
     es = load(a.split, a.filter)
     work = os.path.join('/tmp', 'w2l-link-run')
-    tot = ok = refs = 0
-    for e in es:
-        items = run_entry(e, os.path.join(work, re.sub(r'\W', '_', e['id'])), model=not a.refs_only)
-        for n, it in items.items():
-            tot += 1
-            refs += it['refs_agree']
-            ok += bool(it.get('diff'))
-            if not it['refs_agree'] or (not a.refs_only and not it['diff']):
-                print('DIFF %s %s: %s' % (e['id'], n, it.get('why')))
-    print('%s: %d items, references agree on %d%s' % (a.split, tot, refs, '' if a.refs_only else ', model agrees with both on %d' % ok))
+    tot = ok = refs = skip = 0
+    with ThreadPoolExecutor(max_workers=getattr(a, 'j', 1) or 1) as ex:
+        for e, items in zip(es, ex.map(lambda e: run_entry(e, os.path.join(work, re.sub(r'\W', '_', e['id'])), model=not a.refs_only), es)):
+            for n, it in items.items():
+                if it.get('skip'):
+                    skip += 1
+                    continue
+                tot += 1
+                refs += it['refs_agree']
+                ok += bool(it.get('diff'))
+                if not it['refs_agree'] or (not a.refs_only and not it['diff']):
+                    print('DIFF %s %s: %s' % (e['id'], n, it.get('why')), flush=True)
+    print('%s: %d items, references agree on %d%s%s' % (
+        a.split, tot, refs, '' if a.refs_only else ', model agrees with both on %d' % ok,
+        '; %d more runs reached an instruction without semantics on the model and are skipped' % skip if skip else ''))
     return 0 if (refs == tot and (a.refs_only or ok == tot)) else 1
 
 
@@ -287,7 +296,8 @@ def eval_entry(entry, outdir, timeout, lean_jobs, do_lift):
 
 
 def summarize(results, label, lifted=True):
-    items = [(r, n, it) for r in results for n, it in r['items'].items()]
+    allitems = [(r, n, it) for r in results for n, it in r['items'].items()]
+    items = [x for x in allitems if not x[2].get('skip')]
     tot = len(items)
     pct = lambda a, b=None: '%.2f%%' % (100.0 * a / (b if b is not None else tot)) if (b if b is not None else tot) else 'n/a'
     progs = {}
@@ -332,6 +342,8 @@ def summarize(results, label, lifted=True):
             sum(r.get('own_tables', 0) for r in results), sum(r['nmodules'] for r in results)))
         L.append('time: lean %.0fs (link files %.0fs)   differential runs %.0fs' % (
             sum(r.get('t_lean', 0) for r in results), sum(r.get('t_link', 0) for r in results), sum(r.get('t_diff', 0) for r in results)))
+    if len(allitems) != tot:
+        L.append('runs skipped because the model reached an instruction without semantics: %d' % (len(allitems) - tot))
     st = {}
     for _, _, it in items:
         st[it.get('status')] = st.get(it.get('status'), 0) + 1
@@ -372,7 +384,7 @@ def cmd_eval(a):
     with ThreadPoolExecutor(max_workers=a.j) as ex:
         for i, r in enumerate(ex.map(one, es)):
             results.append(r)
-            ok = not r['errors'] and all(it['lift'] and it['cert'] and it['diff'] for it in r['items'].values())
+            ok = not r['errors'] and all(it['lift'] and it['cert'] and it['diff'] for it in r['items'].values() if not it.get('skip'))
             print('[%d/%d] %s %s  %s' % (i + 1, len(es), 'ok  ' if ok else 'FAIL', r['id'],
                                          '' if ok else '; '.join(r['errors'] + [it.get('why', '') for it in r['items'].values() if it.get('why')])[:300]),
                   flush=True)
@@ -391,8 +403,9 @@ def main():
     r.add_argument('--filter')
     r.add_argument('--refs-only', action='store_true', help='Node against wasmtime only (used before the split was frozen)')
     r.add_argument('--manifest')
+    r.add_argument('-j', type=int, default=1)
     e = sub.add_parser('eval')
-    e.add_argument('--split', required=True, choices=['dev', 'heldout'])
+    e.add_argument('--split', choices=['dev', 'heldout'])
     e.add_argument('--filter', default=None)
     e.add_argument('--name', default=None)
     e.add_argument('-j', type=int, default=2)
@@ -400,12 +413,14 @@ def main():
     e.add_argument('--timeout', type=int, default=3600)
     e.add_argument('--no-lift', action='store_true')
     e.add_argument('--resume', action='store_true')
+    e.add_argument('--manifest')
     a = ap.parse_args()
+    if a.manifest:
+        global load
+        man = json.load(open(a.manifest))
+        load = lambda split, filt: [e for e in man['modules'] if not filt or re.search(filt, e['id'])]
+        a.split = man.get('track', 'all')
     if a.cmd == 'run':
-        if a.manifest:
-            global load
-            man = json.load(open(a.manifest))
-            load = lambda split, filt: [e for e in man['modules'] if not filt or re.search(filt, e['id'])]
         sys.exit(cmd_run(a))
     cmd_eval(a)
 

@@ -46,7 +46,7 @@ elab "krfl%" : term <= expectedType => do
   if t.hasExprMVar then throwError "krfl%: the expected type is not known{indentExpr t}"
   let u ← getLevel ty
   -- `id` carries the expected type, so that the elaborator has nothing to unify
-  return mkApp2 (mkConst ``id [levelZero]) t (mkApp2 (mkConst ``Eq.refl [u]) ty rhs)
+  return mkApp2 (mkConst ``id [Level.zero]) t (mkApp2 (mkConst ``Eq.refl [u]) ty rhs)
 
 /-- `kernel_exact t` closes the goal with the term `t` without asking the elaborator
     whether the type of `t` matches the goal: the kernel decides that when the
@@ -120,10 +120,13 @@ partial def auditCollect (kenv : Lean.Kernel.Environment) (c : Name) : StateM Au
 
 /-- `#w2l_audit Ns` — union of the axioms used by every theorem of namespace `Ns`,
     in the current file and in the files it imports; the decode certificate
-    (`Ns.decode_eq` and the theorems under `Ns.decode`) is reported separately.
-    The benchmark requires the equations to stay within Lean's three standard
-    axioms (no `sorryAx`, no compiler trust).  Constants are read from the kernel
-    environment, so a declaration the kernel rejected is not counted. -/
+    (`Ns.decode_eq`) is reported separately.  The benchmark requires both to stay
+    within Lean's three standard axioms (no `sorryAx`, no compiler trust).
+
+    Constants are read from the kernel environment.  Lean keeps a declaration that the
+    kernel rejected as an axiom, so that later declarations still elaborate; such a
+    declaration is an axiom of namespace `Ns` here and is reported as one, whether or
+    not anything depends on it. -/
 elab "#w2l_audit " ns:ident : command => do
   let env ← getEnv
   let kenv := env.checked.get
@@ -131,15 +134,17 @@ elab "#w2l_audit " ns:ident : command => do
   let isDecode (c : Name) : Bool :=
     (`decode).isPrefixOf (c.replacePrefix nsName .anonymous) || c == nsName ++ `decode_eq
   -- constants of this file and of the files it imports (a module may be split)
-  let thms : Array Name := kenv.constants.fold (init := #[]) fun acc c info =>
-    if nsName.isPrefixOf c then
-      match info with
-      | .thmInfo _ => acc.push c
-      | _ => acc
-    else acc
+  let (thms, own) : Array Name × Array Name :=
+    kenv.constants.fold (init := (#[], #[])) fun (acc : Array Name × Array Name) c info =>
+      if nsName.isPrefixOf c then
+        match info with
+        | .thmInfo _ => (acc.1.push c, acc.2)
+        | .axiomInfo _ => (acc.1, acc.2.push c)
+        | _ => acc
+      else acc
   let run (cs : Array Name) : NameSet := ((cs.forM (auditCollect kenv)).run {}).2.axioms
-  let axs := run (thms.filter (!isDecode ·))
-  let daxs := run (thms.filter isDecode)
+  let axs := run ((thms ++ own).filter (!isDecode ·))
+  let daxs := run ((thms ++ own).filter isDecode)
   logInfo m!"w2l_audit theorems={thms.size} axioms={axs.toList} decode_axioms={daxs.toList}"
 
 end Wasm2Lean

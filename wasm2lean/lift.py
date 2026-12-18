@@ -1104,6 +1104,36 @@ LIST_NAMES = [('types', 'FuncType'), ('imports', 'Import'), ('funcTys', 'Nat'), 
               ('codes', 'List ValType × Instrs'), ('datas', 'Data')]
 
 
+def blob_lines(data):
+    """the file as a tree of numeric literals, `file : Decode.File` and `bytes`"""
+    n = len(data)
+    nb = max(1, (n + BLOCK - 1) // BLOCK)
+    depth = (nb - 1).bit_length()
+
+    def tree(lo, hi, named, ind):
+        if lo >= nb:
+            return '(.leaf 0)'
+        if hi - lo == 1:
+            return '(.leaf %s)' % hexnat(data[lo * BLOCK:(lo + 1) * BLOCK])
+        if named and hi - lo == SUBTREE:
+            return 'blob.t%d' % (lo // SUBTREE)
+        mid = (lo + hi) // 2
+        sep = '\n' + ' ' * ind
+        return '(.node%s%s%s%s)' % (sep, tree(lo, mid, named, ind + 1), sep, tree(mid, hi, named, ind + 1))
+    out = ['/-! ### the file: %d bytes, as numeric literals of %d bytes (least significant byte first)' % (n, BLOCK),
+           '    at the leaves of a binary tree -/']
+    named = (1 << depth) > SUBTREE
+    if named:
+        for i in range(0, nb, SUBTREE):
+            out.append('def blob.t%d : Decode.Blob :=\n  %s' % (i // SUBTREE, tree(i, i + SUBTREE, False, 3)))
+    out.append('def blob.root : Decode.Blob :=\n  %s' % tree(0, 1 << depth, named, 3))
+    out.append('/-- The file. -/')
+    out.append('def file : Decode.File := ⟨blob.root, %d, %d⟩' % (depth, n))
+    out.append('/-- The bytes of the file. -/')
+    out.append('def bytes : List Nat := file.bytes\n')
+    return out
+
+
 class ModuleLifter:
     """Lifts one module.  The output has these parts, which `lift` joins into one file
     and `lift_files` writes as several files that are checked in parallel:
@@ -1190,34 +1220,7 @@ class ModuleLifter:
 
     # ---------- the file ----------
     def blob_part(self):
-        """the file as a tree of numeric literals, `file : Decode.File` and `bytes`"""
-        data = self.data
-        n = len(data)
-        nb = max(1, (n + BLOCK - 1) // BLOCK)
-        depth = (nb - 1).bit_length()
-
-        def tree(lo, hi, named, ind):
-            if lo >= nb:
-                return '(.leaf 0)'
-            if hi - lo == 1:
-                return '(.leaf %s)' % hexnat(data[lo * BLOCK:(lo + 1) * BLOCK])
-            if named and hi - lo == SUBTREE:
-                return 'blob.t%d' % (lo // SUBTREE)
-            mid = (lo + hi) // 2
-            sep = '\n' + ' ' * ind
-            return '(.node%s%s%s%s)' % (sep, tree(lo, mid, named, ind + 1), sep, tree(mid, hi, named, ind + 1))
-        out = ['/-! ### the file: %d bytes, as numeric literals of %d bytes (least significant byte first)' % (n, BLOCK),
-               '    at the leaves of a binary tree -/']
-        named = (1 << depth) > SUBTREE
-        if named:
-            for i in range(0, nb, SUBTREE):
-                out.append('def blob.t%d : Decode.Blob :=\n  %s' % (i // SUBTREE, tree(i, i + SUBTREE, False, 3)))
-        out.append('def blob.root : Decode.Blob :=\n  %s' % tree(0, 1 << depth, named, 3))
-        out.append('/-- The file. -/')
-        out.append('def file : Decode.File := ⟨blob.root, %d, %d⟩' % (depth, n))
-        out.append('/-- The bytes of the file. -/')
-        out.append('def bytes : List Nat := file.bytes\n')
-        return out
+        return blob_lines(self.data)
 
     # ---------- decode certificate: building blocks ----------
     def vec_cert(self, out, pfx, lname, lty, parser, c0, c1, end, count, items, sizes=None, deflists=True):
@@ -1322,8 +1325,8 @@ class ModuleLifter:
                     items.append(('eval', a, b, term))
                     continue
                 d = 'd%d' % i
-                out.append('theorem %s.r : Decode.Reads file Decode.data %d %d %s := by kernel_exact (Decode.Reads.data %s krfl%% krfl%%)'
-                           % (d, a, b, term, leaf('Decode.dataHdr', a, di['len_end'],
+                out.append('theorem %s.r : Decode.Reads file Decode.data %d %d %s := by kernel_exact (Decode.Reads.data (b := %d) %s krfl%% krfl%%)'
+                           % (d, a, b, term, b, leaf('Decode.dataHdr', a, di['len_end'],
                                                   '(%s, %d)' % (self.seg_mode(mode), len(payload)))))
                 items.append(('fact', a, b, term, d + '.r'))
         elif sid == 9:
@@ -1474,7 +1477,9 @@ class ModuleLifter:
         return out
 
     OPTIONS = ['open Wasm2Lean', 'set_option maxRecDepth 1000000', 'set_option maxHeartbeats 0',
-               'set_option linter.unusedVariables false', 'set_option autoImplicit false']
+               'set_option linter.all false', 'set_option autoImplicit false']
+    # code and module definitions are only reasoned about, never run: no compiled code
+    NONCOMP = 'noncomputable section\n'
 
     def build(self, only=None):
         """lift everything; fills self.parts and self.report"""
@@ -1590,12 +1595,14 @@ class ModuleLifter:
             out.append('set_option Elab.async false')
         out.append('namespace %s\n' % self.name)
         out.extend(P['blob'])
+        out.append(self.NONCOMP)
         for k in range(len(self.batches)):
             out.extend(self.batch_code(k))
         out.extend(P['module'])
         out.extend(P['entries'])
         for k in range(len(self.batches)):
             out.extend(self.batch_fn(k))
+        out.append('end')
         out.append('end %s' % self.name)
         out.append('#w2l_audit %s' % self.name)
         return '\n'.join(out) + '\n'
@@ -1614,7 +1621,11 @@ class ModuleLifter:
         def emit(mod, imports, body, banner=False):
             out = (list(P['banner']) if banner else []) + ['import Wasm2Lean'] + ['import %s.%s' % (name, i) for i in imports]
             out += self.OPTIONS + ['set_option Elab.async false', 'namespace %s\n' % name]
+            if mod != 'Blob':
+                out.append(self.NONCOMP)
             out += body
+            if mod != 'Blob':
+                out.append('end')
             out.append('end %s' % name)
             path = '%s/%s.lean' % (name, mod)
             files[path] = '\n'.join(out) + '\n'

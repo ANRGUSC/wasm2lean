@@ -82,10 +82,11 @@ def decl_errors(text, out):
     return bad
 
 
-def check(ml, outdir, jobs=1, timeout=900, split=None, only=None, keep_going=False):
+def check(ml, outdir, jobs=1, timeout=900, split=None, only=None, keep_going=False, mutate=None):
     """Lift module `ml` (a ModuleLifter) into `outdir` and check it with Lean.
 
-    split: True / False, or None to decide by size.  Returns a dict:
+    split: True / False, or None to decide by size.  mutate: a function applied to
+    the dict of lifted files before they are written.  Returns a dict:
       files      [(path, bytes)] written, in checking order
       out        everything Lean printed
       bad        names of declarations with errors (None for an error elsewhere)
@@ -104,6 +105,8 @@ def check(ml, outdir, jobs=1, timeout=900, split=None, only=None, keep_going=Fal
         files = {ml.name + '.lean': ml.lift(only=only)}
         levels = [[ml.name + '.lean']]
     t_lift = time.time() - t0
+    if mutate is not None:
+        mutate(files)        # negative controls tamper with the lifted text here
     for path, text in files.items():
         full = os.path.join(outdir, path)
         os.makedirs(os.path.dirname(full), exist_ok=True)

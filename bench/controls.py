@@ -560,6 +560,26 @@ SUMMARY_LEAK = '''(module (memory 1) (global $sp (mut i32) (i32.const 65536))
     local.get 1 i32.const 16 i32.add global.set $sp))
 '''
 
+# two builds for the property controls: `div` traps in the first and not in the second, `twice`
+# computes something else in the second; the other three are equivalent, written differently
+PROVE_A = '''(module (memory 1)
+  (func (export "div") (param i32 i32) (result i32) local.get 0 local.get 1 i32.div_u)
+  (func (export "safe_div") (param i32 i32) (result i32)
+    (if (result i32) (local.get 1) (then (i32.div_u (local.get 0) (local.get 1))) (else (i32.const 0))))
+  (func (export "peek") (param i32) (result i32) local.get 0 i32.load)
+  (func (export "inc") (param i32) (result i32) local.get 0 i32.const 1 i32.add)
+  (func (export "twice") (param i32) (result i32) local.get 0 local.get 0 i32.add))
+'''
+PROVE_B = '''(module (memory 1)
+  (func (export "div") (param i32 i32) (result i32)
+    (if (result i32) (local.get 1) (then (i32.div_u (local.get 0) (local.get 1))) (else (i32.const 0))))
+  (func (export "safe_div") (param i32 i32) (result i32)
+    (block (result i32) (i32.const 0) (br_if 0 (i32.eqz (local.get 1))) (drop) (i32.div_u (local.get 0) (local.get 1))))
+  (func (export "peek") (param i32) (result i32) (i32.load offset=0 (local.get 0)))
+  (func (export "inc") (param i32) (result i32) (i32.sub (local.get 0) (i32.const -1)))
+  (func (export "twice") (param i32) (result i32) (i32.mul (local.get 0) (i32.const 3))))
+'''
+
 STRESS = {
     'fib-unrolled-40': lambda: '(module (func (export "f") (param i32 i32) (result i32) (local i32)\n' +
     '  local.get 0 local.get 1 i32.add local.set 2 local.get 1 local.set 0 local.get 2 local.set 1\n' * 40 +
@@ -800,6 +820,60 @@ def main():
                          'expected': 'all summaries proved' if want else 'no summary proved',
                          'observed': '%d of %d proved' % (len(proved), len(att)),
                          'ok': good if want else none, 'seconds': round(r['wall'], 1)})
+    # --- push-button properties: Lean computes the verdicts; a wrong claim must not be counted
+    if not a.only or re.search(a.only, 'prove'):
+        from wasm2lean import prove
+        pd = {}
+        for nm, text in (('prove-a', PROVE_A), ('prove-b', PROVE_B)):
+            wat, wasm = os.path.join(CTL, nm + '.wat'), os.path.join(CTL, nm + '.wasm')
+            open(wat, 'w').write(text)
+            subprocess.run(['node', os.path.join(ROOT, 'wat2wasm.js'), os.path.join(TOP, 'tools', 'node_modules', 'wabt'), wat, wasm],
+                           check=True, capture_output=True)
+            pd[nm] = open(wasm, 'rb').read()
+        gen = os.path.join(R.GEN, 'prove_ctl')
+        os.makedirs(gen, exist_ok=True)
+
+        def forced(tactic, proof, extra=''):
+            """the tactic of one summary replaced by a proof that Lean accepts but that is no proof"""
+            def mut(t):
+                assert tactic in t
+                t = t.replace(tactic, proof, 1)
+                return t.replace('\nset_option allowUnsafeReducibility', extra + '\nset_option allowUnsafeReducibility', 1) if extra else t
+            return mut
+        want_a = {'div': 'residual', 'safe_div': 'proved', 'peek': 'residual', 'inc': 'proved', 'twice': 'proved'}
+        for cid, desc, mut, want in (
+                ('prove-trap-conditions', 'no-trap: a division and a load can trap, a guarded division cannot', None, want_a),
+                ('prove-sorry-not-counted', 'the trap test of the division closed with `sorry`',
+                 forced('w2l_testx [f0.sx]', 'exact Hold.of_eq (b := false) sorry'), dict(want_a, div='failed')),
+                ('prove-axiom-not-counted', 'the trap test of the division closed with an axiom of the file',
+                 forced('w2l_testx [f0.sx]', 'exact Hold.of_eq (b := false) (cheat _)', '\naxiom cheat (b : Bool) : b = false'),
+                 dict(want_a, div='failed'))):
+            t0 = time.time()
+            ml = ModuleLifter(pd['prove-a'], 'CtlPrA')
+            r = prove.run_module(ml, gen, jobs=1, mutate=mut)
+            got = {e['name']: e.get('no_trap', {}).get('status', 'not attempted') for e in r['functions'].values()}
+            rows.append({'id': cid, 'kind': 'control', 'description': desc,
+                         'expected': ', '.join('%s %s' % kv for kv in sorted(want.items())),
+                         'observed': ', '.join('%s %s' % kv for kv in sorted(got.items())),
+                         'ok': got == want, 'seconds': round(time.time() - t0, 1)})
+        want_e = {'div': 'residual', 'safe_div': 'proved', 'peek': 'proved', 'inc': 'proved', 'twice': 'residual'}
+        ra = prove.run_module(ModuleLifter(pd['prove-a'], 'CtlPrA'), gen, jobs=1)
+        rb = prove.run_module(ModuleLifter(pd['prove-b'], 'CtlPrB'), gen, jobs=1)
+        pairs = prove.match_exports(ra['prover'].m, rb['prover'].m)
+        k_div = [p[0] for p in pairs].index('div')
+        for cid, desc, mut, want in (
+                ('equiv-verdicts', 'equivalence: a build that traps against one that does not, and 2x against 3x, are not proved',
+                 None, want_e),
+                ('equiv-sorry-not-counted', 'the comparison of the two divisions closed with `sorry`',
+                 lambda t: t.replace('w2l_eqx [CtlPrA.f0.obsx, CtlPrB.f0.obsx]', 'exact Hold.of_eq (b := True) sorry', 1),
+                 dict(want_e, div='failed'))):
+            t0 = time.time()
+            r = prove.run_equiv(ra, rb, pairs, gen, mutate=mut, name='CtlPrEq_' + cid.replace('-', '_'))
+            got = {e['label']: e['status'] for e in r['pairs']}
+            rows.append({'id': cid, 'kind': 'control', 'description': desc,
+                         'expected': ', '.join('%s %s' % kv for kv in sorted(want.items())),
+                         'observed': ', '.join('%s %s' % kv for kv in sorted(got.items())),
+                         'ok': got == want and pairs[k_div][0] == 'div', 'seconds': round(time.time() - t0, 1)})
     for sid, gen in STRESS.items():
         if a.only and not re.search(a.only, sid):
             continue

@@ -162,8 +162,9 @@ open Lean Elab Meta Command Term in
     The command also fails when the tactic changes nothing.
 
     When `lhs` is a test (`Bool`) or a statement (`Prop`), the command reports what it came to
-    and under which hypotheses (`w2l_result …`), and for a statement that came to `True` it also
-    adds `name.holds : ∀ binders, hypotheses → lhs`. -/
+    and under which hypotheses (`w2l_result …`); for a test it also adds the definition
+    `name.rhs` (the result as a function of the binders that are not hypotheses), and for a
+    statement that came to `True` it also adds `name.holds : ∀ binders, hypotheses → lhs`. -/
 elab "w2l_summary " name:ident bs:bracketedBinder* " : " lhs:term
     sep:((" around " ident term:max term:max)?) avoid:((" avoiding " ident)?) prune:((" pruning")?) " := " "by " tac:tacticSeq : command => do
   let ns ← getCurrNamespace
@@ -237,6 +238,15 @@ elab "w2l_summary " name:ident bs:bracketedBinder* " : " lhs:term
           let ty ← instantiateMVars ty
           let val ← instantiateMVars val
           addDecl (.thmDecl { name := declName, levelParams := [], type := ty, value := val })
+          -- a test: its value as a function of the binders, `name.rhs` (for statements about it)
+          if α.isConstOf ``Bool then
+            let vars ← xs.filterM fun x => do return !(← isProp (← inferType x))
+            let dval ← instantiateMVars (← mkLambdaFVars vars rhsI)
+            let dty ← instantiateMVars (← inferType dval)
+            addDecl (.defnDecl { name := declName ++ `rhs, levelParams := [], type := dty, value := dval,
+                                 hints := .abbrev, safety := .safe })
+            setReducibilityStatus (declName ++ `rhs) .reducible
+            enableRealizationsForConst (declName ++ `rhs)
           -- a statement that came to `True`: also in its plain form, `name.holds : ∀ …, lhs`
           if α.isProp && rhsI.isConstOf ``True then
             let ty' ← instantiateMVars (← mkForallFVars (xs ++ hs) lhsE)

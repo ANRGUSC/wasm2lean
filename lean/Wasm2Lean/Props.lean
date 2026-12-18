@@ -338,7 +338,8 @@ def headTest? (e : Expr) : Option (Expr × Bool) :=
 /-- Case analysis on the tests of the two trees of a goal `a = b`, outermost first.  In each
     case the test is rewritten on both sides, so a test the two trees share is decided once.
     `budget` bounds the number of leaves. -/
-partial def treeCases (g : MVarId) (depth : Nat) (budget : IO.Ref Nat) : TacticM Unit := g.withContext do
+partial def treeCases (g : MVarId) (depth : Nat) (budget : IO.Ref Nat) (leaf : MVarId → TacticM Unit) :
+    TacticM Unit := g.withContext do
   let t := (← instantiateMVars (← g.getType)).cleanupAnnotations
   let test := match t.eq? with
     | some (_, a, b) => (headTest? a).orElse fun _ => headTest? b
@@ -349,7 +350,7 @@ partial def treeCases (g : MVarId) (depth : Nat) (budget : IO.Ref Nat) : TacticM
     budget.modify (· - 1)
     setGoals [g]
     try
-      evalTactic (← `(tactic| w2l_equiv_leaf))
+      leaf g
     catch ex =>
       let pp ← ppGoal g
       let heads := match t.eq? with
@@ -368,7 +369,53 @@ partial def treeCases (g : MVarId) (depth : Nat) (budget : IO.Ref Nat) : TacticM
         evalTactic (← `(tactic| replace $h:ident := Bool.eq_false_of_ne_true $h))
       evalTactic (← `(tactic| simp (config := { failIfUnchanged := false }) only
         [$h:ident, ↓reduceIte, ite_true, ite_false, Bool.cond_true, Bool.cond_false]))
-      for g' in (← getGoals) do treeCases g' (depth + 1) budget
+      for g' in (← getGoals) do treeCases g' (depth + 1) budget leaf
+
+/-- the function a term `FRes.isTrap (h …)` is about -/
+def trapHead? (e : Expr) : Option Name :=
+  let e := e.consumeMData
+  if e.isAppOfArity ``FRes.isTrap 2 then e.appArg!.getAppFn.constName? else none
+
+/-- A leaf of a trap test `… = false` in a function with loops:
+    `false`: nothing to do;  `true`: the hypotheses of the case must contradict each other;
+    `FRes.isTrap (h …)`, `h` a loop header: by the lemma about `h` among `lemmas` (the
+    induction hypothesis, or the lemma of a later loop), whose premise, the invariant at the
+    new arguments, is shown from the hypotheses of the case by bit-vector reasoning. -/
+def loopLeaf (lemmas : Array Term) (defs : Array Ident) (g : MVarId) : TacticM Unit := g.withContext do
+  let t := (← instantiateMVars (← g.getType)).cleanupAnnotations
+  let some (_, a, _) := t.eq? | throwError "w2l_loop_cases: not an equation"
+  setGoals [g]
+  if a.isConstOf ``Bool.false then
+    evalTactic (← `(tactic| rfl))
+  else if a.isConstOf ``Bool.true then
+    evalTactic (← `(tactic| first
+      | contradiction
+      | (exfalso; w2l_clear_sep; omega)
+      | (exfalso
+         w2l_clear_nat
+         simp (config := { failIfUnchanged := false }) only [w2l_bv] at *
+         bv_decide (config := { timeout := 20 }))))
+  else
+    let some h := trapHead? a | throwError "w2l_loop_cases: a leaf that is neither a literal nor a loop"
+    for l in lemmas do
+      let ty ← instantiateMVars (← inferType (← Term.elabTerm l none))
+      let (_, _, concl) ← forallMetaTelescope ty
+      let some (_, lhs, _) := concl.cleanupAnnotations.eq? | continue
+      unless trapHead? lhs == some h do continue
+      evalTactic (← `(tactic| apply $l))
+      for g' in (← getGoals) do
+        setGoals [g']
+        for d in defs do
+          evalTactic (← `(tactic| simp (config := { failIfUnchanged := false }) only [$d:ident] at *))
+        evalTactic (← `(tactic| first
+          | rfl
+          | assumption
+          | (w2l_clear_nat
+             simp (config := { failIfUnchanged := false }) only [w2l_bv] at *
+             bv_decide (config := { timeout := 20 }))))
+      setGoals []
+      return
+    throwError "w2l_loop_cases: no lemma about {h}"
 
 end PropsImpl
 
@@ -379,8 +426,42 @@ open Lean Elab Tactic in
     not kernel-only).  A case that is not closed is noted for `w2l_summary`. -/
 elab "w2l_equiv_cases" : tactic => do
   let budget ← IO.mkRef 2048
-  PropsImpl.treeCases (← getMainGoal) 0 budget
+  PropsImpl.treeCases (← getMainGoal) 0 budget fun g => do
+    setGoals [g]
+    evalTactic (← `(tactic| w2l_equiv_leaf))
   setGoals []
+
+/-- A trap test `tree = false` of a function with loops, the observation already pushed to the
+    leaves (`w2l_trap_tree`): case analysis on the tests, then each leaf by
+    `PropsImpl.loopLeaf`.  `lemmas`: the facts about loop headers; `defs`: the definitions of
+    the invariants, unfolded where a premise has to be shown. -/
+syntax "w2l_loop_cases " "[" term,* "]" " [" ident,* "]" : tactic
+open Lean Elab Tactic in
+elab_rules : tactic
+  | `(tactic| w2l_loop_cases [$ls,*] [$ds,*]) => do
+    let budget ← IO.mkRef 2048
+    PropsImpl.treeCases (← getMainGoal) 0 budget (PropsImpl.loopLeaf ls.getElems ds.getElems)
+    setGoals []
+
+/-- inline the node equations `eqs` and push `FRes.isTrap` to the leaves, keeping the tree (no
+    Boolean simplification: the cases are needed one by one) -/
+syntax "w2l_trap_tree " "[" Lean.Parser.Tactic.simpLemma,* "]" (" at " ident)? : tactic
+macro_rules
+  | `(tactic| w2l_trap_tree [$eqs,*]) =>
+    `(tactic| simp (config := { contextual := true, failIfUnchanged := false }) (disch := w2l_disch) only
+        [$eqs,*, w2l_sf, w2l_call, ↓reduceIte, BitVec.reduceToNat, Nat.reduceAdd,
+         FRes.isTrap_ok, FRes.isTrap_trap, FRes.isTrap_exit, FRes.isTrap_oof, FRes.isTrap_invalid,
+         FRes.isTrap_unsupported, FRes.isTrap_cond, FRes.isTrap_ite, FRes.isTrap_optK])
+
+/-- the trap test of one iteration of a loop, reduced as far as it goes: `eqs` are the step
+    equation of the header, the equations of the nodes without loops, and the assumptions that
+    no call of a loop header traps -/
+syntax "w2l_looptest " "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
+macro_rules
+  | `(tactic| w2l_looptest [$eqs,*]) =>
+    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false }) (disch := w2l_disch) only
+                 [$eqs,*, w2l_sf, w2l_call, w2l_obs, ↓reduceIte, BitVec.reduceToNat, Nat.reduceAdd]
+               w2l_hold_false))
 
 /-- Close `Hold (a = b) ?r` for two observation trees: with `True` when they are the same
     tree or `w2l_equiv_cases` proves them equal, otherwise with what is left (the residual). -/

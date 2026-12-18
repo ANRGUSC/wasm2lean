@@ -1,0 +1,21 @@
+== dev split, run c2-baseline-dev ==
+modules: 355/355 clean   programs: 90
+items (exported functions): 1133
+  lifted completely      1133  100.00%
+  kernel-certified       1133  100.00%
+  agree with V8          1133  100.00%
+  ALL THREE              1133  100.00%
+  as   asc-O0               31/31  
+  as   asc-O3               31/31  
+  c    clang-O0            158/158 
+  c    clang-O1            158/158 
+  c    clang-O2            158/158 
+  c    clang-Os-bulk       158/158 
+  c    wopt-O3             158/158 
+  c    zigcc-O2            158/158 
+  wat  wat                  65/65  
+  zig  zig-ReleaseFast      29/29  
+  zig  zig-ReleaseSmall     29/29  
+equations checked: 6490   wasm instructions lifted: 56798   vectors: 18128 (traps: 114)
+time: lift 1.0s  lean 742.8s  difftest 85.0s
+wall time: 277s

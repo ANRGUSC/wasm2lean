@@ -3,3 +3,5 @@
 # history rewritten before publication (build artefacts and third-party binaries removed; sources unchanged):
 #   8540010a7721983cd667d790b5d245bac3af05d5 -> 2f6f505f3224059cb5e349d73fcd6b37ba4cada1
 #   5ef98eddf8c2729a136ff3ff19630ab7c22ce2e2 -> f4475eb7aaacfa73ab3918aa8213a938ae506d7c
+2026-12-18 08:00:11 run=c2-baseline-heldout commit=1f14dd8633ffcc97b60b4820b80aed49eedf4f38 dirty=no filter=None modules=85
+2026-12-18 08:17:42 run=c2-A-heldout commit=06b6042065b37202c0c8c4da6317f63f0ae6be17 dirty=yes filter=None modules=85

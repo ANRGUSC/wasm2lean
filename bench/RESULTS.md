@@ -137,3 +137,70 @@ On `lean/Showcase/GcdO2.lean`:
 - An independent kernel. `leanchecker` (a fresh replay through the same kernel) accepts
   the showcase modules; the bundled `lean4lean` could not read these `.olean` files and
   `nanoda` was not run.
+
+## Campaign 2
+
+Campaign 2 results are added below as each workstream lands. Machine: 4 cores, 15 GB RAM,
+Lean 4.37.1. The campaign 1 sections above are kept as they were written; the corpus
+they describe is now a regression set and is re-run at every workstream
+(`bench/results/c2-*`).
+
+### A. Conformance: the official core test suite
+
+Suite: `WebAssembly/spec` at commit `281d7a7` (the Wasm 3.0 suite), 260 `.wast` files,
+65,529 commands. Each file is converted with `wasm-tools json-from-wast` and run through
+the Lean reference semantics by `lean/Spec.lean` (`bench/spec.py`). The per-file table is
+`bench/results/spec-01/SPEC_TABLE.md`.
+
+| Run | Semantics | Pass | Fail | Skipped |
+|---|---|---|---|---|
+| `spec-00-baseline` | campaign 1 (`b173ad4`) | 13,972 | 685 | 50,872 |
+| `spec-01` | after workstream A, direct-style interpreter | 14,426 | 0 | 51,103 |
+| `spec-01-cps` | after workstream A, CPS interpreter | 14,426 | 0 | 51,103 |
+
+How a command is counted:
+
+- The semantics claims the feature set `mutable-global, sign-extension, multi-value,
+  bulk-memory-opt` (the integer core). `wasm-tools validate --features=-all,<set>` decides
+  mechanically whether a module is inside it. Inside the set, every command must pass.
+- Outside the set the semantics may refuse: decode failure, the outcome `unsupported`,
+  or an instantiation the runner cannot perform. A refusal is a skip with a reason. An
+  answer that differs from the expected one is a failure, inside or outside the set.
+- After a skipped command, commands on instances that may share state with it are
+  skipped too (`dep`).
+
+Skip reasons in `spec-01`: `scope:simd` 24,481; `dep` 18,134 (almost all in the float
+files, whose modules have no semantics before workstream B); `novalidator` 2,265
+(`assert_invalid`; there is no validator yet); `scope:memory64` 1,996; `text` 1,284
+(assertions about the text format); `scope:multi-memory` 891; `scope:gc` 778;
+`scope:function-references` 445; `scope:other` 375; `nolink` 158;
+`scope:exceptions` 103; `scope:extended-const` 85; `nosem` 74;
+`scope:reference-types` 33; `refused` 1.
+
+The 685 failures of the campaign 1 semantics were all in the decoder or in
+`call_indirect`: names that are not valid UTF-8 (528), LEB128 strictness, section order
+and duplicates, mutability bytes, memory-operation flags, the data count section, too
+many locals, element segment kinds, and `call_indirect` through a table that is not
+statically known. The trusted definitions were changed to fix them (commit `34d5ed5`);
+no certified equation of the corpus changed.
+
+The CPS interpreter that certificates are checked against and the direct-style
+interpreter that the executables run are proved equal (`Wasm2Lean.invoke_eq` in
+`lean/Wasm2Lean/Direct.lean`, axioms `propext`, `Classical.choice`, `Quot.sound`).
+
+Regression after the trusted-definition change (commit `34d5ed5`):
+
+| Run | Set | Result |
+|---|---|---|
+| `c2-A-dev` | dev split | 1133 / 1133 items, 18,128 vectors agree with V8 |
+| `c2-A-heldout` | held-out split | 228 / 228 items |
+| `c2-A-fuzz` | 300 fuzz modules | 761 / 761 exported functions |
+| `c2-A-wild` | 27 third-party modules | 423 / 427 functions (the same 4 `v128` functions as before) |
+| `c2-A-controls` | 10 negative controls, 4 stress cases | all as expected |
+
+Negative controls (`bench/controls.py`): a flipped code byte, a wrong value, a wrong
+argument, a wrong outcome, a duplicated section, a LEB128 number with unused bits set and
+a wrong code literal are each rejected by the kernel at the expected theorem; a flipped
+byte in a custom section payload and a padded LEB128 number are accepted, as they should
+be. Stress cases: a loop unrolled 40 times with Fibonacci-shaped data flow, `br_if` on
+`x + (-1)` in 32 and 64 bits, and 30 `if`/`else` diamonds in sequence.

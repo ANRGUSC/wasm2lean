@@ -1,0 +1,255 @@
+/-
+  w2lspec — script runner used by the conformance harness (`bench/spec.py`) to run the
+  official WebAssembly core test suite against the reference semantics.
+
+  It executes the *direct-style* interpreter (`Wasm2Lean.Direct`), which is proved equal
+  to the continuation-passing semantics (`invoke_eq`); `--cps` runs the latter instead.
+
+  Input: a line-based script (one command per line, tokens separated by one space):
+
+      module <slot> <path.wasm>          instantiate into slot
+      register <hex-name> <slot>         make the instance importable under this name
+      invoke <slot> <hex-field> <val>*   call an exported function
+      get <slot> <hex-field>             read an exported global
+      decode <path.wasm>                 only decode
+      fuel <n>                           fuel for the following invocations
+
+  Output: one line per command.  The harness compares them with the expectations of the
+  `.wast` file; this program does not know what is expected.
+-/
+import Wasm2Lean.Run
+import Wasm2Lean.Direct
+open Wasm2Lean
+
+namespace SpecRun
+
+structure Inst where
+  m : Module
+  st : Store
+
+inductive InstRes
+  | ok (i : Inst)
+  /-- the module needs something this runner cannot provide yet -/
+  | nolink (why : String)
+  /-- link error in the sense of the specification -/
+  | unlinkable (why : String)
+  /-- instantiation trapped (segment out of bounds, start function) -/
+  | trap (why : String)
+  | other (why : String)
+
+def utf8 (s : String) : List Nat := s.toUTF8.toList.map (·.toNat)
+
+def nameStr (bs : List Nat) : String :=
+  String.fromUTF8! (ByteArray.mk (bs.map UInt8.ofNat).toArray)
+
+/-- the `spectest` host module of the test suite: globals -/
+def spectestGlobal (nm : List Nat) : Option Value :=
+  if nm = utf8 "global_i32" then some (.i32 666#32)
+  else if nm = utf8 "global_i64" then some (.i64 666#64)
+  else if nm = utf8 "global_f32" then some (.f32 0x4426a666#32)
+  else if nm = utf8 "global_f64" then some (.f64 0x4084d4cccccccccd#64)
+  else none
+
+/-- the `spectest` host module: functions (all return nothing) -/
+def spectestFunc (nm : List Nat) : Option FuncType :=
+  if nm = utf8 "print" then some ⟨[], []⟩
+  else if nm = utf8 "print_i32" then some ⟨[.i32], []⟩
+  else if nm = utf8 "print_i64" then some ⟨[.i64], []⟩
+  else if nm = utf8 "print_f32" then some ⟨[.f32], []⟩
+  else if nm = utf8 "print_f64" then some ⟨[.f64], []⟩
+  else if nm = utf8 "print_i32_f32" then some ⟨[.i32, .f32], []⟩
+  else if nm = utf8 "print_f64_f64" then some ⟨[.f64, .f64], []⟩
+  else none
+
+def limitsMatch (actual imp : Limits) : Bool :=
+  decide (imp.min ≤ actual.min) &&
+  (match imp.max with
+   | none => true
+   | some im => match actual.max with | some am => decide (am ≤ im) | none => false)
+
+/-- value of a constant expression; `none` when it is not one this runner evaluates -/
+def constExpr? (globals : List Value) : Instrs → Option Value
+  | .cons (.i32Const v) .nil => some (.i32 v)
+  | .cons (.i64Const v) .nil => some (.i64 v)
+  | .cons (.f32Const v) .nil => some (.f32 v)
+  | .cons (.f64Const v) .nil => some (.f64 v)
+  | .cons (.globalGet i) .nil => globals[i]?
+  | _ => none
+
+def writeBytes (b : ByteArray) (o : Nat) (xs : List Nat) : ByteArray :=
+  (xs.foldl (fun (acc : ByteArray × Nat) x => (acc.1.set! acc.2 (UInt8.ofNat x), acc.2 + 1)) (b, o)).1
+
+def spectestHost (m : Module) : Host := zeroHost m
+
+def instantiate (useCps : Bool) (fuel : Nat) (registry : List (List Nat × Nat)) (m : Module) :
+    InstRes := Id.run do
+  -- imports
+  let mut impGlobals : List Value := []
+  let mut memLim : Option Limits := none
+  for imp in m.imports do
+    let isSpectest := imp.module = utf8 "spectest"
+    if !isSpectest then
+      if (registry.find? (fun r => r.1 = imp.module)).isSome then
+        return .nolink s!"import from registered module {nameStr imp.module} (linking)"
+      else
+        return .unlinkable s!"unknown import module {nameStr imp.module}"
+    match imp.desc with
+    | .func t =>
+      match spectestFunc imp.name, m.types[t]? with
+      | some ft, some ft' => if ft ≠ ft' then return .unlinkable "incompatible import type (func)"
+      | none, _ => return .unlinkable "unknown import (func)"
+      | _, none => return .other "bad type index"
+    | .global t mu =>
+      match spectestGlobal imp.name with
+      | some v =>
+        if mu then return .unlinkable "incompatible import type (global mutability)"
+        let vt : ValType := match v with | .i32 _ => .i32 | .i64 _ => .i64 | .f32 _ => .f32 | .f64 _ => .f64
+        if vt ≠ t then return .unlinkable "incompatible import type (global)"
+        impGlobals := impGlobals ++ [v]
+      | none => return .unlinkable "unknown import (global)"
+    | .mem lim =>
+      if imp.name ≠ utf8 "memory" then return .unlinkable "unknown import (memory)"
+      if !limitsMatch ⟨1, some 2⟩ lim then return .unlinkable "incompatible import type (memory)"
+      memLim := some ⟨1, some 2⟩
+    | .table rt lim =>
+      if imp.name ≠ utf8 "table" then return .unlinkable "unknown import (table)"
+      if rt ≠ .funcref || !limitsMatch ⟨10, some 20⟩ lim then
+        return .unlinkable "incompatible import type (table)"
+      return .nolink "imported table (tables are not part of the store yet)"
+  -- globals
+  let mut globals := impGlobals
+  for g in m.globals do
+    match constExpr? globals g.init with
+    | some v => globals := globals ++ [v]
+    | none => return .nolink "global initialiser is not a plain constant"
+  -- tables: only a statically known table 0 has a semantics
+  if !m.staticTable then return .nolink "element segment outside the static table model"
+  let tableSize := match m.tables with | t :: _ => t.lim.min | [] => 0
+  for e in m.elems do
+    match e.mode with
+    | .active _ (.cons (.i32Const off) .nil) =>
+      if off.toNat + e.funcs.length > tableSize then return .trap "out of bounds table access (element segment)"
+    | _ => pure ()
+  -- memory
+  let lim : Limits := match memLim with
+    | some l => l
+    | none => match m.mems with | l :: _ => l | [] => ⟨0, some 0⟩
+  let mut bytes := ByteArray.mk (Array.replicate (lim.min * Mem.pageSize) 0)
+  for d in m.datas do
+    match d.mode with
+    | .active _ off =>
+      match constExpr? globals off with
+      | some (.i32 o) =>
+        if o.toNat + d.bytes.length > bytes.size then return .trap "out of bounds memory access (data segment)"
+        bytes := writeBytes bytes o.toNat d.bytes
+      | _ => return .nolink "data offset is not a plain i32 constant"
+    | _ => pure ()
+  let st : Store := ⟨⟨bytes, lim.max.getD 65536⟩, globals⟩
+  -- start function
+  match m.start with
+  | none => return .ok ⟨m, st⟩
+  | some f =>
+    let r := if useCps then invoke (spectestHost m) fuel m f [] st
+             else invokeD (spectestHost m) fuel m f [] st
+    match r with
+    | .ok _ st' => return .ok ⟨m, st'⟩
+    | .trap => return .trap "start function trapped"
+    | .oof => return .other "start function: out of fuel"
+    | .invalid => return .other "start function: invalid"
+    | .unsupported => return .nolink "start function: instruction without semantics"
+
+def parseVal (s : String) : Option Value := parseValue s
+
+def findExport (m : Module) (kind : Nat) (nm : List Nat) : Option Nat :=
+  (m.exports.find? (fun e => e.kind = kind ∧ e.name = nm)).map (·.idx)
+
+structure State where
+  insts : Array (Option Inst) := #[]
+  registry : List (List Nat × Nat) := []
+  fuel : Nat := 100000000
+  cps : Bool := false
+
+def setSlot (a : Array (Option Inst)) (i : Nat) (v : Option Inst) : Array (Option Inst) :=
+  let a := if a.size ≤ i then a ++ Array.replicate (i + 1 - a.size) none else a
+  a.set! i v
+
+def readModule (path : String) : IO (Option Module) := do
+  let data ← IO.FS.readBinFile path
+  return decode (data.toList.map (·.toNat))
+
+def runLine (s : State) (line : String) : IO (State × String) := do
+  match line.splitOn " " with
+  | ["fuel", n] => return ({ s with fuel := n.toNat?.getD s.fuel }, "ok")
+  | ["decode", path] =>
+    match ← readModule path with
+    | some _ => return (s, "decoded")
+    | none => return (s, "decode-failed")
+  | ["module", slot, path] =>
+    let i := slot.toNat?.getD 0
+    match ← readModule path with
+    | none => return ({ s with insts := setSlot s.insts i none }, "decode-failed")
+    | some m =>
+      match instantiate s.cps s.fuel s.registry m with
+      | .ok inst => return ({ s with insts := setSlot s.insts i (some inst) }, "instantiated")
+      | .nolink why => return ({ s with insts := setSlot s.insts i none }, "nolink " ++ why)
+      | .unlinkable why => return ({ s with insts := setSlot s.insts i none }, "unlinkable " ++ why)
+      | .trap why => return ({ s with insts := setSlot s.insts i none }, "insttrap " ++ why)
+      | .other why => return ({ s with insts := setSlot s.insts i none }, "error " ++ why)
+  | ["registerskip", nm] =>
+    -- the name exists in the script, but its module was not instantiated here
+    return ({ s with registry := (hexBytes nm.toList, 1000000000) :: s.registry }, "ok")
+  | ["register", nm, slot] =>
+    let i := slot.toNat?.getD 0
+    return ({ s with registry := (hexBytes nm.toList, i) :: s.registry }, "registered")
+  | "invoke" :: slot :: field :: args =>
+    let i := slot.toNat?.getD 0
+    match s.insts[i]? with
+    | some (some inst) =>
+      match findExport inst.m 0 (hexBytes field.toList) with
+      | none => return (s, "noexport")
+      | some f =>
+        let argv := args.filter (· ≠ "") |>.map parseVal
+        if argv.any (·.isNone) then return (s, "badarg") else
+        let argv := argv.filterMap id
+        let r := if s.cps then invoke (spectestHost inst.m) s.fuel inst.m f argv inst.st
+                 else invokeD (spectestHost inst.m) s.fuel inst.m f argv inst.st
+        match r with
+        | .ok vs st' =>
+          return ({ s with insts := s.insts.set! i (some ⟨inst.m, st'⟩) },
+                  "ok " ++ " ".intercalate (vs.map Value.show))
+        | .trap => return (s, "trap")
+        | .oof => return (s, "oof")
+        | .invalid => return (s, "invalid")
+        | .unsupported => return (s, "unsupported")
+    | _ => return (s, "noinstance")
+  | ["get", slot, field] =>
+    let i := slot.toNat?.getD 0
+    match s.insts[i]? with
+    | some (some inst) =>
+      match findExport inst.m 3 (hexBytes field.toList) with
+      | none => return (s, "noexport")
+      | some g =>
+        match inst.st.globals[g]? with
+        | some v => return (s, "ok " ++ v.show)
+        | none => return (s, "noexport")
+    | _ => return (s, "noinstance")
+  | _ => return (s, "badline")
+
+end SpecRun
+
+def main (args : List String) : IO UInt32 := do
+  let (args, cps) := match args with
+    | "--cps" :: rest => (rest, true)
+    | _ => (args, false)
+  match args with
+  | [script] =>
+    let lines := (← IO.FS.readFile script).splitOn "\n" |>.filter (· ≠ "")
+    let mut s : SpecRun.State := { cps := cps }
+    let out ← IO.getStdout
+    for l in lines do
+      let (s', r) ← SpecRun.runLine s l
+      s := s'
+      out.putStrLn r
+      out.flush
+    return 0
+  | _ => IO.eprintln "usage: w2lspec [--cps] script.txt"; return 1

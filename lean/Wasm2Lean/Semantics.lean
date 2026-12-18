@@ -198,8 +198,22 @@ def tableLookup (elems : List Elem) (i : Nat) : Option Nat := sealv (tableLookup
 theorem tableLookup_eq (elems : List Elem) (i : Nat) : tableLookup elems i = tableLookupImpl elems i :=
   sealv_eq _
 
-def callIndirectFn (env : Env) (ft : FuncType) (i : BitVec 32) (args : List Value)
+/-- The table of the module is known statically: it is not imported and every active
+    element segment targets table 0 at a constant offset. -/
+def Module.staticTable (m : Module) : Bool :=
+  m.imports.all (fun i => match i.desc with | .table _ _ => false | _ => true) &&
+  m.elems.all (fun e =>
+    match e.mode with
+    | .active 0 (.cons (.i32Const _) .nil) => true
+    | .active _ _ => false
+    | _ => true)
+
+/-- `call_indirect` through table `tb`.  Only a statically known table 0 has a
+    semantics; anything else (other tables, imported tables, element segments at
+    non-constant offsets) is reported as `unsupported`, never guessed. -/
+def callIndirectFn (env : Env) (tb : Nat) (ft : FuncType) (i : BitVec 32) (args : List Value)
     (st : Store) : FRes :=
+  if tb ≠ 0 ∨ env.module.staticTable = false then .unsupported else
   match tableLookup env.module.elems i.toNat with
   | none => .trap
   | some f =>
@@ -239,11 +253,11 @@ def plainStep : Instr → Env → Config → Kont → FRes
                                 c.locals, ⟨m, encodeTuple env.module.globalTypes gs⟩⟩))
         (k .trap) (k .oof) (k .invalid) (k .unsupported)
     | none => k .invalid
-  | .callIndirect ty _ => fun env c k =>
+  | .callIndirect ty tb => fun env c k =>
     match env.module.types[ty]?, c.stack with
     | some ft, .i32 i :: stk =>
       callRetK ft.results env.module.globalTypes
-        (callIndirectFn env ft i ((stk.take ft.params.length).reverse) c.store)
+        (callIndirectFn env tb ft i ((stk.take ft.params.length).reverse) c.store)
         (fun rs m gs => k (.ok ⟨(encodeTuple ft.results rs).reverse ++ stk.drop ft.params.length,
                                 c.locals, ⟨m, encodeTuple env.module.globalTypes gs⟩⟩))
         (k .trap) (k .oof) (k .invalid) (k .unsupported)

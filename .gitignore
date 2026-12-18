@@ -9,3 +9,4 @@ __pycache__/
 bench/wild/*.wasm
 bench/results/*/*.lean.log
 bench/results/smoke*/
+bench/spec-suite/

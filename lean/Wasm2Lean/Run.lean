@@ -66,13 +66,53 @@ def applyWrite (b : ByteArray) (w : String) : ByteArray :=
     ((hexBytes hex.toList).foldl (fun (acc : ByteArray × Nat) x => (acc.1.set! acc.2 (UInt8.ofNat x), acc.2 + 1)) (b, a)).1
   | _ => b
 
-def trapHost : Host := fun _ _ _ => .trap
+/-! ### NaN oracles for execution
+
+A proof holds for every oracle; an execution needs one.  `nanX86` reproduces what V8
+computes on x86-64 with SSE: a NaN operand is propagated (the first one when both are
+NaN), an invalid operation gives the default NaN, whose sign bit is set, and `min`/`max`
+with a NaN operand give the default NaN whatever the payloads.  `nanArm` is the AArch64
+behaviour with default-NaN mode off: propagation, and a default NaN with a clear sign
+bit.  `nanCanon` always answers 0. -/
+
+def nanBits (signDefault : Bool) : NanChoice := fun op a b =>
+  let f32op := (0x8B ≤ op ∧ op ≤ 0x98) ∨ op = 0xBB
+  let minmax := op = 0x96 ∨ op = 0x97 ∨ op = 0xA4 ∨ op = 0xA5
+  if minmax ∧ signDefault then
+    (if f32op then 0x80000000#64 else 0x8000000000000000#64)
+  else if op = 0xB6 then
+    -- demote: f64 operand, f32 result; the payload keeps its high bits
+    (((a >>> 63) <<< 31) ||| ((a &&& 0x000FFFFFFFFFFFFF#64) >>> 29))
+  else if op = 0xBB then
+    -- promote: f32 operand, f64 result
+    (((a >>> 31) <<< 63) ||| ((a &&& 0x7FFFFF#64) <<< 29))
+  else if f32op then
+    if Fp.binary32.isNaN a.toNat then a
+    else if Fp.binary32.isNaN b.toNat then b
+    else if signDefault then 0x80000000#64 else 0#64
+  else
+    if Fp.binary64.isNaN a.toNat then a
+    else if Fp.binary64.isNaN b.toNat then b
+    else if signDefault then 0x8000000000000000#64 else 0#64
+
+def nanX86 : NanChoice := nanBits true
+def nanArm : NanChoice := nanBits false
+def nanCanon : NanChoice := fun _ _ _ => 0#64
+
+def nanByName : String → Option NanChoice
+  | "x86" => some nanX86
+  | "arm" => some nanArm
+  | "canonical" => some nanCanon
+  | _ => none
+
+def trapHost (nan : NanChoice := nanX86) : Host := ⟨fun _ _ st => .trap st, nan⟩
 
 /-- host whose imports do nothing and return zeros -/
-def zeroHost (m : Module) : Host := fun f _ st =>
-  match m.funcType f with
-  | some ft => .ok (ft.results.map ValType.zero) st
-  | none => .invalid
+def zeroHost (m : Module) (nan : NanChoice := nanX86) : Host :=
+  ⟨fun f _ st =>
+    match m.funcType f with
+    | some ft => .ok (ft.results.map ValType.zero) st
+    | none => .invalid, nan⟩
 
 def runFuel : Nat := 1000000000
 
@@ -89,7 +129,7 @@ def runVector (host : Host) (m : Module) (st0 : Store) (line : String) : String 
       let st : Store := ⟨⟨bytes, st0.mem.maxPages⟩, st0.globals⟩
       match invoke host runFuel m e.idx argv st with
       | .ok vs st' => "ok " ++ " ".intercalate (vs.map Value.show) ++ s!"|{fnv32 st'.mem.bytes}:{st'.mem.bytes.size}"
-      | .trap => "trap"
+      | .trap _ => "trap"
       | .oof => "oof"
       | .invalid => "invalid"
       | .unsupported => "unsupported"

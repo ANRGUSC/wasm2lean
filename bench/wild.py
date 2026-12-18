@@ -15,7 +15,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 TOP = os.path.dirname(ROOT)
 sys.path.insert(0, TOP)
 sys.setrecursionlimit(100000)
-from wasm2lean.lift import ModuleLifter      # noqa: E402
+from wasm2lean.lift import ModuleLifter, float_op      # noqa: E402
 from wasm2lean import check                  # noqa: E402
 import run as R                              # noqa: E402
 
@@ -29,6 +29,8 @@ def unsupported_ops(m):
                 walk(ins[2])
             elif ins[0] == 'if':
                 walk(ins[2]); walk(ins[3])
+            elif ins[0] in ('fnum', 'other') and float_op(ins) is not None:
+                pass
             elif ins[0] == 'fnum':
                 c['float op 0x%02x' % ins[1]] += 1
             elif ins[0] == 'other':

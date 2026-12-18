@@ -142,7 +142,7 @@ def eval_module(mod, outdir, timeout, lean_jobs=1):
         exps.append({'name': ex['name'], 'params': list(ps), 'results': list(rs), 'kinds': ex['kinds'], 'idx': idx})
     fuzz = mod.get('mode') == 'fuzz'
     if fuzz:
-        exps = [e for e in exps if all(t in ('i32', 'i64') for t in e['params'] + e['results'])]
+        exps = [e for e in exps if all(t in ('i32', 'i64', 'f32', 'f64') for t in e['params'] + e['results'])]
     plan = {'seed': int(hashlib.sha256(mid.encode()).hexdigest()[:8], 16), 'n': 6 if fuzz else NVEC, 'exports': exps}
     if fuzz:
         plan['host'] = 'zero'
@@ -162,7 +162,13 @@ def eval_module(mod, outdir, timeout, lean_jobs=1):
         p = subprocess.run([RUNNER] + (['--zero-host'] if fuzz else []) + [wasm, vec], capture_output=True, text=True,
                            timeout=300 + 2 * len(exps), preexec_fn=unlimited_stack)
         open(actf, 'w').write(p.stdout)
-        if p.returncode != 0:
+        if open(expf).read().startswith('!start trap'):
+            # V8 traps while instantiating: the semantics has to trap in the start function too
+            if p.returncode != 3:
+                raise RuntimeError('V8 traps at instantiation, the semantics does not (runner rc=%d %s)' % (
+                    p.returncode, p.stderr[:120]))
+            res['start_trap'] = True
+        elif p.returncode != 0:
             raise RuntimeError('runner rc=%d %s' % (p.returncode, p.stderr[:200]))
         vl = open(vec).read().split('\n')
         el = open(expf).read().split('\n')
@@ -197,7 +203,7 @@ def eval_module(mod, outdir, timeout, lean_jobs=1):
         lift_ok = not skipped and not partial
         cert_ok = lift_ok and decode_ok and not other_err and audit_ok and not (fs & bad_funcs)
         d = diff.get(ex['name'])
-        diff_ok = bool(d) and d['bad'] == 0 and d['n'] > 0
+        diff_ok = (bool(d) and d['bad'] == 0 and d['n'] > 0) or bool(res.get('start_trap'))
         if fuzz:
             # fuzz modules use floats freely: require that every equation of every reachable
             # function is accepted (partial summaries included) and that no vector disagrees

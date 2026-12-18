@@ -1,0 +1,11723 @@
+{
+ "track": "floats",
+ "modules": [
+  {
+   "id": "floats/f_basic/clang-O0",
+   "family": "c",
+   "prog": "f_basic",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_basic__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_basic.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mix32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "mix64",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "muladd",
+     "kinds": [
+      "f64",
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "avg3",
+     "kinds": [
+      "f32",
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "ratio",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 875
+  },
+  {
+   "id": "floats/f_basic/clang-O2",
+   "family": "c",
+   "prog": "f_basic",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_basic__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_basic.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mix32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "mix64",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "muladd",
+     "kinds": [
+      "f64",
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "avg3",
+     "kinds": [
+      "f32",
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "ratio",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 432
+  },
+  {
+   "id": "floats/f_basic/clang-O2-sat",
+   "family": "c",
+   "prog": "f_basic",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_basic__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_basic.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mix32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "mix64",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "muladd",
+     "kinds": [
+      "f64",
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "avg3",
+     "kinds": [
+      "f32",
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "ratio",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 457
+  },
+  {
+   "id": "floats/f_basic/clang-Os",
+   "family": "c",
+   "prog": "f_basic",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_basic__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_basic.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mix32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "mix64",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "muladd",
+     "kinds": [
+      "f64",
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "avg3",
+     "kinds": [
+      "f32",
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "ratio",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 432
+  },
+  {
+   "id": "floats/f_basic/zigcc-O2",
+   "family": "c",
+   "prog": "f_basic",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_basic__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_basic.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mix32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "mix64",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "muladd",
+     "kinds": [
+      "f64",
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "avg3",
+     "kinds": [
+      "f32",
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "ratio",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 1584
+  },
+  {
+   "id": "floats/f_basic/wopt-O3",
+   "family": "c",
+   "prog": "f_basic",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_basic__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_basic.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mix32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "mix64",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "muladd",
+     "kinds": [
+      "f64",
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "avg3",
+     "kinds": [
+      "f32",
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "ratio",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 561
+  },
+  {
+   "id": "floats/f_bits/clang-O0",
+   "family": "c",
+   "prog": "f_bits",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_bits__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_bits.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "bits32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "bits64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "from_bits32",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "from_bits64",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "exponent64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "mantissa32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "next_up32",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 1155
+  },
+  {
+   "id": "floats/f_bits/clang-O2",
+   "family": "c",
+   "prog": "f_bits",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_bits__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_bits.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "bits32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "bits64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "from_bits32",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "from_bits64",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "exponent64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "mantissa32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "next_up32",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 543
+  },
+  {
+   "id": "floats/f_bits/clang-O2-sat",
+   "family": "c",
+   "prog": "f_bits",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_bits__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_bits.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "bits32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "bits64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "from_bits32",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "from_bits64",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "exponent64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "mantissa32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "next_up32",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 568
+  },
+  {
+   "id": "floats/f_bits/clang-Os",
+   "family": "c",
+   "prog": "f_bits",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_bits__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_bits.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "bits32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "bits64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "from_bits32",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "from_bits64",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "exponent64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "mantissa32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "next_up32",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 543
+  },
+  {
+   "id": "floats/f_bits/zigcc-O2",
+   "family": "c",
+   "prog": "f_bits",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_bits__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_bits.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "bits32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "bits64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "from_bits32",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "from_bits64",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "exponent64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "mantissa32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "next_up32",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 2251
+  },
+  {
+   "id": "floats/f_bits/wopt-O3",
+   "family": "c",
+   "prog": "f_bits",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_bits__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_bits.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "bits32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "bits64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "from_bits32",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "from_bits64",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "exponent64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "mantissa32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "next_up32",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 711
+  },
+  {
+   "id": "floats/f_callback/clang-O0",
+   "family": "c",
+   "prog": "f_callback",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_callback__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_callback.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "apply",
+     "kinds": [
+      "u5",
+      "f64"
+     ]
+    },
+    {
+     "name": "map_arr",
+     "kinds": [
+      "f64s:8",
+      "u8",
+      "u5"
+     ]
+    },
+    {
+     "name": "compose",
+     "kinds": [
+      "u5",
+      "u5",
+      "fr:-10:10"
+     ]
+    },
+    {
+     "name": "fold32",
+     "kinds": [
+      "f32s:8",
+      "u8",
+      "u3"
+     ]
+    }
+   ],
+   "bytes": 2165
+  },
+  {
+   "id": "floats/f_callback/clang-O2",
+   "family": "c",
+   "prog": "f_callback",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_callback__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_callback.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "apply",
+     "kinds": [
+      "u5",
+      "f64"
+     ]
+    },
+    {
+     "name": "map_arr",
+     "kinds": [
+      "f64s:8",
+      "u8",
+      "u5"
+     ]
+    },
+    {
+     "name": "compose",
+     "kinds": [
+      "u5",
+      "u5",
+      "fr:-10:10"
+     ]
+    },
+    {
+     "name": "fold32",
+     "kinds": [
+      "f32s:8",
+      "u8",
+      "u3"
+     ]
+    }
+   ],
+   "bytes": 1175
+  },
+  {
+   "id": "floats/f_callback/clang-O2-sat",
+   "family": "c",
+   "prog": "f_callback",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_callback__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_callback.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "apply",
+     "kinds": [
+      "u5",
+      "f64"
+     ]
+    },
+    {
+     "name": "map_arr",
+     "kinds": [
+      "f64s:8",
+      "u8",
+      "u5"
+     ]
+    },
+    {
+     "name": "compose",
+     "kinds": [
+      "u5",
+      "u5",
+      "fr:-10:10"
+     ]
+    },
+    {
+     "name": "fold32",
+     "kinds": [
+      "f32s:8",
+      "u8",
+      "u3"
+     ]
+    }
+   ],
+   "bytes": 1200
+  },
+  {
+   "id": "floats/f_callback/clang-Os",
+   "family": "c",
+   "prog": "f_callback",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_callback__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_callback.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "apply",
+     "kinds": [
+      "u5",
+      "f64"
+     ]
+    },
+    {
+     "name": "map_arr",
+     "kinds": [
+      "f64s:8",
+      "u8",
+      "u5"
+     ]
+    },
+    {
+     "name": "compose",
+     "kinds": [
+      "u5",
+      "u5",
+      "fr:-10:10"
+     ]
+    },
+    {
+     "name": "fold32",
+     "kinds": [
+      "f32s:8",
+      "u8",
+      "u3"
+     ]
+    }
+   ],
+   "bytes": 844
+  },
+  {
+   "id": "floats/f_callback/zigcc-O2",
+   "family": "c",
+   "prog": "f_callback",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_callback__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_callback.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "apply",
+     "kinds": [
+      "u5",
+      "f64"
+     ]
+    },
+    {
+     "name": "map_arr",
+     "kinds": [
+      "f64s:8",
+      "u8",
+      "u5"
+     ]
+    },
+    {
+     "name": "compose",
+     "kinds": [
+      "u5",
+      "u5",
+      "fr:-10:10"
+     ]
+    },
+    {
+     "name": "fold32",
+     "kinds": [
+      "f32s:8",
+      "u8",
+      "u3"
+     ]
+    }
+   ],
+   "bytes": 4281
+  },
+  {
+   "id": "floats/f_callback/wopt-O3",
+   "family": "c",
+   "prog": "f_callback",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_callback__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_callback.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "apply",
+     "kinds": [
+      "u5",
+      "f64"
+     ]
+    },
+    {
+     "name": "map_arr",
+     "kinds": [
+      "f64s:8",
+      "u8",
+      "u5"
+     ]
+    },
+    {
+     "name": "compose",
+     "kinds": [
+      "u5",
+      "u5",
+      "fr:-10:10"
+     ]
+    },
+    {
+     "name": "fold32",
+     "kinds": [
+      "f32s:8",
+      "u8",
+      "u3"
+     ]
+    }
+   ],
+   "bytes": 1161
+  },
+  {
+   "id": "floats/f_cmp/clang-O0",
+   "family": "c",
+   "prog": "f_cmp",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_cmp__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_cmp.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "cmp_all",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "cmp32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "isnan64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "classify",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "ordered",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 1491
+  },
+  {
+   "id": "floats/f_cmp/clang-O2",
+   "family": "c",
+   "prog": "f_cmp",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_cmp__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_cmp.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "cmp_all",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "cmp32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "isnan64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "classify",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "ordered",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 553
+  },
+  {
+   "id": "floats/f_cmp/clang-O2-sat",
+   "family": "c",
+   "prog": "f_cmp",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_cmp__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_cmp.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "cmp_all",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "cmp32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "isnan64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "classify",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "ordered",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 578
+  },
+  {
+   "id": "floats/f_cmp/clang-Os",
+   "family": "c",
+   "prog": "f_cmp",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_cmp__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_cmp.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "cmp_all",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "cmp32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "isnan64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "classify",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "ordered",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 553
+  },
+  {
+   "id": "floats/f_cmp/zigcc-O2",
+   "family": "c",
+   "prog": "f_cmp",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_cmp__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_cmp.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "cmp_all",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "cmp32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "isnan64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "classify",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "ordered",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 1773
+  },
+  {
+   "id": "floats/f_cmp/wopt-O3",
+   "family": "c",
+   "prog": "f_cmp",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_cmp__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_cmp.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "cmp_all",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "cmp32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "isnan64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "classify",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "ordered",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 711
+  },
+  {
+   "id": "floats/f_color/clang-O0",
+   "family": "c",
+   "prog": "f_color",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_color__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_color.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "rgb_to_gray",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "gamma_approx",
+     "kinds": [
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "blend",
+     "kinds": [
+      "i32",
+      "i32",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "to_byte",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 1457
+  },
+  {
+   "id": "floats/f_color/clang-O2",
+   "family": "c",
+   "prog": "f_color",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_color__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_color.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "rgb_to_gray",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "gamma_approx",
+     "kinds": [
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "blend",
+     "kinds": [
+      "i32",
+      "i32",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "to_byte",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 941
+  },
+  {
+   "id": "floats/f_color/clang-O2-sat",
+   "family": "c",
+   "prog": "f_color",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_color__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_color.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "rgb_to_gray",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "gamma_approx",
+     "kinds": [
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "blend",
+     "kinds": [
+      "i32",
+      "i32",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "to_byte",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 808
+  },
+  {
+   "id": "floats/f_color/clang-Os",
+   "family": "c",
+   "prog": "f_color",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_color__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_color.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "rgb_to_gray",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "gamma_approx",
+     "kinds": [
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "blend",
+     "kinds": [
+      "i32",
+      "i32",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "to_byte",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 741
+  },
+  {
+   "id": "floats/f_color/zigcc-O2",
+   "family": "c",
+   "prog": "f_color",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_color__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_color.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "rgb_to_gray",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "gamma_approx",
+     "kinds": [
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "blend",
+     "kinds": [
+      "i32",
+      "i32",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "to_byte",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 3093
+  },
+  {
+   "id": "floats/f_color/wopt-O3",
+   "family": "c",
+   "prog": "f_color",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_color__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_color.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "rgb_to_gray",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "gamma_approx",
+     "kinds": [
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "blend",
+     "kinds": [
+      "i32",
+      "i32",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "to_byte",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 804
+  },
+  {
+   "id": "floats/f_conv_from/clang-O0",
+   "family": "c",
+   "prog": "f_conv_from",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_conv_from__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_conv_from.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "i2d",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "u2d",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "l2d",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "ul2d",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "i2f",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "u2f",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "l2f",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "ul2f",
+     "kinds": [
+      "i64"
+     ]
+    }
+   ],
+   "bytes": 741
+  },
+  {
+   "id": "floats/f_conv_from/clang-O2",
+   "family": "c",
+   "prog": "f_conv_from",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_conv_from__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_conv_from.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "i2d",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "u2d",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "l2d",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "ul2d",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "i2f",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "u2f",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "l2f",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "ul2f",
+     "kinds": [
+      "i64"
+     ]
+    }
+   ],
+   "bytes": 396
+  },
+  {
+   "id": "floats/f_conv_from/clang-O2-sat",
+   "family": "c",
+   "prog": "f_conv_from",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_conv_from__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_conv_from.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "i2d",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "u2d",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "l2d",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "ul2d",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "i2f",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "u2f",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "l2f",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "ul2f",
+     "kinds": [
+      "i64"
+     ]
+    }
+   ],
+   "bytes": 421
+  },
+  {
+   "id": "floats/f_conv_from/clang-Os",
+   "family": "c",
+   "prog": "f_conv_from",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_conv_from__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_conv_from.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "i2d",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "u2d",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "l2d",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "ul2d",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "i2f",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "u2f",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "l2f",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "ul2f",
+     "kinds": [
+      "i64"
+     ]
+    }
+   ],
+   "bytes": 396
+  },
+  {
+   "id": "floats/f_conv_from/zigcc-O2",
+   "family": "c",
+   "prog": "f_conv_from",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_conv_from__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_conv_from.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "i2d",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "u2d",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "l2d",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "ul2d",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "i2f",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "u2f",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "l2f",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "ul2f",
+     "kinds": [
+      "i64"
+     ]
+    }
+   ],
+   "bytes": 1692
+  },
+  {
+   "id": "floats/f_conv_from/wopt-O3",
+   "family": "c",
+   "prog": "f_conv_from",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_conv_from__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_conv_from.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "i2d",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "u2d",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "l2d",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "ul2d",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "i2f",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "u2f",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "l2f",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "ul2f",
+     "kinds": [
+      "i64"
+     ]
+    }
+   ],
+   "bytes": 480
+  },
+  {
+   "id": "floats/f_conv_int/clang-O0",
+   "family": "c",
+   "prog": "f_conv_int",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_conv_int__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_conv_int.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "d2i",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "d2u",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "f2i",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "f2u",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "d2l",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "d2ul",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "f2l",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "f2ul",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 1304
+  },
+  {
+   "id": "floats/f_conv_int/clang-O2",
+   "family": "c",
+   "prog": "f_conv_int",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_conv_int__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_conv_int.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "d2i",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "d2u",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "f2i",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "f2u",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "d2l",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "d2ul",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "f2l",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "f2ul",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 622
+  },
+  {
+   "id": "floats/f_conv_int/clang-O2-sat",
+   "family": "c",
+   "prog": "f_conv_int",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_conv_int__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_conv_int.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "d2i",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "d2u",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "f2i",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "f2u",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "d2l",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "d2ul",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "f2l",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "f2ul",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 428
+  },
+  {
+   "id": "floats/f_conv_int/clang-Os",
+   "family": "c",
+   "prog": "f_conv_int",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_conv_int__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_conv_int.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "d2i",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "d2u",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "f2i",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "f2u",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "d2l",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "d2ul",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "f2l",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "f2ul",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 622
+  },
+  {
+   "id": "floats/f_conv_int/zigcc-O2",
+   "family": "c",
+   "prog": "f_conv_int",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_conv_int__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_conv_int.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "d2i",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "d2u",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "f2i",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "f2u",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "d2l",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "d2ul",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "f2l",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "f2ul",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 1705
+  },
+  {
+   "id": "floats/f_conv_int/wopt-O3",
+   "family": "c",
+   "prog": "f_conv_int",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_conv_int__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_conv_int.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "d2i",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "d2u",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "f2i",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "f2u",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "d2l",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "d2ul",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "f2l",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "f2ul",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 730
+  },
+  {
+   "id": "floats/f_copysign/clang-O0",
+   "family": "c",
+   "prog": "f_copysign",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_copysign__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_copysign.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "copysign64",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "copysign32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "abs64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "neg32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "negabs",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sign_of",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 849
+  },
+  {
+   "id": "floats/f_copysign/clang-O2",
+   "family": "c",
+   "prog": "f_copysign",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_copysign__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_copysign.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "copysign64",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "copysign32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "abs64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "neg32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "negabs",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sign_of",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 455
+  },
+  {
+   "id": "floats/f_copysign/clang-O2-sat",
+   "family": "c",
+   "prog": "f_copysign",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_copysign__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_copysign.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "copysign64",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "copysign32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "abs64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "neg32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "negabs",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sign_of",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 480
+  },
+  {
+   "id": "floats/f_copysign/clang-Os",
+   "family": "c",
+   "prog": "f_copysign",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_copysign__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_copysign.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "copysign64",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "copysign32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "abs64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "neg32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "negabs",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sign_of",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 455
+  },
+  {
+   "id": "floats/f_copysign/zigcc-O2",
+   "family": "c",
+   "prog": "f_copysign",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_copysign__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_copysign.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "copysign64",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "copysign32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "abs64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "neg32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "negabs",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sign_of",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 1607
+  },
+  {
+   "id": "floats/f_copysign/wopt-O3",
+   "family": "c",
+   "prog": "f_copysign",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_copysign__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_copysign.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "copysign64",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "copysign32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "abs64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "neg32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "negabs",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sign_of",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 527
+  },
+  {
+   "id": "floats/f_dot/clang-O0",
+   "family": "c",
+   "prog": "f_dot",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_dot__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_dot.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dot32",
+     "kinds": [
+      "f32s:8",
+      "f32s:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "dot64",
+     "kinds": [
+      "f64s:8",
+      "f64s:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "norm2",
+     "kinds": [
+      "f64s:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "axpy",
+     "kinds": [
+      "f64s:8",
+      "f64s:8",
+      "fr:-3:3",
+      "u8"
+     ]
+    }
+   ],
+   "bytes": 1414
+  },
+  {
+   "id": "floats/f_dot/clang-O2",
+   "family": "c",
+   "prog": "f_dot",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_dot__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_dot.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dot32",
+     "kinds": [
+      "f32s:8",
+      "f32s:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "dot64",
+     "kinds": [
+      "f64s:8",
+      "f64s:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "norm2",
+     "kinds": [
+      "f64s:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "axpy",
+     "kinds": [
+      "f64s:8",
+      "f64s:8",
+      "fr:-3:3",
+      "u8"
+     ]
+    }
+   ],
+   "bytes": 1246
+  },
+  {
+   "id": "floats/f_dot/clang-O2-sat",
+   "family": "c",
+   "prog": "f_dot",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_dot__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_dot.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dot32",
+     "kinds": [
+      "f32s:8",
+      "f32s:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "dot64",
+     "kinds": [
+      "f64s:8",
+      "f64s:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "norm2",
+     "kinds": [
+      "f64s:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "axpy",
+     "kinds": [
+      "f64s:8",
+      "f64s:8",
+      "fr:-3:3",
+      "u8"
+     ]
+    }
+   ],
+   "bytes": 1271
+  },
+  {
+   "id": "floats/f_dot/clang-Os",
+   "family": "c",
+   "prog": "f_dot",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_dot__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_dot.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dot32",
+     "kinds": [
+      "f32s:8",
+      "f32s:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "dot64",
+     "kinds": [
+      "f64s:8",
+      "f64s:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "norm2",
+     "kinds": [
+      "f64s:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "axpy",
+     "kinds": [
+      "f64s:8",
+      "f64s:8",
+      "fr:-3:3",
+      "u8"
+     ]
+    }
+   ],
+   "bytes": 569
+  },
+  {
+   "id": "floats/f_dot/zigcc-O2",
+   "family": "c",
+   "prog": "f_dot",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_dot__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_dot.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dot32",
+     "kinds": [
+      "f32s:8",
+      "f32s:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "dot64",
+     "kinds": [
+      "f64s:8",
+      "f64s:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "norm2",
+     "kinds": [
+      "f64s:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "axpy",
+     "kinds": [
+      "f64s:8",
+      "f64s:8",
+      "fr:-3:3",
+      "u8"
+     ]
+    }
+   ],
+   "bytes": 3568
+  },
+  {
+   "id": "floats/f_dot/wopt-O3",
+   "family": "c",
+   "prog": "f_dot",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_dot__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_dot.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dot32",
+     "kinds": [
+      "f32s:8",
+      "f32s:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "dot64",
+     "kinds": [
+      "f64s:8",
+      "f64s:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "norm2",
+     "kinds": [
+      "f64s:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "axpy",
+     "kinds": [
+      "f64s:8",
+      "f64s:8",
+      "fr:-3:3",
+      "u8"
+     ]
+    }
+   ],
+   "bytes": 778
+  },
+  {
+   "id": "floats/f_exp/clang-O0",
+   "family": "c",
+   "prog": "f_exp",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_exp__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_exp.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "exp_taylor",
+     "kinds": [
+      "fr:-5:5"
+     ]
+    },
+    {
+     "name": "expm1_small",
+     "kinds": [
+      "fr:-1:1"
+     ]
+    },
+    {
+     "name": "pow_int",
+     "kinds": [
+      "fr:-3:3",
+      "u16"
+     ]
+    },
+    {
+     "name": "scale2",
+     "kinds": [
+      "f64",
+      "r:0:120"
+     ]
+    }
+   ],
+   "bytes": 1239
+  },
+  {
+   "id": "floats/f_exp/clang-O2",
+   "family": "c",
+   "prog": "f_exp",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_exp__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_exp.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "exp_taylor",
+     "kinds": [
+      "fr:-5:5"
+     ]
+    },
+    {
+     "name": "expm1_small",
+     "kinds": [
+      "fr:-1:1"
+     ]
+    },
+    {
+     "name": "pow_int",
+     "kinds": [
+      "fr:-3:3",
+      "u16"
+     ]
+    },
+    {
+     "name": "scale2",
+     "kinds": [
+      "f64",
+      "r:0:120"
+     ]
+    }
+   ],
+   "bytes": 891
+  },
+  {
+   "id": "floats/f_exp/clang-O2-sat",
+   "family": "c",
+   "prog": "f_exp",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_exp__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_exp.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "exp_taylor",
+     "kinds": [
+      "fr:-5:5"
+     ]
+    },
+    {
+     "name": "expm1_small",
+     "kinds": [
+      "fr:-1:1"
+     ]
+    },
+    {
+     "name": "pow_int",
+     "kinds": [
+      "fr:-3:3",
+      "u16"
+     ]
+    },
+    {
+     "name": "scale2",
+     "kinds": [
+      "f64",
+      "r:0:120"
+     ]
+    }
+   ],
+   "bytes": 916
+  },
+  {
+   "id": "floats/f_exp/clang-Os",
+   "family": "c",
+   "prog": "f_exp",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_exp__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_exp.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "exp_taylor",
+     "kinds": [
+      "fr:-5:5"
+     ]
+    },
+    {
+     "name": "expm1_small",
+     "kinds": [
+      "fr:-1:1"
+     ]
+    },
+    {
+     "name": "pow_int",
+     "kinds": [
+      "fr:-3:3",
+      "u16"
+     ]
+    },
+    {
+     "name": "scale2",
+     "kinds": [
+      "f64",
+      "r:0:120"
+     ]
+    }
+   ],
+   "bytes": 643
+  },
+  {
+   "id": "floats/f_exp/zigcc-O2",
+   "family": "c",
+   "prog": "f_exp",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_exp__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_exp.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "exp_taylor",
+     "kinds": [
+      "fr:-5:5"
+     ]
+    },
+    {
+     "name": "expm1_small",
+     "kinds": [
+      "fr:-1:1"
+     ]
+    },
+    {
+     "name": "pow_int",
+     "kinds": [
+      "fr:-3:3",
+      "u16"
+     ]
+    },
+    {
+     "name": "scale2",
+     "kinds": [
+      "f64",
+      "r:0:120"
+     ]
+    }
+   ],
+   "bytes": 2728
+  },
+  {
+   "id": "floats/f_exp/wopt-O3",
+   "family": "c",
+   "prog": "f_exp",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_exp__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_exp.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "exp_taylor",
+     "kinds": [
+      "fr:-5:5"
+     ]
+    },
+    {
+     "name": "expm1_small",
+     "kinds": [
+      "fr:-1:1"
+     ]
+    },
+    {
+     "name": "pow_int",
+     "kinds": [
+      "fr:-3:3",
+      "u16"
+     ]
+    },
+    {
+     "name": "scale2",
+     "kinds": [
+      "f64",
+      "r:0:120"
+     ]
+    }
+   ],
+   "bytes": 731
+  },
+  {
+   "id": "floats/f_fixed/clang-O0",
+   "family": "c",
+   "prog": "f_fixed",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_fixed__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_fixed.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "to_q16",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "from_q16",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "mul_q16",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "round_to_int",
+     "kinds": [
+      "fr:-100000:100000"
+     ]
+    }
+   ],
+   "bytes": 1260
+  },
+  {
+   "id": "floats/f_fixed/clang-O2",
+   "family": "c",
+   "prog": "f_fixed",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_fixed__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_fixed.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "to_q16",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "from_q16",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "mul_q16",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "round_to_int",
+     "kinds": [
+      "fr:-100000:100000"
+     ]
+    }
+   ],
+   "bytes": 612
+  },
+  {
+   "id": "floats/f_fixed/clang-O2-sat",
+   "family": "c",
+   "prog": "f_fixed",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_fixed__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_fixed.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "to_q16",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "from_q16",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "mul_q16",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "round_to_int",
+     "kinds": [
+      "fr:-100000:100000"
+     ]
+    }
+   ],
+   "bytes": 562
+  },
+  {
+   "id": "floats/f_fixed/clang-Os",
+   "family": "c",
+   "prog": "f_fixed",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_fixed__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_fixed.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "to_q16",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "from_q16",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "mul_q16",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "round_to_int",
+     "kinds": [
+      "fr:-100000:100000"
+     ]
+    }
+   ],
+   "bytes": 612
+  },
+  {
+   "id": "floats/f_fixed/zigcc-O2",
+   "family": "c",
+   "prog": "f_fixed",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_fixed__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_fixed.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "to_q16",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "from_q16",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "mul_q16",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "round_to_int",
+     "kinds": [
+      "fr:-100000:100000"
+     ]
+    }
+   ],
+   "bytes": 1731
+  },
+  {
+   "id": "floats/f_fixed/wopt-O3",
+   "family": "c",
+   "prog": "f_fixed",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_fixed__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_fixed.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "to_q16",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "from_q16",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "mul_q16",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "round_to_int",
+     "kinds": [
+      "fr:-100000:100000"
+     ]
+    }
+   ],
+   "bytes": 729
+  },
+  {
+   "id": "floats/f_fmod/clang-O0",
+   "family": "c",
+   "prog": "f_fmod",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_fmod__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_fmod.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "fmod_loop",
+     "kinds": [
+      "fr:0:1000",
+      "fr:1:50"
+     ]
+    },
+    {
+     "name": "frac",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "wrap_angle",
+     "kinds": [
+      "fr:-100:100"
+     ]
+    },
+    {
+     "name": "split_int",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 839
+  },
+  {
+   "id": "floats/f_fmod/clang-O2",
+   "family": "c",
+   "prog": "f_fmod",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_fmod__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_fmod.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "fmod_loop",
+     "kinds": [
+      "fr:0:1000",
+      "fr:1:50"
+     ]
+    },
+    {
+     "name": "frac",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "wrap_angle",
+     "kinds": [
+      "fr:-100:100"
+     ]
+    },
+    {
+     "name": "split_int",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 443
+  },
+  {
+   "id": "floats/f_fmod/clang-O2-sat",
+   "family": "c",
+   "prog": "f_fmod",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_fmod__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_fmod.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "fmod_loop",
+     "kinds": [
+      "fr:0:1000",
+      "fr:1:50"
+     ]
+    },
+    {
+     "name": "frac",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "wrap_angle",
+     "kinds": [
+      "fr:-100:100"
+     ]
+    },
+    {
+     "name": "split_int",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 468
+  },
+  {
+   "id": "floats/f_fmod/clang-Os",
+   "family": "c",
+   "prog": "f_fmod",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_fmod__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_fmod.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "fmod_loop",
+     "kinds": [
+      "fr:0:1000",
+      "fr:1:50"
+     ]
+    },
+    {
+     "name": "frac",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "wrap_angle",
+     "kinds": [
+      "fr:-100:100"
+     ]
+    },
+    {
+     "name": "split_int",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 443
+  },
+  {
+   "id": "floats/f_fmod/zigcc-O2",
+   "family": "c",
+   "prog": "f_fmod",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_fmod__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_fmod.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "fmod_loop",
+     "kinds": [
+      "fr:0:1000",
+      "fr:1:50"
+     ]
+    },
+    {
+     "name": "frac",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "wrap_angle",
+     "kinds": [
+      "fr:-100:100"
+     ]
+    },
+    {
+     "name": "split_int",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 1701
+  },
+  {
+   "id": "floats/f_fmod/wopt-O3",
+   "family": "c",
+   "prog": "f_fmod",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_fmod__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_fmod.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "fmod_loop",
+     "kinds": [
+      "fr:0:1000",
+      "fr:1:50"
+     ]
+    },
+    {
+     "name": "frac",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "wrap_angle",
+     "kinds": [
+      "fr:-100:100"
+     ]
+    },
+    {
+     "name": "split_int",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 527
+  },
+  {
+   "id": "floats/f_globals/clang-O0",
+   "family": "c",
+   "prog": "f_globals",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_globals__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_globals.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "acc_add",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "acc_get",
+     "kinds": []
+    },
+    {
+     "name": "ema_update",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "counter_scale",
+     "kinds": [
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 1060
+  },
+  {
+   "id": "floats/f_globals/clang-O2",
+   "family": "c",
+   "prog": "f_globals",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_globals__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_globals.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "acc_add",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "acc_get",
+     "kinds": []
+    },
+    {
+     "name": "ema_update",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "counter_scale",
+     "kinds": [
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 618
+  },
+  {
+   "id": "floats/f_globals/clang-O2-sat",
+   "family": "c",
+   "prog": "f_globals",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_globals__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_globals.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "acc_add",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "acc_get",
+     "kinds": []
+    },
+    {
+     "name": "ema_update",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "counter_scale",
+     "kinds": [
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 643
+  },
+  {
+   "id": "floats/f_globals/clang-Os",
+   "family": "c",
+   "prog": "f_globals",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_globals__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_globals.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "acc_add",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "acc_get",
+     "kinds": []
+    },
+    {
+     "name": "ema_update",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "counter_scale",
+     "kinds": [
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 618
+  },
+  {
+   "id": "floats/f_globals/zigcc-O2",
+   "family": "c",
+   "prog": "f_globals",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_globals__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_globals.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "acc_add",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "acc_get",
+     "kinds": []
+    },
+    {
+     "name": "ema_update",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "counter_scale",
+     "kinds": [
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 1893
+  },
+  {
+   "id": "floats/f_globals/wopt-O3",
+   "family": "c",
+   "prog": "f_globals",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_globals__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_globals.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "acc_add",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "acc_get",
+     "kinds": []
+    },
+    {
+     "name": "ema_update",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "counter_scale",
+     "kinds": [
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 588
+  },
+  {
+   "id": "floats/f_i64conv/clang-O0",
+   "family": "c",
+   "prog": "f_i64conv",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_i64conv__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_i64conv.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "ns_to_s",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "s_to_ns",
+     "kinds": [
+      "fr:-1000000:1000000"
+     ]
+    },
+    {
+     "name": "u64_avg",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "big_round",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "exact_int",
+     "kinds": [
+      "i64"
+     ]
+    }
+   ],
+   "bytes": 924
+  },
+  {
+   "id": "floats/f_i64conv/clang-O2",
+   "family": "c",
+   "prog": "f_i64conv",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_i64conv__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_i64conv.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "ns_to_s",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "s_to_ns",
+     "kinds": [
+      "fr:-1000000:1000000"
+     ]
+    },
+    {
+     "name": "u64_avg",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "big_round",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "exact_int",
+     "kinds": [
+      "i64"
+     ]
+    }
+   ],
+   "bytes": 524
+  },
+  {
+   "id": "floats/f_i64conv/clang-O2-sat",
+   "family": "c",
+   "prog": "f_i64conv",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_i64conv__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_i64conv.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "ns_to_s",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "s_to_ns",
+     "kinds": [
+      "fr:-1000000:1000000"
+     ]
+    },
+    {
+     "name": "u64_avg",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "big_round",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "exact_int",
+     "kinds": [
+      "i64"
+     ]
+    }
+   ],
+   "bytes": 479
+  },
+  {
+   "id": "floats/f_i64conv/clang-Os",
+   "family": "c",
+   "prog": "f_i64conv",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_i64conv__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_i64conv.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "ns_to_s",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "s_to_ns",
+     "kinds": [
+      "fr:-1000000:1000000"
+     ]
+    },
+    {
+     "name": "u64_avg",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "big_round",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "exact_int",
+     "kinds": [
+      "i64"
+     ]
+    }
+   ],
+   "bytes": 533
+  },
+  {
+   "id": "floats/f_i64conv/zigcc-O2",
+   "family": "c",
+   "prog": "f_i64conv",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_i64conv__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_i64conv.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "ns_to_s",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "s_to_ns",
+     "kinds": [
+      "fr:-1000000:1000000"
+     ]
+    },
+    {
+     "name": "u64_avg",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "big_round",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "exact_int",
+     "kinds": [
+      "i64"
+     ]
+    }
+   ],
+   "bytes": 1553
+  },
+  {
+   "id": "floats/f_i64conv/wopt-O3",
+   "family": "c",
+   "prog": "f_i64conv",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_i64conv__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_i64conv.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "ns_to_s",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "s_to_ns",
+     "kinds": [
+      "fr:-1000000:1000000"
+     ]
+    },
+    {
+     "name": "u64_avg",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "big_round",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "exact_int",
+     "kinds": [
+      "i64"
+     ]
+    }
+   ],
+   "bytes": 567
+  },
+  {
+   "id": "floats/f_int_mix/clang-O0",
+   "family": "c",
+   "prog": "f_int_mix",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_int_mix__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_int_mix.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "scale_round",
+     "kinds": [
+      "i32",
+      "fr:-4:4"
+     ]
+    },
+    {
+     "name": "avg_ints",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "percent",
+     "kinds": [
+      "u1000",
+      "r:1:1000"
+     ]
+    },
+    {
+     "name": "lerp_int",
+     "kinds": [
+      "i32",
+      "i32",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "float_hash",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 1240
+  },
+  {
+   "id": "floats/f_int_mix/clang-O2",
+   "family": "c",
+   "prog": "f_int_mix",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_int_mix__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_int_mix.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "scale_round",
+     "kinds": [
+      "i32",
+      "fr:-4:4"
+     ]
+    },
+    {
+     "name": "avg_ints",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "percent",
+     "kinds": [
+      "u1000",
+      "r:1:1000"
+     ]
+    },
+    {
+     "name": "lerp_int",
+     "kinds": [
+      "i32",
+      "i32",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "float_hash",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 593
+  },
+  {
+   "id": "floats/f_int_mix/clang-O2-sat",
+   "family": "c",
+   "prog": "f_int_mix",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_int_mix__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_int_mix.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "scale_round",
+     "kinds": [
+      "i32",
+      "fr:-4:4"
+     ]
+    },
+    {
+     "name": "avg_ints",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "percent",
+     "kinds": [
+      "u1000",
+      "r:1:1000"
+     ]
+    },
+    {
+     "name": "lerp_int",
+     "kinds": [
+      "i32",
+      "i32",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "float_hash",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 568
+  },
+  {
+   "id": "floats/f_int_mix/clang-Os",
+   "family": "c",
+   "prog": "f_int_mix",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_int_mix__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_int_mix.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "scale_round",
+     "kinds": [
+      "i32",
+      "fr:-4:4"
+     ]
+    },
+    {
+     "name": "avg_ints",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "percent",
+     "kinds": [
+      "u1000",
+      "r:1:1000"
+     ]
+    },
+    {
+     "name": "lerp_int",
+     "kinds": [
+      "i32",
+      "i32",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "float_hash",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 593
+  },
+  {
+   "id": "floats/f_int_mix/zigcc-O2",
+   "family": "c",
+   "prog": "f_int_mix",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_int_mix__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_int_mix.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "scale_round",
+     "kinds": [
+      "i32",
+      "fr:-4:4"
+     ]
+    },
+    {
+     "name": "avg_ints",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "percent",
+     "kinds": [
+      "u1000",
+      "r:1:1000"
+     ]
+    },
+    {
+     "name": "lerp_int",
+     "kinds": [
+      "i32",
+      "i32",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "float_hash",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 2098
+  },
+  {
+   "id": "floats/f_int_mix/wopt-O3",
+   "family": "c",
+   "prog": "f_int_mix",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_int_mix__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_int_mix.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "scale_round",
+     "kinds": [
+      "i32",
+      "fr:-4:4"
+     ]
+    },
+    {
+     "name": "avg_ints",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "percent",
+     "kinds": [
+      "u1000",
+      "r:1:1000"
+     ]
+    },
+    {
+     "name": "lerp_int",
+     "kinds": [
+      "i32",
+      "i32",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "float_hash",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 720
+  },
+  {
+   "id": "floats/f_interp/clang-O0",
+   "family": "c",
+   "prog": "f_interp",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_interp__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_interp.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "piecewise",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "table_lerp",
+     "kinds": [
+      "f32s:8",
+      "fr:0:7"
+     ]
+    },
+    {
+     "name": "step",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "sign_select",
+     "kinds": [
+      "f64",
+      "f64",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 1454
+  },
+  {
+   "id": "floats/f_interp/clang-O2",
+   "family": "c",
+   "prog": "f_interp",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_interp__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_interp.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "piecewise",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "table_lerp",
+     "kinds": [
+      "f32s:8",
+      "fr:0:7"
+     ]
+    },
+    {
+     "name": "step",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "sign_select",
+     "kinds": [
+      "f64",
+      "f64",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 640
+  },
+  {
+   "id": "floats/f_interp/clang-O2-sat",
+   "family": "c",
+   "prog": "f_interp",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_interp__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_interp.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "piecewise",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "table_lerp",
+     "kinds": [
+      "f32s:8",
+      "fr:0:7"
+     ]
+    },
+    {
+     "name": "step",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "sign_select",
+     "kinds": [
+      "f64",
+      "f64",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 636
+  },
+  {
+   "id": "floats/f_interp/clang-Os",
+   "family": "c",
+   "prog": "f_interp",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_interp__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_interp.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "piecewise",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "table_lerp",
+     "kinds": [
+      "f32s:8",
+      "fr:0:7"
+     ]
+    },
+    {
+     "name": "step",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "sign_select",
+     "kinds": [
+      "f64",
+      "f64",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 640
+  },
+  {
+   "id": "floats/f_interp/zigcc-O2",
+   "family": "c",
+   "prog": "f_interp",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_interp__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_interp.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "piecewise",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "table_lerp",
+     "kinds": [
+      "f32s:8",
+      "fr:0:7"
+     ]
+    },
+    {
+     "name": "step",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "sign_select",
+     "kinds": [
+      "f64",
+      "f64",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 1946
+  },
+  {
+   "id": "floats/f_interp/wopt-O3",
+   "family": "c",
+   "prog": "f_interp",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_interp__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_interp.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "piecewise",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "table_lerp",
+     "kinds": [
+      "f32s:8",
+      "fr:0:7"
+     ]
+    },
+    {
+     "name": "step",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "sign_select",
+     "kinds": [
+      "f64",
+      "f64",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 794
+  },
+  {
+   "id": "floats/f_lerp/clang-O0",
+   "family": "c",
+   "prog": "f_lerp",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_lerp__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_lerp.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "lerp",
+     "kinds": [
+      "f64",
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "smoothstep",
+     "kinds": [
+      "fr:-1:1",
+      "fr:1:3",
+      "fr:-2:4"
+     ]
+    },
+    {
+     "name": "remap",
+     "kinds": [
+      "f64",
+      "fr:0:1",
+      "fr:2:5",
+      "fr:-1:0",
+      "fr:1:9"
+     ]
+    },
+    {
+     "name": "mix_f32",
+     "kinds": [
+      "f32",
+      "f32",
+      "fr:0:1"
+     ]
+    }
+   ],
+   "bytes": 1012
+  },
+  {
+   "id": "floats/f_lerp/clang-O2",
+   "family": "c",
+   "prog": "f_lerp",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_lerp__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_lerp.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "lerp",
+     "kinds": [
+      "f64",
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "smoothstep",
+     "kinds": [
+      "fr:-1:1",
+      "fr:1:3",
+      "fr:-2:4"
+     ]
+    },
+    {
+     "name": "remap",
+     "kinds": [
+      "f64",
+      "fr:0:1",
+      "fr:2:5",
+      "fr:-1:0",
+      "fr:1:9"
+     ]
+    },
+    {
+     "name": "mix_f32",
+     "kinds": [
+      "f32",
+      "f32",
+      "fr:0:1"
+     ]
+    }
+   ],
+   "bytes": 440
+  },
+  {
+   "id": "floats/f_lerp/clang-O2-sat",
+   "family": "c",
+   "prog": "f_lerp",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_lerp__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_lerp.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "lerp",
+     "kinds": [
+      "f64",
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "smoothstep",
+     "kinds": [
+      "fr:-1:1",
+      "fr:1:3",
+      "fr:-2:4"
+     ]
+    },
+    {
+     "name": "remap",
+     "kinds": [
+      "f64",
+      "fr:0:1",
+      "fr:2:5",
+      "fr:-1:0",
+      "fr:1:9"
+     ]
+    },
+    {
+     "name": "mix_f32",
+     "kinds": [
+      "f32",
+      "f32",
+      "fr:0:1"
+     ]
+    }
+   ],
+   "bytes": 465
+  },
+  {
+   "id": "floats/f_lerp/clang-Os",
+   "family": "c",
+   "prog": "f_lerp",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_lerp__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_lerp.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "lerp",
+     "kinds": [
+      "f64",
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "smoothstep",
+     "kinds": [
+      "fr:-1:1",
+      "fr:1:3",
+      "fr:-2:4"
+     ]
+    },
+    {
+     "name": "remap",
+     "kinds": [
+      "f64",
+      "fr:0:1",
+      "fr:2:5",
+      "fr:-1:0",
+      "fr:1:9"
+     ]
+    },
+    {
+     "name": "mix_f32",
+     "kinds": [
+      "f32",
+      "f32",
+      "fr:0:1"
+     ]
+    }
+   ],
+   "bytes": 440
+  },
+  {
+   "id": "floats/f_lerp/zigcc-O2",
+   "family": "c",
+   "prog": "f_lerp",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_lerp__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_lerp.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "lerp",
+     "kinds": [
+      "f64",
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "smoothstep",
+     "kinds": [
+      "fr:-1:1",
+      "fr:1:3",
+      "fr:-2:4"
+     ]
+    },
+    {
+     "name": "remap",
+     "kinds": [
+      "f64",
+      "fr:0:1",
+      "fr:2:5",
+      "fr:-1:0",
+      "fr:1:9"
+     ]
+    },
+    {
+     "name": "mix_f32",
+     "kinds": [
+      "f32",
+      "f32",
+      "fr:0:1"
+     ]
+    }
+   ],
+   "bytes": 1729
+  },
+  {
+   "id": "floats/f_lerp/wopt-O3",
+   "family": "c",
+   "prog": "f_lerp",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_lerp__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_lerp.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "lerp",
+     "kinds": [
+      "f64",
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "smoothstep",
+     "kinds": [
+      "fr:-1:1",
+      "fr:1:3",
+      "fr:-2:4"
+     ]
+    },
+    {
+     "name": "remap",
+     "kinds": [
+      "f64",
+      "fr:0:1",
+      "fr:2:5",
+      "fr:-1:0",
+      "fr:1:9"
+     ]
+    },
+    {
+     "name": "mix_f32",
+     "kinds": [
+      "f32",
+      "f32",
+      "fr:0:1"
+     ]
+    }
+   ],
+   "bytes": 614
+  },
+  {
+   "id": "floats/f_mat2/clang-O0",
+   "family": "c",
+   "prog": "f_mat2",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_mat2__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_mat2.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "det2",
+     "kinds": [
+      "f64s:4"
+     ]
+    },
+    {
+     "name": "mul2",
+     "kinds": [
+      "f64s:4",
+      "f64s:4",
+      "f64s:4"
+     ]
+    },
+    {
+     "name": "inv2",
+     "kinds": [
+      "f64s:4",
+      "f64s:4"
+     ]
+    },
+    {
+     "name": "trace2",
+     "kinds": [
+      "f64s:4"
+     ]
+    }
+   ],
+   "bytes": 1491
+  },
+  {
+   "id": "floats/f_mat2/clang-O2",
+   "family": "c",
+   "prog": "f_mat2",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_mat2__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_mat2.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "det2",
+     "kinds": [
+      "f64s:4"
+     ]
+    },
+    {
+     "name": "mul2",
+     "kinds": [
+      "f64s:4",
+      "f64s:4",
+      "f64s:4"
+     ]
+    },
+    {
+     "name": "inv2",
+     "kinds": [
+      "f64s:4",
+      "f64s:4"
+     ]
+    },
+    {
+     "name": "trace2",
+     "kinds": [
+      "f64s:4"
+     ]
+    }
+   ],
+   "bytes": 565
+  },
+  {
+   "id": "floats/f_mat2/clang-O2-sat",
+   "family": "c",
+   "prog": "f_mat2",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_mat2__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_mat2.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "det2",
+     "kinds": [
+      "f64s:4"
+     ]
+    },
+    {
+     "name": "mul2",
+     "kinds": [
+      "f64s:4",
+      "f64s:4",
+      "f64s:4"
+     ]
+    },
+    {
+     "name": "inv2",
+     "kinds": [
+      "f64s:4",
+      "f64s:4"
+     ]
+    },
+    {
+     "name": "trace2",
+     "kinds": [
+      "f64s:4"
+     ]
+    }
+   ],
+   "bytes": 590
+  },
+  {
+   "id": "floats/f_mat2/clang-Os",
+   "family": "c",
+   "prog": "f_mat2",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_mat2__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_mat2.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "det2",
+     "kinds": [
+      "f64s:4"
+     ]
+    },
+    {
+     "name": "mul2",
+     "kinds": [
+      "f64s:4",
+      "f64s:4",
+      "f64s:4"
+     ]
+    },
+    {
+     "name": "inv2",
+     "kinds": [
+      "f64s:4",
+      "f64s:4"
+     ]
+    },
+    {
+     "name": "trace2",
+     "kinds": [
+      "f64s:4"
+     ]
+    }
+   ],
+   "bytes": 565
+  },
+  {
+   "id": "floats/f_mat2/zigcc-O2",
+   "family": "c",
+   "prog": "f_mat2",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_mat2__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_mat2.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "det2",
+     "kinds": [
+      "f64s:4"
+     ]
+    },
+    {
+     "name": "mul2",
+     "kinds": [
+      "f64s:4",
+      "f64s:4",
+      "f64s:4"
+     ]
+    },
+    {
+     "name": "inv2",
+     "kinds": [
+      "f64s:4",
+      "f64s:4"
+     ]
+    },
+    {
+     "name": "trace2",
+     "kinds": [
+      "f64s:4"
+     ]
+    }
+   ],
+   "bytes": 2257
+  },
+  {
+   "id": "floats/f_mat2/wopt-O3",
+   "family": "c",
+   "prog": "f_mat2",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_mat2__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_mat2.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "det2",
+     "kinds": [
+      "f64s:4"
+     ]
+    },
+    {
+     "name": "mul2",
+     "kinds": [
+      "f64s:4",
+      "f64s:4",
+      "f64s:4"
+     ]
+    },
+    {
+     "name": "inv2",
+     "kinds": [
+      "f64s:4",
+      "f64s:4"
+     ]
+    },
+    {
+     "name": "trace2",
+     "kinds": [
+      "f64s:4"
+     ]
+    }
+   ],
+   "bytes": 860
+  },
+  {
+   "id": "floats/f_minmax/clang-O0",
+   "family": "c",
+   "prog": "f_minmax",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_minmax__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_minmax.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "min2",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "max2f",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "clampd",
+     "kinds": [
+      "f64",
+      "fr:-10:0",
+      "fr:0:10"
+     ]
+    },
+    {
+     "name": "fmin_ieee",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "fmax_ieee32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 1287
+  },
+  {
+   "id": "floats/f_minmax/clang-O2",
+   "family": "c",
+   "prog": "f_minmax",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_minmax__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_minmax.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "min2",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "max2f",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "clampd",
+     "kinds": [
+      "f64",
+      "fr:-10:0",
+      "fr:0:10"
+     ]
+    },
+    {
+     "name": "fmin_ieee",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "fmax_ieee32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 472
+  },
+  {
+   "id": "floats/f_minmax/clang-O2-sat",
+   "family": "c",
+   "prog": "f_minmax",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_minmax__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_minmax.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "min2",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "max2f",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "clampd",
+     "kinds": [
+      "f64",
+      "fr:-10:0",
+      "fr:0:10"
+     ]
+    },
+    {
+     "name": "fmin_ieee",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "fmax_ieee32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 497
+  },
+  {
+   "id": "floats/f_minmax/clang-Os",
+   "family": "c",
+   "prog": "f_minmax",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_minmax__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_minmax.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "min2",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "max2f",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "clampd",
+     "kinds": [
+      "f64",
+      "fr:-10:0",
+      "fr:0:10"
+     ]
+    },
+    {
+     "name": "fmin_ieee",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "fmax_ieee32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 472
+  },
+  {
+   "id": "floats/f_minmax/zigcc-O2",
+   "family": "c",
+   "prog": "f_minmax",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_minmax__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_minmax.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "min2",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "max2f",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "clampd",
+     "kinds": [
+      "f64",
+      "fr:-10:0",
+      "fr:0:10"
+     ]
+    },
+    {
+     "name": "fmin_ieee",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "fmax_ieee32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 1758
+  },
+  {
+   "id": "floats/f_minmax/wopt-O3",
+   "family": "c",
+   "prog": "f_minmax",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_minmax__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_minmax.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "min2",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "max2f",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "clampd",
+     "kinds": [
+      "f64",
+      "fr:-10:0",
+      "fr:0:10"
+     ]
+    },
+    {
+     "name": "fmin_ieee",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "fmax_ieee32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 711
+  },
+  {
+   "id": "floats/f_nan/clang-O0",
+   "family": "c",
+   "prog": "f_nan",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_nan__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_nan.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "nan_or",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "fresh_nan_bits",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "nan_add_bits",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "nan_mul_bits32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "nan_sqrt_bits",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "nan_demote_bits",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 936
+  },
+  {
+   "id": "floats/f_nan/clang-O2",
+   "family": "c",
+   "prog": "f_nan",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_nan__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_nan.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "nan_or",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "fresh_nan_bits",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "nan_add_bits",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "nan_mul_bits32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "nan_sqrt_bits",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "nan_demote_bits",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 495
+  },
+  {
+   "id": "floats/f_nan/clang-O2-sat",
+   "family": "c",
+   "prog": "f_nan",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_nan__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_nan.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "nan_or",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "fresh_nan_bits",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "nan_add_bits",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "nan_mul_bits32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "nan_sqrt_bits",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "nan_demote_bits",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 520
+  },
+  {
+   "id": "floats/f_nan/clang-Os",
+   "family": "c",
+   "prog": "f_nan",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_nan__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_nan.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "nan_or",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "fresh_nan_bits",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "nan_add_bits",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "nan_mul_bits32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "nan_sqrt_bits",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "nan_demote_bits",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 495
+  },
+  {
+   "id": "floats/f_nan/zigcc-O2",
+   "family": "c",
+   "prog": "f_nan",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_nan__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_nan.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "nan_or",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "fresh_nan_bits",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "nan_add_bits",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "nan_mul_bits32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "nan_sqrt_bits",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "nan_demote_bits",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 2117
+  },
+  {
+   "id": "floats/f_nan/wopt-O3",
+   "family": "c",
+   "prog": "f_nan",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_nan__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_nan.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "nan_or",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "fresh_nan_bits",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "nan_add_bits",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "nan_mul_bits32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "nan_sqrt_bits",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "nan_demote_bits",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 587
+  },
+  {
+   "id": "floats/f_newton/clang-O0",
+   "family": "c",
+   "prog": "f_newton",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_newton__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_newton.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "cbrt_newton",
+     "kinds": [
+      "fr:-1000:1000"
+     ]
+    },
+    {
+     "name": "recip_newton",
+     "kinds": [
+      "fr:1:100"
+     ]
+    },
+    {
+     "name": "inv_sqrt",
+     "kinds": [
+      "fr:0:1000"
+     ]
+    },
+    {
+     "name": "agm",
+     "kinds": [
+      "fr:1:100",
+      "fr:1:100"
+     ]
+    }
+   ],
+   "bytes": 1497
+  },
+  {
+   "id": "floats/f_newton/clang-O2",
+   "family": "c",
+   "prog": "f_newton",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_newton__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_newton.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "cbrt_newton",
+     "kinds": [
+      "fr:-1000:1000"
+     ]
+    },
+    {
+     "name": "recip_newton",
+     "kinds": [
+      "fr:1:100"
+     ]
+    },
+    {
+     "name": "inv_sqrt",
+     "kinds": [
+      "fr:0:1000"
+     ]
+    },
+    {
+     "name": "agm",
+     "kinds": [
+      "fr:1:100",
+      "fr:1:100"
+     ]
+    }
+   ],
+   "bytes": 1177
+  },
+  {
+   "id": "floats/f_newton/clang-O2-sat",
+   "family": "c",
+   "prog": "f_newton",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_newton__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_newton.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "cbrt_newton",
+     "kinds": [
+      "fr:-1000:1000"
+     ]
+    },
+    {
+     "name": "recip_newton",
+     "kinds": [
+      "fr:1:100"
+     ]
+    },
+    {
+     "name": "inv_sqrt",
+     "kinds": [
+      "fr:0:1000"
+     ]
+    },
+    {
+     "name": "agm",
+     "kinds": [
+      "fr:1:100",
+      "fr:1:100"
+     ]
+    }
+   ],
+   "bytes": 1202
+  },
+  {
+   "id": "floats/f_newton/clang-Os",
+   "family": "c",
+   "prog": "f_newton",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_newton__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_newton.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "cbrt_newton",
+     "kinds": [
+      "fr:-1000:1000"
+     ]
+    },
+    {
+     "name": "recip_newton",
+     "kinds": [
+      "fr:1:100"
+     ]
+    },
+    {
+     "name": "inv_sqrt",
+     "kinds": [
+      "fr:0:1000"
+     ]
+    },
+    {
+     "name": "agm",
+     "kinds": [
+      "fr:1:100",
+      "fr:1:100"
+     ]
+    }
+   ],
+   "bytes": 635
+  },
+  {
+   "id": "floats/f_newton/zigcc-O2",
+   "family": "c",
+   "prog": "f_newton",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_newton__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_newton.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "cbrt_newton",
+     "kinds": [
+      "fr:-1000:1000"
+     ]
+    },
+    {
+     "name": "recip_newton",
+     "kinds": [
+      "fr:1:100"
+     ]
+    },
+    {
+     "name": "inv_sqrt",
+     "kinds": [
+      "fr:0:1000"
+     ]
+    },
+    {
+     "name": "agm",
+     "kinds": [
+      "fr:1:100",
+      "fr:1:100"
+     ]
+    }
+   ],
+   "bytes": 3120
+  },
+  {
+   "id": "floats/f_newton/wopt-O3",
+   "family": "c",
+   "prog": "f_newton",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_newton__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_newton.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "cbrt_newton",
+     "kinds": [
+      "fr:-1000:1000"
+     ]
+    },
+    {
+     "name": "recip_newton",
+     "kinds": [
+      "fr:1:100"
+     ]
+    },
+    {
+     "name": "inv_sqrt",
+     "kinds": [
+      "fr:0:1000"
+     ]
+    },
+    {
+     "name": "agm",
+     "kinds": [
+      "fr:1:100",
+      "fr:1:100"
+     ]
+    }
+   ],
+   "bytes": 829
+  },
+  {
+   "id": "floats/f_parse/clang-O0",
+   "family": "c",
+   "prog": "f_parse",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_parse__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_parse.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "parse_decimal",
+     "kinds": [
+      "str:12"
+     ]
+    },
+    {
+     "name": "fmt_fixed",
+     "kinds": [
+      "fr:0:99999",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "count_digits",
+     "kinds": [
+      "fr:0:1000000000"
+     ]
+    }
+   ],
+   "bytes": 2195
+  },
+  {
+   "id": "floats/f_parse/clang-O2",
+   "family": "c",
+   "prog": "f_parse",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_parse__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_parse.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "parse_decimal",
+     "kinds": [
+      "str:12"
+     ]
+    },
+    {
+     "name": "fmt_fixed",
+     "kinds": [
+      "fr:0:99999",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "count_digits",
+     "kinds": [
+      "fr:0:1000000000"
+     ]
+    }
+   ],
+   "bytes": 1218
+  },
+  {
+   "id": "floats/f_parse/clang-O2-sat",
+   "family": "c",
+   "prog": "f_parse",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_parse__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_parse.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "parse_decimal",
+     "kinds": [
+      "str:12"
+     ]
+    },
+    {
+     "name": "fmt_fixed",
+     "kinds": [
+      "fr:0:99999",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "count_digits",
+     "kinds": [
+      "fr:0:1000000000"
+     ]
+    }
+   ],
+   "bytes": 1095
+  },
+  {
+   "id": "floats/f_parse/clang-Os",
+   "family": "c",
+   "prog": "f_parse",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_parse__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_parse.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "parse_decimal",
+     "kinds": [
+      "str:12"
+     ]
+    },
+    {
+     "name": "fmt_fixed",
+     "kinds": [
+      "fr:0:99999",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "count_digits",
+     "kinds": [
+      "fr:0:1000000000"
+     ]
+    }
+   ],
+   "bytes": 932
+  },
+  {
+   "id": "floats/f_parse/zigcc-O2",
+   "family": "c",
+   "prog": "f_parse",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_parse__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_parse.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "parse_decimal",
+     "kinds": [
+      "str:12"
+     ]
+    },
+    {
+     "name": "fmt_fixed",
+     "kinds": [
+      "fr:0:99999",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "count_digits",
+     "kinds": [
+      "fr:0:1000000000"
+     ]
+    }
+   ],
+   "bytes": 3489
+  },
+  {
+   "id": "floats/f_parse/wopt-O3",
+   "family": "c",
+   "prog": "f_parse",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_parse__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_parse.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "parse_decimal",
+     "kinds": [
+      "str:12"
+     ]
+    },
+    {
+     "name": "fmt_fixed",
+     "kinds": [
+      "fr:0:99999",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "count_digits",
+     "kinds": [
+      "fr:0:1000000000"
+     ]
+    }
+   ],
+   "bytes": 1111
+  },
+  {
+   "id": "floats/f_physics/clang-O0",
+   "family": "c",
+   "prog": "f_physics",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_physics__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_physics.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "step_euler",
+     "kinds": [
+      "f64s:4",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "kinetic",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "bounce",
+     "kinds": [
+      "f64s:2",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "time_to_fall",
+     "kinds": [
+      "fr:0:1000"
+     ]
+    }
+   ],
+   "bytes": 1014
+  },
+  {
+   "id": "floats/f_physics/clang-O2",
+   "family": "c",
+   "prog": "f_physics",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_physics__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_physics.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "step_euler",
+     "kinds": [
+      "f64s:4",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "kinetic",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "bounce",
+     "kinds": [
+      "f64s:2",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "time_to_fall",
+     "kinds": [
+      "fr:0:1000"
+     ]
+    }
+   ],
+   "bytes": 529
+  },
+  {
+   "id": "floats/f_physics/clang-O2-sat",
+   "family": "c",
+   "prog": "f_physics",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_physics__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_physics.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "step_euler",
+     "kinds": [
+      "f64s:4",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "kinetic",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "bounce",
+     "kinds": [
+      "f64s:2",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "time_to_fall",
+     "kinds": [
+      "fr:0:1000"
+     ]
+    }
+   ],
+   "bytes": 554
+  },
+  {
+   "id": "floats/f_physics/clang-Os",
+   "family": "c",
+   "prog": "f_physics",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_physics__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_physics.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "step_euler",
+     "kinds": [
+      "f64s:4",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "kinetic",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "bounce",
+     "kinds": [
+      "f64s:2",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "time_to_fall",
+     "kinds": [
+      "fr:0:1000"
+     ]
+    }
+   ],
+   "bytes": 529
+  },
+  {
+   "id": "floats/f_physics/zigcc-O2",
+   "family": "c",
+   "prog": "f_physics",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_physics__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_physics.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "step_euler",
+     "kinds": [
+      "f64s:4",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "kinetic",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "bounce",
+     "kinds": [
+      "f64s:2",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "time_to_fall",
+     "kinds": [
+      "fr:0:1000"
+     ]
+    }
+   ],
+   "bytes": 1612
+  },
+  {
+   "id": "floats/f_physics/wopt-O3",
+   "family": "c",
+   "prog": "f_physics",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_physics__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_physics.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "step_euler",
+     "kinds": [
+      "f64s:4",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "kinetic",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "bounce",
+     "kinds": [
+      "f64s:2",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "time_to_fall",
+     "kinds": [
+      "fr:0:1000"
+     ]
+    }
+   ],
+   "bytes": 633
+  },
+  {
+   "id": "floats/f_poly/clang-O0",
+   "family": "c",
+   "prog": "f_poly",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_poly__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_poly.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "horner5",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "horner_f32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "poly_arr",
+     "kinds": [
+      "f64s:8",
+      "fr:-2:2"
+     ]
+    },
+    {
+     "name": "deriv_arr",
+     "kinds": [
+      "f64s:8",
+      "fr:-2:2"
+     ]
+    }
+   ],
+   "bytes": 1168
+  },
+  {
+   "id": "floats/f_poly/clang-O2",
+   "family": "c",
+   "prog": "f_poly",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_poly__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_poly.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "horner5",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "horner_f32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "poly_arr",
+     "kinds": [
+      "f64s:8",
+      "fr:-2:2"
+     ]
+    },
+    {
+     "name": "deriv_arr",
+     "kinds": [
+      "f64s:8",
+      "fr:-2:2"
+     ]
+    }
+   ],
+   "bytes": 661
+  },
+  {
+   "id": "floats/f_poly/clang-O2-sat",
+   "family": "c",
+   "prog": "f_poly",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_poly__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_poly.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "horner5",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "horner_f32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "poly_arr",
+     "kinds": [
+      "f64s:8",
+      "fr:-2:2"
+     ]
+    },
+    {
+     "name": "deriv_arr",
+     "kinds": [
+      "f64s:8",
+      "fr:-2:2"
+     ]
+    }
+   ],
+   "bytes": 686
+  },
+  {
+   "id": "floats/f_poly/clang-Os",
+   "family": "c",
+   "prog": "f_poly",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_poly__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_poly.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "horner5",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "horner_f32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "poly_arr",
+     "kinds": [
+      "f64s:8",
+      "fr:-2:2"
+     ]
+    },
+    {
+     "name": "deriv_arr",
+     "kinds": [
+      "f64s:8",
+      "fr:-2:2"
+     ]
+    }
+   ],
+   "bytes": 569
+  },
+  {
+   "id": "floats/f_poly/zigcc-O2",
+   "family": "c",
+   "prog": "f_poly",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_poly__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_poly.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "horner5",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "horner_f32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "poly_arr",
+     "kinds": [
+      "f64s:8",
+      "fr:-2:2"
+     ]
+    },
+    {
+     "name": "deriv_arr",
+     "kinds": [
+      "f64s:8",
+      "fr:-2:2"
+     ]
+    }
+   ],
+   "bytes": 1983
+  },
+  {
+   "id": "floats/f_poly/wopt-O3",
+   "family": "c",
+   "prog": "f_poly",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_poly__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_poly.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "horner5",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "horner_f32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "poly_arr",
+     "kinds": [
+      "f64s:8",
+      "fr:-2:2"
+     ]
+    },
+    {
+     "name": "deriv_arr",
+     "kinds": [
+      "f64s:8",
+      "fr:-2:2"
+     ]
+    }
+   ],
+   "bytes": 666
+  },
+  {
+   "id": "floats/f_promote/clang-O0",
+   "family": "c",
+   "prog": "f_promote",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_promote__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_promote.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "promote",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "demote",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "roundtrip",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sum_mixed",
+     "kinds": [
+      "f32",
+      "f64"
+     ]
+    },
+    {
+     "name": "narrow_err",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 684
+  },
+  {
+   "id": "floats/f_promote/clang-O2",
+   "family": "c",
+   "prog": "f_promote",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_promote__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_promote.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "promote",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "demote",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "roundtrip",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sum_mixed",
+     "kinds": [
+      "f32",
+      "f64"
+     ]
+    },
+    {
+     "name": "narrow_err",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 405
+  },
+  {
+   "id": "floats/f_promote/clang-O2-sat",
+   "family": "c",
+   "prog": "f_promote",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_promote__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_promote.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "promote",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "demote",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "roundtrip",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sum_mixed",
+     "kinds": [
+      "f32",
+      "f64"
+     ]
+    },
+    {
+     "name": "narrow_err",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 430
+  },
+  {
+   "id": "floats/f_promote/clang-Os",
+   "family": "c",
+   "prog": "f_promote",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_promote__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_promote.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "promote",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "demote",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "roundtrip",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sum_mixed",
+     "kinds": [
+      "f32",
+      "f64"
+     ]
+    },
+    {
+     "name": "narrow_err",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 405
+  },
+  {
+   "id": "floats/f_promote/zigcc-O2",
+   "family": "c",
+   "prog": "f_promote",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_promote__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_promote.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "promote",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "demote",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "roundtrip",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sum_mixed",
+     "kinds": [
+      "f32",
+      "f64"
+     ]
+    },
+    {
+     "name": "narrow_err",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 1475
+  },
+  {
+   "id": "floats/f_promote/wopt-O3",
+   "family": "c",
+   "prog": "f_promote",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_promote__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_promote.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "promote",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "demote",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "roundtrip",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sum_mixed",
+     "kinds": [
+      "f32",
+      "f64"
+     ]
+    },
+    {
+     "name": "narrow_err",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 448
+  },
+  {
+   "id": "floats/f_quad/clang-O0",
+   "family": "c",
+   "prog": "f_quad",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_quad__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_quad.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "discriminant",
+     "kinds": [
+      "f64",
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "root_count",
+     "kinds": [
+      "fr:-4:4",
+      "fr:-9:9",
+      "fr:-9:9"
+     ]
+    },
+    {
+     "name": "root_hi",
+     "kinds": [
+      "fr:1:4",
+      "fr:-9:9",
+      "fr:-9:9"
+     ]
+    },
+    {
+     "name": "vertex_x",
+     "kinds": [
+      "fr:1:5",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 1187
+  },
+  {
+   "id": "floats/f_quad/clang-O2",
+   "family": "c",
+   "prog": "f_quad",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_quad__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_quad.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "discriminant",
+     "kinds": [
+      "f64",
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "root_count",
+     "kinds": [
+      "fr:-4:4",
+      "fr:-9:9",
+      "fr:-9:9"
+     ]
+    },
+    {
+     "name": "root_hi",
+     "kinds": [
+      "fr:1:4",
+      "fr:-9:9",
+      "fr:-9:9"
+     ]
+    },
+    {
+     "name": "vertex_x",
+     "kinds": [
+      "fr:1:5",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 529
+  },
+  {
+   "id": "floats/f_quad/clang-O2-sat",
+   "family": "c",
+   "prog": "f_quad",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_quad__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_quad.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "discriminant",
+     "kinds": [
+      "f64",
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "root_count",
+     "kinds": [
+      "fr:-4:4",
+      "fr:-9:9",
+      "fr:-9:9"
+     ]
+    },
+    {
+     "name": "root_hi",
+     "kinds": [
+      "fr:1:4",
+      "fr:-9:9",
+      "fr:-9:9"
+     ]
+    },
+    {
+     "name": "vertex_x",
+     "kinds": [
+      "fr:1:5",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 554
+  },
+  {
+   "id": "floats/f_quad/clang-Os",
+   "family": "c",
+   "prog": "f_quad",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_quad__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_quad.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "discriminant",
+     "kinds": [
+      "f64",
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "root_count",
+     "kinds": [
+      "fr:-4:4",
+      "fr:-9:9",
+      "fr:-9:9"
+     ]
+    },
+    {
+     "name": "root_hi",
+     "kinds": [
+      "fr:1:4",
+      "fr:-9:9",
+      "fr:-9:9"
+     ]
+    },
+    {
+     "name": "vertex_x",
+     "kinds": [
+      "fr:1:5",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 529
+  },
+  {
+   "id": "floats/f_quad/zigcc-O2",
+   "family": "c",
+   "prog": "f_quad",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_quad__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_quad.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "discriminant",
+     "kinds": [
+      "f64",
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "root_count",
+     "kinds": [
+      "fr:-4:4",
+      "fr:-9:9",
+      "fr:-9:9"
+     ]
+    },
+    {
+     "name": "root_hi",
+     "kinds": [
+      "fr:1:4",
+      "fr:-9:9",
+      "fr:-9:9"
+     ]
+    },
+    {
+     "name": "vertex_x",
+     "kinds": [
+      "fr:1:5",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 2035
+  },
+  {
+   "id": "floats/f_quad/wopt-O3",
+   "family": "c",
+   "prog": "f_quad",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_quad__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_quad.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "discriminant",
+     "kinds": [
+      "f64",
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "root_count",
+     "kinds": [
+      "fr:-4:4",
+      "fr:-9:9",
+      "fr:-9:9"
+     ]
+    },
+    {
+     "name": "root_hi",
+     "kinds": [
+      "fr:1:4",
+      "fr:-9:9",
+      "fr:-9:9"
+     ]
+    },
+    {
+     "name": "vertex_x",
+     "kinds": [
+      "fr:1:5",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 709
+  },
+  {
+   "id": "floats/f_recursion/clang-O0",
+   "family": "c",
+   "prog": "f_recursion",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_recursion__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_recursion.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "powr",
+     "kinds": [
+      "fr:-2:2",
+      "u8"
+     ]
+    },
+    {
+     "name": "fact_d",
+     "kinds": [
+      "u30"
+     ]
+    },
+    {
+     "name": "fib_d",
+     "kinds": [
+      "u60"
+     ]
+    },
+    {
+     "name": "binom",
+     "kinds": [
+      "u30",
+      "u30"
+     ]
+    }
+   ],
+   "bytes": 1281
+  },
+  {
+   "id": "floats/f_recursion/clang-O2",
+   "family": "c",
+   "prog": "f_recursion",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_recursion__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_recursion.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "powr",
+     "kinds": [
+      "fr:-2:2",
+      "u8"
+     ]
+    },
+    {
+     "name": "fact_d",
+     "kinds": [
+      "u30"
+     ]
+    },
+    {
+     "name": "fib_d",
+     "kinds": [
+      "u60"
+     ]
+    },
+    {
+     "name": "binom",
+     "kinds": [
+      "u30",
+      "u30"
+     ]
+    }
+   ],
+   "bytes": 837
+  },
+  {
+   "id": "floats/f_recursion/clang-O2-sat",
+   "family": "c",
+   "prog": "f_recursion",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_recursion__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_recursion.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "powr",
+     "kinds": [
+      "fr:-2:2",
+      "u8"
+     ]
+    },
+    {
+     "name": "fact_d",
+     "kinds": [
+      "u30"
+     ]
+    },
+    {
+     "name": "fib_d",
+     "kinds": [
+      "u60"
+     ]
+    },
+    {
+     "name": "binom",
+     "kinds": [
+      "u30",
+      "u30"
+     ]
+    }
+   ],
+   "bytes": 862
+  },
+  {
+   "id": "floats/f_recursion/clang-Os",
+   "family": "c",
+   "prog": "f_recursion",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_recursion__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_recursion.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "powr",
+     "kinds": [
+      "fr:-2:2",
+      "u8"
+     ]
+    },
+    {
+     "name": "fact_d",
+     "kinds": [
+      "u30"
+     ]
+    },
+    {
+     "name": "fib_d",
+     "kinds": [
+      "u60"
+     ]
+    },
+    {
+     "name": "binom",
+     "kinds": [
+      "u30",
+      "u30"
+     ]
+    }
+   ],
+   "bytes": 628
+  },
+  {
+   "id": "floats/f_recursion/zigcc-O2",
+   "family": "c",
+   "prog": "f_recursion",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_recursion__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_recursion.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "powr",
+     "kinds": [
+      "fr:-2:2",
+      "u8"
+     ]
+    },
+    {
+     "name": "fact_d",
+     "kinds": [
+      "u30"
+     ]
+    },
+    {
+     "name": "fib_d",
+     "kinds": [
+      "u60"
+     ]
+    },
+    {
+     "name": "binom",
+     "kinds": [
+      "u30",
+      "u30"
+     ]
+    }
+   ],
+   "bytes": 2884
+  },
+  {
+   "id": "floats/f_recursion/wopt-O3",
+   "family": "c",
+   "prog": "f_recursion",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_recursion__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_recursion.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "powr",
+     "kinds": [
+      "fr:-2:2",
+      "u8"
+     ]
+    },
+    {
+     "name": "fact_d",
+     "kinds": [
+      "u30"
+     ]
+    },
+    {
+     "name": "fib_d",
+     "kinds": [
+      "u60"
+     ]
+    },
+    {
+     "name": "binom",
+     "kinds": [
+      "u30",
+      "u30"
+     ]
+    }
+   ],
+   "bytes": 758
+  },
+  {
+   "id": "floats/f_round/clang-O0",
+   "family": "c",
+   "prog": "f_round",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_round__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_round.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "ceil64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "floor64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "trunc64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "rint64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "round_away",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "ceil32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "floor32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "rint32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "trunc32",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 972
+  },
+  {
+   "id": "floats/f_round/clang-O2",
+   "family": "c",
+   "prog": "f_round",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_round__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_round.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "ceil64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "floor64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "trunc64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "rint64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "round_away",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "ceil32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "floor32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "rint32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "trunc32",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 510
+  },
+  {
+   "id": "floats/f_round/clang-O2-sat",
+   "family": "c",
+   "prog": "f_round",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_round__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_round.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "ceil64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "floor64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "trunc64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "rint64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "round_away",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "ceil32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "floor32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "rint32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "trunc32",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 535
+  },
+  {
+   "id": "floats/f_round/clang-Os",
+   "family": "c",
+   "prog": "f_round",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_round__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_round.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "ceil64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "floor64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "trunc64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "rint64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "round_away",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "ceil32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "floor32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "rint32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "trunc32",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 510
+  },
+  {
+   "id": "floats/f_round/zigcc-O2",
+   "family": "c",
+   "prog": "f_round",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_round__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_round.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "ceil64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "floor64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "trunc64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "rint64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "round_away",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "ceil32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "floor32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "rint32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "trunc32",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 1891
+  },
+  {
+   "id": "floats/f_round/wopt-O3",
+   "family": "c",
+   "prog": "f_round",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_round__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_round.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "ceil64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "floor64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "trunc64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "rint64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "round_away",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "ceil32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "floor32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "rint32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "trunc32",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 581
+  },
+  {
+   "id": "floats/f_sat/clang-O0",
+   "family": "c",
+   "prog": "f_sat",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_sat__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_sat.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sat_i32",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sat_u8",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "sat_i64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sat_u32",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 1488
+  },
+  {
+   "id": "floats/f_sat/clang-O2",
+   "family": "c",
+   "prog": "f_sat",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_sat__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_sat.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sat_i32",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sat_u8",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "sat_i64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sat_u32",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 668
+  },
+  {
+   "id": "floats/f_sat/clang-O2-sat",
+   "family": "c",
+   "prog": "f_sat",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_sat__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_sat.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sat_i32",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sat_u8",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "sat_i64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sat_u32",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 588
+  },
+  {
+   "id": "floats/f_sat/clang-Os",
+   "family": "c",
+   "prog": "f_sat",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_sat__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_sat.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sat_i32",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sat_u8",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "sat_i64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sat_u32",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 668
+  },
+  {
+   "id": "floats/f_sat/zigcc-O2",
+   "family": "c",
+   "prog": "f_sat",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_sat__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_sat.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sat_i32",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sat_u8",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "sat_i64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sat_u32",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 1668
+  },
+  {
+   "id": "floats/f_sat/wopt-O3",
+   "family": "c",
+   "prog": "f_sat",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_sat__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_sat.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sat_i32",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sat_u8",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "sat_i64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sat_u32",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 820
+  },
+  {
+   "id": "floats/f_select/clang-O0",
+   "family": "c",
+   "prog": "f_select",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_select__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_select.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "relu",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "leaky",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "absdiff",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "max3",
+     "kinds": [
+      "f32",
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "pick",
+     "kinds": [
+      "i32",
+      "f64",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 1044
+  },
+  {
+   "id": "floats/f_select/clang-O2",
+   "family": "c",
+   "prog": "f_select",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_select__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_select.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "relu",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "leaky",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "absdiff",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "max3",
+     "kinds": [
+      "f32",
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "pick",
+     "kinds": [
+      "i32",
+      "f64",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 434
+  },
+  {
+   "id": "floats/f_select/clang-O2-sat",
+   "family": "c",
+   "prog": "f_select",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_select__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_select.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "relu",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "leaky",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "absdiff",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "max3",
+     "kinds": [
+      "f32",
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "pick",
+     "kinds": [
+      "i32",
+      "f64",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 459
+  },
+  {
+   "id": "floats/f_select/clang-Os",
+   "family": "c",
+   "prog": "f_select",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_select__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_select.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "relu",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "leaky",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "absdiff",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "max3",
+     "kinds": [
+      "f32",
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "pick",
+     "kinds": [
+      "i32",
+      "f64",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 434
+  },
+  {
+   "id": "floats/f_select/zigcc-O2",
+   "family": "c",
+   "prog": "f_select",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_select__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_select.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "relu",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "leaky",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "absdiff",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "max3",
+     "kinds": [
+      "f32",
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "pick",
+     "kinds": [
+      "i32",
+      "f64",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 1649
+  },
+  {
+   "id": "floats/f_select/wopt-O3",
+   "family": "c",
+   "prog": "f_select",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_select__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_select.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "relu",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "leaky",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "absdiff",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "max3",
+     "kinds": [
+      "f32",
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "pick",
+     "kinds": [
+      "i32",
+      "f64",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 608
+  },
+  {
+   "id": "floats/f_sqrt/clang-O0",
+   "family": "c",
+   "prog": "f_sqrt",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_sqrt__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_sqrt.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sqrt64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sqrt32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "hypot2",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "newton_sqrt",
+     "kinds": [
+      "fr:0:1000000"
+     ]
+    },
+    {
+     "name": "rsqrt_est",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 1167
+  },
+  {
+   "id": "floats/f_sqrt/clang-O2",
+   "family": "c",
+   "prog": "f_sqrt",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_sqrt__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_sqrt.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sqrt64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sqrt32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "hypot2",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "newton_sqrt",
+     "kinds": [
+      "fr:0:1000000"
+     ]
+    },
+    {
+     "name": "rsqrt_est",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 563
+  },
+  {
+   "id": "floats/f_sqrt/clang-O2-sat",
+   "family": "c",
+   "prog": "f_sqrt",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_sqrt__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_sqrt.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sqrt64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sqrt32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "hypot2",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "newton_sqrt",
+     "kinds": [
+      "fr:0:1000000"
+     ]
+    },
+    {
+     "name": "rsqrt_est",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 588
+  },
+  {
+   "id": "floats/f_sqrt/clang-Os",
+   "family": "c",
+   "prog": "f_sqrt",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_sqrt__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_sqrt.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sqrt64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sqrt32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "hypot2",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "newton_sqrt",
+     "kinds": [
+      "fr:0:1000000"
+     ]
+    },
+    {
+     "name": "rsqrt_est",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 533
+  },
+  {
+   "id": "floats/f_sqrt/zigcc-O2",
+   "family": "c",
+   "prog": "f_sqrt",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_sqrt__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_sqrt.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sqrt64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sqrt32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "hypot2",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "newton_sqrt",
+     "kinds": [
+      "fr:0:1000000"
+     ]
+    },
+    {
+     "name": "rsqrt_est",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 2080
+  },
+  {
+   "id": "floats/f_sqrt/wopt-O3",
+   "family": "c",
+   "prog": "f_sqrt",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_sqrt__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_sqrt.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sqrt64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sqrt32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "hypot2",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "newton_sqrt",
+     "kinds": [
+      "fr:0:1000000"
+     ]
+    },
+    {
+     "name": "rsqrt_est",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 678
+  },
+  {
+   "id": "floats/f_stats/clang-O0",
+   "family": "c",
+   "prog": "f_stats",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_stats__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_stats.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "range_arr",
+     "kinds": [
+      "f32s:16",
+      "r:1:16"
+     ]
+    },
+    {
+     "name": "argmax",
+     "kinds": [
+      "f64s:8",
+      "r:1:8"
+     ]
+    },
+    {
+     "name": "count_above",
+     "kinds": [
+      "f32s:16",
+      "u16",
+      "fr:-50:50"
+     ]
+    },
+    {
+     "name": "any_nan",
+     "kinds": [
+      "ptr:64",
+      "u8"
+     ]
+    }
+   ],
+   "bytes": 1601
+  },
+  {
+   "id": "floats/f_stats/clang-O2",
+   "family": "c",
+   "prog": "f_stats",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_stats__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_stats.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "range_arr",
+     "kinds": [
+      "f32s:16",
+      "r:1:16"
+     ]
+    },
+    {
+     "name": "argmax",
+     "kinds": [
+      "f64s:8",
+      "r:1:8"
+     ]
+    },
+    {
+     "name": "count_above",
+     "kinds": [
+      "f32s:16",
+      "u16",
+      "fr:-50:50"
+     ]
+    },
+    {
+     "name": "any_nan",
+     "kinds": [
+      "ptr:64",
+      "u8"
+     ]
+    }
+   ],
+   "bytes": 1189
+  },
+  {
+   "id": "floats/f_stats/clang-O2-sat",
+   "family": "c",
+   "prog": "f_stats",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_stats__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_stats.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "range_arr",
+     "kinds": [
+      "f32s:16",
+      "r:1:16"
+     ]
+    },
+    {
+     "name": "argmax",
+     "kinds": [
+      "f64s:8",
+      "r:1:8"
+     ]
+    },
+    {
+     "name": "count_above",
+     "kinds": [
+      "f32s:16",
+      "u16",
+      "fr:-50:50"
+     ]
+    },
+    {
+     "name": "any_nan",
+     "kinds": [
+      "ptr:64",
+      "u8"
+     ]
+    }
+   ],
+   "bytes": 1214
+  },
+  {
+   "id": "floats/f_stats/clang-Os",
+   "family": "c",
+   "prog": "f_stats",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_stats__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_stats.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "range_arr",
+     "kinds": [
+      "f32s:16",
+      "r:1:16"
+     ]
+    },
+    {
+     "name": "argmax",
+     "kinds": [
+      "f64s:8",
+      "r:1:8"
+     ]
+    },
+    {
+     "name": "count_above",
+     "kinds": [
+      "f32s:16",
+      "u16",
+      "fr:-50:50"
+     ]
+    },
+    {
+     "name": "any_nan",
+     "kinds": [
+      "ptr:64",
+      "u8"
+     ]
+    }
+   ],
+   "bytes": 639
+  },
+  {
+   "id": "floats/f_stats/zigcc-O2",
+   "family": "c",
+   "prog": "f_stats",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_stats__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_stats.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "range_arr",
+     "kinds": [
+      "f32s:16",
+      "r:1:16"
+     ]
+    },
+    {
+     "name": "argmax",
+     "kinds": [
+      "f64s:8",
+      "r:1:8"
+     ]
+    },
+    {
+     "name": "count_above",
+     "kinds": [
+      "f32s:16",
+      "u16",
+      "fr:-50:50"
+     ]
+    },
+    {
+     "name": "any_nan",
+     "kinds": [
+      "ptr:64",
+      "u8"
+     ]
+    }
+   ],
+   "bytes": 3601
+  },
+  {
+   "id": "floats/f_stats/wopt-O3",
+   "family": "c",
+   "prog": "f_stats",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_stats__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_stats.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "range_arr",
+     "kinds": [
+      "f32s:16",
+      "r:1:16"
+     ]
+    },
+    {
+     "name": "argmax",
+     "kinds": [
+      "f64s:8",
+      "r:1:8"
+     ]
+    },
+    {
+     "name": "count_above",
+     "kinds": [
+      "f32s:16",
+      "u16",
+      "fr:-50:50"
+     ]
+    },
+    {
+     "name": "any_nan",
+     "kinds": [
+      "ptr:64",
+      "u8"
+     ]
+    }
+   ],
+   "bytes": 813
+  },
+  {
+   "id": "floats/f_struct/clang-O0",
+   "family": "c",
+   "prog": "f_struct",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_struct__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_struct.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "area",
+     "kinds": [
+      "ptr:24"
+     ]
+    },
+    {
+     "name": "grow",
+     "kinds": [
+      "ptr:24",
+      "fr:0:2"
+     ]
+    },
+    {
+     "name": "tag_sum",
+     "kinds": [
+      "ptr:48",
+      "u2"
+     ]
+    },
+    {
+     "name": "set_fields",
+     "kinds": [
+      "ptr:24",
+      "i32",
+      "f32",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 1179
+  },
+  {
+   "id": "floats/f_struct/clang-O2",
+   "family": "c",
+   "prog": "f_struct",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_struct__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_struct.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "area",
+     "kinds": [
+      "ptr:24"
+     ]
+    },
+    {
+     "name": "grow",
+     "kinds": [
+      "ptr:24",
+      "fr:0:2"
+     ]
+    },
+    {
+     "name": "tag_sum",
+     "kinds": [
+      "ptr:48",
+      "u2"
+     ]
+    },
+    {
+     "name": "set_fields",
+     "kinds": [
+      "ptr:24",
+      "i32",
+      "f32",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 723
+  },
+  {
+   "id": "floats/f_struct/clang-O2-sat",
+   "family": "c",
+   "prog": "f_struct",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_struct__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_struct.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "area",
+     "kinds": [
+      "ptr:24"
+     ]
+    },
+    {
+     "name": "grow",
+     "kinds": [
+      "ptr:24",
+      "fr:0:2"
+     ]
+    },
+    {
+     "name": "tag_sum",
+     "kinds": [
+      "ptr:48",
+      "u2"
+     ]
+    },
+    {
+     "name": "set_fields",
+     "kinds": [
+      "ptr:24",
+      "i32",
+      "f32",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 748
+  },
+  {
+   "id": "floats/f_struct/clang-Os",
+   "family": "c",
+   "prog": "f_struct",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_struct__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_struct.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "area",
+     "kinds": [
+      "ptr:24"
+     ]
+    },
+    {
+     "name": "grow",
+     "kinds": [
+      "ptr:24",
+      "fr:0:2"
+     ]
+    },
+    {
+     "name": "tag_sum",
+     "kinds": [
+      "ptr:48",
+      "u2"
+     ]
+    },
+    {
+     "name": "set_fields",
+     "kinds": [
+      "ptr:24",
+      "i32",
+      "f32",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 563
+  },
+  {
+   "id": "floats/f_struct/zigcc-O2",
+   "family": "c",
+   "prog": "f_struct",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_struct__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_struct.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "area",
+     "kinds": [
+      "ptr:24"
+     ]
+    },
+    {
+     "name": "grow",
+     "kinds": [
+      "ptr:24",
+      "fr:0:2"
+     ]
+    },
+    {
+     "name": "tag_sum",
+     "kinds": [
+      "ptr:48",
+      "u2"
+     ]
+    },
+    {
+     "name": "set_fields",
+     "kinds": [
+      "ptr:24",
+      "i32",
+      "f32",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 2449
+  },
+  {
+   "id": "floats/f_struct/wopt-O3",
+   "family": "c",
+   "prog": "f_struct",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_struct__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_struct.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "area",
+     "kinds": [
+      "ptr:24"
+     ]
+    },
+    {
+     "name": "grow",
+     "kinds": [
+      "ptr:24",
+      "fr:0:2"
+     ]
+    },
+    {
+     "name": "tag_sum",
+     "kinds": [
+      "ptr:48",
+      "u2"
+     ]
+    },
+    {
+     "name": "set_fields",
+     "kinds": [
+      "ptr:24",
+      "i32",
+      "f32",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 680
+  },
+  {
+   "id": "floats/f_sum/clang-O0",
+   "family": "c",
+   "prog": "f_sum",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_sum__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_sum.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sum_naive",
+     "kinds": [
+      "f64s:16",
+      "u16"
+     ]
+    },
+    {
+     "name": "sum_kahan",
+     "kinds": [
+      "f64s:16",
+      "u16"
+     ]
+    },
+    {
+     "name": "mean32",
+     "kinds": [
+      "f32s:16",
+      "u16"
+     ]
+    },
+    {
+     "name": "variance",
+     "kinds": [
+      "f64s:8",
+      "u8"
+     ]
+    }
+   ],
+   "bytes": 1770
+  },
+  {
+   "id": "floats/f_sum/clang-O2",
+   "family": "c",
+   "prog": "f_sum",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_sum__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_sum.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sum_naive",
+     "kinds": [
+      "f64s:16",
+      "u16"
+     ]
+    },
+    {
+     "name": "sum_kahan",
+     "kinds": [
+      "f64s:16",
+      "u16"
+     ]
+    },
+    {
+     "name": "mean32",
+     "kinds": [
+      "f32s:16",
+      "u16"
+     ]
+    },
+    {
+     "name": "variance",
+     "kinds": [
+      "f64s:8",
+      "u8"
+     ]
+    }
+   ],
+   "bytes": 1479
+  },
+  {
+   "id": "floats/f_sum/clang-O2-sat",
+   "family": "c",
+   "prog": "f_sum",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_sum__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_sum.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sum_naive",
+     "kinds": [
+      "f64s:16",
+      "u16"
+     ]
+    },
+    {
+     "name": "sum_kahan",
+     "kinds": [
+      "f64s:16",
+      "u16"
+     ]
+    },
+    {
+     "name": "mean32",
+     "kinds": [
+      "f32s:16",
+      "u16"
+     ]
+    },
+    {
+     "name": "variance",
+     "kinds": [
+      "f64s:8",
+      "u8"
+     ]
+    }
+   ],
+   "bytes": 1504
+  },
+  {
+   "id": "floats/f_sum/clang-Os",
+   "family": "c",
+   "prog": "f_sum",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_sum__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_sum.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sum_naive",
+     "kinds": [
+      "f64s:16",
+      "u16"
+     ]
+    },
+    {
+     "name": "sum_kahan",
+     "kinds": [
+      "f64s:16",
+      "u16"
+     ]
+    },
+    {
+     "name": "mean32",
+     "kinds": [
+      "f32s:16",
+      "u16"
+     ]
+    },
+    {
+     "name": "variance",
+     "kinds": [
+      "f64s:8",
+      "u8"
+     ]
+    }
+   ],
+   "bytes": 709
+  },
+  {
+   "id": "floats/f_sum/zigcc-O2",
+   "family": "c",
+   "prog": "f_sum",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_sum__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_sum.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sum_naive",
+     "kinds": [
+      "f64s:16",
+      "u16"
+     ]
+    },
+    {
+     "name": "sum_kahan",
+     "kinds": [
+      "f64s:16",
+      "u16"
+     ]
+    },
+    {
+     "name": "mean32",
+     "kinds": [
+      "f32s:16",
+      "u16"
+     ]
+    },
+    {
+     "name": "variance",
+     "kinds": [
+      "f64s:8",
+      "u8"
+     ]
+    }
+   ],
+   "bytes": 4617
+  },
+  {
+   "id": "floats/f_sum/wopt-O3",
+   "family": "c",
+   "prog": "f_sum",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_sum__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_sum.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sum_naive",
+     "kinds": [
+      "f64s:16",
+      "u16"
+     ]
+    },
+    {
+     "name": "sum_kahan",
+     "kinds": [
+      "f64s:16",
+      "u16"
+     ]
+    },
+    {
+     "name": "mean32",
+     "kinds": [
+      "f32s:16",
+      "u16"
+     ]
+    },
+    {
+     "name": "variance",
+     "kinds": [
+      "f64s:8",
+      "u8"
+     ]
+    }
+   ],
+   "bytes": 990
+  },
+  {
+   "id": "floats/f_trig/clang-O0",
+   "family": "c",
+   "prog": "f_trig",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_trig__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_trig.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sin_poly",
+     "kinds": [
+      "fr:-3:3"
+     ]
+    },
+    {
+     "name": "cos_poly",
+     "kinds": [
+      "fr:-3:3"
+     ]
+    },
+    {
+     "name": "atan_approx",
+     "kinds": [
+      "fr:-1:1"
+     ]
+    },
+    {
+     "name": "deg2rad",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "tan_ratio",
+     "kinds": [
+      "fr:-1:1"
+     ]
+    }
+   ],
+   "bytes": 1319
+  },
+  {
+   "id": "floats/f_trig/clang-O2",
+   "family": "c",
+   "prog": "f_trig",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_trig__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_trig.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sin_poly",
+     "kinds": [
+      "fr:-3:3"
+     ]
+    },
+    {
+     "name": "cos_poly",
+     "kinds": [
+      "fr:-3:3"
+     ]
+    },
+    {
+     "name": "atan_approx",
+     "kinds": [
+      "fr:-1:1"
+     ]
+    },
+    {
+     "name": "deg2rad",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "tan_ratio",
+     "kinds": [
+      "fr:-1:1"
+     ]
+    }
+   ],
+   "bytes": 835
+  },
+  {
+   "id": "floats/f_trig/clang-O2-sat",
+   "family": "c",
+   "prog": "f_trig",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_trig__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_trig.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sin_poly",
+     "kinds": [
+      "fr:-3:3"
+     ]
+    },
+    {
+     "name": "cos_poly",
+     "kinds": [
+      "fr:-3:3"
+     ]
+    },
+    {
+     "name": "atan_approx",
+     "kinds": [
+      "fr:-1:1"
+     ]
+    },
+    {
+     "name": "deg2rad",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "tan_ratio",
+     "kinds": [
+      "fr:-1:1"
+     ]
+    }
+   ],
+   "bytes": 860
+  },
+  {
+   "id": "floats/f_trig/clang-Os",
+   "family": "c",
+   "prog": "f_trig",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_trig__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_trig.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sin_poly",
+     "kinds": [
+      "fr:-3:3"
+     ]
+    },
+    {
+     "name": "cos_poly",
+     "kinds": [
+      "fr:-3:3"
+     ]
+    },
+    {
+     "name": "atan_approx",
+     "kinds": [
+      "fr:-1:1"
+     ]
+    },
+    {
+     "name": "deg2rad",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "tan_ratio",
+     "kinds": [
+      "fr:-1:1"
+     ]
+    }
+   ],
+   "bytes": 835
+  },
+  {
+   "id": "floats/f_trig/zigcc-O2",
+   "family": "c",
+   "prog": "f_trig",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_trig__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_trig.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sin_poly",
+     "kinds": [
+      "fr:-3:3"
+     ]
+    },
+    {
+     "name": "cos_poly",
+     "kinds": [
+      "fr:-3:3"
+     ]
+    },
+    {
+     "name": "atan_approx",
+     "kinds": [
+      "fr:-1:1"
+     ]
+    },
+    {
+     "name": "deg2rad",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "tan_ratio",
+     "kinds": [
+      "fr:-1:1"
+     ]
+    }
+   ],
+   "bytes": 2378
+  },
+  {
+   "id": "floats/f_trig/wopt-O3",
+   "family": "c",
+   "prog": "f_trig",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_trig__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_trig.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sin_poly",
+     "kinds": [
+      "fr:-3:3"
+     ]
+    },
+    {
+     "name": "cos_poly",
+     "kinds": [
+      "fr:-3:3"
+     ]
+    },
+    {
+     "name": "atan_approx",
+     "kinds": [
+      "fr:-1:1"
+     ]
+    },
+    {
+     "name": "deg2rad",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "tan_ratio",
+     "kinds": [
+      "fr:-1:1"
+     ]
+    }
+   ],
+   "bytes": 738
+  },
+  {
+   "id": "floats/f_vec3/clang-O0",
+   "family": "c",
+   "prog": "f_vec3",
+   "cfg": "clang-O0",
+   "wasm": "build/floats/c/f_vec3__clang-O0.wasm",
+   "src": "tracks/floats/src/c/f_vec3.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "v3_dot",
+     "kinds": [
+      "f32s:3",
+      "f32s:3"
+     ]
+    },
+    {
+     "name": "v3_cross",
+     "kinds": [
+      "f32s:3",
+      "f32s:3",
+      "f32s:3"
+     ]
+    },
+    {
+     "name": "v3_len",
+     "kinds": [
+      "f32s:3"
+     ]
+    },
+    {
+     "name": "v3_normalize",
+     "kinds": [
+      "f32s:3"
+     ]
+    },
+    {
+     "name": "v3_scale_add",
+     "kinds": [
+      "f32s:3",
+      "f32s:3",
+      "fr:-2:2"
+     ]
+    }
+   ],
+   "bytes": 1614
+  },
+  {
+   "id": "floats/f_vec3/clang-O2",
+   "family": "c",
+   "prog": "f_vec3",
+   "cfg": "clang-O2",
+   "wasm": "build/floats/c/f_vec3__clang-O2.wasm",
+   "src": "tracks/floats/src/c/f_vec3.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "v3_dot",
+     "kinds": [
+      "f32s:3",
+      "f32s:3"
+     ]
+    },
+    {
+     "name": "v3_cross",
+     "kinds": [
+      "f32s:3",
+      "f32s:3",
+      "f32s:3"
+     ]
+    },
+    {
+     "name": "v3_len",
+     "kinds": [
+      "f32s:3"
+     ]
+    },
+    {
+     "name": "v3_normalize",
+     "kinds": [
+      "f32s:3"
+     ]
+    },
+    {
+     "name": "v3_scale_add",
+     "kinds": [
+      "f32s:3",
+      "f32s:3",
+      "fr:-2:2"
+     ]
+    }
+   ],
+   "bytes": 686
+  },
+  {
+   "id": "floats/f_vec3/clang-O2-sat",
+   "family": "c",
+   "prog": "f_vec3",
+   "cfg": "clang-O2-sat",
+   "wasm": "build/floats/c/f_vec3__clang-O2-sat.wasm",
+   "src": "tracks/floats/src/c/f_vec3.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "v3_dot",
+     "kinds": [
+      "f32s:3",
+      "f32s:3"
+     ]
+    },
+    {
+     "name": "v3_cross",
+     "kinds": [
+      "f32s:3",
+      "f32s:3",
+      "f32s:3"
+     ]
+    },
+    {
+     "name": "v3_len",
+     "kinds": [
+      "f32s:3"
+     ]
+    },
+    {
+     "name": "v3_normalize",
+     "kinds": [
+      "f32s:3"
+     ]
+    },
+    {
+     "name": "v3_scale_add",
+     "kinds": [
+      "f32s:3",
+      "f32s:3",
+      "fr:-2:2"
+     ]
+    }
+   ],
+   "bytes": 711
+  },
+  {
+   "id": "floats/f_vec3/clang-Os",
+   "family": "c",
+   "prog": "f_vec3",
+   "cfg": "clang-Os",
+   "wasm": "build/floats/c/f_vec3__clang-Os.wasm",
+   "src": "tracks/floats/src/c/f_vec3.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "v3_dot",
+     "kinds": [
+      "f32s:3",
+      "f32s:3"
+     ]
+    },
+    {
+     "name": "v3_cross",
+     "kinds": [
+      "f32s:3",
+      "f32s:3",
+      "f32s:3"
+     ]
+    },
+    {
+     "name": "v3_len",
+     "kinds": [
+      "f32s:3"
+     ]
+    },
+    {
+     "name": "v3_normalize",
+     "kinds": [
+      "f32s:3"
+     ]
+    },
+    {
+     "name": "v3_scale_add",
+     "kinds": [
+      "f32s:3",
+      "f32s:3",
+      "fr:-2:2"
+     ]
+    }
+   ],
+   "bytes": 686
+  },
+  {
+   "id": "floats/f_vec3/zigcc-O2",
+   "family": "c",
+   "prog": "f_vec3",
+   "cfg": "zigcc-O2",
+   "wasm": "build/floats/c/f_vec3__zigcc-O2.wasm",
+   "src": "tracks/floats/src/c/f_vec3.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "v3_dot",
+     "kinds": [
+      "f32s:3",
+      "f32s:3"
+     ]
+    },
+    {
+     "name": "v3_cross",
+     "kinds": [
+      "f32s:3",
+      "f32s:3",
+      "f32s:3"
+     ]
+    },
+    {
+     "name": "v3_len",
+     "kinds": [
+      "f32s:3"
+     ]
+    },
+    {
+     "name": "v3_normalize",
+     "kinds": [
+      "f32s:3"
+     ]
+    },
+    {
+     "name": "v3_scale_add",
+     "kinds": [
+      "f32s:3",
+      "f32s:3",
+      "fr:-2:2"
+     ]
+    }
+   ],
+   "bytes": 2573
+  },
+  {
+   "id": "floats/f_vec3/wopt-O3",
+   "family": "c",
+   "prog": "f_vec3",
+   "cfg": "wopt-O3",
+   "wasm": "build/floats/c/f_vec3__wopt-O3.wasm",
+   "src": "tracks/floats/src/c/f_vec3.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "v3_dot",
+     "kinds": [
+      "f32s:3",
+      "f32s:3"
+     ]
+    },
+    {
+     "name": "v3_cross",
+     "kinds": [
+      "f32s:3",
+      "f32s:3",
+      "f32s:3"
+     ]
+    },
+    {
+     "name": "v3_len",
+     "kinds": [
+      "f32s:3"
+     ]
+    },
+    {
+     "name": "v3_normalize",
+     "kinds": [
+      "f32s:3"
+     ]
+    },
+    {
+     "name": "v3_scale_add",
+     "kinds": [
+      "f32s:3",
+      "f32s:3",
+      "fr:-2:2"
+     ]
+    }
+   ],
+   "bytes": 888
+  },
+  {
+   "id": "floats/z_fbasic/zig-ReleaseSmall",
+   "family": "zig",
+   "prog": "z_fbasic",
+   "cfg": "zig-ReleaseSmall",
+   "wasm": "build/floats/zig/z_fbasic__zig-ReleaseSmall.wasm",
+   "src": "tracks/floats/src/zig/z_fbasic.zig",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mix32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "mix64",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "lerp",
+     "kinds": [
+      "f64",
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "avg3",
+     "kinds": [
+      "f32",
+      "f32",
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 216
+  },
+  {
+   "id": "floats/z_fbasic/zig-ReleaseFast",
+   "family": "zig",
+   "prog": "z_fbasic",
+   "cfg": "zig-ReleaseFast",
+   "wasm": "build/floats/zig/z_fbasic__zig-ReleaseFast.wasm",
+   "src": "tracks/floats/src/zig/z_fbasic.zig",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mix32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "mix64",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "lerp",
+     "kinds": [
+      "f64",
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "avg3",
+     "kinds": [
+      "f32",
+      "f32",
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 5957
+  },
+  {
+   "id": "floats/z_fbits/zig-ReleaseSmall",
+   "family": "zig",
+   "prog": "z_fbits",
+   "cfg": "zig-ReleaseSmall",
+   "wasm": "build/floats/zig/z_fbits__zig-ReleaseSmall.wasm",
+   "src": "tracks/floats/src/zig/z_fbits.zig",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "bits32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "bits64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "from32",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "exponent",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "is_nan",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "copysign32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 226
+  },
+  {
+   "id": "floats/z_fbits/zig-ReleaseFast",
+   "family": "zig",
+   "prog": "z_fbits",
+   "cfg": "zig-ReleaseFast",
+   "wasm": "build/floats/zig/z_fbits__zig-ReleaseFast.wasm",
+   "src": "tracks/floats/src/zig/z_fbits.zig",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "bits32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "bits64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "from32",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "exponent",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "is_nan",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "copysign32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 6668
+  },
+  {
+   "id": "floats/z_fconv/zig-ReleaseSmall",
+   "family": "zig",
+   "prog": "z_fconv",
+   "cfg": "zig-ReleaseSmall",
+   "wasm": "build/floats/zig/z_fconv__zig-ReleaseSmall.wasm",
+   "src": "tracks/floats/src/zig/z_fconv.zig",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "i2d",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "u2f",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "l2d",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "demote",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "promote",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "d2i_sat",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "f2u_sat",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "d2l_checked",
+     "kinds": [
+      "fr:-1000000:1000000"
+     ]
+    }
+   ],
+   "bytes": 347
+  },
+  {
+   "id": "floats/z_fconv/zig-ReleaseFast",
+   "family": "zig",
+   "prog": "z_fconv",
+   "cfg": "zig-ReleaseFast",
+   "wasm": "build/floats/zig/z_fconv__zig-ReleaseFast.wasm",
+   "src": "tracks/floats/src/zig/z_fconv.zig",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "i2d",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "u2f",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "l2d",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "demote",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "promote",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "d2i_sat",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "f2u_sat",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "d2l_checked",
+     "kinds": [
+      "fr:-1000000:1000000"
+     ]
+    }
+   ],
+   "bytes": 7351
+  },
+  {
+   "id": "floats/z_fmath/zig-ReleaseSmall",
+   "family": "zig",
+   "prog": "z_fmath",
+   "cfg": "zig-ReleaseSmall",
+   "wasm": "build/floats/zig/z_fmath__zig-ReleaseSmall.wasm",
+   "src": "tracks/floats/src/zig/z_fmath.zig",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sqrt64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "floor32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "ceil64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "trunc32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "abs64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "min64",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "max32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "round64",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 491
+  },
+  {
+   "id": "floats/z_fmath/zig-ReleaseFast",
+   "family": "zig",
+   "prog": "z_fmath",
+   "cfg": "zig-ReleaseFast",
+   "wasm": "build/floats/zig/z_fmath__zig-ReleaseFast.wasm",
+   "src": "tracks/floats/src/zig/z_fmath.zig",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sqrt64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "floor32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "ceil64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "trunc32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "abs64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "min64",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "max32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "round64",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 587492
+  },
+  {
+   "id": "floats/z_fnewton/zig-ReleaseSmall",
+   "family": "zig",
+   "prog": "z_fnewton",
+   "cfg": "zig-ReleaseSmall",
+   "wasm": "build/floats/zig/z_fnewton__zig-ReleaseSmall.wasm",
+   "src": "tracks/floats/src/zig/z_fnewton.zig",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "newton_sqrt",
+     "kinds": [
+      "fr:0:1000000"
+     ]
+    },
+    {
+     "name": "cbrt",
+     "kinds": [
+      "fr:-1000:1000"
+     ]
+    },
+    {
+     "name": "exp_series",
+     "kinds": [
+      "fr:-4:4"
+     ]
+    },
+    {
+     "name": "pow_int",
+     "kinds": [
+      "fr:-2:2",
+      "u12"
+     ]
+    }
+   ],
+   "bytes": 541
+  },
+  {
+   "id": "floats/z_fnewton/zig-ReleaseFast",
+   "family": "zig",
+   "prog": "z_fnewton",
+   "cfg": "zig-ReleaseFast",
+   "wasm": "build/floats/zig/z_fnewton__zig-ReleaseFast.wasm",
+   "src": "tracks/floats/src/zig/z_fnewton.zig",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "newton_sqrt",
+     "kinds": [
+      "fr:0:1000000"
+     ]
+    },
+    {
+     "name": "cbrt",
+     "kinds": [
+      "fr:-1000:1000"
+     ]
+    },
+    {
+     "name": "exp_series",
+     "kinds": [
+      "fr:-4:4"
+     ]
+    },
+    {
+     "name": "pow_int",
+     "kinds": [
+      "fr:-2:2",
+      "u12"
+     ]
+    }
+   ],
+   "bytes": 8067
+  },
+  {
+   "id": "floats/z_fvec/zig-ReleaseSmall",
+   "family": "zig",
+   "prog": "z_fvec",
+   "cfg": "zig-ReleaseSmall",
+   "wasm": "build/floats/zig/z_fvec__zig-ReleaseSmall.wasm",
+   "src": "tracks/floats/src/zig/z_fvec.zig",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "dot",
+     "kinds": [
+      "f64s:8",
+      "f64s:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "scale",
+     "kinds": [
+      "f32s:8",
+      "u8",
+      "fr:-3:3"
+     ]
+    },
+    {
+     "name": "norm",
+     "kinds": [
+      "f32s:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "maxidx",
+     "kinds": [
+      "f64s:8",
+      "r:1:8"
+     ]
+    }
+   ],
+   "bytes": 380
+  },
+  {
+   "id": "floats/z_fvec/zig-ReleaseFast",
+   "family": "zig",
+   "prog": "z_fvec",
+   "cfg": "zig-ReleaseFast",
+   "wasm": "build/floats/zig/z_fvec__zig-ReleaseFast.wasm",
+   "src": "tracks/floats/src/zig/z_fvec.zig",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "dot",
+     "kinds": [
+      "f64s:8",
+      "f64s:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "scale",
+     "kinds": [
+      "f32s:8",
+      "u8",
+      "fr:-3:3"
+     ]
+    },
+    {
+     "name": "norm",
+     "kinds": [
+      "f32s:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "maxidx",
+     "kinds": [
+      "f64s:8",
+      "r:1:8"
+     ]
+    }
+   ],
+   "bytes": 8265
+  },
+  {
+   "id": "floats/as_fbasic/asc-O0",
+   "family": "as",
+   "prog": "as_fbasic",
+   "cfg": "asc-O0",
+   "wasm": "build/floats/as/as_fbasic__asc-O0.wasm",
+   "src": "tracks/floats/src/as/as_fbasic.ts",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "mix32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "mix64",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "hyp",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "avg3",
+     "kinds": [
+      "f32",
+      "f32",
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 204
+  },
+  {
+   "id": "floats/as_fbasic/asc-O3",
+   "family": "as",
+   "prog": "as_fbasic",
+   "cfg": "asc-O3",
+   "wasm": "build/floats/as/as_fbasic__asc-O3.wasm",
+   "src": "tracks/floats/src/as/as_fbasic.ts",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "mix32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "mix64",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "hyp",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "avg3",
+     "kinds": [
+      "f32",
+      "f32",
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 192
+  },
+  {
+   "id": "floats/as_fbuiltin/asc-O0",
+   "family": "as",
+   "prog": "as_fbuiltin",
+   "cfg": "asc-O0",
+   "wasm": "build/floats/as/as_fbuiltin__asc-O0.wasm",
+   "src": "tracks/floats/src/as/as_fbuiltin.ts",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "min64",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "max32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "ceil64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "floor32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "trunc64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "nearest32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "copysign64",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "abs32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "sqrt32",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 243
+  },
+  {
+   "id": "floats/as_fbuiltin/asc-O3",
+   "family": "as",
+   "prog": "as_fbuiltin",
+   "cfg": "asc-O3",
+   "wasm": "build/floats/as/as_fbuiltin__asc-O3.wasm",
+   "src": "tracks/floats/src/as/as_fbuiltin.ts",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "min64",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "max32",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "ceil64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "floor32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "trunc64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "nearest32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "copysign64",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "abs32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "sqrt32",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 226
+  },
+  {
+   "id": "floats/as_fcmp/asc-O0",
+   "family": "as",
+   "prog": "as_fcmp",
+   "cfg": "asc-O0",
+   "wasm": "build/floats/as/as_fcmp__asc-O0.wasm",
+   "src": "tracks/floats/src/as/as_fcmp.ts",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "cmp_all",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "clamp",
+     "kinds": [
+      "f32",
+      "fr:-5:0",
+      "fr:0:5"
+     ]
+    },
+    {
+     "name": "is_nan",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "is_finite",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "sign",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 298
+  },
+  {
+   "id": "floats/as_fcmp/asc-O3",
+   "family": "as",
+   "prog": "as_fcmp",
+   "cfg": "asc-O3",
+   "wasm": "build/floats/as/as_fcmp__asc-O3.wasm",
+   "src": "tracks/floats/src/as/as_fcmp.ts",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "cmp_all",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "clamp",
+     "kinds": [
+      "f32",
+      "fr:-5:0",
+      "fr:0:5"
+     ]
+    },
+    {
+     "name": "is_nan",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "is_finite",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "sign",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 273
+  },
+  {
+   "id": "floats/as_fconv/asc-O0",
+   "family": "as",
+   "prog": "as_fconv",
+   "cfg": "asc-O0",
+   "wasm": "build/floats/as/as_fconv__asc-O0.wasm",
+   "src": "tracks/floats/src/as/as_fconv.ts",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "d2i",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "f2u",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "d2l",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "i2f",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "ul2d",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "demote",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "promote",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "bits",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "frombits",
+     "kinds": [
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 234
+  },
+  {
+   "id": "floats/as_fconv/asc-O3",
+   "family": "as",
+   "prog": "as_fconv",
+   "cfg": "asc-O3",
+   "wasm": "build/floats/as/as_fconv__asc-O3.wasm",
+   "src": "tracks/floats/src/as/as_fconv.ts",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "d2i",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "f2u",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "d2l",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "i2f",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "ul2d",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "demote",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "promote",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "bits",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "frombits",
+     "kinds": [
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 217
+  },
+  {
+   "id": "floats/as_fmem/asc-O0",
+   "family": "as",
+   "prog": "as_fmem",
+   "cfg": "asc-O0",
+   "wasm": "build/floats/as/as_fmem__asc-O0.wasm",
+   "src": "tracks/floats/src/as/as_fmem.ts",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dot",
+     "kinds": [
+      "f64s:8",
+      "f64s:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "scale",
+     "kinds": [
+      "f32s:8",
+      "u8",
+      "fr:-3:3"
+     ]
+    },
+    {
+     "name": "sum_sq",
+     "kinds": [
+      "f32s:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "prefix",
+     "kinds": [
+      "f64s:8",
+      "u8"
+     ]
+    }
+   ],
+   "bytes": 383
+  },
+  {
+   "id": "floats/as_fmem/asc-O3",
+   "family": "as",
+   "prog": "as_fmem",
+   "cfg": "asc-O3",
+   "wasm": "build/floats/as/as_fmem__asc-O3.wasm",
+   "src": "tracks/floats/src/as/as_fmem.ts",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dot",
+     "kinds": [
+      "f64s:8",
+      "f64s:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "scale",
+     "kinds": [
+      "f32s:8",
+      "u8",
+      "fr:-3:3"
+     ]
+    },
+    {
+     "name": "sum_sq",
+     "kinds": [
+      "f32s:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "prefix",
+     "kinds": [
+      "f64s:8",
+      "u8"
+     ]
+    }
+   ],
+   "bytes": 316
+  },
+  {
+   "id": "floats/as_fpoly/asc-O0",
+   "family": "as",
+   "prog": "as_fpoly",
+   "cfg": "asc-O0",
+   "wasm": "build/floats/as/as_fpoly__asc-O0.wasm",
+   "src": "tracks/floats/src/as/as_fpoly.ts",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "horner",
+     "kinds": [
+      "fr:-2:2"
+     ]
+    },
+    {
+     "name": "newton",
+     "kinds": [
+      "fr:0:10000"
+     ]
+    },
+    {
+     "name": "exp_series",
+     "kinds": [
+      "fr:-4:4"
+     ]
+    },
+    {
+     "name": "pow_int",
+     "kinds": [
+      "fr:-2:2",
+      "u12"
+     ]
+    }
+   ],
+   "bytes": 462
+  },
+  {
+   "id": "floats/as_fpoly/asc-O3",
+   "family": "as",
+   "prog": "as_fpoly",
+   "cfg": "asc-O3",
+   "wasm": "build/floats/as/as_fpoly__asc-O3.wasm",
+   "src": "tracks/floats/src/as/as_fpoly.ts",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "horner",
+     "kinds": [
+      "fr:-2:2"
+     ]
+    },
+    {
+     "name": "newton",
+     "kinds": [
+      "fr:0:10000"
+     ]
+    },
+    {
+     "name": "exp_series",
+     "kinds": [
+      "fr:-4:4"
+     ]
+    },
+    {
+     "name": "pow_int",
+     "kinds": [
+      "fr:-2:2",
+      "u12"
+     ]
+    }
+   ],
+   "bytes": 430
+  },
+  {
+   "id": "floats/as_fstate/asc-O0",
+   "family": "as",
+   "prog": "as_fstate",
+   "cfg": "asc-O0",
+   "wasm": "build/floats/as/as_fstate__asc-O0.wasm",
+   "src": "tracks/floats/src/as/as_fstate.ts",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "push",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "mean",
+     "kinds": []
+    },
+    {
+     "name": "reset",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "decay",
+     "kinds": [
+      "fr:0:1"
+     ]
+    }
+   ],
+   "bytes": 228
+  },
+  {
+   "id": "floats/as_fstate/asc-O3",
+   "family": "as",
+   "prog": "as_fstate",
+   "cfg": "asc-O3",
+   "wasm": "build/floats/as/as_fstate__asc-O3.wasm",
+   "src": "tracks/floats/src/as/as_fstate.ts",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "push",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "mean",
+     "kinds": []
+    },
+    {
+     "name": "reset",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "decay",
+     "kinds": [
+      "fr:0:1"
+     ]
+    }
+   ],
+   "bytes": 209
+  },
+  {
+   "id": "floats/as_libm/asc-O0",
+   "family": "as",
+   "prog": "as_libm",
+   "cfg": "asc-O0",
+   "wasm": "build/floats/as/as_libm__asc-O0.wasm",
+   "src": "tracks/floats/src/as/as_libm.ts",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sin64",
+     "kinds": [
+      "fr:-10:10"
+     ]
+    },
+    {
+     "name": "cos64",
+     "kinds": [
+      "fr:-10:10"
+     ]
+    },
+    {
+     "name": "exp64",
+     "kinds": [
+      "fr:-20:20"
+     ]
+    },
+    {
+     "name": "log64",
+     "kinds": [
+      "fr:0:1000"
+     ]
+    },
+    {
+     "name": "pow64",
+     "kinds": [
+      "fr:0:10",
+      "fr:-3:3"
+     ]
+    },
+    {
+     "name": "sqrt_f32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "atan2_64",
+     "kinds": [
+      "fr:-5:5",
+      "fr:-5:5"
+     ]
+    },
+    {
+     "name": "round64",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 18677
+  },
+  {
+   "id": "floats/as_libm/asc-O3",
+   "family": "as",
+   "prog": "as_libm",
+   "cfg": "asc-O3",
+   "wasm": "build/floats/as/as_libm__asc-O3.wasm",
+   "src": "tracks/floats/src/as/as_libm.ts",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sin64",
+     "kinds": [
+      "fr:-10:10"
+     ]
+    },
+    {
+     "name": "cos64",
+     "kinds": [
+      "fr:-10:10"
+     ]
+    },
+    {
+     "name": "exp64",
+     "kinds": [
+      "fr:-20:20"
+     ]
+    },
+    {
+     "name": "log64",
+     "kinds": [
+      "fr:0:1000"
+     ]
+    },
+    {
+     "name": "pow64",
+     "kinds": [
+      "fr:0:10",
+      "fr:-3:3"
+     ]
+    },
+    {
+     "name": "sqrt_f32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "atan2_64",
+     "kinds": [
+      "fr:-5:5",
+      "fr:-5:5"
+     ]
+    },
+    {
+     "name": "round64",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 16684
+  },
+  {
+   "id": "floats/w_convert/wat",
+   "family": "wat",
+   "prog": "w_convert",
+   "cfg": "wat",
+   "wasm": "build/floats/wat/w_convert__wat.wasm",
+   "src": "tracks/floats/src/wat/w_convert.wat",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "f32_convert_i32_s",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "f32_convert_i32_u",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "f32_convert_i64_s",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "f32_convert_i64_u",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "f64_convert_i32_s",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "f64_convert_i32_u",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "f64_convert_i64_s",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "f64_convert_i64_u",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "f64_promote_f32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "f32_demote_f64",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 346
+  },
+  {
+   "id": "floats/w_f32_bin/wat",
+   "family": "wat",
+   "prog": "w_f32_bin",
+   "cfg": "wat",
+   "wasm": "build/floats/wat/w_f32_bin__wat.wasm",
+   "src": "tracks/floats/src/wat/w_f32_bin.wat",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "add",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "sub",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "mul",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "div",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "min",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "max",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "copysign",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 160
+  },
+  {
+   "id": "floats/w_f32_cmp/wat",
+   "family": "wat",
+   "prog": "w_f32_cmp",
+   "cfg": "wat",
+   "wasm": "build/floats/wat/w_f32_cmp__wat.wasm",
+   "src": "tracks/floats/src/wat/w_f32_cmp.wat",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "eq",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "ne",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "lt",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "gt",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "le",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "ge",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 132
+  },
+  {
+   "id": "floats/w_f32_un/wat",
+   "family": "wat",
+   "prog": "w_f32_un",
+   "cfg": "wat",
+   "wasm": "build/floats/wat/w_f32_un__wat.wasm",
+   "src": "tracks/floats/src/wat/w_f32_un.wat",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sqrt",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "abs",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "neg",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "ceil",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "floor",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "trunc",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "nearest",
+     "kinds": [
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 150
+  },
+  {
+   "id": "floats/w_f64_bin/wat",
+   "family": "wat",
+   "prog": "w_f64_bin",
+   "cfg": "wat",
+   "wasm": "build/floats/wat/w_f64_bin__wat.wasm",
+   "src": "tracks/floats/src/wat/w_f64_bin.wat",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "add",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "sub",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "mul",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "div",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "min",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "max",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "copysign",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 160
+  },
+  {
+   "id": "floats/w_f64_cmp/wat",
+   "family": "wat",
+   "prog": "w_f64_cmp",
+   "cfg": "wat",
+   "wasm": "build/floats/wat/w_f64_cmp__wat.wasm",
+   "src": "tracks/floats/src/wat/w_f64_cmp.wat",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "eq",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "ne",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "lt",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "gt",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "le",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "ge",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 132
+  },
+  {
+   "id": "floats/w_f64_un/wat",
+   "family": "wat",
+   "prog": "w_f64_un",
+   "cfg": "wat",
+   "wasm": "build/floats/wat/w_f64_un__wat.wasm",
+   "src": "tracks/floats/src/wat/w_f64_un.wat",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "sqrt",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "abs",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "neg",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "ceil",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "floor",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "trunc",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "nearest",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 150
+  },
+  {
+   "id": "floats/w_fexpr/wat",
+   "family": "wat",
+   "prog": "w_fexpr",
+   "cfg": "wat",
+   "wasm": "build/floats/wat/w_fexpr__wat.wasm",
+   "src": "tracks/floats/src/wat/w_fexpr.wat",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "add_zero",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "mul_one",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sub_self",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "div_self",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "neg_neg",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "zero_minus",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "assoc",
+     "kinds": [
+      "f64",
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "distrib",
+     "kinds": [
+      "f32",
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "cmp_chain",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "trunc_convert",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "convert_trunc",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "demote_promote",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 405
+  },
+  {
+   "id": "floats/w_flocals/wat",
+   "family": "wat",
+   "prog": "w_flocals",
+   "cfg": "wat",
+   "wasm": "build/floats/wat/w_flocals__wat.wasm",
+   "src": "tracks/floats/src/wat/w_flocals.wat",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sel32",
+     "kinds": [
+      "i32",
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "sel64",
+     "kinds": [
+      "i32",
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "acc",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "loop_sum",
+     "kinds": [
+      "u20",
+      "f32"
+     ]
+    },
+    {
+     "name": "two",
+     "kinds": [
+      "f32",
+      "f64"
+     ]
+    },
+    {
+     "name": "indirect",
+     "kinds": [
+      "u3",
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "tee_chain",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "brif",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 497
+  },
+  {
+   "id": "floats/w_fmem/wat",
+   "family": "wat",
+   "prog": "w_fmem",
+   "cfg": "wat",
+   "wasm": "build/floats/wat/w_fmem__wat.wasm",
+   "src": "tracks/floats/src/wat/w_fmem.wat",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "store_load32",
+     "kinds": [
+      "r:0:65000",
+      "f32"
+     ]
+    },
+    {
+     "name": "store_load64",
+     "kinds": [
+      "r:0:65000",
+      "f64"
+     ]
+    },
+    {
+     "name": "load_f32_as_bits",
+     "kinds": [
+      "ptr:16",
+      "u12"
+     ]
+    },
+    {
+     "name": "store_bits_load_f64",
+     "kinds": [
+      "r:0:65000",
+      "i64"
+     ]
+    },
+    {
+     "name": "unaligned",
+     "kinds": [
+      "r:0:65000",
+      "f64"
+     ]
+    },
+    {
+     "name": "sum4",
+     "kinds": [
+      "f32s:4"
+     ]
+    },
+    {
+     "name": "edge",
+     "kinds": [
+      "r:65520:65540",
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 310
+  },
+  {
+   "id": "floats/w_fnan/wat",
+   "family": "wat",
+   "prog": "w_fnan",
+   "cfg": "wat",
+   "wasm": "build/floats/wat/w_fnan__wat.wasm",
+   "src": "tracks/floats/src/wat/w_fnan.wat",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "add_nan32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "mul_nan64",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "zero_div32",
+     "kinds": []
+    },
+    {
+     "name": "zero_div64",
+     "kinds": []
+    },
+    {
+     "name": "inf_sub",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "sqrt_neg",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "neg_nan",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "abs_nan",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "copysign_nan",
+     "kinds": [
+      "f64",
+      "f64"
+     ]
+    },
+    {
+     "name": "min_nan",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "promote_bits",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "demote_bits",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "nearest_nan",
+     "kinds": [
+      "i64"
+     ]
+    }
+   ],
+   "bytes": 432
+  },
+  {
+   "id": "floats/w_reinterpret/wat",
+   "family": "wat",
+   "prog": "w_reinterpret",
+   "cfg": "wat",
+   "wasm": "build/floats/wat/w_reinterpret__wat.wasm",
+   "src": "tracks/floats/src/wat/w_reinterpret.wat",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "f32_bits",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "f64_bits",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "bits_f32",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "bits_f64",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "const_nan32",
+     "kinds": []
+    },
+    {
+     "name": "const_nan64",
+     "kinds": []
+    },
+    {
+     "name": "const_misc32",
+     "kinds": [
+      "u7"
+     ]
+    },
+    {
+     "name": "const_misc64",
+     "kinds": [
+      "u7"
+     ]
+    },
+    {
+     "name": "round_trip32",
+     "kinds": [
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 470
+  },
+  {
+   "id": "floats/w_trunc/wat",
+   "family": "wat",
+   "prog": "w_trunc",
+   "cfg": "wat",
+   "wasm": "build/floats/wat/w_trunc__wat.wasm",
+   "src": "tracks/floats/src/wat/w_trunc.wat",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "i32_trunc_f32_s",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "i32_trunc_f32_u",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "i32_trunc_f64_s",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "i32_trunc_f64_u",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "i64_trunc_f32_s",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "i64_trunc_f32_u",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "i64_trunc_f64_s",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "i64_trunc_f64_u",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 267
+  },
+  {
+   "id": "floats/w_trunc_sat/wat",
+   "family": "wat",
+   "prog": "w_trunc_sat",
+   "cfg": "wat",
+   "wasm": "build/floats/wat/w_trunc_sat__wat.wasm",
+   "src": "tracks/floats/src/wat/w_trunc_sat.wat",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "i32_trunc_sat_f32_s",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "i32_trunc_sat_f32_u",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "i32_trunc_sat_f64_s",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "i32_trunc_sat_f64_u",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "i64_trunc_sat_f32_s",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "i64_trunc_sat_f32_u",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "i64_trunc_sat_f64_s",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "i64_trunc_sat_f64_u",
+     "kinds": [
+      "f64"
+     ]
+    }
+   ],
+   "bytes": 307
+  }
+ ]
+}

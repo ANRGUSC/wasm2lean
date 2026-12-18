@@ -11,3 +11,5 @@ import Wasm2Lean.Cert
 import Wasm2Lean.MemCore
 import Wasm2Lean.MemLemmas
 import Wasm2Lean.Frame
+import Wasm2Lean.SummaryAttr
+import Wasm2Lean.Summary

@@ -23,11 +23,20 @@ function makeImports() {
   for (const imp of WebAssembly.Module.imports(mod)) {
     imports[imp.module] ??= {};
     if (imp.kind === 'function') {
-      imports[imp.module][imp.name] = () => { throw new WebAssembly.RuntimeError('host import called'); };
+      if (plan.host === 'zero') {
+        const sig = (plan.imports || []).find(x => x.module === imp.module && x.name === imp.name);
+        const rs = sig ? sig.results : [];
+        const z = t => (t === 'i64' ? 0n : 0);
+        imports[imp.module][imp.name] = () => (rs.length === 0 ? undefined : rs.length === 1 ? z(rs[0]) : rs.map(z));
+      } else {
+        imports[imp.module][imp.name] = () => { throw new WebAssembly.RuntimeError('host import called'); };
+      }
     } else if (imp.kind === 'memory') {
       imports[imp.module][imp.name] = new WebAssembly.Memory({ initial: 2 });
     } else if (imp.kind === 'global') {
-      imports[imp.module][imp.name] = new WebAssembly.Global({ value: 'i32', mutable: false }, 0);
+      const g = (plan.import_globals || []).find(x => x.module === imp.module && x.name === imp.name);
+      const ty = g ? g.type : 'i32';
+      imports[imp.module][imp.name] = new WebAssembly.Global({ value: ty, mutable: g ? g.mutable : false }, ty === 'i64' ? 0n : 0);
     } else if (imp.kind === 'table') {
       imports[imp.module][imp.name] = new WebAssembly.Table({ initial: 0, element: 'anyfunc' });
     }
@@ -133,7 +142,7 @@ for (const exp of plan.exports) {
       const u8 = mem ? new Uint8Array(mem.buffer) : new Uint8Array(0);
       line = 'ok ' + vals + '|' + fnv32(u8) + ':' + u8.length;
     } catch (e) {
-      if (e instanceof WebAssembly.RuntimeError) line = 'trap';
+      if (e instanceof WebAssembly.RuntimeError || e instanceof RangeError) line = 'trap';
       else line = 'jserror ' + String(e).replace(/\n/g, ' ');
     }
     expLines.push(line);

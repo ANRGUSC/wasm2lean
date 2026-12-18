@@ -1,0 +1,1936 @@
+{
+ "run": "fuzz-01",
+ "split": "fuzz",
+ "results": [
+  {
+   "id": "fuzz/fuzz0000/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0000",
+   "bytes": 1184,
+   "items": {
+    "func": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 6
+    }
+   },
+   "errors": [],
+   "t_lift": 0.002142190933227539,
+   "lean_bytes": 64257,
+   "equations": 24,
+   "stripped_custom": false,
+   "functions": 1,
+   "instrs": 160,
+   "t_lean": 2.0562145709991455,
+   "theorems": 25,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.03877758979797363
+  },
+  {
+   "id": "fuzz/fuzz0001/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0001",
+   "bytes": 618,
+   "items": {
+    "func_5": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_5||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |2334840472:1048576\"}"
+    },
+    "func_5_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_5_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |2334840472:1048576\"}"
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0047588348388671875,
+   "lean_bytes": 34536,
+   "equations": 25,
+   "stripped_custom": false,
+   "functions": 4,
+   "instrs": 131,
+   "t_lean": 1.3766310214996338,
+   "theorems": 26,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.08456897735595703
+  },
+  {
+   "id": "fuzz/fuzz0002/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0002",
+   "bytes": 795,
+   "items": {},
+   "errors": [],
+   "t_lift": 0.0007646083831787109,
+   "lean_bytes": 11493,
+   "equations": 0,
+   "stripped_custom": false,
+   "functions": 0,
+   "instrs": 0,
+   "t_lean": 0.7468843460083008,
+   "theorems": 1,
+   "axioms": [
+    "Classical.choice",
+    "propext"
+   ],
+   "t_diff": 0.03745436668395996
+  },
+  {
+   "id": "fuzz/fuzz0003/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0003",
+   "bytes": 1062,
+   "items": {
+    "func_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.002439260482788086,
+   "lean_bytes": 69336,
+   "equations": 26,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 135,
+   "t_lean": 2.1857316493988037,
+   "theorems": 27,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.03396439552307129
+  },
+  {
+   "id": "fuzz/fuzz0004/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0004",
+   "bytes": 1372,
+   "items": {
+    "func": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 6
+    },
+    "func_7_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_7_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |407327403:1048576\"}"
+    },
+    "func_9_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_9_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |407327403:1048576\"}"
+    }
+   },
+   "errors": [],
+   "t_lift": 0.003414630889892578,
+   "lean_bytes": 112033,
+   "equations": 32,
+   "stripped_custom": false,
+   "functions": 7,
+   "instrs": 160,
+   "t_lean": 2.578136920928955,
+   "theorems": 33,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.15073251724243164
+  },
+  {
+   "id": "fuzz/fuzz0005/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0005",
+   "bytes": 2017,
+   "items": {
+    "func_6_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 6
+    },
+    "func_9_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 3,
+     "vectors": 6,
+     "traps": 6
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0038814544677734375,
+   "lean_bytes": 108577,
+   "equations": 58,
+   "stripped_custom": false,
+   "functions": 7,
+   "instrs": 315,
+   "t_lean": 3.0102102756500244,
+   "theorems": 59,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.07517576217651367
+  },
+  {
+   "id": "fuzz/fuzz0006/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0006",
+   "bytes": 987,
+   "items": {
+    "func_6_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_6_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |955188201:1048576\"}"
+    },
+    "func_8_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0015559196472167969,
+   "lean_bytes": 24570,
+   "equations": 19,
+   "stripped_custom": false,
+   "functions": 6,
+   "instrs": 99,
+   "t_lean": 1.440894365310669,
+   "theorems": 20,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.04150223731994629
+  },
+  {
+   "id": "fuzz/fuzz0007/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0007",
+   "bytes": 1445,
+   "items": {
+    "func_5_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_5_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |2924809169:1048576\"}"
+    },
+    "func_8": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_8||\", \"expected\": \"ok i64:58|2166136261:0\", \"actual\": \"ok i64:58|2924809169:1048576\"}"
+    },
+    "func_8_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_8_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |2924809169:1048576\"}"
+    },
+    "func_10": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 6
+    },
+    "func_11_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_11_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |2924809169:1048576\"}"
+    },
+    "func_13": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 5,
+     "vectors": 6,
+     "traps": 6
+    },
+    "func_13_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 6,
+     "vectors": 6,
+     "traps": 6
+    },
+    "func_16": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 6,
+     "vectors": 6,
+     "traps": 6
+    }
+   },
+   "errors": [],
+   "t_lift": 0.003346681594848633,
+   "lean_bytes": 94192,
+   "equations": 84,
+   "stripped_custom": false,
+   "functions": 13,
+   "instrs": 376,
+   "t_lean": 3.0159506797790527,
+   "theorems": 85,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.10385012626647949
+  },
+  {
+   "id": "fuzz/fuzz0008/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0008",
+   "bytes": 1175,
+   "items": {
+    "func_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |1415355845:1048576\"}"
+    },
+    "func_7_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 6
+    }
+   },
+   "errors": [],
+   "t_lift": 0.003465890884399414,
+   "lean_bytes": 101629,
+   "equations": 32,
+   "stripped_custom": false,
+   "functions": 5,
+   "instrs": 150,
+   "t_lean": 2.2138636112213135,
+   "theorems": 33,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.057282447814941406
+  },
+  {
+   "id": "fuzz/fuzz0009/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0009",
+   "bytes": 1688,
+   "items": {
+    "func_6_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_6_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |661881614:1048576\"}"
+    },
+    "func_8_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 6
+    },
+    "func_10": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_10||\", \"expected\": \"ok i32:0|2166136261:0\", \"actual\": \"ok i32:0|661881614:1048576\"}"
+    },
+    "func_11_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_11_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |661881614:1048576\"}"
+    }
+   },
+   "errors": [],
+   "t_lift": 0.004387378692626953,
+   "lean_bytes": 109215,
+   "equations": 53,
+   "stripped_custom": false,
+   "functions": 10,
+   "instrs": 315,
+   "t_lean": 3.2971558570861816,
+   "theorems": 54,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.07224798202514648
+  },
+  {
+   "id": "fuzz/fuzz0010/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0010",
+   "bytes": 1587,
+   "items": {
+    "func_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |1415355845:1048576\"}"
+    },
+    "func_9_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_9_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |1415355845:1048576\"}"
+    },
+    "func_12": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_12|i32:732135402 i64:13715876748266960716|\", \"expected\": \"ok i32:4294934528|2166136261:0\", \"actual\": \"ok i32:4294934528|1415355845:1048576\"}"
+    },
+    "func_13_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_13_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |1415355845:1048576\"}"
+    },
+    "func_15_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_15_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |1415355845:1048576\"}"
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0041158199310302734,
+   "lean_bytes": 108201,
+   "equations": 73,
+   "stripped_custom": false,
+   "functions": 13,
+   "instrs": 416,
+   "t_lean": 3.1617681980133057,
+   "theorems": 74,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.08319807052612305
+  },
+  {
+   "id": "fuzz/fuzz0011/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0011",
+   "bytes": 1454,
+   "items": {
+    "func_6_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_6_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |1415355845:1048576\"}"
+    },
+    "func_10": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 3,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_10|i32:256|\", \"expected\": \"ok i32:0|2166136261:0\", \"actual\": \"ok i32:0|775571993:1048576\"}"
+    },
+    "func_11": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 3,
+     "vectors": 6,
+     "traps": 6
+    }
+   },
+   "errors": [],
+   "t_lift": 0.005474090576171875,
+   "lean_bytes": 169931,
+   "equations": 66,
+   "stripped_custom": false,
+   "functions": 8,
+   "instrs": 341,
+   "t_lean": 3.650905132293701,
+   "theorems": 67,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.06395578384399414
+  },
+  {
+   "id": "fuzz/fuzz0012/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0012",
+   "bytes": 1514,
+   "items": {},
+   "errors": [],
+   "t_lift": 0.0038115978240966797,
+   "lean_bytes": 138349,
+   "equations": 29,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 146,
+   "t_lean": 3.472252130508423,
+   "theorems": 30,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.03609967231750488
+  },
+  {
+   "id": "fuzz/fuzz0013/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0013",
+   "bytes": 1232,
+   "items": {},
+   "errors": [],
+   "t_lift": 0.0019304752349853516,
+   "lean_bytes": 50595,
+   "equations": 10,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 48,
+   "t_lean": 1.7400033473968506,
+   "theorems": 11,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.05085253715515137
+  },
+  {
+   "id": "fuzz/fuzz0014/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0014",
+   "bytes": 1162,
+   "items": {
+    "func_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 6
+    },
+    "func_10_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 6
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0017726421356201172,
+   "lean_bytes": 28537,
+   "equations": 26,
+   "stripped_custom": false,
+   "functions": 7,
+   "instrs": 184,
+   "t_lean": 1.6104614734649658,
+   "theorems": 27,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.04266166687011719
+  },
+  {
+   "id": "fuzz/fuzz0015/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0015",
+   "bytes": 791,
+   "items": {
+    "func": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 6
+    },
+    "func_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 6
+    },
+    "func_7_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_7_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |1534990249:1048576\"}"
+    }
+   },
+   "errors": [],
+   "t_lift": 0.001491546630859375,
+   "lean_bytes": 31860,
+   "equations": 15,
+   "stripped_custom": false,
+   "functions": 4,
+   "instrs": 66,
+   "t_lean": 1.5131514072418213,
+   "theorems": 16,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.0531463623046875
+  },
+  {
+   "id": "fuzz/fuzz0016/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0016",
+   "bytes": 1034,
+   "items": {
+    "func_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |1774532389:1048576\"}"
+    },
+    "func_7": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_7||\", \"expected\": \"ok i32:134|2166136261:0\", \"actual\": \"ok i32:134|1774532389:1048576\"}"
+    },
+    "func_9_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 6
+    },
+    "func_11": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 6
+    }
+   },
+   "errors": [],
+   "t_lift": 0.007206916809082031,
+   "lean_bytes": 67321,
+   "equations": 56,
+   "stripped_custom": false,
+   "functions": 8,
+   "instrs": 272,
+   "t_lean": 2.352923631668091,
+   "theorems": 57,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.09448409080505371
+  },
+  {
+   "id": "fuzz/fuzz0017/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0017",
+   "bytes": 1576,
+   "items": {
+    "func_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 6
+    },
+    "func_7_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_7_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |3150009340:1048576\"}"
+    }
+   },
+   "errors": [],
+   "t_lift": 0.004214286804199219,
+   "lean_bytes": 102500,
+   "equations": 50,
+   "stripped_custom": false,
+   "functions": 6,
+   "instrs": 298,
+   "t_lean": 2.598540782928467,
+   "theorems": 51,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.03954648971557617
+  },
+  {
+   "id": "fuzz/fuzz0018/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0018",
+   "bytes": 1025,
+   "items": {
+    "func": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func||\", \"expected\": \"ok i64:2147483646|2166136261:0\", \"actual\": \"ok i64:2147483646|859813745:1048576\"}"
+    },
+    "func_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |859813745:1048576\"}"
+    },
+    "func_7_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_7_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |859813745:1048576\"}"
+    },
+    "func_11": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_11|i64:3619516284751802714|\", \"expected\": \"ok i64:0|2166136261:0\", \"actual\": \"ok i64:0|859813745:1048576\"}"
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0025482177734375,
+   "lean_bytes": 60150,
+   "equations": 44,
+   "stripped_custom": false,
+   "functions": 8,
+   "instrs": 201,
+   "t_lean": 2.02417254447937,
+   "theorems": 45,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.0832061767578125
+  },
+  {
+   "id": "fuzz/fuzz0019/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0019",
+   "bytes": 747,
+   "items": {},
+   "errors": [],
+   "t_lift": 0.0017237663269042969,
+   "lean_bytes": 59571,
+   "equations": 16,
+   "stripped_custom": false,
+   "functions": 1,
+   "instrs": 82,
+   "t_lean": 1.4128875732421875,
+   "theorems": 17,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.06318449974060059
+  },
+  {
+   "id": "fuzz/fuzz0020/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0020",
+   "bytes": 711,
+   "items": {},
+   "errors": [],
+   "t_lift": 0.002416372299194336,
+   "lean_bytes": 37610,
+   "equations": 28,
+   "stripped_custom": false,
+   "functions": 1,
+   "instrs": 173,
+   "t_lean": 1.701141357421875,
+   "theorems": 29,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.06261157989501953
+  },
+  {
+   "id": "fuzz/fuzz0021/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0021",
+   "bytes": 949,
+   "items": {
+    "func_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |42335734:1048576\"}"
+    },
+    "func_8": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_8|i64:3246197785418353241|\", \"expected\": \"ok i64:18446744073709551492|2166136261:0\", \"actual\": \"ok i64:18446744073709551492|42335734:1048576\"}"
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0022940635681152344,
+   "lean_bytes": 45061,
+   "equations": 16,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 96,
+   "t_lean": 1.2249479293823242,
+   "theorems": 17,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.06287145614624023
+  },
+  {
+   "id": "fuzz/fuzz0022/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0022",
+   "bytes": 1054,
+   "items": {},
+   "errors": [],
+   "t_lift": 0.0017693042755126953,
+   "lean_bytes": 44515,
+   "equations": 28,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 128,
+   "t_lean": 1.7840845584869385,
+   "theorems": 29,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.03951120376586914
+  },
+  {
+   "id": "fuzz/fuzz0023/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0023",
+   "bytes": 642,
+   "items": {
+    "func_5_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_5_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |887691902:1048576\"}"
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0013186931610107422,
+   "lean_bytes": 24420,
+   "equations": 27,
+   "stripped_custom": false,
+   "functions": 5,
+   "instrs": 128,
+   "t_lean": 1.3871023654937744,
+   "theorems": 28,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.04777193069458008
+  },
+  {
+   "id": "fuzz/fuzz0024/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0024",
+   "bytes": 1649,
+   "items": {
+    "func_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |2888033971:1048576\"}"
+    },
+    "func_7": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_7||\", \"expected\": \"ok i64:102|2166136261:0\", \"actual\": \"ok i64:102|2888033971:1048576\"}"
+    },
+    "func_8": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_8||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |2888033971:1048576\"}"
+    },
+    "func_8_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_8_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |2888033971:1048576\"}"
+    },
+    "func_10_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_10_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |2888033971:1048576\"}"
+    }
+   },
+   "errors": [],
+   "t_lift": 0.004637479782104492,
+   "lean_bytes": 109239,
+   "equations": 76,
+   "stripped_custom": false,
+   "functions": 10,
+   "instrs": 363,
+   "t_lean": 3.3615329265594482,
+   "theorems": 77,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.08280539512634277
+  },
+  {
+   "id": "fuzz/fuzz0025/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0025",
+   "bytes": 1510,
+   "items": {
+    "func_6_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_6_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |1415355845:1048576\"}"
+    },
+    "func_8_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 6
+    },
+    "func_11_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_11_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |1415355845:1048576\"}"
+    }
+   },
+   "errors": [],
+   "t_lift": 0.003406047821044922,
+   "lean_bytes": 74135,
+   "equations": 48,
+   "stripped_custom": false,
+   "functions": 8,
+   "instrs": 226,
+   "t_lean": 2.8767988681793213,
+   "theorems": 49,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.05909109115600586
+  },
+  {
+   "id": "fuzz/fuzz0026/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0026",
+   "bytes": 647,
+   "items": {
+    "func": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func||\", \"expected\": \"ok i64:0|2166136261:0\", \"actual\": \"ok i64:0|1167241659:1048576\"}"
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0016396045684814453,
+   "lean_bytes": 26975,
+   "equations": 14,
+   "stripped_custom": false,
+   "functions": 1,
+   "instrs": 83,
+   "t_lean": 1.3493709564208984,
+   "theorems": 15,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.0498807430267334
+  },
+  {
+   "id": "fuzz/fuzz0027/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0027",
+   "bytes": 2705,
+   "items": {
+    "func": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |2642319691:1048576\"}"
+    },
+    "func_6_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_6_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |2642319691:1048576\"}"
+    },
+    "func_10_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 10,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_10_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |2642319691:1048576\"}"
+    },
+    "func_13": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_13|i32:4294967294 i32:2485747625|\", \"expected\": \"ok i32:0|2166136261:0\", \"actual\": \"ok i32:0|2642319691:1048576\"}"
+    },
+    "func_14_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_14_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |2642319691:1048576\"}"
+    },
+    "func_16": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 9,
+     "vectors": 6,
+     "traps": 6
+    },
+    "func_17": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 0
+    },
+    "func_19": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 10,
+     "vectors": 6,
+     "traps": 6
+    }
+   },
+   "errors": [],
+   "t_lift": 0.01022958755493164,
+   "lean_bytes": 344226,
+   "equations": 91,
+   "stripped_custom": false,
+   "functions": 15,
+   "instrs": 414,
+   "t_lean": 6.689252614974976,
+   "theorems": 92,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.08973407745361328
+  },
+  {
+   "id": "fuzz/fuzz0028/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0028",
+   "bytes": 727,
+   "items": {},
+   "errors": [],
+   "t_lift": 0.001996755599975586,
+   "lean_bytes": 45424,
+   "equations": 18,
+   "stripped_custom": false,
+   "functions": 1,
+   "instrs": 93,
+   "t_lean": 1.9192841053009033,
+   "theorems": 19,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.08053755760192871
+  },
+  {
+   "id": "fuzz/fuzz0029/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0029",
+   "bytes": 1753,
+   "items": {
+    "func_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |1562878719:1048576\"}"
+    },
+    "func_7_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 4,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_7_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |1562878719:1048576\"}"
+    },
+    "func_9_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_9_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |1562878719:1048576\"}"
+    },
+    "func_11_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_11_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |1562878719:1048576\"}"
+    },
+    "func_17": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_17||\", \"expected\": \"ok i64:0|2166136261:0\", \"actual\": \"ok i64:0|1562878719:1048576\"}"
+    },
+    "func_17_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_17_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |1562878719:1048576\"}"
+    },
+    "func_19_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0
+    },
+    "func_21_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_21_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |1562878719:1048576\"}"
+    },
+    "func_23_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 4,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_23_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |1562878719:1048576\"}"
+    }
+   },
+   "errors": [],
+   "t_lift": 0.008815526962280273,
+   "lean_bytes": 80328,
+   "equations": 87,
+   "stripped_custom": false,
+   "functions": 22,
+   "instrs": 450,
+   "t_lean": 3.540919065475464,
+   "theorems": 88,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.11763525009155273
+  },
+  {
+   "id": "fuzz/fuzz0030/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0030",
+   "bytes": 1965,
+   "items": {
+    "func_5": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_5||\", \"expected\": \"ok i64:0|2166136261:0\", \"actual\": \"ok i64:0|1464080327:1048576\"}"
+    },
+    "func_7_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_7_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |1464080327:1048576\"}"
+    },
+    "func_10_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_10_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |1464080327:1048576\"}"
+    },
+    "func_12": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_12|i32:1901017452|\", \"expected\": \"ok i64:18446744073703342109|2166136261:0\", \"actual\": \"ok i64:18446744073703342109|1464080327:1048576\"}"
+    },
+    "func_12_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_12_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |1464080327:1048576\"}"
+    },
+    "func_14": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_14||\", \"expected\": \"ok i64:65468|2166136261:0\", \"actual\": \"ok i64:65468|1464080327:1048576\"}"
+    },
+    "func_15_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_15_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |1464080327:1048576\"}"
+    }
+   },
+   "errors": [],
+   "t_lift": 0.00647425651550293,
+   "lean_bytes": 190482,
+   "equations": 77,
+   "stripped_custom": false,
+   "functions": 14,
+   "instrs": 347,
+   "t_lean": 3.7111899852752686,
+   "theorems": 78,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.1051335334777832
+  },
+  {
+   "id": "fuzz/fuzz0031/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0031",
+   "bytes": 420,
+   "items": {
+    "func": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func|i64:9223372036854775807|\", \"expected\": \"ok i64:18446744039349813247|2166136261:0\", \"actual\": \"ok i64:18446744039349813247|468465991:1048576\"}"
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0005483627319335938,
+   "lean_bytes": 10278,
+   "equations": 4,
+   "stripped_custom": false,
+   "functions": 1,
+   "instrs": 13,
+   "t_lean": 0.6367800235748291,
+   "theorems": 5,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.046175479888916016
+  },
+  {
+   "id": "fuzz/fuzz0032/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0032",
+   "bytes": 843,
+   "items": {},
+   "errors": [],
+   "t_lift": 0.0005462169647216797,
+   "lean_bytes": 12767,
+   "equations": 0,
+   "stripped_custom": false,
+   "functions": 0,
+   "instrs": 0,
+   "t_lean": 1.2736916542053223,
+   "theorems": 1,
+   "axioms": [
+    "Classical.choice",
+    "propext"
+   ],
+   "t_diff": 0.05589604377746582
+  },
+  {
+   "id": "fuzz/fuzz0033/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0033",
+   "bytes": 1064,
+   "items": {
+    "func": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func||\", \"expected\": \"ok i32:4294967295|2166136261:0\", \"actual\": \"ok i32:4294967295|2822716024:1048576\"}"
+    },
+    "func_5": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_5|i32:32767 i64:0|\", \"expected\": \"ok i64:0|2166136261:0\", \"actual\": \"ok i64:0|2822716024:1048576\"}"
+    },
+    "func_6_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_6_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |2822716024:1048576\"}"
+    },
+    "func_8": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_8||\", \"expected\": \"ok i32:4294967289|2166136261:0\", \"actual\": \"ok i32:4294967289|2822716024:1048576\"}"
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0023152828216552734,
+   "lean_bytes": 40523,
+   "equations": 28,
+   "stripped_custom": false,
+   "functions": 5,
+   "instrs": 146,
+   "t_lean": 1.8162283897399902,
+   "theorems": 29,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.06960129737854004
+  },
+  {
+   "id": "fuzz/fuzz0034/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0034",
+   "bytes": 1359,
+   "items": {
+    "func_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |3786261299:1048576\"}"
+    },
+    "func_6_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_6_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |3786261299:1048576\"}"
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0036840438842773438,
+   "lean_bytes": 131976,
+   "equations": 55,
+   "stripped_custom": false,
+   "functions": 5,
+   "instrs": 232,
+   "t_lean": 3.057711362838745,
+   "theorems": 56,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.06130337715148926
+  },
+  {
+   "id": "fuzz/fuzz0035/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0035",
+   "bytes": 1619,
+   "items": {
+    "func_6": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 6
+    },
+    "func_6_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 6
+    },
+    "func_8_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 4,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_8_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |502891332:1048576\"}"
+    },
+    "func_10_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_10_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |502891332:1048576\"}"
+    }
+   },
+   "errors": [],
+   "t_lift": 0.003225564956665039,
+   "lean_bytes": 87029,
+   "equations": 32,
+   "stripped_custom": false,
+   "functions": 9,
+   "instrs": 164,
+   "t_lean": 2.56895112991333,
+   "theorems": 33,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.07050514221191406
+  },
+  {
+   "id": "fuzz/fuzz0036/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0036",
+   "bytes": 939,
+   "items": {
+    "func_5_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 6
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0022411346435546875,
+   "lean_bytes": 66909,
+   "equations": 18,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 77,
+   "t_lean": 1.6750719547271729,
+   "theorems": 19,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.040581464767456055
+  },
+  {
+   "id": "fuzz/fuzz0037/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0037",
+   "bytes": 1082,
+   "items": {
+    "func_6_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 6
+    },
+    "func_9": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_9||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |2224115082:1048576\"}"
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0021810531616210938,
+   "lean_bytes": 55327,
+   "equations": 20,
+   "stripped_custom": false,
+   "functions": 5,
+   "instrs": 97,
+   "t_lean": 1.6827666759490967,
+   "theorems": 21,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.044896841049194336
+  },
+  {
+   "id": "fuzz/fuzz0038/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0038",
+   "bytes": 1889,
+   "items": {
+    "func_6_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_6_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |3429275944:1048576\"}"
+    },
+    "func_9_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0
+    },
+    "func_13": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 6
+    },
+    "func_15_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_15_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |3429275944:1048576\"}"
+    },
+    "func_18": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_18||\", \"expected\": \"ok i64:38417|2166136261:0\", \"actual\": \"ok i64:38417|3429275944:1048576\"}"
+    },
+    "func_21_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_21_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |3429275944:1048576\"}"
+    },
+    "func_24": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 1,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_24|i32:63692996 i64:5823912651367267433|\", \"expected\": \"ok i64:18446744073709518848|2166136261:0\", \"actual\": \"ok i64:18446744073709518848|3429275944:1048576\"}"
+    },
+    "func_24_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_24_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |3429275944:1048576\"}"
+    }
+   },
+   "errors": [],
+   "t_lift": 0.00598454475402832,
+   "lean_bytes": 141314,
+   "equations": 72,
+   "stripped_custom": false,
+   "functions": 22,
+   "instrs": 332,
+   "t_lean": 3.076831579208374,
+   "theorems": 73,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.09102153778076172
+  },
+  {
+   "id": "fuzz/fuzz0039/ttf",
+   "split": "fuzz",
+   "family": "fuzz",
+   "cfg": "ttf",
+   "prog": "fuzz0039",
+   "bytes": 837,
+   "items": {
+    "func_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0,
+     "why": "differential mismatch: {\"vector\": \"func_invoker||\", \"expected\": \"ok |2166136261:0\", \"actual\": \"ok |3989457093:1048576\"}"
+    },
+    "func_6_invoker": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 6,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0016369819641113281,
+   "lean_bytes": 32113,
+   "equations": 29,
+   "stripped_custom": false,
+   "functions": 4,
+   "instrs": 168,
+   "t_lean": 1.900498867034912,
+   "theorems": 30,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_diff": 0.06002402305603027
+  }
+ ]
+}

@@ -2,21 +2,25 @@ import Wasm2Lean.Run
 open Wasm2Lean
 
 def main (args : List String) : IO UInt32 := do
+  let (args, zero) := match args with
+    | "--zero-host" :: rest => (rest, true)
+    | _ => (args, false)
   match args with
   | [wasm, vectors] =>
     let data ← IO.FS.readBinFile wasm
     match decode (data.toList.map (·.toNat)) with
     | none => IO.eprintln "decode failed"; return 2
     | some m =>
+      let host : Host := if zero then zeroHost m else trapHost
       let st0 := m.initStore
       let st0 ← match m.start with
         | none => pure st0
         | some f =>
-          match invoke trapHost runFuel m f [] st0 with
+          match invoke host runFuel m f [] st0 with
           | .ok _ st => pure st
           | _ => IO.eprintln "start function failed"; return 3
       let lines := (← IO.FS.readFile vectors).splitOn "\n" |>.filter (· ≠ "")
       for l in lines do
-        IO.println (runVector m st0 l)
+        IO.println (runVector host m st0 l)
       return 0
   | _ => IO.eprintln "usage: w2lrun module.wasm vectors.txt"; return 1

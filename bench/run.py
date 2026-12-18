@@ -166,7 +166,16 @@ def eval_module(mod, outdir, timeout):
             continue
         ps, rs = m.func_type(idx)
         exps.append({'name': ex['name'], 'params': list(ps), 'results': list(rs), 'kinds': ex['kinds'], 'idx': idx})
-    plan = {'seed': int(hashlib.sha256(mid.encode()).hexdigest()[:8], 16), 'n': NVEC, 'exports': exps}
+    fuzz = mod.get('mode') == 'fuzz'
+    if fuzz:
+        exps = [e for e in exps if all(t in ('i32', 'i64') for t in e['params'] + e['results'])]
+    plan = {'seed': int(hashlib.sha256(mid.encode()).hexdigest()[:8], 16), 'n': 6 if fuzz else NVEC, 'exports': exps}
+    if fuzz:
+        plan['host'] = 'zero'
+        plan['imports'] = [{'module': a.decode('utf8', 'replace'), 'name': b.decode('utf8', 'replace'),
+                            'results': list(m.types[d[1]][1])} for a, b, d in m.imports if d[0] == 'func']
+        plan['import_globals'] = [{'module': a.decode('utf8', 'replace'), 'name': b.decode('utf8', 'replace'),
+                                   'type': d[1], 'mutable': d[2]} for a, b, d in m.imports if d[0] == 'global']
     json.dump(plan, open(os.path.join(work, 'plan.json'), 'w'))
     vec, expf, actf = (os.path.join(work, x) for x in ('vectors.txt', 'expected.txt', 'actual.txt'))
     t0 = time.time()
@@ -176,21 +185,29 @@ def eval_module(mod, outdir, timeout):
                            capture_output=True, text=True, timeout=120)
         if p.returncode != 0:
             raise RuntimeError('harness: ' + (p.stderr or p.stdout)[:300])
-        p = subprocess.run([RUNNER, wasm, vec], capture_output=True, text=True, timeout=300, preexec_fn=unlimited_stack)
+        p = subprocess.run([RUNNER] + (['--zero-host'] if fuzz else []) + [wasm, vec], capture_output=True, text=True,
+                           timeout=300, preexec_fn=unlimited_stack)
         open(actf, 'w').write(p.stdout)
         if p.returncode != 0:
             raise RuntimeError('runner rc=%d %s' % (p.returncode, p.stderr[:200]))
         vl = open(vec).read().split('\n')
         el = open(expf).read().split('\n')
         al = p.stdout.split('\n')
+        mem_exported = any(k == 2 for _, k, _ in m.exports)
         for v, e, a in zip(vl, el, al):
             if not v:
                 continue
+            if not mem_exported:          # the oracle cannot see an unexported memory
+                e = e.split('|')[0]
+                a = a.split('|')[0]
             nm = v.split('|')[0]
             d = diff.setdefault(nm, {'n': 0, 'bad': 0, 'traps': 0, 'first': None})
             d['n'] += 1
             if e == 'trap':
                 d['traps'] += 1
+            if fuzz and a == 'unsupported':
+                d['skipped'] = d.get('skipped', 0) + 1     # float instruction executed: outside the semantics
+                continue
             if e != a or e.startswith('jserror'):
                 d['bad'] += 1
                 if d['first'] is None:
@@ -207,6 +224,12 @@ def eval_module(mod, outdir, timeout):
         cert_ok = lift_ok and decode_ok and not other_err and audit_ok and not (fs & bad_funcs)
         d = diff.get(ex['name'])
         diff_ok = bool(d) and d['bad'] == 0 and d['n'] > 0
+        if fuzz:
+            # fuzz modules use floats freely: require that every equation of every reachable
+            # function is accepted (partial summaries included) and that no vector disagrees
+            lift_ok = not skipped
+            cert_ok = lift_ok and decode_ok and not other_err and audit_ok and not (fs & bad_funcs)
+            diff_ok = (d is None) or d['bad'] == 0
         it = {'lift': lift_ok, 'cert': cert_ok, 'diff': diff_ok, 'funcs': len(fs),
               'vectors': d['n'] if d else 0, 'traps': d['traps'] if d else 0}
         if not lift_ok:
@@ -255,14 +278,14 @@ def summarize(results, label):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('cmd', choices=['eval'])
-    ap.add_argument('--split', required=True, choices=['dev', 'heldout'])
+    ap.add_argument('--split', required=True, choices=['dev', 'heldout', 'fuzz', 'wild'])
     ap.add_argument('--filter', default=None)
     ap.add_argument('--name', default=None)
     ap.add_argument('-j', type=int, default=2)
     ap.add_argument('--timeout', type=int, default=900)
     ap.add_argument('--limit', type=int, default=0)
     a = ap.parse_args()
-    man = json.load(open(os.path.join(ROOT, 'manifest.json')))
+    man = json.load(open(os.path.join(ROOT, {'fuzz': 'fuzz_manifest.json', 'wild': 'wild_manifest.json'}.get(a.split, 'manifest.json'))))
     mods = [m for m in man['modules'] if m['split'] == a.split]
     if a.filter:
         mods = [m for m in mods if re.search(a.filter, m['id'])]

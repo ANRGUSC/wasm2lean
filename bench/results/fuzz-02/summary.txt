@@ -1,0 +1,11 @@
+== fuzz split, run fuzz-02 ==
+modules: 40/40 clean   programs: 40
+items (exported functions): 108
+  lifted completely       108  100.00%
+  kernel-certified        108  100.00%
+  agree with V8           108  100.00%
+  ALL THREE               108  100.00%
+  fuzz ttf                 108/108 
+equations checked: 1506   wasm instructions lifted: 7625   vectors: 648 (traps: 156)
+time: lift 0.2s  lean 93.3s  difftest 2.7s
+wall time: 49s

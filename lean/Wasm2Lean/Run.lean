@@ -68,10 +68,16 @@ def applyWrite (b : ByteArray) (w : String) : ByteArray :=
 
 def trapHost : Host := fun _ _ _ => .trap
 
+/-- host whose imports do nothing and return zeros -/
+def zeroHost (m : Module) : Host := fun f _ st =>
+  match m.funcType f with
+  | some ft => .ok (ft.results.map ValType.zero) st
+  | none => .invalid
+
 def runFuel : Nat := 1000000000
 
 /-- one test vector `name|args|writes` → result line -/
-def runVector (m : Module) (st0 : Store) (line : String) : String :=
+def runVector (host : Host) (m : Module) (st0 : Store) (line : String) : String :=
   match line.splitOn "|" with
   | [name, args, writes] =>
     let nm := name.toUTF8.toList.map (·.toNat)
@@ -81,7 +87,7 @@ def runVector (m : Module) (st0 : Store) (line : String) : String :=
       let argv := (args.splitOn " ").filter (· ≠ "") |>.filterMap parseValue
       let bytes := ((writes.splitOn " ").filter (· ≠ "")).foldl applyWrite st0.mem.bytes
       let st : Store := ⟨⟨bytes, st0.mem.maxPages⟩, st0.globals⟩
-      match invoke trapHost runFuel m e.idx argv st with
+      match invoke host runFuel m e.idx argv st with
       | .ok vs st' => "ok " ++ " ".intercalate (vs.map Value.show) ++ s!"|{fnv32 st'.mem.bytes}:{st'.mem.bytes.size}"
       | .trap => "trap"
       | .oof => "oof"

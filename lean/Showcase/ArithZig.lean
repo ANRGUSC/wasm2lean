@@ -115,6 +115,14 @@ theorem chain0 : Decode.sections 1000000 0 (file.sl 8 file.len []) raw0 = some r
 /-- The module literal is exactly what the decoder reads from the bytes of the file. -/
 theorem decode_eq : decode bytes = some module := by kernel_exact (decode_of (F := file) krfl% krfl% chain0 zip krfl%)
 
+/-! ### frame analysis: the effect of every function (checked below, see Wasm2Lean.Frame) -/
+def effs.e0 : Frame.Eff := ⟨false, false, false, 0⟩
+def effs.tree : Frame.ETree := .leaf effs.e0
+def effs (i : Nat) : Frame.Eff := effs.tree.get i
+def tsup : Frame.Eff := effs.e0
+theorem frame.table : Frame.checkTable effs tsup elems = true := krfl%
+theorem frame.imports : Frame.importsTop effs 0 = true := krfl%
+
 /-- wasm function 0: `add3` -/
 def f0 (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) (a2 : BitVec 32) : FRes :=
   invoke host fuel module 0 [.i32 a0, .i32 a1, .i32 a2] ⟨mem, [.i32 g0, .i32 g1]⟩
@@ -195,6 +203,38 @@ theorem f3.eq_succ (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 :
 theorem f3.n0.eq (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
     f3.n0 host fuel mem g0 g1 l0 l1 l2 =
     .ok [.i32 (bif I32.isZero (I32.ofBool (BitVec.slt l0 l1)) then (bif I32.isZero (I32.ofBool (BitVec.slt l0 l2)) then l2 else l0) else l1)] ⟨mem, [.i32 g0, .i32 g1]⟩ := by kernel_exact (f3.n0.seg host fuel f3.K0 mem g0 g1 l0 l1 l2)
+
+theorem f0.frame_ok : Frame.checkFn effs tsup (effs 0) f0.c0 = true := krfl%
+theorem f1.frame_ok : Frame.checkFn effs tsup (effs 1) f1.c0 = true := krfl%
+theorem f2.frame_ok : Frame.checkFn effs tsup (effs 2) f2.c0 = true := krfl%
+theorem f3.frame_ok : Frame.checkFn effs tsup (effs 3) f3.c0 = true := krfl%
+theorem frame.g0 : Frame.CheckFrom effs tsup 0 funcs.l0 := by kernel_exact (Frame.CheckFrom.cons 0 [] f0.frame_ok (Frame.CheckFrom.cons 1 [] f1.frame_ok (Frame.CheckFrom.cons 1 [] f2.frame_ok (Frame.CheckFrom.cons 0 [] f3.frame_ok (Frame.CheckFrom.nil effs tsup 4)))))
+
+/-! ### frame contracts -/
+theorem frame.funcs : Frame.CheckFrom effs tsup module.nImportedFuncs module.funcs := by kernel_exact frame.g0
+/-- Every invocation, at every fuel, leaves a store related to the initial one by the frame
+    relation of the function's effect. -/
+theorem frame (host : Host) (fuel f : Nat) (args : List Value) (st : Store) :
+    Frame.FSat (effs f).R st (invoke host fuel module f args st) :=
+  Frame.sound module effs tsup frame.funcs frame.table host
+    (Frame.hostOK_of_top module effs (by kernel_exact frame.imports) host) fuel f args st
+theorem frame.count : Frame.countFramed effs 4 = 4 := krfl%
+theorem f0.frame (host : Host) (fuel : Nat) (args : List Value) (st : Store) :
+    Frame.FSat (Frame.Eff.R effs.e0) st (invoke host fuel module 0 args st) :=
+  Frame.sound_at module effs tsup frame.funcs frame.table host
+    (Frame.hostOK_of_top module effs (by kernel_exact frame.imports) host) 0 effs.e0 krfl% fuel args st
+theorem f1.frame (host : Host) (fuel : Nat) (args : List Value) (st : Store) :
+    Frame.FSat (Frame.Eff.R effs.e0) st (invoke host fuel module 1 args st) :=
+  Frame.sound_at module effs tsup frame.funcs frame.table host
+    (Frame.hostOK_of_top module effs (by kernel_exact frame.imports) host) 1 effs.e0 krfl% fuel args st
+theorem f2.frame (host : Host) (fuel : Nat) (args : List Value) (st : Store) :
+    Frame.FSat (Frame.Eff.R effs.e0) st (invoke host fuel module 2 args st) :=
+  Frame.sound_at module effs tsup frame.funcs frame.table host
+    (Frame.hostOK_of_top module effs (by kernel_exact frame.imports) host) 2 effs.e0 krfl% fuel args st
+theorem f3.frame (host : Host) (fuel : Nat) (args : List Value) (st : Store) :
+    Frame.FSat (Frame.Eff.R effs.e0) st (invoke host fuel module 3 args st) :=
+  Frame.sound_at module effs tsup frame.funcs frame.table host
+    (Frame.hostOK_of_top module effs (by kernel_exact frame.imports) host) 3 effs.e0 krfl% fuel args st
 
 end
 end ArithZig

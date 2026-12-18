@@ -281,7 +281,8 @@ def cmd_lean(argv):
         ap.error('no such file: %s' % a.file)
     if not os.path.isdir(C.LIB):
         sys.exit('wasm2lean: the library is not built; run `lake build` in %s' % C.LEAN_DIR)
-    r = C.run_lean([os.path.abspath(a.file)], os.getcwd(), C.LIB + os.pathsep + os.path.abspath(a.dir), timeout=a.timeout or None)
+    # run inside lean/: elan picks the toolchain of lean/lean-toolchain there
+    r = C.run_lean([os.path.abspath(a.file)], C.LEAN_DIR, C.LIB + os.pathsep + os.path.abspath(a.dir), timeout=a.timeout or None)
     out = r['out']
     DEP = r"^'(.+)' depends on axioms: \[([^\]]*)\]"
     NODEP = r"^'(.+)' does not depend on any axioms"

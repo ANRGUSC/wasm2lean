@@ -670,10 +670,9 @@ def CheckFrom (effs : Nat → Eff) (tsup : Eff) : Nat → List Func → Prop
 
 theorem CheckFrom.nil (effs : Nat → Eff) (tsup : Eff) (i : Nat) : CheckFrom effs tsup i [] := trivial
 
-theorem CheckFrom.cons {effs : Nat → Eff} {tsup : Eff} {i j : Nat} {ty : Nat} {locals : List ValType}
-    {body : Instrs} {fns : List Func} (h : checkFn effs tsup (effs i) body = true) (hj : j = i + 1)
-    (t : CheckFrom effs tsup j fns) : CheckFrom effs tsup i (⟨ty, locals, body⟩ :: fns) := by
-  subst hj; exact ⟨h, t⟩
+theorem CheckFrom.cons {effs : Nat → Eff} {tsup : Eff} {i : Nat} (ty : Nat) (locals : List ValType)
+    {body : Instrs} {fns : List Func} (h : checkFn effs tsup (effs i) body = true)
+    (t : CheckFrom effs tsup (i + 1) fns) : CheckFrom effs tsup i (⟨ty, locals, body⟩ :: fns) := ⟨h, t⟩
 
 theorem CheckFrom.append {effs : Nat → Eff} {tsup : Eff} : ∀ (a b : List Func) (i j : Nat),
     CheckFrom effs tsup i a → j = i + a.length → CheckFrom effs tsup j b → CheckFrom effs tsup i (a ++ b)
@@ -796,6 +795,9 @@ theorem sound (m : Module) (effs : Nat → Eff) (tsup : Eff)
           | .invalid, _ => trivial
           | .unsupported, _ => trivial
       · trivial
+
+/-- the number of functions below `n` whose effect is not `top` -/
+def countFramed (effs : Nat → Eff) (n : Nat) : Nat := ((List.range n).filter (fun f => !(effs f).top)).length
 
 /-- `sound` at one function whose effect is known -/
 theorem sound_at (m : Module) (effs : Nat → Eff) (tsup : Eff)

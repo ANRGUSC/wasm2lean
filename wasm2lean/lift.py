@@ -1165,6 +1165,7 @@ class ModuleLifter:
             if t not in NUMERIC:
                 raise Unsupported('global type ' + t)
         self.report = {}
+        self.frame_tamper = None        # negative controls replace the computed effects
 
     def entry_params(self, f, fuel):
         ps, _ = self.m.func_type(f)
@@ -1378,6 +1379,159 @@ class ModuleLifter:
         out.append('theorem zip.g%d : Decode.zipFuncs funcTys.l%d codes.l%d = some funcs.l%d := by kernel_rfl\n' % (j, j, j, j))
         return out
 
+    # ---- frame analysis: an effect for every function, checked by Lean (Wasm2Lean.Frame)
+    def frame_effects(self):
+        """The effect (top, wr, gr, gs) of every function index, and of the table.
+
+        Untrusted: Lean checks every body against the effect claimed here, so a wrong
+        answer gives a rejected `fN.frame_ok`, never a wrong contract."""
+        m = self.m
+        nimp = m.n_imported_funcs
+        n = nimp + len(m.funcs)
+        TOP, BOT = (True, False, False, 0), (False, False, False, 0)
+        local = []
+        for _, _, body in m.funcs:
+            wr = gr = ind = False
+            gs = 0
+            calls = set()
+            todo = [body]
+            while todo:
+                for ins in todo.pop():
+                    op = ins[0]
+                    if op in ('block', 'loop'):
+                        todo.append(ins[2])
+                    elif op == 'if':
+                        todo.append(ins[2]); todo.append(ins[3])
+                    elif op in ('store', 'memory.copy', 'memory.fill'):
+                        wr = True
+                    elif op == 'memory.grow':
+                        gr = True
+                    elif op == 'global.set':
+                        gs |= 1 << ins[1]
+                    elif op == 'call':
+                        calls.add(ins[1])
+                    elif op == 'call_indirect':
+                        ind = True
+            local.append((wr, gr, gs, sorted(calls), ind))
+        eff = [TOP] * nimp + [(False, l[0], l[1], l[2]) for l in local]
+        table = sorted(set(x for _, fs in m.elems for x in fs if x is not None and x < n))
+
+        def join(a, b):
+            if a[0] or b[0]:
+                return TOP
+            return (False, a[1] or b[1], a[2] or b[2], a[3] | b[3])
+        tsup = BOT
+        changed = True
+        while changed:
+            changed = False
+            t = BOT
+            for g in table:
+                t = join(t, eff[g])
+            if t != tsup:
+                tsup, changed = t, True
+            for i, l in enumerate(local):
+                e = eff[nimp + i]
+                for g in l[3]:
+                    if g < n:
+                        e = join(e, eff[g])
+                if l[4]:
+                    e = join(e, tsup)
+                if e != eff[nimp + i]:
+                    eff[nimp + i], changed = e, True
+        return eff, tsup
+
+    def frame_parts(self):
+        """Lean text of the frame analysis: (module level, per group, closing part)"""
+        m = self.m
+        nimp = m.n_imported_funcs
+        n = nimp + len(m.funcs)
+        eff, tsup = self.frame_effects()
+        if self.frame_tamper is not None:           # negative controls only
+            eff, tsup = self.frame_tamper(eff, tsup)
+        BOT = (False, False, False, 0)
+        names = {}
+
+        def ename(e):
+            if e not in names:
+                names[e] = 'effs.e%d' % len(names)
+            return names[e]
+        runs = []                                   # (first index, effect)
+        for i, e in enumerate(eff + [BOT]):         # indices past the last function: nothing
+            if not runs or runs[-1][1] != e:
+                runs.append((i, e))
+
+        def tree(lo, hi):
+            if hi - lo == 1:
+                return '.leaf %s' % ename(runs[lo][1])
+            mid = (lo + hi) // 2
+            return '.node %d (%s) (%s)' % (runs[mid][0], tree(lo, mid), tree(mid, hi))
+        body = tree(0, len(runs))
+        tname = ename(tsup)
+        mod = ['/-! ### frame analysis: the effect of every function (checked below, see Wasm2Lean.Frame) -/']
+        for e, nm in sorted(names.items(), key=lambda kv: int(kv[1][6:])):
+            mod.append('def %s : Frame.Eff := ⟨%s, %s, %s, %d⟩' % (
+                nm, *('true' if x else 'false' for x in e[:3]), e[3]))
+        mod.append('def effs.tree : Frame.ETree := %s' % body)
+        mod.append('def effs (i : Nat) : Frame.Eff := effs.tree.get i')
+        mod.append('def tsup : Frame.Eff := %s' % tname)
+        mod.append('theorem frame.table : Frame.checkTable effs tsup elems = true := krfl%')
+        mod.append('theorem frame.imports : Frame.importsTop effs %d = true := krfl%%\n' % nimp)
+        groups = []
+        for j, (i0, i1) in enumerate(self.fgroups):
+            o = []
+            fls = [self.lifters[i + nimp] for i in range(i0, i1)]
+            for fl in fls:
+                o.append('theorem %s.frame_ok : Frame.checkFn effs tsup (effs %d) %s = true := krfl%%' % (
+                    fl.F, fl.fidx, fl.body_name()))
+            proof = '(Frame.CheckFrom.nil effs tsup %d)' % (nimp + i1)
+            for fl in reversed(fls):
+                proof = '(Frame.CheckFrom.cons %d %s %s.frame_ok %s)' % (fl.tidx, vt_list(fl.decl_locals), fl.F, proof)
+            o.append('theorem frame.g%d : Frame.CheckFrom effs tsup %d funcs.l%d := by kernel_exact %s\n' % (
+                j, nimp + i0, j, proof))
+            groups.append(o)
+        ng = len(self.fgroups)
+        fin = ['/-! ### frame contracts -/']
+        if ng == 0:
+            fin.append('theorem frame.funcs : Frame.CheckFrom effs tsup module.nImportedFuncs module.funcs := '
+                       'by kernel_exact (Frame.CheckFrom.nil effs tsup %d)' % nimp)
+        for j in range(ng - 1, -1, -1):
+            i0, i1 = self.fgroups[j]
+            nm = 'frame.funcs' if j == 0 else 'frame.t%d' % j
+            lst = 'funcs' if j == 0 else 'funcs.tl%d' % j
+            start = 'module.nImportedFuncs' if j == 0 else '%d' % (nimp + i0)
+            if j == ng - 1:
+                proof = 'frame.g%d' % j
+            else:
+                proof = '(Frame.CheckFrom.append funcs.l%d funcs.tl%d %d %d frame.g%d krfl%% frame.t%d)' % (
+                    j, j + 1, nimp + i0, nimp + i1, j, j + 1)
+            fin.append('theorem %s : Frame.CheckFrom effs tsup %s %s := by kernel_exact %s' % (
+                nm, start, 'module.funcs' if j == 0 else lst, proof))
+        fin.append('/-- Every invocation, at every fuel, leaves a store related to the initial one by the frame\n'
+                   '    relation of the function\'s effect. -/')
+        fin.append('theorem frame (host : Host) (fuel f : Nat) (args : List Value) (st : Store) :\n'
+                   '    Frame.FSat (effs f).R st (invoke host fuel module f args st) :=\n'
+                   '  Frame.sound module effs tsup frame.funcs frame.table host\n'
+                   '    (Frame.hostOK_of_top module effs (by kernel_exact frame.imports) host) fuel f args st')
+        framed = sum(1 for e in eff[nimp:] if not e[0])
+        fin.append('theorem frame.count : Frame.countFramed effs %d = %d := krfl%%' % (n, framed))
+        for i in range(nimp, n):
+            e = eff[i]
+            fin.append('theorem f%d.frame (host : Host) (fuel : Nat) (args : List Value) (st : Store) :\n'
+                       '    Frame.FSat (Frame.Eff.R %s) st (invoke host fuel module %d args st) :=\n'
+                       '  Frame.sound_at module effs tsup frame.funcs frame.table host\n'
+                       '    (Frame.hostOK_of_top module effs (by kernel_exact frame.imports) host) %d %s krfl%% fuel args st' % (
+                           i, ename(e), i, i, ename(e)))
+        fin.append('')
+        kinds = {}
+        for e in eff[nimp:]:
+            k = 'top' if e[0] else ('pure' if not (e[1] or e[2] or e[3]) else
+                                    '+'.join(x for x, on in (('writes', e[1]), ('grows', e[2]), ('globals', e[3])) if on))
+            kinds[k] = kinds.get(k, 0) + 1
+        self.frame_report = {'functions': n - nimp, 'framed': framed, 'kinds': kinds,
+                             'effects': {str(i): list(eff[i]) for i in range(nimp, n)},
+                             'table': list(tsup)}
+        return mod, groups, fin
+
     def module_part(self):
         """module literal and its decode certificate"""
         m = self.m
@@ -1551,6 +1705,8 @@ class ModuleLifter:
                         '  (source file with custom sections removed)' if self.stripped else '  (the source file)')],
             blob=self.blob_part(), code=code, group=[self.group_part(g) for g in range(len(self.fgroups))],
             module=self.module_part(), entries=self.entries(), fn=fn)
+        fmod, fgroups, ffin = self.frame_parts()
+        self.parts.update(frame_mod=fmod, frame_group=fgroups, frame_fin=ffin)
         self.report = {
             'functions': {str(f): {'name': m.func_names.get(f, ''), 'nodes': lifters[f].stats['nodes'],
                                    'instrs': lifters[f].stats['instrs'], 'partial': lifters[f].partial,
@@ -1563,6 +1719,7 @@ class ModuleLifter:
             'stripped_custom': self.stripped,
             'decode_cert': 'kernel',
             'certified_bytes': len(self.data),
+            'frame': self.frame_report,
         }
 
     def batch_code(self, k):
@@ -1584,6 +1741,7 @@ class ModuleLifter:
             i0, i1 = self.fgroups[g]
             for i in range(i0, i1):
                 out.extend(self.parts['fn'].get(i + nimp, []))
+            out.extend(self.parts['frame_group'][g])
         return out
 
     def lift(self, only=None):
@@ -1599,9 +1757,11 @@ class ModuleLifter:
         for k in range(len(self.batches)):
             out.extend(self.batch_code(k))
         out.extend(P['module'])
+        out.extend(P['frame_mod'])
         out.extend(P['entries'])
         for k in range(len(self.batches)):
             out.extend(self.batch_fn(k))
+        out.extend(P['frame_fin'])
         out.append('end')
         out.append('end %s' % self.name)
         out.append('#w2l_audit %s' % self.name)
@@ -1638,7 +1798,7 @@ class ModuleLifter:
             cmods.append('C%d' % k)
         if level:
             levels.append(level)
-        levels.append([emit('Module', ['Blob'] + cmods, P['module'] + P['entries'])])
+        levels.append([emit('Module', ['Blob'] + cmods, P['module'] + P['frame_mod'] + P['entries'])])
         fmods = []
         level = []
         for k in range(len(self.batches)):
@@ -1649,7 +1809,8 @@ class ModuleLifter:
         if level:
             levels.append(level)
         root = list(P['banner']) + ['import Wasm2Lean', 'import %s.Module' % name] + ['import %s.%s' % (name, f) for f in fmods]
-        root += ['open Wasm2Lean', '#w2l_audit %s' % name]
+        root += self.OPTIONS + ['set_option Elab.async false', 'namespace %s\n' % name, self.NONCOMP]
+        root += P['frame_fin'] + ['end', 'end %s' % name, '#w2l_audit %s' % name]
         files['%s.lean' % name] = '\n'.join(root) + '\n'
         levels.append(['%s.lean' % name])
         self.report['files'] = len(files)

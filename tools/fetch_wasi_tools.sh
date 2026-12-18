@@ -1,12 +1,15 @@
 #!/bin/sh
-# Fetch the two WASI tools the WASI track needs.  Nothing fetched here is committed.
+# Fetch the WASI tools the WASI track needs.  Nothing fetched here is committed.
 #
 #   sh tools/fetch_wasi_tools.sh [DEST]          default DEST: tools/
 #
-#   DEST/wasi-sdk    wasi-sdk 29 (clang 21 with wasi-libc), compiles the C programs of bench/tracks/wasi
-#   DEST/wasmtime    wasmtime 45.0.0, one of the two reference runtimes of bench/wasi.py
+#   DEST/wasi-sdk     wasi-sdk 29 (clang 21 with wasi-libc), compiles the C programs of bench/tracks/wasi
+#   DEST/wasmtime     wasmtime 45.0.0, one of the two reference runtimes of bench/wasi.py
+#   DEST/wasmtime-py  the wasmtime embedding for Python (51.0.0, from PyPI): bench/live.py keeps
+#                     instances alive with it, to read their memory and globals after a trap
 #
-# bench/tracks/wasi/build.py and bench/wasi.py look at $WASI_SDK and $WASMTIME first, then here.
+# bench/tracks/wasi/build.py and bench/wasi.py look at $WASI_SDK and $WASMTIME first, then here;
+# bench/live_wasmtime.py looks at $WASMTIME_PY first, then here.
 # The Rust programs need `rustup target add wasm32-wasip1`; the Zig ones use the `ziglang` wheel.
 set -eu
 DEST=${1:-$(dirname "$0")}
@@ -34,5 +37,9 @@ if [ ! -x "$DEST/wasmtime/wasmtime" ]; then
   tar -xJf "$T/wt.tar.xz" -C "$DEST/wasmtime" --strip-components=1
   rm -rf "$T"
 fi
+if [ ! -d "$DEST/wasmtime-py/wasmtime" ]; then
+  python3 -m pip install --quiet --target "$DEST/wasmtime-py" wasmtime==51.0.0
+fi
 "$DEST/wasi-sdk/bin/clang" --version | head -1
 "$DEST/wasmtime/wasmtime" --version
+python3 -c "import sys, importlib.metadata as m; sys.path.insert(0, sys.argv[1]); print('wasmtime-py', m.version('wasmtime'))" "$DEST/wasmtime-py"

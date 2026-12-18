@@ -8,8 +8,16 @@
   wasm2lean wasi-run prog.wasm [-- ARGS...]         run a WASI preview 1 program on the reference
                                                     semantics and the WASI model
   wasm2lean prove no-trap|terminates|frame|all FUNC module.wasm
-                                                    derive a property of one function, checked by Lean
+                                                    derive a property of a function, checked by Lean
+                                                    (FUNC,FUNC,... or --exports: several, with a table)
   wasm2lean equiv a.wasm b.wasm [--func NAME]       prove two builds equivalent, function by function
+  wasm2lean lean  MyTheorems.lean                   check a Lean file of your own against the lifted
+                                                    modules and say which axioms each theorem uses
+  wasm2lean --version
+
+Exit status of every command: 0 when all that was asked for holds (certified, proved, agreed),
+1 when something does not (the output says what and why), 2 for a usage error.  `wasi-run` is the
+exception: its exit status is the program's.
 
 `lift` only writes Lean text.  `check` also runs Lean on it and reports whether the
 decode certificate and every equation were accepted by the kernel and which axioms
@@ -256,16 +264,76 @@ def cmd_equiv(argv):
     return prove.main_equiv(argv)
 
 
+def cmd_lean(argv):
+    """run Lean on a file of the user's own theorems about a lifted module"""
+    import re
+    from . import check as C
+    ap = argparse.ArgumentParser(prog='wasm2lean lean',
+                                 description='Check a Lean file of your own against the library and the lifted modules; '
+                                             'every `#print axioms` in it is classified',
+                                 epilog='exit status: 0 when Lean reports no error and no theorem rests on `sorry`, 1 otherwise')
+    ap.add_argument('file')
+    ap.add_argument('-d', '--dir', default=os.path.join(C.LEAN_DIR, 'Generated'),
+                    help='where the lifted modules are (default: lean/Generated)')
+    ap.add_argument('--timeout', type=int, default=0, help='seconds (default: none)')
+    a = ap.parse_args(argv)
+    if not os.path.exists(a.file):
+        ap.error('no such file: %s' % a.file)
+    if not os.path.isdir(C.LIB):
+        sys.exit('wasm2lean: the library is not built; run `lake build` in %s' % C.LEAN_DIR)
+    r = C.run_lean([os.path.abspath(a.file)], os.getcwd(), C.LIB + os.pathsep + os.path.abspath(a.dir), timeout=a.timeout or None)
+    out = r['out']
+    DEP = r"^'(.+)' depends on axioms: \[([^\]]*)\]"
+    NODEP = r"^'(.+)' does not depend on any axioms"
+    shown = re.sub('(?:%s|%s)\n?' % (DEP, NODEP), '', out, flags=re.M)
+    if shown.strip():
+        print(shown.rstrip())
+    bad = r['rc'] != 0 or r['timed_out'] or ': error' in out
+    for name, axs in re.findall(DEP, out, flags=re.M):
+        ax = [x.strip() for x in axs.replace('\n', ' ').split(',') if x.strip()]
+        extra = [x for x in ax if x not in C.STD_AXIOMS]
+        if 'sorryAx' in ax:
+            bad = True
+            print('%s: NOT PROVED (rests on `sorry`)' % name)
+        elif not extra:
+            print('%s: proved, kernel only (axioms: %s)' % (name, ', '.join(ax)))
+        elif all('._native.' in x for x in extra):
+            print('%s: proved, NOT kernel only (%d native-evaluation axiom%s of `bv_decide` or `native_decide`)' % (
+                name, len(extra), '' if len(extra) == 1 else 's'))
+        else:
+            print('%s: proved from further axioms: %s' % (name, ', '.join(extra)))
+    for name in re.findall(NODEP, out, flags=re.M):
+        print('%s: proved, kernel only (no axioms)' % name)
+    if r['timed_out']:
+        print('wasm2lean: Lean was stopped after %d s' % a.timeout)
+    sys.exit(1 if bad else 0)
+
+
+def version():
+    """the version of the package, and the commit when run from a checkout"""
+    import subprocess
+    from . import __version__
+    top = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    try:
+        rev = subprocess.run(['git', '-C', top, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True, timeout=10).stdout.strip()
+    except Exception:
+        rev = ''
+    return 'wasm2lean %s%s' % (__version__, ' (%s)' % rev if rev else '')
+
+
 COMMANDS = {'lift': cmd_lift, 'check': cmd_check, 'link': cmd_link, 'wasi-run': cmd_wasi_run,
-            'prove': cmd_prove, 'equiv': cmd_equiv}
+            'prove': cmd_prove, 'equiv': cmd_equiv, 'lean': cmd_lean}
 
 
 def main():
     argv = sys.argv[1:]
     if argv and argv[0] in COMMANDS:
         return COMMANDS[argv[0]](argv[1:])
-    if not argv or argv[0] in ('-h', '--help'):
+    if not argv or argv[0] in ('-h', '--help', 'help'):
         print(__doc__)
+        return
+    if argv[0] in ('--version', 'version'):
+        print(version())
         return
     return cmd_lift(argv)
 

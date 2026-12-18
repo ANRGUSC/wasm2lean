@@ -666,38 +666,28 @@ def describe_frame(ml, f):
     return lines
 
 
-def main_prove(argv):
-    ap = argparse.ArgumentParser(prog='wasm2lean prove',
-                                 description='Derive a property of one function and have Lean check it')
-    ap.add_argument('prop', choices=['no-trap', 'terminates', 'frame', 'all'])
-    ap.add_argument('func', help='export name, name-section name or index')
-    ap.add_argument('wasm')
-    ap.add_argument('-n', '--name', default=None, help='Lean namespace (default: derived from the file name)')
-    ap.add_argument('-d', '--dir', default=os.path.join(C.LEAN_DIR, 'Generated'), help='where the Lean files go')
-    ap.add_argument('-j', '--jobs', type=int, default=2)
-    ap.add_argument('--timeout', type=int, default=1800)
-    ap.add_argument('--report', default=None, help='write a JSON report here')
-    a = ap.parse_args(argv)
-    ml = ModuleLifter(open(a.wasm, 'rb').read(), a.name or lean_name(a.wasm))
-    f = find_function(ml.m, a.func)
+def kern(v):
+    """' (bv_decide)' when the proof is not kernel only"""
+    ax = v.get('axioms')
+    return '' if ax is not None and set(ax) <= STD else ' (bv_decide)'
+
+
+def say_function(a, ml, rep, f, props):
+    """print what was derived for function `f`; returns (everything asked for is proved, row of the table)"""
     nimp = ml.m.n_imported_funcs
-    if not nimp <= f < nimp + len(ml.m.funcs):
-        sys.exit('wasm2lean: function %d is an import or does not exist' % f)
-    only = closure(ml.m, f)
-    rep = run_module(ml, os.path.abspath(a.dir), jobs=a.jobs, timeout=a.timeout, only=only)
+    cells = {}
     e = rep['functions'][f]
     F = '%s.f%d' % (ml.name, f)
     shown = e['name'] or 'function %d' % f
     print('function %d `%s` of %s (%s)' % (f, e['name'], a.wasm, e['kind']))
-    if not rep['certified']:
-        print('NOT PROVED: the lifted module was not certified, nothing is claimed')
-        sys.exit(1)
     ok = True
-    props = ['no-trap', 'terminates', 'frame'] if a.prop == 'all' else [a.prop]
     for prop in props:
         if prop == 'frame':
             host = ' (whatever its imports do)' if nimp else ''
             print('PROVED  frame contract of `%s`, theorem %s.frame:' % (shown, F))
+            top, wr, gr, gs, imp = ml.frame_report['effects'][str(f)]
+            cells[prop] = ('no restriction' if top else
+                           ' + '.join(x for x, on in (('writes', wr), ('grows', gr), ('globals', gs), ('imports', imp)) if on) or 'changes nothing')
             for line in describe_frame(ml, f):
                 print(line)
             print('  ' + EFFECT_DOC % host)
@@ -710,6 +700,7 @@ def main_prove(argv):
         if prop == 'no-trap' and lp and lp['attempted']:
             v = lp['no_trap']
             stmt = 'FRes.isTrap (%s host (fuel + %d) …)' % (F, lp['fuel'])
+            cells[prop] = {'proved': 'proved' + kern(v), 'conditional': 'under a condition'}.get(v['status'], 'not proved')
             if v['status'] == 'proved':
                 print('PROVED  `%s` never traps (it has %d loop%s: this says nothing about termination).' % (
                     shown, lp['headers'], '' if lp['headers'] == 1 else 's'))
@@ -733,6 +724,7 @@ def main_prove(argv):
             continue
         if not e['attempted']:
             ok = False
+            cells[prop] = 'not attempted'
             why = lp['why'] if lp and prop == 'no-trap' and lp['why'] else e['why']
             if lp and lp['attempted']:
                 why = 'loop (only trap-freedom is attempted for loops)'
@@ -744,6 +736,7 @@ def main_prove(argv):
         v = e[key]
         if v['status'] == 'failed':
             ok = False
+            cells[prop] = 'not proved'
             print('NOT PROVED  %s of `%s`: Lean did not derive the summary' % (prop, shown))
             for line in rep['out'].split('\n'):
                 if ': error' in line:
@@ -752,10 +745,12 @@ def main_prove(argv):
             continue
         stmt = '%s (%s host (fuel + %d) …)' % (what, F, e['fuel'])
         if v['status'] == 'proved':
+            cells[prop] = 'proved' + kern(v)
             print('PROVED  `%s` %s.' % (shown, never))
             print('  theorem %s.%s : %s = false' % (F, thm, stmt))
         else:
             ok = False
+            cells[prop] = 'traps for some inputs' if prop == 'no-trap' else 'may run out of fuel'
             print('NOT PROVED  `%s` %s for some inputs. Exactly when (theorem %s.%s):' % (
                 shown, 'traps' if prop == 'no-trap' else 'runs out of fuel', F, thm))
             print('  %s =\n    %s' % (stmt, v['residual'].replace('\n', '\n    ')))
@@ -766,10 +761,66 @@ def main_prove(argv):
         else:
             print('  for every host, fuel, memory, globals and arguments')
         print('  ' + say_axioms(v))
+    return ok, (shown, cells)
+
+
+def main_prove(argv):
+    ap = argparse.ArgumentParser(prog='wasm2lean prove',
+                                 description='Derive a property of a function and have Lean check it',
+                                 epilog='exit status: 0 when everything asked for is proved, 1 when something is not '
+                                        '(the output says what and why), 2 for a usage error')
+    ap.add_argument('prop', choices=['no-trap', 'terminates', 'frame', 'all'])
+    ap.add_argument('func', nargs='?', default=None,
+                    help='export name, name-section name or index; several separated by commas')
+    ap.add_argument('wasm')
+    ap.add_argument('--exports', action='store_true', help='every exported function (leave FUNC out)')
+    ap.add_argument('-n', '--name', default=None, help='Lean namespace (default: derived from the file name)')
+    ap.add_argument('-d', '--dir', default=os.path.join(C.LEAN_DIR, 'Generated'), help='where the Lean files go')
+    ap.add_argument('-j', '--jobs', type=int, default=2)
+    ap.add_argument('--timeout', type=int, default=1800)
+    ap.add_argument('--report', default=None, help='write a JSON report here')
+    a = ap.parse_args(argv)
+    if not os.path.exists(a.wasm):
+        ap.error('no such file: %s' % a.wasm)
+    if (a.func is None) != bool(a.exports):
+        ap.error('name a function, or give --exports for every exported function')
+    ml = ModuleLifter(open(a.wasm, 'rb').read(), a.name or lean_name(a.wasm))
+    nimp = ml.m.n_imported_funcs
+    if a.exports:
+        fs = sorted(set(i for n, k, i in ml.m.exports if k == 0 and i >= nimp))
+        if not fs:
+            sys.exit('wasm2lean: %s exports no function of its own' % a.wasm)
+    else:
+        fs = [find_function(ml.m, key) for key in a.func.split(',')]
+    for f in fs:
+        if not nimp <= f < nimp + len(ml.m.funcs):
+            sys.exit('wasm2lean: function %d is an import or does not exist' % f)
+    only = set()
+    for f in fs:
+        only |= closure(ml.m, f)
+    rep = run_module(ml, os.path.abspath(a.dir), jobs=a.jobs, timeout=a.timeout, only=only)
+    if not rep['certified']:
+        print('NOT PROVED: the lifted module was not certified, nothing is claimed')
+        sys.exit(1)
+    props = ['no-trap', 'terminates', 'frame'] if a.prop == 'all' else [a.prop]
+    allok, table = True, []
+    for f in fs:
+        ok, row = say_function(a, ml, rep, f, props)
+        allok &= ok
+        table.append(row)
+    if len(fs) > 1:
+        print()
+        print('%-24s %s' % ('function', '  '.join('%-22s' % p for p in props)))
+        for name, cells in table:
+            print('%-24s %s' % (name[:24], '  '.join('%-22s' % cells[p] for p in props)))
+        for p in props:
+            if p != 'frame':
+                n = sum(1 for _, cells in table if cells[p].startswith('proved'))
+                print('%s: proved for %d of %d functions' % (p, n, len(table)))
     print('Lean files: %s' % os.path.join(os.path.abspath(a.dir), ml.name))
     if a.report:
-        json.dump({'function': f, 'module': a.wasm, **{k: v for k, v in e.items()}}, open(a.report, 'w'), indent=1)
-    sys.exit(0 if ok else 1)
+        json.dump({'module': a.wasm, 'functions': [dict(rep['functions'][f], function=f) for f in fs]}, open(a.report, 'w'), indent=1)
+    sys.exit(0 if allok else 1)
 
 
 def main_equiv(argv):

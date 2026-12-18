@@ -1,0 +1,53 @@
+# The fast subset of the regression on every push: bench/ci.sh.
+# The benchmark tracks take hours and are run by hand (bench/regress.py).
+name: ci
+on:
+  push:
+  pull_request:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  fast:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Lean toolchain (elan; the version is lean/lean-toolchain)
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Cache of the Lean build
+        uses: actions/cache@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain', 'lean/lakefile.toml', 'lean/lake-manifest.json', 'lean/*.lean', 'lean/Wasm2Lean/**') }}
+          restore-keys: |
+            lake-${{ runner.os }}-
+      - name: Build the Lean library and the runners
+        run: cd lean && lake build Wasm2Lean w2lrun w2lspec w2lwasi w2llink
+      - name: Tools (clang, wasm-ld, wabt and binaryen from npm, wasm-tools, wasmtime)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q clang lld
+          (cd tools && npm ci)
+          sh tools/fetch_ci_tools.sh
+      - name: Fast regression subset and tutorial
+        run: sh bench/ci.sh
+      - name: Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-results
+          path: |
+            bench/results/ci-regression
+            /tmp/w2l-tutorial.log
+          if-no-files-found: ignore

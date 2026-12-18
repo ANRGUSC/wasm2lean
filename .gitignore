@@ -15,3 +15,8 @@ tools/wasmtime/
 tools/wasmtime-py
 bench/results/tmp-*/
 bench/results/*/done/
+
+# the tutorial builds its binaries (docs/tutorial/run.sh)
+docs/tutorial/*.wasm
+tools/wasm-tools/
+bench/results/ci-*/

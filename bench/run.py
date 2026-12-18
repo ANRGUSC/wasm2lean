@@ -117,6 +117,13 @@ def eval_module(mod, outdir, timeout, lean_jobs=1):
         res['axioms'] = am['axioms']
         res['decode_axioms'] = am['decode_axioms']
         res['decode_cert'] = rep.get('decode_cert')
+    # frame contracts: counted only when the whole module was accepted (the count itself is a
+    # kernel-checked theorem, `frame.count`)
+    fr = rep.get('frame') or {}
+    whole = not (timed_out or bad_funcs or other_err) and decode_ok and audit_ok
+    res['frame_functions'] = fr.get('functions', 0)
+    res['frame_framed'] = fr.get('framed', 0) if whole else 0
+    res['frame_kinds'] = fr.get('kinds', {}) if whole else {}
     if timed_out:
         res['errors'].append('lean: timeout')
     elif bad_funcs or not decode_ok or other_err:
@@ -237,6 +244,15 @@ def summarize(results, label):
     lines.append('equations checked: %d   wasm instructions lifted: %d   vectors: %d (traps: %d)' % (
         sum(r.get('equations', 0) for r in results), sum(r.get('instrs', 0) for r in results),
         sum(it.get('vectors', 0) for _, _, it in items), sum(it.get('traps', 0) for _, _, it in items)))
+    ff = sum(r.get('frame_functions', 0) for r in results)
+    if ff:
+        fd = sum(r.get('frame_framed', 0) for r in results)
+        kinds = {}
+        for r in results:
+            for k, v in r.get('frame_kinds', {}).items():
+                kinds[k] = kinds.get(k, 0) + v
+        lines.append('frame contracts (kernel-checked effect other than "anything"): %d of %d functions  %.2f%%   [%s]' % (
+            fd, ff, 100.0 * fd / ff, ', '.join('%s %d' % kv for kv in sorted(kinds.items()))))
     lines.append('time: lift %.1fs  lean %.1fs  difftest %.1fs' % (
         sum(r.get('t_lift', 0) for r in results), sum(r.get('t_lean', 0) for r in results), sum(r.get('t_diff', 0) for r in results)))
     return '\n'.join(lines), ok, tot

@@ -105,6 +105,15 @@ def main():
     outdir = os.path.join(ROOT, 'results', name)
     os.makedirs(outdir, exist_ok=True)
     os.makedirs(GEN, exist_ok=True)
+    if a.split == 'heldout':
+        import subprocess
+        log = os.path.join(ROOT, 'results', 'HELDOUT_TOUCHES.log')
+        rev = subprocess.run(['git', 'rev-parse', 'HEAD'], capture_output=True, text=True, cwd=TOP).stdout.strip()
+        dirty = subprocess.run(['git', 'status', '--porcelain', 'wasm2lean', 'lean/Wasm2Lean'], capture_output=True, text=True, cwd=TOP).stdout.strip()
+        with open(log, 'a') as f:
+            f.write('%s run=%s commit=%s dirty=%s filter=%s modules=%d%s kind=summaries\n' % (
+                time.strftime('%Y-%m-%d %H:%M:%S'), name, rev, 'yes' if dirty else 'no', a.filter, len(mods),
+                ' track=' + a.track if a.track else ''))
     t0 = time.time()
     done = [0]
 

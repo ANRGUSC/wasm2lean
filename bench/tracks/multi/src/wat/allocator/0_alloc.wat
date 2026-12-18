@@ -1,0 +1,11 @@
+(module
+  (memory (export "mem") 1 8)
+  (global $top (mut i32) (i32.const 16))
+  (func (export "alloc") (param $n i32) (result i32) (local $p i32) (local $need i32)
+    (local.set $p (global.get $top))
+    (global.set $top (i32.and (i32.add (i32.add (local.get $p) (local.get $n)) (i32.const 7)) (i32.const -8)))
+    (local.set $need (i32.shr_u (i32.add (global.get $top) (i32.const 65535)) (i32.const 16)))
+    (if (i32.gt_u (local.get $need) (memory.size))
+      (then (if (i32.eq (memory.grow (i32.sub (local.get $need) (memory.size))) (i32.const -1)) (then (unreachable)))))
+    (local.get $p))
+  (func (export "used") (result i32) (global.get $top)))

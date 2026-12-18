@@ -1,0 +1,58 @@
+[
+ {
+  "name": "digits_0",
+  "export": "digits",
+  "args": [
+   "i64:0"
+  ]
+ },
+ {
+  "name": "digits_1234567890123456789",
+  "export": "digits",
+  "args": [
+   "i64:1234567890123456789"
+  ]
+ },
+ {
+  "name": "digits_18446744073709551615",
+  "export": "digits",
+  "args": [
+   "i64:18446744073709551615"
+  ]
+ },
+ {
+  "name": "mixed_4294967295_10",
+  "export": "mixed",
+  "args": [
+   "i32:4294967295",
+   "i64:10"
+  ]
+ },
+ {
+  "name": "mixed_7_9223372036854775807",
+  "export": "mixed",
+  "args": [
+   "i32:7",
+   "i64:9223372036854775807"
+  ]
+ },
+ {
+  "name": "neg_bits_1065353216",
+  "export": "neg_bits",
+  "args": [
+   "i32:1065353216"
+  ]
+ },
+ {
+  "name": "neg_bits_2143289344",
+  "export": "neg_bits",
+  "args": [
+   "i32:2143289344"
+  ]
+ },
+ {
+  "name": "by_zero",
+  "export": "by_zero",
+  "args": []
+ }
+]

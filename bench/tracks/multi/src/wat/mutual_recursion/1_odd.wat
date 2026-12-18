@@ -1,0 +1,10 @@
+(module
+  (type $p (func (param i32) (result i32)))
+  (import "even" "tab" (table 2 funcref))
+  (import "even" "even" (func $even (param i32) (result i32)))
+  (func $odd (param i32) (result i32)
+    (if (result i32) (i32.eqz (local.get 0)) (then (i32.const 0))
+      (else (call $even (i32.sub (local.get 0) (i32.const 1))))))
+  (elem (i32.const 1) $odd)
+  (func (export "is_even") (param i32) (result i32) (call $even (local.get 0)))
+  (func (export "is_odd") (param i32) (result i32) (call $odd (local.get 0))))

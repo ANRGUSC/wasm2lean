@@ -1,0 +1,35 @@
+[
+ {
+  "name": "run_0",
+  "export": "run",
+  "args": [
+   "i32:0"
+  ]
+ },
+ {
+  "name": "run_1",
+  "export": "run",
+  "args": [
+   "i32:1"
+  ]
+ },
+ {
+  "name": "run_3",
+  "export": "run",
+  "args": [
+   "i32:3"
+  ]
+ },
+ {
+  "name": "run_4",
+  "export": "run",
+  "args": [
+   "i32:4"
+  ]
+ },
+ {
+  "name": "too_far",
+  "export": "too_far",
+  "args": []
+ }
+]

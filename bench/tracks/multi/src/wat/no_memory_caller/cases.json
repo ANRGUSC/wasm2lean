@@ -1,0 +1,44 @@
+[
+ {
+  "name": "fib_0",
+  "export": "fib",
+  "args": [
+   "i32:0"
+  ]
+ },
+ {
+  "name": "fib_1",
+  "export": "fib",
+  "args": [
+   "i32:1"
+  ]
+ },
+ {
+  "name": "fib_10",
+  "export": "fib",
+  "args": [
+   "i32:10"
+  ]
+ },
+ {
+  "name": "fib_90",
+  "export": "fib",
+  "args": [
+   "i32:90"
+  ]
+ },
+ {
+  "name": "fib_8191",
+  "export": "fib",
+  "args": [
+   "i32:8191"
+  ]
+ },
+ {
+  "name": "fib_8192",
+  "export": "fib",
+  "args": [
+   "i32:8192"
+  ]
+ }
+]

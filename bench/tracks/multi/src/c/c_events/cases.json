@@ -1,0 +1,58 @@
+[
+ {
+  "name": "collatz_1",
+  "export": "collatz",
+  "args": [
+   "i32:1"
+  ]
+ },
+ {
+  "name": "collatz_6",
+  "export": "collatz",
+  "args": [
+   "i32:6"
+  ]
+ },
+ {
+  "name": "collatz_27",
+  "export": "collatz",
+  "args": [
+   "i32:27"
+  ]
+ },
+ {
+  "name": "collatz_97",
+  "export": "collatz",
+  "args": [
+   "i32:97"
+  ]
+ },
+ {
+  "name": "fan_5",
+  "export": "fan",
+  "args": [
+   "i32:5"
+  ]
+ },
+ {
+  "name": "fan_40",
+  "export": "fan",
+  "args": [
+   "i32:40"
+  ]
+ },
+ {
+  "name": "fan_129",
+  "export": "fan",
+  "args": [
+   "i32:129"
+  ]
+ },
+ {
+  "name": "unhandled_100",
+  "export": "unhandled",
+  "args": [
+   "i32:100"
+  ]
+ }
+]

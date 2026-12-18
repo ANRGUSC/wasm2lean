@@ -1,0 +1,44 @@
+[
+ {
+  "name": "is_even_0",
+  "export": "is_even",
+  "args": [
+   "i32:0"
+  ]
+ },
+ {
+  "name": "is_even_1",
+  "export": "is_even",
+  "args": [
+   "i32:1"
+  ]
+ },
+ {
+  "name": "is_even_10",
+  "export": "is_even",
+  "args": [
+   "i32:10"
+  ]
+ },
+ {
+  "name": "is_odd_7",
+  "export": "is_odd",
+  "args": [
+   "i32:7"
+  ]
+ },
+ {
+  "name": "is_even_501",
+  "export": "is_even",
+  "args": [
+   "i32:501"
+  ]
+ },
+ {
+  "name": "is_odd_2000",
+  "export": "is_odd",
+  "args": [
+   "i32:2000"
+  ]
+ }
+]

@@ -1,0 +1,66 @@
+[
+ {
+  "name": "factorial_mod_0_7",
+  "export": "factorial_mod",
+  "args": [
+   "i32:0",
+   "i32:7"
+  ]
+ },
+ {
+  "name": "factorial_mod_20_1000000007",
+  "export": "factorial_mod",
+  "args": [
+   "i32:20",
+   "i32:1000000007"
+  ]
+ },
+ {
+  "name": "factorial_mod_100_1000000007",
+  "export": "factorial_mod",
+  "args": [
+   "i32:100",
+   "i32:1000000007"
+  ]
+ },
+ {
+  "name": "factorial_mod_200_998244353",
+  "export": "factorial_mod",
+  "args": [
+   "i32:200",
+   "i32:998244353"
+  ]
+ },
+ {
+  "name": "factorial_mod_300_3",
+  "export": "factorial_mod",
+  "args": [
+   "i32:300",
+   "i32:3"
+  ]
+ },
+ {
+  "name": "fib_mod_90_1000000007",
+  "export": "fib_mod",
+  "args": [
+   "i32:90",
+   "i32:1000000007"
+  ]
+ },
+ {
+  "name": "fib_mod_1500_4294967291",
+  "export": "fib_mod",
+  "args": [
+   "i32:1500",
+   "i32:4294967291"
+  ]
+ },
+ {
+  "name": "fib_mod_2000_97",
+  "export": "fib_mod",
+  "args": [
+   "i32:2000",
+   "i32:97"
+  ]
+ }
+]

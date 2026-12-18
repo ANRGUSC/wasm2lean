@@ -1,0 +1,42 @@
+[
+ {
+  "name": "total_0_1",
+  "export": "total",
+  "args": [
+   "i32:0",
+   "i32:1"
+  ]
+ },
+ {
+  "name": "total_1_1",
+  "export": "total",
+  "args": [
+   "i32:1",
+   "i32:1"
+  ]
+ },
+ {
+  "name": "total_7_3",
+  "export": "total",
+  "args": [
+   "i32:7",
+   "i32:3"
+  ]
+ },
+ {
+  "name": "total_16_2",
+  "export": "total",
+  "args": [
+   "i32:16",
+   "i32:2"
+  ]
+ },
+ {
+  "name": "total_17_2",
+  "export": "total",
+  "args": [
+   "i32:17",
+   "i32:2"
+  ]
+ }
+]

@@ -1,0 +1,13 @@
+(module
+  (import "alloc" "mem" (memory 1 8))
+  (import "alloc" "used" (func $used (result i32)))
+  (import "strings" "repeat" (func $repeat (param i32 i32) (result i32)))
+  (import "strings" "len" (func $len (param i32) (result i32)))
+  (func (export "run") (param $n i32) (result i32) (local $a i32) (local $b i32)
+    (local.set $a (call $repeat (i32.const 0x61) (local.get $n)))
+    (local.set $b (call $repeat (i32.const 0x62) (i32.mul (local.get $n) (i32.const 2))))
+    (i32.add (i32.add (call $len (local.get $a)) (i32.mul (call $len (local.get $b)) (i32.const 1000)))
+             (i32.mul (i32.sub (local.get $b) (local.get $a)) (i32.const 1000000))))
+  (func (export "big") (param $n i32) (result i32)
+    (drop (call $repeat (i32.const 0x7a) (local.get $n)))
+    (i32.add (memory.size) (i32.shl (call $used) (i32.const 8)))))

@@ -1,0 +1,35 @@
+[
+ {
+  "name": "run_0",
+  "export": "run",
+  "args": [
+   "i32:0"
+  ]
+ },
+ {
+  "name": "run_5",
+  "export": "run",
+  "args": [
+   "i32:5"
+  ]
+ },
+ {
+  "name": "run_15",
+  "export": "run",
+  "args": [
+   "i32:15"
+  ]
+ },
+ {
+  "name": "run_40",
+  "export": "run",
+  "args": [
+   "i32:40"
+  ]
+ },
+ {
+  "name": "overrun",
+  "export": "overrun",
+  "args": []
+ }
+]

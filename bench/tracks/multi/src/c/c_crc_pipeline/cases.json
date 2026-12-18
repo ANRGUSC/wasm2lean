@@ -1,0 +1,58 @@
+[
+ {
+  "name": "check_0_1",
+  "export": "check",
+  "args": [
+   "i32:0",
+   "i32:1"
+  ]
+ },
+ {
+  "name": "check_9_1",
+  "export": "check",
+  "args": [
+   "i32:9",
+   "i32:1"
+  ]
+ },
+ {
+  "name": "check_512_3",
+  "export": "check",
+  "args": [
+   "i32:512",
+   "i32:3"
+  ]
+ },
+ {
+  "name": "roundtrip_100_1",
+  "export": "roundtrip",
+  "args": [
+   "i32:100",
+   "i32:1"
+  ]
+ },
+ {
+  "name": "roundtrip_512_17",
+  "export": "roundtrip",
+  "args": [
+   "i32:512",
+   "i32:17"
+  ]
+ },
+ {
+  "name": "roundtrip_512_400",
+  "export": "roundtrip",
+  "args": [
+   "i32:512",
+   "i32:400"
+  ]
+ },
+ {
+  "name": "seal_300_10",
+  "export": "seal",
+  "args": [
+   "i32:300",
+   "i32:10"
+  ]
+ }
+]

@@ -1,0 +1,21 @@
+(module
+  (import "out" "memory" (memory 1))
+  (import "out" "say" (func $say (param i32 i32 i32) (result i32)))
+  (import "out" "written" (func $written (result i32)))
+  (import "wasi_snapshot_preview1" "fd_read" (func $fd_read (param i32 i32 i32 i32) (result i32)))
+  (import "wasi_snapshot_preview1" "proc_exit" (func $proc_exit (param i32)))
+  (export "memory" (memory 0))
+  (data (i32.const 256) "read: ")
+  (data (i32.const 272) "\n(bad descriptor reported)\n")
+  (func (export "_start") (local $n i32) (local $e i32)
+    ;; read up to 100 bytes of standard input to 512
+    (i32.store (i32.const 16) (i32.const 512))
+    (i32.store (i32.const 20) (i32.const 100))
+    (drop (call $fd_read (i32.const 0) (i32.const 16) (i32.const 1) (i32.const 24)))
+    (local.set $n (i32.load (i32.const 24)))
+    (drop (call $say (i32.const 1) (i32.const 256) (i32.const 6)))
+    (drop (call $say (i32.const 1) (i32.const 512) (local.get $n)))
+    ;; descriptor 9 is not open: the library passes the error back
+    (local.set $e (call $say (i32.const 9) (i32.const 512) (local.get $n)))
+    (if (local.get $e) (then (drop (call $say (i32.const 2) (i32.const 272) (i32.const 27)))))
+    (call $proc_exit (i32.add (i32.and (call $written) (i32.const 31)) (i32.shl (i32.ne (local.get $e) (i32.const 0)) (i32.const 5))))))

@@ -1,0 +1,47 @@
+[
+ {
+  "name": "byte_0",
+  "export": "byte",
+  "args": [
+   "i32:0"
+  ]
+ },
+ {
+  "name": "byte_5",
+  "export": "byte",
+  "args": [
+   "i32:5"
+  ]
+ },
+ {
+  "name": "byte_6",
+  "export": "byte",
+  "args": [
+   "i32:6"
+  ]
+ },
+ {
+  "name": "before",
+  "export": "before",
+  "args": []
+ },
+ {
+  "name": "call_slot_2",
+  "export": "call_slot",
+  "args": [
+   "i32:2"
+  ]
+ },
+ {
+  "name": "call_slot_1",
+  "export": "call_slot",
+  "args": [
+   "i32:1"
+  ]
+ },
+ {
+  "name": "seed_hi",
+  "export": "seed_hi",
+  "args": []
+ }
+]

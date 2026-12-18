@@ -1,0 +1,15 @@
+{
+ "about": "Out-of-distribution set of the floats track: binaries published in public npm packages, chosen before any of them was lifted, by one criterion: the module contains float instructions and no SIMD. Not written or compiled here. Fetch with: python3 -I bench/fetch_npm.py bench/tracks/floats/ood.json bench/build/ood-floats",
+ "modules": [
+  {"name": "F_kissfft", "package": "kissfft-wasm", "version": "2.0.1", "member": "package/lib/kissfft.wasm", "sha256": "c1a03390ade32bcfc4c4143796f7510c0fec06b59d42840591ad4721fe93caf4", "license": "MIT", "bytes": 142846},
+  {"name": "F_kissfft_eg", "package": "@echogarden/kissfft-wasm", "version": "0.2.0", "member": "package/kissfft.wasm", "sha256": "8da82d363493aa0e22511353883ce6916ae68c76e21a7771892d4be9cb3a93d9", "license": "BSD-3-Clause", "bytes": 20067},
+  {"name": "F_pffft", "package": "@echogarden/pffft-wasm", "version": "0.4.2", "member": "package/dist/non-simd/pffft.wasm", "sha256": "c586ac412433844b212716b87b9a9133f2a37f7f8a2db038a44d3ef42ed6fbca", "license": "BSD-3-Clause", "bytes": 29291},
+  {"name": "F_speex_resampler", "package": "@echogarden/speex-resampler-wasm", "version": "0.3.0", "member": "package/wasm/speex-resampler-nonsimd.wasm", "sha256": "30996568c9de664f1ff0ee3ca71d6b759a529fa5d4ecf318982634f61cec7ef6", "license": "BSD-3-Clause", "bytes": 28088},
+  {"name": "F_rnnoise", "package": "@echogarden/rnnoise-wasm", "version": "0.2.0", "member": "package/rnnoise.wasm", "sha256": "6b4d53ac61b7301fa150020fe529151700726b38d5954552ec043e22e93dada2", "license": "BSD-3-Clause", "bytes": 125713},
+  {"name": "F_box2d", "package": "box2d-wasm", "version": "7.0.0", "member": "package/dist/es/Box2D.wasm", "sha256": "c8f283be5ab39e79d4c0ec99fef55beb144c3abcba57fc36bfa3a206cb97de2d", "license": "Zlib", "bytes": 161347},
+  {"name": "F_squoosh_resize", "package": "@jsquash/resize", "version": "2.1.1", "member": "package/lib/resize/pkg/squoosh_resize_bg.wasm", "sha256": "5b1f702d502c4d0a70b99f78691bd554d566ba95859e4c57af5435955a1d74a5", "license": "Apache-2.0", "bytes": 34545},
+  {"name": "F_magic_kernel", "package": "@jsquash/resize", "version": "2.1.1", "member": "package/lib/magic-kernel/pkg/jsquash_magic_kernel_bg.wasm", "sha256": "f3d1b2e550d4de73abc2a1ed9c89adde4b0eed80009e730b4c3a0ae415f8122d", "license": "Apache-2.0", "bytes": 18760},
+  {"name": "F_clipper2z", "package": "clipper2-wasm", "version": "0.4.0", "member": "package/dist/es/clipper2z.wasm", "sha256": "429e866b4d7813cabfa7d31e6650825343109fb7d7a1702c533e8597573449ec", "license": "BSL-1.0", "bytes": 213643},
+  {"name": "F_manifold", "package": "manifold-3d", "version": "4.0.0", "member": "package/manifold.wasm", "sha256": "9d749c9e04e6c2af502f2748b4f2fc667e10ecb10ed04ecd63148d8a8f001695", "license": "Apache-2.0", "bytes": 601953}
+ ]
+}

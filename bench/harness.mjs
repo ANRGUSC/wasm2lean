@@ -57,7 +57,19 @@ function fnv32(u8) {
   return h >>> 0;
 }
 
-const probe = instantiate();
+let probe;
+try {
+  probe = instantiate();
+} catch (e) {
+  // instantiation itself traps (start function, or an active segment out of bounds): this
+  // is the whole observable behaviour of the module
+  if (e instanceof WebAssembly.RuntimeError) {
+    fs.writeFileSync(vecPath, '');
+    fs.writeFileSync(expPath, '!start trap\n');
+    process.exit(0);
+  }
+  throw e;
+}
 let scratch = 32768;
 if (probe.exports.__heap_base instanceof WebAssembly.Global) {
   scratch = (Number(probe.exports.__heap_base.value) + 15) & ~15;

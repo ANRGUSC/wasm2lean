@@ -105,12 +105,14 @@ Checked by the Lean kernel, per module:
 Trusted:
 
 - The Lean kernel.
-- The definitions that say what Wasm means: `lean/Wasm2Lean/{Basic,Numeric,Memory,Semantics,Decode}.lean`
-  (about 1,450 lines). This is a new definitional interpreter, not the official spec and
-  not yet connected to lean-wasm or Talos. It is tested against V8 on 25,532 vectors,
-  1,264 of them traps, with zero disagreements, and against the official core test
-  suite: 14,426 commands pass, none fail, and every skipped command has a recorded
-  reason ([per-file table](bench/results/spec-01/SPEC_TABLE.md), `bench/spec.py`).
+- The definitions that say what Wasm means: `lean/Wasm2Lean/{Basic,Numeric,Float,Memory,Semantics,Decode}.lean`
+  (about 2,120 lines; `Float.lean` is IEEE 754 arithmetic by exact result and rounding,
+  with the NaN bits the specification leaves open chosen by an oracle that every theorem
+  quantifies over). This is a new definitional interpreter, not the official spec and
+  not yet connected to lean-wasm or Talos. It is tested against V8 on 50,736 vectors
+  (floats compared bit for bit) with zero disagreements, and against the official core
+  test suite: 27,177 commands pass, none fail, and every skipped command has a recorded
+  reason ([per-file table](bench/results/c2-B-spec/SPEC_TABLE.md), `bench/spec.py`).
   Certificates are stated against the continuation-passing interpreter; the executables
   run a direct-style one that is proved equal to it (`Wasm2Lean.invoke_eq`).
 
@@ -161,11 +163,12 @@ every held-out run is appended to `bench/results/HELDOUT_TOUCHES.log`.
 
 ## Limits
 
-- **Integer core only.** i32/i64, memory, control flow, calls, globals, `call_indirect`,
-  `br_table`, multi-value, sign extension, `memory.copy/fill/grow`. Float arithmetic,
-  SIMD, threads and tail calls are decoded but have no semantics: a function that can
-  reach one gets an `.unsupported` leaf and is reported as partial. Exceptions and GC are
-  not decoded.
+- **Integers and floats, not SIMD.** i32/i64/f32/f64 with every numeric instruction and
+  conversion, memory, control flow, calls, globals, `call_indirect`, `br_table`,
+  multi-value, sign extension, saturating truncation, `memory.copy/fill/grow`. SIMD,
+  threads, tail calls, reference-type table instructions and `memory.init`/`data.drop`
+  are decoded but have no semantics: a function that can reach one gets an
+  `.unsupported` leaf and is reported as partial. Exceptions and GC are not decoded.
 - **Fuel.** Summaries are fuel-indexed. Termination and fuel-free statements are property
   proofs you write (see `gcd_correct`), not something the lifter produces.
 - **Host model.** Imports are an arbitrary `Host` function, universally quantified in

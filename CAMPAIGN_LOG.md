@@ -13,7 +13,7 @@ descriptions; the axis table is repeated in `bench/RESULTS.md`.
 |---|---|---|---|
 | A | Conformance (spec suite, CPS = direct style) | `campaign2/A-conformance` | pull request open; validator for `assert_invalid` deferred (see Decisions) |
 | C | Scale (modular checking, byte-range decode certificate, parallel files, 1 MB) | `campaign2/C-scale` | certificate, checker and controls done; a 1,056,860-byte third-party module certified; large-modules track frozen and running; scaling report and pull request pending |
-| D | Memory (lemma library, frame contracts, typed views) | | not started |
+| D | Memory (lemma library, frame contracts, stack-free summaries, typed views) | `campaign2/D-memory` (on top of C) | library, frame theorem and per-function contracts done and kernel-checked; stack-free summaries for loop-free functions (calls included); regression, coverage numbers and pull request pending; loops: see Not done |
 | B | Floats | | not started |
 | F | Host and WASI preview 1 | | not started |
 | G | Several modules (linking) | | not started |
@@ -220,6 +220,88 @@ by the kernel on the first attempt, 36 files, 6.7 minutes of wall time with 3 pr
 wasm, 18,945 exported functions; split frozen in `bench/splits/large.json` (commit
 `a7eda58`) before any run on it. Out-of-distribution set: nine npm packages pinned in
 `bench/tracks/large/ood.json`, fetched by `bench/fetch_npm.py`.
+
+## Workstream D: what was done
+
+Branch `campaign2/D-memory`, stacked on `campaign2/C-scale`. Nothing here touches the
+trusted definitions.
+
+**Lemma library** (`lean/Wasm2Lean/MemCore.lean`, `MemLemmas.lean`, the second one generated
+by `lean/tools/gen_memlemmas.py` for the four widths):
+
+- byte level: `Mem.byte`, `ext_of_bytes`, `get!_writeLE`, `readLE_writeLE_same/disjoint`;
+- `readN`/`writeN` and, per width, `read8..64`, `write8..64` with size, pages and maxPages
+  preservation, read-over-write (same address, disjoint ranges, all 16 width pairs),
+  write-write commutation, `load_eq_some/none/some_iff`, `store_eq_some/none/some_iff`;
+- frames: `EqOn P m m'`, `EqAbove s`, `EqOutside lo hi` with reflexivity, transitivity,
+  monotonicity and the read and write rules;
+- `grown`, `filled`, `copied` with their size and byte lemmas (growing keeps every byte);
+- typed views `u8s/u16s/u32s/u64s m a n` (a region read as a list of words) with length,
+  indexing, frame rules and write-at-index rules.
+
+**Frame contract** (`lean/Wasm2Lean/Frame.lean`): an effect per function, four facts:
+may it write memory, may it grow memory, which globals may it set (bit mask), or `top`
+(anything, used for imports and what they can reach). `Frame.sound` is proved once, by
+induction on the size of the code, for the CPS interpreter: if every function body passes
+the syntactic check `checkFn` against the effect table, and the table elements do, then
+every invocation at every fuel satisfies the relation of its effect (bytes kept unless
+`wr`, size kept unless `gr`, maximum kept always, globals outside the mask kept). The
+lifter computes the effects by a fixpoint over the call graph and emits the table; the
+kernel evaluates `checkFn` per function (`krfl%`). The theorem per function is
+`fN.frame : FSat (Eff.R effs.eK) st (invoke host fuel module N args st)`, for every host:
+imports have effect `top`, so no hypothesis on the host is needed. Coverage metric: a
+function counts as having a frame contract when its effect is not `top` (the theorem
+`frame.count` states the number, kernel-checked).
+
+Decision: the effect lattice is deliberately small (no address ranges). Ranges would need
+a pointer analysis that the lifter cannot justify to the kernel cheaply; the per-function
+memory behaviour in terms of addresses is given by the stack-free summary instead.
+
+**Stack-free summaries** (`lean/Wasm2Lean/Summary.lean`, `wasm2lean/props.py`,
+`bench/props_run.py`). An unoptimised build keeps every local in its shadow-stack frame.
+The summary of a function is a theorem
+
+    fN.stackfree : K ≤ sp → sp ≤ mem.size → (separation hypotheses) →
+      FRes.view (sp - K) sp (fN host (fuel + D) mem sp … args) = <result>
+
+where the result does not depend on the stack pointer except as the bounds of the view
+and in the restored globals: no address, no value and no call argument mentions it.
+
+- The right-hand side is not written by the lifter. The command `w2l_summary` runs a
+  tactic on `Hold lhs ?rhs` and records what comes out. A wrong rule set can only yield a
+  weaker or a failed summary, never a false one.
+- `FRes.view lo hi r` is the outcome seen outside `[lo, hi)`, the dead range below the
+  stack pointer. Views commute with every write (`Mem.outside_write*`, unconditional);
+  writes that fall into the range disappear (`MemView.write*_dead`).
+- Separation hypotheses are found by the command, not by the lifter: for every address
+  `e` that the result reads or writes outside the frame, and for every separation side
+  condition of a rule that could not be proved, it adds `e + width ≤ sp - K ∨ sp ≤ e` and
+  runs the tactic again, until nothing new shows up. Only addresses that are really
+  accessed are constrained; parameters used as plain numbers get no hypothesis.
+- Calls: for a callee with a summary, `fN.callsx` is the call site
+  `callRetK … (fN …) k …` with the summary pushed through and `k` applied at the leaves.
+  Callers use it as a rule applied from the outside. `K` is the deepest chain of frames,
+  `D` the call depth. Recursion, indirect calls and calls to imports get no summary.
+- Stores and loads are rewritten from the outside in (`↓ optK_store*_some/_total`), so the
+  continuation is applied to an explicit memory before `simp` looks inside it.
+
+Dead ends in D:
+
+- A view "at and above the stack pointer" (`Mem.above`): it forgets static data and heap
+  below the stack, which is where they are in a stack-first layout. Replaced by the view
+  outside the dead range.
+- Separation hypotheses for every i32 parameter: over-constrains parameters that are
+  numbers. Replaced by discovery from the result.
+- Post-order rewriting of stores under `optK`: `simp` first visits the continuation,
+  where the memory is a bound variable with unknown size, and the total forms it produces
+  there never simplify again (2000+ steps, then "maximum number of steps"). Fixed by the
+  `↓` rules.
+- `omega -splitDisjunctions`: truncated subtraction (`sp - 16`) is handled through the
+  same mechanism, so this breaks every frame bound. The discharger instead drops the
+  separation hypotheses whose address does not occur in the goal, then calls `omega`.
+- `attribute [local reducible] Tuple` is refused for imported definitions in Lean 4.37
+  unless `allowUnsafeReducibility` is set; without it the call rules cannot match the
+  product types that call sites write. It is set in the generated summary file only.
 
 ## Dead ends
 

@@ -187,6 +187,42 @@ def bindImports (done : List (List Nat × Inst)) (i : Nat) (m : Module) : Nat �
     | .ok a' => bindImports done i m (k + 1) r a'
     | .error e => .error e
 
+/-! Two indices of the global index space of an instance can name one global (a global
+    imported twice, for instance directly and through a re-export).  The semantics of one
+    module keeps a value per index, so such an instance runs its module with every
+    `global.get` and `global.set` redirected to the first index of that global.  The module is
+    changed only when this occurs for a mutable global. -/
+
+/-- the first index of the global index space with the address of index `g` -/
+def canonGlobal (globals : List Nat) (g : Nat) : Nat :=
+  match globals[g]? with
+  | some a => globals.idxOf a
+  | none => g
+
+mutual
+  def mapGlobalsI (f : Nat → Nat) : Instr → Instr
+    | .block bt b => .block bt (mapGlobalsIs f b)
+    | .loop bt b => .loop bt (mapGlobalsIs f b)
+    | .ite bt t e => .ite bt (mapGlobalsIs f t) (mapGlobalsIs f e)
+    | .globalGet i => .globalGet (f i)
+    | .globalSet i => .globalSet (f i)
+    | i => i
+  def mapGlobalsIs (f : Nat → Nat) : Instrs → Instrs
+    | .nil => .nil
+    | .cons i is => .cons (mapGlobalsI f i) (mapGlobalsIs f is)
+end
+
+/-- two indices of the global index space name one mutable global -/
+def aliased (m : Module) (globals : List Nat) : Bool :=
+  (List.range globals.length).any fun g =>
+    canonGlobal globals g != g && (match globalDecl m g with | some (_, mu) => mu | none => false)
+
+/-- the module an instance runs (the module itself unless `aliased`) -/
+def mergeGlobals (m : Module) (globals : List Nat) : Module :=
+  if aliased m globals then
+    { m with funcs := m.funcs.map fun f => { f with body := mapGlobalsIs (canonGlobal globals) f.body } }
+  else m
+
 /-- the module has a table import -/
 def importsTable (m : Module) : Bool := m.imports.any fun i => match i.desc with | .table _ _ => true | _ => false
 
@@ -203,7 +239,7 @@ def place (done : List (List Nat × Inst)) (i : Nat) (m : Module) (lm : List Lim
       | none, [] => (none, a.lmems)
     let globals := a.globals ++ (List.range m.globals.length).map (a.lglobals.length + ·)
     let tables := a.tables ++ (List.range m.tables.length).map (a.ltables.length + ·)
-    .ok (⟨m, a.funcs, mem, globals, tables, !importsTable m && m.staticTable⟩,
+    .ok (⟨mergeGlobals m globals, a.funcs, mem, globals, tables, !importsTable m && m.staticTable⟩,
          lm', a.lglobals ++ m.globals.map (·.type), a.ltables ++ m.tables.map (·.lim))
 
 def placeAll : List (List Nat × Module) → List (List Nat × Inst) → List Limits → List ValType → List Limits →
@@ -256,8 +292,10 @@ def checkout (it : Inst) (ps : PState σ) : Mem × List Value × PState σ :=
   | some a => (ps.mems.getD a emptyMem, gs, { ps with mems := ps.mems.set a emptyMem })
   | none => (emptyMem, gs, ps)
 
+/-- write values back by address; where two indices have one address, the first index
+    is the one the instance uses (`mergeGlobals`) and its value is the one kept -/
 def setGlobals : List Nat → List Value → List Value → List Value
-  | a :: as, v :: vs, g => setGlobals as vs (g.set a v)
+  | a :: as, v :: vs, g => (setGlobals as vs g).set a v
   | _, _, g => g
 
 /-- write the memory and the globals of instance `it` back -/

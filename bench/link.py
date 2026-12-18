@@ -106,18 +106,22 @@ def result_types(wasm):
 def wasi_model(mods, case, work, timeout, strict=False):
     w, d = W.setup(work, 'model', case)
     o = os.path.join(w, 'out')
-    cmd = [MODEL, '--stdin', os.path.join(w, 'stdin'), '--dir', d, '--out-dir', o, '--argv0', W.ARGV0] + (['--strict'] if strict else [])
+    cmd = [MODEL, '--stdin', os.path.join(w, 'stdin'), '--dir', d, '--out-dir', o, '--argv0', W.ARGV0,
+           '--report', os.path.join(w, 'report.json')] + (['--strict'] if strict else [])
     for k, v in (case.get('env') or {}).items():
         cmd += ['--env', '%s=%s' % (k, v)]
     cmd += ['%s=%s' % m for m in mods] + ['--wasi', '--'] + list(case.get('args') or [])
     p = W.run_limited(cmd, timeout)
     if p is None:
         return {'status': 'timeout', 'code': None, 'stdout': '', 'stderr': '', 'files': {}}
-    err, status, code = p.stderr, 'exit', p.returncode
-    if p.returncode == 134 and err.endswith(b'w2llink: wasm trap\n'):
-        status, err = 'trap', err[:-len(b'w2llink: wasm trap\n')]
-    elif p.returncode == 2 or p.returncode < 0:
-        status = 'crash rc=%d' % p.returncode
+    rep = {}
+    try:
+        rep = json.load(open(os.path.join(w, 'report.json')))
+    except Exception:
+        pass
+    err, status, code = p.stderr, rep.get('status', 'crash rc=%d' % p.returncode), rep.get('code')
+    if status == 'trap' and err.endswith(b'w2llink: wasm trap\n'):
+        err = err[:-len(b'w2llink: wasm trap\n')]
     return {'status': status, 'code': code, 'stdout': p.stdout.hex(), 'stderr': err.hex(),
             'files': W.read_dir(o) if os.path.isdir(o) else {},
             'raw_stderr': (p.stdout[-200:] + p.stderr[-200:]).decode('utf8', 'replace') if status not in ('exit', 'trap') else ''}
@@ -227,6 +231,158 @@ def cmd_run(a):
     return 0 if (refs == tot and (a.refs_only or ok == tot)) else 1
 
 
+def eval_entry(entry, outdir, timeout, lean_jobs, do_lift):
+    """one build of a program: every module lifted once, the link certificate, the cases"""
+    from wasm2lean import link as WL
+    ns = 'L_' + re.sub(r'[^A-Za-z0-9]', '_', entry['id'])
+    mods = paths(entry)
+    res = {'id': entry['id'], 'split': entry.get('split'), 'family': entry['family'], 'cfg': entry['cfg'], 'prog': entry['prog'],
+           'mode': entry['mode'], 'nmodules': len(mods), 'bytes': sum(os.path.getsize(f) for _, f in mods), 'items': {}, 'errors': []}
+    work = os.path.join(outdir, 'work', ns)
+    os.makedirs(work, exist_ok=True)
+    lift_ok = cert_ok = link_ok = not do_lift
+    if do_lift:
+        try:
+            t0 = time.time()
+            r = WL.link_and_check(mods, os.path.join(GEN, 'link'), ns, jobs=lean_jobs, timeout=timeout)
+            lk = r['link']
+            lift_ok = all(m['lifted'] for m in r['modules'])
+            mods_ok = all(m['cert'] for m in r['modules'])
+            link_ok = bool(lk.get('ok'))
+            merged = lk.get('merged') or []
+            # certified: every module certified, the link certificate accepted, and every instance runs its lifted module
+            cert_ok = lift_ok and mods_ok and link_ok and not merged
+            res.update(functions=sum(m['functions'] for m in r['modules']), partial=sum(m['partial'] for m in r['modules']),
+                       skipped=sum(m['skipped'] for m in r['modules']), equations=sum(m['equations'] for m in r['modules']),
+                       modules_certified=sum(1 for m in r['modules'] if m['cert']), link_ok=link_ok, merged=merged,
+                       link_theorems=lk.get('theorems', 0), link_axioms=(lk.get('audit') or {}).get('axioms'),
+                       t_lean=time.time() - t0, t_link=lk.get('wall', 0),
+                       imports=sum(len(it['funcs']) for it in (r['layout'] or {'insts': []})['insts']),
+                       imports_bound=sum(1 for it in (r['layout'] or {'insts': []})['insts'] for t in it['funcs'] if t[0] == 'inst'),
+                       shared=dict(mems=len((r['layout'] or {}).get('mems', [])), tables=len((r['layout'] or {}).get('tables', [])),
+                                   globals=len((r['layout'] or {}).get('globals', []))),
+                       own_tables=sum(1 for it in (r['layout'] or {'insts': []})['insts'] if it['priv']))
+            open(os.path.join(work, 'lean.log'), 'w').write('\n'.join(m['out'] for m in r['modules']) + lk.get('out', ''))
+            if not lift_ok:
+                res['errors'].append('lift: %s' % ', '.join('%s partial %d skipped %d' % (m['name'], m['partial'], m['skipped'])
+                                                            for m in r['modules'] if not m['lifted']))
+            elif not mods_ok:
+                res['errors'].append('lean: module(s) not certified: %s' % ', '.join(m['name'] for m in r['modules'] if not m['cert']))
+            if 'error' in lk:
+                res['errors'].append('link: ' + lk['error'])
+            elif not link_ok:
+                first = re.search(r'^.*error.*$', lk.get('out', ''), re.M)
+                res['errors'].append('link certificate: %s' % (first.group(0)[:300] if first else 'rejected'))
+            elif merged:
+                res['errors'].append('instance(s) %s run a module with aliased globals merged: the lifted equations do not apply' % merged)
+        except Exception as e:      # noqa
+            res['errors'].append('lift: %s: %s' % (type(e).__name__, str(e)[:300]))
+            lift_ok = cert_ok = False
+    t0 = time.time()
+    for n, it in run_entry(entry, work, timeout=min(timeout, 300)).items():
+        it.update(lift=lift_ok, cert=cert_ok)
+        res['items'][n] = it
+    res['t_diff'] = time.time() - t0
+    return res
+
+
+def summarize(results, label, lifted=True):
+    items = [(r, n, it) for r in results for n, it in r['items'].items()]
+    tot = len(items)
+    pct = lambda a, b=None: '%.2f%%' % (100.0 * a / (b if b is not None else tot)) if (b if b is not None else tot) else 'n/a'
+    progs = {}
+    for r in results:
+        k = (r['family'], r['prog'])
+        progs[k] = progs.get(k, True) and all(it['diff'] for it in r['items'].values())
+    L = ['== %s ==' % label,
+         'builds: %d   programs: %d   modules: %d   programs whose every run agrees with Node and wasmtime: %d' % (
+             len(results), len(progs), sum(r['nmodules'] for r in results), sum(1 for v in progs.values() if v)),
+         'items (build x case): %d' % tot]
+    lift = sum(1 for _, _, it in items if it['lift'])
+    cert = sum(1 for _, _, it in items if it['cert'])
+    diff = sum(1 for _, _, it in items if it['diff'])
+    ok = sum(1 for _, _, it in items if it['lift'] and it['cert'] and it['diff'])
+    if lifted:
+        L += ['  every module lifted completely                   %5d  %s' % (lift, pct(lift)),
+              '  modules and link certificate kernel-certified    %5d  %s' % (cert, pct(cert))]
+    L += ['  agree with both runtimes                         %5d  %s' % (diff, pct(diff))]
+    if diff != tot:
+        L += ['    the two runtimes agree with each other on %d; the model agrees with Node on %d, with wasmtime on %d' % (
+            sum(1 for _, _, it in items if it.get('refs_agree')), sum(1 for _, _, it in items if it.get('model_node')),
+            sum(1 for _, _, it in items if it.get('model_wasmtime')))]
+    if lifted:
+        L += ['  ALL THREE                                        %5d  %s' % (ok, pct(ok))]
+    fams = {}
+    for r, n, it in items:
+        a = fams.setdefault((r['family'], r['cfg']), [0, 0])
+        a[1] += 1
+        a[0] += 1 if (it['lift'] and it['cert'] and it['diff']) else 0
+    for k in sorted(fams):
+        L.append('  %-5s %-6s %4d/%-4d' % (k[0], k[1], fams[k][0], fams[k][1]))
+    if lifted:
+        L.append('link certificates accepted by the kernel: %d of %d builds   (link theorems: %d)' % (
+            sum(1 for r in results if r.get('link_ok')), len(results), sum(r.get('link_theorems', 0) for r in results)))
+        L.append('modules certified: %d of %d   functions: %d   equations checked: %d' % (
+            sum(r.get('modules_certified', 0) for r in results), sum(r['nmodules'] for r in results),
+            sum(r.get('functions', 0) for r in results), sum(r.get('equations', 0) for r in results)))
+        L.append('function imports: %d, of which %d are bound to another instance (one link equation each) and %d go outside' % (
+            sum(r.get('imports', 0) for r in results), sum(r.get('imports_bound', 0) for r in results),
+            sum(r.get('imports', 0) - r.get('imports_bound', 0) for r in results)))
+        L.append('instances that keep a table of their own (frame contracts apply inside the program): %d of %d' % (
+            sum(r.get('own_tables', 0) for r in results), sum(r['nmodules'] for r in results)))
+        L.append('time: lean %.0fs (link files %.0fs)   differential runs %.0fs' % (
+            sum(r.get('t_lean', 0) for r in results), sum(r.get('t_link', 0) for r in results), sum(r.get('t_diff', 0) for r in results)))
+    st = {}
+    for _, _, it in items:
+        st[it.get('status')] = st.get(it.get('status'), 0) + 1
+    L.append('outcomes on the model: ' + ', '.join('%s %d' % kv for kv in sorted(st.items(), key=lambda kv: str(kv[0]))))
+    for r, n, it in items:
+        if not (it['lift'] and it['cert'] and it['diff']) and it.get('why'):
+            L.append('  FAIL %s [%s] %s' % (r['id'], n, it.get('why', '')[:200]))
+    for r in results:
+        for e in r['errors']:
+            L.append('  ERROR %s %s' % (r['id'], e[:300]))
+    return '\n'.join(L)
+
+
+def cmd_eval(a):
+    es = load(a.split, a.filter)
+    name = a.name or ('multi-%s-%s' % (a.split, time.strftime('%Y%m%d-%H%M%S')))
+    outdir = os.path.join(ROOT, 'results', name)
+    os.makedirs(os.path.join(outdir, 'done'), exist_ok=True)
+    os.makedirs(os.path.join(GEN, 'link'), exist_ok=True)
+    commit = subprocess.run(['git', '-C', TOP, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip()
+    if a.split == 'heldout':
+        dirty = subprocess.run(['git', '-C', TOP, 'status', '--porcelain', '--untracked-files=no'], capture_output=True, text=True).stdout.strip()
+        full = subprocess.run(['git', '-C', TOP, 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
+        with open(os.path.join(ROOT, 'results', 'HELDOUT_TOUCHES.log'), 'a') as f:
+            f.write('%s run=%s commit=%s dirty=%s filter=%s modules=%d track=multi%s%s\n' % (
+                time.strftime('%Y-%m-%d %H:%M:%S'), name, full, 'yes' if dirty else 'no', a.filter, len(es),
+                ' lift=no' if a.no_lift else '', ' resume=yes' if a.resume else ''))
+    t0 = time.time()
+    results = []
+
+    def one(e):
+        keep = os.path.join(outdir, 'done', re.sub(r'[^A-Za-z0-9]', '_', e['id']) + '.json')
+        if a.resume and os.path.exists(keep):
+            return json.load(open(keep))
+        r = eval_entry(e, outdir, a.timeout, a.lean_jobs, not a.no_lift)
+        json.dump(r, open(keep, 'w'))
+        return r
+    with ThreadPoolExecutor(max_workers=a.j) as ex:
+        for i, r in enumerate(ex.map(one, es)):
+            results.append(r)
+            ok = not r['errors'] and all(it['lift'] and it['cert'] and it['diff'] for it in r['items'].values())
+            print('[%d/%d] %s %s  %s' % (i + 1, len(es), 'ok  ' if ok else 'FAIL', r['id'],
+                                         '' if ok else '; '.join(r['errors'] + [it.get('why', '') for it in r['items'].values() if it.get('why')])[:300]),
+                  flush=True)
+    json.dump({'commit': commit, 'results': results}, open(os.path.join(outdir, 'results.json'), 'w'), indent=1)
+    s = summarize(results, 'multi %s, run %s, commit %s' % (a.split, name, commit), lifted=not a.no_lift)
+    s += '\nwall time: %.0fs' % (time.time() - t0)
+    open(os.path.join(outdir, 'summary.txt'), 'w').write(s + '\n')
+    print(s)
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -235,6 +391,15 @@ def main():
     r.add_argument('--filter')
     r.add_argument('--refs-only', action='store_true', help='Node against wasmtime only (used before the split was frozen)')
     r.add_argument('--manifest')
+    e = sub.add_parser('eval')
+    e.add_argument('--split', required=True, choices=['dev', 'heldout'])
+    e.add_argument('--filter', default=None)
+    e.add_argument('--name', default=None)
+    e.add_argument('-j', type=int, default=2)
+    e.add_argument('--lean-jobs', type=int, default=1)
+    e.add_argument('--timeout', type=int, default=3600)
+    e.add_argument('--no-lift', action='store_true')
+    e.add_argument('--resume', action='store_true')
     a = ap.parse_args()
     if a.cmd == 'run':
         if a.manifest:
@@ -242,6 +407,7 @@ def main():
             man = json.load(open(a.manifest))
             load = lambda split, filt: [e for e in man['modules'] if not filt or re.search(filt, e['id'])]
         sys.exit(cmd_run(a))
+    cmd_eval(a)
 
 
 if __name__ == '__main__':

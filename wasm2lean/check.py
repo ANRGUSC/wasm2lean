@@ -82,7 +82,7 @@ def decl_errors(text, out):
     return bad
 
 
-def check(ml, outdir, jobs=1, timeout=900, split=None, only=None, keep_going=False, mutate=None):
+def check(ml, outdir, jobs=1, timeout=900, split=None, only=None, keep_going=False, mutate=None, olean=False):
     """Lift module `ml` (a ModuleLifter) into `outdir` and check it with Lean.
 
     split: True / False, or None to decide by size.  mutate: a function applied to
@@ -122,7 +122,7 @@ def check(ml, outdir, jobs=1, timeout=900, split=None, only=None, keep_going=Fal
 
     def one(path):
         left = max(1.0, deadline - time.time()) if deadline else None
-        if split:
+        if split or olean:      # `olean`: the module will be imported (by a link certificate)
             args = ['-o', path[:-5] + '.olean', path]
         else:
             args = [path]

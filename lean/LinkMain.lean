@@ -21,6 +21,7 @@
       --cps           run the continuation-passing semantics itself (slow, deep native stack)
       --stdin FILE --env K=V --dir DIR --out-dir DIR --argv0 NAME     as for w2lwasi
       --show-link     print what every import is bound to
+      --report FILE   write {"status": "ok" | "exit" | "trap" | "error", "code": N, "outside_calls": N} to FILE
 -/
 import Wasm2Lean.Run
 import Wasm2Lean.Wasi
@@ -41,6 +42,7 @@ structure LOpts where
   cps : Bool := false
   strict : Bool := false
   showLink : Bool := false
+  report : Option String := none
   nan : NanChoice := nanX86
 
 partial def parseL (o : LOpts) : List String → Except String LOpts
@@ -50,6 +52,7 @@ partial def parseL (o : LOpts) : List String → Except String LOpts
   | "--dir" :: d :: r => parseL { o with dir := some d } r
   | "--out-dir" :: d :: r => parseL { o with outDir := some d } r
   | "--argv0" :: a :: r => parseL { o with argv0 := a } r
+  | "--report" :: f :: r => parseL { o with report := some f } r
   | "--cps" :: r => parseL { o with cps := true } r
   | "--strict" :: r => parseL { o with strict := true } r
   | "--show-link" :: r => parseL { o with showLink := true } r
@@ -110,6 +113,10 @@ def emit (o : LOpts) (hs : Wasi.State) : IO Unit := do
       if f.live then
         IO.FS.writeBinFile (pathStrL d f.path) (ByteArray.mk f.data.toArray)
 
+def report (o : LOpts) (status : String) (code : Nat) (calls : Nat) : IO Unit := do
+  if let some f := o.report then
+    IO.FS.writeFile f s!"\{\"status\": \"{status}\", \"code\": {code}, \"outside_calls\": {calls}}\n"
+
 def main (argv : List String) : IO UInt32 := do
   match parseL {} argv with
   | .error e => IO.eprintln e; return 2
@@ -153,9 +160,14 @@ def main (argv : List String) : IO UInt32 := do
   let run : Link.Runner Wasi.State := if o.cps then invoke else invokeD
   let last := layout.insts.length - 1
   match Link.instantiateWith run layout ext o.fuel hs0 with
-  | .trap ps => emit o ps.hs; IO.println "instantiate: trap"; return 134
+  | .trap ps =>
+    emit o ps.hs
+    report o "trap" 134 ps.trace.length
+    if o.wasi then IO.eprintln "w2llink: wasm trap" else IO.println "instantiate: trap"
+    return 134
   | .exit c ps =>
     emit o ps.hs
+    report o "exit" c.toNat ps.trace.length
     if !o.wasi then IO.println s!"instantiate: exit {c.toNat}"
     return c.toNat.toUInt32
   | .oof => IO.println "instantiate: out of fuel"; return 2
@@ -174,14 +186,17 @@ def main (argv : List String) : IO UInt32 := do
         match Link.callWith run layout.insts ext o.fuel last f eargs ps with
         | .ok vals ps' =>
           emit o ps'.hs
+          report o (if o.wasi then "exit" else "ok") 0 ps'.trace.length
           if !o.wasi then IO.println ("ok " ++ " ".intercalate (vals.map Value.show))
           return 0
         | .trap ps' =>
           emit o ps'.hs
+          report o "trap" 134 ps'.trace.length
           if o.wasi then IO.eprintln "w2llink: wasm trap" else IO.println "trap"
           return 134
         | .exit c ps' =>
           emit o ps'.hs
+          report o "exit" c.toNat ps'.trace.length
           if !o.wasi then IO.println s!"exit {c.toNat}"
           return c.toNat.toUInt32
         | .oof => IO.println "out of fuel"; return 2

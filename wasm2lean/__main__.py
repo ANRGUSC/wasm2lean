@@ -3,6 +3,8 @@
   wasm2lean lift  module.wasm -o Module.lean        one Lean file
   wasm2lean lift  module.wasm -o DIR --split        several files, checkable in parallel
   wasm2lean check module.wasm [-d DIR] [-j N]       lift, then let Lean check everything
+  wasm2lean link  NAME=a.wasm NAME=b.wasm ...       several modules as one program: lift each
+                                                    once, write and check the link certificate
 
 `lift` only writes Lean text.  `check` also runs Lean on it and reports whether the
 decode certificate and every equation were accepted by the kernel and which axioms
@@ -154,7 +156,12 @@ def cmd_check(argv):
     sys.exit(0 if ok else 1)
 
 
-COMMANDS = {'lift': cmd_lift, 'check': cmd_check}
+def cmd_link(argv):
+    from . import link
+    return link.main(argv)
+
+
+COMMANDS = {'lift': cmd_lift, 'check': cmd_check, 'link': cmd_link}
 
 
 def main():
@@ -168,4 +175,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

@@ -1,0 +1,43 @@
+[
+ {
+  "name": "usage"
+ },
+ {
+  "name": "copy",
+  "args": [
+   "a.txt",
+   "b.txt"
+  ],
+  "files": {
+   "a.txt": "the quick brown fox jumps over the lazy dog\nThe dog barks; the fox runs away.\nA fox, a dog, and the moon.\nthe quick brown fox jumps over the lazy dog\nThe dog barks; the fox runs away.\nA fox, a dog, and the moon.\nthe quick brown fox jumps over the lazy dog\nThe dog barks; the fox runs away.\nA fox, a dog, and the moon.\nthe quick brown fox jumps over the lazy dog\nThe dog barks; the fox runs away.\nA fox, a dog, and the moon.\nthe quick brown fox jumps over the lazy dog\nThe dog barks; the fox runs away.\nA fox, a dog, and the moon.\n"
+  }
+ },
+ {
+  "name": "missing",
+  "args": [
+   "nope.txt",
+   "b.txt"
+  ]
+ },
+ {
+  "name": "empty-file",
+  "args": [
+   "e",
+   "f"
+  ],
+  "files": {
+   "e": ""
+  }
+ },
+ {
+  "name": "overwrite",
+  "args": [
+   "a",
+   "b"
+  ],
+  "files": {
+   "a": "new",
+   "b": "old old old old"
+  }
+ }
+]

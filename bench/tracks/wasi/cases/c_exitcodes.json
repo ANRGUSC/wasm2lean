@@ -1,0 +1,39 @@
+[
+ {
+  "name": "return0"
+ },
+ {
+  "name": "return5",
+  "args": [
+   "return",
+   "5"
+  ]
+ },
+ {
+  "name": "exit3",
+  "args": [
+   "exit",
+   "3"
+  ]
+ },
+ {
+  "name": "quick-exit",
+  "args": [
+   "_Exit",
+   "4"
+  ]
+ },
+ {
+  "name": "abort",
+  "args": [
+   "abort"
+  ]
+ },
+ {
+  "name": "exit125",
+  "args": [
+   "exit",
+   "125"
+  ]
+ }
+]

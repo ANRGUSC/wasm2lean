@@ -1,0 +1,23 @@
+[
+ {
+  "name": "text",
+  "stdin": "the quick brown fox jumps over the lazy dog\nThe dog barks; the fox runs away.\nA fox, a dog, and the moon.\n"
+ },
+ {
+  "name": "top2",
+  "args": [
+   "2"
+  ],
+  "stdin": "so much depends\nupon\n\na red wheel\nbarrow\n\nglazed with rain\nwater\n\nbeside the white\nchickens\n"
+ },
+ {
+  "name": "empty"
+ },
+ {
+  "name": "big",
+  "args": [
+   "8"
+  ],
+  "stdin": "the quick brown fox jumps over the lazy dog\nThe dog barks; the fox runs away.\nA fox, a dog, and the moon.\nso much depends\nupon\n\na red wheel\nbarrow\n\nglazed with rain\nwater\n\nbeside the white\nchickens\nthe quick brown fox jumps over the lazy dog\nThe dog barks; the fox runs away.\nA fox, a dog, and the moon.\nso much depends\nupon\n\na red wheel\nbarrow\n\nglazed with rain\nwater\n\nbeside the white\nchickens\nthe quick brown fox jumps over the lazy dog\nThe dog barks; the fox runs away.\nA fox, a dog, and the moon.\nso much depends\nupon\n\na red wheel\nbarrow\n\nglazed with rain\nwater\n\nbeside the white\nchickens\nthe quick brown fox jumps over the lazy dog\nThe dog barks; the fox runs away.\nA fox, a dog, and the moon.\nso much depends\nupon\n\na red wheel\nbarrow\n\nglazed with rain\nwater\n\nbeside the white\nchickens\nthe quick brown fox jumps over the lazy dog\nThe dog barks; the fox runs away.\nA fox, a dog, and the moon.\nso much depends\nupon\n\na red wheel\nbarrow\n\nglazed with rain\nwater\n\nbeside the white\nchickens\nthe quick brown fox jumps over the lazy dog\nThe dog barks; the fox runs away.\nA fox, a dog, and the moon.\nso much depends\nupon\n\na red wheel\nbarrow\n\nglazed with rain\nwater\n\nbeside the white\nchickens\nthe quick brown fox jumps over the lazy dog\nThe dog barks; the fox runs away.\nA fox, a dog, and the moon.\nso much depends\nupon\n\na red wheel\nbarrow\n\nglazed with rain\nwater\n\nbeside the white\nchickens\nthe quick brown fox jumps over the lazy dog\nThe dog barks; the fox runs away.\nA fox, a dog, and the moon.\nso much depends\nupon\n\na red wheel\nbarrow\n\nglazed with rain\nwater\n\nbeside the white\nchickens\nthe quick brown fox jumps over the lazy dog\nThe dog barks; the fox runs away.\nA fox, a dog, and the moon.\nso much depends\nupon\n\na red wheel\nbarrow\n\nglazed with rain\nwater\n\nbeside the white\nchickens\nthe quick brown fox jumps over the lazy dog\nThe dog barks; the fox runs away.\nA fox, a dog, and the moon.\nso much depends\nupon\n\na red wheel\nbarrow\n\nglazed with rain\nwater\n\nbeside the white\nchickens\nthe quick brown fox jumps over the lazy dog\nThe dog barks; the fox runs away.\nA fox, a dog, and the moon.\nso much depends\nupon\n\na red wheel\nbarrow\n\nglazed with rain\nwater\n\nbeside the white\nchickens\nthe quick brown fox jumps over the lazy dog\nThe dog barks; the fox runs away.\nA fox, a dog, and the moon.\nso much depends\nupon\n\na red wheel\nbarrow\n\nglazed with rain\nwater\n\nbeside the white\nchickens\n"
+ }
+]

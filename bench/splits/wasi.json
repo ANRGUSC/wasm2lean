@@ -1,0 +1,308 @@
+{
+ "note": "complete WASI preview 1 programs with their test cases; frozen after compiling them and running them under Node and wasmtime only, before any of them was run on the model; the hash of an entry is sha256(source):sha256(cases)",
+ "programs": {
+  "c_args_sum": {
+   "sha256": "d6549a4d3fcee6f0c9c3fd25c7c77c861f3bfd0b92e6a0a3fd10b04b18279ff8:6fba2621c8ccf7c33c74c385b1d672e46781ed26bf4babb736e537fc6b5a568c",
+   "split": "dev",
+   "stratum": "c"
+  },
+  "c_base64": {
+   "sha256": "c44c9e82082a5d68d3b3d8f9a605d49ebfc7b2ba1dff20711951ee7169edd0ca:2dc2705a5901f42208938644ecc7440f8d0cac140a506b718db66724c1d0344c",
+   "split": "dev",
+   "stratum": "c"
+  },
+  "c_bits": {
+   "sha256": "9100f2424d99830bfc8abbb3f8de257402f55ea0e0b3df0ff91882efe788e15d:a61518455f137bfdedb0ef81dec22c4970da98a81e6a6eed4ba17733be9a5a65",
+   "split": "dev",
+   "stratum": "c"
+  },
+  "c_calc": {
+   "sha256": "dedefa8929bb2d4927dcc5d6f6f7892c4a6f6e8db4f2490f48ae389e5b7b15b4:182435fcd60d82656399e373c21f69dd622fcb6723c9e7795c824bba83532f8b",
+   "split": "dev",
+   "stratum": "c"
+  },
+  "c_cat": {
+   "sha256": "cd9294ebde7980e365a6e81845ebd1c57b153d1aface775d55a44ccbe9c576c2:f8b3d28443a46f8f4686a6779c3aa8f17f9f5040a39116b522be45b61562539f",
+   "split": "dev",
+   "stratum": "c"
+  },
+  "c_copy": {
+   "sha256": "bfc24594d9a3906e927e6bab3931b704047c5dc2ae8bd0d0b95db789a568ba8d:65640a22d81e278c122eee31550d578b5ae09e020d3f05ed6f2760d8196385dd",
+   "split": "dev",
+   "stratum": "c"
+  },
+  "c_dirs": {
+   "sha256": "ed1a28f198459ceed5f2770189ec2b4cc1a5b5b4e6206cef69068dc1e9127c83:a755749929a18c207d8d07edee933df50a48e25da9f039c2fd94e2f696c21d2a",
+   "split": "dev",
+   "stratum": "c"
+  },
+  "c_env": {
+   "sha256": "246bca54ec69955e22f78ca94c7b7ee0a5973706e5977baf3869b4b72205fa97:a26505aa4ef8bce0320c47a9a713ab4514e7aaa962c2a01e6ee90a7f889e7792",
+   "split": "dev",
+   "stratum": "c"
+  },
+  "c_exitcodes": {
+   "sha256": "95650af89a54798298d91adc0d56f179cc632399a66aa5e161fc913936ba0953:0d3718c51def1df1938422286548c751325ccf25297b3112dd2fe0cfb4c6b8ac",
+   "split": "dev",
+   "stratum": "c"
+  },
+  "c_filewrite": {
+   "sha256": "71fc4c0dc934fa730a53a5c2acc3938835355f67eaa87ea416abeb4913b41b4b:f939c6d4ce8babf7fc631ad8266bbdfb63c48dcccb8d1e12f5f79bb60a1e8a82",
+   "split": "dev",
+   "stratum": "c"
+  },
+  "c_float_fmt": {
+   "sha256": "9a5cd83cf3189f409c3600067ec995eb2c5768c01d9726a27929ee83972d3324:75f73ab4feab46ad3499e9a0968f9eb389e4b9b549e82ceb38f2ada77a51c68c",
+   "split": "dev",
+   "stratum": "c"
+  },
+  "c_hello": {
+   "sha256": "a7e3c78c92a1359526a51a00d1b28e1991d08805fdb1b5ace39e1215fceb4604:f53b4b9fea5f9cd1575027843d75078fd3cc574e7fae04042dc53f6fd86ad75e",
+   "split": "heldout",
+   "stratum": "c"
+  },
+  "c_hexdump": {
+   "sha256": "8fe12a0a9eba79e62bdda3f02e8352ac3caea0a378ba4bface1698a66c970c9e:2e3a1e6c5b59f1e5eb66403832e1a46b1956c9103373004cf726fb90aebaf792",
+   "split": "heldout",
+   "stratum": "c"
+  },
+  "c_matrix": {
+   "sha256": "f150b609a0653ddbf130fdc767e1d7ff6e56353c7da4972d7517e02ac21b40b1:a68a6bc0dab5b9784995b552febed1005758230bdfa9cb790fb4ee075a59788c",
+   "split": "heldout",
+   "stratum": "c"
+  },
+  "c_pread": {
+   "sha256": "eb7523fd59bce3c1d43395fd5c9529b83b267d2c278e909e1de4b38fa1150dc1:0b12217ead04b89bc355852a2b6eb33d0c004bf82e39372573df3425872dba09",
+   "split": "dev",
+   "stratum": "c"
+  },
+  "c_primes": {
+   "sha256": "e8e14c220a78114053aa76ebb46f19f0daef9bbeccaa06b14c1100923b126a6f:23570380f7904ec75096c930c015a2eb56e73059da30ec1997d7add0f9d1be29",
+   "split": "dev",
+   "stratum": "c"
+  },
+  "c_random_clock": {
+   "sha256": "9bd2dbf7305c2658f2e07208fd2094c8d1b13250324d8fbdba8f5c30c9b42f74:03b974febf1bb6070303b3ccdcecd32f14d723f77bed31cd3e075803cf3120df",
+   "split": "dev",
+   "stratum": "c"
+  },
+  "c_recurse": {
+   "sha256": "3a4c99e3f99494fc7056141b722e4907cd201a3f944b660e05167217000d1abf:683443334d54d037fcb353c62d5fe35902c638beba6d406ab3839d26171fe440",
+   "split": "dev",
+   "stratum": "c"
+  },
+  "c_rot13": {
+   "sha256": "41e8cb64ab4e328733f59f76d00e4320f344fd23e7413e904969c5e037a6ecfd:a8babe02b3cb10eabc9c541cd68b489daf28333050abc88d1456ea2c72beab0a",
+   "split": "heldout",
+   "stratum": "c"
+  },
+  "c_seek": {
+   "sha256": "11f152a982068c68c647617a9333d9bcbd8d1051596fe247d35c800db78de83d:754513a2cbf520ab5ad28e2d6c4b811818b89792d87b075a54e04279a94284cc",
+   "split": "dev",
+   "stratum": "c"
+  },
+  "c_sort": {
+   "sha256": "64d7a7d5b16d9045af63d7300170fb07e18a26b7909c16869a6d6bbfbe07d806:31260c9b0ed874e54cb5d6a5e80a262aabc5a5c036e70cd267a995ef9bb2c694",
+   "split": "dev",
+   "stratum": "c"
+  },
+  "c_stat": {
+   "sha256": "b2cc4bd52015b244613a441f9aaba5f349e3d13e7cc7667943420597271ecfeb:f13b98977e6fcee57475cbea07514a82429d95578bd97b7442ff810ba43cd793",
+   "split": "heldout",
+   "stratum": "c"
+  },
+  "c_stderr": {
+   "sha256": "09c2a595cba56140f57754a9b4762dc021127bbc0a4d72e035a25a5c2e85e1be:e22c3d4d7c75dd65da66462f673dbeb680c64c0381abc2cbbade345543114d84",
+   "split": "dev",
+   "stratum": "c"
+  },
+  "c_strings": {
+   "sha256": "373b578c871bf602c4ef3a3ec799573c6103b38fd7319a347e45b799cb525870:7d1a83b742569036b4c646493cc84b8b90439439f25ffddddf692eed17275f20",
+   "split": "dev",
+   "stratum": "c"
+  },
+  "c_tee": {
+   "sha256": "689423cd66c832ca87fae73971d22f616e80825b517e87a48ca652f21f7af2b7:f953cde10f3b50eb55082e4e761d2a1651dc12bbce2a257bf1f6f5a7b8e1a6e0",
+   "split": "dev",
+   "stratum": "c"
+  },
+  "c_wc": {
+   "sha256": "35310cab27fb4e59f72544a552fb8c384e93990ee2c561c5c907ff999bce6c2c:7d1e2ab4e8ab709c891602e1893a4a1b86ea2cdf29341d94e6c3c5ccefc1aec4",
+   "split": "dev",
+   "stratum": "c"
+  },
+  "c_wordfreq": {
+   "sha256": "068a8a09185f3fa0af2a2032e701028d34c8758aaae6a7e6de204db658aba15a:0d22b6fcf84f42a04fb657a5c975f5d1e2e10e0a550235c3536344af1f310b17",
+   "split": "dev",
+   "stratum": "c"
+  },
+  "r_bytes": {
+   "sha256": "3aff432a78bb2afef07a024100edb7d53b428a6e53ab74dca57d79c5c2c54269:19e2e4aba6a132760de43f25f7fb2ba3b33b1089444bb878147d716425631c55",
+   "split": "dev",
+   "stratum": "rust"
+  },
+  "r_cat": {
+   "sha256": "7d91d75f5f0a8f8478094ccf04d09675e0b2782f619132f77dc37303ec188697:01c4045d864739996f641cf9139ecc6a33e7ab342659ef7dbe6a2bc7d8e76d5d",
+   "split": "heldout",
+   "stratum": "rust"
+  },
+  "r_collections": {
+   "sha256": "ac377e2eca9ae1e4f0ce4cc1e25b6e15d69a233293676539953bb5f6659b70a1:242275ca49b24e9faa7d3efc94d35f0623b2198034ad91c5cfc8f9fda9fe299d",
+   "split": "dev",
+   "stratum": "rust"
+  },
+  "r_dirs": {
+   "sha256": "bc2e69f2f5e111706f0cac57c76fafe1ff4f53a6da01c60fe35ceaaf0f65c42a:04f89f54f6ba2c944db943c25cf03c121194e8edc6f64f270e60fa9d89bb18c1",
+   "split": "dev",
+   "stratum": "rust"
+  },
+  "r_env": {
+   "sha256": "45eb17f489d029e164574dc8ddc320fbd75ef37b4fcef373b96d05aa0cad9b44:da59188e1dde8ec3388c7133b5220c1b7da43f1e9414e5f74bc777b54525956e",
+   "split": "dev",
+   "stratum": "rust"
+  },
+  "r_file": {
+   "sha256": "d44678acc4edcca530ece0007b591aab0184ea2c3cebb569d14db108605e8099:9d2d56bc545f5826af6cc88dae2f5a0ad5a6922d8e25eaf326d42ce92da07e0f",
+   "split": "dev",
+   "stratum": "rust"
+  },
+  "r_fmt": {
+   "sha256": "ee157401e57a9b7bc0e02b652010b3d4d1155f0a03bcf251fd7401395c3fb975:03b974febf1bb6070303b3ccdcecd32f14d723f77bed31cd3e075803cf3120df",
+   "split": "dev",
+   "stratum": "rust"
+  },
+  "r_hello": {
+   "sha256": "b2e70d7b2d68387e6d4c8edaeb83f50334aaf170843c768895c4ecf3fc2abf40:33949759d7b07e09bb12477d82d9053ff4950aff92e0ea7a8bf3a7ae2397519b",
+   "split": "dev",
+   "stratum": "rust"
+  },
+  "r_iter": {
+   "sha256": "e43e32bcc7d828ace5f9724c00a57b2a324c7d13ff2d218db8b426836fe06b68:c4ceb389d74b35d010022d6276d3c407bc5ccc9661d68c8785d1ea0b9c071457",
+   "split": "dev",
+   "stratum": "rust"
+  },
+  "r_json": {
+   "sha256": "722aa9fc734fd5dfbca1afe4a219c5a5b048ed3555543e155659954c3fe6e2d3:869b0d0dcc45b7f26e86aa3130a4ef464493e1651228d00878ed63d6660aec3d",
+   "split": "heldout",
+   "stratum": "rust"
+  },
+  "r_panic": {
+   "sha256": "29a15557c95758bda36e1d62dd44162d1e671a7355602ed25008b98e997a098f:0a146622f77b3b2ddb7862e69f1c81beb0277eca37b9a8cee1dc72d19ca4b384",
+   "split": "dev",
+   "stratum": "rust"
+  },
+  "r_parse": {
+   "sha256": "e0901358bae035fa5204d6f8b26883314038269e9093fba890aaf7be1afad73f:93ba95a5bca5944111ee4c3dbb45abf09537faa9dcf0d4bde1f2567fc6b9bbe0",
+   "split": "dev",
+   "stratum": "rust"
+  },
+  "r_seek": {
+   "sha256": "664b5240fc13adaf41752a7b1db04171f0eb780e46b89794a193adf41659cbce:2958c633581538c9e10913c607c0a6e7a0eb5e84c1b96813de40117f81454796",
+   "split": "dev",
+   "stratum": "rust"
+  },
+  "r_sort": {
+   "sha256": "27f34af06e39334ff422565caa0ccd9a8953cb89086f841ecc1d37b7b38e90ef:b3ff0249581571e90c205a4e7867d01993c19b3c3f5eca29057560527f1d4568",
+   "split": "dev",
+   "stratum": "rust"
+  },
+  "r_time_rand": {
+   "sha256": "33e75721ef11aa70ed318d9c46f4d9524620d7004ee0387936f7a1b879bbb224:03b974febf1bb6070303b3ccdcecd32f14d723f77bed31cd3e075803cf3120df",
+   "split": "heldout",
+   "stratum": "rust"
+  },
+  "r_wc": {
+   "sha256": "65d589aa9cccad06ae5ebd819979a762fb7adb876bc84b92feb55364d9cb3295:4517a4af1691cff3577096d9378431147e9a932210e1e554f326cde08ce14e0a",
+   "split": "dev",
+   "stratum": "rust"
+  },
+  "w_args": {
+   "sha256": "515c93028e2ecb24f7c453989c68bdc5a49e511b8ead0f805e2430186d688cd3:e8a464f8a19f08297c7d54fb04aabaf473166eb07496d9bce150af7805a4b35c",
+   "split": "dev",
+   "stratum": "wat"
+  },
+  "w_badfd": {
+   "sha256": "84c99d4e8846bef8173b291d3d7b2996dd5c25395d09df8fd75abc29f4ce5a75:39b2157e348bf63930b3263bba2db5c607e9b5a5959a1a2b0f3db7d63a21c9d4",
+   "split": "dev",
+   "stratum": "wat"
+  },
+  "w_cat": {
+   "sha256": "11cf9083b773c5d94167314636160dfcb769cab0a0f73f7f3d1fd52e8c1bd15d:d3962ae579f7d1128fd0f2a238fc103a898acf93a70e6e83f733b5eee49ef220",
+   "split": "dev",
+   "stratum": "wat"
+  },
+  "w_clock": {
+   "sha256": "2c01b0d51acbaf569370b992e74b86481d68d19ac952e78b845341c2a17f8197:03b974febf1bb6070303b3ccdcecd32f14d723f77bed31cd3e075803cf3120df",
+   "split": "heldout",
+   "stratum": "wat"
+  },
+  "w_env_count": {
+   "sha256": "079d7d37c92de3059b284c75f109797639423655f3225e0a406c4b0a2f6a3a94:1101900b14e561d8ba4d4fe2d476266473ca8e3957d2ab807f059ff4e695a8cc",
+   "split": "dev",
+   "stratum": "wat"
+  },
+  "w_exit": {
+   "sha256": "6ae59affce52834725cbb0c1da81536d65e6b376febf2f5e3f960c69f94026e6:03b974febf1bb6070303b3ccdcecd32f14d723f77bed31cd3e075803cf3120df",
+   "split": "dev",
+   "stratum": "wat"
+  },
+  "w_file": {
+   "sha256": "5ed725d577b075f022d53e7a107f644b5125c451bff26486063aea77809dc9d3:af1d707a7444712b1fe307efbcc0b109050cfd2837999b03732a727fda556d31",
+   "split": "dev",
+   "stratum": "wat"
+  },
+  "w_grow": {
+   "sha256": "517369e54d7588e2b93403221dc7e2113e0553685d877510296b72c6d796d97f:03b974febf1bb6070303b3ccdcecd32f14d723f77bed31cd3e075803cf3120df",
+   "split": "heldout",
+   "stratum": "wat"
+  },
+  "w_hello": {
+   "sha256": "943db990f7897bd1a188ccbe06151903b9f16c7ed7766a73ac9de0a5ddb53f0f:01bdc96ffab1905cf17b2b00cfa0e4e0f98125cc6ecb35e32ea681b037bd57bb",
+   "split": "dev",
+   "stratum": "wat"
+  },
+  "w_indirect": {
+   "sha256": "f34ed900b3268050cb3183e2f4314fe3620d63f7ad22eeba9cafba16bcacea7b:75f581fe99fd8572de7e59b6fcc3ee55e87dc20d12c16079731e61654a22ef28",
+   "split": "dev",
+   "stratum": "wat"
+  },
+  "w_seek": {
+   "sha256": "e2dcc99444f6a25694492996b22850d806aea1c448512c25554d522f194e9418:113eb52fb5dc8f4ec002f930de5ada183000061be0a2d081648ce1162f96a105",
+   "split": "dev",
+   "stratum": "wat"
+  },
+  "w_trap": {
+   "sha256": "7a7e5085efa3d359cd6fa5a2360643fc0af5636ba134070bfaa81e9ad23377bd:03b974febf1bb6070303b3ccdcecd32f14d723f77bed31cd3e075803cf3120df",
+   "split": "dev",
+   "stratum": "wat"
+  },
+  "z_cat": {
+   "sha256": "9708df81d6813c7a89b10e0a59c0326b0863a04c8a8cd229d266f291513ac300:13bf06397932fd39932782ed63e0c3a668869dd9aa132416b7fe2c82758aa0e5",
+   "split": "heldout",
+   "stratum": "zig"
+  },
+  "z_fib": {
+   "sha256": "2c6330e0e3535cd265107bc02d09131c826a2aa530af00eeed75b92aa50994d7:c02e5328b0fb0a788e85b56123f4b237918f2a9d07a901e72a8f83ca88b40d49",
+   "split": "dev",
+   "stratum": "zig"
+  },
+  "z_file": {
+   "sha256": "2de68befb85dd7655bf93411ff0113e178def085387a62d6ee2411933a52612e:2fb592210e985891faa0129b6166c22e2a11d68352ae29e65df0eacc5a35afdf",
+   "split": "dev",
+   "stratum": "zig"
+  },
+  "z_hello": {
+   "sha256": "1cc7653d3edfcd6e79ee7e3082dd15335b4e7e2c3ac9f3c94d5d336a8955a445:999af6785bc931d367dda00b92f29eb19f767306c60ef6a174aaa85e178ae3f3",
+   "split": "dev",
+   "stratum": "zig"
+  },
+  "z_sum": {
+   "sha256": "76bde4a09886617734c0f2d1dc8ec1d12782c9af95c792d183f0e9f05de3dbe1:e64c000f97f59e25a5e9c6d86cfe84bd510f342bd63427b2ec68618050b27c88",
+   "split": "dev",
+   "stratum": "zig"
+  }
+ },
+ "rule": "20% of every stratum held out: programs ranked by sha256(\"<salt>:<track>:<stratum>:<program>\"), the first round(0.2 n) are held out",
+ "salt": "wasm2lean-c2-split-v1",
+ "track": "wasi"
+}

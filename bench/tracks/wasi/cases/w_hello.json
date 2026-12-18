@@ -1,0 +1,12 @@
+[
+ {
+  "name": "default"
+ },
+ {
+  "name": "args-ignored",
+  "args": [
+   "x"
+  ],
+  "stdin": "ignored"
+ }
+]

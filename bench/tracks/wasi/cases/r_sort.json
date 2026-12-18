@@ -1,0 +1,20 @@
+[
+ {
+  "name": "poem",
+  "stdin": "so much depends\nupon\n\na red wheel\nbarrow\n\nglazed with rain\nwater\n\nbeside the white\nchickens\n"
+ },
+ {
+  "name": "numeric",
+  "args": [
+   "-n"
+  ],
+  "stdin": "17\n-4\n1000000\n3\n3\n250\n-99\n"
+ },
+ {
+  "name": "text-numbers",
+  "stdin": "17\n-4\n1000000\n3\n3\n250\n-99\n"
+ },
+ {
+  "name": "empty"
+ }
+]

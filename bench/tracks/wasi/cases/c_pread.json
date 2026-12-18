@@ -1,0 +1,11 @@
+[
+ {
+  "name": "default"
+ },
+ {
+  "name": "existing",
+  "files": {
+   "raw.bin": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+  }
+ }
+]

@@ -1,0 +1,23 @@
+[
+ {
+  "name": "missing"
+ },
+ {
+  "name": "small",
+  "files": {
+   "data.bin": "abcdefg"
+  }
+ },
+ {
+  "name": "empty",
+  "files": {
+   "data.bin": ""
+  }
+ },
+ {
+  "name": "larger",
+  "files": {
+   "data.bin": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxEND"
+  }
+ }
+]

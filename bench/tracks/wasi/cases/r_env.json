@@ -1,0 +1,28 @@
+[
+ {
+  "name": "none"
+ },
+ {
+  "name": "some",
+  "args": [
+   "A",
+   "MISSING",
+   "B"
+  ],
+  "env": {
+   "B": "two",
+   "A": "one",
+   "Z": ""
+  }
+ },
+ {
+  "name": "missing2",
+  "args": [
+   "X",
+   "Y"
+  ],
+  "env": {
+   "W": "1"
+  }
+ }
+]

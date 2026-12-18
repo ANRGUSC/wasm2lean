@@ -1,0 +1,38 @@
+[
+ {
+  "name": "none",
+  "args": [
+   "HOME"
+  ]
+ },
+ {
+  "name": "some",
+  "args": [
+   "B",
+   "MISSING",
+   "A"
+  ],
+  "env": {
+   "B": "two",
+   "A": "one",
+   "EMPTY": ""
+  }
+ },
+ {
+  "name": "many",
+  "env": {
+   "K00": "",
+   "K01": "v",
+   "K02": "vv",
+   "K03": "vvv",
+   "K04": "vvvv",
+   "K05": "vvvvv",
+   "K06": "vvvvvv",
+   "K07": "vvvvvvv",
+   "K08": "vvvvvvvv",
+   "K09": "vvvvvvvvv",
+   "K10": "vvvvvvvvvv",
+   "K11": "vvvvvvvvvvv"
+  }
+ }
+]

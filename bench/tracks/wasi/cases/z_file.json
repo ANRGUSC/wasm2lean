@@ -1,0 +1,12 @@
+[
+ {
+  "name": "default"
+ },
+ {
+  "name": "existing",
+  "files": {
+   "zig.txt": "old\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\nold\n",
+   "absent.txt": ""
+  }
+ }
+]

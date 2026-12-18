@@ -1,0 +1,20 @@
+[
+ {
+  "name": "default"
+ },
+ {
+  "name": "args",
+  "args": [
+   "0xffffffffffffffff",
+   "wasm",
+   ""
+  ]
+ },
+ {
+  "name": "small",
+  "args": [
+   "7",
+   "The quick brown fox"
+  ]
+ }
+]

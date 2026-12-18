@@ -1,0 +1,21 @@
+[
+ {
+  "name": "none"
+ },
+ {
+  "name": "one",
+  "args": [
+   "wasm"
+  ]
+ },
+ {
+  "name": "several",
+  "args": [
+   "a",
+   "b c",
+   "",
+   "d\"e",
+   "ünï"
+  ]
+ }
+]

@@ -1,0 +1,42 @@
+[
+ {
+  "name": "return"
+ },
+ {
+  "name": "exit",
+  "args": [
+   "exit",
+   "17"
+  ]
+ },
+ {
+  "name": "panic",
+  "args": [
+   "panic"
+  ]
+ },
+ {
+  "name": "unwrap",
+  "args": [
+   "unwrap"
+  ]
+ },
+ {
+  "name": "index",
+  "args": [
+   "index"
+  ]
+ },
+ {
+  "name": "error",
+  "args": [
+   "error"
+  ]
+ },
+ {
+  "name": "ok",
+  "args": [
+   "ok"
+  ]
+ }
+]

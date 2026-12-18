@@ -1,0 +1,20 @@
+[
+ {
+  "name": "default"
+ },
+ {
+  "name": "named",
+  "args": [
+   "log.txt"
+  ]
+ },
+ {
+  "name": "existing",
+  "args": [
+   "old.txt"
+  ],
+  "files": {
+   "old.txt": "previous content\nprevious content\nprevious content\nprevious content\nprevious content\nprevious content\nprevious content\nprevious content\nprevious content\nprevious content\nprevious content\nprevious content\nprevious content\nprevious content\nprevious content\nprevious content\nprevious content\nprevious content\nprevious content\nprevious content\n"
+  }
+ }
+]

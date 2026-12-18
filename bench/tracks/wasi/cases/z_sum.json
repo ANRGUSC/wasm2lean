@@ -1,0 +1,17 @@
+[
+ {
+  "name": "numbers",
+  "stdin": "17\n-4\n1000000\n3\n3\n250\n-99\n"
+ },
+ {
+  "name": "empty"
+ },
+ {
+  "name": "bad-lines",
+  "stdin": "1\ntwo\n3\n\n  4  \nfive\n"
+ },
+ {
+  "name": "one",
+  "stdin": "-9223372036854775808"
+ }
+]

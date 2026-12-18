@@ -1,0 +1,35 @@
+[
+ {
+  "name": "default"
+ },
+ {
+  "name": "n90",
+  "args": [
+   "90"
+  ]
+ },
+ {
+  "name": "n180",
+  "args": [
+   "180"
+  ]
+ },
+ {
+  "name": "bad",
+  "args": [
+   "ten"
+  ]
+ },
+ {
+  "name": "too-large",
+  "args": [
+   "500"
+  ]
+ },
+ {
+  "name": "zero",
+  "args": [
+   "0"
+  ]
+ }
+]

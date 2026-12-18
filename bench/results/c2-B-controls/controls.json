@@ -1,0 +1,541 @@
+[
+ {
+  "id": "unmodified",
+  "kind": "control",
+  "expected": "accept",
+  "observed": "accept",
+  "ok": true,
+  "seconds": 2.1
+ },
+ {
+  "id": "code-bit-flip",
+  "kind": "control",
+  "description": "one bit flipped inside the code section of the file literal",
+  "expected": "reject-incl ['decode_eq']",
+  "observed": "reject ['f1.code'], decode_eq tainted",
+  "ok": true,
+  "seconds": 2.3
+ },
+ {
+  "id": "wrong-value",
+  "kind": "control",
+  "description": "a constant changed in one node equation",
+  "expected": "reject ['f2.n0.eq']",
+  "observed": "reject ['f2.n0.eq']",
+  "ok": true,
+  "seconds": 1.8
+ },
+ {
+  "id": "wrong-argument",
+  "kind": "control",
+  "description": "a variable replaced by another one in one node equation",
+  "expected": "reject ['f0.n0.eq']",
+  "observed": "reject ['f0.n0.eq']",
+  "ok": true,
+  "seconds": 1.7
+ },
+ {
+  "id": "wrong-outcome",
+  "kind": "control",
+  "description": "a `.trap` leaf replaced by `.oof` in one node equation",
+  "expected": "reject ['f0.n2.eq_succ']",
+  "observed": "reject ['f0.n2.eq_succ']",
+  "ok": true,
+  "seconds": 1.7
+ },
+ {
+  "id": "wrong-segment-value",
+  "kind": "control",
+  "description": "a constant changed in one segment lemma (its node equation must fall with it)",
+  "expected": "reject ['f2.n0.eq', 'f2.n0.seg']",
+  "observed": "reject ['f2.n0.eq', 'f2.n0.seg']",
+  "ok": true,
+  "seconds": 1.7
+ },
+ {
+  "id": "wrong-segment-leaf",
+  "kind": "control",
+  "description": "a segment lemma hands `.oof` instead of `.trap` to its continuation",
+  "expected": "reject ['f0.n2.eq_succ', 'f0.n2.seg']",
+  "observed": "reject ['f0.n2.eq_succ', 'f0.n2.seg']",
+  "ok": true,
+  "seconds": 1.6
+ },
+ {
+  "id": "wrong-jump",
+  "kind": "control",
+  "description": "a node equation jumps to another node of the same function",
+  "expected": "reject ['f0.n0.eq']",
+  "observed": "reject ['f0.n0.eq']",
+  "ok": true,
+  "seconds": 2.0
+ },
+ {
+  "id": "wrong-instance-code",
+  "kind": "control",
+  "description": "a node equation instantiates its segment lemma with the wrong code",
+  "expected": "reject ['f0.n1.eq']",
+  "observed": "reject ['f0.n1.eq']",
+  "ok": true,
+  "seconds": 1.9
+ },
+ {
+  "id": "wrong-instance-continuation",
+  "kind": "control",
+  "description": "a node equation instantiates its segment lemma with the wrong continuation",
+  "expected": "reject ['f0.n2.eq_succ']",
+  "observed": "reject ['f0.n2.eq_succ']",
+  "ok": true,
+  "seconds": 1.8
+ },
+ {
+  "id": "custom-payload-bit-flip",
+  "kind": "control",
+  "description": "one bit flipped in the payload of a custom section (documented: not pinned)",
+  "expected": "accept",
+  "observed": "accept",
+  "ok": true,
+  "seconds": 1.8
+ },
+ {
+  "id": "duplicate-section",
+  "kind": "control",
+  "description": "a second copy of the type section appended to the file literal",
+  "expected": "reject-incl ['decode_eq']",
+  "observed": "reject ['chain8'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.9
+ },
+ {
+  "id": "duplicate-section-none",
+  "kind": "control",
+  "description": "for that file `decode file.bytes = none` holds (kernel evaluation of the decoder)",
+  "expected": "accept",
+  "observed": "accept",
+  "ok": true,
+  "seconds": 1.1
+ },
+ {
+  "id": "leb-unused-bits",
+  "kind": "control",
+  "description": "a section size re-encoded in 5 bytes with a set bit beyond 32 bits: `decode file.bytes = none`",
+  "expected": "accept",
+  "observed": "accept",
+  "ok": true,
+  "seconds": 1.0
+ },
+ {
+  "id": "leb-unused-bits-some",
+  "kind": "control",
+  "description": "... and the claim that it decodes to something is rejected",
+  "expected": "reject ['claim']",
+  "observed": "reject ['claim']",
+  "ok": true,
+  "seconds": 1.0
+ },
+ {
+  "id": "leb-padded",
+  "kind": "control",
+  "description": "a section size re-encoded in 5 bytes, same value (the format allows it): lifted again",
+  "expected": "accept",
+  "observed": "accept",
+  "ok": true,
+  "seconds": 1.8
+ },
+ {
+  "id": "wrong-code-literal",
+  "kind": "control",
+  "description": "an instruction of the module literal changed",
+  "expected": "reject",
+  "observed": "reject ['f0.code', 'f0.n0.seg']",
+  "ok": true,
+  "seconds": 1.9
+ },
+ {
+  "id": "wrong-range",
+  "kind": "control",
+  "description": "the byte range of one function shortened by one byte",
+  "expected": "reject-incl ['decode_eq', 'f0.code']",
+  "observed": "reject ['f0.code', 'sec10.g0'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.7
+ },
+ {
+  "id": "wrong-section-size",
+  "kind": "control",
+  "description": "the size of one section misstated",
+  "expected": "reject-incl ['chain5', 'decode_eq']",
+  "observed": "reject ['chain5'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.9
+ },
+ {
+  "id": "wrong-file-length",
+  "kind": "control",
+  "description": "the length of the file overstated by one",
+  "expected": "reject-incl ['decode_eq']",
+  "observed": "reject ['chain8'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.8
+ },
+ {
+  "id": "wrong-file-block",
+  "kind": "control",
+  "description": "one hex digit of the file literal changed",
+  "expected": "reject-incl ['decode_eq']",
+  "observed": "reject ['decode_eq'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.7
+ },
+ {
+  "id": "composed-unmodified",
+  "kind": "control",
+  "description": "tiny leaves: every decode fact is composed by lemmas",
+  "expected": "accept",
+  "observed": "accept",
+  "ok": true,
+  "seconds": 1.7
+ },
+ {
+  "id": "composed-wrong-fuel",
+  "kind": "control",
+  "description": "the fuel bound of a composed fact understated",
+  "expected": "reject-incl ['decode_eq', 'f0.p2']",
+  "observed": "reject ['f0.p0_1', 'f0.p2'], decode_eq tainted",
+  "ok": true,
+  "seconds": 2.1
+ },
+ {
+  "id": "composed-wrong-instruction",
+  "kind": "control",
+  "description": "an instruction misstated in a leaf fact",
+  "expected": "reject-incl ['decode_eq', 'f0.q0']",
+  "observed": "reject ['f0.p0', 'f0.q0'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.9
+ },
+ {
+  "id": "composed-wrong-split",
+  "kind": "control",
+  "description": "the end of a leaf range moved by one byte",
+  "expected": "reject-incl ['decode_eq', 'f0.q1']",
+  "observed": "reject ['f0.p0_1', 'f0.q1'], decode_eq tainted",
+  "ok": true,
+  "seconds": 2.1
+ },
+ {
+  "id": "composed-wrong-count",
+  "kind": "control",
+  "description": "the number of items of a vector group overstated",
+  "expected": "reject-incl ['decode_eq', 'sec10.g0']",
+  "observed": "reject ['sec10.g0', 'sec10.t0'], decode_eq tainted",
+  "ok": true,
+  "seconds": 2.4
+ },
+ {
+  "id": "data-unmodified",
+  "kind": "control",
+  "description": "module with a data segment",
+  "expected": "accept",
+  "observed": "accept",
+  "ok": true,
+  "seconds": 1.8
+ },
+ {
+  "id": "wrong-data-range",
+  "kind": "control",
+  "description": "the byte range of a data segment misstated in the module literal",
+  "expected": "reject-incl ['decode_eq']",
+  "observed": "reject ['sec11.r'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.7
+ },
+ {
+  "id": "data-composed-unmodified",
+  "kind": "control",
+  "description": "the data segment as a composed fact (header read, bytes not unpacked)",
+  "expected": "accept",
+  "observed": "accept",
+  "ok": true,
+  "seconds": 1.8
+ },
+ {
+  "id": "data-wrong-length",
+  "kind": "control",
+  "description": "the length of a data segment misstated in its header fact",
+  "expected": "reject-incl ['d0.r', 'decode_eq']",
+  "observed": "reject ['d0.r'], decode_eq tainted",
+  "ok": true,
+  "seconds": 2.1
+ },
+ {
+  "id": "frame-unmodified",
+  "kind": "control",
+  "description": "module with stores, global writes, calls and an indirect call: frame contracts accepted",
+  "expected": "accept",
+  "observed": "accept",
+  "ok": true,
+  "seconds": 4.7
+ },
+ {
+  "id": "frame-write-claimed-pure",
+  "kind": "control",
+  "description": "a function that writes memory claimed to change nothing",
+  "expected": "reject-incl ['decode_eq', 'f0.frame_ok']",
+  "observed": "reject ['f0.frame_ok'], decode_eq tainted",
+  "ok": true,
+  "seconds": 4.0
+ },
+ {
+  "id": "frame-global-dropped",
+  "kind": "control",
+  "description": "a global that a function sets removed from its effect",
+  "expected": "reject-incl ['decode_eq', 'f0.frame_ok']",
+  "observed": "reject ['f0.frame_ok'], decode_eq tainted",
+  "ok": true,
+  "seconds": 4.3
+ },
+ {
+  "id": "frame-table-too-small",
+  "kind": "control",
+  "description": "the effect of the function table claimed to be empty",
+  "expected": "reject-incl ['decode_eq', 'frame.table']",
+  "observed": "reject ['frame.table'], decode_eq tainted",
+  "ok": true,
+  "seconds": 3.6
+ },
+ {
+  "id": "frame-count-overstated",
+  "kind": "control",
+  "description": "the number of functions with a frame contract overstated by one",
+  "expected": "reject-incl ['decode_eq', 'frame.count']",
+  "observed": "reject ['frame.count'], decode_eq tainted",
+  "ok": true,
+  "seconds": 4.1
+ },
+ {
+  "id": "frame-wrong-index",
+  "kind": "control",
+  "description": "a body checked against the effect of another index (one past the last function: no effect)",
+  "expected": "reject-incl ['decode_eq', 'f0.frame_ok']",
+  "observed": "reject ['f0.frame_ok', 'frame.g0'], decode_eq tainted",
+  "ok": true,
+  "seconds": 4.6
+ },
+ {
+  "id": "frame-host-unmodified",
+  "kind": "control",
+  "description": "module with an import: the import and its callers have effect `top`",
+  "expected": "accept",
+  "observed": "accept",
+  "ok": true,
+  "seconds": 1.4
+ },
+ {
+  "id": "frame-import-claimed-pure",
+  "kind": "control",
+  "description": "an imported function claimed to change nothing",
+  "expected": "reject-incl ['decode_eq', 'frame.imports']",
+  "observed": "reject ['frame.count', 'frame.imports'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.5
+ },
+ {
+  "id": "frame-import-caller-claimed-pure",
+  "kind": "control",
+  "description": "a function that calls an import claimed to change nothing",
+  "expected": "reject-incl ['decode_eq', 'f2.frame_ok']",
+  "observed": "reject ['f2.frame_ok'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.7
+ },
+ {
+  "id": "float-unmodified",
+  "kind": "control",
+  "description": "module of float instructions",
+  "expected": "accept",
+  "observed": "accept",
+  "ok": true,
+  "seconds": 1.8
+ },
+ {
+  "id": "float-wrong-operation",
+  "kind": "control",
+  "description": "f64.sub summarised as an addition",
+  "expected": "reject-incl ['f0.n0.seg']",
+  "observed": "reject ['f0.n0.eq', 'f0.n0.seg'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.6
+ },
+ {
+  "id": "float-swapped-operands",
+  "kind": "control",
+  "description": "the operands of f64.sub exchanged",
+  "expected": "reject-incl ['f0.n0.seg']",
+  "observed": "reject ['f0.n0.eq', 'f0.n0.seg'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.7
+ },
+ {
+  "id": "float-wrong-comparison",
+  "kind": "control",
+  "description": "f64.lt summarised as f64.le",
+  "expected": "reject-incl ['f1.n0.seg']",
+  "observed": "reject ['f1.n0.eq', 'f1.n0.seg'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.5
+ },
+ {
+  "id": "float-wrong-signedness",
+  "kind": "control",
+  "description": "i32.trunc_f64_s summarised as the unsigned truncation",
+  "expected": "reject-incl ['f2.n0.seg']",
+  "observed": "reject ['f2.n0.eq', 'f2.n0.seg'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.6
+ },
+ {
+  "id": "float-trap-dropped",
+  "kind": "control",
+  "description": "the trap of i32.trunc_f64_s replaced by a result",
+  "expected": "reject-incl ['f2.n0.eq']",
+  "observed": "reject ['f2.n0.eq'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.5
+ },
+ {
+  "id": "float-saturating-as-trapping-width",
+  "kind": "control",
+  "description": "i64.trunc_sat_f32_u summarised with the wrong source width",
+  "expected": "reject-incl ['f3.n0.seg']",
+  "observed": "reject ['f3.n0.eq', 'f3.n0.seg'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.7
+ },
+ {
+  "id": "float-wrong-conversion",
+  "kind": "control",
+  "description": "f32.convert_i64_u summarised as the signed conversion",
+  "expected": "reject-incl ['f4.n0.seg']",
+  "observed": "reject ['f4.n0.eq', 'f4.n0.seg'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.5
+ },
+ {
+  "id": "float-nan-fixed",
+  "kind": "control",
+  "description": "the NaN choice of f32.sqrt fixed to the canonical NaN instead of the oracle of the host",
+  "expected": "reject-incl ['f5.n0.seg']",
+  "observed": "reject ['f5.n0.eq', 'f5.n0.seg'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.5
+ },
+ {
+  "id": "float-demote-dropped",
+  "kind": "control",
+  "description": "f32.demote_f64 summarised as a truncation of the bits",
+  "expected": "reject-incl ['f5.n0.seg']",
+  "observed": "reject ['f5.n0.eq', 'f5.n0.seg'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.7
+ },
+ {
+  "id": "split-unmodified",
+  "kind": "control",
+  "description": "the module as several files (file literal, code, module, equations, audit)",
+  "expected": "accept",
+  "observed": "accept (5 files)",
+  "ok": true,
+  "seconds": 4.1
+ },
+ {
+  "id": "split-code-bit-flip",
+  "kind": "control",
+  "description": "several files, one bit flipped in the file literal",
+  "expected": "reject",
+  "observed": "reject ['f1.code']",
+  "ok": true,
+  "seconds": 1.5
+ },
+ {
+  "id": "summary-unmodified",
+  "kind": "control",
+  "description": "unoptimised functions with out-parameters: stack-free summaries accepted",
+  "expected": "all summaries proved",
+  "observed": "2 of 2 proved",
+  "ok": true,
+  "seconds": 5.6
+ },
+ {
+  "id": "summary-frame-too-small",
+  "kind": "control",
+  "description": "the dead range claimed 8 bytes smaller than the frame",
+  "expected": "no summary proved",
+  "observed": "0 of 2 proved",
+  "ok": true,
+  "seconds": 35.2
+ },
+ {
+  "id": "summary-frame-misplaced",
+  "kind": "control",
+  "description": "the dead range claimed 16 bytes above the stack pointer",
+  "expected": "no summary proved",
+  "observed": "0 of 2 proved",
+  "ok": true,
+  "seconds": 7.7
+ },
+ {
+  "id": "summary-no-separation",
+  "kind": "control",
+  "description": "the search for separation hypotheses switched off",
+  "expected": "no summary proved",
+  "observed": "0 of 2 proved",
+  "ok": true,
+  "seconds": 5.9
+ },
+ {
+  "id": "summary-escaping-local",
+  "kind": "control",
+  "description": "a function that stores the address of a local through a pointer: not stack-free",
+  "expected": "no summary proved",
+  "observed": "0 of 1 proved",
+  "ok": true,
+  "seconds": 1.1
+ },
+ {
+  "id": "fib-unrolled-40",
+  "kind": "stress",
+  "expected": "certified within 120 s",
+  "observed": "certified",
+  "ok": true,
+  "seconds": 1.8,
+  "equations": 4
+ },
+ {
+  "id": "br_if-on-x-minus-1",
+  "kind": "stress",
+  "expected": "certified within 120 s",
+  "observed": "certified",
+  "ok": true,
+  "seconds": 1.5,
+  "equations": 6
+ },
+ {
+  "id": "i64-br_if-on-x-minus-1",
+  "kind": "stress",
+  "expected": "certified within 120 s",
+  "observed": "certified",
+  "ok": true,
+  "seconds": 1.4,
+  "equations": 6
+ },
+ {
+  "id": "diamonds-30",
+  "kind": "stress",
+  "expected": "certified within 120 s",
+  "observed": "certified",
+  "ok": true,
+  "seconds": 2.5,
+  "equations": 33
+ }
+]

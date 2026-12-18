@@ -63,12 +63,13 @@ end
 
 /-! ### what a policy promises -/
 
-/-- the outcome of an invocation is related to the store `s`.  A trap or an exit leaves
-    no store; what it says about the world is stated on the initial memory and globals. -/
+/-- the outcome of an invocation is related to the store `s`.  A trap and an exit carry
+    the store they stopped in, and the relation holds of that store as it does of the store
+    of a return: a frame contract is not a statement about successful returns only. -/
 def FSat (R : Store σ → Store σ → Prop) (s : Store σ) : FRes σ → Prop
   | .ok _ st => R s st
-  | .trap w => R s ⟨s.mem, s.globals, w⟩
-  | .exit _ w => R s ⟨s.mem, s.globals, w⟩
+  | .trap st => R s st
+  | .exit _ st => R s st
   | _ => True
 
 /-- the outcome of an instruction sequence is related to the store `s` -/
@@ -76,8 +77,8 @@ def RSat (R : Store σ → Store σ → Prop) (s : Store σ) : Res σ → Prop
   | .ok c => R s c.store
   | .br _ c => R s c.store
   | .ret c => R s c.store
-  | .trap w => R s ⟨s.mem, s.globals, w⟩
-  | .exit _ w => R s ⟨s.mem, s.globals, w⟩
+  | .trap st => R s st
+  | .exit _ st => R s st
   | _ => True
 
 /-- a continuation that maps related outcomes to related outcomes -/
@@ -91,8 +92,6 @@ structure Policy (σ : Type) (p : Perm) where
     R s ⟨m', s.globals, s.world⟩
   h_gr : p.gr = true → ∀ (s : Store σ) (n : Nat), R s ⟨s.mem.grown n, s.globals, s.world⟩
   h_gs : ∀ i, p.gs i = true → ∀ (s : Store σ) (v : Value), R s ⟨s.mem, s.globals.set i v, s.world⟩
-  /-- what is said about the world does not depend on the memory and globals reached -/
-  h_w : ∀ (s s' : Store σ), R s s' → R s ⟨s.mem, s.globals, s'.world⟩
 
 /-- the callees reachable under the permission keep the policy -/
 structure EnvOK {p : Perm} (P : Policy σ p) (env : Env σ) : Prop where
@@ -228,10 +227,10 @@ theorem encodeTuple_decodeTuple : ∀ (ts : List ValType) (vs : List Value) (x :
     · first | cases h | simp at h
 
 theorem callRetK_elim {α : Type} (Q : α → Prop) (rts gts : List ValType) (r : FRes σ)
-    (ok : Tuple rts → Mem → Tuple gts → World σ → α) (trap : World σ → α)
-    (exit : BitVec 32 → World σ → α) (oof invalid unsupported : α)
+    (ok : Tuple rts → Mem → Tuple gts → World σ → α) (trap : Store σ → α)
+    (exit : BitVec 32 → Store σ → α) (oof invalid unsupported : α)
     (hok : ∀ vs st rs gs, r = .ok vs st → encodeTuple gts gs = st.globals → Q (ok rs st.mem gs st.world))
-    (ht : ∀ w, r = .trap w → Q (trap w)) (hx : ∀ x w, r = .exit x w → Q (exit x w))
+    (ht : ∀ st, r = .trap st → Q (trap st)) (hx : ∀ x st, r = .exit x st → Q (exit x st))
     (ho : Q oof) (hi : Q invalid) (hu : Q unsupported) :
     Q (callRetK rts gts r ok trap exit oof invalid unsupported) := by
   cases r with
@@ -268,7 +267,7 @@ theorem fopK_elim {α : Type} (Q : α → Prop) (nan : NanChoice) (o : FOp) (s :
 
 -- an outcome without a store: nothing to show, or (a trap) the world is the current one
 set_option hygiene false in
-local macro "ktriv" : tactic => `(tactic| first | exact hk _ trivial | exact hk _ (P.h_w _ _ hc))
+local macro "ktriv" : tactic => `(tactic| first | exact hk _ trivial | exact hk _ hc)
 
 theorem plainStep_sat {p : Perm} (P : Policy σ p) {env : Env σ} (hE : EnvOK P env) (s₀ : Store σ)
     (i : Instr) (hi : okPlain p i = true) (c : Config σ) (k : Kont σ)
@@ -334,10 +333,10 @@ theorem plainStep_sat {p : Perm} (P : Policy σ p) {env : Env σ} (hE : EnvOK P 
         exact hk _ (P.trans _ _ _ hc h1)
       · intro w hr
         have h1 : FSat P.R c.store (FRes.trap w) := by rw [← hr]; exact hE.call f hi _ _
-        exact hk _ (P.h_w _ _ (P.trans _ _ _ hc h1))
+        exact hk _ (P.trans _ _ _ hc h1)
       · intro x w hr
         have h1 : FSat P.R c.store (FRes.exit x w) := by rw [← hr]; exact hE.call f hi _ _
-        exact hk _ (P.h_w _ _ (P.trans _ _ _ hc h1))
+        exact hk _ (P.trans _ _ _ hc h1)
       · ktriv
       · ktriv
       · ktriv
@@ -352,10 +351,10 @@ theorem plainStep_sat {p : Perm} (P : Policy σ p) {env : Env σ} (hE : EnvOK P 
         exact hk _ (P.trans _ _ _ hc h1)
       · intro w hr
         have h1 : FSat P.R c.store (FRes.trap w) := by rw [← hr]; exact hE.ind hi _ _ _ _ _
-        exact hk _ (P.h_w _ _ (P.trans _ _ _ hc h1))
+        exact hk _ (P.trans _ _ _ hc h1)
       · intro x w hr
         have h1 : FSat P.R c.store (FRes.exit x w) := by rw [← hr]; exact hE.ind hi _ _ _ _ _
-        exact hk _ (P.h_w _ _ (P.trans _ _ _ hc h1))
+        exact hk _ (P.trans _ _ _ hc h1)
       · ktriv
       · ktriv
       · ktriv
@@ -737,7 +736,6 @@ def policy (σ : Type) (call : Nat → Bool) (ind : Bool) (e : Eff) : Policy σ 
       have ne : i ≠ j := by
         intro e'; subst e'; rw [hb] at hj; cases hj
       exact List.getElem?_set_ne ne
-  h_w := fun s s' h => ⟨h.1, RF_refl _ _⟩
 
 /-! what a frame relation gives -/
 

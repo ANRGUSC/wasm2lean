@@ -933,5 +933,45 @@ theorem hcall_contract (strict : Bool) (fn : Fn) (args : List Value) (mem : Mem)
         | true => exact ⟨rfl, rfl, rfl, rfl⟩
         | false => exact ⟨rfl, rfl, rfl, h, rfl, fun _ _ => rfl, fun _ _ _ => rfl⟩
 
+/-! ### pointers passed to the host -/
+
+/-- **Every pointer passed to the strict host is in bounds.**  When a call of the strict
+    model returns, every range its interface contract declares for reading or for
+    writing lies inside the memory of the caller.  So a run under the strict host that
+    does not trap at a host call has passed no pointer out of bounds; and the theorem
+    "function `f` does not trap" against the strict model includes "every pointer `f`
+    passes to the host is in bounds". -/
+theorem hcall_strict_inBounds (fn : Fn) (args : List Value) (mem : Mem) (globals : List Value) (s : State)
+    (vals : List Value) (mem' : Mem) (globals' : List Value) (s' : State)
+    (h : hcall true fn args mem globals s = .ok vals mem' globals' s') :
+    ∃ a, access fn args mem s = some a ∧ a.ok mem = true := by
+  unfold hcall at h
+  by_cases hp : fn = .procExit
+  · rw [ite_eq_left hp] at h
+    rcases procExit_cases args mem globals s with ⟨c, hc⟩ | hc <;> rw [hc] at h <;> cases h
+  · rw [ite_eq_right hp] at h
+    cases ha : access fn args mem s with
+    | none => rw [ha] at h; cases h
+    | some a =>
+      rw [ha] at h
+      simp only [] at h
+      by_cases hok : a.ok mem = true
+      · exact ⟨a, rfl, hok⟩
+      · rw [ite_eq_right hok] at h
+        cases h
+
+/-- **The lenient host counts every pointer out of bounds.**  A call that is given a
+    range outside the memory returns `EFAULT`, changes neither memory nor globals, and
+    adds one to `faults`; the runner reports the counter, so a run with `faults = 0`
+    has passed no pointer out of bounds. -/
+theorem hcall_lenient_fault (fn : Fn) (args : List Value) (mem : Mem) (globals : List Value) (s : State) (a : Access)
+    (hp : fn ≠ .procExit) (ha : access fn args mem s = some a) (hbad : a.ok mem = false) :
+    hcall false fn args mem globals s =
+      .ok [.i32 (BitVec.ofNat 32 EFAULT)] mem globals { s with faults := s.faults + 1 } := by
+  unfold hcall
+  rw [ite_eq_right hp, ha]
+  simp only [hbad]
+  rfl
+
 end Wasi
 end Wasm2Lean

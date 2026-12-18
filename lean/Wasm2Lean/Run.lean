@@ -105,7 +105,7 @@ def nanByName : String → Option NanChoice
   | "canonical" => some nanCanon
   | _ => none
 
-def trapHost (nan : NanChoice := nanX86) : Host Unit := ⟨fun _ _ _ _ hs => .trap hs, nan, none⟩
+def trapHost (nan : NanChoice := nanX86) : Host Unit := ⟨fun _ _ mem globals hs => .trap mem globals hs, nan, none⟩
 
 /-- host whose imports do nothing and return zeros -/
 def zeroHost (m : Module) (nan : NanChoice := nanX86) : Host Unit :=

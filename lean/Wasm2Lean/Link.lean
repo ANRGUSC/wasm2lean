@@ -24,6 +24,16 @@
        which the callee, or anything it called, may have changed: instances can share
        a memory, a global or a table, and a callee can call back into the caller.
 
+  Step 3 is the same whether the callee returned, trapped or exited (`back`): **a trap
+  rolls nothing back.**  The store the callee had when it stopped is written to the
+  program state; the caller gets its own memory and globals back *from the program
+  state* — never from a copy made before the call, which could be older than what the
+  callee wrote into a shared memory or global — and stops with that store in turn.  So
+  the state a trapped call leaves (`PRes.trap`) holds the latest writes of every
+  instance that was running, at every level of the call chain, and the next call into
+  the program starts from it.  The same holds for an exit and for a start function
+  that traps: what it wrote into a memory or a global it imports stays with the owner.
+
   `call_indirect` through a table that more than one instance can reach is step 2 on
   the entry of the table (`Host.indirect`); an instance whose table 0 is its own and
   out of reach of the others keeps the static table of the single-module semantics.
@@ -39,9 +49,9 @@
 
   Limits of this model, each reported and never guessed: tables are written by
   element segments at instantiation only (no `table.set` / `table.grow` at run time);
-  the state after a trap or an exit does not contain the memories of the instances
-  that were running; an import whose module name is no instance's is bound to the
-  outside (a function to `ext`, a memory, table or global to a fresh, zeroed one).
+  an import whose module name is no instance's is bound to the outside (a function to
+  `ext`, a memory, table or global to a fresh, zeroed one); the limits an import is
+  matched against are the declared ones (`link` is static).
 
   This file is trusted for theorems about linked programs, and for nothing else.
 -/
@@ -303,14 +313,26 @@ def commit (it : Inst) (mem : Mem) (globals : List Value) (ps : PState σ) : PSt
   { ps with mems := match it.mem with | some a => ps.mems.set a mem | none => ps.mems
             globals := setGlobals it.globals globals ps.globals }
 
-/-- the callee `it` has finished: write it back and resume `caller` -/
+/-- the callee `it` has stopped with store `st`: write it back, and take out again what
+    `caller` sees — its memory and globals as they are *now* in the program state -/
+def resume (it caller : Inst) (st : Store (PState σ)) : Mem × List Value × PState σ :=
+  checkout caller (commit it st.mem st.globals st.world.hs)
+
+/-- The callee `it` has finished: write it back and resume `caller`.  The three ways of
+    finishing differ in nothing but the outcome: a callee that trapped or exited is
+    written back exactly like one that returned, and the caller stops with the memory
+    and the globals it sees after that. -/
 def back (it caller : Inst) (r : FRes (PState σ)) : HRes (PState σ) :=
   match r with
   | .ok vals st =>
-    match checkout caller (commit it st.mem st.globals st.world.hs) with
+    match resume it caller st with
     | (mem, gs, ps) => .ok vals mem gs ps
-  | .trap w => .trap w.hs
-  | .exit c w => .exit c w.hs
+  | .trap st =>
+    match resume it caller st with
+    | (mem, gs, ps) => .trap mem gs ps
+  | .exit c st =>
+    match resume it caller st with
+    | (mem, gs, ps) => .exit c mem gs ps
   | .oof => .oof
   | .invalid => .invalid
   | .unsupported => .unsupported
@@ -321,12 +343,14 @@ def enter (it jt : Inst) (mem : Mem) (globals : List Value) (ps : PState σ) : S
   match checkout jt (commit it mem globals ps) with
   | (m, gs, ps') => ⟨m, gs, ⟨ps', []⟩⟩
 
-/-- a call to the outside, recorded in the trace of the program -/
+/-- A call to the outside, recorded in the trace of the program.  The outside answers
+    with the memory and the globals of the caller also when it traps or exits
+    (`HRes.trap`, `HRes.exit`); they are passed on as they are. -/
 def outside (i f : Nat) (args : List Value) (ps : PState σ) (r : HRes σ) : HRes (PState σ) :=
   match r with
   | .ok vals mem globals hs => .ok vals mem globals { ps with hs := hs, trace := ⟨i, f, args, some vals⟩ :: ps.trace }
-  | .trap hs => .trap { ps with hs := hs, trace := ⟨i, f, args, none⟩ :: ps.trace }
-  | .exit c hs => .exit c { ps with hs := hs, trace := ⟨i, f, args, none⟩ :: ps.trace }
+  | .trap mem globals hs => .trap mem globals { ps with hs := hs, trace := ⟨i, f, args, none⟩ :: ps.trace }
+  | .exit c mem globals hs => .exit c mem globals { ps with hs := hs, trace := ⟨i, f, args, none⟩ :: ps.trace }
   | .oof => .oof
   | .invalid => .invalid
   | .unsupported => .unsupported
@@ -366,21 +390,26 @@ def hostWith (run : Runner σ) (insts : List Inst) (ext : Nat → Host σ) : Nat
               | some jt =>
                 if jt.mod.funcType g = some ft then
                   back jt it (run (hostWith run insts ext n j) n jt.mod g args (enter it jt mem globals ps))
-                else .trap ps
+                else .trap mem globals ps      -- wrong type: the caller stops as it is
               | none => .invalid
-            | _ => .trap ps) }
+            | _ => .trap mem globals ps) }      -- no entry
 
 /-- **The host of instance `i`: the rest of the program and the outside.**  `fuel` bounds
     the depth of calls between instances (each instance has its own fuel for its calls
     and loops, as in the semantics of one module). -/
 def host (insts : List Inst) (ext : Nat → Host σ) : Nat → Nat → Host (PState σ) := hostWith invoke insts ext
 
-/-- the outcome of a call into a program, or of its instantiation -/
+/-- The outcome of a call into a program, or of its instantiation.  `trap` and `exit`
+    carry the whole program state at that moment, every instance written back: nothing a
+    trapped call wrote is lost, and the next call starts from this state. -/
 inductive PRes (σ : Type)
   | ok (vals : List Value) (ps : PState σ)
   | trap (ps : PState σ)
   | exit (code : BitVec 32) (ps : PState σ)
   | oof | invalid | unsupported
+
+/-- the instance `it` that was entered from outside has stopped with store `st` -/
+def leave (it : Inst) (st : Store (PState σ)) : PState σ := commit it st.mem st.globals st.world.hs
 
 def callWith (run : Runner σ) (insts : List Inst) (ext : Nat → Host σ) (fuel i f : Nat) (args : List Value) (ps : PState σ) : PRes σ :=
   match insts[i]? with
@@ -389,9 +418,9 @@ def callWith (run : Runner σ) (insts : List Inst) (ext : Nat → Host σ) (fuel
     match checkout it ps with
     | (m, gs, ps') =>
       match run (hostWith run insts ext fuel i) fuel it.mod f args ⟨m, gs, ⟨ps', []⟩⟩ with
-      | .ok vals st => .ok vals (commit it st.mem st.globals st.world.hs)
-      | .trap w => .trap w.hs
-      | .exit c w => .exit c w.hs
+      | .ok vals st => .ok vals (leave it st)
+      | .trap st => .trap (leave it st)
+      | .exit c st => .exit c (leave it st)
       | .oof => .oof
       | .invalid => .invalid
       | .unsupported => .unsupported
@@ -536,9 +565,9 @@ theorem call_inst (insts : List Inst) (ext : Nat → Host σ) (fuel i f : Nat) (
     call insts ext fuel i f args ps =
       match invoke (host insts ext fuel i) fuel it.mod f args
           ⟨(checkout it ps).1, (checkout it ps).2.1, ⟨(checkout it ps).2.2, []⟩⟩ with
-      | .ok vals st => .ok vals (commit it st.mem st.globals st.world.hs)
-      | .trap w => .trap w.hs
-      | .exit c w => .exit c w.hs
+      | .ok vals st => .ok vals (leave it st)
+      | .trap st => .trap (leave it st)
+      | .exit c st => .exit c (leave it st)
       | .oof => .oof
       | .invalid => .invalid
       | .unsupported => .unsupported := by

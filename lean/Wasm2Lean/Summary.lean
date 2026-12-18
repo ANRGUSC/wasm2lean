@@ -380,33 +380,33 @@ attribute [w2l_sf] Mem.size_grown Mem.maxPages_grown
   continuation `k` is applied to the callee's final memory before `simp` looks inside it. -/
 
 @[w2l_call] theorem callRetK_ok {σ α : Type} (rts gts : List ValType) (vs : List Value) (m : Mem) (gs : List Value)
-    (w : World σ) (k : Tuple rts → Mem → Tuple gts → World σ → α) (t : World σ → α) (x : BitVec 32 → World σ → α)
+    (w : World σ) (k : Tuple rts → Mem → Tuple gts → World σ → α) (t : Store σ → α) (x : BitVec 32 → Store σ → α)
     (o i u : α) :
     callRetK rts gts (.ok vs ⟨m, gs, w⟩) k t x o i u =
       match decodeTuple rts vs, decodeTuple gts gs with
       | some a, some b => k a m b w
       | _, _ => i := rfl
-@[w2l_call] theorem callRetK_trap {σ α : Type} (rts gts : List ValType) (w : World σ)
-    (k : Tuple rts → Mem → Tuple gts → World σ → α) (t : World σ → α) (x : BitVec 32 → World σ → α) (o i u : α) :
+@[w2l_call] theorem callRetK_trap {σ α : Type} (rts gts : List ValType) (w : Store σ)
+    (k : Tuple rts → Mem → Tuple gts → World σ → α) (t : Store σ → α) (x : BitVec 32 → Store σ → α) (o i u : α) :
     callRetK rts gts (.trap w) k t x o i u = t w := rfl
-@[w2l_call] theorem callRetK_exit {σ α : Type} (rts gts : List ValType) (c : BitVec 32) (w : World σ)
-    (k : Tuple rts → Mem → Tuple gts → World σ → α) (t : World σ → α) (x : BitVec 32 → World σ → α) (o i u : α) :
+@[w2l_call] theorem callRetK_exit {σ α : Type} (rts gts : List ValType) (c : BitVec 32) (w : Store σ)
+    (k : Tuple rts → Mem → Tuple gts → World σ → α) (t : Store σ → α) (x : BitVec 32 → Store σ → α) (o i u : α) :
     callRetK rts gts (.exit c w) k t x o i u = x c w := rfl
 @[w2l_call] theorem callRetK_oof {σ α : Type} (rts gts : List ValType)
-    (k : Tuple rts → Mem → Tuple gts → World σ → α) (t : World σ → α) (x : BitVec 32 → World σ → α) (o i u : α) :
+    (k : Tuple rts → Mem → Tuple gts → World σ → α) (t : Store σ → α) (x : BitVec 32 → Store σ → α) (o i u : α) :
     callRetK rts gts .oof k t x o i u = o := rfl
 @[w2l_call] theorem callRetK_invalid {σ α : Type} (rts gts : List ValType)
-    (k : Tuple rts → Mem → Tuple gts → World σ → α) (t : World σ → α) (x : BitVec 32 → World σ → α) (o i u : α) :
+    (k : Tuple rts → Mem → Tuple gts → World σ → α) (t : Store σ → α) (x : BitVec 32 → Store σ → α) (o i u : α) :
     callRetK rts gts .invalid k t x o i u = i := rfl
 @[w2l_call] theorem callRetK_unsupported {σ α : Type} (rts gts : List ValType)
-    (k : Tuple rts → Mem → Tuple gts → World σ → α) (t : World σ → α) (x : BitVec 32 → World σ → α) (o i u : α) :
+    (k : Tuple rts → Mem → Tuple gts → World σ → α) (t : Store σ → α) (x : BitVec 32 → Store σ → α) (o i u : α) :
     callRetK rts gts .unsupported k t x o i u = u := rfl
 @[w2l_call] theorem callRetK_cond {σ α : Type} (rts gts : List ValType) (c : Bool) (a b : FRes σ)
-    (k : Tuple rts → Mem → Tuple gts → World σ → α) (t : World σ → α) (x : BitVec 32 → World σ → α) (o i u : α) :
+    (k : Tuple rts → Mem → Tuple gts → World σ → α) (t : Store σ → α) (x : BitVec 32 → Store σ → α) (o i u : α) :
     callRetK rts gts (bif c then a else b) k t x o i u =
       bif c then callRetK rts gts a k t x o i u else callRetK rts gts b k t x o i u := by cases c <;> rfl
 @[w2l_call] theorem callRetK_ite {σ α : Type} (rts gts : List ValType) (c : Prop) [Decidable c] (a b : FRes σ)
-    (k : Tuple rts → Mem → Tuple gts → World σ → α) (t : World σ → α) (x : BitVec 32 → World σ → α) (o i u : α) :
+    (k : Tuple rts → Mem → Tuple gts → World σ → α) (t : Store σ → α) (x : BitVec 32 → Store σ → α) (o i u : α) :
     callRetK rts gts (if c then a else b) k t x o i u =
       if c then callRetK rts gts a k t x o i u else callRetK rts gts b k t x o i u := by
   by_cases h : c <;> simp [h]
@@ -595,7 +595,11 @@ macro_rules
   | `(tactic| w2l_call [$eqs,*]) =>
     `(tactic| (simp (config := { contextual := true, failIfUnchanged := false }) (disch := w2l_disch) only [$eqs,*, w2l_call, ↓reduceIte]; exact Hold.intro _))
 
-/-- an outcome as seen outside an address range -/
+/-- An outcome as seen outside an address range.  The view of a return keeps the memory
+    outside the range and the globals; the view of a trap or an exit keeps the world only
+    (the host state and the trace).  A stack-free summary therefore describes the memory
+    and the globals of **successful returns**; the store of a trap is in the node equations
+    (`.trap ⟨mem, globals, w⟩`) and in the frame contract, not in the view. -/
 inductive FView (σ : Type)
   | ok (vals : List Value) (mem : MemView) (globals : List Value) (world : World σ)
   | trap (world : World σ)
@@ -604,8 +608,8 @@ inductive FView (σ : Type)
 
 def FRes.view {σ : Type} (lo hi : Nat) : FRes σ → FView σ
   | .ok vs st => .ok vs (st.mem.outside lo hi) st.globals st.world
-  | .trap w => .trap w
-  | .exit c w => .exit c w
+  | .trap st => .trap st.world
+  | .exit c st => .exit c st.world
   | .oof => .oof
   | .invalid => .invalid
   | .unsupported => .unsupported
@@ -614,9 +618,10 @@ variable {σ : Type}
 
 @[w2l_view] theorem FRes.view_ok (lo hi : Nat) (vs : List Value) (m : Mem) (gs : List Value) (w : World σ) :
     FRes.view lo hi (.ok vs ⟨m, gs, w⟩) = .ok vs (m.outside lo hi) gs w := rfl
-@[w2l_view] theorem FRes.view_trap (lo hi : Nat) (w : World σ) : FRes.view lo hi (.trap w) = .trap w := rfl
-@[w2l_view] theorem FRes.view_exit (lo hi : Nat) (c : BitVec 32) (w : World σ) :
-    FRes.view lo hi (.exit c w) = .exit c w := rfl
+@[w2l_view] theorem FRes.view_trap (lo hi : Nat) (m : Mem) (gs : List Value) (w : World σ) :
+    FRes.view lo hi (.trap ⟨m, gs, w⟩) = .trap w := rfl
+@[w2l_view] theorem FRes.view_exit (lo hi : Nat) (c : BitVec 32) (m : Mem) (gs : List Value) (w : World σ) :
+    FRes.view lo hi (.exit c ⟨m, gs, w⟩) = .exit c w := rfl
 @[w2l_view] theorem FRes.view_oof (lo hi : Nat) : FRes.view lo hi (.oof : FRes σ) = .oof := rfl
 @[w2l_view] theorem FRes.view_invalid (lo hi : Nat) : FRes.view lo hi (.invalid : FRes σ) = .invalid := rfl
 @[w2l_view] theorem FRes.view_unsupported (lo hi : Nat) : FRes.view lo hi (.unsupported : FRes σ) = .unsupported := rfl

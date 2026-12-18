@@ -5,6 +5,8 @@
   wasm2lean check module.wasm [-d DIR] [-j N]       lift, then let Lean check everything
   wasm2lean link  NAME=a.wasm NAME=b.wasm ...       several modules as one program: lift each
                                                     once, write and check the link certificate
+  wasm2lean wasi-run prog.wasm [-- ARGS...]         run a WASI preview 1 program on the reference
+                                                    semantics and the WASI model
 
 `lift` only writes Lean text.  `check` also runs Lean on it and reports whether the
 decode certificate and every equation were accepted by the kernel and which axioms
@@ -12,6 +14,14 @@ they use; its exit status is 0 only for a fully certified module.
 
 Common options: -n NAMESPACE, --func NAME_OR_INDEX (repeatable), --no-callees,
 --strip-custom | --keep-custom, --report report.json.
+
+`wasi-run` executes the compiled reference interpreter (not Lean's kernel): the program's
+standard output and error are those of the command, its exit status is the program's
+(134 for a trap).  Options: --stdin FILE, --env K=V, --dir DIR (preopened directory),
+--out-dir DIR (files left behind), --strict (a pointer out of bounds traps, as in
+wasmtime, instead of returning an error number, as in Node), --calls (print the host
+calls per import and the number of pointers out of bounds), --then EXPORT (call an
+export on the store the program left, also after a trap or an exit), --report FILE.
 
 `python3 -m wasm2lean module.wasm -o Module.lean` (no subcommand) is `lift`.
 """
@@ -161,7 +171,79 @@ def cmd_link(argv):
     return link.main(argv)
 
 
-COMMANDS = {'lift': cmd_lift, 'check': cmd_check, 'link': cmd_link}
+def cmd_wasi_run(argv):
+    import subprocess, resource, tempfile
+    from . import check as C
+    if '--' in argv:
+        i = argv.index('--')
+        argv, prog_args = argv[:i], argv[i + 1:]
+    else:
+        prog_args = []
+    ap = argparse.ArgumentParser(prog='wasm2lean wasi-run',
+                                 description='Run a WASI preview 1 program on the reference semantics and the WASI model',
+                                 epilog='arguments of the program follow `--`')
+    ap.add_argument('wasm')
+    ap.add_argument('--stdin', help='file with the standard input of the program (default: empty)')
+    ap.add_argument('--env', action='append', default=[], metavar='K=V', help='an environment variable; repeatable')
+    ap.add_argument('--dir', help='its files become the preopened directory "/"')
+    ap.add_argument('--out-dir', help='write the files the program leaves behind here')
+    ap.add_argument('--argv0', default=None)
+    ap.add_argument('--strict', action='store_true',
+                    help='a pointer out of bounds or a value outside an enumeration traps (wasmtime) instead of returning an error number (Node)')
+    ap.add_argument('--cps', action='store_true', help='run the continuation-passing semantics itself (slow)')
+    ap.add_argument('--fuel', type=int, default=None, help='bound on calls and loop iterations')
+    ap.add_argument('--then', action='append', default=[], metavar='EXPORT',
+                    help='afterwards call this export on the store that was left, also after a trap or an exit; repeatable')
+    ap.add_argument('--calls', action='store_true', help='print the host calls per import and the pointers out of bounds')
+    ap.add_argument('--report', help='write a JSON report here')
+    a = ap.parse_args(argv)
+    exe = os.path.join(C.LEAN_DIR, '.lake', 'build', 'bin', 'w2lwasi')
+    if not os.path.exists(exe):
+        sys.exit('wasm2lean: the runner is not built; run `lake build w2lwasi` in %s' % C.LEAN_DIR)
+    if not os.path.exists(a.wasm):
+        sys.exit('wasm2lean: no such file: %s' % a.wasm)
+    tmp = None
+    report = a.report
+    if (a.calls or a.then) and not report:
+        tmp = tempfile.NamedTemporaryFile(suffix='.json', delete=False)
+        tmp.close()
+        report = tmp.name
+    cmd = [exe]
+    for flag, val in (('--stdin', a.stdin), ('--dir', a.dir), ('--out-dir', a.out_dir), ('--argv0', a.argv0),
+                      ('--report', report), ('--fuel', a.fuel)):
+        if val is not None:
+            cmd += [flag, str(val)]
+    for kv in a.env:
+        cmd += ['--env', kv]
+    for e in a.then:
+        cmd += ['--then', e]
+    cmd += (['--strict'] if a.strict else []) + (['--cps'] if a.cps else []) + ['--', a.wasm] + prog_args
+
+    def big_stack():        # the native stack of the interpreter is as deep as the Wasm call stack
+        try:
+            resource.setrlimit(resource.RLIMIT_STACK, (1 << 30, 1 << 30))
+        except Exception:
+            pass
+    rc = subprocess.run(cmd, preexec_fn=big_stack).returncode
+    if report and os.path.exists(report) and (a.calls or a.then):
+        rep = json.load(open(report))
+        err = sys.stderr
+        if a.then:
+            for e, r in zip(a.then, rep.get('then', [])):
+                print('wasm2lean: then %s: %s' % (e, r), file=err)
+        if a.calls:
+            print('wasm2lean: %s (status %d), %d host calls, %d given a pointer out of bounds' % (
+                rep['status'] if rep['status'] != 'exit' else 'exit %d' % rep['code'], rc, rep['host_calls'], rep['faults']), file=err)
+            for name, n in sorted(rep.get('calls', {}).items(), key=lambda kv: (-kv[1], kv[0])):
+                print('  %8d  %s' % (n, name), file=err)
+            for name in rep.get('imports_without_model', []):
+                print('  import without a model: %s' % name, file=err)
+    if tmp:
+        os.unlink(tmp.name)
+    sys.exit(rc if rc >= 0 else 128 - rc)
+
+
+COMMANDS = {'lift': cmd_lift, 'check': cmd_check, 'link': cmd_link, 'wasi-run': cmd_wasi_run}
 
 
 def main():

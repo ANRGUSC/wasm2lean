@@ -6,7 +6,9 @@
   module `m` to functions of the standard, whatever state it keeps and whatever it
   returns: it leaves the globals of the instance alone, it does not resize the memory,
   and a function that returns nothing through memory (`Fn.writes = false`) leaves the
-  memory alone.  Nothing is assumed about results, error numbers, files or time.
+  memory alone.  The same holds of a call that traps or exits: the store such a call
+  leaves behind is part of the outcome of the program (`FRes.trap`, `FRes.exit`), so the
+  contract speaks about it.  Nothing is assumed about results, error numbers, files or time.
 
   * `Wasi.host_contract`: the model of `Wasm2Lean.Wasi` satisfies the contract, in both
     of its modes.
@@ -31,17 +33,24 @@ def Fn.writes : Fn → Bool
   | .pathCreateDirectory | .pathRemoveDirectory | .pathRename | .pathUnlinkFile | .procExit | .schedYield => false
   | _ => true
 
+/-- what a call of `fn` may do to the memory and the globals of its caller: globals,
+    memory size and page limit are unchanged; a function that returns nothing through
+    memory changes no byte -/
+def Kept (fn : Fn) (mem : Mem) (globals : List Value) (mem' : Mem) (globals' : List Value) : Prop :=
+  globals' = globals ∧ mem'.size = mem.size ∧ mem'.maxPages = mem.maxPages ∧
+  (fn.writes = false → ∀ a, mem'.byte a = mem.byte a)
+
 /-- **The interface contract of WASI preview 1, for an arbitrary host of module `m`.** -/
 structure Contract (m : Module) (host : Host σ) : Prop where
   /-- the table of the instance is its own -/
   priv : host.indirect = none
-  /-- a call of a function of the standard that returns: globals, memory size and page
-      limit are unchanged; a function that returns nothing through memory changes no byte -/
+  /-- a call of a function of the standard, whether it returns, traps or exits, keeps
+      the memory and the globals of the caller as `Kept` says -/
   call : ∀ f fn, fnOf m f = some fn → ∀ args mem globals hs,
     match host.call f args mem globals hs with
-    | .ok _ mem' globals' _ =>
-      globals' = globals ∧ mem'.size = mem.size ∧ mem'.maxPages = mem.maxPages ∧
-      (fn.writes = false → ∀ a, mem'.byte a = mem.byte a)
+    | .ok _ mem' globals' _ => Kept fn mem globals mem' globals'
+    | .trap mem' globals' _ => Kept fn mem globals mem' globals'
+    | .exit _ mem' globals' _ => Kept fn mem globals mem' globals'
     | _ => True
 
 /-- a function that returns nothing through memory declares no range for writing -/
@@ -68,11 +77,15 @@ theorem host_contract (m : Module) (nan : NanChoice) (strict : Bool) : Contract 
     simp only [host, hfn]
     have h := hcall_contract strict fn args mem globals hs
     cases hr : hcall strict fn args mem globals hs <;> rw [hr] at h <;> try trivial
-    obtain ⟨hg, hsz, hmp, _, _, hbytes, _⟩ := h
-    refine ⟨hg, hsz, hmp, fun hw a => hbytes a ?_⟩
-    rw [writeRanges_nil fn args mem hs hw]
-    intro r hr'
-    cases hr'
+    · obtain ⟨hg, hsz, hmp, _, _, hbytes, _⟩ := h
+      refine ⟨hg, hsz, hmp, fun hw a => hbytes a ?_⟩
+      rw [writeRanges_nil fn args mem hs hw]
+      intro r hr'
+      cases hr'
+    · obtain ⟨_, hm, hg, _⟩ := h
+      exact ⟨hg, by rw [hm], by rw [hm], fun _ _ => by rw [hm]⟩
+    · obtain ⟨_, hm, hg, _⟩ := h
+      exact ⟨hg, by rw [hm], by rw [hm], fun _ _ => by rw [hm]⟩
 
 /-! ### from the contract to frame contracts -/
 
@@ -108,8 +121,6 @@ theorem Contract.hostOK {m : Module} {host : Host σ} (hc : Contract m host) (ef
       exact ⟨f, he, hbit⟩
     · intro h0
       rw [h0, Nat.zero_testBit] at hbit; cases hbit
-  have hsame : ∀ w : World σ, (effs f).RF st ⟨st.mem, st.globals, w⟩ :=
-    fun _ => Or.inr ⟨rfl, fun _ => rfl, fun _ _ => rfl, rfl, fun _ _ => rfl⟩
   simp only [hostCall]
   by_cases htop : (effs f).top = true
   · cases host.call f args st.mem st.globals st.world.hs <;> simp only [hostRes] <;>
@@ -121,17 +132,21 @@ theorem Contract.hostOK {m : Module} {host : Host σ} (hc : Contract m host) (ef
     | some fn =>
       rw [hfn] at hrest
       have hcall := hc.call f fn hfn args st.mem st.globals st.world.hs
-      cases hr : host.call f args st.mem st.globals st.world.hs <;> rw [hr] at hcall <;> simp only [hostRes]
-      · obtain ⟨hg, hsz, hmp, hb⟩ := hcall
-        refine ⟨hw _ _ rfl, Or.inr ⟨hmp, fun _ => hsz, ?_, by rw [hg], fun i _ => by rw [hg]⟩⟩
+      have keep : ∀ (mem' : Mem) (globals' : List Value) (w : World σ),
+          Kept fn st.mem st.globals mem' globals' → (effs f).RF st ⟨mem', globals', w⟩ := by
+        intro mem' globals' w hk
+        obtain ⟨hg, hsz, hmp, hb⟩ := hk
+        refine Or.inr ⟨hmp, fun _ => hsz, ?_, by rw [hg], fun i _ => by rw [hg]⟩
         intro hwf a
         refine hb ?_ a
         simp only [Bool.or_eq_true, Bool.not_eq_true'] at hrest
         cases hrest with
         | inl h1 => rw [h1] at hwf; cases hwf
         | inr h1 => exact h1
-      · exact ⟨hw _ _ rfl, hsame _⟩
-      · exact ⟨hw _ _ rfl, hsame _⟩
+      cases hr : host.call f args st.mem st.globals st.world.hs <;> rw [hr] at hcall <;> simp only [hostRes]
+      · exact ⟨hw _ _ rfl, keep _ _ _ hcall⟩
+      · exact ⟨hw _ _ rfl, keep _ _ _ hcall⟩
+      · exact ⟨hw _ _ rfl, keep _ _ _ hcall⟩
       · trivial
       · trivial
       · trivial

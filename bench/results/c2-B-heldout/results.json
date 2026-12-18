@@ -1,0 +1,5171 @@
+{
+ "run": "c2-B-heldout",
+ "split": "heldout",
+ "track": null,
+ "results": [
+  {
+   "id": "c/array_rev/clang-O0",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "array_rev",
+   "bytes": 848,
+   "items": {
+    "reverse": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rotate_left": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.003145933151245117,
+   "lean_bytes": 49384,
+   "equations": 9,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 252,
+   "t_lean": 3.6658213138580322,
+   "cpu_lean": 2.987042,
+   "rss_mb": 1770.75390625,
+   "files": 1,
+   "theorems": 45,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "writes": 1,
+    "writes+globals": 1
+   },
+   "t_diff": 0.2264566421508789
+  },
+  {
+   "id": "c/array_rev/clang-O1",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "array_rev",
+   "bytes": 745,
+   "items": {
+    "reverse": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rotate_left": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.003232717514038086,
+   "lean_bytes": 51405,
+   "equations": 22,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 234,
+   "t_lean": 3.3609163761138916,
+   "cpu_lean": 2.8385719999999997,
+   "rss_mb": 1784.46875,
+   "files": 1,
+   "theorems": 68,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "writes": 2
+   },
+   "t_diff": 0.16321682929992676
+  },
+  {
+   "id": "c/array_rev/clang-O2",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "array_rev",
+   "bytes": 713,
+   "items": {
+    "reverse": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rotate_left": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.002999544143676758,
+   "lean_bytes": 49419,
+   "equations": 22,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 218,
+   "t_lean": 2.6256027221679688,
+   "cpu_lean": 2.2342310000000003,
+   "rss_mb": 1762.71484375,
+   "files": 1,
+   "theorems": 68,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "writes": 2
+   },
+   "t_diff": 0.16105437278747559
+  },
+  {
+   "id": "c/array_rev/clang-Os-bulk",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "array_rev",
+   "bytes": 731,
+   "items": {
+    "reverse": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rotate_left": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0026183128356933594,
+   "lean_bytes": 49470,
+   "equations": 22,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 218,
+   "t_lean": 2.7330496311187744,
+   "cpu_lean": 2.409968,
+   "rss_mb": 1760.77734375,
+   "files": 1,
+   "theorems": 68,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "writes": 2
+   },
+   "t_diff": 0.08677864074707031
+  },
+  {
+   "id": "c/array_rev/zigcc-O2",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "array_rev",
+   "bytes": 2805,
+   "items": {
+    "reverse": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rotate_left": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.003520965576171875,
+   "lean_bytes": 55993,
+   "equations": 22,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 218,
+   "t_lean": 2.736959457397461,
+   "cpu_lean": 2.4453869999999998,
+   "rss_mb": 1762.05859375,
+   "files": 1,
+   "theorems": 74,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "writes": 2
+   },
+   "t_diff": 0.16862082481384277
+  },
+  {
+   "id": "c/array_rev/wopt-O3",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "array_rev",
+   "bytes": 526,
+   "items": {
+    "reverse": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rotate_left": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0016164779663085938,
+   "lean_bytes": 28397,
+   "equations": 10,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 123,
+   "t_lean": 2.5572280883789062,
+   "cpu_lean": 1.936005,
+   "rss_mb": 1748.19140625,
+   "files": 1,
+   "theorems": 46,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "writes": 1,
+    "writes+globals": 1
+   },
+   "t_diff": 0.10795211791992188
+  },
+  {
+   "id": "c/atoi/clang-O0",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "atoi",
+   "bytes": 1280,
+   "items": {
+    "parse_uint": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "parse_hex": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.009921789169311523,
+   "lean_bytes": 176627,
+   "equations": 20,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 497,
+   "t_lean": 5.119249582290649,
+   "cpu_lean": 4.980740999999999,
+   "rss_mb": 1831.15234375,
+   "files": 1,
+   "theorems": 66,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "writes": 2
+   },
+   "t_diff": 0.0709388256072998
+  },
+  {
+   "id": "c/atoi/clang-O1",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "atoi",
+   "bytes": 524,
+   "items": {
+    "parse_uint": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "parse_hex": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0024573802947998047,
+   "lean_bytes": 32257,
+   "equations": 15,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 122,
+   "t_lean": 2.6181182861328125,
+   "cpu_lean": 2.080177,
+   "rss_mb": 1757.37109375,
+   "files": 1,
+   "theorems": 56,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "pure": 2
+   },
+   "t_diff": 0.17193174362182617
+  },
+  {
+   "id": "c/atoi/clang-O2",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "atoi",
+   "bytes": 473,
+   "items": {
+    "parse_uint": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "parse_hex": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.002962350845336914,
+   "lean_bytes": 28897,
+   "equations": 14,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 97,
+   "t_lean": 2.6895978450775146,
+   "cpu_lean": 1.963494,
+   "rss_mb": 1749.1953125,
+   "files": 1,
+   "theorems": 54,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "pure": 2
+   },
+   "t_diff": 0.13153791427612305
+  },
+  {
+   "id": "c/atoi/clang-Os-bulk",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "atoi",
+   "bytes": 491,
+   "items": {
+    "parse_uint": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "parse_hex": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0019245147705078125,
+   "lean_bytes": 28948,
+   "equations": 14,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 97,
+   "t_lean": 2.669914960861206,
+   "cpu_lean": 2.065808,
+   "rss_mb": 1747.359375,
+   "files": 1,
+   "theorems": 54,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "pure": 2
+   },
+   "t_diff": 0.14409732818603516
+  },
+  {
+   "id": "c/atoi/zigcc-O2",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "atoi",
+   "bytes": 1688,
+   "items": {
+    "parse_uint": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "parse_hex": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0021157264709472656,
+   "lean_bytes": 35012,
+   "equations": 15,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 99,
+   "t_lean": 2.7052834033966064,
+   "cpu_lean": 2.090675,
+   "rss_mb": 1750.3671875,
+   "files": 1,
+   "theorems": 62,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "pure": 2
+   },
+   "t_diff": 0.07874512672424316
+  },
+  {
+   "id": "c/atoi/wopt-O3",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "atoi",
+   "bytes": 533,
+   "items": {
+    "parse_uint": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "parse_hex": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.007372856140136719,
+   "lean_bytes": 37192,
+   "equations": 19,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 131,
+   "t_lean": 3.3501522541046143,
+   "cpu_lean": 2.4340669999999998,
+   "rss_mb": 1750.9765625,
+   "files": 1,
+   "theorems": 63,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "writes": 2
+   },
+   "t_diff": 0.21053051948547363
+  },
+  {
+   "id": "c/bubble_sort/clang-O0",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "bubble_sort",
+   "bytes": 1266,
+   "items": {
+    "bubble_sort": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "is_sorted": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "is_sorted_rand": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.00665593147277832,
+   "lean_bytes": 127570,
+   "equations": 21,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 442,
+   "t_lean": 4.474318981170654,
+   "cpu_lean": 4.469691,
+   "rss_mb": 1856.46875,
+   "files": 1,
+   "theorems": 68,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "writes": 2,
+    "writes+globals": 1
+   },
+   "t_diff": 0.49874091148376465
+  },
+  {
+   "id": "c/bubble_sort/clang-O1",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "bubble_sort",
+   "bytes": 696,
+   "items": {
+    "bubble_sort": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "is_sorted": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "is_sorted_rand": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.008682012557983398,
+   "lean_bytes": 60445,
+   "equations": 30,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 180,
+   "t_lean": 3.6341068744659424,
+   "cpu_lean": 3.059454,
+   "rss_mb": 1767.13671875,
+   "files": 1,
+   "theorems": 85,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "writes": 1,
+    "pure": 2
+   },
+   "t_diff": 0.22856879234313965
+  },
+  {
+   "id": "c/bubble_sort/clang-O2",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "bubble_sort",
+   "bytes": 820,
+   "items": {
+    "bubble_sort": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "is_sorted": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "is_sorted_rand": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.012809276580810547,
+   "lean_bytes": 74653,
+   "equations": 32,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 245,
+   "t_lean": 3.993671178817749,
+   "cpu_lean": 3.2211559999999997,
+   "rss_mb": 1775.5,
+   "files": 1,
+   "theorems": 89,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "writes": 1,
+    "pure": 2
+   },
+   "t_diff": 0.21016144752502441
+  },
+  {
+   "id": "c/bubble_sort/clang-Os-bulk",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "bubble_sort",
+   "bytes": 695,
+   "items": {
+    "bubble_sort": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "is_sorted": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "is_sorted_rand": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0076143741607666016,
+   "lean_bytes": 59194,
+   "equations": 29,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 170,
+   "t_lean": 2.9363505840301514,
+   "cpu_lean": 2.60985,
+   "rss_mb": 1767.53515625,
+   "files": 1,
+   "theorems": 83,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "writes": 1,
+    "pure": 2
+   },
+   "t_diff": 0.20244717597961426
+  },
+  {
+   "id": "c/bubble_sort/zigcc-O2",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "bubble_sort",
+   "bytes": 2883,
+   "items": {
+    "bubble_sort": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "is_sorted": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "is_sorted_rand": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0056455135345458984,
+   "lean_bytes": 83796,
+   "equations": 34,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 250,
+   "t_lean": 3.942467212677002,
+   "cpu_lean": 3.273632,
+   "rss_mb": 1778.23046875,
+   "files": 1,
+   "theorems": 99,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "writes": 1,
+    "pure": 2
+   },
+   "t_diff": 0.1961824893951416
+  },
+  {
+   "id": "c/bubble_sort/wopt-O3",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "bubble_sort",
+   "bytes": 660,
+   "items": {
+    "bubble_sort": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "is_sorted": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "is_sorted_rand": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0029098987579345703,
+   "lean_bytes": 46544,
+   "equations": 23,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 176,
+   "t_lean": 3.6779603958129883,
+   "cpu_lean": 2.556933,
+   "rss_mb": 1759.546875,
+   "files": 1,
+   "theorems": 71,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "writes": 2,
+    "writes+globals": 1
+   },
+   "t_diff": 0.33335399627685547
+  },
+  {
+   "id": "c/hash64/clang-O0",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "hash64",
+   "bytes": 1042,
+   "items": {
+    "splitmix64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "fmix64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "mulhi32": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rotl64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0030236244201660156,
+   "lean_bytes": 43474,
+   "equations": 12,
+   "stripped_custom": false,
+   "functions": 4,
+   "instrs": 307,
+   "t_lean": 3.184448003768921,
+   "cpu_lean": 2.918743,
+   "rss_mb": 1767.9296875,
+   "files": 1,
+   "theorems": 54,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 4,
+   "frame_framed": 4,
+   "frame_kinds": {
+    "writes": 4
+   },
+   "t_diff": 0.11665177345275879
+  },
+  {
+   "id": "c/hash64/clang-O1",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "hash64",
+   "bytes": 460,
+   "items": {
+    "splitmix64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "fmix64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "mulhi32": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rotl64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0011997222900390625,
+   "lean_bytes": 20777,
+   "equations": 12,
+   "stripped_custom": false,
+   "functions": 4,
+   "instrs": 53,
+   "t_lean": 2.165100574493408,
+   "cpu_lean": 1.682564,
+   "rss_mb": 1744.2421875,
+   "files": 1,
+   "theorems": 54,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 4,
+   "frame_framed": 4,
+   "frame_kinds": {
+    "pure": 4
+   },
+   "t_diff": 0.18860673904418945
+  },
+  {
+   "id": "c/hash64/clang-O2",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "hash64",
+   "bytes": 460,
+   "items": {
+    "splitmix64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "fmix64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "mulhi32": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rotl64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.005531787872314453,
+   "lean_bytes": 20777,
+   "equations": 12,
+   "stripped_custom": false,
+   "functions": 4,
+   "instrs": 53,
+   "t_lean": 2.4401278495788574,
+   "cpu_lean": 1.8881709999999998,
+   "rss_mb": 1743.87109375,
+   "files": 1,
+   "theorems": 54,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 4,
+   "frame_framed": 4,
+   "frame_kinds": {
+    "pure": 4
+   },
+   "t_diff": 0.18122410774230957
+  },
+  {
+   "id": "c/hash64/clang-Os-bulk",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "hash64",
+   "bytes": 478,
+   "items": {
+    "splitmix64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "fmix64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "mulhi32": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rotl64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0014216899871826172,
+   "lean_bytes": 20828,
+   "equations": 12,
+   "stripped_custom": false,
+   "functions": 4,
+   "instrs": 53,
+   "t_lean": 1.9060859680175781,
+   "cpu_lean": 1.8459160000000001,
+   "rss_mb": 1744.12890625,
+   "files": 1,
+   "theorems": 54,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 4,
+   "frame_framed": 4,
+   "frame_kinds": {
+    "pure": 4
+   },
+   "t_diff": 0.11075735092163086
+  },
+  {
+   "id": "c/hash64/zigcc-O2",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "hash64",
+   "bytes": 1788,
+   "items": {
+    "splitmix64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "fmix64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "mulhi32": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rotl64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0021109580993652344,
+   "lean_bytes": 25704,
+   "equations": 12,
+   "stripped_custom": false,
+   "functions": 4,
+   "instrs": 53,
+   "t_lean": 2.5487887859344482,
+   "cpu_lean": 1.966361,
+   "rss_mb": 1743.30078125,
+   "files": 1,
+   "theorems": 60,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 4,
+   "frame_framed": 4,
+   "frame_kinds": {
+    "pure": 4
+   },
+   "t_diff": 0.17140841484069824
+  },
+  {
+   "id": "c/hash64/wopt-O3",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "hash64",
+   "bytes": 604,
+   "items": {
+    "splitmix64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "fmix64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "mulhi32": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rotl64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0015823841094970703,
+   "lean_bytes": 26991,
+   "equations": 12,
+   "stripped_custom": false,
+   "functions": 4,
+   "instrs": 128,
+   "t_lean": 2.71604061126709,
+   "cpu_lean": 2.131215,
+   "rss_mb": 1750.19140625,
+   "files": 1,
+   "theorems": 53,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 4,
+   "frame_framed": 4,
+   "frame_kinds": {
+    "writes": 4
+   },
+   "t_diff": 0.18317484855651855
+  },
+  {
+   "id": "c/isqrt/clang-O0",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "isqrt",
+   "bytes": 854,
+   "items": {
+    "isqrt": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "icbrt": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "ilog2": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.004748344421386719,
+   "lean_bytes": 70765,
+   "equations": 20,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 267,
+   "t_lean": 3.708937883377075,
+   "cpu_lean": 3.397595,
+   "rss_mb": 1773.4296875,
+   "files": 1,
+   "theorems": 66,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "writes": 3
+   },
+   "t_diff": 0.12474608421325684
+  },
+  {
+   "id": "c/isqrt/clang-O1",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "isqrt",
+   "bytes": 448,
+   "items": {
+    "isqrt": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "icbrt": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "ilog2": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.002508401870727539,
+   "lean_bytes": 32743,
+   "equations": 19,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 84,
+   "t_lean": 2.6493427753448486,
+   "cpu_lean": 2.198853,
+   "rss_mb": 1751.83984375,
+   "files": 1,
+   "theorems": 64,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "pure": 3
+   },
+   "t_diff": 0.11962103843688965
+  },
+  {
+   "id": "c/isqrt/clang-O2",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "isqrt",
+   "bytes": 426,
+   "items": {
+    "isqrt": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "icbrt": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "ilog2": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0021071434020996094,
+   "lean_bytes": 31197,
+   "equations": 19,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 73,
+   "t_lean": 2.426335334777832,
+   "cpu_lean": 2.089759,
+   "rss_mb": 1750.76953125,
+   "files": 1,
+   "theorems": 64,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "pure": 3
+   },
+   "t_diff": 0.18924975395202637
+  },
+  {
+   "id": "c/isqrt/clang-Os-bulk",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "isqrt",
+   "bytes": 444,
+   "items": {
+    "isqrt": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "icbrt": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "ilog2": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.002268552780151367,
+   "lean_bytes": 31248,
+   "equations": 19,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 73,
+   "t_lean": 2.557995080947876,
+   "cpu_lean": 2.117391,
+   "rss_mb": 1751.19140625,
+   "files": 1,
+   "theorems": 64,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "pure": 3
+   },
+   "t_diff": 0.17324256896972656
+  },
+  {
+   "id": "c/isqrt/zigcc-O2",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "isqrt",
+   "bytes": 1536,
+   "items": {
+    "isqrt": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "icbrt": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "ilog2": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0016252994537353516,
+   "lean_bytes": 30157,
+   "equations": 15,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 57,
+   "t_lean": 2.494053840637207,
+   "cpu_lean": 1.9971,
+   "rss_mb": 1748.9140625,
+   "files": 1,
+   "theorems": 63,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "pure": 3
+   },
+   "t_diff": 0.1035926342010498
+  },
+  {
+   "id": "c/isqrt/wopt-O3",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "isqrt",
+   "bytes": 485,
+   "items": {
+    "isqrt": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "icbrt": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "ilog2": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0022783279418945312,
+   "lean_bytes": 36530,
+   "equations": 23,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 102,
+   "t_lean": 2.9325883388519287,
+   "cpu_lean": 2.268543,
+   "rss_mb": 1753.41796875,
+   "files": 1,
+   "theorems": 71,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "writes": 3
+   },
+   "t_diff": 0.22110581398010254
+  },
+  {
+   "id": "c/leb128/clang-O0",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "leb128",
+   "bytes": 1305,
+   "items": {
+    "uleb_encode": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "uleb_roundtrip": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 3,
+     "vectors": 16,
+     "traps": 0
+    },
+    "sleb_encode": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.019384145736694336,
+   "lean_bytes": 119245,
+   "equations": 27,
+   "stripped_custom": false,
+   "functions": 4,
+   "instrs": 434,
+   "t_lean": 4.125994443893433,
+   "cpu_lean": 4.148346,
+   "rss_mb": 1799.703125,
+   "files": 1,
+   "theorems": 81,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 4,
+   "frame_framed": 4,
+   "frame_kinds": {
+    "writes": 3,
+    "writes+globals": 1
+   },
+   "t_diff": 0.17074108123779297
+  },
+  {
+   "id": "c/leb128/clang-O1",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "leb128",
+   "bytes": 641,
+   "items": {
+    "uleb_encode": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "uleb_roundtrip": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "sleb_encode": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.004179239273071289,
+   "lean_bytes": 42724,
+   "equations": 23,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 159,
+   "t_lean": 3.220837354660034,
+   "cpu_lean": 2.364072,
+   "rss_mb": 1757.109375,
+   "files": 1,
+   "theorems": 71,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "writes": 3
+   },
+   "t_diff": 0.11996769905090332
+  },
+  {
+   "id": "c/leb128/clang-O2",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "leb128",
+   "bytes": 587,
+   "items": {
+    "uleb_encode": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "uleb_roundtrip": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "sleb_encode": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0018186569213867188,
+   "lean_bytes": 39159,
+   "equations": 22,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 134,
+   "t_lean": 2.4809343814849854,
+   "cpu_lean": 2.0254879999999997,
+   "rss_mb": 1759.25,
+   "files": 1,
+   "theorems": 69,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "writes": 3
+   },
+   "t_diff": 0.20889568328857422
+  },
+  {
+   "id": "c/leb128/clang-Os-bulk",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "leb128",
+   "bytes": 605,
+   "items": {
+    "uleb_encode": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "uleb_roundtrip": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "sleb_encode": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.015066146850585938,
+   "lean_bytes": 39210,
+   "equations": 22,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 134,
+   "t_lean": 2.6664037704467773,
+   "cpu_lean": 2.087281,
+   "rss_mb": 1757.40234375,
+   "files": 1,
+   "theorems": 69,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "writes": 3
+   },
+   "t_diff": 0.1900026798248291
+  },
+  {
+   "id": "c/leb128/zigcc-O2",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "leb128",
+   "bytes": 2730,
+   "items": {
+    "uleb_encode": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "uleb_roundtrip": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "sleb_encode": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.002708911895751953,
+   "lean_bytes": 45831,
+   "equations": 22,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 134,
+   "t_lean": 2.6938416957855225,
+   "cpu_lean": 2.1960100000000002,
+   "rss_mb": 1758.58203125,
+   "files": 1,
+   "theorems": 75,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "writes": 3
+   },
+   "t_diff": 0.18184280395507812
+  },
+  {
+   "id": "c/leb128/wopt-O3",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "leb128",
+   "bytes": 755,
+   "items": {
+    "uleb_encode": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "uleb_roundtrip": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 16,
+     "traps": 0
+    },
+    "sleb_encode": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.003332853317260742,
+   "lean_bytes": 53246,
+   "equations": 25,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 211,
+   "t_lean": 3.230073928833008,
+   "cpu_lean": 2.676332,
+   "rss_mb": 1762.15625,
+   "files": 1,
+   "theorems": 75,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "writes": 2,
+    "writes+globals": 1
+   },
+   "t_diff": 0.2043287754058838
+  },
+  {
+   "id": "c/outparams/clang-O0",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "outparams",
+   "bytes": 1112,
+   "items": {
+    "divmod": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "minmax_of": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "swap_if": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0036406517028808594,
+   "lean_bytes": 89133,
+   "equations": 16,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 368,
+   "t_lean": 3.858150005340576,
+   "cpu_lean": 3.339301,
+   "rss_mb": 1792.1328125,
+   "files": 1,
+   "theorems": 60,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "writes": 3
+   },
+   "t_diff": 0.15131545066833496
+  },
+  {
+   "id": "c/outparams/clang-O1",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "outparams",
+   "bytes": 523,
+   "items": {
+    "divmod": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "minmax_of": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "swap_if": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0015633106231689453,
+   "lean_bytes": 32708,
+   "equations": 15,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 102,
+   "t_lean": 2.4226603507995605,
+   "cpu_lean": 1.899549,
+   "rss_mb": 1751.6171875,
+   "files": 1,
+   "theorems": 58,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "writes": 3
+   },
+   "t_diff": 0.16500449180603027
+  },
+  {
+   "id": "c/outparams/clang-O2",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "outparams",
+   "bytes": 692,
+   "items": {
+    "divmod": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "minmax_of": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "swap_if": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.002209186553955078,
+   "lean_bytes": 50177,
+   "equations": 20,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 198,
+   "t_lean": 2.5504231452941895,
+   "cpu_lean": 2.126995,
+   "rss_mb": 1760.9140625,
+   "files": 1,
+   "theorems": 67,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "writes": 3
+   },
+   "t_diff": 0.14997100830078125
+  },
+  {
+   "id": "c/outparams/clang-Os-bulk",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "outparams",
+   "bytes": 510,
+   "items": {
+    "divmod": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "minmax_of": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "swap_if": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0023720264434814453,
+   "lean_bytes": 31289,
+   "equations": 15,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 87,
+   "t_lean": 2.498626708984375,
+   "cpu_lean": 1.86776,
+   "rss_mb": 1751.46484375,
+   "files": 1,
+   "theorems": 58,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "writes": 3
+   },
+   "t_diff": 0.14273667335510254
+  },
+  {
+   "id": "c/outparams/zigcc-O2",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "outparams",
+   "bytes": 2290,
+   "items": {
+    "divmod": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "minmax_of": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "swap_if": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0023076534271240234,
+   "lean_bytes": 55727,
+   "equations": 20,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 198,
+   "t_lean": 3.9094035625457764,
+   "cpu_lean": 2.4536949999999997,
+   "rss_mb": 1757.72265625,
+   "files": 1,
+   "theorems": 73,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "writes": 3
+   },
+   "t_diff": 0.223236083984375
+  },
+  {
+   "id": "c/outparams/wopt-O3",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "outparams",
+   "bytes": 630,
+   "items": {
+    "divmod": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "minmax_of": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "swap_if": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.00185394287109375,
+   "lean_bytes": 39579,
+   "equations": 17,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 151,
+   "t_lean": 3.5148258209228516,
+   "cpu_lean": 2.2464589999999998,
+   "rss_mb": 1752.98046875,
+   "files": 1,
+   "theorems": 61,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "writes": 3
+   },
+   "t_diff": 0.23983502388000488
+  },
+  {
+   "id": "c/ringbuf/clang-O0",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "ringbuf",
+   "bytes": 1602,
+   "items": {
+    "rb_run": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 4,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rb_sum_after": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 4,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.008638143539428711,
+   "lean_bytes": 136823,
+   "equations": 31,
+   "stripped_custom": false,
+   "functions": 5,
+   "instrs": 550,
+   "t_lean": 4.709307909011841,
+   "cpu_lean": 4.766564000000001,
+   "rss_mb": 1808.01171875,
+   "files": 1,
+   "theorems": 90,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 5,
+   "frame_framed": 5,
+   "frame_kinds": {
+    "writes+globals": 2,
+    "writes": 3
+   },
+   "t_diff": 0.4169790744781494
+  },
+  {
+   "id": "c/ringbuf/clang-O1",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "ringbuf",
+   "bytes": 989,
+   "items": {
+    "rb_run": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rb_sum_after": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.011251211166381836,
+   "lean_bytes": 61205,
+   "equations": 27,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 311,
+   "t_lean": 3.9205801486968994,
+   "cpu_lean": 2.8369139999999997,
+   "rss_mb": 1774.33203125,
+   "files": 1,
+   "theorems": 79,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "writes": 2
+   },
+   "t_diff": 0.24359750747680664
+  },
+  {
+   "id": "c/ringbuf/clang-O2",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "ringbuf",
+   "bytes": 993,
+   "items": {
+    "rb_run": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rb_sum_after": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.009648323059082031,
+   "lean_bytes": 74354,
+   "equations": 35,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 344,
+   "t_lean": 4.179235935211182,
+   "cpu_lean": 3.358828,
+   "rss_mb": 1783.59765625,
+   "files": 1,
+   "theorems": 94,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "writes": 2
+   },
+   "t_diff": 0.15421581268310547
+  },
+  {
+   "id": "c/ringbuf/clang-Os-bulk",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "ringbuf",
+   "bytes": 684,
+   "items": {
+    "rb_run": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rb_sum_after": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.012850046157836914,
+   "lean_bytes": 50661,
+   "equations": 24,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 185,
+   "t_lean": 3.75272536277771,
+   "cpu_lean": 2.745,
+   "rss_mb": 1765.265625,
+   "files": 1,
+   "theorems": 73,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "writes": 2
+   },
+   "t_diff": 0.18831086158752441
+  },
+  {
+   "id": "c/ringbuf/zigcc-O2",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "ringbuf",
+   "bytes": 3612,
+   "items": {
+    "rb_run": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rb_sum_after": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.005384206771850586,
+   "lean_bytes": 82104,
+   "equations": 35,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 344,
+   "t_lean": 3.8469083309173584,
+   "cpu_lean": 3.4898160000000003,
+   "rss_mb": 1780.1796875,
+   "files": 1,
+   "theorems": 100,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "writes": 2
+   },
+   "t_diff": 0.10183572769165039
+  },
+  {
+   "id": "c/ringbuf/wopt-O3",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "ringbuf",
+   "bytes": 847,
+   "items": {
+    "rb_run": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 3,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rb_sum_after": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 3,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.008419275283813477,
+   "lean_bytes": 59822,
+   "equations": 31,
+   "stripped_custom": false,
+   "functions": 4,
+   "instrs": 250,
+   "t_lean": 4.097004413604736,
+   "cpu_lean": 3.090982,
+   "rss_mb": 1768.3203125,
+   "files": 1,
+   "theorems": 88,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 4,
+   "frame_framed": 4,
+   "frame_kinds": {
+    "writes+globals": 2,
+    "writes": 2
+   },
+   "t_diff": 0.30187559127807617
+  },
+  {
+   "id": "c/selection_sort/clang-O0",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "selection_sort",
+   "bytes": 1067,
+   "items": {
+    "selection_sort": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 3,
+     "vectors": 16,
+     "traps": 0
+    },
+    "min_index": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.007929801940917969,
+   "lean_bytes": 82812,
+   "equations": 17,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 347,
+   "t_lean": 4.1099770069122314,
+   "cpu_lean": 3.157332,
+   "rss_mb": 1802.6171875,
+   "files": 1,
+   "theorems": 61,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "writes": 2,
+    "writes+globals": 1
+   },
+   "t_diff": 0.19674348831176758
+  },
+  {
+   "id": "c/selection_sort/clang-O1",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "selection_sort",
+   "bytes": 628,
+   "items": {
+    "selection_sort": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "min_index": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.004118204116821289,
+   "lean_bytes": 46264,
+   "equations": 19,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 165,
+   "t_lean": 3.768582820892334,
+   "cpu_lean": 2.32431,
+   "rss_mb": 1757.5390625,
+   "files": 1,
+   "theorems": 63,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "pure": 1,
+    "writes": 1
+   },
+   "t_diff": 0.15653133392333984
+  },
+  {
+   "id": "c/selection_sort/clang-O2",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "selection_sort",
+   "bytes": 1003,
+   "items": {
+    "selection_sort": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "min_index": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.009567499160766602,
+   "lean_bytes": 79060,
+   "equations": 29,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 377,
+   "t_lean": 4.1587677001953125,
+   "cpu_lean": 3.166373,
+   "rss_mb": 1786.5546875,
+   "files": 1,
+   "theorems": 81,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "pure": 1,
+    "writes": 1
+   },
+   "t_diff": 0.12560200691223145
+  },
+  {
+   "id": "c/selection_sort/clang-Os-bulk",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "selection_sort",
+   "bytes": 591,
+   "items": {
+    "selection_sort": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "min_index": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.003304719924926758,
+   "lean_bytes": 40155,
+   "equations": 18,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 138,
+   "t_lean": 3.121613025665283,
+   "cpu_lean": 1.9507459999999999,
+   "rss_mb": 1752.78515625,
+   "files": 1,
+   "theorems": 61,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "pure": 1,
+    "writes": 1
+   },
+   "t_diff": 0.18155288696289062
+  },
+  {
+   "id": "c/selection_sort/zigcc-O2",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "selection_sort",
+   "bytes": 3050,
+   "items": {
+    "selection_sort": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "min_index": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.010421276092529297,
+   "lean_bytes": 85540,
+   "equations": 29,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 377,
+   "t_lean": 4.64249324798584,
+   "cpu_lean": 3.605923,
+   "rss_mb": 1779.2578125,
+   "files": 1,
+   "theorems": 87,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "pure": 1,
+    "writes": 1
+   },
+   "t_diff": 0.20279216766357422
+  },
+  {
+   "id": "c/selection_sort/wopt-O3",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "selection_sort",
+   "bytes": 582,
+   "items": {
+    "selection_sort": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 16,
+     "traps": 0
+    },
+    "min_index": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.002475738525390625,
+   "lean_bytes": 36457,
+   "equations": 16,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 147,
+   "t_lean": 3.3775792121887207,
+   "cpu_lean": 2.244376,
+   "rss_mb": 1754.125,
+   "files": 1,
+   "theorems": 57,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "writes": 1,
+    "writes+globals": 1
+   },
+   "t_diff": 0.24167108535766602
+  },
+  {
+   "id": "c/sum64/clang-O0",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "sum64",
+   "bytes": 1052,
+   "items": {
+    "sum64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "xor64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "max64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.012197017669677734,
+   "lean_bytes": 80841,
+   "equations": 19,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 343,
+   "t_lean": 3.5290818214416504,
+   "cpu_lean": 3.28789,
+   "rss_mb": 1787.25390625,
+   "files": 1,
+   "theorems": 64,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "writes": 3
+   },
+   "t_diff": 0.1783761978149414
+  },
+  {
+   "id": "c/sum64/clang-O1",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "sum64",
+   "bytes": 558,
+   "items": {
+    "sum64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "xor64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "max64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.003332376480102539,
+   "lean_bytes": 43212,
+   "equations": 24,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 131,
+   "t_lean": 3.152489185333252,
+   "cpu_lean": 2.4384859999999997,
+   "rss_mb": 1760.6875,
+   "files": 1,
+   "theorems": 74,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "pure": 3
+   },
+   "t_diff": 0.13063263893127441
+  },
+  {
+   "id": "c/sum64/clang-O2",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "sum64",
+   "bytes": 941,
+   "items": {
+    "sum64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "xor64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "max64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0032558441162109375,
+   "lean_bytes": 78240,
+   "equations": 38,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 343,
+   "t_lean": 3.833923578262329,
+   "cpu_lean": 3.111821,
+   "rss_mb": 1780.26171875,
+   "files": 1,
+   "theorems": 99,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "pure": 3
+   },
+   "t_diff": 0.22817111015319824
+  },
+  {
+   "id": "c/sum64/clang-Os-bulk",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "sum64",
+   "bytes": 485,
+   "items": {
+    "sum64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "xor64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "max64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0020122528076171875,
+   "lean_bytes": 35453,
+   "equations": 21,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 91,
+   "t_lean": 2.4054479598999023,
+   "cpu_lean": 1.963628,
+   "rss_mb": 1753.546875,
+   "files": 1,
+   "theorems": 68,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "pure": 3
+   },
+   "t_diff": 0.10920023918151855
+  },
+  {
+   "id": "c/sum64/zigcc-O2",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "sum64",
+   "bytes": 2793,
+   "items": {
+    "sum64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "xor64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "max64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0036661624908447266,
+   "lean_bytes": 84333,
+   "equations": 38,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 343,
+   "t_lean": 3.2448270320892334,
+   "cpu_lean": 3.062264,
+   "rss_mb": 1786.91015625,
+   "files": 1,
+   "theorems": 105,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "pure": 3
+   },
+   "t_diff": 0.18360543251037598
+  },
+  {
+   "id": "c/sum64/wopt-O3",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "sum64",
+   "bytes": 563,
+   "items": {
+    "sum64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "xor64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "max64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0023517608642578125,
+   "lean_bytes": 39938,
+   "equations": 22,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 136,
+   "t_lean": 2.836461067199707,
+   "cpu_lean": 2.180194,
+   "rss_mb": 1755.76953125,
+   "files": 1,
+   "theorems": 69,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "writes": 3
+   },
+   "t_diff": 0.18433094024658203
+  },
+  {
+   "id": "c/trap_paths/clang-O0",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "trap_paths",
+   "bytes": 789,
+   "items": {
+    "checked_index": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 6
+    },
+    "must_nonzero": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 6
+    },
+    "assert_sorted": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.010142087936401367,
+   "lean_bytes": 53382,
+   "equations": 15,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 213,
+   "t_lean": 3.0688650608062744,
+   "cpu_lean": 2.641804,
+   "rss_mb": 1769.79296875,
+   "files": 1,
+   "theorems": 58,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "writes": 3
+   },
+   "t_diff": 0.13436126708984375
+  },
+  {
+   "id": "c/trap_paths/clang-O1",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "trap_paths",
+   "bytes": 456,
+   "items": {
+    "checked_index": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 3
+    },
+    "must_nonzero": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 4
+    },
+    "assert_sorted": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.001966714859008789,
+   "lean_bytes": 27332,
+   "equations": 15,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 57,
+   "t_lean": 2.6748313903808594,
+   "cpu_lean": 1.842635,
+   "rss_mb": 1748.7265625,
+   "files": 1,
+   "theorems": 58,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "pure": 3
+   },
+   "t_diff": 0.1449284553527832
+  },
+  {
+   "id": "c/trap_paths/clang-O2",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "trap_paths",
+   "bytes": 442,
+   "items": {
+    "checked_index": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 3
+    },
+    "must_nonzero": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 4
+    },
+    "assert_sorted": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0013883113861083984,
+   "lean_bytes": 26680,
+   "equations": 15,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 50,
+   "t_lean": 2.428356409072876,
+   "cpu_lean": 1.596093,
+   "rss_mb": 1748.16796875,
+   "files": 1,
+   "theorems": 58,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "pure": 3
+   },
+   "t_diff": 0.15352606773376465
+  },
+  {
+   "id": "c/trap_paths/clang-Os-bulk",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "trap_paths",
+   "bytes": 460,
+   "items": {
+    "checked_index": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 8
+    },
+    "must_nonzero": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 4
+    },
+    "assert_sorted": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0012967586517333984,
+   "lean_bytes": 26731,
+   "equations": 15,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 50,
+   "t_lean": 2.391101360321045,
+   "cpu_lean": 1.638585,
+   "rss_mb": 1748.15234375,
+   "files": 1,
+   "theorems": 58,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "pure": 3
+   },
+   "t_diff": 0.11402082443237305
+  },
+  {
+   "id": "c/trap_paths/zigcc-O2",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "trap_paths",
+   "bytes": 1544,
+   "items": {
+    "checked_index": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 8
+    },
+    "must_nonzero": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 3
+    },
+    "assert_sorted": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0014383792877197266,
+   "lean_bytes": 30879,
+   "equations": 15,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 50,
+   "t_lean": 3.051210880279541,
+   "cpu_lean": 2.11172,
+   "rss_mb": 1747.43359375,
+   "files": 1,
+   "theorems": 64,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "pure": 3
+   },
+   "t_diff": 0.07551813125610352
+  },
+  {
+   "id": "c/trap_paths/wopt-O3",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "trap_paths",
+   "bytes": 459,
+   "items": {
+    "checked_index": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 10
+    },
+    "must_nonzero": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 5
+    },
+    "assert_sorted": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0015652179718017578,
+   "lean_bytes": 27988,
+   "equations": 15,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 80,
+   "t_lean": 2.476665735244751,
+   "cpu_lean": 1.761026,
+   "rss_mb": 1752.859375,
+   "files": 1,
+   "theorems": 57,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "writes": 3
+   },
+   "t_diff": 0.16797757148742676
+  },
+  {
+   "id": "c/xtea/clang-O0",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O0",
+   "prog": "xtea",
+   "bytes": 1089,
+   "items": {
+    "xtea_encrypt": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "tea_round": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.008344411849975586,
+   "lean_bytes": 74593,
+   "equations": 10,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 376,
+   "t_lean": 4.605918884277344,
+   "cpu_lean": 4.088384,
+   "rss_mb": 1800.15625,
+   "files": 1,
+   "theorems": 47,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "writes": 2
+   },
+   "t_diff": 0.287947416305542
+  },
+  {
+   "id": "c/xtea/clang-O1",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O1",
+   "prog": "xtea",
+   "bytes": 524,
+   "items": {
+    "xtea_encrypt": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "tea_round": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0013129711151123047,
+   "lean_bytes": 28627,
+   "equations": 11,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 119,
+   "t_lean": 3.101353168487549,
+   "cpu_lean": 2.256381,
+   "rss_mb": 1753.25390625,
+   "files": 1,
+   "theorems": 49,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "writes": 1,
+    "pure": 1
+   },
+   "t_diff": 0.21363425254821777
+  },
+  {
+   "id": "c/xtea/clang-O2",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-O2",
+   "prog": "xtea",
+   "bytes": 474,
+   "items": {
+    "xtea_encrypt": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "tea_round": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0014081001281738281,
+   "lean_bytes": 24324,
+   "equations": 10,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 95,
+   "t_lean": 2.4723060131073,
+   "cpu_lean": 2.144312,
+   "rss_mb": 1756.4765625,
+   "files": 1,
+   "theorems": 47,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "writes": 1,
+    "pure": 1
+   },
+   "t_diff": 0.1950843334197998
+  },
+  {
+   "id": "c/xtea/clang-Os-bulk",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "clang-Os-bulk",
+   "prog": "xtea",
+   "bytes": 492,
+   "items": {
+    "xtea_encrypt": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "tea_round": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0015072822570800781,
+   "lean_bytes": 24375,
+   "equations": 10,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 95,
+   "t_lean": 2.6682655811309814,
+   "cpu_lean": 2.13407,
+   "rss_mb": 1745.640625,
+   "files": 1,
+   "theorems": 47,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "writes": 1,
+    "pure": 1
+   },
+   "t_diff": 0.20629167556762695
+  },
+  {
+   "id": "c/xtea/zigcc-O2",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "zigcc-O2",
+   "prog": "xtea",
+   "bytes": 1949,
+   "items": {
+    "xtea_encrypt": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "tea_round": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.00861501693725586,
+   "lean_bytes": 29554,
+   "equations": 10,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 95,
+   "t_lean": 2.9890804290771484,
+   "cpu_lean": 2.1197749999999997,
+   "rss_mb": 1751.40625,
+   "files": 1,
+   "theorems": 53,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "writes": 1,
+    "pure": 1
+   },
+   "t_diff": 0.18903446197509766
+  },
+  {
+   "id": "c/xtea/wopt-O3",
+   "split": "heldout",
+   "family": "c",
+   "cfg": "wopt-O3",
+   "prog": "xtea",
+   "bytes": 622,
+   "items": {
+    "xtea_encrypt": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "tea_round": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.010147571563720703,
+   "lean_bytes": 29681,
+   "equations": 10,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 166,
+   "t_lean": 3.6961252689361572,
+   "cpu_lean": 2.404572,
+   "rss_mb": 1750.58203125,
+   "files": 1,
+   "theorems": 46,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "writes": 2
+   },
+   "t_diff": 0.22767162322998047
+  },
+  {
+   "id": "zig/z_static/zig-ReleaseSmall",
+   "split": "heldout",
+   "family": "zig",
+   "cfg": "zig-ReleaseSmall",
+   "prog": "z_static",
+   "bytes": 349,
+   "items": {
+    "fib_memo": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "count_set": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0020911693572998047,
+   "lean_bytes": 32873,
+   "equations": 18,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 105,
+   "t_lean": 3.3402862548828125,
+   "cpu_lean": 2.319647,
+   "rss_mb": 1748.48046875,
+   "files": 1,
+   "theorems": 57,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "writes": 2
+   },
+   "t_diff": 0.27370166778564453
+  },
+  {
+   "id": "zig/z_static/zig-ReleaseFast",
+   "split": "heldout",
+   "family": "zig",
+   "cfg": "zig-ReleaseFast",
+   "prog": "z_static",
+   "bytes": 8031,
+   "items": {
+    "fib_memo": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "count_set": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.008091211318969727,
+   "lean_bytes": 76503,
+   "equations": 18,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 362,
+   "t_lean": 4.343886852264404,
+   "cpu_lean": 3.734746,
+   "rss_mb": 1772.84765625,
+   "files": 1,
+   "theorems": 69,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "writes": 2
+   },
+   "t_diff": 0.13924765586853027
+  },
+  {
+   "id": "zig/z_struct/zig-ReleaseSmall",
+   "split": "heldout",
+   "family": "zig",
+   "cfg": "zig-ReleaseSmall",
+   "prog": "z_struct",
+   "bytes": 140,
+   "items": {
+    "area": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "translate": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.004053354263305664,
+   "lean_bytes": 13527,
+   "equations": 6,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 17,
+   "t_lean": 2.4141764640808105,
+   "cpu_lean": 1.726117,
+   "rss_mb": 1738.2734375,
+   "files": 1,
+   "theorems": 37,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "pure": 1,
+    "writes": 1
+   },
+   "t_diff": 0.1497952938079834
+  },
+  {
+   "id": "zig/z_struct/zig-ReleaseFast",
+   "split": "heldout",
+   "family": "zig",
+   "cfg": "zig-ReleaseFast",
+   "prog": "z_struct",
+   "bytes": 5746,
+   "items": {
+    "area": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "translate": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0017380714416503906,
+   "lean_bytes": 29450,
+   "equations": 6,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 17,
+   "t_lean": 2.0536487102508545,
+   "cpu_lean": 1.708491,
+   "rss_mb": 1742.234375,
+   "files": 1,
+   "theorems": 48,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "pure": 1,
+    "writes": 1
+   },
+   "t_diff": 0.14422225952148438
+  },
+  {
+   "id": "as/as_arith/asc-O0",
+   "split": "heldout",
+   "family": "as",
+   "cfg": "asc-O0",
+   "prog": "as_arith",
+   "bytes": 162,
+   "items": {
+    "add": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "mulmix": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "avg": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "wide": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0028228759765625,
+   "lean_bytes": 17165,
+   "equations": 12,
+   "stripped_custom": false,
+   "functions": 4,
+   "instrs": 34,
+   "t_lean": 2.7797484397888184,
+   "cpu_lean": 1.8152110000000001,
+   "rss_mb": 1742.0390625,
+   "files": 1,
+   "theorems": 53,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 4,
+   "frame_framed": 4,
+   "frame_kinds": {
+    "pure": 4
+   },
+   "t_diff": 0.1383805274963379
+  },
+  {
+   "id": "as/as_arith/asc-O3",
+   "split": "heldout",
+   "family": "as",
+   "cfg": "asc-O3",
+   "prog": "as_arith",
+   "bytes": 150,
+   "items": {
+    "add": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "mulmix": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "avg": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "wide": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0011210441589355469,
+   "lean_bytes": 16482,
+   "equations": 12,
+   "stripped_custom": false,
+   "functions": 4,
+   "instrs": 30,
+   "t_lean": 2.114980697631836,
+   "cpu_lean": 1.5377390000000002,
+   "rss_mb": 1742.13671875,
+   "files": 1,
+   "theorems": 51,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 4,
+   "frame_framed": 4,
+   "frame_kinds": {
+    "pure": 4
+   },
+   "t_diff": 0.13979434967041016
+  },
+  {
+   "id": "as/as_primes/asc-O0",
+   "split": "heldout",
+   "family": "as",
+   "cfg": "asc-O0",
+   "prog": "as_primes",
+   "bytes": 259,
+   "items": {
+    "isPrime": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "countPrimes": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 16,
+     "traps": 0
+    },
+    "nthPrime": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.002414703369140625,
+   "lean_bytes": 34790,
+   "equations": 26,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 75,
+   "t_lean": 2.8396384716033936,
+   "cpu_lean": 1.880147,
+   "rss_mb": 1753.60546875,
+   "files": 1,
+   "theorems": 77,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "pure": 3
+   },
+   "t_diff": 0.19891905784606934
+  },
+  {
+   "id": "as/as_primes/asc-O3",
+   "split": "heldout",
+   "family": "as",
+   "cfg": "asc-O3",
+   "prog": "as_primes",
+   "bytes": 328,
+   "items": {
+    "isPrime": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "countPrimes": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "nthPrime": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.006983280181884766,
+   "lean_bytes": 44529,
+   "equations": 33,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 119,
+   "t_lean": 3.4209442138671875,
+   "cpu_lean": 2.387568,
+   "rss_mb": 1760.671875,
+   "files": 1,
+   "theorems": 87,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "pure": 3
+   },
+   "t_diff": 0.28390026092529297
+  },
+  {
+   "id": "wat/w_collatz/wat",
+   "split": "heldout",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "w_collatz",
+   "bytes": 180,
+   "items": {
+    "steps": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "steps64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0016512870788574219,
+   "lean_bytes": 19506,
+   "equations": 13,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 51,
+   "t_lean": 2.3120412826538086,
+   "cpu_lean": 1.698553,
+   "rss_mb": 1743.8671875,
+   "files": 1,
+   "theorems": 46,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "pure": 2
+   },
+   "t_diff": 0.07224631309509277
+  },
+  {
+   "id": "wat/w_deep_br/wat",
+   "split": "heldout",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "w_deep_br",
+   "bytes": 186,
+   "items": {
+    "deep": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "unwind": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.00171661376953125,
+   "lean_bytes": 19869,
+   "equations": 12,
+   "stripped_custom": false,
+   "functions": 2,
+   "instrs": 54,
+   "t_lean": 2.772556781768799,
+   "cpu_lean": 1.771193,
+   "rss_mb": 1743.66796875,
+   "files": 1,
+   "theorems": 46,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 2,
+   "frame_framed": 2,
+   "frame_kinds": {
+    "pure": 2
+   },
+   "t_diff": 0.1567070484161377
+  },
+  {
+   "id": "wat/w_globals/wat",
+   "split": "heldout",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "w_globals",
+   "bytes": 181,
+   "items": {
+    "bump": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "bump64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "twice": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 16,
+     "traps": 0
+    },
+    "read_const": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0009992122650146484,
+   "lean_bytes": 18305,
+   "equations": 12,
+   "stripped_custom": false,
+   "functions": 4,
+   "instrs": 21,
+   "t_lean": 3.0952165126800537,
+   "cpu_lean": 1.814734,
+   "rss_mb": 1743.6171875,
+   "files": 1,
+   "theorems": 50,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 4,
+   "frame_framed": 4,
+   "frame_kinds": {
+    "globals": 3,
+    "pure": 1
+   },
+   "t_diff": 0.10855817794799805
+  },
+  {
+   "id": "wat/w_if_else/wat",
+   "split": "heldout",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "w_if_else",
+   "bytes": 199,
+   "items": {
+    "sgn": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "nested": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "no_else": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.004360675811767578,
+   "lean_bytes": 22393,
+   "equations": 16,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 50,
+   "t_lean": 2.5588135719299316,
+   "cpu_lean": 1.764689,
+   "rss_mb": 1744.57421875,
+   "files": 1,
+   "theorems": 55,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "pure": 3
+   },
+   "t_diff": 0.0702965259552002
+  },
+  {
+   "id": "wat/w_select/wat",
+   "split": "heldout",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "w_select",
+   "bytes": 128,
+   "items": {
+    "sel32": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "sel64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "max3": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0009963512420654297,
+   "lean_bytes": 13937,
+   "equations": 9,
+   "stripped_custom": false,
+   "functions": 3,
+   "instrs": 21,
+   "t_lean": 2.061051607131958,
+   "cpu_lean": 1.4367489999999998,
+   "rss_mb": 1738.9765625,
+   "files": 1,
+   "theorems": 41,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 3,
+   "frame_framed": 3,
+   "frame_kinds": {
+    "pure": 3
+   },
+   "t_diff": 0.05982708930969238
+  }
+ ]
+}

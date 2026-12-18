@@ -10,6 +10,10 @@
       --out-dir DIR     write the files of the final state here
       --argv0 NAME      argv[0] (default: the name of the wasm file)
       --report FILE     write a JSON report: outcome, host calls per import, faults
+      --then EXPORT     (repeatable) after `_start` has returned, trapped or exited, call this
+                        exported function without arguments on the store that was left behind;
+                        the outcomes are the list "then" of the report (`ok v ...`, `trap`, ...).
+                        A trap does not roll anything back, and this is how one looks.
       --fuel N          bound on calls and loop iterations (default 10^11)
       --strict          a call with a pointer out of bounds, or a value outside an enumeration,
                         traps (as wasmtime does) instead of returning an error number (as Node does)
@@ -37,6 +41,7 @@ structure Opts where
   outDir : Option String := none
   argv0 : Option String := none
   report : Option String := none
+  thens : List String := []
   fuel : Nat := 100000000000
   cps : Bool := false
   strict : Bool := false
@@ -51,6 +56,7 @@ partial def parseOpts (o : Opts) : List String → Except String Opts
   | "--out-dir" :: d :: r => parseOpts { o with outDir := some d } r
   | "--argv0" :: a :: r => parseOpts { o with argv0 := some a } r
   | "--report" :: f :: r => parseOpts { o with report := some f } r
+  | "--then" :: e :: r => parseOpts { o with thens := o.thens ++ [e] } r
   | "--cps" :: r => parseOpts { o with cps := true } r
   | "--strict" :: r => parseOpts { o with strict := true } r
   | "--fuel" :: n :: r =>
@@ -141,13 +147,29 @@ def main (argv : List String) : IO UInt32 := do
           | some e => run e.idx [] st
           | none => .invalid
         | r => r
-      let (status, code, world) : String × UInt32 × Option (World Wasi.State) := match r with
-        | .ok _ st => ("exit", 0, some st.world)
-        | .exit c w => ("exit", c.toNat.toUInt32, some w)
-        | .trap w => ("trap", 134, some w)
+      let (status, code, left) : String × UInt32 × Option (Store Wasi.State) := match r with
+        | .ok _ st => ("exit", 0, some st)
+        | .exit c st => ("exit", c.toNat.toUInt32, some st)
+        | .trap st => ("trap", 134, some st)
         | .oof => ("out of fuel", 2, none)
         | .invalid => ("invalid", 2, none)
         | .unsupported => ("unsupported", 2, none)
+      -- the readers: each runs on the store the previous outcome left
+      let mut left := left
+      let mut thens : List String := []
+      for e in o.thens do
+        match left, m.exports.find? (fun x => x.kind = 0 ∧ x.name = Wasi.strBytes e) with
+        | some st, some x =>
+          match run x.idx [] st with
+          | .ok vs st' => thens := thens ++ ["ok" ++ String.join (vs.map fun v => " " ++ v.show)]; left := some st'
+          | .trap st' => thens := thens ++ ["trap"]; left := some st'
+          | .exit c st' => thens := thens ++ [s!"exit {c.toNat}"]; left := some st'
+          | .oof => thens := thens ++ ["out of fuel"]; left := none
+          | .invalid => thens := thens ++ ["invalid"]; left := none
+          | .unsupported => thens := thens ++ ["unsupported"]; left := none
+        | none, _ => thens := thens ++ ["no store"]
+        | _, none => thens := thens ++ ["no such export"]
+      let world : Option (World Wasi.State) := left.map (·.world)
       match world with
       | some w =>
         let out ← IO.getStdout
@@ -176,6 +198,7 @@ def main (argv : List String) : IO UInt32 := do
           [s!"\"status\": {jsonStr status}", s!"\"code\": {code}", s!"\"host_calls\": {ncalls}",
            s!"\"faults\": {nf}",
            "\"calls\": {" ++ ", ".intercalate (calls.map fun (n, c) => s!"{jsonStr n}: {c}") ++ "}",
+           "\"then\": [" ++ ", ".intercalate (thens.map jsonStr) ++ "]",
            "\"imports_without_model\": [" ++ ", ".intercalate (unknown.map jsonStr) ++ "]"] ++ "}\n"
         IO.FS.writeFile rf js
       return code

@@ -91,7 +91,7 @@ defnode f1.n0 {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World �
   execK f1.c0 (mkEnv module host fuel) ⟨[], [.i32 l0], ⟨mem, [], w⟩⟩ f1.K0
 theorem f1.n0.seg {σ : Type} (host : Host σ) (fuel : Nat) (k : Res σ → FRes σ) (mem : Mem) (w : World σ) (l0 : BitVec 32) :
     execK f1.g0 (mkEnv module host fuel) ⟨[], [.i32 l0], ⟨mem, [], w⟩⟩ k =
-    callRetK [.i32] [] (hostCall host 0 [.i32 l0] ⟨mem, [], w⟩) (fun (r1 : BitVec 32 × Unit) (mem2 : Mem) (gs3 : Unit) (w4 : World σ) => callRetK [.i32] [] (hostCall host 0 [.i32 r1.1] ⟨mem2, [], w4⟩) (fun (r5 : BitVec 32 × Unit) (mem6 : Mem) (gs7 : Unit) (w8 : World σ) => k (.ok ⟨[.i32 r5.1], [.i32 l0], ⟨mem6, [], w8⟩⟩)) (fun w => k (.trap w)) (fun x w => k (.exit x w)) (k .oof) (k .invalid) (k .unsupported)) (fun w => k (.trap w)) (fun x w => k (.exit x w)) (k .oof) (k .invalid) (k .unsupported) := by kernel_rfl
+    callRetK [.i32] [] (hostCall host 0 [.i32 l0] ⟨mem, [], w⟩) (fun (r1 : BitVec 32 × Unit) (mem2 : Mem) (gs3 : Unit) (w4 : World σ) => callRetK [.i32] [] (hostCall host 0 [.i32 r1.1] ⟨mem2, [], w4⟩) (fun (r5 : BitVec 32 × Unit) (mem6 : Mem) (gs7 : Unit) (w8 : World σ) => k (.ok ⟨[.i32 r5.1], [.i32 l0], ⟨mem6, [], w8⟩⟩)) (fun st => k (.trap st)) (fun x st => k (.exit x st)) (k .oof) (k .invalid) (k .unsupported)) (fun st => k (.trap st)) (fun x st => k (.exit x st)) (k .oof) (k .invalid) (k .unsupported) := by kernel_rfl
 theorem f1.eq_zero {σ : Type} (host : Host σ) (mem : Mem) (w : World σ) (a0 : BitVec 32) :
     f1 host 0 mem w a0 =
     .oof := by kernel_rfl
@@ -100,7 +100,7 @@ theorem f1.eq_succ {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : Wo
     f1.n0 host fuel mem w a0 := by kernel_exact (invoke_succ host fuel module 1 [.i32 a0] ⟨mem, [], w⟩ ⟨0, [], f1.c0⟩ (by kernel_rfl) (by kernel_rfl))
 theorem f1.n0.eq {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (l0 : BitVec 32) :
     f1.n0 host fuel mem w l0 =
-    callRetK [.i32] [] (hostCall host 0 [.i32 l0] ⟨mem, [], w⟩) (fun (r1 : BitVec 32 × Unit) (mem2 : Mem) (gs3 : Unit) (w4 : World σ) => callRetK [.i32] [] (hostCall host 0 [.i32 r1.1] ⟨mem2, [], w4⟩) (fun (r5 : BitVec 32 × Unit) (mem6 : Mem) (gs7 : Unit) (w8 : World σ) => .ok [.i32 r5.1] ⟨mem6, [], w8⟩) (fun w => .trap w) (fun x w => .exit x w) .oof .invalid .unsupported) (fun w => .trap w) (fun x w => .exit x w) .oof .invalid .unsupported := by kernel_exact (f1.n0.seg host fuel f1.K0 mem w l0)
+    callRetK [.i32] [] (hostCall host 0 [.i32 l0] ⟨mem, [], w⟩) (fun (r1 : BitVec 32 × Unit) (mem2 : Mem) (gs3 : Unit) (w4 : World σ) => callRetK [.i32] [] (hostCall host 0 [.i32 r1.1] ⟨mem2, [], w4⟩) (fun (r5 : BitVec 32 × Unit) (mem6 : Mem) (gs7 : Unit) (w8 : World σ) => .ok [.i32 r5.1] ⟨mem6, [], w8⟩) (fun st => .trap st) (fun x st => .exit x st) .oof .invalid .unsupported) (fun st => .trap st) (fun x st => .exit x st) .oof .invalid .unsupported := by kernel_exact (f1.n0.seg host fuel f1.K0 mem w l0)
 
 theorem f1.frame_ok : Frame.checkFn effs tsup (effs 1) f1.c0 = true := krfl%
 theorem frame.g0 : Frame.CheckFrom effs tsup 1 funcs.l0 := by kernel_exact (Frame.CheckFrom.cons 0 [] f1.frame_ok (Frame.CheckFrom.nil effs tsup 2))

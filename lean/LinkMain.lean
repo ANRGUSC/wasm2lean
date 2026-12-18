@@ -21,7 +21,14 @@
       --cps           run the continuation-passing semantics itself (slow, deep native stack)
       --stdin FILE --env K=V --dir DIR --out-dir DIR --argv0 NAME     as for w2lwasi
       --show-link     print what every import is bound to
-      --report FILE   write {"status": "ok" | "exit" | "trap" | "error", "code": N, "outside_calls": N} to FILE
+      --then NAME:EXPORT   (repeatable, before --invoke / --wasi) afterwards — whether the call
+                      returned, trapped or exited, and also when the instantiation trapped — call
+                      this exported function of the instance registered as NAME, without arguments,
+                      on the program state that was left.  A trap rolls nothing back in any
+                      instance, and this is how one looks.  The outcomes are the list "then" of
+                      the report and are printed as `then NAME:EXPORT: ok v ...` on standard error.
+      --report FILE   write {"status": "ok" | "exit" | "trap" | "error", "code": N, "outside_calls": N,
+                      "then": [...]} to FILE
 -/
 import Wasm2Lean.Run
 import Wasm2Lean.Wasi
@@ -43,6 +50,7 @@ structure LOpts where
   strict : Bool := false
   showLink : Bool := false
   report : Option String := none
+  thens : List String := []
   nan : NanChoice := nanX86
 
 partial def parseL (o : LOpts) : List String → Except String LOpts
@@ -53,6 +61,7 @@ partial def parseL (o : LOpts) : List String → Except String LOpts
   | "--out-dir" :: d :: r => parseL { o with outDir := some d } r
   | "--argv0" :: a :: r => parseL { o with argv0 := a } r
   | "--report" :: f :: r => parseL { o with report := some f } r
+  | "--then" :: e :: r => parseL { o with thens := o.thens ++ [e] } r
   | "--cps" :: r => parseL { o with cps := true } r
   | "--strict" :: r => parseL { o with strict := true } r
   | "--show-link" :: r => parseL { o with showLink := true } r
@@ -113,9 +122,44 @@ def emit (o : LOpts) (hs : Wasi.State) : IO Unit := do
       if f.live then
         IO.FS.writeBinFile (pathStrL d f.path) (ByteArray.mk f.data.toArray)
 
-def report (o : LOpts) (status : String) (code : Nat) (calls : Nat) : IO Unit := do
+def jsonStrL (s : String) : String :=
+  "\"" ++ String.join (s.toList.map fun c =>
+    if c = '"' then "\\\"" else if c = '\\' then "\\\\" else if c.toNat < 32 then "?" else c.toString) ++ "\""
+
+/-- the readers of `--then`, each on the state the previous outcome left -/
+def runThens (o : LOpts) (names : List String) (run : Link.Runner Wasi.State) (insts : List Link.Inst)
+    (ext : Nat → Host Wasi.State) (ps : Link.PState Wasi.State) : Link.PState Wasi.State × List String := Id.run do
+  let mut ps := ps
+  let mut out : List String := []
+  for t in o.thens do
+    match t.splitOn ":" with
+    | [n, e] =>
+      -- the latest instance registered under the name, as `Link.findInst` chooses
+      match (names.zipIdx.reverse.find? fun p => p.1 = n).map (·.2) with
+      | none => out := out ++ ["no such instance"]
+      | some j =>
+        match insts[j]? with
+        | none => out := out ++ ["no such instance"]
+        | some it =>
+          match Link.findExport it.mod 0 (natsOf e) with
+          | none => out := out ++ ["no such export"]
+          | some f =>
+            match Link.callWith run insts ext o.fuel j f [] ps with
+            | .ok vals ps' => out := out ++ ["ok" ++ String.join (vals.map fun v => " " ++ v.show)]; ps := ps'
+            | .trap ps' => out := out ++ ["trap"]; ps := ps'
+            | .exit c ps' => out := out ++ [s!"exit {c.toNat}"]; ps := ps'
+            | .oof => out := out ++ ["out of fuel"]
+            | .invalid => out := out ++ ["invalid"]
+            | .unsupported => out := out ++ ["unsupported"]
+    | _ => out := out ++ ["--then wants NAME:EXPORT"]
+  return (ps, out)
+
+def report (o : LOpts) (status : String) (code : Nat) (calls : Nat) (thens : List String := []) : IO Unit := do
+  for (t, r) in o.thens.zip thens do
+    IO.eprintln s!"then {t}: {r}"
   if let some f := o.report then
-    IO.FS.writeFile f s!"\{\"status\": \"{status}\", \"code\": {code}, \"outside_calls\": {calls}}\n"
+    IO.FS.writeFile f (s!"\{\"status\": \"{status}\", \"code\": {code}, \"outside_calls\": {calls}, \"then\": [" ++
+      ", ".intercalate (thens.map jsonStrL) ++ "]}\n")
 
 def main (argv : List String) : IO UInt32 := do
   match parseL {} argv with
@@ -161,13 +205,16 @@ def main (argv : List String) : IO UInt32 := do
   let last := layout.insts.length - 1
   match Link.instantiateWith run layout ext o.fuel hs0 with
   | .trap ps =>
+    -- the instances stay, with everything the instantiation did before it trapped
+    let (ps, thens) := runThens o names run layout.insts ext ps
     emit o ps.hs
-    report o "trap" 134 ps.trace.length
+    report o "trap" 134 ps.trace.length thens
     if o.wasi then IO.eprintln "w2llink: wasm trap" else IO.println "instantiate: trap"
     return 134
   | .exit c ps =>
+    let (ps, thens) := runThens o names run layout.insts ext ps
     emit o ps.hs
-    report o "exit" c.toNat ps.trace.length
+    report o "exit" c.toNat ps.trace.length thens
     if !o.wasi then IO.println s!"instantiate: exit {c.toNat}"
     return c.toNat.toUInt32
   | .oof => IO.println "instantiate: out of fuel"; return 2
@@ -185,18 +232,21 @@ def main (argv : List String) : IO UInt32 := do
       | some f =>
         match Link.callWith run layout.insts ext o.fuel last f eargs ps with
         | .ok vals ps' =>
+          let (ps', thens) := runThens o names run layout.insts ext ps'
           emit o ps'.hs
-          report o (if o.wasi then "exit" else "ok") 0 ps'.trace.length
+          report o (if o.wasi then "exit" else "ok") 0 ps'.trace.length thens
           if !o.wasi then IO.println ("ok " ++ " ".intercalate (vals.map Value.show))
           return 0
         | .trap ps' =>
+          let (ps', thens) := runThens o names run layout.insts ext ps'
           emit o ps'.hs
-          report o "trap" 134 ps'.trace.length
+          report o "trap" 134 ps'.trace.length thens
           if o.wasi then IO.eprintln "w2llink: wasm trap" else IO.println "trap"
           return 134
         | .exit c ps' =>
+          let (ps', thens) := runThens o names run layout.insts ext ps'
           emit o ps'.hs
-          report o "exit" c.toNat ps'.trace.length
+          report o "exit" c.toNat ps'.trace.length thens
           if !o.wasi then IO.println s!"exit {c.toNat}"
           return c.toNat.toUInt32
         | .oof => IO.println "out of fuel"; return 2

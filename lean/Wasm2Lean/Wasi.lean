@@ -756,10 +756,11 @@ def call (fn : Fn) (args : List Value) (m : Mem) (s : State) : Option Out :=
   | .schedYield, [] => some ⟨ESUCCESS, [], s, false⟩
   | _, _ => none
 
-/-- `proc_exit(code)` -/
-def procExit (args : List Value) (s : State) : HRes State :=
+/-- `proc_exit(code)`.  The call itself changes nothing: the memory, the globals and the
+    host state at the exit are those of the moment of the call. -/
+def procExit (args : List Value) (mem : Mem) (globals : List Value) (s : State) : HRes State :=
   match args with
-  | [.i32 c] => .exit c s
+  | [.i32 c] => .exit c mem globals s
   | _ => .invalid
 
 def inBounds (m : Mem) (r : Range) : Bool := decide (r.1 + r.2 ≤ m.size)
@@ -772,9 +773,19 @@ def covered (a : Access) (w : Write) : Bool :=
   a.writes.any fun r => decide (r.1 ≤ w.1 ∧ w.1 + w.2.length ≤ r.1 + r.2)
 
 /-- **One call of the model, as the semantics sees it.**  `strict`: a refused call
-    traps (wasmtime) instead of returning an error number (Node). -/
+    traps (wasmtime) instead of returning an error number (Node).
+
+    What stays observable when a call does not return (`hcall_contract`):
+    * a call that **traps** has written nothing: the memory, the globals and the host
+      state are those before the call (the model applies the writes of a call only when
+      the call returns).  A trap is recoverable for the embedder: the next invocation of
+      the instance starts from that store and that host state;
+    * **`proc_exit`** changes nothing either.  Everything the program did before it stays
+      in the host state (standard output and error, files, descriptors) and in the trace,
+      and the exit carries the store; by the WASI application ABI the instance is not
+      entered again, so only the host state, the trace and the exit code are observed. -/
 def hcall (strict : Bool) (fn : Fn) (args : List Value) (mem : Mem) (globals : List Value) (s : State) : HRes State :=
-  if fn = .procExit then procExit args s
+  if fn = .procExit then procExit args mem globals s
   else
     match access fn args mem s with
     | none => .invalid
@@ -784,10 +795,10 @@ def hcall (strict : Bool) (fn : Fn) (args : List Value) (mem : Mem) (globals : L
         | none => .invalid
         | some o =>
           if o.writes.all (covered a) then
-            if strict && o.refused then .trap s
+            if strict && o.refused then .trap mem globals s
             else .ok [.i32 (BitVec.ofNat 32 o.errno)] (applyWrites mem o.writes) globals o.st
           else .invalid       -- a write outside the contract: the model has no answer (never observed)
-      else if strict then .trap s
+      else if strict then .trap mem globals s
       else .ok [.i32 (BitVec.ofNat 32 EFAULT)] mem globals { s with faults := s.faults + 1 }
 
 /-- **The WASI host of module `m`.**  An import that is not a function of the model has
@@ -842,8 +853,8 @@ theorem byte_applyWrites (m : Mem) (ws : List Write) (j : Nat)
     simp only [applyWrites, List.foldl_cons] at ih ⊢
     rw [ih _ (fun w' hw' => h w' (List.mem_cons_of_mem _ hw')), byte_writeBytes _ _ _ _ (h w List.mem_cons_self)]
 
-theorem procExit_cases (args : List Value) (s : State) :
-    (∃ c, procExit args s = .exit c s) ∨ procExit args s = .invalid := by
+theorem procExit_cases (args : List Value) (mem : Mem) (globals : List Value) (s : State) :
+    (∃ c, procExit args mem globals s = .exit c mem globals s) ∨ procExit args mem globals s = .invalid := by
   unfold procExit
   split
   · exact Or.inl ⟨_, rfl⟩
@@ -873,21 +884,22 @@ theorem outside_covered (a : Access) (ws : List Write) (hc : ws.all (covered a) 
     the globals, the size of the memory and its page limit are unchanged; there is one
     result; every byte outside the ranges the contract declares for writing is unchanged;
     and when a range of the contract is not inside the memory, nothing of the memory is
-    changed at all.  Only `proc_exit` exits, and only a strict host traps. -/
+    changed at all.  Only `proc_exit` exits, and only a strict host traps; a call that
+    exits or traps leaves the memory, the globals and the host state as they were. -/
 theorem hcall_contract (strict : Bool) (fn : Fn) (args : List Value) (mem : Mem) (globals : List Value) (s : State) :
     match hcall strict fn args mem globals s with
     | .ok vals mem' globals' _ =>
       globals' = globals ∧ mem'.size = mem.size ∧ mem'.maxPages = mem.maxPages ∧ fn ≠ .procExit ∧ vals.length = 1 ∧
       (∀ j, outside (writeRanges fn args mem s) j → mem'.byte j = mem.byte j) ∧
       (∀ a, access fn args mem s = some a → a.ok mem = false → mem' = mem)
-    | .exit _ _ => fn = .procExit
-    | .trap _ => strict = true
+    | .exit _ mem' globals' s' => fn = .procExit ∧ mem' = mem ∧ globals' = globals ∧ s' = s
+    | .trap mem' globals' s' => strict = true ∧ mem' = mem ∧ globals' = globals ∧ s' = s
     | _ => True := by
   unfold hcall
   by_cases h : fn = .procExit
   · rw [ite_eq_left h]
-    rcases procExit_cases args s with ⟨c, hc⟩ | hc <;> rw [hc]
-    · exact h
+    rcases procExit_cases args mem globals s with ⟨c, hc⟩ | hc <;> rw [hc]
+    · exact ⟨h, rfl, rfl, rfl⟩
     · trivial
   · rw [ite_eq_right h]
     cases ha : access fn args mem s with
@@ -905,7 +917,7 @@ theorem hcall_contract (strict : Bool) (fn : Fn) (args : List Value) (mem : Mem)
             by_cases hs : (strict && o.refused) = true
             · rw [ite_eq_left hs]
               simp only [Bool.and_eq_true] at hs
-              exact hs.1
+              exact ⟨hs.1, rfl, rfl, rfl⟩
             · rw [ite_eq_right hs]
               refine ⟨rfl, size_applyWrites _ _, maxPages_applyWrites _ _, h, rfl, ?_, ?_⟩
               · intro j hj
@@ -918,8 +930,48 @@ theorem hcall_contract (strict : Bool) (fn : Fn) (args : List Value) (mem : Mem)
           · rw [ite_eq_right hcov]; trivial
       · rw [ite_eq_right hok]
         cases strict with
-        | true => rfl
+        | true => exact ⟨rfl, rfl, rfl, rfl⟩
         | false => exact ⟨rfl, rfl, rfl, h, rfl, fun _ _ => rfl, fun _ _ _ => rfl⟩
+
+/-! ### pointers passed to the host -/
+
+/-- **Every pointer passed to the strict host is in bounds.**  When a call of the strict
+    model returns, every range its interface contract declares for reading or for
+    writing lies inside the memory of the caller.  So a run under the strict host that
+    does not trap at a host call has passed no pointer out of bounds; and the theorem
+    "function `f` does not trap" against the strict model includes "every pointer `f`
+    passes to the host is in bounds". -/
+theorem hcall_strict_inBounds (fn : Fn) (args : List Value) (mem : Mem) (globals : List Value) (s : State)
+    (vals : List Value) (mem' : Mem) (globals' : List Value) (s' : State)
+    (h : hcall true fn args mem globals s = .ok vals mem' globals' s') :
+    ∃ a, access fn args mem s = some a ∧ a.ok mem = true := by
+  unfold hcall at h
+  by_cases hp : fn = .procExit
+  · rw [ite_eq_left hp] at h
+    rcases procExit_cases args mem globals s with ⟨c, hc⟩ | hc <;> rw [hc] at h <;> cases h
+  · rw [ite_eq_right hp] at h
+    cases ha : access fn args mem s with
+    | none => rw [ha] at h; cases h
+    | some a =>
+      rw [ha] at h
+      simp only [] at h
+      by_cases hok : a.ok mem = true
+      · exact ⟨a, rfl, hok⟩
+      · rw [ite_eq_right hok] at h
+        cases h
+
+/-- **The lenient host counts every pointer out of bounds.**  A call that is given a
+    range outside the memory returns `EFAULT`, changes neither memory nor globals, and
+    adds one to `faults`; the runner reports the counter, so a run with `faults = 0`
+    has passed no pointer out of bounds. -/
+theorem hcall_lenient_fault (fn : Fn) (args : List Value) (mem : Mem) (globals : List Value) (s : State) (a : Access)
+    (hp : fn ≠ .procExit) (ha : access fn args mem s = some a) (hbad : a.ok mem = false) :
+    hcall false fn args mem globals s =
+      .ok [.i32 (BitVec.ofNat 32 EFAULT)] mem globals { s with faults := s.faults + 1 } := by
+  unfold hcall
+  rw [ite_eq_right hp, ha]
+  simp only [hbad]
+  rfl
 
 end Wasi
 end Wasm2Lean

@@ -38,7 +38,7 @@ def loopD (body : Config σ → Res σ) (np nr : Nat) (below : List Value) : Nat
 /-- One instruction that is not a structured control instruction (direct style).
     Mirrors `plainStep` case by case. -/
 def step : Instr → Env σ → Config σ → Res σ
-  | .unreachable => fun _ c => .trap c.store.world
+  | .unreachable => fun _ c => (.trap c.store)
   | .nop => fun _ c => .ok c
   | .block _ _ => fun _ _ => .invalid
   | .loop _ _ => fun _ _ => .invalid
@@ -61,7 +61,7 @@ def step : Instr → Env σ → Config σ → Res σ
         (callFn env f ((c.stack.take ft.params.length).reverse) c.store)
         (fun rs m gs w => Res.ok ⟨(encodeTuple ft.results rs).reverse ++ c.stack.drop ft.params.length,
                                   c.locals, ⟨m, encodeTuple env.module.globalTypes gs, w⟩⟩)
-        (fun w => Res.trap w) (fun x w => Res.exit x w) .oof .invalid .unsupported
+        (fun st => Res.trap st) (fun x st => Res.exit x st) .oof .invalid .unsupported
     | none => .invalid
   | .callIndirect ty tb => fun env c =>
     match env.module.types[ty]?, c.stack with
@@ -70,7 +70,7 @@ def step : Instr → Env σ → Config σ → Res σ
         (callIndirectFn env tb ft i ((stk.take ft.params.length).reverse) c.store)
         (fun rs m gs w => Res.ok ⟨(encodeTuple ft.results rs).reverse ++ stk.drop ft.params.length,
                                   c.locals, ⟨m, encodeTuple env.module.globalTypes gs, w⟩⟩)
-        (fun w => Res.trap w) (fun x w => Res.exit x w) .oof .invalid .unsupported
+        (fun st => Res.trap st) (fun x st => Res.exit x st) .oof .invalid .unsupported
     | _, _ => .invalid
   | .drop => fun _ c =>
     match c.stack with
@@ -106,13 +106,13 @@ def step : Instr → Env σ → Config σ → Res σ
   | .load op _ off => fun _ c =>
     match c.stack with
     | .i32 a :: stk =>
-      loadK op c.store.mem (a.toNat + off) (fun v => Res.ok ⟨v :: stk, c.locals, c.store⟩) (.trap c.store.world)
+      loadK op c.store.mem (a.toNat + off) (fun v => Res.ok ⟨v :: stk, c.locals, c.store⟩) ((.trap c.store))
     | _ => .invalid
   | .store op _ off => fun _ c =>
     match c.stack with
     | v :: .i32 a :: stk =>
       storeK op c.store.mem (a.toNat + off) v
-        (fun m => Res.ok ⟨stk, c.locals, ⟨m, c.store.globals, c.store.world⟩⟩) (.trap c.store.world) .invalid
+        (fun m => Res.ok ⟨stk, c.locals, ⟨m, c.store.globals, c.store.world⟩⟩) ((.trap c.store)) .invalid
     | _ => .invalid
   | .memorySize => fun _ c =>
     .ok ⟨.i32 (BitVec.ofNat 32 c.store.mem.pages) :: c.stack, c.locals, c.store⟩
@@ -125,13 +125,13 @@ def step : Instr → Env σ → Config σ → Res σ
     match c.stack with
     | .i32 n :: .i32 s :: .i32 d :: stk =>
       optK (c.store.mem.copy d.toNat s.toNat n.toNat)
-        (fun m => Res.ok ⟨stk, c.locals, ⟨m, c.store.globals, c.store.world⟩⟩) (.trap c.store.world)
+        (fun m => Res.ok ⟨stk, c.locals, ⟨m, c.store.globals, c.store.world⟩⟩) ((.trap c.store))
     | _ => .invalid
   | .memoryFill => fun _ c =>
     match c.stack with
     | .i32 n :: .i32 v :: .i32 d :: stk =>
       optK (c.store.mem.fill d.toNat v n.toNat)
-        (fun m => Res.ok ⟨stk, c.locals, ⟨m, c.store.globals, c.store.world⟩⟩) (.trap c.store.world)
+        (fun m => Res.ok ⟨stk, c.locals, ⟨m, c.store.globals, c.store.world⟩⟩) ((.trap c.store))
     | _ => .invalid
   | .i32Const v => fun _ c => .ok ⟨.i32 v :: c.stack, c.locals, c.store⟩
   | .i64Const v => fun _ c => .ok ⟨.i64 v :: c.stack, c.locals, c.store⟩
@@ -148,12 +148,12 @@ def step : Instr → Env σ → Config σ → Res σ
   | .ibinop .w32 op => fun _ c =>
     match c.stack with
     | .i32 b :: .i32 a :: stk =>
-      I32.binopK op a b (fun r => Res.ok ⟨.i32 r :: stk, c.locals, c.store⟩) (.trap c.store.world)
+      I32.binopK op a b (fun r => Res.ok ⟨.i32 r :: stk, c.locals, c.store⟩) ((.trap c.store))
     | _ => .invalid
   | .ibinop .w64 op => fun _ c =>
     match c.stack with
     | .i64 b :: .i64 a :: stk =>
-      I64.binopK op a b (fun r => Res.ok ⟨.i64 r :: stk, c.locals, c.store⟩) (.trap c.store.world)
+      I64.binopK op a b (fun r => Res.ok ⟨.i64 r :: stk, c.locals, c.store⟩) ((.trap c.store))
     | _ => .invalid
   | .ieqz .w32 => fun _ c =>
     match c.stack with
@@ -201,11 +201,11 @@ def step : Instr → Env σ → Config σ → Res σ
     | _ => .invalid
   | .fnum op => fun env c =>
     match FOp.ofOpcode op with
-    | some o => fopK env.host.nan o c.stack (fun stk => Res.ok ⟨stk, c.locals, c.store⟩) (.trap c.store.world) .invalid
+    | some o => fopK env.host.nan o c.stack (fun stk => Res.ok ⟨stk, c.locals, c.store⟩) ((.trap c.store)) .invalid
     | none => .unsupported
   | .other opc sub imms => fun env c =>
     match FOp.ofOther opc sub imms with
-    | some o => fopK env.host.nan o c.stack (fun stk => Res.ok ⟨stk, c.locals, c.store⟩) (.trap c.store.world) .invalid
+    | some o => fopK env.host.nan o c.stack (fun stk => Res.ok ⟨stk, c.locals, c.store⟩) ((.trap c.store)) .invalid
     | none => .unsupported
 
 mutual
@@ -298,9 +298,9 @@ theorem growK_comm {α γ : Type} (k : α → γ) (m : Mem) (n : BitVec 32) (f :
   unfold growK; cases m.grow n.toNat <;> rfl
 
 theorem callRetK_comm {α γ : Type} (k : α → γ) (rts gts : List ValType) (r : FRes σ)
-    (ok : Tuple rts → Mem → Tuple gts → World σ → α) (trap : World σ → α)
-    (exit : BitVec 32 → World σ → α) (oof invalid unsupported : α) :
-    callRetK rts gts r (fun a m b w => k (ok a m b w)) (fun w => k (trap w)) (fun x w => k (exit x w))
+    (ok : Tuple rts → Mem → Tuple gts → World σ → α) (trap : Store σ → α)
+    (exit : BitVec 32 → Store σ → α) (oof invalid unsupported : α) :
+    callRetK rts gts r (fun a m b w => k (ok a m b w)) (fun st => k (trap st)) (fun x st => k (exit x st))
         (k oof) (k invalid) (k unsupported) =
       k (callRetK rts gts r ok trap exit oof invalid unsupported) := by
   cases r with

@@ -54,28 +54,38 @@ structure Config (σ : Type) where
   locals : List Value
   store : Store σ
 
-/-- Outcome of an instruction sequence.  A trap and an exit (`proc_exit`) carry the
-    world, so that what the program did before it stopped is not lost. -/
+/-- Outcome of an instruction sequence.
+
+    A trap and an exit (`proc_exit`) carry the **whole store** at the point where
+    execution stopped: the memory, the globals and the world.  Nothing a program wrote
+    before it trapped is lost, also when the write was made by a callee: an embedder that
+    invokes the same instance again sees it (WebAssembly does not roll a trap back). -/
 inductive Res (σ : Type)
   | ok (c : Config σ)
   | br (l : Nat) (c : Config σ)
   | ret (c : Config σ)
-  | trap (w : World σ)
-  | exit (code : BitVec 32) (w : World σ)
+  | trap (st : Store σ)
+  | exit (code : BitVec 32) (st : Store σ)
   | oof | invalid | unsupported
 
-/-- Outcome of a function invocation. -/
+/-- Outcome of a function invocation.  `trap st` and `exit code st`: the store when the
+    invocation stopped. -/
 inductive FRes (σ : Type)
   | ok (vals : List Value) (st : Store σ)
-  | trap (w : World σ)
-  | exit (code : BitVec 32) (w : World σ)
+  | trap (st : Store σ)
+  | exit (code : BitVec 32) (st : Store σ)
   | oof | invalid | unsupported
 
-/-- Outcome of a call of an imported function, as the host gives it. -/
+/-- Outcome of a call of an imported function, as the host gives it.
+
+    A host call that traps or exits still returns the memory and the globals of the
+    caller: the host may have written them before it stopped (in a linked program the
+    "host" of an instance is the rest of the program, and a callee that traps after a
+    store into a shared memory has changed the caller's memory). -/
 inductive HRes (σ : Type)
   | ok (vals : List Value) (mem : Mem) (globals : List Value) (hs : σ)
-  | trap (hs : σ)
-  | exit (code : BitVec 32) (hs : σ)
+  | trap (mem : Mem) (globals : List Value) (hs : σ)
+  | exit (code : BitVec 32) (mem : Mem) (globals : List Value) (hs : σ)
   | oof | invalid | unsupported
 
 /-- Host model.  `call f args mem globals hs` is imported function `f` applied to
@@ -101,8 +111,8 @@ structure Env (σ : Type) where
 def hostRes {σ : Type} (r : HRes σ) (who : Callee) (args : List Value) (st : Store σ) : FRes σ :=
   match r with
   | .ok vals m g hs => .ok vals ⟨m, g, ⟨hs, ⟨who, args, st.mem.pages, some vals⟩ :: st.world.trace⟩⟩
-  | .trap hs => .trap ⟨hs, ⟨who, args, st.mem.pages, none⟩ :: st.world.trace⟩
-  | .exit c hs => .exit c ⟨hs, ⟨who, args, st.mem.pages, none⟩ :: st.world.trace⟩
+  | .trap m g hs => .trap ⟨m, g, ⟨hs, ⟨who, args, st.mem.pages, none⟩ :: st.world.trace⟩⟩
+  | .exit c m g hs => .exit c ⟨m, g, ⟨hs, ⟨who, args, st.mem.pages, none⟩ :: st.world.trace⟩⟩
   | .oof => .oof
   | .invalid => .invalid
   | .unsupported => .unsupported
@@ -313,17 +323,18 @@ def fopK {α : Type} (nan : NanChoice) : FOp → List Value → (List Value → 
     | .f32 a :: stk => ok (.f64 (F64.promote nan a) :: stk)
     | _ => invalid
 
-/-- Return from a call: results and globals are re-typed against the declared types. -/
+/-- Return from a call: results and globals are re-typed against the declared types.
+    A callee that trapped or exited hands its store on unchanged. -/
 def callRetK {α : Type} (rts gts : List ValType) (r : FRes σ)
-    (ok : Tuple rts → Mem → Tuple gts → World σ → α) (trap : World σ → α)
-    (exit : BitVec 32 → World σ → α) (oof invalid unsupported : α) : α :=
+    (ok : Tuple rts → Mem → Tuple gts → World σ → α) (trap : Store σ → α)
+    (exit : BitVec 32 → Store σ → α) (oof invalid unsupported : α) : α :=
   match r with
   | .ok vs st =>
     match decodeTuple rts vs, decodeTuple gts st.globals with
     | some a, some b => ok a st.mem b st.world
     | _, _ => invalid
-  | .trap w => trap w
-  | .exit c w => exit c w
+  | .trap st => trap st
+  | .exit c st => exit c st
   | .oof => oof
   | .invalid => invalid
   | .unsupported => unsupported
@@ -368,9 +379,9 @@ def callIndirectFn (env : Env σ) (tb : Nat) (ft : FuncType) (i : BitVec 32) (ar
   | none =>
     if tb ≠ 0 ∨ env.module.staticTable = false then .unsupported else
     match tableLookup env.module.elems i.toNat with
-    | none => .trap st.world
+    | none => .trap st
     | some f =>
-      if env.module.funcType f = some ft then callFn env f args st else .trap st.world
+      if env.module.funcType f = some ft then callFn env f args st else .trap st
 
 /-- Continuations of instruction sequences. -/
 abbrev Kont (σ : Type) := Res σ → FRes σ
@@ -381,7 +392,7 @@ abbrev Kont (σ : Type) := Res σ → FRes σ
     every alternative is a closed function of `(env, c, k)`, so unfolding one step
     never copies the whole interpreter. -/
 def plainStep : Instr → Env σ → Config σ → Kont σ → FRes σ
-  | .unreachable => fun _ c k => k (.trap c.store.world)
+  | .unreachable => fun _ c k => k (.trap c.store)
   | .nop => fun _ c k => k (.ok c)
   | .block _ _ => fun _ _ k => k .invalid
   | .loop _ _ => fun _ _ k => k .invalid
@@ -404,7 +415,7 @@ def plainStep : Instr → Env σ → Config σ → Kont σ → FRes σ
         (callFn env f ((c.stack.take ft.params.length).reverse) c.store)
         (fun rs m gs w => k (.ok ⟨(encodeTuple ft.results rs).reverse ++ c.stack.drop ft.params.length,
                                   c.locals, ⟨m, encodeTuple env.module.globalTypes gs, w⟩⟩))
-        (fun w => k (.trap w)) (fun x w => k (.exit x w)) (k .oof) (k .invalid) (k .unsupported)
+        (fun st => k (.trap st)) (fun x st => k (.exit x st)) (k .oof) (k .invalid) (k .unsupported)
     | none => k .invalid
   | .callIndirect ty tb => fun env c k =>
     match env.module.types[ty]?, c.stack with
@@ -413,7 +424,7 @@ def plainStep : Instr → Env σ → Config σ → Kont σ → FRes σ
         (callIndirectFn env tb ft i ((stk.take ft.params.length).reverse) c.store)
         (fun rs m gs w => k (.ok ⟨(encodeTuple ft.results rs).reverse ++ stk.drop ft.params.length,
                                   c.locals, ⟨m, encodeTuple env.module.globalTypes gs, w⟩⟩))
-        (fun w => k (.trap w)) (fun x w => k (.exit x w)) (k .oof) (k .invalid) (k .unsupported)
+        (fun st => k (.trap st)) (fun x st => k (.exit x st)) (k .oof) (k .invalid) (k .unsupported)
     | _, _ => k .invalid
   | .drop => fun _ c k =>
     match c.stack with
@@ -449,13 +460,13 @@ def plainStep : Instr → Env σ → Config σ → Kont σ → FRes σ
   | .load op _ off => fun _ c k =>
     match c.stack with
     | .i32 a :: stk =>
-      loadK op c.store.mem (a.toNat + off) (fun v => k (.ok ⟨v :: stk, c.locals, c.store⟩)) (k (.trap c.store.world))
+      loadK op c.store.mem (a.toNat + off) (fun v => k (.ok ⟨v :: stk, c.locals, c.store⟩)) (k (.trap c.store))
     | _ => k .invalid
   | .store op _ off => fun _ c k =>
     match c.stack with
     | v :: .i32 a :: stk =>
       storeK op c.store.mem (a.toNat + off) v
-        (fun m => k (.ok ⟨stk, c.locals, ⟨m, c.store.globals, c.store.world⟩⟩)) (k (.trap c.store.world)) (k .invalid)
+        (fun m => k (.ok ⟨stk, c.locals, ⟨m, c.store.globals, c.store.world⟩⟩)) (k (.trap c.store)) (k .invalid)
     | _ => k .invalid
   | .memorySize => fun _ c k =>
     k (.ok ⟨.i32 (BitVec.ofNat 32 c.store.mem.pages) :: c.stack, c.locals, c.store⟩)
@@ -468,13 +479,13 @@ def plainStep : Instr → Env σ → Config σ → Kont σ → FRes σ
     match c.stack with
     | .i32 n :: .i32 s :: .i32 d :: stk =>
       optK (c.store.mem.copy d.toNat s.toNat n.toNat)
-        (fun m => k (.ok ⟨stk, c.locals, ⟨m, c.store.globals, c.store.world⟩⟩)) (k (.trap c.store.world))
+        (fun m => k (.ok ⟨stk, c.locals, ⟨m, c.store.globals, c.store.world⟩⟩)) (k (.trap c.store))
     | _ => k .invalid
   | .memoryFill => fun _ c k =>
     match c.stack with
     | .i32 n :: .i32 v :: .i32 d :: stk =>
       optK (c.store.mem.fill d.toNat v n.toNat)
-        (fun m => k (.ok ⟨stk, c.locals, ⟨m, c.store.globals, c.store.world⟩⟩)) (k (.trap c.store.world))
+        (fun m => k (.ok ⟨stk, c.locals, ⟨m, c.store.globals, c.store.world⟩⟩)) (k (.trap c.store))
     | _ => k .invalid
   | .i32Const v => fun _ c k => k (.ok ⟨.i32 v :: c.stack, c.locals, c.store⟩)
   | .i64Const v => fun _ c k => k (.ok ⟨.i64 v :: c.stack, c.locals, c.store⟩)
@@ -491,12 +502,12 @@ def plainStep : Instr → Env σ → Config σ → Kont σ → FRes σ
   | .ibinop .w32 op => fun _ c k =>
     match c.stack with
     | .i32 b :: .i32 a :: stk =>
-      I32.binopK op a b (fun r => k (.ok ⟨.i32 r :: stk, c.locals, c.store⟩)) (k (.trap c.store.world))
+      I32.binopK op a b (fun r => k (.ok ⟨.i32 r :: stk, c.locals, c.store⟩)) (k (.trap c.store))
     | _ => k .invalid
   | .ibinop .w64 op => fun _ c k =>
     match c.stack with
     | .i64 b :: .i64 a :: stk =>
-      I64.binopK op a b (fun r => k (.ok ⟨.i64 r :: stk, c.locals, c.store⟩)) (k (.trap c.store.world))
+      I64.binopK op a b (fun r => k (.ok ⟨.i64 r :: stk, c.locals, c.store⟩)) (k (.trap c.store))
     | _ => k .invalid
   | .ieqz .w32 => fun _ c k =>
     match c.stack with
@@ -545,12 +556,12 @@ def plainStep : Instr → Env σ → Config σ → Kont σ → FRes σ
   | .fnum op => fun env c k =>
     match FOp.ofOpcode op with
     | some o =>
-      fopK env.host.nan o c.stack (fun stk => k (.ok ⟨stk, c.locals, c.store⟩)) (k (.trap c.store.world)) (k .invalid)
+      fopK env.host.nan o c.stack (fun stk => k (.ok ⟨stk, c.locals, c.store⟩)) (k (.trap c.store)) (k .invalid)
     | none => k .unsupported
   | .other opc sub imms => fun env c k =>
     match FOp.ofOther opc sub imms with
     | some o =>
-      fopK env.host.nan o c.stack (fun stk => k (.ok ⟨stk, c.locals, c.store⟩)) (k (.trap c.store.world)) (k .invalid)
+      fopK env.host.nan o c.stack (fun stk => k (.ok ⟨stk, c.locals, c.store⟩)) (k (.trap c.store)) (k .invalid)
     | none => k .unsupported
 
 mutual
@@ -589,8 +600,8 @@ def finishK (n : Nat) : Res σ → FRes σ
   | .ret c => .ok ((c.stack.take n).reverse) c.store
   | .br 0 c => .ok ((c.stack.take n).reverse) c.store
   | .br (_+1) _ => .invalid
-  | .trap w => .trap w
-  | .exit x w => .exit x w
+  | .trap st => .trap st
+  | .exit x st => .exit x st
   | .oof => .oof
   | .invalid => .invalid
   | .unsupported => .unsupported

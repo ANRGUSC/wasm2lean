@@ -13,6 +13,8 @@
       get <slot> <hex-field>             read an exported global
       decode <path.wasm>                 only decode
       fuel <n>                           fuel for the following invocations
+      host zero|trap                     what an imported function does in the following
+                                         invocations: return zeros (default), or trap
 
   Output: one line per command.  The harness compares them with the expectations of the
   `.wast` file; this program does not know what is expected.
@@ -176,6 +178,8 @@ structure State where
   registry : List (List Nat × Nat) := []
   fuel : Nat := 100000000
   cps : Bool := false
+  /-- imported functions trap (for the regression on stores after a trap) -/
+  trapImports : Bool := false
 
 def setSlot {α : Type} (a : Array (Option α)) (i : Nat) (v : Option α) : Array (Option α) :=
   let a := if a.size ≤ i then a ++ Array.replicate (i + 1 - a.size) none else a
@@ -188,6 +192,7 @@ def readModule (path : String) : IO (Option Module) := do
 def runLine (s : State) (line : String) : IO (State × String) := do
   match line.splitOn " " with
   | ["fuel", n] => return ({ s with fuel := n.toNat?.getD s.fuel }, "ok")
+  | ["host", kind] => return ({ s with trapImports := kind == "trap" }, "ok")
   | ["decode", path] =>
     match ← readModule path with
     | some _ => return (s, "decoded")
@@ -219,14 +224,16 @@ def runLine (s : State) (line : String) : IO (State × String) := do
         let argv := args.filter (· ≠ "") |>.map parseVal
         if argv.any (·.isNone) then return (s, "badarg") else
         let argv := argv.filterMap id
-        let r := if s.cps then invoke (spectestHost inst.m) s.fuel inst.m f argv inst.st
-                 else invokeD (spectestHost inst.m) s.fuel inst.m f argv inst.st
+        let h := if s.trapImports then trapHost else spectestHost inst.m
+        let r := if s.cps then invoke h s.fuel inst.m f argv inst.st
+                 else invokeD h s.fuel inst.m f argv inst.st
         match r with
         | .ok vs st' =>
           return ({ s with insts := s.insts.set! i (some ⟨inst.m, st'⟩) },
                   "ok " ++ " ".intercalate (vs.map Value.show))
-        | .trap _ => return (s, "trap")
-        | .exit _ _ => return (s, "exit")
+        -- a trap rolls nothing back: the instance continues in the store of the trap
+        | .trap st' => return ({ s with insts := s.insts.set! i (some ⟨inst.m, st'⟩) }, "trap")
+        | .exit _ st' => return ({ s with insts := s.insts.set! i (some ⟨inst.m, st'⟩) }, "exit")
         | .oof => return (s, "oof")
         | .invalid => return (s, "invalid")
         | .unsupported => return (s, "unsupported")
@@ -271,25 +278,6 @@ def ext : Nat → Host Unit := fun _ => zeroHost default
 
 def runner (cps : Bool) : Link.Runner Unit := if cps then invoke else invokeD
 
-/-- What survives an instantiation that trapped: the segments applied before the trap
-    (a start function that traps leaves the state it started in: the state after a trap
-    is not part of the model). -/
-def survivors (insts : List Link.Inst) (i : Nat) (ps : Link.PState Unit) : Link.PState Unit :=
-  match insts[i]? with
-  | none => ps
-  | some it =>
-    match Link.initGlobals it (it.globals.length - it.mod.globals.length) it.mod.globals ps with
-    | none => ps
-    | some ps1 =>
-      match Link.initElems it i it.mod.elems ps1 with
-      | .trap ps2 => ps2
-      | .unsupported => ps1
-      | .ok ps2 =>
-        match Link.initDatas it it.mod.datas ps2 with
-        | .trap ps3 => ps3
-        | .unsupported => ps2
-        | .ok ps3 => ps3
-
 /-- A script instantiates a module while the program runs, and an import is matched against
     the memory as it is at that moment.  `Link.link` is static and reads declarations, so
     the runner declares the memory of a running instance with its current size. -/
@@ -329,9 +317,12 @@ def addModule (s : State) (m : Module) : State × Option Nat × String :=
         tables := s.ps.tables ++ init.tables.drop s.ps.tables.length }
       match Link.initInstWith (runner s.cps) layout.insts ext s.fuel n ps0 with
       | .ok _ ps' => ({ s with mods := mods', layout := layout, ps := ps' }, some n, "instantiated")
-      | .trap _ =>
-        -- the instance stays: a shared table may hold its functions
-        ({ s with mods := mods', layout := layout, ps := survivors layout.insts n ps0 }, none, "insttrap")
+      | .trap ps' =>
+        -- The instance stays in the program (a shared table may hold its functions), and so
+        -- does everything its instantiation did before it trapped: the segments that were
+        -- applied, and what its start function wrote, also into the memories and globals
+        -- it imports.  The script has no slot for it.
+        ({ s with mods := mods', layout := layout, ps := ps' }, none, "insttrap")
       | .exit _ _ => (s, none, "error exit")
       | .oof => (s, none, "error out of fuel")
       | .invalid => (s, none, "error invalid")
@@ -373,8 +364,9 @@ def runLine (s : State) (line : String) : IO (State × String) := do
           let argv := argv.filterMap id
           match Link.callWith (runner s.cps) s.layout.insts ext s.fuel k f argv s.ps with
           | .ok vs ps' => return ({ s with ps := ps' }, "ok " ++ " ".intercalate (vs.map Value.show))
-          | .trap _ => return (s, "trap")
-          | .exit _ _ => return (s, "exit")
+          -- a trap rolls nothing back: the program goes on from the state it left
+          | .trap ps' => return ({ s with ps := ps' }, "trap")
+          | .exit _ ps' => return ({ s with ps := ps' }, "exit")
           | .oof => return (s, "oof")
           | .invalid => return (s, "invalid")
           | .unsupported => return (s, "unsupported")

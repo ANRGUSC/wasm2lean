@@ -12,3 +12,5 @@ bench/results/smoke*/
 bench/spec-suite/
 tools/wasi-sdk/
 tools/wasmtime/
+tools/wasmtime-py
+bench/results/tmp-*/

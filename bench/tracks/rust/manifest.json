@@ -1,0 +1,10410 @@
+{
+ "track": "rust",
+ "modules": [
+  {
+   "id": "rust/n_arith/rustc-O0",
+   "family": "nostd",
+   "prog": "n_arith",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/nostd/n_arith__rustc-O0.wasm",
+   "src": "tracks/rust/src/nostd/n_arith.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "add_checked",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "mul_wrapping",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "div_or_trap",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "rem_euclid32",
+     "kinds": [
+      "i32",
+      "r:1:1000"
+     ]
+    },
+    {
+     "name": "sat_sub",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "shift_mix",
+     "kinds": [
+      "i32",
+      "u40"
+     ]
+    },
+    {
+     "name": "abs_diff64",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "add_plain",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 3674
+  },
+  {
+   "id": "rust/n_arith/rustc-O1",
+   "family": "nostd",
+   "prog": "n_arith",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/nostd/n_arith__rustc-O1.wasm",
+   "src": "tracks/rust/src/nostd/n_arith.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "add_checked",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "mul_wrapping",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "div_or_trap",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "rem_euclid32",
+     "kinds": [
+      "i32",
+      "r:1:1000"
+     ]
+    },
+    {
+     "name": "sat_sub",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "shift_mix",
+     "kinds": [
+      "i32",
+      "u40"
+     ]
+    },
+    {
+     "name": "abs_diff64",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "add_plain",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 1695
+  },
+  {
+   "id": "rust/n_arith/rustc-O3",
+   "family": "nostd",
+   "prog": "n_arith",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/nostd/n_arith__rustc-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_arith.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "add_checked",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "mul_wrapping",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "div_or_trap",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "rem_euclid32",
+     "kinds": [
+      "i32",
+      "r:1:1000"
+     ]
+    },
+    {
+     "name": "sat_sub",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "shift_mix",
+     "kinds": [
+      "i32",
+      "u40"
+     ]
+    },
+    {
+     "name": "abs_diff64",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "add_plain",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 1695
+  },
+  {
+   "id": "rust/n_arith/rustc-Os-lto",
+   "family": "nostd",
+   "prog": "n_arith",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/nostd/n_arith__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/nostd/n_arith.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "add_checked",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "mul_wrapping",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "div_or_trap",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "rem_euclid32",
+     "kinds": [
+      "i32",
+      "r:1:1000"
+     ]
+    },
+    {
+     "name": "sat_sub",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "shift_mix",
+     "kinds": [
+      "i32",
+      "u40"
+     ]
+    },
+    {
+     "name": "abs_diff64",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "add_plain",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 941
+  },
+  {
+   "id": "rust/n_arith/wopt-O3",
+   "family": "nostd",
+   "prog": "n_arith",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/nostd/n_arith__wopt-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_arith.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "add_checked",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "mul_wrapping",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "div_or_trap",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "rem_euclid32",
+     "kinds": [
+      "i32",
+      "r:1:1000"
+     ]
+    },
+    {
+     "name": "sat_sub",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "shift_mix",
+     "kinds": [
+      "i32",
+      "u40"
+     ]
+    },
+    {
+     "name": "abs_diff64",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "add_plain",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 1847
+  },
+  {
+   "id": "rust/n_ascii/rustc-O0",
+   "family": "nostd",
+   "prog": "n_ascii",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/nostd/n_ascii__rustc-O0.wasm",
+   "src": "tracks/rust/src/nostd/n_ascii.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "atoi",
+     "kinds": [
+      "str:12"
+     ]
+    },
+    {
+     "name": "itoa_len",
+     "kinds": [
+      "i32",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "count_upper",
+     "kinds": [
+      "str:40"
+     ]
+    },
+    {
+     "name": "to_lower_sum",
+     "kinds": [
+      "str:32"
+     ]
+    },
+    {
+     "name": "is_palindrome",
+     "kinds": [
+      "str:10"
+     ]
+    },
+    {
+     "name": "find_byte",
+     "kinds": [
+      "str:40",
+      "r:32:126"
+     ]
+    },
+    {
+     "name": "utf8_ok",
+     "kinds": [
+      "ptr:12"
+     ]
+    }
+   ],
+   "bytes": 24603
+  },
+  {
+   "id": "rust/n_ascii/rustc-O1",
+   "family": "nostd",
+   "prog": "n_ascii",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/nostd/n_ascii__rustc-O1.wasm",
+   "src": "tracks/rust/src/nostd/n_ascii.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "atoi",
+     "kinds": [
+      "str:12"
+     ]
+    },
+    {
+     "name": "itoa_len",
+     "kinds": [
+      "i32",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "count_upper",
+     "kinds": [
+      "str:40"
+     ]
+    },
+    {
+     "name": "to_lower_sum",
+     "kinds": [
+      "str:32"
+     ]
+    },
+    {
+     "name": "is_palindrome",
+     "kinds": [
+      "str:10"
+     ]
+    },
+    {
+     "name": "find_byte",
+     "kinds": [
+      "str:40",
+      "r:32:126"
+     ]
+    },
+    {
+     "name": "utf8_ok",
+     "kinds": [
+      "ptr:12"
+     ]
+    }
+   ],
+   "bytes": 6221
+  },
+  {
+   "id": "rust/n_ascii/rustc-O3",
+   "family": "nostd",
+   "prog": "n_ascii",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/nostd/n_ascii__rustc-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_ascii.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "atoi",
+     "kinds": [
+      "str:12"
+     ]
+    },
+    {
+     "name": "itoa_len",
+     "kinds": [
+      "i32",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "count_upper",
+     "kinds": [
+      "str:40"
+     ]
+    },
+    {
+     "name": "to_lower_sum",
+     "kinds": [
+      "str:32"
+     ]
+    },
+    {
+     "name": "is_palindrome",
+     "kinds": [
+      "str:10"
+     ]
+    },
+    {
+     "name": "find_byte",
+     "kinds": [
+      "str:40",
+      "r:32:126"
+     ]
+    },
+    {
+     "name": "utf8_ok",
+     "kinds": [
+      "ptr:12"
+     ]
+    }
+   ],
+   "bytes": 4139
+  },
+  {
+   "id": "rust/n_ascii/rustc-Os-lto",
+   "family": "nostd",
+   "prog": "n_ascii",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/nostd/n_ascii__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/nostd/n_ascii.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "atoi",
+     "kinds": [
+      "str:12"
+     ]
+    },
+    {
+     "name": "itoa_len",
+     "kinds": [
+      "i32",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "count_upper",
+     "kinds": [
+      "str:40"
+     ]
+    },
+    {
+     "name": "to_lower_sum",
+     "kinds": [
+      "str:32"
+     ]
+    },
+    {
+     "name": "is_palindrome",
+     "kinds": [
+      "str:10"
+     ]
+    },
+    {
+     "name": "find_byte",
+     "kinds": [
+      "str:40",
+      "r:32:126"
+     ]
+    },
+    {
+     "name": "utf8_ok",
+     "kinds": [
+      "ptr:12"
+     ]
+    }
+   ],
+   "bytes": 2182
+  },
+  {
+   "id": "rust/n_ascii/wopt-O3",
+   "family": "nostd",
+   "prog": "n_ascii",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/nostd/n_ascii__wopt-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_ascii.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "atoi",
+     "kinds": [
+      "str:12"
+     ]
+    },
+    {
+     "name": "itoa_len",
+     "kinds": [
+      "i32",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "count_upper",
+     "kinds": [
+      "str:40"
+     ]
+    },
+    {
+     "name": "to_lower_sum",
+     "kinds": [
+      "str:32"
+     ]
+    },
+    {
+     "name": "is_palindrome",
+     "kinds": [
+      "str:10"
+     ]
+    },
+    {
+     "name": "find_byte",
+     "kinds": [
+      "str:40",
+      "r:32:126"
+     ]
+    },
+    {
+     "name": "utf8_ok",
+     "kinds": [
+      "ptr:12"
+     ]
+    }
+   ],
+   "bytes": 9646
+  },
+  {
+   "id": "rust/n_assert/rustc-O0",
+   "family": "nostd",
+   "prog": "n_assert",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/nostd/n_assert__rustc-O0.wasm",
+   "src": "tracks/rust/src/nostd/n_assert.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "assert_small",
+     "kinds": [
+      "u150"
+     ]
+    },
+    {
+     "name": "expect_some",
+     "kinds": [
+      "u12"
+     ]
+    },
+    {
+     "name": "unreachable_arm",
+     "kinds": [
+      "u5"
+     ]
+    },
+    {
+     "name": "never_panics",
+     "kinds": [
+      "u5"
+     ]
+    },
+    {
+     "name": "debug_only",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "first_two",
+     "kinds": [
+      "ptr:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "array_from",
+     "kinds": [
+      "ptr:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "sub_overflow",
+     "kinds": [
+      "u10",
+      "u10"
+     ]
+    }
+   ],
+   "bytes": 7075
+  },
+  {
+   "id": "rust/n_assert/rustc-O1",
+   "family": "nostd",
+   "prog": "n_assert",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/nostd/n_assert__rustc-O1.wasm",
+   "src": "tracks/rust/src/nostd/n_assert.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "assert_small",
+     "kinds": [
+      "u150"
+     ]
+    },
+    {
+     "name": "expect_some",
+     "kinds": [
+      "u12"
+     ]
+    },
+    {
+     "name": "unreachable_arm",
+     "kinds": [
+      "u5"
+     ]
+    },
+    {
+     "name": "never_panics",
+     "kinds": [
+      "u5"
+     ]
+    },
+    {
+     "name": "debug_only",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "first_two",
+     "kinds": [
+      "ptr:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "array_from",
+     "kinds": [
+      "ptr:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "sub_overflow",
+     "kinds": [
+      "u10",
+      "u10"
+     ]
+    }
+   ],
+   "bytes": 3262
+  },
+  {
+   "id": "rust/n_assert/rustc-O3",
+   "family": "nostd",
+   "prog": "n_assert",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/nostd/n_assert__rustc-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_assert.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "assert_small",
+     "kinds": [
+      "u150"
+     ]
+    },
+    {
+     "name": "expect_some",
+     "kinds": [
+      "u12"
+     ]
+    },
+    {
+     "name": "unreachable_arm",
+     "kinds": [
+      "u5"
+     ]
+    },
+    {
+     "name": "never_panics",
+     "kinds": [
+      "u5"
+     ]
+    },
+    {
+     "name": "debug_only",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "first_two",
+     "kinds": [
+      "ptr:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "array_from",
+     "kinds": [
+      "ptr:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "sub_overflow",
+     "kinds": [
+      "u10",
+      "u10"
+     ]
+    }
+   ],
+   "bytes": 3262
+  },
+  {
+   "id": "rust/n_assert/rustc-Os-lto",
+   "family": "nostd",
+   "prog": "n_assert",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/nostd/n_assert__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/nostd/n_assert.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "assert_small",
+     "kinds": [
+      "u150"
+     ]
+    },
+    {
+     "name": "expect_some",
+     "kinds": [
+      "u12"
+     ]
+    },
+    {
+     "name": "unreachable_arm",
+     "kinds": [
+      "u5"
+     ]
+    },
+    {
+     "name": "never_panics",
+     "kinds": [
+      "u5"
+     ]
+    },
+    {
+     "name": "debug_only",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "first_two",
+     "kinds": [
+      "ptr:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "array_from",
+     "kinds": [
+      "ptr:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "sub_overflow",
+     "kinds": [
+      "u10",
+      "u10"
+     ]
+    }
+   ],
+   "bytes": 998
+  },
+  {
+   "id": "rust/n_assert/wopt-O3",
+   "family": "nostd",
+   "prog": "n_assert",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/nostd/n_assert__wopt-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_assert.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "assert_small",
+     "kinds": [
+      "u150"
+     ]
+    },
+    {
+     "name": "expect_some",
+     "kinds": [
+      "u12"
+     ]
+    },
+    {
+     "name": "unreachable_arm",
+     "kinds": [
+      "u5"
+     ]
+    },
+    {
+     "name": "never_panics",
+     "kinds": [
+      "u5"
+     ]
+    },
+    {
+     "name": "debug_only",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "first_two",
+     "kinds": [
+      "ptr:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "array_from",
+     "kinds": [
+      "ptr:8",
+      "u8"
+     ]
+    },
+    {
+     "name": "sub_overflow",
+     "kinds": [
+      "u10",
+      "u10"
+     ]
+    }
+   ],
+   "bytes": 2693
+  },
+  {
+   "id": "rust/n_bits/rustc-O0",
+   "family": "nostd",
+   "prog": "n_bits",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/nostd/n_bits__rustc-O0.wasm",
+   "src": "tracks/rust/src/nostd/n_bits.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "popcount",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "popcount_loop",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "leading",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "reverse_bits32",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "next_pow2",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "parity64",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "bit_at",
+     "kinds": [
+      "i64",
+      "u80"
+     ]
+    }
+   ],
+   "bytes": 2598
+  },
+  {
+   "id": "rust/n_bits/rustc-O1",
+   "family": "nostd",
+   "prog": "n_bits",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/nostd/n_bits__rustc-O1.wasm",
+   "src": "tracks/rust/src/nostd/n_bits.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "popcount",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "popcount_loop",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "leading",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "reverse_bits32",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "next_pow2",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "parity64",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "bit_at",
+     "kinds": [
+      "i64",
+      "u80"
+     ]
+    }
+   ],
+   "bytes": 744
+  },
+  {
+   "id": "rust/n_bits/rustc-O3",
+   "family": "nostd",
+   "prog": "n_bits",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/nostd/n_bits__rustc-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_bits.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "popcount",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "popcount_loop",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "leading",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "reverse_bits32",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "next_pow2",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "parity64",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "bit_at",
+     "kinds": [
+      "i64",
+      "u80"
+     ]
+    }
+   ],
+   "bytes": 728
+  },
+  {
+   "id": "rust/n_bits/rustc-Os-lto",
+   "family": "nostd",
+   "prog": "n_bits",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/nostd/n_bits__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/nostd/n_bits.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "popcount",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "popcount_loop",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "leading",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "reverse_bits32",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "next_pow2",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "parity64",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "bit_at",
+     "kinds": [
+      "i64",
+      "u80"
+     ]
+    }
+   ],
+   "bytes": 764
+  },
+  {
+   "id": "rust/n_bits/wopt-O3",
+   "family": "nostd",
+   "prog": "n_bits",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/nostd/n_bits__wopt-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_bits.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "popcount",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "popcount_loop",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "leading",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "reverse_bits32",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "next_pow2",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "parity64",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "bit_at",
+     "kinds": [
+      "i64",
+      "u80"
+     ]
+    }
+   ],
+   "bytes": 1546
+  },
+  {
+   "id": "rust/n_checksum/rustc-O0",
+   "family": "nostd",
+   "prog": "n_checksum",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/nostd/n_checksum__rustc-O0.wasm",
+   "src": "tracks/rust/src/nostd/n_checksum.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "crc32",
+     "kinds": [
+      "ptr:48",
+      "u48"
+     ]
+    },
+    {
+     "name": "adler32",
+     "kinds": [
+      "ptr:64",
+      "u64"
+     ]
+    },
+    {
+     "name": "fnv1a64",
+     "kinds": [
+      "ptr:40",
+      "u40"
+     ]
+    },
+    {
+     "name": "rolling",
+     "kinds": [
+      "ptr:32",
+      "i32"
+     ]
+    },
+    {
+     "name": "fletcher16",
+     "kinds": [
+      "ptr:24"
+     ]
+    }
+   ],
+   "bytes": 12280
+  },
+  {
+   "id": "rust/n_checksum/rustc-O1",
+   "family": "nostd",
+   "prog": "n_checksum",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/nostd/n_checksum__rustc-O1.wasm",
+   "src": "tracks/rust/src/nostd/n_checksum.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "crc32",
+     "kinds": [
+      "ptr:48",
+      "u48"
+     ]
+    },
+    {
+     "name": "adler32",
+     "kinds": [
+      "ptr:64",
+      "u64"
+     ]
+    },
+    {
+     "name": "fnv1a64",
+     "kinds": [
+      "ptr:40",
+      "u40"
+     ]
+    },
+    {
+     "name": "rolling",
+     "kinds": [
+      "ptr:32",
+      "i32"
+     ]
+    },
+    {
+     "name": "fletcher16",
+     "kinds": [
+      "ptr:24"
+     ]
+    }
+   ],
+   "bytes": 2478
+  },
+  {
+   "id": "rust/n_checksum/rustc-O3",
+   "family": "nostd",
+   "prog": "n_checksum",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/nostd/n_checksum__rustc-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_checksum.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "crc32",
+     "kinds": [
+      "ptr:48",
+      "u48"
+     ]
+    },
+    {
+     "name": "adler32",
+     "kinds": [
+      "ptr:64",
+      "u64"
+     ]
+    },
+    {
+     "name": "fnv1a64",
+     "kinds": [
+      "ptr:40",
+      "u40"
+     ]
+    },
+    {
+     "name": "rolling",
+     "kinds": [
+      "ptr:32",
+      "i32"
+     ]
+    },
+    {
+     "name": "fletcher16",
+     "kinds": [
+      "ptr:24"
+     ]
+    }
+   ],
+   "bytes": 2762
+  },
+  {
+   "id": "rust/n_checksum/rustc-Os-lto",
+   "family": "nostd",
+   "prog": "n_checksum",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/nostd/n_checksum__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/nostd/n_checksum.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "crc32",
+     "kinds": [
+      "ptr:48",
+      "u48"
+     ]
+    },
+    {
+     "name": "adler32",
+     "kinds": [
+      "ptr:64",
+      "u64"
+     ]
+    },
+    {
+     "name": "fnv1a64",
+     "kinds": [
+      "ptr:40",
+      "u40"
+     ]
+    },
+    {
+     "name": "rolling",
+     "kinds": [
+      "ptr:32",
+      "i32"
+     ]
+    },
+    {
+     "name": "fletcher16",
+     "kinds": [
+      "ptr:24"
+     ]
+    }
+   ],
+   "bytes": 857
+  },
+  {
+   "id": "rust/n_checksum/wopt-O3",
+   "family": "nostd",
+   "prog": "n_checksum",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/nostd/n_checksum__wopt-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_checksum.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "crc32",
+     "kinds": [
+      "ptr:48",
+      "u48"
+     ]
+    },
+    {
+     "name": "adler32",
+     "kinds": [
+      "ptr:64",
+      "u64"
+     ]
+    },
+    {
+     "name": "fnv1a64",
+     "kinds": [
+      "ptr:40",
+      "u40"
+     ]
+    },
+    {
+     "name": "rolling",
+     "kinds": [
+      "ptr:32",
+      "i32"
+     ]
+    },
+    {
+     "name": "fletcher16",
+     "kinds": [
+      "ptr:24"
+     ]
+    }
+   ],
+   "bytes": 5112
+  },
+  {
+   "id": "rust/n_copy/rustc-O0",
+   "family": "nostd",
+   "prog": "n_copy",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/nostd/n_copy__rustc-O0.wasm",
+   "src": "tracks/rust/src/nostd/n_copy.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "copy_half",
+     "kinds": [
+      "ptr:64"
+     ]
+    },
+    {
+     "name": "fill_range",
+     "kinds": [
+      "ptr:64",
+      "u64",
+      "u64",
+      "i32"
+     ]
+    },
+    {
+     "name": "rotate",
+     "kinds": [
+      "ptr:48",
+      "u48"
+     ]
+    },
+    {
+     "name": "overlap",
+     "kinds": [
+      "ptr:64",
+      "u40"
+     ]
+    },
+    {
+     "name": "swap_halves",
+     "kinds": [
+      "ptr:64"
+     ]
+    },
+    {
+     "name": "zero_big",
+     "kinds": [
+      "ptr:256",
+      "u256"
+     ]
+    }
+   ],
+   "bytes": 19087
+  },
+  {
+   "id": "rust/n_copy/rustc-O1",
+   "family": "nostd",
+   "prog": "n_copy",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/nostd/n_copy__rustc-O1.wasm",
+   "src": "tracks/rust/src/nostd/n_copy.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "copy_half",
+     "kinds": [
+      "ptr:64"
+     ]
+    },
+    {
+     "name": "fill_range",
+     "kinds": [
+      "ptr:64",
+      "u64",
+      "u64",
+      "i32"
+     ]
+    },
+    {
+     "name": "rotate",
+     "kinds": [
+      "ptr:48",
+      "u48"
+     ]
+    },
+    {
+     "name": "overlap",
+     "kinds": [
+      "ptr:64",
+      "u40"
+     ]
+    },
+    {
+     "name": "swap_halves",
+     "kinds": [
+      "ptr:64"
+     ]
+    },
+    {
+     "name": "zero_big",
+     "kinds": [
+      "ptr:256",
+      "u256"
+     ]
+    }
+   ],
+   "bytes": 5597
+  },
+  {
+   "id": "rust/n_copy/rustc-O3",
+   "family": "nostd",
+   "prog": "n_copy",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/nostd/n_copy__rustc-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_copy.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "copy_half",
+     "kinds": [
+      "ptr:64"
+     ]
+    },
+    {
+     "name": "fill_range",
+     "kinds": [
+      "ptr:64",
+      "u64",
+      "u64",
+      "i32"
+     ]
+    },
+    {
+     "name": "rotate",
+     "kinds": [
+      "ptr:48",
+      "u48"
+     ]
+    },
+    {
+     "name": "overlap",
+     "kinds": [
+      "ptr:64",
+      "u40"
+     ]
+    },
+    {
+     "name": "swap_halves",
+     "kinds": [
+      "ptr:64"
+     ]
+    },
+    {
+     "name": "zero_big",
+     "kinds": [
+      "ptr:256",
+      "u256"
+     ]
+    }
+   ],
+   "bytes": 6079
+  },
+  {
+   "id": "rust/n_copy/rustc-Os-lto",
+   "family": "nostd",
+   "prog": "n_copy",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/nostd/n_copy__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/nostd/n_copy.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "copy_half",
+     "kinds": [
+      "ptr:64"
+     ]
+    },
+    {
+     "name": "fill_range",
+     "kinds": [
+      "ptr:64",
+      "u64",
+      "u64",
+      "i32"
+     ]
+    },
+    {
+     "name": "rotate",
+     "kinds": [
+      "ptr:48",
+      "u48"
+     ]
+    },
+    {
+     "name": "overlap",
+     "kinds": [
+      "ptr:64",
+      "u40"
+     ]
+    },
+    {
+     "name": "swap_halves",
+     "kinds": [
+      "ptr:64"
+     ]
+    },
+    {
+     "name": "zero_big",
+     "kinds": [
+      "ptr:256",
+      "u256"
+     ]
+    }
+   ],
+   "bytes": 1538
+  },
+  {
+   "id": "rust/n_copy/wopt-O3",
+   "family": "nostd",
+   "prog": "n_copy",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/nostd/n_copy__wopt-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_copy.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "copy_half",
+     "kinds": [
+      "ptr:64"
+     ]
+    },
+    {
+     "name": "fill_range",
+     "kinds": [
+      "ptr:64",
+      "u64",
+      "u64",
+      "i32"
+     ]
+    },
+    {
+     "name": "rotate",
+     "kinds": [
+      "ptr:48",
+      "u48"
+     ]
+    },
+    {
+     "name": "overlap",
+     "kinds": [
+      "ptr:64",
+      "u40"
+     ]
+    },
+    {
+     "name": "swap_halves",
+     "kinds": [
+      "ptr:64"
+     ]
+    },
+    {
+     "name": "zero_big",
+     "kinds": [
+      "ptr:256",
+      "u256"
+     ]
+    }
+   ],
+   "bytes": 9554
+  },
+  {
+   "id": "rust/n_enum/rustc-O0",
+   "family": "nostd",
+   "prog": "n_enum",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/nostd/n_enum__rustc-O0.wasm",
+   "src": "tracks/rust/src/nostd/n_enum.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "shape_weight",
+     "kinds": [
+      "u8",
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "ratio_or",
+     "kinds": [
+      "i32",
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "hex_pair",
+     "kinds": [
+      "r:40:110",
+      "r:40:110"
+     ]
+    },
+    {
+     "name": "same_shape",
+     "kinds": [
+      "u8",
+      "u8",
+      "u3"
+     ]
+    },
+    {
+     "name": "must_be_some",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 5113
+  },
+  {
+   "id": "rust/n_enum/rustc-O1",
+   "family": "nostd",
+   "prog": "n_enum",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/nostd/n_enum__rustc-O1.wasm",
+   "src": "tracks/rust/src/nostd/n_enum.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "shape_weight",
+     "kinds": [
+      "u8",
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "ratio_or",
+     "kinds": [
+      "i32",
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "hex_pair",
+     "kinds": [
+      "r:40:110",
+      "r:40:110"
+     ]
+    },
+    {
+     "name": "same_shape",
+     "kinds": [
+      "u8",
+      "u8",
+      "u3"
+     ]
+    },
+    {
+     "name": "must_be_some",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 1367
+  },
+  {
+   "id": "rust/n_enum/rustc-O3",
+   "family": "nostd",
+   "prog": "n_enum",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/nostd/n_enum__rustc-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_enum.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "shape_weight",
+     "kinds": [
+      "u8",
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "ratio_or",
+     "kinds": [
+      "i32",
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "hex_pair",
+     "kinds": [
+      "r:40:110",
+      "r:40:110"
+     ]
+    },
+    {
+     "name": "same_shape",
+     "kinds": [
+      "u8",
+      "u8",
+      "u3"
+     ]
+    },
+    {
+     "name": "must_be_some",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 1304
+  },
+  {
+   "id": "rust/n_enum/rustc-Os-lto",
+   "family": "nostd",
+   "prog": "n_enum",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/nostd/n_enum__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/nostd/n_enum.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "shape_weight",
+     "kinds": [
+      "u8",
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "ratio_or",
+     "kinds": [
+      "i32",
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "hex_pair",
+     "kinds": [
+      "r:40:110",
+      "r:40:110"
+     ]
+    },
+    {
+     "name": "same_shape",
+     "kinds": [
+      "u8",
+      "u8",
+      "u3"
+     ]
+    },
+    {
+     "name": "must_be_some",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 1368
+  },
+  {
+   "id": "rust/n_enum/wopt-O3",
+   "family": "nostd",
+   "prog": "n_enum",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/nostd/n_enum__wopt-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_enum.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "shape_weight",
+     "kinds": [
+      "u8",
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "ratio_or",
+     "kinds": [
+      "i32",
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "hex_pair",
+     "kinds": [
+      "r:40:110",
+      "r:40:110"
+     ]
+    },
+    {
+     "name": "same_shape",
+     "kinds": [
+      "u8",
+      "u8",
+      "u3"
+     ]
+    },
+    {
+     "name": "must_be_some",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 3024
+  },
+  {
+   "id": "rust/n_fixed/rustc-O0",
+   "family": "nostd",
+   "prog": "n_fixed",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/nostd/n_fixed__rustc-O0.wasm",
+   "src": "tracks/rust/src/nostd/n_fixed.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mul_q32",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "mulhi",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "div_q16",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "udiv128",
+     "kinds": [
+      "i64",
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "umod128",
+     "kinds": [
+      "i64",
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "lerp_q8",
+     "kinds": [
+      "i32",
+      "i32",
+      "u256"
+     ]
+    },
+    {
+     "name": "checked_mul64",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    }
+   ],
+   "bytes": 8533
+  },
+  {
+   "id": "rust/n_fixed/rustc-O1",
+   "family": "nostd",
+   "prog": "n_fixed",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/nostd/n_fixed__rustc-O1.wasm",
+   "src": "tracks/rust/src/nostd/n_fixed.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mul_q32",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "mulhi",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "div_q16",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "udiv128",
+     "kinds": [
+      "i64",
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "umod128",
+     "kinds": [
+      "i64",
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "lerp_q8",
+     "kinds": [
+      "i32",
+      "i32",
+      "u256"
+     ]
+    },
+    {
+     "name": "checked_mul64",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    }
+   ],
+   "bytes": 2626
+  },
+  {
+   "id": "rust/n_fixed/rustc-O3",
+   "family": "nostd",
+   "prog": "n_fixed",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/nostd/n_fixed__rustc-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_fixed.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mul_q32",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "mulhi",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "div_q16",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "udiv128",
+     "kinds": [
+      "i64",
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "umod128",
+     "kinds": [
+      "i64",
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "lerp_q8",
+     "kinds": [
+      "i32",
+      "i32",
+      "u256"
+     ]
+    },
+    {
+     "name": "checked_mul64",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    }
+   ],
+   "bytes": 2626
+  },
+  {
+   "id": "rust/n_fixed/rustc-Os-lto",
+   "family": "nostd",
+   "prog": "n_fixed",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/nostd/n_fixed__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/nostd/n_fixed.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mul_q32",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "mulhi",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "div_q16",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "udiv128",
+     "kinds": [
+      "i64",
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "umod128",
+     "kinds": [
+      "i64",
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "lerp_q8",
+     "kinds": [
+      "i32",
+      "i32",
+      "u256"
+     ]
+    },
+    {
+     "name": "checked_mul64",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    }
+   ],
+   "bytes": 2630
+  },
+  {
+   "id": "rust/n_fixed/wopt-O3",
+   "family": "nostd",
+   "prog": "n_fixed",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/nostd/n_fixed__wopt-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_fixed.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mul_q32",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "mulhi",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "div_q16",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "udiv128",
+     "kinds": [
+      "i64",
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "umod128",
+     "kinds": [
+      "i64",
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "lerp_q8",
+     "kinds": [
+      "i32",
+      "i32",
+      "u256"
+     ]
+    },
+    {
+     "name": "checked_mul64",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    }
+   ],
+   "bytes": 3453
+  },
+  {
+   "id": "rust/n_float/rustc-O0",
+   "family": "nostd",
+   "prog": "n_float",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/nostd/n_float__rustc-O0.wasm",
+   "src": "tracks/rust/src/nostd/n_float.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "to_int_sat",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "to_u64_sat",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "mix",
+     "kinds": [
+      "f64",
+      "f64",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "clamp01",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "classify",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "bits_roundtrip",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "total_order",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "poly",
+     "kinds": [
+      "fr:-4:4"
+     ]
+    }
+   ],
+   "bytes": 4146
+  },
+  {
+   "id": "rust/n_float/rustc-O1",
+   "family": "nostd",
+   "prog": "n_float",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/nostd/n_float__rustc-O1.wasm",
+   "src": "tracks/rust/src/nostd/n_float.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "to_int_sat",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "to_u64_sat",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "mix",
+     "kinds": [
+      "f64",
+      "f64",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "clamp01",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "classify",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "bits_roundtrip",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "total_order",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "poly",
+     "kinds": [
+      "fr:-4:4"
+     ]
+    }
+   ],
+   "bytes": 845
+  },
+  {
+   "id": "rust/n_float/rustc-O3",
+   "family": "nostd",
+   "prog": "n_float",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/nostd/n_float__rustc-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_float.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "to_int_sat",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "to_u64_sat",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "mix",
+     "kinds": [
+      "f64",
+      "f64",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "clamp01",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "classify",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "bits_roundtrip",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "total_order",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "poly",
+     "kinds": [
+      "fr:-4:4"
+     ]
+    }
+   ],
+   "bytes": 845
+  },
+  {
+   "id": "rust/n_float/rustc-Os-lto",
+   "family": "nostd",
+   "prog": "n_float",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/nostd/n_float__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/nostd/n_float.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "to_int_sat",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "to_u64_sat",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "mix",
+     "kinds": [
+      "f64",
+      "f64",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "clamp01",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "classify",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "bits_roundtrip",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "total_order",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "poly",
+     "kinds": [
+      "fr:-4:4"
+     ]
+    }
+   ],
+   "bytes": 935
+  },
+  {
+   "id": "rust/n_float/wopt-O3",
+   "family": "nostd",
+   "prog": "n_float",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/nostd/n_float__wopt-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_float.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "to_int_sat",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "to_u64_sat",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "mix",
+     "kinds": [
+      "f64",
+      "f64",
+      "fr:0:1"
+     ]
+    },
+    {
+     "name": "clamp01",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "classify",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "bits_roundtrip",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "total_order",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    },
+    {
+     "name": "poly",
+     "kinds": [
+      "fr:-4:4"
+     ]
+    }
+   ],
+   "bytes": 1842
+  },
+  {
+   "id": "rust/n_gcd/rustc-O0",
+   "family": "nostd",
+   "prog": "n_gcd",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/nostd/n_gcd__rustc-O0.wasm",
+   "src": "tracks/rust/src/nostd/n_gcd.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "gcd",
+     "kinds": [
+      "u30000",
+      "u3000"
+     ]
+    },
+    {
+     "name": "gcd64",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "lcm",
+     "kinds": [
+      "u3000",
+      "u200"
+     ]
+    },
+    {
+     "name": "powmod",
+     "kinds": [
+      "i32",
+      "i32",
+      "r:1:65535"
+     ]
+    },
+    {
+     "name": "is_prime",
+     "kinds": [
+      "u3000"
+     ]
+    },
+    {
+     "name": "isqrt",
+     "kinds": [
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 3214
+  },
+  {
+   "id": "rust/n_gcd/rustc-O1",
+   "family": "nostd",
+   "prog": "n_gcd",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/nostd/n_gcd__rustc-O1.wasm",
+   "src": "tracks/rust/src/nostd/n_gcd.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "gcd",
+     "kinds": [
+      "u30000",
+      "u3000"
+     ]
+    },
+    {
+     "name": "gcd64",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "lcm",
+     "kinds": [
+      "u3000",
+      "u200"
+     ]
+    },
+    {
+     "name": "powmod",
+     "kinds": [
+      "i32",
+      "i32",
+      "r:1:65535"
+     ]
+    },
+    {
+     "name": "is_prime",
+     "kinds": [
+      "u3000"
+     ]
+    },
+    {
+     "name": "isqrt",
+     "kinds": [
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 1679
+  },
+  {
+   "id": "rust/n_gcd/rustc-O3",
+   "family": "nostd",
+   "prog": "n_gcd",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/nostd/n_gcd__rustc-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_gcd.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "gcd",
+     "kinds": [
+      "u30000",
+      "u3000"
+     ]
+    },
+    {
+     "name": "gcd64",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "lcm",
+     "kinds": [
+      "u3000",
+      "u200"
+     ]
+    },
+    {
+     "name": "powmod",
+     "kinds": [
+      "i32",
+      "i32",
+      "r:1:65535"
+     ]
+    },
+    {
+     "name": "is_prime",
+     "kinds": [
+      "u3000"
+     ]
+    },
+    {
+     "name": "isqrt",
+     "kinds": [
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 1499
+  },
+  {
+   "id": "rust/n_gcd/rustc-Os-lto",
+   "family": "nostd",
+   "prog": "n_gcd",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/nostd/n_gcd__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/nostd/n_gcd.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "gcd",
+     "kinds": [
+      "u30000",
+      "u3000"
+     ]
+    },
+    {
+     "name": "gcd64",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "lcm",
+     "kinds": [
+      "u3000",
+      "u200"
+     ]
+    },
+    {
+     "name": "powmod",
+     "kinds": [
+      "i32",
+      "i32",
+      "r:1:65535"
+     ]
+    },
+    {
+     "name": "is_prime",
+     "kinds": [
+      "u3000"
+     ]
+    },
+    {
+     "name": "isqrt",
+     "kinds": [
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 1008
+  },
+  {
+   "id": "rust/n_gcd/wopt-O3",
+   "family": "nostd",
+   "prog": "n_gcd",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/nostd/n_gcd__wopt-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_gcd.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "gcd",
+     "kinds": [
+      "u30000",
+      "u3000"
+     ]
+    },
+    {
+     "name": "gcd64",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "lcm",
+     "kinds": [
+      "u3000",
+      "u200"
+     ]
+    },
+    {
+     "name": "powmod",
+     "kinds": [
+      "i32",
+      "i32",
+      "r:1:65535"
+     ]
+    },
+    {
+     "name": "is_prime",
+     "kinds": [
+      "u3000"
+     ]
+    },
+    {
+     "name": "isqrt",
+     "kinds": [
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 2038
+  },
+  {
+   "id": "rust/n_iter/rustc-O0",
+   "family": "nostd",
+   "prog": "n_iter",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/nostd/n_iter__rustc-O0.wasm",
+   "src": "tracks/rust/src/nostd/n_iter.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sum_squares",
+     "kinds": [
+      "u200"
+     ]
+    },
+    {
+     "name": "sum_even",
+     "kinds": [
+      "u300"
+     ]
+    },
+    {
+     "name": "step_sum",
+     "kinds": [
+      "u200",
+      "r:1:9"
+     ]
+    },
+    {
+     "name": "zip_dot",
+     "kinds": [
+      "u30",
+      "i32"
+     ]
+    },
+    {
+     "name": "take_while_lt",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "find_first",
+     "kinds": [
+      "u500",
+      "r:2:40"
+     ]
+    },
+    {
+     "name": "any_all",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "scan_max",
+     "kinds": [
+      "i32",
+      "u20"
+     ]
+    }
+   ],
+   "bytes": 37092
+  },
+  {
+   "id": "rust/n_iter/rustc-O1",
+   "family": "nostd",
+   "prog": "n_iter",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/nostd/n_iter__rustc-O1.wasm",
+   "src": "tracks/rust/src/nostd/n_iter.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sum_squares",
+     "kinds": [
+      "u200"
+     ]
+    },
+    {
+     "name": "sum_even",
+     "kinds": [
+      "u300"
+     ]
+    },
+    {
+     "name": "step_sum",
+     "kinds": [
+      "u200",
+      "r:1:9"
+     ]
+    },
+    {
+     "name": "zip_dot",
+     "kinds": [
+      "u30",
+      "i32"
+     ]
+    },
+    {
+     "name": "take_while_lt",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "find_first",
+     "kinds": [
+      "u500",
+      "r:2:40"
+     ]
+    },
+    {
+     "name": "any_all",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "scan_max",
+     "kinds": [
+      "i32",
+      "u20"
+     ]
+    }
+   ],
+   "bytes": 3200
+  },
+  {
+   "id": "rust/n_iter/rustc-O3",
+   "family": "nostd",
+   "prog": "n_iter",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/nostd/n_iter__rustc-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_iter.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sum_squares",
+     "kinds": [
+      "u200"
+     ]
+    },
+    {
+     "name": "sum_even",
+     "kinds": [
+      "u300"
+     ]
+    },
+    {
+     "name": "step_sum",
+     "kinds": [
+      "u200",
+      "r:1:9"
+     ]
+    },
+    {
+     "name": "zip_dot",
+     "kinds": [
+      "u30",
+      "i32"
+     ]
+    },
+    {
+     "name": "take_while_lt",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "find_first",
+     "kinds": [
+      "u500",
+      "r:2:40"
+     ]
+    },
+    {
+     "name": "any_all",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "scan_max",
+     "kinds": [
+      "i32",
+      "u20"
+     ]
+    }
+   ],
+   "bytes": 3012
+  },
+  {
+   "id": "rust/n_iter/rustc-Os-lto",
+   "family": "nostd",
+   "prog": "n_iter",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/nostd/n_iter__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/nostd/n_iter.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sum_squares",
+     "kinds": [
+      "u200"
+     ]
+    },
+    {
+     "name": "sum_even",
+     "kinds": [
+      "u300"
+     ]
+    },
+    {
+     "name": "step_sum",
+     "kinds": [
+      "u200",
+      "r:1:9"
+     ]
+    },
+    {
+     "name": "zip_dot",
+     "kinds": [
+      "u30",
+      "i32"
+     ]
+    },
+    {
+     "name": "take_while_lt",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "find_first",
+     "kinds": [
+      "u500",
+      "r:2:40"
+     ]
+    },
+    {
+     "name": "any_all",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "scan_max",
+     "kinds": [
+      "i32",
+      "u20"
+     ]
+    }
+   ],
+   "bytes": 1593
+  },
+  {
+   "id": "rust/n_iter/wopt-O3",
+   "family": "nostd",
+   "prog": "n_iter",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/nostd/n_iter__wopt-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_iter.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sum_squares",
+     "kinds": [
+      "u200"
+     ]
+    },
+    {
+     "name": "sum_even",
+     "kinds": [
+      "u300"
+     ]
+    },
+    {
+     "name": "step_sum",
+     "kinds": [
+      "u200",
+      "r:1:9"
+     ]
+    },
+    {
+     "name": "zip_dot",
+     "kinds": [
+      "u30",
+      "i32"
+     ]
+    },
+    {
+     "name": "take_while_lt",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "find_first",
+     "kinds": [
+      "u500",
+      "r:2:40"
+     ]
+    },
+    {
+     "name": "any_all",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "scan_max",
+     "kinds": [
+      "i32",
+      "u20"
+     ]
+    }
+   ],
+   "bytes": 10258
+  },
+  {
+   "id": "rust/n_limbs/rustc-O0",
+   "family": "nostd",
+   "prog": "n_limbs",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/nostd/n_limbs__rustc-O0.wasm",
+   "src": "tracks/rust/src/nostd/n_limbs.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "add_limbs",
+     "kinds": [
+      "ptr:32",
+      "ptr:32"
+     ]
+    },
+    {
+     "name": "mul_small",
+     "kinds": [
+      "ptr:32",
+      "i32"
+     ]
+    },
+    {
+     "name": "cmp_limbs",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "shl_limbs",
+     "kinds": [
+      "ptr:32",
+      "u31"
+     ]
+    },
+    {
+     "name": "divrem_small",
+     "kinds": [
+      "ptr:32",
+      "r:1:100000"
+     ]
+    },
+    {
+     "name": "bit_length",
+     "kinds": [
+      "ptr:32"
+     ]
+    }
+   ],
+   "bytes": 13450
+  },
+  {
+   "id": "rust/n_limbs/rustc-O1",
+   "family": "nostd",
+   "prog": "n_limbs",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/nostd/n_limbs__rustc-O1.wasm",
+   "src": "tracks/rust/src/nostd/n_limbs.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "add_limbs",
+     "kinds": [
+      "ptr:32",
+      "ptr:32"
+     ]
+    },
+    {
+     "name": "mul_small",
+     "kinds": [
+      "ptr:32",
+      "i32"
+     ]
+    },
+    {
+     "name": "cmp_limbs",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "shl_limbs",
+     "kinds": [
+      "ptr:32",
+      "u31"
+     ]
+    },
+    {
+     "name": "divrem_small",
+     "kinds": [
+      "ptr:32",
+      "r:1:100000"
+     ]
+    },
+    {
+     "name": "bit_length",
+     "kinds": [
+      "ptr:32"
+     ]
+    }
+   ],
+   "bytes": 1954
+  },
+  {
+   "id": "rust/n_limbs/rustc-O3",
+   "family": "nostd",
+   "prog": "n_limbs",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/nostd/n_limbs__rustc-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_limbs.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "add_limbs",
+     "kinds": [
+      "ptr:32",
+      "ptr:32"
+     ]
+    },
+    {
+     "name": "mul_small",
+     "kinds": [
+      "ptr:32",
+      "i32"
+     ]
+    },
+    {
+     "name": "cmp_limbs",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "shl_limbs",
+     "kinds": [
+      "ptr:32",
+      "u31"
+     ]
+    },
+    {
+     "name": "divrem_small",
+     "kinds": [
+      "ptr:32",
+      "r:1:100000"
+     ]
+    },
+    {
+     "name": "bit_length",
+     "kinds": [
+      "ptr:32"
+     ]
+    }
+   ],
+   "bytes": 2028
+  },
+  {
+   "id": "rust/n_limbs/rustc-Os-lto",
+   "family": "nostd",
+   "prog": "n_limbs",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/nostd/n_limbs__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/nostd/n_limbs.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "add_limbs",
+     "kinds": [
+      "ptr:32",
+      "ptr:32"
+     ]
+    },
+    {
+     "name": "mul_small",
+     "kinds": [
+      "ptr:32",
+      "i32"
+     ]
+    },
+    {
+     "name": "cmp_limbs",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "shl_limbs",
+     "kinds": [
+      "ptr:32",
+      "u31"
+     ]
+    },
+    {
+     "name": "divrem_small",
+     "kinds": [
+      "ptr:32",
+      "r:1:100000"
+     ]
+    },
+    {
+     "name": "bit_length",
+     "kinds": [
+      "ptr:32"
+     ]
+    }
+   ],
+   "bytes": 1129
+  },
+  {
+   "id": "rust/n_limbs/wopt-O3",
+   "family": "nostd",
+   "prog": "n_limbs",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/nostd/n_limbs__wopt-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_limbs.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "add_limbs",
+     "kinds": [
+      "ptr:32",
+      "ptr:32"
+     ]
+    },
+    {
+     "name": "mul_small",
+     "kinds": [
+      "ptr:32",
+      "i32"
+     ]
+    },
+    {
+     "name": "cmp_limbs",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "shl_limbs",
+     "kinds": [
+      "ptr:32",
+      "u31"
+     ]
+    },
+    {
+     "name": "divrem_small",
+     "kinds": [
+      "ptr:32",
+      "r:1:100000"
+     ]
+    },
+    {
+     "name": "bit_length",
+     "kinds": [
+      "ptr:32"
+     ]
+    }
+   ],
+   "bytes": 5664
+  },
+  {
+   "id": "rust/n_matrix/rustc-O0",
+   "family": "nostd",
+   "prog": "n_matrix",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/nostd/n_matrix__rustc-O0.wasm",
+   "src": "tracks/rust/src/nostd/n_matrix.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "trace_product",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "det3",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "transpose_at",
+     "kinds": [
+      "i32",
+      "u4",
+      "u4"
+     ]
+    },
+    {
+     "name": "row_max",
+     "kinds": [
+      "i32",
+      "u2"
+     ]
+    },
+    {
+     "name": "power",
+     "kinds": [
+      "i32",
+      "u6"
+     ]
+    }
+   ],
+   "bytes": 14490
+  },
+  {
+   "id": "rust/n_matrix/rustc-O1",
+   "family": "nostd",
+   "prog": "n_matrix",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/nostd/n_matrix__rustc-O1.wasm",
+   "src": "tracks/rust/src/nostd/n_matrix.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "trace_product",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "det3",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "transpose_at",
+     "kinds": [
+      "i32",
+      "u4",
+      "u4"
+     ]
+    },
+    {
+     "name": "row_max",
+     "kinds": [
+      "i32",
+      "u2"
+     ]
+    },
+    {
+     "name": "power",
+     "kinds": [
+      "i32",
+      "u6"
+     ]
+    }
+   ],
+   "bytes": 5091
+  },
+  {
+   "id": "rust/n_matrix/rustc-O3",
+   "family": "nostd",
+   "prog": "n_matrix",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/nostd/n_matrix__rustc-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_matrix.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "trace_product",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "det3",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "transpose_at",
+     "kinds": [
+      "i32",
+      "u4",
+      "u4"
+     ]
+    },
+    {
+     "name": "row_max",
+     "kinds": [
+      "i32",
+      "u2"
+     ]
+    },
+    {
+     "name": "power",
+     "kinds": [
+      "i32",
+      "u6"
+     ]
+    }
+   ],
+   "bytes": 5043
+  },
+  {
+   "id": "rust/n_matrix/rustc-Os-lto",
+   "family": "nostd",
+   "prog": "n_matrix",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/nostd/n_matrix__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/nostd/n_matrix.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "trace_product",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "det3",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "transpose_at",
+     "kinds": [
+      "i32",
+      "u4",
+      "u4"
+     ]
+    },
+    {
+     "name": "row_max",
+     "kinds": [
+      "i32",
+      "u2"
+     ]
+    },
+    {
+     "name": "power",
+     "kinds": [
+      "i32",
+      "u6"
+     ]
+    }
+   ],
+   "bytes": 2057
+  },
+  {
+   "id": "rust/n_matrix/wopt-O3",
+   "family": "nostd",
+   "prog": "n_matrix",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/nostd/n_matrix__wopt-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_matrix.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "trace_product",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "det3",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "transpose_at",
+     "kinds": [
+      "i32",
+      "u4",
+      "u4"
+     ]
+    },
+    {
+     "name": "row_max",
+     "kinds": [
+      "i32",
+      "u2"
+     ]
+    },
+    {
+     "name": "power",
+     "kinds": [
+      "i32",
+      "u6"
+     ]
+    }
+   ],
+   "bytes": 6556
+  },
+  {
+   "id": "rust/n_narrow/rustc-O0",
+   "family": "nostd",
+   "prog": "n_narrow",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/nostd/n_narrow__rustc-O0.wasm",
+   "src": "tracks/rust/src/nostd/n_narrow.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sext8",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "sext16_64",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "add_u8",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "checked_u8",
+     "kinds": [
+      "u300",
+      "u300"
+     ]
+    },
+    {
+     "name": "wrapping_poly",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "sat_i16",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "avg_u16",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "bool_mix",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 2751
+  },
+  {
+   "id": "rust/n_narrow/rustc-O1",
+   "family": "nostd",
+   "prog": "n_narrow",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/nostd/n_narrow__rustc-O1.wasm",
+   "src": "tracks/rust/src/nostd/n_narrow.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sext8",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "sext16_64",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "add_u8",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "checked_u8",
+     "kinds": [
+      "u300",
+      "u300"
+     ]
+    },
+    {
+     "name": "wrapping_poly",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "sat_i16",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "avg_u16",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "bool_mix",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 749
+  },
+  {
+   "id": "rust/n_narrow/rustc-O3",
+   "family": "nostd",
+   "prog": "n_narrow",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/nostd/n_narrow__rustc-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_narrow.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sext8",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "sext16_64",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "add_u8",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "checked_u8",
+     "kinds": [
+      "u300",
+      "u300"
+     ]
+    },
+    {
+     "name": "wrapping_poly",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "sat_i16",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "avg_u16",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "bool_mix",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 749
+  },
+  {
+   "id": "rust/n_narrow/rustc-Os-lto",
+   "family": "nostd",
+   "prog": "n_narrow",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/nostd/n_narrow__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/nostd/n_narrow.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sext8",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "sext16_64",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "add_u8",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "checked_u8",
+     "kinds": [
+      "u300",
+      "u300"
+     ]
+    },
+    {
+     "name": "wrapping_poly",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "sat_i16",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "avg_u16",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "bool_mix",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 769
+  },
+  {
+   "id": "rust/n_narrow/wopt-O3",
+   "family": "nostd",
+   "prog": "n_narrow",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/nostd/n_narrow__wopt-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_narrow.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sext8",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "sext16_64",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "add_u8",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "checked_u8",
+     "kinds": [
+      "u300",
+      "u300"
+     ]
+    },
+    {
+     "name": "wrapping_poly",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "sat_i16",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "avg_u16",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "bool_mix",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 1312
+  },
+  {
+   "id": "rust/n_recur/rustc-O0",
+   "family": "nostd",
+   "prog": "n_recur",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/nostd/n_recur__rustc-O0.wasm",
+   "src": "tracks/rust/src/nostd/n_recur.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "fib",
+     "kinds": [
+      "u18"
+     ]
+    },
+    {
+     "name": "fib_iter",
+     "kinds": [
+      "u90"
+     ]
+    },
+    {
+     "name": "ackermann",
+     "kinds": [
+      "u2",
+      "u3"
+     ]
+    },
+    {
+     "name": "binomial",
+     "kinds": [
+      "u14",
+      "u7"
+     ]
+    },
+    {
+     "name": "hanoi_moves",
+     "kinds": [
+      "u12"
+     ]
+    },
+    {
+     "name": "parity_mutual",
+     "kinds": [
+      "u200"
+     ]
+    },
+    {
+     "name": "count_digits",
+     "kinds": [
+      "i64",
+      "r:2:36"
+     ]
+    }
+   ],
+   "bytes": 4850
+  },
+  {
+   "id": "rust/n_recur/rustc-O1",
+   "family": "nostd",
+   "prog": "n_recur",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/nostd/n_recur__rustc-O1.wasm",
+   "src": "tracks/rust/src/nostd/n_recur.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "fib",
+     "kinds": [
+      "u18"
+     ]
+    },
+    {
+     "name": "fib_iter",
+     "kinds": [
+      "u90"
+     ]
+    },
+    {
+     "name": "ackermann",
+     "kinds": [
+      "u2",
+      "u3"
+     ]
+    },
+    {
+     "name": "binomial",
+     "kinds": [
+      "u14",
+      "u7"
+     ]
+    },
+    {
+     "name": "hanoi_moves",
+     "kinds": [
+      "u12"
+     ]
+    },
+    {
+     "name": "parity_mutual",
+     "kinds": [
+      "u200"
+     ]
+    },
+    {
+     "name": "count_digits",
+     "kinds": [
+      "i64",
+      "r:2:36"
+     ]
+    }
+   ],
+   "bytes": 1922
+  },
+  {
+   "id": "rust/n_recur/rustc-O3",
+   "family": "nostd",
+   "prog": "n_recur",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/nostd/n_recur__rustc-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_recur.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "fib",
+     "kinds": [
+      "u18"
+     ]
+    },
+    {
+     "name": "fib_iter",
+     "kinds": [
+      "u90"
+     ]
+    },
+    {
+     "name": "ackermann",
+     "kinds": [
+      "u2",
+      "u3"
+     ]
+    },
+    {
+     "name": "binomial",
+     "kinds": [
+      "u14",
+      "u7"
+     ]
+    },
+    {
+     "name": "hanoi_moves",
+     "kinds": [
+      "u12"
+     ]
+    },
+    {
+     "name": "parity_mutual",
+     "kinds": [
+      "u200"
+     ]
+    },
+    {
+     "name": "count_digits",
+     "kinds": [
+      "i64",
+      "r:2:36"
+     ]
+    }
+   ],
+   "bytes": 1734
+  },
+  {
+   "id": "rust/n_recur/rustc-Os-lto",
+   "family": "nostd",
+   "prog": "n_recur",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/nostd/n_recur__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/nostd/n_recur.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "fib",
+     "kinds": [
+      "u18"
+     ]
+    },
+    {
+     "name": "fib_iter",
+     "kinds": [
+      "u90"
+     ]
+    },
+    {
+     "name": "ackermann",
+     "kinds": [
+      "u2",
+      "u3"
+     ]
+    },
+    {
+     "name": "binomial",
+     "kinds": [
+      "u14",
+      "u7"
+     ]
+    },
+    {
+     "name": "hanoi_moves",
+     "kinds": [
+      "u12"
+     ]
+    },
+    {
+     "name": "parity_mutual",
+     "kinds": [
+      "u200"
+     ]
+    },
+    {
+     "name": "count_digits",
+     "kinds": [
+      "i64",
+      "r:2:36"
+     ]
+    }
+   ],
+   "bytes": 1369
+  },
+  {
+   "id": "rust/n_recur/wopt-O3",
+   "family": "nostd",
+   "prog": "n_recur",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/nostd/n_recur__wopt-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_recur.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "fib",
+     "kinds": [
+      "u18"
+     ]
+    },
+    {
+     "name": "fib_iter",
+     "kinds": [
+      "u90"
+     ]
+    },
+    {
+     "name": "ackermann",
+     "kinds": [
+      "u2",
+      "u3"
+     ]
+    },
+    {
+     "name": "binomial",
+     "kinds": [
+      "u14",
+      "u7"
+     ]
+    },
+    {
+     "name": "hanoi_moves",
+     "kinds": [
+      "u12"
+     ]
+    },
+    {
+     "name": "parity_mutual",
+     "kinds": [
+      "u200"
+     ]
+    },
+    {
+     "name": "count_digits",
+     "kinds": [
+      "i64",
+      "r:2:36"
+     ]
+    }
+   ],
+   "bytes": 2658
+  },
+  {
+   "id": "rust/n_slices/rustc-O0",
+   "family": "nostd",
+   "prog": "n_slices",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/nostd/n_slices__rustc-O0.wasm",
+   "src": "tracks/rust/src/nostd/n_slices.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sum_bytes",
+     "kinds": [
+      "ptr:64",
+      "u64"
+     ]
+    },
+    {
+     "name": "index_checked",
+     "kinds": [
+      "ptr:16",
+      "u20"
+     ]
+    },
+    {
+     "name": "get_or_zero",
+     "kinds": [
+      "ptr:16",
+      "u40"
+     ]
+    },
+    {
+     "name": "max_pos",
+     "kinds": [
+      "ptr:32"
+     ]
+    },
+    {
+     "name": "chunk_xor",
+     "kinds": [
+      "ptr:64"
+     ]
+    },
+    {
+     "name": "split_sum",
+     "kinds": [
+      "ptr:40",
+      "u50"
+     ]
+    },
+    {
+     "name": "count_eq",
+     "kinds": [
+      "ptr:48",
+      "u8"
+     ]
+    }
+   ],
+   "bytes": 20478
+  },
+  {
+   "id": "rust/n_slices/rustc-O1",
+   "family": "nostd",
+   "prog": "n_slices",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/nostd/n_slices__rustc-O1.wasm",
+   "src": "tracks/rust/src/nostd/n_slices.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sum_bytes",
+     "kinds": [
+      "ptr:64",
+      "u64"
+     ]
+    },
+    {
+     "name": "index_checked",
+     "kinds": [
+      "ptr:16",
+      "u20"
+     ]
+    },
+    {
+     "name": "get_or_zero",
+     "kinds": [
+      "ptr:16",
+      "u40"
+     ]
+    },
+    {
+     "name": "max_pos",
+     "kinds": [
+      "ptr:32"
+     ]
+    },
+    {
+     "name": "chunk_xor",
+     "kinds": [
+      "ptr:64"
+     ]
+    },
+    {
+     "name": "split_sum",
+     "kinds": [
+      "ptr:40",
+      "u50"
+     ]
+    },
+    {
+     "name": "count_eq",
+     "kinds": [
+      "ptr:48",
+      "u8"
+     ]
+    }
+   ],
+   "bytes": 4767
+  },
+  {
+   "id": "rust/n_slices/rustc-O3",
+   "family": "nostd",
+   "prog": "n_slices",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/nostd/n_slices__rustc-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_slices.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sum_bytes",
+     "kinds": [
+      "ptr:64",
+      "u64"
+     ]
+    },
+    {
+     "name": "index_checked",
+     "kinds": [
+      "ptr:16",
+      "u20"
+     ]
+    },
+    {
+     "name": "get_or_zero",
+     "kinds": [
+      "ptr:16",
+      "u40"
+     ]
+    },
+    {
+     "name": "max_pos",
+     "kinds": [
+      "ptr:32"
+     ]
+    },
+    {
+     "name": "chunk_xor",
+     "kinds": [
+      "ptr:64"
+     ]
+    },
+    {
+     "name": "split_sum",
+     "kinds": [
+      "ptr:40",
+      "u50"
+     ]
+    },
+    {
+     "name": "count_eq",
+     "kinds": [
+      "ptr:48",
+      "u8"
+     ]
+    }
+   ],
+   "bytes": 5500
+  },
+  {
+   "id": "rust/n_slices/rustc-Os-lto",
+   "family": "nostd",
+   "prog": "n_slices",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/nostd/n_slices__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/nostd/n_slices.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sum_bytes",
+     "kinds": [
+      "ptr:64",
+      "u64"
+     ]
+    },
+    {
+     "name": "index_checked",
+     "kinds": [
+      "ptr:16",
+      "u20"
+     ]
+    },
+    {
+     "name": "get_or_zero",
+     "kinds": [
+      "ptr:16",
+      "u40"
+     ]
+    },
+    {
+     "name": "max_pos",
+     "kinds": [
+      "ptr:32"
+     ]
+    },
+    {
+     "name": "chunk_xor",
+     "kinds": [
+      "ptr:64"
+     ]
+    },
+    {
+     "name": "split_sum",
+     "kinds": [
+      "ptr:40",
+      "u50"
+     ]
+    },
+    {
+     "name": "count_eq",
+     "kinds": [
+      "ptr:48",
+      "u8"
+     ]
+    }
+   ],
+   "bytes": 1093
+  },
+  {
+   "id": "rust/n_slices/wopt-O3",
+   "family": "nostd",
+   "prog": "n_slices",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/nostd/n_slices__wopt-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_slices.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sum_bytes",
+     "kinds": [
+      "ptr:64",
+      "u64"
+     ]
+    },
+    {
+     "name": "index_checked",
+     "kinds": [
+      "ptr:16",
+      "u20"
+     ]
+    },
+    {
+     "name": "get_or_zero",
+     "kinds": [
+      "ptr:16",
+      "u40"
+     ]
+    },
+    {
+     "name": "max_pos",
+     "kinds": [
+      "ptr:32"
+     ]
+    },
+    {
+     "name": "chunk_xor",
+     "kinds": [
+      "ptr:64"
+     ]
+    },
+    {
+     "name": "split_sum",
+     "kinds": [
+      "ptr:40",
+      "u50"
+     ]
+    },
+    {
+     "name": "count_eq",
+     "kinds": [
+      "ptr:48",
+      "u8"
+     ]
+    }
+   ],
+   "bytes": 6421
+  },
+  {
+   "id": "rust/n_sort/rustc-O0",
+   "family": "nostd",
+   "prog": "n_sort",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/nostd/n_sort__rustc-O0.wasm",
+   "src": "tracks/rust/src/nostd/n_sort.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "insertion",
+     "kinds": [
+      "small:64"
+     ]
+    },
+    {
+     "name": "sort_unstable16",
+     "kinds": [
+      "small:64"
+     ]
+    },
+    {
+     "name": "is_sorted",
+     "kinds": [
+      "sorted:64"
+     ]
+    },
+    {
+     "name": "bsearch",
+     "kinds": [
+      "sorted:64",
+      "r:-30:80"
+     ]
+    },
+    {
+     "name": "reverse_and_pick",
+     "kinds": [
+      "small:64",
+      "u15"
+     ]
+    },
+    {
+     "name": "select_min",
+     "kinds": [
+      "small:64"
+     ]
+    }
+   ],
+   "bytes": 37987
+  },
+  {
+   "id": "rust/n_sort/rustc-O1",
+   "family": "nostd",
+   "prog": "n_sort",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/nostd/n_sort__rustc-O1.wasm",
+   "src": "tracks/rust/src/nostd/n_sort.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "insertion",
+     "kinds": [
+      "small:64"
+     ]
+    },
+    {
+     "name": "sort_unstable16",
+     "kinds": [
+      "small:64"
+     ]
+    },
+    {
+     "name": "is_sorted",
+     "kinds": [
+      "sorted:64"
+     ]
+    },
+    {
+     "name": "bsearch",
+     "kinds": [
+      "sorted:64",
+      "r:-30:80"
+     ]
+    },
+    {
+     "name": "reverse_and_pick",
+     "kinds": [
+      "small:64",
+      "u15"
+     ]
+    },
+    {
+     "name": "select_min",
+     "kinds": [
+      "small:64"
+     ]
+    }
+   ],
+   "bytes": 4930
+  },
+  {
+   "id": "rust/n_sort/rustc-O3",
+   "family": "nostd",
+   "prog": "n_sort",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/nostd/n_sort__rustc-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_sort.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "insertion",
+     "kinds": [
+      "small:64"
+     ]
+    },
+    {
+     "name": "sort_unstable16",
+     "kinds": [
+      "small:64"
+     ]
+    },
+    {
+     "name": "is_sorted",
+     "kinds": [
+      "sorted:64"
+     ]
+    },
+    {
+     "name": "bsearch",
+     "kinds": [
+      "sorted:64",
+      "r:-30:80"
+     ]
+    },
+    {
+     "name": "reverse_and_pick",
+     "kinds": [
+      "small:64",
+      "u15"
+     ]
+    },
+    {
+     "name": "select_min",
+     "kinds": [
+      "small:64"
+     ]
+    }
+   ],
+   "bytes": 13939
+  },
+  {
+   "id": "rust/n_sort/rustc-Os-lto",
+   "family": "nostd",
+   "prog": "n_sort",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/nostd/n_sort__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/nostd/n_sort.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "insertion",
+     "kinds": [
+      "small:64"
+     ]
+    },
+    {
+     "name": "sort_unstable16",
+     "kinds": [
+      "small:64"
+     ]
+    },
+    {
+     "name": "is_sorted",
+     "kinds": [
+      "sorted:64"
+     ]
+    },
+    {
+     "name": "bsearch",
+     "kinds": [
+      "sorted:64",
+      "r:-30:80"
+     ]
+    },
+    {
+     "name": "reverse_and_pick",
+     "kinds": [
+      "small:64",
+      "u15"
+     ]
+    },
+    {
+     "name": "select_min",
+     "kinds": [
+      "small:64"
+     ]
+    }
+   ],
+   "bytes": 1466
+  },
+  {
+   "id": "rust/n_sort/wopt-O3",
+   "family": "nostd",
+   "prog": "n_sort",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/nostd/n_sort__wopt-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_sort.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "insertion",
+     "kinds": [
+      "small:64"
+     ]
+    },
+    {
+     "name": "sort_unstable16",
+     "kinds": [
+      "small:64"
+     ]
+    },
+    {
+     "name": "is_sorted",
+     "kinds": [
+      "sorted:64"
+     ]
+    },
+    {
+     "name": "bsearch",
+     "kinds": [
+      "sorted:64",
+      "r:-30:80"
+     ]
+    },
+    {
+     "name": "reverse_and_pick",
+     "kinds": [
+      "small:64",
+      "u15"
+     ]
+    },
+    {
+     "name": "select_min",
+     "kinds": [
+      "small:64"
+     ]
+    }
+   ],
+   "bytes": 18441
+  },
+  {
+   "id": "rust/n_state/rustc-O0",
+   "family": "nostd",
+   "prog": "n_state",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/nostd/n_state__rustc-O0.wasm",
+   "src": "tracks/rust/src/nostd/n_state.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "bump",
+     "kinds": [
+      "u20"
+     ]
+    },
+    {
+     "name": "push",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "ring_sum",
+     "kinds": [
+      "u3"
+     ]
+    },
+    {
+     "name": "next_random",
+     "kinds": [
+      "u5"
+     ]
+    },
+    {
+     "name": "ring_at",
+     "kinds": [
+      "u10"
+     ]
+    }
+   ],
+   "bytes": 9638
+  },
+  {
+   "id": "rust/n_state/rustc-O1",
+   "family": "nostd",
+   "prog": "n_state",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/nostd/n_state__rustc-O1.wasm",
+   "src": "tracks/rust/src/nostd/n_state.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "bump",
+     "kinds": [
+      "u20"
+     ]
+    },
+    {
+     "name": "push",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "ring_sum",
+     "kinds": [
+      "u3"
+     ]
+    },
+    {
+     "name": "next_random",
+     "kinds": [
+      "u5"
+     ]
+    },
+    {
+     "name": "ring_at",
+     "kinds": [
+      "u10"
+     ]
+    }
+   ],
+   "bytes": 4226
+  },
+  {
+   "id": "rust/n_state/rustc-O3",
+   "family": "nostd",
+   "prog": "n_state",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/nostd/n_state__rustc-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_state.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "bump",
+     "kinds": [
+      "u20"
+     ]
+    },
+    {
+     "name": "push",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "ring_sum",
+     "kinds": [
+      "u3"
+     ]
+    },
+    {
+     "name": "next_random",
+     "kinds": [
+      "u5"
+     ]
+    },
+    {
+     "name": "ring_at",
+     "kinds": [
+      "u10"
+     ]
+    }
+   ],
+   "bytes": 4058
+  },
+  {
+   "id": "rust/n_state/rustc-Os-lto",
+   "family": "nostd",
+   "prog": "n_state",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/nostd/n_state__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/nostd/n_state.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "bump",
+     "kinds": [
+      "u20"
+     ]
+    },
+    {
+     "name": "push",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "ring_sum",
+     "kinds": [
+      "u3"
+     ]
+    },
+    {
+     "name": "next_random",
+     "kinds": [
+      "u5"
+     ]
+    },
+    {
+     "name": "ring_at",
+     "kinds": [
+      "u10"
+     ]
+    }
+   ],
+   "bytes": 959
+  },
+  {
+   "id": "rust/n_state/wopt-O3",
+   "family": "nostd",
+   "prog": "n_state",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/nostd/n_state__wopt-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_state.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "bump",
+     "kinds": [
+      "u20"
+     ]
+    },
+    {
+     "name": "push",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "ring_sum",
+     "kinds": [
+      "u3"
+     ]
+    },
+    {
+     "name": "next_random",
+     "kinds": [
+      "u5"
+     ]
+    },
+    {
+     "name": "ring_at",
+     "kinds": [
+      "u10"
+     ]
+    }
+   ],
+   "bytes": 3486
+  },
+  {
+   "id": "rust/n_struct/rustc-O0",
+   "family": "nostd",
+   "prog": "n_struct",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/nostd/n_struct__rustc-O0.wasm",
+   "src": "tracks/rust/src/nostd/n_struct.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dot",
+     "kinds": [
+      "small:8",
+      "small:8"
+     ]
+    },
+    {
+     "name": "area",
+     "kinds": [
+      "small:32"
+     ]
+    },
+    {
+     "name": "normalize",
+     "kinds": [
+      "small:32"
+     ]
+    },
+    {
+     "name": "midpoint",
+     "kinds": [
+      "small:8",
+      "small:8",
+      "ptr:8"
+     ]
+    },
+    {
+     "name": "by_value",
+     "kinds": [
+      "u2000"
+     ]
+    },
+    {
+     "name": "tuple_pair",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 8389
+  },
+  {
+   "id": "rust/n_struct/rustc-O1",
+   "family": "nostd",
+   "prog": "n_struct",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/nostd/n_struct__rustc-O1.wasm",
+   "src": "tracks/rust/src/nostd/n_struct.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dot",
+     "kinds": [
+      "small:8",
+      "small:8"
+     ]
+    },
+    {
+     "name": "area",
+     "kinds": [
+      "small:32"
+     ]
+    },
+    {
+     "name": "normalize",
+     "kinds": [
+      "small:32"
+     ]
+    },
+    {
+     "name": "midpoint",
+     "kinds": [
+      "small:8",
+      "small:8",
+      "ptr:8"
+     ]
+    },
+    {
+     "name": "by_value",
+     "kinds": [
+      "u2000"
+     ]
+    },
+    {
+     "name": "tuple_pair",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 848
+  },
+  {
+   "id": "rust/n_struct/rustc-O3",
+   "family": "nostd",
+   "prog": "n_struct",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/nostd/n_struct__rustc-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_struct.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dot",
+     "kinds": [
+      "small:8",
+      "small:8"
+     ]
+    },
+    {
+     "name": "area",
+     "kinds": [
+      "small:32"
+     ]
+    },
+    {
+     "name": "normalize",
+     "kinds": [
+      "small:32"
+     ]
+    },
+    {
+     "name": "midpoint",
+     "kinds": [
+      "small:8",
+      "small:8",
+      "ptr:8"
+     ]
+    },
+    {
+     "name": "by_value",
+     "kinds": [
+      "u2000"
+     ]
+    },
+    {
+     "name": "tuple_pair",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 858
+  },
+  {
+   "id": "rust/n_struct/rustc-Os-lto",
+   "family": "nostd",
+   "prog": "n_struct",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/nostd/n_struct__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/nostd/n_struct.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dot",
+     "kinds": [
+      "small:8",
+      "small:8"
+     ]
+    },
+    {
+     "name": "area",
+     "kinds": [
+      "small:32"
+     ]
+    },
+    {
+     "name": "normalize",
+     "kinds": [
+      "small:32"
+     ]
+    },
+    {
+     "name": "midpoint",
+     "kinds": [
+      "small:8",
+      "small:8",
+      "ptr:8"
+     ]
+    },
+    {
+     "name": "by_value",
+     "kinds": [
+      "u2000"
+     ]
+    },
+    {
+     "name": "tuple_pair",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 872
+  },
+  {
+   "id": "rust/n_struct/wopt-O3",
+   "family": "nostd",
+   "prog": "n_struct",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/nostd/n_struct__wopt-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_struct.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dot",
+     "kinds": [
+      "small:8",
+      "small:8"
+     ]
+    },
+    {
+     "name": "area",
+     "kinds": [
+      "small:32"
+     ]
+    },
+    {
+     "name": "normalize",
+     "kinds": [
+      "small:32"
+     ]
+    },
+    {
+     "name": "midpoint",
+     "kinds": [
+      "small:8",
+      "small:8",
+      "ptr:8"
+     ]
+    },
+    {
+     "name": "by_value",
+     "kinds": [
+      "u2000"
+     ]
+    },
+    {
+     "name": "tuple_pair",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 3594
+  },
+  {
+   "id": "rust/n_traits/rustc-O0",
+   "family": "nostd",
+   "prog": "n_traits",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/nostd/n_traits__rustc-O0.wasm",
+   "src": "tracks/rust/src/nostd/n_traits.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "dispatch",
+     "kinds": [
+      "u7",
+      "i32"
+     ]
+    },
+    {
+     "name": "chain",
+     "kinds": [
+      "u7",
+      "u7",
+      "i32"
+     ]
+    },
+    {
+     "name": "closures",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "generic_max",
+     "kinds": [
+      "i32",
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "fn_pointer",
+     "kinds": [
+      "u5",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 8245
+  },
+  {
+   "id": "rust/n_traits/rustc-O1",
+   "family": "nostd",
+   "prog": "n_traits",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/nostd/n_traits__rustc-O1.wasm",
+   "src": "tracks/rust/src/nostd/n_traits.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "dispatch",
+     "kinds": [
+      "u7",
+      "i32"
+     ]
+    },
+    {
+     "name": "chain",
+     "kinds": [
+      "u7",
+      "u7",
+      "i32"
+     ]
+    },
+    {
+     "name": "closures",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "generic_max",
+     "kinds": [
+      "i32",
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "fn_pointer",
+     "kinds": [
+      "u5",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 4908
+  },
+  {
+   "id": "rust/n_traits/rustc-O3",
+   "family": "nostd",
+   "prog": "n_traits",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/nostd/n_traits__rustc-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_traits.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "dispatch",
+     "kinds": [
+      "u7",
+      "i32"
+     ]
+    },
+    {
+     "name": "chain",
+     "kinds": [
+      "u7",
+      "u7",
+      "i32"
+     ]
+    },
+    {
+     "name": "closures",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "generic_max",
+     "kinds": [
+      "i32",
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "fn_pointer",
+     "kinds": [
+      "u5",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 4908
+  },
+  {
+   "id": "rust/n_traits/rustc-Os-lto",
+   "family": "nostd",
+   "prog": "n_traits",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/nostd/n_traits__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/nostd/n_traits.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "dispatch",
+     "kinds": [
+      "u7",
+      "i32"
+     ]
+    },
+    {
+     "name": "chain",
+     "kinds": [
+      "u7",
+      "u7",
+      "i32"
+     ]
+    },
+    {
+     "name": "closures",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "generic_max",
+     "kinds": [
+      "i32",
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "fn_pointer",
+     "kinds": [
+      "u5",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 1679
+  },
+  {
+   "id": "rust/n_traits/wopt-O3",
+   "family": "nostd",
+   "prog": "n_traits",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/nostd/n_traits__wopt-O3.wasm",
+   "src": "tracks/rust/src/nostd/n_traits.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "dispatch",
+     "kinds": [
+      "u7",
+      "i32"
+     ]
+    },
+    {
+     "name": "chain",
+     "kinds": [
+      "u7",
+      "u7",
+      "i32"
+     ]
+    },
+    {
+     "name": "closures",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "generic_max",
+     "kinds": [
+      "i32",
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "fn_pointer",
+     "kinds": [
+      "u5",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 4752
+  },
+  {
+   "id": "rust/s_alloc/rustc-O0",
+   "family": "std",
+   "prog": "s_alloc",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/std/s_alloc__rustc-O0.wasm",
+   "src": "tracks/rust/src/std/s_alloc.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "many_boxes",
+     "kinds": [
+      "u400"
+     ]
+    },
+    {
+     "name": "grow_pages",
+     "kinds": [
+      "u6"
+     ]
+    },
+    {
+     "name": "reuse",
+     "kinds": [
+      "u200",
+      "u200"
+     ]
+    },
+    {
+     "name": "shrink",
+     "kinds": [
+      "u300"
+     ]
+    },
+    {
+     "name": "nested",
+     "kinds": [
+      "u40",
+      "u40"
+     ]
+    },
+    {
+     "name": "string_growth",
+     "kinds": [
+      "u120"
+     ]
+    },
+    {
+     "name": "zero_sized",
+     "kinds": [
+      "u50"
+     ]
+    },
+    {
+     "name": "too_large",
+     "kinds": [
+      "u3"
+     ]
+    }
+   ],
+   "bytes": 89207
+  },
+  {
+   "id": "rust/s_alloc/rustc-O1",
+   "family": "std",
+   "prog": "s_alloc",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/std/s_alloc__rustc-O1.wasm",
+   "src": "tracks/rust/src/std/s_alloc.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "many_boxes",
+     "kinds": [
+      "u400"
+     ]
+    },
+    {
+     "name": "grow_pages",
+     "kinds": [
+      "u6"
+     ]
+    },
+    {
+     "name": "reuse",
+     "kinds": [
+      "u200",
+      "u200"
+     ]
+    },
+    {
+     "name": "shrink",
+     "kinds": [
+      "u300"
+     ]
+    },
+    {
+     "name": "nested",
+     "kinds": [
+      "u40",
+      "u40"
+     ]
+    },
+    {
+     "name": "string_growth",
+     "kinds": [
+      "u120"
+     ]
+    },
+    {
+     "name": "zero_sized",
+     "kinds": [
+      "u50"
+     ]
+    },
+    {
+     "name": "too_large",
+     "kinds": [
+      "u3"
+     ]
+    }
+   ],
+   "bytes": 26212
+  },
+  {
+   "id": "rust/s_alloc/rustc-O3",
+   "family": "std",
+   "prog": "s_alloc",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/std/s_alloc__rustc-O3.wasm",
+   "src": "tracks/rust/src/std/s_alloc.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "many_boxes",
+     "kinds": [
+      "u400"
+     ]
+    },
+    {
+     "name": "grow_pages",
+     "kinds": [
+      "u6"
+     ]
+    },
+    {
+     "name": "reuse",
+     "kinds": [
+      "u200",
+      "u200"
+     ]
+    },
+    {
+     "name": "shrink",
+     "kinds": [
+      "u300"
+     ]
+    },
+    {
+     "name": "nested",
+     "kinds": [
+      "u40",
+      "u40"
+     ]
+    },
+    {
+     "name": "string_growth",
+     "kinds": [
+      "u120"
+     ]
+    },
+    {
+     "name": "zero_sized",
+     "kinds": [
+      "u50"
+     ]
+    },
+    {
+     "name": "too_large",
+     "kinds": [
+      "u3"
+     ]
+    }
+   ],
+   "bytes": 25590
+  },
+  {
+   "id": "rust/s_alloc/rustc-Os-lto",
+   "family": "std",
+   "prog": "s_alloc",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/std/s_alloc__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/std/s_alloc.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "many_boxes",
+     "kinds": [
+      "u400"
+     ]
+    },
+    {
+     "name": "grow_pages",
+     "kinds": [
+      "u6"
+     ]
+    },
+    {
+     "name": "reuse",
+     "kinds": [
+      "u200",
+      "u200"
+     ]
+    },
+    {
+     "name": "shrink",
+     "kinds": [
+      "u300"
+     ]
+    },
+    {
+     "name": "nested",
+     "kinds": [
+      "u40",
+      "u40"
+     ]
+    },
+    {
+     "name": "string_growth",
+     "kinds": [
+      "u120"
+     ]
+    },
+    {
+     "name": "zero_sized",
+     "kinds": [
+      "u50"
+     ]
+    },
+    {
+     "name": "too_large",
+     "kinds": [
+      "u3"
+     ]
+    }
+   ],
+   "bytes": 22367
+  },
+  {
+   "id": "rust/s_alloc/wopt-O3",
+   "family": "std",
+   "prog": "s_alloc",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/std/s_alloc__wopt-O3.wasm",
+   "src": "tracks/rust/src/std/s_alloc.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "many_boxes",
+     "kinds": [
+      "u400"
+     ]
+    },
+    {
+     "name": "grow_pages",
+     "kinds": [
+      "u6"
+     ]
+    },
+    {
+     "name": "reuse",
+     "kinds": [
+      "u200",
+      "u200"
+     ]
+    },
+    {
+     "name": "shrink",
+     "kinds": [
+      "u300"
+     ]
+    },
+    {
+     "name": "nested",
+     "kinds": [
+      "u40",
+      "u40"
+     ]
+    },
+    {
+     "name": "string_growth",
+     "kinds": [
+      "u120"
+     ]
+    },
+    {
+     "name": "zero_sized",
+     "kinds": [
+      "u50"
+     ]
+    },
+    {
+     "name": "too_large",
+     "kinds": [
+      "u3"
+     ]
+    }
+   ],
+   "bytes": 33877
+  },
+  {
+   "id": "rust/s_box/rustc-O0",
+   "family": "std",
+   "prog": "s_box",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/std/s_box__rustc-O0.wasm",
+   "src": "tracks/rust/src/std/s_box.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "list_sum",
+     "kinds": [
+      "i32",
+      "u120"
+     ]
+    },
+    {
+     "name": "list_reverse_head",
+     "kinds": [
+      "i32",
+      "u80"
+     ]
+    },
+    {
+     "name": "tree_shape",
+     "kinds": [
+      "i32",
+      "u150"
+     ]
+    },
+    {
+     "name": "tree_contains",
+     "kinds": [
+      "i32",
+      "u100",
+      "u1023"
+     ]
+    },
+    {
+     "name": "boxed_swap",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "unwrap_head",
+     "kinds": [
+      "i32",
+      "u3"
+     ]
+    }
+   ],
+   "bytes": 32497
+  },
+  {
+   "id": "rust/s_box/rustc-O1",
+   "family": "std",
+   "prog": "s_box",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/std/s_box__rustc-O1.wasm",
+   "src": "tracks/rust/src/std/s_box.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "list_sum",
+     "kinds": [
+      "i32",
+      "u120"
+     ]
+    },
+    {
+     "name": "list_reverse_head",
+     "kinds": [
+      "i32",
+      "u80"
+     ]
+    },
+    {
+     "name": "tree_shape",
+     "kinds": [
+      "i32",
+      "u150"
+     ]
+    },
+    {
+     "name": "tree_contains",
+     "kinds": [
+      "i32",
+      "u100",
+      "u1023"
+     ]
+    },
+    {
+     "name": "boxed_swap",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "unwrap_head",
+     "kinds": [
+      "i32",
+      "u3"
+     ]
+    }
+   ],
+   "bytes": 21477
+  },
+  {
+   "id": "rust/s_box/rustc-O3",
+   "family": "std",
+   "prog": "s_box",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/std/s_box__rustc-O3.wasm",
+   "src": "tracks/rust/src/std/s_box.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "list_sum",
+     "kinds": [
+      "i32",
+      "u120"
+     ]
+    },
+    {
+     "name": "list_reverse_head",
+     "kinds": [
+      "i32",
+      "u80"
+     ]
+    },
+    {
+     "name": "tree_shape",
+     "kinds": [
+      "i32",
+      "u150"
+     ]
+    },
+    {
+     "name": "tree_contains",
+     "kinds": [
+      "i32",
+      "u100",
+      "u1023"
+     ]
+    },
+    {
+     "name": "boxed_swap",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "unwrap_head",
+     "kinds": [
+      "i32",
+      "u3"
+     ]
+    }
+   ],
+   "bytes": 21212
+  },
+  {
+   "id": "rust/s_box/rustc-Os-lto",
+   "family": "std",
+   "prog": "s_box",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/std/s_box__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/std/s_box.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "list_sum",
+     "kinds": [
+      "i32",
+      "u120"
+     ]
+    },
+    {
+     "name": "list_reverse_head",
+     "kinds": [
+      "i32",
+      "u80"
+     ]
+    },
+    {
+     "name": "tree_shape",
+     "kinds": [
+      "i32",
+      "u150"
+     ]
+    },
+    {
+     "name": "tree_contains",
+     "kinds": [
+      "i32",
+      "u100",
+      "u1023"
+     ]
+    },
+    {
+     "name": "boxed_swap",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "unwrap_head",
+     "kinds": [
+      "i32",
+      "u3"
+     ]
+    }
+   ],
+   "bytes": 18369
+  },
+  {
+   "id": "rust/s_box/wopt-O3",
+   "family": "std",
+   "prog": "s_box",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/std/s_box__wopt-O3.wasm",
+   "src": "tracks/rust/src/std/s_box.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "list_sum",
+     "kinds": [
+      "i32",
+      "u120"
+     ]
+    },
+    {
+     "name": "list_reverse_head",
+     "kinds": [
+      "i32",
+      "u80"
+     ]
+    },
+    {
+     "name": "tree_shape",
+     "kinds": [
+      "i32",
+      "u150"
+     ]
+    },
+    {
+     "name": "tree_contains",
+     "kinds": [
+      "i32",
+      "u100",
+      "u1023"
+     ]
+    },
+    {
+     "name": "boxed_swap",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "unwrap_head",
+     "kinds": [
+      "i32",
+      "u3"
+     ]
+    }
+   ],
+   "bytes": 19315
+  },
+  {
+   "id": "rust/s_bytes/rustc-O0",
+   "family": "std",
+   "prog": "s_bytes",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/std/s_bytes__rustc-O0.wasm",
+   "src": "tracks/rust/src/std/s_bytes.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "hex_roundtrip",
+     "kinds": [
+      "i32",
+      "u40"
+     ]
+    },
+    {
+     "name": "unhex_bad",
+     "kinds": [
+      "i32",
+      "u9"
+     ]
+    },
+    {
+     "name": "base64_hash",
+     "kinds": [
+      "i32",
+      "u50"
+     ]
+    },
+    {
+     "name": "extend_and_split",
+     "kinds": [
+      "i32",
+      "u30",
+      "u30"
+     ]
+    },
+    {
+     "name": "le_words",
+     "kinds": [
+      "i32",
+      "u9"
+     ]
+    },
+    {
+     "name": "caller_bytes",
+     "kinds": [
+      "ptr:40",
+      "u40"
+     ]
+    }
+   ],
+   "bytes": 90925
+  },
+  {
+   "id": "rust/s_bytes/rustc-O1",
+   "family": "std",
+   "prog": "s_bytes",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/std/s_bytes__rustc-O1.wasm",
+   "src": "tracks/rust/src/std/s_bytes.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "hex_roundtrip",
+     "kinds": [
+      "i32",
+      "u40"
+     ]
+    },
+    {
+     "name": "unhex_bad",
+     "kinds": [
+      "i32",
+      "u9"
+     ]
+    },
+    {
+     "name": "base64_hash",
+     "kinds": [
+      "i32",
+      "u50"
+     ]
+    },
+    {
+     "name": "extend_and_split",
+     "kinds": [
+      "i32",
+      "u30",
+      "u30"
+     ]
+    },
+    {
+     "name": "le_words",
+     "kinds": [
+      "i32",
+      "u9"
+     ]
+    },
+    {
+     "name": "caller_bytes",
+     "kinds": [
+      "ptr:40",
+      "u40"
+     ]
+    }
+   ],
+   "bytes": 35573
+  },
+  {
+   "id": "rust/s_bytes/rustc-O3",
+   "family": "std",
+   "prog": "s_bytes",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/std/s_bytes__rustc-O3.wasm",
+   "src": "tracks/rust/src/std/s_bytes.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "hex_roundtrip",
+     "kinds": [
+      "i32",
+      "u40"
+     ]
+    },
+    {
+     "name": "unhex_bad",
+     "kinds": [
+      "i32",
+      "u9"
+     ]
+    },
+    {
+     "name": "base64_hash",
+     "kinds": [
+      "i32",
+      "u50"
+     ]
+    },
+    {
+     "name": "extend_and_split",
+     "kinds": [
+      "i32",
+      "u30",
+      "u30"
+     ]
+    },
+    {
+     "name": "le_words",
+     "kinds": [
+      "i32",
+      "u9"
+     ]
+    },
+    {
+     "name": "caller_bytes",
+     "kinds": [
+      "ptr:40",
+      "u40"
+     ]
+    }
+   ],
+   "bytes": 32772
+  },
+  {
+   "id": "rust/s_bytes/rustc-Os-lto",
+   "family": "std",
+   "prog": "s_bytes",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/std/s_bytes__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/std/s_bytes.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "hex_roundtrip",
+     "kinds": [
+      "i32",
+      "u40"
+     ]
+    },
+    {
+     "name": "unhex_bad",
+     "kinds": [
+      "i32",
+      "u9"
+     ]
+    },
+    {
+     "name": "base64_hash",
+     "kinds": [
+      "i32",
+      "u50"
+     ]
+    },
+    {
+     "name": "extend_and_split",
+     "kinds": [
+      "i32",
+      "u30",
+      "u30"
+     ]
+    },
+    {
+     "name": "le_words",
+     "kinds": [
+      "i32",
+      "u9"
+     ]
+    },
+    {
+     "name": "caller_bytes",
+     "kinds": [
+      "ptr:40",
+      "u40"
+     ]
+    }
+   ],
+   "bytes": 28334
+  },
+  {
+   "id": "rust/s_bytes/wopt-O3",
+   "family": "std",
+   "prog": "s_bytes",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/std/s_bytes__wopt-O3.wasm",
+   "src": "tracks/rust/src/std/s_bytes.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "hex_roundtrip",
+     "kinds": [
+      "i32",
+      "u40"
+     ]
+    },
+    {
+     "name": "unhex_bad",
+     "kinds": [
+      "i32",
+      "u9"
+     ]
+    },
+    {
+     "name": "base64_hash",
+     "kinds": [
+      "i32",
+      "u50"
+     ]
+    },
+    {
+     "name": "extend_and_split",
+     "kinds": [
+      "i32",
+      "u30",
+      "u30"
+     ]
+    },
+    {
+     "name": "le_words",
+     "kinds": [
+      "i32",
+      "u9"
+     ]
+    },
+    {
+     "name": "caller_bytes",
+     "kinds": [
+      "ptr:40",
+      "u40"
+     ]
+    }
+   ],
+   "bytes": 44210
+  },
+  {
+   "id": "rust/s_dyn/rustc-O0",
+   "family": "std",
+   "prog": "s_dyn",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/std/s_dyn__rustc-O0.wasm",
+   "src": "tracks/rust/src/std/s_dyn.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "total_area",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "count_sides",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "pipeline",
+     "kinds": [
+      "i32",
+      "u7"
+     ]
+    },
+    {
+     "name": "downcast",
+     "kinds": [
+      "u3",
+      "i32"
+     ]
+    },
+    {
+     "name": "fn_mut_counter",
+     "kinds": [
+      "u50"
+     ]
+    },
+    {
+     "name": "sort_by_area",
+     "kinds": [
+      "i32",
+      "u30"
+     ]
+    }
+   ],
+   "bytes": 85385
+  },
+  {
+   "id": "rust/s_dyn/rustc-O1",
+   "family": "std",
+   "prog": "s_dyn",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/std/s_dyn__rustc-O1.wasm",
+   "src": "tracks/rust/src/std/s_dyn.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "total_area",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "count_sides",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "pipeline",
+     "kinds": [
+      "i32",
+      "u7"
+     ]
+    },
+    {
+     "name": "downcast",
+     "kinds": [
+      "u3",
+      "i32"
+     ]
+    },
+    {
+     "name": "fn_mut_counter",
+     "kinds": [
+      "u50"
+     ]
+    },
+    {
+     "name": "sort_by_area",
+     "kinds": [
+      "i32",
+      "u30"
+     ]
+    }
+   ],
+   "bytes": 36832
+  },
+  {
+   "id": "rust/s_dyn/rustc-O3",
+   "family": "std",
+   "prog": "s_dyn",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/std/s_dyn__rustc-O3.wasm",
+   "src": "tracks/rust/src/std/s_dyn.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "total_area",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "count_sides",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "pipeline",
+     "kinds": [
+      "i32",
+      "u7"
+     ]
+    },
+    {
+     "name": "downcast",
+     "kinds": [
+      "u3",
+      "i32"
+     ]
+    },
+    {
+     "name": "fn_mut_counter",
+     "kinds": [
+      "u50"
+     ]
+    },
+    {
+     "name": "sort_by_area",
+     "kinds": [
+      "i32",
+      "u30"
+     ]
+    }
+   ],
+   "bytes": 37698
+  },
+  {
+   "id": "rust/s_dyn/rustc-Os-lto",
+   "family": "std",
+   "prog": "s_dyn",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/std/s_dyn__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/std/s_dyn.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "total_area",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "count_sides",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "pipeline",
+     "kinds": [
+      "i32",
+      "u7"
+     ]
+    },
+    {
+     "name": "downcast",
+     "kinds": [
+      "u3",
+      "i32"
+     ]
+    },
+    {
+     "name": "fn_mut_counter",
+     "kinds": [
+      "u50"
+     ]
+    },
+    {
+     "name": "sort_by_area",
+     "kinds": [
+      "i32",
+      "u30"
+     ]
+    }
+   ],
+   "bytes": 30805
+  },
+  {
+   "id": "rust/s_dyn/wopt-O3",
+   "family": "std",
+   "prog": "s_dyn",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/std/s_dyn__wopt-O3.wasm",
+   "src": "tracks/rust/src/std/s_dyn.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "total_area",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "count_sides",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "pipeline",
+     "kinds": [
+      "i32",
+      "u7"
+     ]
+    },
+    {
+     "name": "downcast",
+     "kinds": [
+      "u3",
+      "i32"
+     ]
+    },
+    {
+     "name": "fn_mut_counter",
+     "kinds": [
+      "u50"
+     ]
+    },
+    {
+     "name": "sort_by_area",
+     "kinds": [
+      "i32",
+      "u30"
+     ]
+    }
+   ],
+   "bytes": 39940
+  },
+  {
+   "id": "rust/s_error/rustc-O0",
+   "family": "std",
+   "prog": "s_error",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/std/s_error__rustc-O0.wasm",
+   "src": "tracks/rust/src/std/s_error.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "eval_random",
+     "kinds": [
+      "i32",
+      "u24"
+     ]
+    },
+    {
+     "name": "eval_caller",
+     "kinds": [
+      "str:16"
+     ]
+    },
+    {
+     "name": "boxed_error",
+     "kinds": [
+      "i32",
+      "u20"
+     ]
+    },
+    {
+     "name": "unwrap_eval",
+     "kinds": [
+      "i32",
+      "u10"
+     ]
+    },
+    {
+     "name": "collect_results",
+     "kinds": [
+      "i32",
+      "u6"
+     ]
+    },
+    {
+     "name": "option_chain",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 84205
+  },
+  {
+   "id": "rust/s_error/rustc-O1",
+   "family": "std",
+   "prog": "s_error",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/std/s_error__rustc-O1.wasm",
+   "src": "tracks/rust/src/std/s_error.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "eval_random",
+     "kinds": [
+      "i32",
+      "u24"
+     ]
+    },
+    {
+     "name": "eval_caller",
+     "kinds": [
+      "str:16"
+     ]
+    },
+    {
+     "name": "boxed_error",
+     "kinds": [
+      "i32",
+      "u20"
+     ]
+    },
+    {
+     "name": "unwrap_eval",
+     "kinds": [
+      "i32",
+      "u10"
+     ]
+    },
+    {
+     "name": "collect_results",
+     "kinds": [
+      "i32",
+      "u6"
+     ]
+    },
+    {
+     "name": "option_chain",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 37070
+  },
+  {
+   "id": "rust/s_error/rustc-O3",
+   "family": "std",
+   "prog": "s_error",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/std/s_error__rustc-O3.wasm",
+   "src": "tracks/rust/src/std/s_error.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "eval_random",
+     "kinds": [
+      "i32",
+      "u24"
+     ]
+    },
+    {
+     "name": "eval_caller",
+     "kinds": [
+      "str:16"
+     ]
+    },
+    {
+     "name": "boxed_error",
+     "kinds": [
+      "i32",
+      "u20"
+     ]
+    },
+    {
+     "name": "unwrap_eval",
+     "kinds": [
+      "i32",
+      "u10"
+     ]
+    },
+    {
+     "name": "collect_results",
+     "kinds": [
+      "i32",
+      "u6"
+     ]
+    },
+    {
+     "name": "option_chain",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 35685
+  },
+  {
+   "id": "rust/s_error/rustc-Os-lto",
+   "family": "std",
+   "prog": "s_error",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/std/s_error__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/std/s_error.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "eval_random",
+     "kinds": [
+      "i32",
+      "u24"
+     ]
+    },
+    {
+     "name": "eval_caller",
+     "kinds": [
+      "str:16"
+     ]
+    },
+    {
+     "name": "boxed_error",
+     "kinds": [
+      "i32",
+      "u20"
+     ]
+    },
+    {
+     "name": "unwrap_eval",
+     "kinds": [
+      "i32",
+      "u10"
+     ]
+    },
+    {
+     "name": "collect_results",
+     "kinds": [
+      "i32",
+      "u6"
+     ]
+    },
+    {
+     "name": "option_chain",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 30748
+  },
+  {
+   "id": "rust/s_error/wopt-O3",
+   "family": "std",
+   "prog": "s_error",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/std/s_error__wopt-O3.wasm",
+   "src": "tracks/rust/src/std/s_error.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "eval_random",
+     "kinds": [
+      "i32",
+      "u24"
+     ]
+    },
+    {
+     "name": "eval_caller",
+     "kinds": [
+      "str:16"
+     ]
+    },
+    {
+     "name": "boxed_error",
+     "kinds": [
+      "i32",
+      "u20"
+     ]
+    },
+    {
+     "name": "unwrap_eval",
+     "kinds": [
+      "i32",
+      "u10"
+     ]
+    },
+    {
+     "name": "collect_results",
+     "kinds": [
+      "i32",
+      "u6"
+     ]
+    },
+    {
+     "name": "option_chain",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 40071
+  },
+  {
+   "id": "rust/s_fmt/rustc-O0",
+   "family": "std",
+   "prog": "s_fmt",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/std/s_fmt__rustc-O0.wasm",
+   "src": "tracks/rust/src/std/s_fmt.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dec",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "padded",
+     "kinds": [
+      "i32",
+      "u12"
+     ]
+    },
+    {
+     "name": "radices",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "float_fixed",
+     "kinds": [
+      "f64",
+      "u8"
+     ]
+    },
+    {
+     "name": "float_shortest",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "float32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "debug_struct",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "i128_dec",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "char_escape",
+     "kinds": [
+      "u2000"
+     ]
+    }
+   ],
+   "bytes": 100877
+  },
+  {
+   "id": "rust/s_fmt/rustc-O1",
+   "family": "std",
+   "prog": "s_fmt",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/std/s_fmt__rustc-O1.wasm",
+   "src": "tracks/rust/src/std/s_fmt.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dec",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "padded",
+     "kinds": [
+      "i32",
+      "u12"
+     ]
+    },
+    {
+     "name": "radices",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "float_fixed",
+     "kinds": [
+      "f64",
+      "u8"
+     ]
+    },
+    {
+     "name": "float_shortest",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "float32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "debug_struct",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "i128_dec",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "char_escape",
+     "kinds": [
+      "u2000"
+     ]
+    }
+   ],
+   "bytes": 80529
+  },
+  {
+   "id": "rust/s_fmt/rustc-O3",
+   "family": "std",
+   "prog": "s_fmt",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/std/s_fmt__rustc-O3.wasm",
+   "src": "tracks/rust/src/std/s_fmt.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dec",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "padded",
+     "kinds": [
+      "i32",
+      "u12"
+     ]
+    },
+    {
+     "name": "radices",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "float_fixed",
+     "kinds": [
+      "f64",
+      "u8"
+     ]
+    },
+    {
+     "name": "float_shortest",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "float32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "debug_struct",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "i128_dec",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "char_escape",
+     "kinds": [
+      "u2000"
+     ]
+    }
+   ],
+   "bytes": 79823
+  },
+  {
+   "id": "rust/s_fmt/rustc-Os-lto",
+   "family": "std",
+   "prog": "s_fmt",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/std/s_fmt__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/std/s_fmt.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dec",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "padded",
+     "kinds": [
+      "i32",
+      "u12"
+     ]
+    },
+    {
+     "name": "radices",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "float_fixed",
+     "kinds": [
+      "f64",
+      "u8"
+     ]
+    },
+    {
+     "name": "float_shortest",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "float32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "debug_struct",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "i128_dec",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "char_escape",
+     "kinds": [
+      "u2000"
+     ]
+    }
+   ],
+   "bytes": 67392
+  },
+  {
+   "id": "rust/s_fmt/wopt-O3",
+   "family": "std",
+   "prog": "s_fmt",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/std/s_fmt__wopt-O3.wasm",
+   "src": "tracks/rust/src/std/s_fmt.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dec",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "padded",
+     "kinds": [
+      "i32",
+      "u12"
+     ]
+    },
+    {
+     "name": "radices",
+     "kinds": [
+      "i64"
+     ]
+    },
+    {
+     "name": "float_fixed",
+     "kinds": [
+      "f64",
+      "u8"
+     ]
+    },
+    {
+     "name": "float_shortest",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "float32",
+     "kinds": [
+      "f32"
+     ]
+    },
+    {
+     "name": "debug_struct",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "i128_dec",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "char_escape",
+     "kinds": [
+      "u2000"
+     ]
+    }
+   ],
+   "bytes": 68401
+  },
+  {
+   "id": "rust/s_heap/rustc-O0",
+   "family": "std",
+   "prog": "s_heap",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/std/s_heap__rustc-O0.wasm",
+   "src": "tracks/rust/src/std/s_heap.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "top_k",
+     "kinds": [
+      "i32",
+      "u100",
+      "u9"
+     ]
+    },
+    {
+     "name": "heap_sort_check",
+     "kinds": [
+      "i32",
+      "u80"
+     ]
+    },
+    {
+     "name": "deque_rotate",
+     "kinds": [
+      "i32",
+      "u60",
+      "u60"
+     ]
+    },
+    {
+     "name": "sliding_max",
+     "kinds": [
+      "i32",
+      "u80",
+      "r:1:8"
+     ]
+    },
+    {
+     "name": "stable_by_key",
+     "kinds": [
+      "i32",
+      "u70"
+     ]
+    },
+    {
+     "name": "pop_empty",
+     "kinds": [
+      "u3"
+     ]
+    }
+   ],
+   "bytes": 112330
+  },
+  {
+   "id": "rust/s_heap/rustc-O1",
+   "family": "std",
+   "prog": "s_heap",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/std/s_heap__rustc-O1.wasm",
+   "src": "tracks/rust/src/std/s_heap.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "top_k",
+     "kinds": [
+      "i32",
+      "u100",
+      "u9"
+     ]
+    },
+    {
+     "name": "heap_sort_check",
+     "kinds": [
+      "i32",
+      "u80"
+     ]
+    },
+    {
+     "name": "deque_rotate",
+     "kinds": [
+      "i32",
+      "u60",
+      "u60"
+     ]
+    },
+    {
+     "name": "sliding_max",
+     "kinds": [
+      "i32",
+      "u80",
+      "r:1:8"
+     ]
+    },
+    {
+     "name": "stable_by_key",
+     "kinds": [
+      "i32",
+      "u70"
+     ]
+    },
+    {
+     "name": "pop_empty",
+     "kinds": [
+      "u3"
+     ]
+    }
+   ],
+   "bytes": 39228
+  },
+  {
+   "id": "rust/s_heap/rustc-O3",
+   "family": "std",
+   "prog": "s_heap",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/std/s_heap__rustc-O3.wasm",
+   "src": "tracks/rust/src/std/s_heap.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "top_k",
+     "kinds": [
+      "i32",
+      "u100",
+      "u9"
+     ]
+    },
+    {
+     "name": "heap_sort_check",
+     "kinds": [
+      "i32",
+      "u80"
+     ]
+    },
+    {
+     "name": "deque_rotate",
+     "kinds": [
+      "i32",
+      "u60",
+      "u60"
+     ]
+    },
+    {
+     "name": "sliding_max",
+     "kinds": [
+      "i32",
+      "u80",
+      "r:1:8"
+     ]
+    },
+    {
+     "name": "stable_by_key",
+     "kinds": [
+      "i32",
+      "u70"
+     ]
+    },
+    {
+     "name": "pop_empty",
+     "kinds": [
+      "u3"
+     ]
+    }
+   ],
+   "bytes": 37288
+  },
+  {
+   "id": "rust/s_heap/rustc-Os-lto",
+   "family": "std",
+   "prog": "s_heap",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/std/s_heap__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/std/s_heap.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "top_k",
+     "kinds": [
+      "i32",
+      "u100",
+      "u9"
+     ]
+    },
+    {
+     "name": "heap_sort_check",
+     "kinds": [
+      "i32",
+      "u80"
+     ]
+    },
+    {
+     "name": "deque_rotate",
+     "kinds": [
+      "i32",
+      "u60",
+      "u60"
+     ]
+    },
+    {
+     "name": "sliding_max",
+     "kinds": [
+      "i32",
+      "u80",
+      "r:1:8"
+     ]
+    },
+    {
+     "name": "stable_by_key",
+     "kinds": [
+      "i32",
+      "u70"
+     ]
+    },
+    {
+     "name": "pop_empty",
+     "kinds": [
+      "u3"
+     ]
+    }
+   ],
+   "bytes": 30941
+  },
+  {
+   "id": "rust/s_heap/wopt-O3",
+   "family": "std",
+   "prog": "s_heap",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/std/s_heap__wopt-O3.wasm",
+   "src": "tracks/rust/src/std/s_heap.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "top_k",
+     "kinds": [
+      "i32",
+      "u100",
+      "u9"
+     ]
+    },
+    {
+     "name": "heap_sort_check",
+     "kinds": [
+      "i32",
+      "u80"
+     ]
+    },
+    {
+     "name": "deque_rotate",
+     "kinds": [
+      "i32",
+      "u60",
+      "u60"
+     ]
+    },
+    {
+     "name": "sliding_max",
+     "kinds": [
+      "i32",
+      "u80",
+      "r:1:8"
+     ]
+    },
+    {
+     "name": "stable_by_key",
+     "kinds": [
+      "i32",
+      "u70"
+     ]
+    },
+    {
+     "name": "pop_empty",
+     "kinds": [
+      "u3"
+     ]
+    }
+   ],
+   "bytes": 49907
+  },
+  {
+   "id": "rust/s_iter/rustc-O0",
+   "family": "std",
+   "prog": "s_iter",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/std/s_iter__rustc-O0.wasm",
+   "src": "tracks/rust/src/std/s_iter.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "run_lengths",
+     "kinds": [
+      "i32",
+      "u80"
+     ]
+    },
+    {
+     "name": "partition_sums",
+     "kinds": [
+      "i32",
+      "u100"
+     ]
+    },
+    {
+     "name": "flat_pairs",
+     "kinds": [
+      "u12"
+     ]
+    },
+    {
+     "name": "window_max",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "cumulative",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "chunked",
+     "kinds": [
+      "i32",
+      "u50",
+      "r:1:7"
+     ]
+    },
+    {
+     "name": "sorted_unique",
+     "kinds": [
+      "i32",
+      "u90"
+     ]
+    },
+    {
+     "name": "zip_unzip",
+     "kinds": [
+      "i32",
+      "u40"
+     ]
+    }
+   ],
+   "bytes": 125917
+  },
+  {
+   "id": "rust/s_iter/rustc-O1",
+   "family": "std",
+   "prog": "s_iter",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/std/s_iter__rustc-O1.wasm",
+   "src": "tracks/rust/src/std/s_iter.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "run_lengths",
+     "kinds": [
+      "i32",
+      "u80"
+     ]
+    },
+    {
+     "name": "partition_sums",
+     "kinds": [
+      "i32",
+      "u100"
+     ]
+    },
+    {
+     "name": "flat_pairs",
+     "kinds": [
+      "u12"
+     ]
+    },
+    {
+     "name": "window_max",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "cumulative",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "chunked",
+     "kinds": [
+      "i32",
+      "u50",
+      "r:1:7"
+     ]
+    },
+    {
+     "name": "sorted_unique",
+     "kinds": [
+      "i32",
+      "u90"
+     ]
+    },
+    {
+     "name": "zip_unzip",
+     "kinds": [
+      "i32",
+      "u40"
+     ]
+    }
+   ],
+   "bytes": 35473
+  },
+  {
+   "id": "rust/s_iter/rustc-O3",
+   "family": "std",
+   "prog": "s_iter",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/std/s_iter__rustc-O3.wasm",
+   "src": "tracks/rust/src/std/s_iter.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "run_lengths",
+     "kinds": [
+      "i32",
+      "u80"
+     ]
+    },
+    {
+     "name": "partition_sums",
+     "kinds": [
+      "i32",
+      "u100"
+     ]
+    },
+    {
+     "name": "flat_pairs",
+     "kinds": [
+      "u12"
+     ]
+    },
+    {
+     "name": "window_max",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "cumulative",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "chunked",
+     "kinds": [
+      "i32",
+      "u50",
+      "r:1:7"
+     ]
+    },
+    {
+     "name": "sorted_unique",
+     "kinds": [
+      "i32",
+      "u90"
+     ]
+    },
+    {
+     "name": "zip_unzip",
+     "kinds": [
+      "i32",
+      "u40"
+     ]
+    }
+   ],
+   "bytes": 33443
+  },
+  {
+   "id": "rust/s_iter/rustc-Os-lto",
+   "family": "std",
+   "prog": "s_iter",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/std/s_iter__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/std/s_iter.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "run_lengths",
+     "kinds": [
+      "i32",
+      "u80"
+     ]
+    },
+    {
+     "name": "partition_sums",
+     "kinds": [
+      "i32",
+      "u100"
+     ]
+    },
+    {
+     "name": "flat_pairs",
+     "kinds": [
+      "u12"
+     ]
+    },
+    {
+     "name": "window_max",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "cumulative",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "chunked",
+     "kinds": [
+      "i32",
+      "u50",
+      "r:1:7"
+     ]
+    },
+    {
+     "name": "sorted_unique",
+     "kinds": [
+      "i32",
+      "u90"
+     ]
+    },
+    {
+     "name": "zip_unzip",
+     "kinds": [
+      "i32",
+      "u40"
+     ]
+    }
+   ],
+   "bytes": 26493
+  },
+  {
+   "id": "rust/s_iter/wopt-O3",
+   "family": "std",
+   "prog": "s_iter",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/std/s_iter__wopt-O3.wasm",
+   "src": "tracks/rust/src/std/s_iter.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "run_lengths",
+     "kinds": [
+      "i32",
+      "u80"
+     ]
+    },
+    {
+     "name": "partition_sums",
+     "kinds": [
+      "i32",
+      "u100"
+     ]
+    },
+    {
+     "name": "flat_pairs",
+     "kinds": [
+      "u12"
+     ]
+    },
+    {
+     "name": "window_max",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "cumulative",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "chunked",
+     "kinds": [
+      "i32",
+      "u50",
+      "r:1:7"
+     ]
+    },
+    {
+     "name": "sorted_unique",
+     "kinds": [
+      "i32",
+      "u90"
+     ]
+    },
+    {
+     "name": "zip_unzip",
+     "kinds": [
+      "i32",
+      "u40"
+     ]
+    }
+   ],
+   "bytes": 53124
+  },
+  {
+   "id": "rust/s_map/rustc-O0",
+   "family": "std",
+   "prog": "s_map",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/std/s_map__rustc-O0.wasm",
+   "src": "tracks/rust/src/std/s_map.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "btree_count",
+     "kinds": [
+      "i32",
+      "u200"
+     ]
+    },
+    {
+     "name": "btree_range",
+     "kinds": [
+      "i32",
+      "u150",
+      "u40"
+     ]
+    },
+    {
+     "name": "hash_count",
+     "kinds": [
+      "i32",
+      "u200"
+     ]
+    },
+    {
+     "name": "hash_distinct",
+     "kinds": [
+      "i32",
+      "u250"
+     ]
+    },
+    {
+     "name": "first_last",
+     "kinds": [
+      "i32",
+      "u100"
+     ]
+    },
+    {
+     "name": "remove_evens",
+     "kinds": [
+      "i32",
+      "u120"
+     ]
+    },
+    {
+     "name": "missing_key",
+     "kinds": [
+      "i32",
+      "u20",
+      "u30"
+     ]
+    }
+   ],
+   "bytes": 300116
+  },
+  {
+   "id": "rust/s_map/rustc-O1",
+   "family": "std",
+   "prog": "s_map",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/std/s_map__rustc-O1.wasm",
+   "src": "tracks/rust/src/std/s_map.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "btree_count",
+     "kinds": [
+      "i32",
+      "u200"
+     ]
+    },
+    {
+     "name": "btree_range",
+     "kinds": [
+      "i32",
+      "u150",
+      "u40"
+     ]
+    },
+    {
+     "name": "hash_count",
+     "kinds": [
+      "i32",
+      "u200"
+     ]
+    },
+    {
+     "name": "hash_distinct",
+     "kinds": [
+      "i32",
+      "u250"
+     ]
+    },
+    {
+     "name": "first_last",
+     "kinds": [
+      "i32",
+      "u100"
+     ]
+    },
+    {
+     "name": "remove_evens",
+     "kinds": [
+      "i32",
+      "u120"
+     ]
+    },
+    {
+     "name": "missing_key",
+     "kinds": [
+      "i32",
+      "u20",
+      "u30"
+     ]
+    }
+   ],
+   "bytes": 96894
+  },
+  {
+   "id": "rust/s_map/rustc-O3",
+   "family": "std",
+   "prog": "s_map",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/std/s_map__rustc-O3.wasm",
+   "src": "tracks/rust/src/std/s_map.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "btree_count",
+     "kinds": [
+      "i32",
+      "u200"
+     ]
+    },
+    {
+     "name": "btree_range",
+     "kinds": [
+      "i32",
+      "u150",
+      "u40"
+     ]
+    },
+    {
+     "name": "hash_count",
+     "kinds": [
+      "i32",
+      "u200"
+     ]
+    },
+    {
+     "name": "hash_distinct",
+     "kinds": [
+      "i32",
+      "u250"
+     ]
+    },
+    {
+     "name": "first_last",
+     "kinds": [
+      "i32",
+      "u100"
+     ]
+    },
+    {
+     "name": "remove_evens",
+     "kinds": [
+      "i32",
+      "u120"
+     ]
+    },
+    {
+     "name": "missing_key",
+     "kinds": [
+      "i32",
+      "u20",
+      "u30"
+     ]
+    }
+   ],
+   "bytes": 82193
+  },
+  {
+   "id": "rust/s_map/rustc-Os-lto",
+   "family": "std",
+   "prog": "s_map",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/std/s_map__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/std/s_map.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "btree_count",
+     "kinds": [
+      "i32",
+      "u200"
+     ]
+    },
+    {
+     "name": "btree_range",
+     "kinds": [
+      "i32",
+      "u150",
+      "u40"
+     ]
+    },
+    {
+     "name": "hash_count",
+     "kinds": [
+      "i32",
+      "u200"
+     ]
+    },
+    {
+     "name": "hash_distinct",
+     "kinds": [
+      "i32",
+      "u250"
+     ]
+    },
+    {
+     "name": "first_last",
+     "kinds": [
+      "i32",
+      "u100"
+     ]
+    },
+    {
+     "name": "remove_evens",
+     "kinds": [
+      "i32",
+      "u120"
+     ]
+    },
+    {
+     "name": "missing_key",
+     "kinds": [
+      "i32",
+      "u20",
+      "u30"
+     ]
+    }
+   ],
+   "bytes": 62953
+  },
+  {
+   "id": "rust/s_map/wopt-O3",
+   "family": "std",
+   "prog": "s_map",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/std/s_map__wopt-O3.wasm",
+   "src": "tracks/rust/src/std/s_map.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "btree_count",
+     "kinds": [
+      "i32",
+      "u200"
+     ]
+    },
+    {
+     "name": "btree_range",
+     "kinds": [
+      "i32",
+      "u150",
+      "u40"
+     ]
+    },
+    {
+     "name": "hash_count",
+     "kinds": [
+      "i32",
+      "u200"
+     ]
+    },
+    {
+     "name": "hash_distinct",
+     "kinds": [
+      "i32",
+      "u250"
+     ]
+    },
+    {
+     "name": "first_last",
+     "kinds": [
+      "i32",
+      "u100"
+     ]
+    },
+    {
+     "name": "remove_evens",
+     "kinds": [
+      "i32",
+      "u120"
+     ]
+    },
+    {
+     "name": "missing_key",
+     "kinds": [
+      "i32",
+      "u20",
+      "u30"
+     ]
+    }
+   ],
+   "bytes": 118827
+  },
+  {
+   "id": "rust/s_num/rustc-O0",
+   "family": "std",
+   "prog": "s_num",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/std/s_num__rustc-O0.wasm",
+   "src": "tracks/rust/src/std/s_num.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "mean_var",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "norm",
+     "kinds": [
+      "i32",
+      "u40"
+     ]
+    },
+    {
+     "name": "solve2",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "gauss3",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "powi_sum",
+     "kinds": [
+      "fr:-2:2",
+      "u12"
+     ]
+    },
+    {
+     "name": "rounding",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "minmax",
+     "kinds": [
+      "i32",
+      "u30"
+     ]
+    },
+    {
+     "name": "f32_mix",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 69446
+  },
+  {
+   "id": "rust/s_num/rustc-O1",
+   "family": "std",
+   "prog": "s_num",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/std/s_num__rustc-O1.wasm",
+   "src": "tracks/rust/src/std/s_num.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "mean_var",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "norm",
+     "kinds": [
+      "i32",
+      "u40"
+     ]
+    },
+    {
+     "name": "solve2",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "gauss3",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "powi_sum",
+     "kinds": [
+      "fr:-2:2",
+      "u12"
+     ]
+    },
+    {
+     "name": "rounding",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "minmax",
+     "kinds": [
+      "i32",
+      "u30"
+     ]
+    },
+    {
+     "name": "f32_mix",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 27567
+  },
+  {
+   "id": "rust/s_num/rustc-O3",
+   "family": "std",
+   "prog": "s_num",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/std/s_num__rustc-O3.wasm",
+   "src": "tracks/rust/src/std/s_num.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "mean_var",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "norm",
+     "kinds": [
+      "i32",
+      "u40"
+     ]
+    },
+    {
+     "name": "solve2",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "gauss3",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "powi_sum",
+     "kinds": [
+      "fr:-2:2",
+      "u12"
+     ]
+    },
+    {
+     "name": "rounding",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "minmax",
+     "kinds": [
+      "i32",
+      "u30"
+     ]
+    },
+    {
+     "name": "f32_mix",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 27043
+  },
+  {
+   "id": "rust/s_num/rustc-Os-lto",
+   "family": "std",
+   "prog": "s_num",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/std/s_num__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/std/s_num.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "mean_var",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "norm",
+     "kinds": [
+      "i32",
+      "u40"
+     ]
+    },
+    {
+     "name": "solve2",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "gauss3",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "powi_sum",
+     "kinds": [
+      "fr:-2:2",
+      "u12"
+     ]
+    },
+    {
+     "name": "rounding",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "minmax",
+     "kinds": [
+      "i32",
+      "u30"
+     ]
+    },
+    {
+     "name": "f32_mix",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 22017
+  },
+  {
+   "id": "rust/s_num/wopt-O3",
+   "family": "std",
+   "prog": "s_num",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/std/s_num__wopt-O3.wasm",
+   "src": "tracks/rust/src/std/s_num.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "mean_var",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "norm",
+     "kinds": [
+      "i32",
+      "u40"
+     ]
+    },
+    {
+     "name": "solve2",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "gauss3",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "powi_sum",
+     "kinds": [
+      "fr:-2:2",
+      "u12"
+     ]
+    },
+    {
+     "name": "rounding",
+     "kinds": [
+      "f64"
+     ]
+    },
+    {
+     "name": "minmax",
+     "kinds": [
+      "i32",
+      "u30"
+     ]
+    },
+    {
+     "name": "f32_mix",
+     "kinds": [
+      "f32",
+      "f32"
+     ]
+    }
+   ],
+   "bytes": 30663
+  },
+  {
+   "id": "rust/s_panic/rustc-O0",
+   "family": "std",
+   "prog": "s_panic",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/std/s_panic__rustc-O0.wasm",
+   "src": "tracks/rust/src/std/s_panic.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "unwrap_none",
+     "kinds": [
+      "u6"
+     ]
+    },
+    {
+     "name": "expect_err",
+     "kinds": [
+      "u300"
+     ]
+    },
+    {
+     "name": "explicit",
+     "kinds": [
+      "u9",
+      "i32"
+     ]
+    },
+    {
+     "name": "double_borrow",
+     "kinds": [
+      "u3"
+     ]
+    },
+    {
+     "name": "overflow_add",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "div_zero",
+     "kinds": [
+      "i32",
+      "u3"
+     ]
+    },
+    {
+     "name": "slice_range",
+     "kinds": [
+      "u12",
+      "u12"
+     ]
+    },
+    {
+     "name": "assert_eq_fails",
+     "kinds": [
+      "u4",
+      "u4"
+     ]
+    },
+    {
+     "name": "string_index",
+     "kinds": [
+      "u12"
+     ]
+    },
+    {
+     "name": "never",
+     "kinds": [
+      "u3"
+     ]
+    }
+   ],
+   "bytes": 66262
+  },
+  {
+   "id": "rust/s_panic/rustc-O1",
+   "family": "std",
+   "prog": "s_panic",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/std/s_panic__rustc-O1.wasm",
+   "src": "tracks/rust/src/std/s_panic.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "unwrap_none",
+     "kinds": [
+      "u6"
+     ]
+    },
+    {
+     "name": "expect_err",
+     "kinds": [
+      "u300"
+     ]
+    },
+    {
+     "name": "explicit",
+     "kinds": [
+      "u9",
+      "i32"
+     ]
+    },
+    {
+     "name": "double_borrow",
+     "kinds": [
+      "u3"
+     ]
+    },
+    {
+     "name": "overflow_add",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "div_zero",
+     "kinds": [
+      "i32",
+      "u3"
+     ]
+    },
+    {
+     "name": "slice_range",
+     "kinds": [
+      "u12",
+      "u12"
+     ]
+    },
+    {
+     "name": "assert_eq_fails",
+     "kinds": [
+      "u4",
+      "u4"
+     ]
+    },
+    {
+     "name": "string_index",
+     "kinds": [
+      "u12"
+     ]
+    },
+    {
+     "name": "never",
+     "kinds": [
+      "u3"
+     ]
+    }
+   ],
+   "bytes": 35348
+  },
+  {
+   "id": "rust/s_panic/rustc-O3",
+   "family": "std",
+   "prog": "s_panic",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/std/s_panic__rustc-O3.wasm",
+   "src": "tracks/rust/src/std/s_panic.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "unwrap_none",
+     "kinds": [
+      "u6"
+     ]
+    },
+    {
+     "name": "expect_err",
+     "kinds": [
+      "u300"
+     ]
+    },
+    {
+     "name": "explicit",
+     "kinds": [
+      "u9",
+      "i32"
+     ]
+    },
+    {
+     "name": "double_borrow",
+     "kinds": [
+      "u3"
+     ]
+    },
+    {
+     "name": "overflow_add",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "div_zero",
+     "kinds": [
+      "i32",
+      "u3"
+     ]
+    },
+    {
+     "name": "slice_range",
+     "kinds": [
+      "u12",
+      "u12"
+     ]
+    },
+    {
+     "name": "assert_eq_fails",
+     "kinds": [
+      "u4",
+      "u4"
+     ]
+    },
+    {
+     "name": "string_index",
+     "kinds": [
+      "u12"
+     ]
+    },
+    {
+     "name": "never",
+     "kinds": [
+      "u3"
+     ]
+    }
+   ],
+   "bytes": 35188
+  },
+  {
+   "id": "rust/s_panic/rustc-Os-lto",
+   "family": "std",
+   "prog": "s_panic",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/std/s_panic__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/std/s_panic.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "unwrap_none",
+     "kinds": [
+      "u6"
+     ]
+    },
+    {
+     "name": "expect_err",
+     "kinds": [
+      "u300"
+     ]
+    },
+    {
+     "name": "explicit",
+     "kinds": [
+      "u9",
+      "i32"
+     ]
+    },
+    {
+     "name": "double_borrow",
+     "kinds": [
+      "u3"
+     ]
+    },
+    {
+     "name": "overflow_add",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "div_zero",
+     "kinds": [
+      "i32",
+      "u3"
+     ]
+    },
+    {
+     "name": "slice_range",
+     "kinds": [
+      "u12",
+      "u12"
+     ]
+    },
+    {
+     "name": "assert_eq_fails",
+     "kinds": [
+      "u4",
+      "u4"
+     ]
+    },
+    {
+     "name": "string_index",
+     "kinds": [
+      "u12"
+     ]
+    },
+    {
+     "name": "never",
+     "kinds": [
+      "u3"
+     ]
+    }
+   ],
+   "bytes": 30857
+  },
+  {
+   "id": "rust/s_panic/wopt-O3",
+   "family": "std",
+   "prog": "s_panic",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/std/s_panic__wopt-O3.wasm",
+   "src": "tracks/rust/src/std/s_panic.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "unwrap_none",
+     "kinds": [
+      "u6"
+     ]
+    },
+    {
+     "name": "expect_err",
+     "kinds": [
+      "u300"
+     ]
+    },
+    {
+     "name": "explicit",
+     "kinds": [
+      "u9",
+      "i32"
+     ]
+    },
+    {
+     "name": "double_borrow",
+     "kinds": [
+      "u3"
+     ]
+    },
+    {
+     "name": "overflow_add",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "div_zero",
+     "kinds": [
+      "i32",
+      "u3"
+     ]
+    },
+    {
+     "name": "slice_range",
+     "kinds": [
+      "u12",
+      "u12"
+     ]
+    },
+    {
+     "name": "assert_eq_fails",
+     "kinds": [
+      "u4",
+      "u4"
+     ]
+    },
+    {
+     "name": "string_index",
+     "kinds": [
+      "u12"
+     ]
+    },
+    {
+     "name": "never",
+     "kinds": [
+      "u3"
+     ]
+    }
+   ],
+   "bytes": 36706
+  },
+  {
+   "id": "rust/s_parse/rustc-O0",
+   "family": "std",
+   "prog": "s_parse",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/std/s_parse__rustc-O0.wasm",
+   "src": "tracks/rust/src/std/s_parse.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "parse_i32",
+     "kinds": [
+      "i32",
+      "u12",
+      "u2"
+     ]
+    },
+    {
+     "name": "parse_u64",
+     "kinds": [
+      "i32",
+      "u22"
+     ]
+    },
+    {
+     "name": "parse_f64",
+     "kinds": [
+      "i32",
+      "u8",
+      "u8"
+     ]
+    },
+    {
+     "name": "parse_exp",
+     "kinds": [
+      "i32",
+      "r:-30:30"
+     ]
+    },
+    {
+     "name": "from_radix",
+     "kinds": [
+      "i32",
+      "r:2:36"
+     ]
+    },
+    {
+     "name": "raw_text",
+     "kinds": [
+      "str:10"
+     ]
+    },
+    {
+     "name": "parse_bool_char",
+     "kinds": [
+      "str:6"
+     ]
+    }
+   ],
+   "bytes": 92212
+  },
+  {
+   "id": "rust/s_parse/rustc-O1",
+   "family": "std",
+   "prog": "s_parse",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/std/s_parse__rustc-O1.wasm",
+   "src": "tracks/rust/src/std/s_parse.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "parse_i32",
+     "kinds": [
+      "i32",
+      "u12",
+      "u2"
+     ]
+    },
+    {
+     "name": "parse_u64",
+     "kinds": [
+      "i32",
+      "u22"
+     ]
+    },
+    {
+     "name": "parse_f64",
+     "kinds": [
+      "i32",
+      "u8",
+      "u8"
+     ]
+    },
+    {
+     "name": "parse_exp",
+     "kinds": [
+      "i32",
+      "r:-30:30"
+     ]
+    },
+    {
+     "name": "from_radix",
+     "kinds": [
+      "i32",
+      "r:2:36"
+     ]
+    },
+    {
+     "name": "raw_text",
+     "kinds": [
+      "str:10"
+     ]
+    },
+    {
+     "name": "parse_bool_char",
+     "kinds": [
+      "str:6"
+     ]
+    }
+   ],
+   "bytes": 58371
+  },
+  {
+   "id": "rust/s_parse/rustc-O3",
+   "family": "std",
+   "prog": "s_parse",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/std/s_parse__rustc-O3.wasm",
+   "src": "tracks/rust/src/std/s_parse.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "parse_i32",
+     "kinds": [
+      "i32",
+      "u12",
+      "u2"
+     ]
+    },
+    {
+     "name": "parse_u64",
+     "kinds": [
+      "i32",
+      "u22"
+     ]
+    },
+    {
+     "name": "parse_f64",
+     "kinds": [
+      "i32",
+      "u8",
+      "u8"
+     ]
+    },
+    {
+     "name": "parse_exp",
+     "kinds": [
+      "i32",
+      "r:-30:30"
+     ]
+    },
+    {
+     "name": "from_radix",
+     "kinds": [
+      "i32",
+      "r:2:36"
+     ]
+    },
+    {
+     "name": "raw_text",
+     "kinds": [
+      "str:10"
+     ]
+    },
+    {
+     "name": "parse_bool_char",
+     "kinds": [
+      "str:6"
+     ]
+    }
+   ],
+   "bytes": 57468
+  },
+  {
+   "id": "rust/s_parse/rustc-Os-lto",
+   "family": "std",
+   "prog": "s_parse",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/std/s_parse__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/std/s_parse.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "parse_i32",
+     "kinds": [
+      "i32",
+      "u12",
+      "u2"
+     ]
+    },
+    {
+     "name": "parse_u64",
+     "kinds": [
+      "i32",
+      "u22"
+     ]
+    },
+    {
+     "name": "parse_f64",
+     "kinds": [
+      "i32",
+      "u8",
+      "u8"
+     ]
+    },
+    {
+     "name": "parse_exp",
+     "kinds": [
+      "i32",
+      "r:-30:30"
+     ]
+    },
+    {
+     "name": "from_radix",
+     "kinds": [
+      "i32",
+      "r:2:36"
+     ]
+    },
+    {
+     "name": "raw_text",
+     "kinds": [
+      "str:10"
+     ]
+    },
+    {
+     "name": "parse_bool_char",
+     "kinds": [
+      "str:6"
+     ]
+    }
+   ],
+   "bytes": 51513
+  },
+  {
+   "id": "rust/s_parse/wopt-O3",
+   "family": "std",
+   "prog": "s_parse",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/std/s_parse__wopt-O3.wasm",
+   "src": "tracks/rust/src/std/s_parse.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "parse_i32",
+     "kinds": [
+      "i32",
+      "u12",
+      "u2"
+     ]
+    },
+    {
+     "name": "parse_u64",
+     "kinds": [
+      "i32",
+      "u22"
+     ]
+    },
+    {
+     "name": "parse_f64",
+     "kinds": [
+      "i32",
+      "u8",
+      "u8"
+     ]
+    },
+    {
+     "name": "parse_exp",
+     "kinds": [
+      "i32",
+      "r:-30:30"
+     ]
+    },
+    {
+     "name": "from_radix",
+     "kinds": [
+      "i32",
+      "r:2:36"
+     ]
+    },
+    {
+     "name": "raw_text",
+     "kinds": [
+      "str:10"
+     ]
+    },
+    {
+     "name": "parse_bool_char",
+     "kinds": [
+      "str:6"
+     ]
+    }
+   ],
+   "bytes": 58652
+  },
+  {
+   "id": "rust/s_rc/rustc-O0",
+   "family": "std",
+   "prog": "s_rc",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/std/s_rc__rustc-O0.wasm",
+   "src": "tracks/rust/src/std/s_rc.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "drop_order",
+     "kinds": [
+      "u3"
+     ]
+    },
+    {
+     "name": "rc_counts",
+     "kinds": [
+      "u6"
+     ]
+    },
+    {
+     "name": "ring_walk",
+     "kinds": [
+      "u12",
+      "u40"
+     ]
+    },
+    {
+     "name": "weak_dead",
+     "kinds": [
+      "u2"
+     ]
+    },
+    {
+     "name": "shared_counter",
+     "kinds": [
+      "u30"
+     ]
+    },
+    {
+     "name": "try_unwrap",
+     "kinds": [
+      "u2"
+     ]
+    }
+   ],
+   "bytes": 82237
+  },
+  {
+   "id": "rust/s_rc/rustc-O1",
+   "family": "std",
+   "prog": "s_rc",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/std/s_rc__rustc-O1.wasm",
+   "src": "tracks/rust/src/std/s_rc.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "drop_order",
+     "kinds": [
+      "u3"
+     ]
+    },
+    {
+     "name": "rc_counts",
+     "kinds": [
+      "u6"
+     ]
+    },
+    {
+     "name": "ring_walk",
+     "kinds": [
+      "u12",
+      "u40"
+     ]
+    },
+    {
+     "name": "weak_dead",
+     "kinds": [
+      "u2"
+     ]
+    },
+    {
+     "name": "shared_counter",
+     "kinds": [
+      "u30"
+     ]
+    },
+    {
+     "name": "try_unwrap",
+     "kinds": [
+      "u2"
+     ]
+    }
+   ],
+   "bytes": 27364
+  },
+  {
+   "id": "rust/s_rc/rustc-O3",
+   "family": "std",
+   "prog": "s_rc",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/std/s_rc__rustc-O3.wasm",
+   "src": "tracks/rust/src/std/s_rc.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "drop_order",
+     "kinds": [
+      "u3"
+     ]
+    },
+    {
+     "name": "rc_counts",
+     "kinds": [
+      "u6"
+     ]
+    },
+    {
+     "name": "ring_walk",
+     "kinds": [
+      "u12",
+      "u40"
+     ]
+    },
+    {
+     "name": "weak_dead",
+     "kinds": [
+      "u2"
+     ]
+    },
+    {
+     "name": "shared_counter",
+     "kinds": [
+      "u30"
+     ]
+    },
+    {
+     "name": "try_unwrap",
+     "kinds": [
+      "u2"
+     ]
+    }
+   ],
+   "bytes": 26321
+  },
+  {
+   "id": "rust/s_rc/rustc-Os-lto",
+   "family": "std",
+   "prog": "s_rc",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/std/s_rc__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/std/s_rc.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "drop_order",
+     "kinds": [
+      "u3"
+     ]
+    },
+    {
+     "name": "rc_counts",
+     "kinds": [
+      "u6"
+     ]
+    },
+    {
+     "name": "ring_walk",
+     "kinds": [
+      "u12",
+      "u40"
+     ]
+    },
+    {
+     "name": "weak_dead",
+     "kinds": [
+      "u2"
+     ]
+    },
+    {
+     "name": "shared_counter",
+     "kinds": [
+      "u30"
+     ]
+    },
+    {
+     "name": "try_unwrap",
+     "kinds": [
+      "u2"
+     ]
+    }
+   ],
+   "bytes": 23018
+  },
+  {
+   "id": "rust/s_rc/wopt-O3",
+   "family": "std",
+   "prog": "s_rc",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/std/s_rc__wopt-O3.wasm",
+   "src": "tracks/rust/src/std/s_rc.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "drop_order",
+     "kinds": [
+      "u3"
+     ]
+    },
+    {
+     "name": "rc_counts",
+     "kinds": [
+      "u6"
+     ]
+    },
+    {
+     "name": "ring_walk",
+     "kinds": [
+      "u12",
+      "u40"
+     ]
+    },
+    {
+     "name": "weak_dead",
+     "kinds": [
+      "u2"
+     ]
+    },
+    {
+     "name": "shared_counter",
+     "kinds": [
+      "u30"
+     ]
+    },
+    {
+     "name": "try_unwrap",
+     "kinds": [
+      "u2"
+     ]
+    }
+   ],
+   "bytes": 30906
+  },
+  {
+   "id": "rust/s_string/rustc-O0",
+   "family": "std",
+   "prog": "s_string",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/std/s_string__rustc-O0.wasm",
+   "src": "tracks/rust/src/std/s_string.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "concat_hash",
+     "kinds": [
+      "u7",
+      "u7",
+      "u7"
+     ]
+    },
+    {
+     "name": "char_count",
+     "kinds": [
+      "u7"
+     ]
+    },
+    {
+     "name": "repeat_len",
+     "kinds": [
+      "u7",
+      "u20"
+     ]
+    },
+    {
+     "name": "find_sub",
+     "kinds": [
+      "u7",
+      "u7"
+     ]
+    },
+    {
+     "name": "split_join",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "reverse_chars",
+     "kinds": [
+      "u7"
+     ]
+    },
+    {
+     "name": "slice_boundary",
+     "kinds": [
+      "u7",
+      "u9"
+     ]
+    },
+    {
+     "name": "trim_cmp",
+     "kinds": [
+      "u7",
+      "u7"
+     ]
+    }
+   ],
+   "bytes": 115254
+  },
+  {
+   "id": "rust/s_string/rustc-O1",
+   "family": "std",
+   "prog": "s_string",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/std/s_string__rustc-O1.wasm",
+   "src": "tracks/rust/src/std/s_string.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "concat_hash",
+     "kinds": [
+      "u7",
+      "u7",
+      "u7"
+     ]
+    },
+    {
+     "name": "char_count",
+     "kinds": [
+      "u7"
+     ]
+    },
+    {
+     "name": "repeat_len",
+     "kinds": [
+      "u7",
+      "u20"
+     ]
+    },
+    {
+     "name": "find_sub",
+     "kinds": [
+      "u7",
+      "u7"
+     ]
+    },
+    {
+     "name": "split_join",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "reverse_chars",
+     "kinds": [
+      "u7"
+     ]
+    },
+    {
+     "name": "slice_boundary",
+     "kinds": [
+      "u7",
+      "u9"
+     ]
+    },
+    {
+     "name": "trim_cmp",
+     "kinds": [
+      "u7",
+      "u7"
+     ]
+    }
+   ],
+   "bytes": 65917
+  },
+  {
+   "id": "rust/s_string/rustc-O3",
+   "family": "std",
+   "prog": "s_string",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/std/s_string__rustc-O3.wasm",
+   "src": "tracks/rust/src/std/s_string.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "concat_hash",
+     "kinds": [
+      "u7",
+      "u7",
+      "u7"
+     ]
+    },
+    {
+     "name": "char_count",
+     "kinds": [
+      "u7"
+     ]
+    },
+    {
+     "name": "repeat_len",
+     "kinds": [
+      "u7",
+      "u20"
+     ]
+    },
+    {
+     "name": "find_sub",
+     "kinds": [
+      "u7",
+      "u7"
+     ]
+    },
+    {
+     "name": "split_join",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "reverse_chars",
+     "kinds": [
+      "u7"
+     ]
+    },
+    {
+     "name": "slice_boundary",
+     "kinds": [
+      "u7",
+      "u9"
+     ]
+    },
+    {
+     "name": "trim_cmp",
+     "kinds": [
+      "u7",
+      "u7"
+     ]
+    }
+   ],
+   "bytes": 62094
+  },
+  {
+   "id": "rust/s_string/rustc-Os-lto",
+   "family": "std",
+   "prog": "s_string",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/std/s_string__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/std/s_string.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "concat_hash",
+     "kinds": [
+      "u7",
+      "u7",
+      "u7"
+     ]
+    },
+    {
+     "name": "char_count",
+     "kinds": [
+      "u7"
+     ]
+    },
+    {
+     "name": "repeat_len",
+     "kinds": [
+      "u7",
+      "u20"
+     ]
+    },
+    {
+     "name": "find_sub",
+     "kinds": [
+      "u7",
+      "u7"
+     ]
+    },
+    {
+     "name": "split_join",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "reverse_chars",
+     "kinds": [
+      "u7"
+     ]
+    },
+    {
+     "name": "slice_boundary",
+     "kinds": [
+      "u7",
+      "u9"
+     ]
+    },
+    {
+     "name": "trim_cmp",
+     "kinds": [
+      "u7",
+      "u7"
+     ]
+    }
+   ],
+   "bytes": 54398
+  },
+  {
+   "id": "rust/s_string/wopt-O3",
+   "family": "std",
+   "prog": "s_string",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/std/s_string__wopt-O3.wasm",
+   "src": "tracks/rust/src/std/s_string.rs",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "concat_hash",
+     "kinds": [
+      "u7",
+      "u7",
+      "u7"
+     ]
+    },
+    {
+     "name": "char_count",
+     "kinds": [
+      "u7"
+     ]
+    },
+    {
+     "name": "repeat_len",
+     "kinds": [
+      "u7",
+      "u20"
+     ]
+    },
+    {
+     "name": "find_sub",
+     "kinds": [
+      "u7",
+      "u7"
+     ]
+    },
+    {
+     "name": "split_join",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "reverse_chars",
+     "kinds": [
+      "u7"
+     ]
+    },
+    {
+     "name": "slice_boundary",
+     "kinds": [
+      "u7",
+      "u9"
+     ]
+    },
+    {
+     "name": "trim_cmp",
+     "kinds": [
+      "u7",
+      "u7"
+     ]
+    }
+   ],
+   "bytes": 67292
+  },
+  {
+   "id": "rust/s_text/rustc-O0",
+   "family": "std",
+   "prog": "s_text",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/std/s_text__rustc-O0.wasm",
+   "src": "tracks/rust/src/std/s_text.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "word_count",
+     "kinds": [
+      "str:48"
+     ]
+    },
+    {
+     "name": "longest_word",
+     "kinds": [
+      "str:48"
+     ]
+    },
+    {
+     "name": "reverse_words",
+     "kinds": [
+      "str:40"
+     ]
+    },
+    {
+     "name": "letter_freq",
+     "kinds": [
+      "str:60"
+     ]
+    },
+    {
+     "name": "caesar",
+     "kinds": [
+      "str:32",
+      "u25"
+     ]
+    },
+    {
+     "name": "replace_count",
+     "kinds": [
+      "str:40"
+     ]
+    },
+    {
+     "name": "starts_ends",
+     "kinds": [
+      "str:12",
+      "str:3"
+     ]
+    }
+   ],
+   "bytes": 163632
+  },
+  {
+   "id": "rust/s_text/rustc-O1",
+   "family": "std",
+   "prog": "s_text",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/std/s_text__rustc-O1.wasm",
+   "src": "tracks/rust/src/std/s_text.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "word_count",
+     "kinds": [
+      "str:48"
+     ]
+    },
+    {
+     "name": "longest_word",
+     "kinds": [
+      "str:48"
+     ]
+    },
+    {
+     "name": "reverse_words",
+     "kinds": [
+      "str:40"
+     ]
+    },
+    {
+     "name": "letter_freq",
+     "kinds": [
+      "str:60"
+     ]
+    },
+    {
+     "name": "caesar",
+     "kinds": [
+      "str:32",
+      "u25"
+     ]
+    },
+    {
+     "name": "replace_count",
+     "kinds": [
+      "str:40"
+     ]
+    },
+    {
+     "name": "starts_ends",
+     "kinds": [
+      "str:12",
+      "str:3"
+     ]
+    }
+   ],
+   "bytes": 62426
+  },
+  {
+   "id": "rust/s_text/rustc-O3",
+   "family": "std",
+   "prog": "s_text",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/std/s_text__rustc-O3.wasm",
+   "src": "tracks/rust/src/std/s_text.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "word_count",
+     "kinds": [
+      "str:48"
+     ]
+    },
+    {
+     "name": "longest_word",
+     "kinds": [
+      "str:48"
+     ]
+    },
+    {
+     "name": "reverse_words",
+     "kinds": [
+      "str:40"
+     ]
+    },
+    {
+     "name": "letter_freq",
+     "kinds": [
+      "str:60"
+     ]
+    },
+    {
+     "name": "caesar",
+     "kinds": [
+      "str:32",
+      "u25"
+     ]
+    },
+    {
+     "name": "replace_count",
+     "kinds": [
+      "str:40"
+     ]
+    },
+    {
+     "name": "starts_ends",
+     "kinds": [
+      "str:12",
+      "str:3"
+     ]
+    }
+   ],
+   "bytes": 59189
+  },
+  {
+   "id": "rust/s_text/rustc-Os-lto",
+   "family": "std",
+   "prog": "s_text",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/std/s_text__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/std/s_text.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "word_count",
+     "kinds": [
+      "str:48"
+     ]
+    },
+    {
+     "name": "longest_word",
+     "kinds": [
+      "str:48"
+     ]
+    },
+    {
+     "name": "reverse_words",
+     "kinds": [
+      "str:40"
+     ]
+    },
+    {
+     "name": "letter_freq",
+     "kinds": [
+      "str:60"
+     ]
+    },
+    {
+     "name": "caesar",
+     "kinds": [
+      "str:32",
+      "u25"
+     ]
+    },
+    {
+     "name": "replace_count",
+     "kinds": [
+      "str:40"
+     ]
+    },
+    {
+     "name": "starts_ends",
+     "kinds": [
+      "str:12",
+      "str:3"
+     ]
+    }
+   ],
+   "bytes": 47808
+  },
+  {
+   "id": "rust/s_text/wopt-O3",
+   "family": "std",
+   "prog": "s_text",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/std/s_text__wopt-O3.wasm",
+   "src": "tracks/rust/src/std/s_text.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "word_count",
+     "kinds": [
+      "str:48"
+     ]
+    },
+    {
+     "name": "longest_word",
+     "kinds": [
+      "str:48"
+     ]
+    },
+    {
+     "name": "reverse_words",
+     "kinds": [
+      "str:40"
+     ]
+    },
+    {
+     "name": "letter_freq",
+     "kinds": [
+      "str:60"
+     ]
+    },
+    {
+     "name": "caesar",
+     "kinds": [
+      "str:32",
+      "u25"
+     ]
+    },
+    {
+     "name": "replace_count",
+     "kinds": [
+      "str:40"
+     ]
+    },
+    {
+     "name": "starts_ends",
+     "kinds": [
+      "str:12",
+      "str:3"
+     ]
+    }
+   ],
+   "bytes": 78835
+  },
+  {
+   "id": "rust/s_vec/rustc-O0",
+   "family": "std",
+   "prog": "s_vec",
+   "cfg": "rustc-O0",
+   "wasm": "build/rust/std/s_vec__rustc-O0.wasm",
+   "src": "tracks/rust/src/std/s_vec.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "push_sum",
+     "kinds": [
+      "i32",
+      "u200"
+     ]
+    },
+    {
+     "name": "sorted_median",
+     "kinds": [
+      "i32",
+      "u100"
+     ]
+    },
+    {
+     "name": "dedup_len",
+     "kinds": [
+      "i32",
+      "u150"
+     ]
+    },
+    {
+     "name": "retain_pos",
+     "kinds": [
+      "i32",
+      "u150"
+     ]
+    },
+    {
+     "name": "drain_mid",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "index_panics",
+     "kinds": [
+      "i32",
+      "u30",
+      "u40"
+     ]
+    },
+    {
+     "name": "capacity_steps",
+     "kinds": [
+      "u300"
+     ]
+    }
+   ],
+   "bytes": 103624
+  },
+  {
+   "id": "rust/s_vec/rustc-O1",
+   "family": "std",
+   "prog": "s_vec",
+   "cfg": "rustc-O1",
+   "wasm": "build/rust/std/s_vec__rustc-O1.wasm",
+   "src": "tracks/rust/src/std/s_vec.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "push_sum",
+     "kinds": [
+      "i32",
+      "u200"
+     ]
+    },
+    {
+     "name": "sorted_median",
+     "kinds": [
+      "i32",
+      "u100"
+     ]
+    },
+    {
+     "name": "dedup_len",
+     "kinds": [
+      "i32",
+      "u150"
+     ]
+    },
+    {
+     "name": "retain_pos",
+     "kinds": [
+      "i32",
+      "u150"
+     ]
+    },
+    {
+     "name": "drain_mid",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "index_panics",
+     "kinds": [
+      "i32",
+      "u30",
+      "u40"
+     ]
+    },
+    {
+     "name": "capacity_steps",
+     "kinds": [
+      "u300"
+     ]
+    }
+   ],
+   "bytes": 41013
+  },
+  {
+   "id": "rust/s_vec/rustc-O3",
+   "family": "std",
+   "prog": "s_vec",
+   "cfg": "rustc-O3",
+   "wasm": "build/rust/std/s_vec__rustc-O3.wasm",
+   "src": "tracks/rust/src/std/s_vec.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "push_sum",
+     "kinds": [
+      "i32",
+      "u200"
+     ]
+    },
+    {
+     "name": "sorted_median",
+     "kinds": [
+      "i32",
+      "u100"
+     ]
+    },
+    {
+     "name": "dedup_len",
+     "kinds": [
+      "i32",
+      "u150"
+     ]
+    },
+    {
+     "name": "retain_pos",
+     "kinds": [
+      "i32",
+      "u150"
+     ]
+    },
+    {
+     "name": "drain_mid",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "index_panics",
+     "kinds": [
+      "i32",
+      "u30",
+      "u40"
+     ]
+    },
+    {
+     "name": "capacity_steps",
+     "kinds": [
+      "u300"
+     ]
+    }
+   ],
+   "bytes": 38134
+  },
+  {
+   "id": "rust/s_vec/rustc-Os-lto",
+   "family": "std",
+   "prog": "s_vec",
+   "cfg": "rustc-Os-lto",
+   "wasm": "build/rust/std/s_vec__rustc-Os-lto.wasm",
+   "src": "tracks/rust/src/std/s_vec.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "push_sum",
+     "kinds": [
+      "i32",
+      "u200"
+     ]
+    },
+    {
+     "name": "sorted_median",
+     "kinds": [
+      "i32",
+      "u100"
+     ]
+    },
+    {
+     "name": "dedup_len",
+     "kinds": [
+      "i32",
+      "u150"
+     ]
+    },
+    {
+     "name": "retain_pos",
+     "kinds": [
+      "i32",
+      "u150"
+     ]
+    },
+    {
+     "name": "drain_mid",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "index_panics",
+     "kinds": [
+      "i32",
+      "u30",
+      "u40"
+     ]
+    },
+    {
+     "name": "capacity_steps",
+     "kinds": [
+      "u300"
+     ]
+    }
+   ],
+   "bytes": 31283
+  },
+  {
+   "id": "rust/s_vec/wopt-O3",
+   "family": "std",
+   "prog": "s_vec",
+   "cfg": "wopt-O3",
+   "wasm": "build/rust/std/s_vec__wopt-O3.wasm",
+   "src": "tracks/rust/src/std/s_vec.rs",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "push_sum",
+     "kinds": [
+      "i32",
+      "u200"
+     ]
+    },
+    {
+     "name": "sorted_median",
+     "kinds": [
+      "i32",
+      "u100"
+     ]
+    },
+    {
+     "name": "dedup_len",
+     "kinds": [
+      "i32",
+      "u150"
+     ]
+    },
+    {
+     "name": "retain_pos",
+     "kinds": [
+      "i32",
+      "u150"
+     ]
+    },
+    {
+     "name": "drain_mid",
+     "kinds": [
+      "i32",
+      "u60"
+     ]
+    },
+    {
+     "name": "index_panics",
+     "kinds": [
+      "i32",
+      "u30",
+      "u40"
+     ]
+    },
+    {
+     "name": "capacity_steps",
+     "kinds": [
+      "u300"
+     ]
+    }
+   ],
+   "bytes": 52944
+  }
+ ]
+}

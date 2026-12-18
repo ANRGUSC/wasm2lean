@@ -1,0 +1,438 @@
+{
+ "name": "c2-F2",
+ "steps": {
+  "inplace": {
+   "rc": 0,
+   "wall": 3.4,
+   "cpu": 3.4,
+   "peak_rss_mb": 180.1,
+   "ok": true,
+   "what": "stores on a memory of 257 pages are written in place (time and memory)",
+   "headline": [
+    "in-place writes on a memory of 257 pages: all as expected"
+   ],
+   "tail": [
+    "direct style on 257 pages: answer, seconds, peak resident MB;  cps*: resident MB of the compiled",
+    "reference definition for 2000 iterations on one page",
+    "case                 n  answer (257 pages)      seconds   peak MB   cps* MB   verdict",
+    "fill            200000  ok i32:117835012           0.26       155       179   ok",
+    "fill_callee     200000  ok i32:117835012           0.28       155       179   ok",
+    "call_each        50000  ok i32:147459              0.18       155       180   ok",
+    "mfill            20000  ok i32:185207048           0.13       155       179   ok",
+    "mcopy              200  ok i32:67372036            0.40       155        27   ok",
+    "trap_after        1000  trap                       0.07       155        94   ok",
+    "in-place writes on a memory of 257 pages: all as expected"
+   ],
+   "commit": "d0d330235ed554a9111a367195452fdb12ea2cc6",
+   "dirty": false,
+   "finished": "2026-12-18 20:17:49",
+   "command": "python3 bench/inplace.py --name c2-F2-inplace"
+  },
+  "trap-store": {
+   "rc": 0,
+   "wall": 4.5,
+   "cpu": 4.4,
+   "peak_rss_mb": 43.6,
+   "ok": true,
+   "what": "stores after traps and exits, live instances, against Node and wasmtime",
+   "headline": [
+    "16 cases (11 instance, 5 WASI), 77 steps: all of direct, cps, node, wasmtime agree and every stated expectation holds"
+   ],
+   "tail": [
+    "ok   trap-after-trap                    instantiated | trap | trap | trap | ok i32:5 i32:6 i32:7",
+    "ok   loop-some-iterations               instantiated | trap | ok i32:104 i32:5 | ok i32:0 i32:5 | ok | ok i32:107 i32:13",
+    "ok   import-returns-then-trap           instantiated | trap | ok i32:7 i32:8 i32:42 | trap | ok i32:7 i32:8 i32:42 | ok | ok i32:7 i32:8 i32:42",
+    "ok   import-traps                       instantiated | ok i32:0 i32:0 i32:0 | trap | ok i32:7 i32:0 i32:9",
+    "ok   call-indirect                      instantiated | ok | trap | trap | trap | ok i32:40 i32:1 i32:1",
+    "ok   grow-then-trap                     instantiated | trap | trap | ok i32:2 i32:7 | trap | ok i32:3 i32:14 | ok i32:1 | trap | ok i32:4 i32:28",
+    "ok   partly-out-of-bounds               instantiated | ok | trap | ok i32:0 i32:0 | trap | ok i32:0 i32:0 | trap | ok i32:0 i32:0",
+    "ok   recursion                          instantiated | trap | ok i32:56 i32:0 | ok i32:50 i32:0 | ok i32:0 i32:0",
+    "ok   start-function-traps               insttrap | noinstance",
+    "ok   wasi-output-then-trap              trap, output 'before\\n', then ok i32:7 i32:0 i32:9 i32:7",
+    "ok   wasi-output-then-exit              exit 5, output 'before\\n', then ok i32:11 i32:0 i32:3 i32:7",
+    "ok   wasi-exit-in-callee                exit 2, output 'before\\n', then ok i32:1 i32:2 i32:8 i32:7",
+    "ok   wasi-host-write-then-callee-trap   trap, output 'before\\n', then ok i32:3 i32:10 i32:0 i32:7",
+    "ok   wasi-readers-that-trap             trap, output 'before\\nbefore\\n', then trap | ok i32:1 i32:10 i32:1 i32:7 | trap | ok i32:1 i32:20 i32:2 i32:7",
+    "16 cases (11 instance, 5 WASI), 77 steps: all of direct, cps, node, wasmtime agree and every stated expectation holds"
+   ],
+   "commit": "d0d330235ed554a9111a367195452fdb12ea2cc6",
+   "dirty": false,
+   "finished": "2026-12-18 20:17:53",
+   "command": "python3 bench/trap_store.py --name c2-F2-trap-store"
+  },
+  "spec": {
+   "rc": 0,
+   "wall": 11.3,
+   "cpu": 25.4,
+   "peak_rss_mb": 522.1,
+   "ok": true,
+   "what": "official core suite, direct-style interpreter",
+   "headline": [
+    "files 260  commands 65529  pass 27177  fail 0  skip 38352   (11s)"
+   ],
+   "tail": [
+    "files 260  commands 65529  pass 27177  fail 0  skip 38352   (11s)"
+   ],
+   "commit": "d0d330235ed554a9111a367195452fdb12ea2cc6",
+   "dirty": false,
+   "finished": "2026-12-18 20:18:05",
+   "command": "python3 bench/spec.py run --name c2-F2-spec"
+  },
+  "spec-cps": {
+   "rc": 0,
+   "wall": 11.7,
+   "cpu": 27.0,
+   "peak_rss_mb": 520.3,
+   "ok": true,
+   "what": "official core suite, the semantics itself (CPS)",
+   "headline": [
+    "files 260  commands 65529  pass 27177  fail 0  skip 38352   (12s)"
+   ],
+   "tail": [
+    "files 260  commands 65529  pass 27177  fail 0  skip 38352   (12s)"
+   ],
+   "commit": "d0d330235ed554a9111a367195452fdb12ea2cc6",
+   "dirty": false,
+   "finished": "2026-12-18 20:18:16",
+   "command": "python3 bench/spec.py run --cps --name c2-F2-spec-cps"
+  },
+  "controls": {
+   "rc": 0,
+   "wall": 190.8,
+   "cpu": 221.9,
+   "peak_rss_mb": 1917.7,
+   "ok": true,
+   "what": "negative controls and stress cases",
+   "headline": [
+    "controls and stress cases: all as expected"
+   ],
+   "tail": [
+    "ok   control  wasi-caller-claimed-silent   expected: reject-incl ['f3.wasi_ok']                   observed: reject ['f3.wasi_ok'], decode_eq tainted     1.1s",
+    "ok   control  wasi-global-dropped          expected: reject-incl ['f4.wasi_ok']                   observed: reject ['f4.wasi_ok'], decode_eq tainted     1.1s",
+    "ok   control  wasi-count-overstated        expected: reject-incl ['wasi.count']                   observed: reject ['wasi.count'], decode_eq tainted     1.1s",
+    "ok   control  split-unmodified             expected: accept                                       observed: accept (5 files)                             3.6s",
+    "ok   control  split-code-bit-flip          expected: reject                                       observed: reject ['f1.code']                           1.3s",
+    "ok   control  summary-unmodified           expected: all summaries proved                         observed: 2 of 2 proved                                5.5s",
+    "ok   control  summary-frame-too-small      expected: no summary proved                            observed: 0 of 2 proved                                33.9s",
+    "ok   control  summary-frame-misplaced      expected: no summary proved                            observed: 0 of 2 proved                                6.7s",
+    "ok   control  summary-no-separation        expected: no summary proved                            observed: 0 of 2 proved                                4.5s",
+    "ok   control  summary-escaping-local       expected: no summary proved                            observed: 0 of 1 proved                                0.7s",
+    "ok   stress   fib-unrolled-40              expected: certified within 120 s                       observed: certified                                    1.3s",
+    "ok   stress   br_if-on-x-minus-1           expected: certified within 120 s                       observed: certified                                    1.0s",
+    "ok   stress   i64-br_if-on-x-minus-1       expected: certified within 120 s                       observed: certified                                    1.0s",
+    "ok   stress   diamonds-30                  expected: certified within 120 s                       observed: certified                                    1.7s",
+    "controls and stress cases: all as expected"
+   ],
+   "commit": "d0d330235ed554a9111a367195452fdb12ea2cc6",
+   "dirty": false,
+   "finished": "2026-12-18 20:21:27",
+   "command": "python3 bench/controls.py --name c2-F2-controls"
+  },
+  "heldout": {
+   "rc": 0,
+   "wall": 61.4,
+   "cpu": 162.9,
+   "peak_rss_mb": 1859.8,
+   "ok": true,
+   "what": "campaign-1 corpus, held-out split (regression set)",
+   "headline": [
+    "ALL THREE               228  100.00%"
+   ],
+   "tail": [
+    "  as   asc-O0                7/7   ",
+    "  as   asc-O3                7/7   ",
+    "  c    clang-O0             32/32  ",
+    "  c    clang-O1             32/32  ",
+    "  c    clang-O2             32/32  ",
+    "  c    clang-Os-bulk        32/32  ",
+    "  c    wopt-O3              32/32  ",
+    "  c    zigcc-O2             32/32  ",
+    "  wat  wat                  14/14  ",
+    "  zig  zig-ReleaseFast       4/4   ",
+    "  zig  zig-ReleaseSmall      4/4   ",
+    "equations checked: 1621   wasm instructions lifted: 14706   vectors: 3648 (traps: 64)",
+    "frame contracts (kernel-checked effect other than \"anything\"): 235 of 235 functions  100.00%   [globals 3, pure 103, writes 117, writes+globals 12]",
+    "time: lift 0.2s  lean 116.5s  difftest 5.5s",
+    "wall time: 61s"
+   ],
+   "commit": "d0d330235ed554a9111a367195452fdb12ea2cc6",
+   "dirty": false,
+   "finished": "2026-12-18 20:22:29",
+   "command": "python3 -u bench/run.py eval --split heldout --name c2-F2-heldout -j 2"
+  },
+  "dev": {
+   "rc": 0,
+   "wall": 254.7,
+   "cpu": 678.9,
+   "peak_rss_mb": 2027.2,
+   "ok": true,
+   "what": "campaign-1 corpus, dev split",
+   "headline": [
+    "ALL THREE              1133  100.00%"
+   ],
+   "tail": [
+    "  as   asc-O0               31/31  ",
+    "  as   asc-O3               31/31  ",
+    "  c    clang-O0            158/158 ",
+    "  c    clang-O1            158/158 ",
+    "  c    clang-O2            158/158 ",
+    "  c    clang-Os-bulk       158/158 ",
+    "  c    wopt-O3             158/158 ",
+    "  c    zigcc-O2            158/158 ",
+    "  wat  wat                  65/65  ",
+    "  zig  zig-ReleaseFast      29/29  ",
+    "  zig  zig-ReleaseSmall     29/29  ",
+    "equations checked: 7741   wasm instructions lifted: 56798   vectors: 18128 (traps: 114)",
+    "frame contracts (kernel-checked effect other than \"anything\"): 1250 of 1251 functions  99.92%   [globals 8, grows 6, pure 748, top 1, writes 404, writes+globals 75, writes+grows 9]",
+    "time: lift 0.9s  lean 480.1s  difftest 26.4s",
+    "wall time: 255s"
+   ],
+   "commit": "d0d330235ed554a9111a367195452fdb12ea2cc6",
+   "dirty": false,
+   "finished": "2026-12-18 20:26:43",
+   "command": "python3 -u bench/run.py eval --split dev --name c2-F2-dev -j 2"
+  },
+  "fuzz": {
+   "rc": 0,
+   "wall": 487.3,
+   "cpu": 1298.9,
+   "peak_rss_mb": 2414.1,
+   "ok": true,
+   "what": "generated programs",
+   "headline": [
+    "ALL THREE              1348  100.00%"
+   ],
+   "tail": [
+    "[260/300] ... 420s",
+    "[280/300] ... 452s",
+    "[300/300] ... 487s",
+    "== fuzz split, run c2-F2-fuzz ==",
+    "modules: 300/300 clean   programs: 300",
+    "items (exported functions): 1348",
+    "  lifted completely      1348  100.00%",
+    "  kernel-certified       1348  100.00%",
+    "  agree with V8          1348  100.00%",
+    "  ALL THREE              1348  100.00%",
+    "  fuzz ttf                1348/1348",
+    "equations checked: 14781   wasm instructions lifted: 67201   vectors: 7920 (traps: 1863)",
+    "frame contracts (kernel-checked effect other than \"anything\"): 1176 of 1894 functions  62.09%   [globals 1083, top 718, writes+globals 93]",
+    "time: lift 2.5s  lean 943.2s  difftest 25.5s",
+    "wall time: 487s"
+   ],
+   "commit": "d0d330235ed554a9111a367195452fdb12ea2cc6",
+   "dirty": false,
+   "finished": "2026-12-18 20:34:51",
+   "command": "python3 -u bench/run.py eval --split fuzz --name c2-F2-fuzz -j 2"
+  },
+  "floats-dev": {
+   "rc": 0,
+   "wall": 196.9,
+   "cpu": 439.1,
+   "peak_rss_mb": 2330.9,
+   "ok": true,
+   "what": "floats track, dev split",
+   "headline": [
+    "ALL THREE              1049  100.00%"
+   ],
+   "tail": [
+    "  as   asc-O0               34/34  ",
+    "  as   asc-O3               34/34  ",
+    "  c    clang-O0            138/138 ",
+    "  c    clang-O2            138/138 ",
+    "  c    clang-O2-sat        138/138 ",
+    "  c    clang-Os            138/138 ",
+    "  c    wopt-O3             138/138 ",
+    "  c    zigcc-O2            138/138 ",
+    "  wat  wat                  93/93  ",
+    "  zig  zig-ReleaseFast      30/30  ",
+    "  zig  zig-ReleaseSmall     30/30  ",
+    "equations checked: 5169   wasm instructions lifted: 37858   vectors: 16784 (traps: 42)",
+    "frame contracts (kernel-checked effect other than \"anything\"): 1131 of 1131 functions  100.00%   [globals 21, pure 774, writes 314, writes+globals 22]",
+    "time: lift 0.7s  lean 372.0s  difftest 19.9s",
+    "wall time: 197s"
+   ],
+   "commit": "d0d330235ed554a9111a367195452fdb12ea2cc6",
+   "dirty": false,
+   "finished": "2026-12-18 20:38:08",
+   "command": "python3 -u bench/run.py eval --split dev --track floats --name c2-F2-floats-dev -j 2"
+  },
+  "floats-heldout": {
+   "rc": 0,
+   "wall": 42.3,
+   "cpu": 96.7,
+   "peak_rss_mb": 1834.1,
+   "ok": true,
+   "what": "floats track, held-out split (touched before)",
+   "headline": [
+    "ALL THREE               266  100.00%"
+   ],
+   "tail": [
+    "  as   asc-O0               13/13  ",
+    "  as   asc-O3               13/13  ",
+    "  c    clang-O0             35/35  ",
+    "  c    clang-O2             35/35  ",
+    "  c    clang-O2-sat         35/35  ",
+    "  c    clang-Os             35/35  ",
+    "  c    wopt-O3              35/35  ",
+    "  c    zigcc-O2             35/35  ",
+    "  wat  wat                  22/22  ",
+    "  zig  zig-ReleaseFast       4/4   ",
+    "  zig  zig-ReleaseSmall      4/4   ",
+    "equations checked: 1119   wasm instructions lifted: 8279   vectors: 4256 (traps: 4)",
+    "frame contracts (kernel-checked effect other than \"anything\"): 266 of 266 functions  100.00%   [pure 167, writes 91, writes+globals 8]",
+    "time: lift 0.1s  lean 78.5s  difftest 4.5s",
+    "wall time: 42s"
+   ],
+   "commit": "d0d330235ed554a9111a367195452fdb12ea2cc6",
+   "dirty": false,
+   "finished": "2026-12-18 20:38:50",
+   "command": "python3 -u bench/run.py eval --split heldout --track floats --name c2-F2-floats-heldout -j 2"
+  },
+  "wild": {
+   "rc": 0,
+   "wall": 328.5,
+   "cpu": 428.8,
+   "peak_rss_mb": 3758.1,
+   "ok": true,
+   "what": "third-party binaries",
+   "headline": [],
+   "tail": [
+    "hash_wasm__index_esm_13.wasm               2262B funcs=6    lifted=6    certified=6    eqs=69    files=1   lean=3s cpu=4s rss=1854MB ",
+    "hash_wasm__index_esm_14.wasm               2386B funcs=6    lifted=6    certified=6    eqs=60    files=1   lean=2s cpu=4s rss=1850MB ",
+    "hash_wasm__index_esm_15.wasm               8908B funcs=13   lifted=13   certified=13   eqs=149   files=1   lean=12s cpu=12s rss=2105MB ",
+    "hash_wasm__index_esm_16.wasm              10322B funcs=12   lifted=12   certified=12   eqs=150   files=1   lean=14s cpu=14s rss=2119MB ",
+    "hash_wasm__index_esm_17.wasm               7070B funcs=8    lifted=8    certified=8    eqs=74    files=1   lean=6s cpu=10s rss=1959MB ",
+    "hash_wasm__index_esm_18.wasm               5156B funcs=5    lifted=5    certified=5    eqs=70    files=1   lean=5s cpu=9s rss=2000MB ",
+    "hash_wasm__index_esm_20.wasm               5695B funcs=8    lifted=8    certified=8    eqs=51    files=1   lean=3s cpu=6s rss=1870MB ",
+    "hash_wasm__index_esm_7.wasm                3130B funcs=7    lifted=7    certified=7    eqs=78    files=1   lean=3s cpu=6s rss=1887MB ",
+    "hash_wasm__index_esm_8.wasm                3798B funcs=7    lifted=7    certified=7    eqs=80    files=1   lean=4s cpu=6s rss=1925MB ",
+    "hash_wasm__index_esm_9.wasm                5367B funcs=8    lifted=8    certified=8    eqs=56    files=1   lean=5s cpu=8s rss=1965MB ",
+    "hash_wasm__sm3.wasm                        3891B funcs=7    lifted=7    certified=7    eqs=102   files=1   lean=4s cpu=7s rss=1933MB ",
+    "source_map__mappings.wasm                 48526B funcs=67   lifted=67   certified=67   eqs=1206  files=9   lean=52s cpu=106s rss=2020MB ",
+    "xxhash_wasm__xxhash.wasm                   3105B funcs=10   lifted=10   certified=10   eqs=71    files=1   lean=3s cpu=5s rss=1847MB ",
+    "modules 27   functions 427   lifted 423 (99.1%)   certified 423 (99.1%)",
+    "frame contracts (kernel-checked effect other than \"anything\"): 422 of 427 functions  98.83%"
+   ],
+   "commit": "d0d330235ed554a9111a367195452fdb12ea2cc6",
+   "dirty": true,
+   "finished": "2026-12-18 20:44:48",
+   "command": "python3 -u bench/wild.py --name c2-F2-wild"
+  },
+  "summaries-dev": {
+   "rc": 0,
+   "wall": 900.4,
+   "cpu": 1715.0,
+   "peak_rss_mb": 3030.1,
+   "ok": true,
+   "what": "stack-free summaries, dev split",
+   "headline": [
+    "all                    355      1251      594      43        9  110/265   call to an import 1, calls a function without summary 15, indirect call 18, loop 549, more than 64 paths 1, recursion 64"
+   ],
+   "tail": [
+    "build              modules functions  summary  of it:      not   frame>0  not attempted",
+    "                                       proved    sep.   proved    proved",
+    "as asc-O0               10        37       17       0        3    0/0     indirect call 2, loop 11, more than 64 paths 1, recursion 3",
+    "as asc-O3               10        36       17       0        3    0/0     indirect call 2, loop 11, recursion 3",
+    "c clang-O0              49       182       83       8        0   81/180   calls a function without summary 4, indirect call 2, loop 78, recursion 15",
+    "c clang-O1              49       171       78       7        0    0/3     calls a function without summary 2, indirect call 2, loop 83, recursion 6",
+    "c clang-O2              49       171       77       7        0    0/3     calls a function without summary 1, indirect call 2, loop 85, recursion 6",
+    "c clang-Os-bulk         49       172       77       7        0    0/2     calls a function without summary 2, indirect call 2, loop 85, recursion 6",
+    "c wopt-O3               49       179       79       4        2   27/72    calls a function without summary 4, indirect call 2, loop 77, recursion 15",
+    "c zigcc-O2              49       171       77       7        0    0/3     calls a function without summary 1, indirect call 2, loop 85, recursion 6",
+    "wat wat                 21        73       55       1        1    0/0     call to an import 1, indirect call 2, loop 10, recursion 4",
+    "zig zig-ReleaseFast      10        29       17       1        0    1/1     loop 12",
+    "zig zig-ReleaseSmall      10        30       17       1        0    1/1     calls a function without summary 1, loop 12",
+    "all                    355      1251      594      43        9  110/265   call to an import 1, calls a function without summary 15, indirect call 18, loop 549, more than 64 paths 1, recursion 64",
+    "wall time: 900s"
+   ],
+   "commit": "d0d330235ed554a9111a367195452fdb12ea2cc6",
+   "dirty": true,
+   "finished": "2026-12-18 20:59:49",
+   "command": "python3 -u bench/props_run.py --split dev --name c2-F2-summaries-dev"
+  },
+  "summaries-heldout": {
+   "rc": 0,
+   "wall": 222.2,
+   "cpu": 406.8,
+   "peak_rss_mb": 1900.7,
+   "ok": true,
+   "what": "stack-free summaries, held-out split (touched before)",
+   "headline": [
+    "all                     85       235       78      21        7   10/50    calls a function without summary 5, loop 145"
+   ],
+   "tail": [
+    "build              modules functions  summary  of it:      not   frame>0  not attempted",
+    "                                       proved    sep.   proved    proved",
+    "as asc-O0                2         7        4       0        0    0/0     loop 3",
+    "as asc-O3                2         7        4       0        0    0/0     loop 3",
+    "c clang-O0              12        37       11       5        2   10/36    calls a function without summary 3, loop 21",
+    "c clang-O1              12        32        9       3        0    0/0     loop 23",
+    "c clang-O2              12        32        9       3        0    0/0     loop 23",
+    "c clang-Os-bulk         12        32        9       3        0    0/0     loop 23",
+    "c wopt-O3               12        34        9       0        2    0/14    calls a function without summary 2, loop 21",
+    "c zigcc-O2              12        32       10       3        0    0/0     loop 22",
+    "wat wat                  5        14        9       0        3    0/0     loop 2",
+    "zig zig-ReleaseFast       2         4        2       2        0    0/0     loop 2",
+    "zig zig-ReleaseSmall       2         4        2       2        0    0/0     loop 2",
+    "all                     85       235       78      21        7   10/50    calls a function without summary 5, loop 145",
+    "wall time: 222s"
+   ],
+   "commit": "d0d330235ed554a9111a367195452fdb12ea2cc6",
+   "dirty": true,
+   "finished": "2026-12-18 21:03:31",
+   "command": "python3 -u bench/props_run.py --split heldout --name c2-F2-summaries-heldout"
+  },
+  "wasi-divergent": {
+   "rc": 0,
+   "wall": 0.4,
+   "cpu": 0.3,
+   "peak_rss_mb": 42.7,
+   "ok": true,
+   "what": "WASI programs on which the reference runtimes disagree",
+   "headline": [],
+   "tail": [
+    "d_badptr           node: exit 0   model: exit 0   agree    wasmtime: trap 134 model --strict: trap 134 agree ",
+    "d_clock_badid      node: exit 0   model: exit 0   agree    wasmtime: trap 134 model --strict: trap 134 agree ",
+    "d_grow_oob         node: exit 42  model: exit 42  agree    wasmtime: trap 134 model --strict: trap 134 agree ",
+    "3 programs, 0 disagreements with the runtime of the same kind"
+   ],
+   "commit": "d0d330235ed554a9111a367195452fdb12ea2cc6",
+   "dirty": true,
+   "finished": "2026-12-18 21:03:32",
+   "command": "python3 -u bench/wasi.py divergent --name c2-F2-wasi-divergent"
+  },
+  "wasi-dev": {
+   "rc": 0,
+   "wall": 3265.0,
+   "cpu": 6187.0,
+   "peak_rss_mb": 4043.6,
+   "ok": true,
+   "what": "WASI track, dev split",
+   "headline": [
+    "agree with both runtimes   292  100.00%",
+    "ALL THREE                  292  100.00%"
+   ],
+   "tail": [
+    "  c     wasisdk-O2               77/77  ",
+    "  c     zigcc-Os                 77/77  ",
+    "  rust  rustc-O3                 42/42  ",
+    "  rust  rustc-Os-lto             42/42  ",
+    "  wat   wat                      26/26  ",
+    "  zig   zig-ReleaseSafe          14/14  ",
+    "  zig   zig-ReleaseSmall         14/14  ",
+    "functions: 9251   equations checked: 107037   wasm instructions lifted: 1234780",
+    "frame contracts, nothing assumed about the imports (effect other than \"anything\"): 3071 of 9251 functions  33.20%",
+    "frame contracts for every host that satisfies the WASI interface contract: 9251 of 9251 functions  100.00%   [pure 1345, writes 1601, writes+globals 1240, writes+grows 142, writes+grows+globals 4923]",
+    "host-interaction report: 114 exported functions; of 830 (export, import) pairs, 0 are proved \"never called\"",
+    "time: lean 7021s (cpu 6638s)   differential runs 66s",
+    "outcomes on the model: exit 282, trap 10",
+    "host calls on the model: 3982   calls that were given a pointer out of bounds: 0",
+    "wall time: 3265s"
+   ],
+   "commit": "d0d330235ed554a9111a367195452fdb12ea2cc6",
+   "dirty": true,
+   "finished": "2026-12-18 23:30:20",
+   "command": "python3 -u bench/wasi.py eval --split dev --name c2-F2-wasi-dev -j 2 --lean-jobs 1 --resume"
+  }
+ }
+}

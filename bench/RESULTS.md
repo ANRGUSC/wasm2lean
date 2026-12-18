@@ -291,3 +291,76 @@ Five of the controls are for the summaries: a frame claimed 8 bytes too small, a
 claimed in the wrong place, the search for separation hypotheses switched off, and a
 function that stores the address of a local through a pointer (not stack-free) all give
 no summary; the unmodified module gives all of them.
+
+### B. Floats: every f32/f64 instruction and conversion
+
+Trusted definitions changed in this workstream: `lean/Wasm2Lean/Float.lean` is new
+(IEEE 754 binary32/binary64 by exact result and rounding on naturals and integers), and
+`Semantics.lean` gives `Instr.fnum` and the saturating truncations their meaning. The
+integer semantics is unchanged; the regression below is the "after" run (the "before"
+run is workstream D's table above).
+
+Track `floats`: 64 programs written for this track (numeric kernels, conversions with
+their boundary values, NaN propagation, min/max and rounding corner cases), split 51/13
+by the salted hash before the float semantics existed (`bench/splits/floats.json`).
+An item is an exported function of one build; it passes when it is lifted completely,
+kernel-certified and bit-exact with V8 on its vectors (floats are compared as bits).
+
+| Set | Modules | Items | Lifted, certified, agree with V8 | Vectors | Frame contract |
+|---|---|---|---|---|---|
+| dev (`c2-B-floats-dev`) | 207 | 1,049 | **1,049 (100%)** | 16,784 | 1,131 / 1,131 |
+| held-out, first touch (`c2-B-floats-heldout`, commit `5da2b43`) | 51 | 266 | **266 (100%)** | 4,256 | 266 / 266 |
+
+Out of distribution, first touch (`c2-B-floats-ood`): 10 binaries published in npm
+packages, not written or compiled here, chosen before any of them was lifted by one
+criterion (float instructions, no SIMD) and pinned by hash in
+`bench/tracks/floats/ood.json`. There are no test vectors for them, so the unit is the
+function, lifted completely and kernel-certified.
+
+| Module | Package | Bytes | Functions | Certified | Lean s |
+|---|---|---|---|---|---|
+| manifold | manifold-3d 4.0.0 | 601,953 | 1,124 | 1,124 | 1,495 |
+| clipper2z | clipper2-wasm 0.4.0 | 213,643 | 375 | 375 | 453 |
+| box2d | box2d-wasm 7.0.0 | 161,347 | 739 | 739 | 310 |
+| kissfft | kissfft-wasm 2.0.1 | 142,846 | 74 | 74 | 57 |
+| rnnoise | @echogarden/rnnoise-wasm 0.2.0 | 125,713 | 29 | 29 | 81 |
+| squoosh_resize | @jsquash/resize 2.1.1 | 34,545 | 67 | 67 | 83 |
+| pffft | @echogarden/pffft-wasm 0.4.2 | 29,291 | 25 | 25 | 63 |
+| speex_resampler | @echogarden/speex-resampler-wasm 0.3.0 | 28,088 | 41 | 41 | 54 |
+| kissfft (echogarden) | @echogarden/kissfft-wasm 0.2.0 | 20,067 | 31 | 31 | 37 |
+| magic_kernel | @jsquash/resize 2.1.1 | 18,760 | 38 | 37 | 30 |
+| **Total** | | 1,376,253 | 2,543 | **2,542 (99.96%)** | 2,661 |
+
+499,246 instructions lifted, 34,681 equations checked. The one function that is not
+lifted is wasm-bindgen's externref table glue in `magic_kernel` (`table.get`,
+`table.set`, `table.grow`, `ref.null`), which has no semantics here; it is not a float
+function. Frame contracts on this set: 1,336 of 2,543 functions (52.5%); the others
+call imports or go through `call_indirect` on a table the module does not control.
+Nothing was changed after this run.
+
+Conformance: the official suite now passes 27,177 commands with 0 failures in both
+interpreters (14,426 before floats); the 13 float files account for 12,753 assertions
+([per-file table](results/c2-B-spec/SPEC_TABLE.md)).
+
+Regression of workstream B (commit `5da2b43`):
+
+| Run | Set | Result |
+|---|---|---|
+| `c2-B-dev` | dev split | 1133 / 1133 items, 18,128 vectors agree with V8 |
+| `c2-B-heldout` | held-out split | 228 / 228 items |
+| `c2-B-fuzz` | 300 fuzz modules | 1348 / 1348 exported functions (761 before: float functions are now lifted) |
+| `c2-B-wild` | 27 third-party modules | 423 / 427 functions (the same 4 `v128` functions) |
+| `c2-B-spec`, `c2-B-spec-cps` | official suite, both interpreters | 27,177 pass, 0 fail, 38,352 skipped |
+| `c2-B-controls` | negative controls and stress cases | all as expected |
+
+The regression first failed on every module that calls an import: a lifter bug, described
+in `CAMPAIGN_LOG.md`. Lean rejected all of them and accepted none wrongly, which is what
+invariant 2 asks for. Nine of the controls are for floats (a subtraction stated as an
+addition, a comparison with the wrong operator, a trapping truncation stated without its
+trap, a saturating conversion with the wrong bound, signed for unsigned, a dropped
+demotion, and others); each is rejected in about 2 seconds.
+
+What this does not show: the NaN oracle model is checked against one implementation
+(V8 on x86-64) and the suite's `nan:canonical` / `nan:arithmetic` patterns. Float
+*proofs* (for example error bounds) are not attempted; the lifted equations state what
+the compiled code computes, bit for bit, and nothing more.

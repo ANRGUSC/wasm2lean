@@ -1,0 +1,493 @@
+/-
+  Wasm2Lean.Direct — a direct-style interpreter and the proof that the
+  continuation-passing reference semantics (`Wasm2Lean.Semantics`) computes exactly
+  the same thing:
+
+      execK is env c k = k (exec is env c)          (`execK_eq`)
+      invoke host fuel m f args st = invokeD host fuel m f args st   (`invoke_eq`)
+
+  The direct-style interpreter is what the test runners execute (its loops are
+  tail-recursive, its native stack depth is the Wasm call depth).  Because of the
+  theorem, every test it passes is evidence about the CPS semantics that the lifted
+  equations are stated against.  Nothing here is trusted.
+-/
+import Wasm2Lean.Semantics
+namespace Wasm2Lean
+
+/-! ### direct-style counterparts of the continuation combinators -/
+
+/-- Exit of a `block`/`if` (direct style). -/
+def blockR (n : Nat) (below : List Value) : Res → Res
+  | .ok c => .ok ⟨c.stack.take n ++ below, c.locals, c.store⟩
+  | .br 0 c => .ok ⟨c.stack.take n ++ below, c.locals, c.store⟩
+  | .br (l+1) c => .br l c
+  | r => r
+
+/-- A loop: iterate `body` while it ends in `br 0` (direct style, tail-recursive). -/
+def loopD (body : Config → Res) (np nr : Nat) (below : List Value) : Nat → Config → Res
+  | 0, _ => .oof
+  | f+1, c =>
+    match body c with
+    | .ok c' => .ok ⟨c'.stack.take nr ++ below, c'.locals, c'.store⟩
+    | .br 0 c' => loopD body np nr below f ⟨c'.stack.take np, c'.locals, c'.store⟩
+    | .br (l+1) c' => .br l c'
+    | r => r
+
+/-- One instruction that is not a structured control instruction (direct style).
+    Mirrors `plainStep` case by case. -/
+def step : Instr → Env → Config → Res
+  | .unreachable => fun _ _ => .trap
+  | .nop => fun _ c => .ok c
+  | .block _ _ => fun _ _ => .invalid
+  | .loop _ _ => fun _ _ => .invalid
+  | .ite _ _ _ => fun _ _ => .invalid
+  | .br l => fun _ c => .br l c
+  | .brIf l => fun _ c =>
+    match c.stack with
+    | .i32 v :: stk =>
+      bif I32.isZero v then .ok ⟨stk, c.locals, c.store⟩ else .br l ⟨stk, c.locals, c.store⟩
+    | _ => .invalid
+  | .brTable ls d => fun _ c =>
+    match c.stack with
+    | .i32 v :: stk => brTableK v d (fun l => Res.br l ⟨stk, c.locals, c.store⟩) ls 0
+    | _ => .invalid
+  | .ret => fun _ c => .ret c
+  | .call f => fun env c =>
+    match env.module.funcType f with
+    | some ft =>
+      callRetK ft.results env.module.globalTypes
+        (callFn env f ((c.stack.take ft.params.length).reverse) c.store)
+        (fun rs m gs => Res.ok ⟨(encodeTuple ft.results rs).reverse ++ c.stack.drop ft.params.length,
+                                c.locals, ⟨m, encodeTuple env.module.globalTypes gs⟩⟩)
+        .trap .oof .invalid .unsupported
+    | none => .invalid
+  | .callIndirect ty _ => fun env c =>
+    match env.module.types[ty]?, c.stack with
+    | some ft, .i32 i :: stk =>
+      callRetK ft.results env.module.globalTypes
+        (callIndirectFn env ft i ((stk.take ft.params.length).reverse) c.store)
+        (fun rs m gs => Res.ok ⟨(encodeTuple ft.results rs).reverse ++ stk.drop ft.params.length,
+                                c.locals, ⟨m, encodeTuple env.module.globalTypes gs⟩⟩)
+        .trap .oof .invalid .unsupported
+    | _, _ => .invalid
+  | .drop => fun _ c =>
+    match c.stack with
+    | _ :: stk => .ok ⟨stk, c.locals, c.store⟩
+    | [] => .invalid
+  | .select => fun _ c =>
+    match c.stack with
+    | .i32 cnd :: v2 :: v1 :: stk =>
+      (match selectV cnd v1 v2 with
+       | some v => .ok ⟨v :: stk, c.locals, c.store⟩
+       | none => .invalid)
+    | _ => .invalid
+  | .localGet i => fun _ c =>
+    match c.locals[i]? with
+    | some v => .ok ⟨v :: c.stack, c.locals, c.store⟩
+    | none => .invalid
+  | .localSet i => fun _ c =>
+    match c.stack with
+    | v :: stk => .ok ⟨stk, c.locals.set i v, c.store⟩
+    | [] => .invalid
+  | .localTee i => fun _ c =>
+    match c.stack with
+    | v :: stk => .ok ⟨v :: stk, c.locals.set i v, c.store⟩
+    | [] => .invalid
+  | .globalGet i => fun _ c =>
+    match c.store.globals[i]? with
+    | some v => .ok ⟨v :: c.stack, c.locals, c.store⟩
+    | none => .invalid
+  | .globalSet i => fun _ c =>
+    match c.stack with
+    | v :: stk => .ok ⟨stk, c.locals, ⟨c.store.mem, c.store.globals.set i v⟩⟩
+    | [] => .invalid
+  | .load op _ off => fun _ c =>
+    match c.stack with
+    | .i32 a :: stk =>
+      loadK op c.store.mem (a.toNat + off) (fun v => Res.ok ⟨v :: stk, c.locals, c.store⟩) .trap
+    | _ => .invalid
+  | .store op _ off => fun _ c =>
+    match c.stack with
+    | v :: .i32 a :: stk =>
+      storeK op c.store.mem (a.toNat + off) v
+        (fun m => Res.ok ⟨stk, c.locals, ⟨m, c.store.globals⟩⟩) .trap .invalid
+    | _ => .invalid
+  | .memorySize => fun _ c =>
+    .ok ⟨.i32 (BitVec.ofNat 32 c.store.mem.pages) :: c.stack, c.locals, c.store⟩
+  | .memoryGrow => fun _ c =>
+    match c.stack with
+    | .i32 n :: stk =>
+      growK c.store.mem n (fun m r => Res.ok ⟨.i32 r :: stk, c.locals, ⟨m, c.store.globals⟩⟩)
+    | _ => .invalid
+  | .memoryCopy => fun _ c =>
+    match c.stack with
+    | .i32 n :: .i32 s :: .i32 d :: stk =>
+      optK (c.store.mem.copy d.toNat s.toNat n.toNat)
+        (fun m => Res.ok ⟨stk, c.locals, ⟨m, c.store.globals⟩⟩) .trap
+    | _ => .invalid
+  | .memoryFill => fun _ c =>
+    match c.stack with
+    | .i32 n :: .i32 v :: .i32 d :: stk =>
+      optK (c.store.mem.fill d.toNat v n.toNat)
+        (fun m => Res.ok ⟨stk, c.locals, ⟨m, c.store.globals⟩⟩) .trap
+    | _ => .invalid
+  | .i32Const v => fun _ c => .ok ⟨.i32 v :: c.stack, c.locals, c.store⟩
+  | .i64Const v => fun _ c => .ok ⟨.i64 v :: c.stack, c.locals, c.store⟩
+  | .f32Const v => fun _ c => .ok ⟨.f32 v :: c.stack, c.locals, c.store⟩
+  | .f64Const v => fun _ c => .ok ⟨.f64 v :: c.stack, c.locals, c.store⟩
+  | .iunop .w32 op => fun _ c =>
+    match c.stack with
+    | .i32 a :: stk => .ok ⟨.i32 (I32.unop op a) :: stk, c.locals, c.store⟩
+    | _ => .invalid
+  | .iunop .w64 op => fun _ c =>
+    match c.stack with
+    | .i64 a :: stk => .ok ⟨.i64 (I64.unop op a) :: stk, c.locals, c.store⟩
+    | _ => .invalid
+  | .ibinop .w32 op => fun _ c =>
+    match c.stack with
+    | .i32 b :: .i32 a :: stk =>
+      I32.binopK op a b (fun r => Res.ok ⟨.i32 r :: stk, c.locals, c.store⟩) .trap
+    | _ => .invalid
+  | .ibinop .w64 op => fun _ c =>
+    match c.stack with
+    | .i64 b :: .i64 a :: stk =>
+      I64.binopK op a b (fun r => Res.ok ⟨.i64 r :: stk, c.locals, c.store⟩) .trap
+    | _ => .invalid
+  | .ieqz .w32 => fun _ c =>
+    match c.stack with
+    | .i32 a :: stk => .ok ⟨.i32 (I32.ofBool (a == 0#32)) :: stk, c.locals, c.store⟩
+    | _ => .invalid
+  | .ieqz .w64 => fun _ c =>
+    match c.stack with
+    | .i64 a :: stk => .ok ⟨.i32 (I32.ofBool (a == 0#64)) :: stk, c.locals, c.store⟩
+    | _ => .invalid
+  | .irelop .w32 op => fun _ c =>
+    match c.stack with
+    | .i32 b :: .i32 a :: stk => .ok ⟨.i32 (I32.ofBool (I32.rel op a b)) :: stk, c.locals, c.store⟩
+    | _ => .invalid
+  | .irelop .w64 op => fun _ c =>
+    match c.stack with
+    | .i64 b :: .i64 a :: stk => .ok ⟨.i32 (I32.ofBool (I64.rel op a b)) :: stk, c.locals, c.store⟩
+    | _ => .invalid
+  | .cvt .wrapI64 => fun _ c =>
+    match c.stack with
+    | .i64 a :: stk => .ok ⟨.i32 (a.setWidth 32) :: stk, c.locals, c.store⟩
+    | _ => .invalid
+  | .cvt .extendI32S => fun _ c =>
+    match c.stack with
+    | .i32 a :: stk => .ok ⟨.i64 (a.signExtend 64) :: stk, c.locals, c.store⟩
+    | _ => .invalid
+  | .cvt .extendI32U => fun _ c =>
+    match c.stack with
+    | .i32 a :: stk => .ok ⟨.i64 (a.setWidth 64) :: stk, c.locals, c.store⟩
+    | _ => .invalid
+  | .cvt .i32ReinterpretF32 => fun _ c =>
+    match c.stack with
+    | .f32 a :: stk => .ok ⟨.i32 a :: stk, c.locals, c.store⟩
+    | _ => .invalid
+  | .cvt .i64ReinterpretF64 => fun _ c =>
+    match c.stack with
+    | .f64 a :: stk => .ok ⟨.i64 a :: stk, c.locals, c.store⟩
+    | _ => .invalid
+  | .cvt .f32ReinterpretI32 => fun _ c =>
+    match c.stack with
+    | .i32 a :: stk => .ok ⟨.f32 a :: stk, c.locals, c.store⟩
+    | _ => .invalid
+  | .cvt .f64ReinterpretI64 => fun _ c =>
+    match c.stack with
+    | .i64 a :: stk => .ok ⟨.f64 a :: stk, c.locals, c.store⟩
+    | _ => .invalid
+  | .fnum _ => fun _ _ => .unsupported
+  | .other _ _ _ => fun _ _ => .unsupported
+
+mutual
+  /-- Run an instruction sequence (direct style). -/
+  def exec : Instrs → Env → Config → Res
+    | .nil => fun _ c => .ok c
+    | .cons i is => fun env c =>
+      match execInstr i env c with
+      | .ok c' => exec is env c'
+      | r => r
+
+  def execInstr : Instr → Env → Config → Res
+    | .block bt body => fun env c =>
+      blockR (env.module.blockResults bt) (c.stack.drop (env.module.blockParams bt))
+        (exec body env ⟨c.stack.take (env.module.blockParams bt), c.locals, c.store⟩)
+    | .loop bt body => fun env c =>
+      loopD (fun c' => exec body env c')
+        (env.module.blockParams bt) (env.module.blockResults bt)
+        (c.stack.drop (env.module.blockParams bt)) env.fuel
+        ⟨c.stack.take (env.module.blockParams bt), c.locals, c.store⟩
+    | .ite bt thn els => fun env c =>
+      match c.stack with
+      | .i32 v :: stk =>
+        bif I32.isZero v then
+          blockR (env.module.blockResults bt) (stk.drop (env.module.blockParams bt))
+            (exec els env ⟨stk.take (env.module.blockParams bt), c.locals, c.store⟩)
+        else
+          blockR (env.module.blockResults bt) (stk.drop (env.module.blockParams bt))
+            (exec thn env ⟨stk.take (env.module.blockParams bt), c.locals, c.store⟩)
+      | _ => .invalid
+    | i => step i
+end
+
+/-- Invoke function `f` (direct style). -/
+def invokeD (host : Host) : Nat → Module → Nat → List Value → Store → FRes
+  | 0, _, _, _, _ => .oof
+  | fuel+1, m, f, args, st =>
+    if f < m.nImportedFuncs then host f args st
+    else
+      match m.funcs[f - m.nImportedFuncs]? with
+      | some fn =>
+        finishK (m.nResults fn.type)
+          (exec fn.body ⟨m, invokeD host fuel m, host, fuel⟩
+            ⟨[], args ++ fn.locals.map ValType.zero, st⟩)
+      | none => .invalid
+
+/-! ### the continuation combinators commute with an outer continuation -/
+
+theorem optK_comm {α β γ : Type} (k : α → γ) (o : Option β) (f : β → α) (d : α) :
+    optK o (fun v => k (f v)) (k d) = k (optK o f d) := by
+  cases o <;> rfl
+
+theorem brTableK_comm {α γ : Type} (k : α → γ) (i : BitVec 32) (d : Nat) (f : Nat → α) :
+    ∀ (ls : List Nat) (j : Nat),
+      brTableK i d (fun l => k (f l)) ls j = k (brTableK i d f ls j)
+  | [], _ => rfl
+  | l :: ls, j => by
+    simp only [brTableK]
+    cases I32.isIdx i j
+    · exact brTableK_comm k i d f ls (j+1)
+    · rfl
+
+theorem loadK_comm {α γ : Type} (k : α → γ) (op : LoadOp) (m : Mem) (ea : Nat)
+    (ok : Value → α) (trap : α) :
+    loadK op m ea (fun v => k (ok v)) (k trap) = k (loadK op m ea ok trap) := by
+  cases op <;> simp only [loadK] <;> exact optK_comm k _ _ _
+
+theorem storeK_comm {α γ : Type} (k : α → γ) (op : StoreOp) (m : Mem) (ea : Nat) (v : Value)
+    (ok : Mem → α) (trap invalid : α) :
+    storeK op m ea v (fun m => k (ok m)) (k trap) (k invalid) =
+      k (storeK op m ea v ok trap invalid) := by
+  cases op <;> cases v <;> simp only [storeK] <;> first | rfl | exact optK_comm k _ _ _
+
+theorem growK_comm {α γ : Type} (k : α → γ) (m : Mem) (n : BitVec 32) (f : Mem → BitVec 32 → α) :
+    growK m n (fun m r => k (f m r)) = k (growK m n f) := by
+  unfold growK; cases m.grow n.toNat <;> rfl
+
+theorem callRetK_comm {α γ : Type} (k : α → γ) (rts gts : List ValType) (r : FRes)
+    (ok : Tuple rts → Mem → Tuple gts → α) (trap oof invalid unsupported : α) :
+    callRetK rts gts r (fun a m b => k (ok a m b)) (k trap) (k oof) (k invalid) (k unsupported) =
+      k (callRetK rts gts r ok trap oof invalid unsupported) := by
+  cases r with
+  | ok vs st =>
+    simp only [callRetK]
+    cases decodeTuple rts vs <;> cases decodeTuple gts st.globals <;> rfl
+  | trap => rfl
+  | oof => rfl
+  | invalid => rfl
+  | unsupported => rfl
+
+theorem I32.binopK_comm {α γ : Type} (k : α → γ) (op : IBinOp) (a b : BitVec 32)
+    (ok : BitVec 32 → α) (trap : α) :
+    I32.binopK op a b (fun r => k (ok r)) (k trap) = k (I32.binopK op a b ok trap) := by
+  cases op <;> simp only [I32.binopK] <;>
+    first
+      | rfl
+      | (cases I32.isZero b <;> simp only [Bool.cond_true, Bool.cond_false] <;>
+          first | rfl | (cases I32.divSOvf a b <;> rfl))
+
+theorem I64.binopK_comm {α γ : Type} (k : α → γ) (op : IBinOp) (a b : BitVec 64)
+    (ok : BitVec 64 → α) (trap : α) :
+    I64.binopK op a b (fun r => k (ok r)) (k trap) = k (I64.binopK op a b ok trap) := by
+  cases op <;> simp only [I64.binopK] <;>
+    first
+      | rfl
+      | (cases I64.isZero b <;> simp only [Bool.cond_true, Bool.cond_false] <;>
+          first | rfl | (cases I64.divSOvf a b <;> rfl))
+
+/-! ### the equivalence -/
+
+/-- case analysis on the top one, two or three operands and their types -/
+macro "stk1 " s:ident : tactic =>
+  `(tactic| rcases $s:ident with _ | ⟨(_ | _ | _ | _), _⟩)
+macro "stk2 " s:ident : tactic =>
+  `(tactic| rcases $s:ident with _ | ⟨(_ | _ | _ | _), _ | ⟨(_ | _ | _ | _), _⟩⟩)
+macro "stk3 " s:ident : tactic =>
+  `(tactic| rcases $s:ident with
+      _ | ⟨(_ | _ | _ | _), _ | ⟨(_ | _ | _ | _), _ | ⟨(_ | _ | _ | _), _⟩⟩⟩)
+
+/-- A plain instruction in CPS is the continuation applied to the direct-style step. -/
+theorem plainStep_eq (i : Instr) (env : Env) (c : Config) (k : Kont) :
+    plainStep i env c k = k (step i env c) := by
+  obtain ⟨stack, locals, store⟩ := c
+  cases i with
+  | unreachable => rfl
+  | nop => rfl
+  | block _ _ => rfl
+  | loop _ _ => rfl
+  | ite _ _ _ => rfl
+  | br _ => rfl
+  | brIf l =>
+    stk1 stack <;> first | rfl | (simp only [plainStep, step]; cases I32.isZero _ <;> rfl)
+  | brTable ls d =>
+    stk1 stack <;> first | rfl | (simp only [plainStep, step]; exact brTableK_comm k _ _ _ _ _)
+  | ret => rfl
+  | call f =>
+    simp only [plainStep, step]
+    cases env.module.funcType f with
+    | none => rfl
+    | some ft => exact callRetK_comm k _ _ _ _ _ _ _ _
+  | callIndirect ty tb =>
+    simp only [plainStep, step]
+    cases env.module.types[ty]? with
+    | none => rfl
+    | some ft => stk1 stack <;> first | rfl | exact callRetK_comm k _ _ _ _ _ _ _ _
+  | drop => stk1 stack <;> rfl
+  | select =>
+    stk3 stack <;> first | rfl | (simp only [plainStep, step]; cases selectV _ _ _ <;> rfl)
+  | localGet i =>
+    simp only [plainStep, step]
+    cases locals[i]? <;> rfl
+  | localSet _ => stk1 stack <;> rfl
+  | localTee _ => stk1 stack <;> rfl
+  | globalGet i =>
+    simp only [plainStep, step]
+    cases store.globals[i]? <;> rfl
+  | globalSet _ => stk1 stack <;> rfl
+  | load op al off =>
+    stk1 stack <;> first | rfl | (simp only [plainStep, step]; exact loadK_comm k _ _ _ _ _)
+  | store op al off =>
+    stk2 stack <;> first | rfl | (simp only [plainStep, step]; exact storeK_comm k _ _ _ _ _ _ _)
+  | memorySize => rfl
+  | memoryGrow =>
+    stk1 stack <;> first | rfl | (simp only [plainStep, step]; exact growK_comm k _ _ _)
+  | memoryCopy =>
+    stk3 stack <;> first | rfl | (simp only [plainStep, step]; exact optK_comm k _ _ _)
+  | memoryFill =>
+    stk3 stack <;> first | rfl | (simp only [plainStep, step]; exact optK_comm k _ _ _)
+  | i32Const _ => rfl
+  | i64Const _ => rfl
+  | f32Const _ => rfl
+  | f64Const _ => rfl
+  | iunop w op => cases w <;> stk1 stack <;> rfl
+  | ibinop w op =>
+    cases w <;> stk2 stack <;>
+      first
+        | rfl
+        | (simp only [plainStep, step]; exact I32.binopK_comm k _ _ _ _ _)
+        | (simp only [plainStep, step]; exact I64.binopK_comm k _ _ _ _ _)
+  | ieqz w => cases w <;> stk1 stack <;> rfl
+  | irelop w op => cases w <;> stk2 stack <;> rfl
+  | cvt op => cases op <;> stk1 stack <;> rfl
+  | fnum _ => rfl
+  | other _ _ _ => rfl
+
+theorem blockK_eq (n : Nat) (below : List Value) (k : Kont) (r : Res) :
+    blockK n below k r = k (blockR n below r) := by
+  cases r with
+  | br l c => cases l <;> rfl
+  | _ => rfl
+
+theorem seqK_eq (cont : Config → FRes) (k : Kont) (r : Res) :
+    seqK cont k r = (match r with | .ok c => cont c | r => k r) := by
+  cases r <;> rfl
+
+/-- A loop in CPS, given that its body is already known to factor through `body`. -/
+theorem loopK_eq (bodyK : Config → Kont → FRes) (body : Config → Res)
+    (h : ∀ c k, bodyK c k = k (body c)) (np nr : Nat) (below : List Value) (k : Kont) :
+    ∀ (f : Nat) (c : Config), loopK bodyK np nr below k f c = k (loopD body np nr below f c)
+  | 0, _ => rfl
+  | f+1, c => by
+    simp only [loopK, loopD, h]
+    cases hb : body c with
+    | ok c' => rfl
+    | br l c' =>
+      cases l with
+      | zero => simp only [loopStepK]; exact loopK_eq bodyK body h np nr below k f _
+      | succ l => rfl
+    | ret c' => rfl
+    | trap => rfl
+    | oof => rfl
+    | invalid => rfl
+    | unsupported => rfl
+
+mutual
+  /-- **The continuation-passing interpreter equals the direct-style one.** -/
+  theorem execK_eq : ∀ (is : Instrs) (env : Env) (c : Config) (k : Kont),
+      execK is env c k = k (exec is env c)
+    | .nil, _, _, _ => rfl
+    | .cons i is, env, c, k => by
+      simp only [execK, exec]
+      rw [execInstrK_eq i env c]
+      cases execInstr i env c with
+      | ok c' => simp only [seqK]; exact execK_eq is env c' k
+      | _ => rfl
+
+  theorem execInstrK_eq : ∀ (i : Instr) (env : Env) (c : Config) (k : Kont),
+      execInstrK i env c k = k (execInstr i env c)
+    | .block bt body, env, c, k => by
+      simp only [execInstrK, execInstr]
+      rw [execK_eq body env]
+      exact blockK_eq _ _ k _
+    | .loop bt body, env, c, k => by
+      simp only [execInstrK, execInstr]
+      exact loopK_eq _ _ (fun c k => execK_eq body env c k) _ _ _ k _ _
+    | .ite bt thn els, env, c, k => by
+      simp only [execInstrK, execInstr]
+      obtain ⟨stack, locals, store⟩ := c
+      stk1 stack <;> first
+        | rfl
+        | (simp only []
+           cases I32.isZero _
+           · simp only [Bool.cond_false]; rw [execK_eq thn env]; exact blockK_eq _ _ k _
+           · simp only [Bool.cond_true]; rw [execK_eq els env]; exact blockK_eq _ _ k _)
+    | .unreachable, env, c, k => plainStep_eq _ env c k
+    | .nop, env, c, k => plainStep_eq _ env c k
+    | .br _, env, c, k => plainStep_eq _ env c k
+    | .brIf _, env, c, k => plainStep_eq _ env c k
+    | .brTable _ _, env, c, k => plainStep_eq _ env c k
+    | .ret, env, c, k => plainStep_eq _ env c k
+    | .call _, env, c, k => plainStep_eq _ env c k
+    | .callIndirect _ _, env, c, k => plainStep_eq _ env c k
+    | .drop, env, c, k => plainStep_eq _ env c k
+    | .select, env, c, k => plainStep_eq _ env c k
+    | .localGet _, env, c, k => plainStep_eq _ env c k
+    | .localSet _, env, c, k => plainStep_eq _ env c k
+    | .localTee _, env, c, k => plainStep_eq _ env c k
+    | .globalGet _, env, c, k => plainStep_eq _ env c k
+    | .globalSet _, env, c, k => plainStep_eq _ env c k
+    | .load _ _ _, env, c, k => plainStep_eq _ env c k
+    | .store _ _ _, env, c, k => plainStep_eq _ env c k
+    | .memorySize, env, c, k => plainStep_eq _ env c k
+    | .memoryGrow, env, c, k => plainStep_eq _ env c k
+    | .memoryCopy, env, c, k => plainStep_eq _ env c k
+    | .memoryFill, env, c, k => plainStep_eq _ env c k
+    | .i32Const _, env, c, k => plainStep_eq _ env c k
+    | .i64Const _, env, c, k => plainStep_eq _ env c k
+    | .f32Const _, env, c, k => plainStep_eq _ env c k
+    | .f64Const _, env, c, k => plainStep_eq _ env c k
+    | .iunop _ _, env, c, k => plainStep_eq _ env c k
+    | .ibinop _ _, env, c, k => plainStep_eq _ env c k
+    | .ieqz _, env, c, k => plainStep_eq _ env c k
+    | .irelop _ _, env, c, k => plainStep_eq _ env c k
+    | .cvt _, env, c, k => plainStep_eq _ env c k
+    | .fnum _, env, c, k => plainStep_eq _ env c k
+    | .other _ _ _, env, c, k => plainStep_eq _ env c k
+end
+
+/-- **Invocation in the CPS semantics equals direct-style invocation.** -/
+theorem invoke_eq (host : Host) : ∀ (fuel : Nat) (m : Module) (f : Nat) (args : List Value)
+    (st : Store), invoke host fuel m f args st = invokeD host fuel m f args st
+  | 0, _, _, _, _ => rfl
+  | fuel+1, m, f, args, st => by
+    have ih : invoke host fuel m = invokeD host fuel m := by
+      funext f args st; exact invoke_eq host fuel m f args st
+    simp only [invoke, invokeD]
+    split
+    · rfl
+    · cases m.funcs[f - m.nImportedFuncs]? with
+      | none => rfl
+      | some fn => simp only []; rw [execK_eq, ih]
+
+end Wasm2Lean

@@ -169,7 +169,7 @@ def controls(src, data, ns):
     yield ('wrong-argument', 'a variable replaced by another one in one node equation', s3, ('reject', {nm}))
 
     def leaf(rhs):
-        return rhs.replace('.trap', '.oof', 1) if '.trap' in rhs else None
+        return re.sub(r'\(\.trap \w+\)', '.oof', rhs, count=1) if re.search(r'\(\.trap \w+\)', rhs) else None
     s4, nm = mutate_theorem(src, leaf, 'eq')
     yield ('wrong-outcome', 'a `.trap` leaf replaced by `.oof` in one node equation', s4, ('reject', {nm}))
 
@@ -179,7 +179,8 @@ def controls(src, data, ns):
     s6, nm = mutate_theorem(src, value, 'seg')
     yield ('wrong-segment-value', 'a constant changed in one segment lemma (its node equation must fall with it)',
            s6, ('reject', {nm} | eqs_of(nm)) if nm else ('reject', None))
-    s7, nm = mutate_theorem(src, lambda rhs: rhs.replace('(k .trap)', '(k .oof)', 1) if '(k .trap)' in rhs else None, 'seg')
+    s7, nm = mutate_theorem(src, lambda rhs: re.sub(r'\(k \(\.trap \w+\)\)', '(k .oof)', rhs, count=1)
+                            if re.search(r'\(k \(\.trap \w+\)\)', rhs) else None, 'seg')
     yield ('wrong-segment-leaf', 'a segment lemma hands `.oof` instead of `.trap` to its continuation',
            s7, ('reject', {nm} | eqs_of(nm)) if nm else ('reject', None))
 
@@ -297,7 +298,7 @@ def frame_controls(data, hdata, ns):
             eff[f] = e
             return eff, tsup
         return t
-    BOT = (False, False, False, 0)
+    BOT = (False, False, False, 0, 0)
     src, ml = lift(data)
     yield ('frame-unmodified', 'module with stores, global writes, calls and an indirect call: frame contracts accepted',
            src, ('accept',))
@@ -308,7 +309,7 @@ def frame_controls(data, hdata, ns):
            lift(data, set_eff(w, BOT))[0], ('reject-incl', {'f%d.frame_ok' % w, 'decode_eq'}))
     e = effs[g]
     yield ('frame-global-dropped', 'a global that a function sets removed from its effect',
-           lift(data, set_eff(g, (False, e[1], e[2], 0)))[0], ('reject-incl', {'f%d.frame_ok' % g, 'decode_eq'}))
+           lift(data, set_eff(g, (False, e[1], e[2], 0, e[4])))[0], ('reject-incl', {'f%d.frame_ok' % g, 'decode_eq'}))
     yield ('frame-table-too-small', 'the effect of the function table claimed to be empty',
            lift(data, lambda eff, tsup: (eff, BOT))[0], ('reject-incl', {'frame.table', 'decode_eq'}))
     s2, nm = sub_first(src, r'^theorem frame\.count : Frame\.countFramed effs \d+ = (\d+)',
@@ -326,6 +327,53 @@ def frame_controls(data, hdata, ns):
     caller = min(int(k) for k, v in hml.frame_report['effects'].items() if v[0])
     yield ('frame-import-caller-claimed-pure', 'a function that calls an import claimed to change nothing',
            lift(hdata, set_eff(caller, BOT))[0], ('reject-incl', {'f%d.frame_ok' % caller, 'decode_eq'}))
+    # the set of imports a function may call (campaign 2, workstream F)
+    ce = tuple(hml.frame_report['effects'][str(caller)])
+    low = ce[4] & -ce[4]
+    yield ('frame-import-missing-from-mask', 'an import that a function calls left out of the set of imports it may call',
+           lift(hdata, set_eff(caller, ce[:4] + (ce[4] & ~low,)))[0], ('reject-incl', {'f%d.frame_ok' % caller, 'decode_eq'}))
+    yield ('frame-import-wrong-bit', 'import 0 claimed to be a call of import 1',
+           lift(hdata, set_eff(0, (True, False, False, 0, 2)))[0], ('reject-incl', {'frame.imports', 'decode_eq'}))
+
+
+# host calls: the world (host state and trace) that a call leaves, traps and exits
+HOST_CTL = '''(module
+  (import "env" "log" (func $log (param i32) (result i32)))
+  (import "env" "tick" (func $tick))
+  (memory 1)
+  (func (export "after") (param i32) (result i32)
+    (i32.load (call $log (local.get 0))))
+  (func (export "twice") (param i32) (result i32)
+    call $tick
+    (i32.div_u (i32.const 100) (call $log (local.get 0)))))
+'''
+
+
+def host_controls(ns):
+    """host calls: a lifter that loses a call from the trace, reports a trap in the wrong
+    world, or turns an exit of the callee into a trap must be rejected"""
+    wat = os.path.join(CTL, 'host-ctl.wat')
+    wasm = os.path.join(CTL, 'host-ctl.wasm')
+    open(wat, 'w').write(HOST_CTL)
+    subprocess.run(['node', os.path.join(ROOT, 'wat2wasm.js'), os.path.join(TOP, 'tools', 'node_modules', 'wabt'), wat, wasm],
+                   check=True, capture_output=True)
+    src = ModuleLifter(open(wasm, 'rb').read(), ns).lift()
+    yield ('host-unmodified', 'module that calls imports, then loads, divides', src, ('accept',))
+    for cid, desc, pat, fn in (
+            ('host-trap-in-old-world', 'a trap after a host call reported with the world before the call',
+             r'\(fun x\d+ => [^\n]*?\) \(\.trap (w\d+)\)\) \(fun w => \.trap w\)',
+             lambda m: m.group(0)[:m.start(1) - m.start()] + 'w' + m.group(0)[m.end(1) - m.start():]),
+            ('host-call-not-in-trace', 'the code after a host call continues in the world before the call',
+             r'\.ok \[\.i32 x\d+\] ⟨mem\d+, \[\], (w\d+)⟩',
+             lambda m: m.group(0)[:m.start(1) - m.start()] + 'w' + m.group(0)[m.end(1) - m.start():]),
+            ('host-exit-as-trap', 'an exit of the callee turned into a trap',
+             r'\(fun x w => \.exit x w\)', lambda m: '(fun x w => .trap w)'),
+            ('host-wrong-import', 'a call of import 0 summarised as a call of import 1 (same arguments)',
+             r'hostCall host 0 ', lambda m: 'hostCall host 1 '),
+            ('host-trap-swallowed', 'a trap of the callee turned into a normal return',
+             r'\(fun w => \.trap w\)', lambda m: '(fun w => .ok [.i32 0#32] ⟨mem, [], w⟩)')):
+        s1, nm = sub_first(src, pat, fn)
+        yield (cid, desc, s1, ('reject-incl', {nm}))
 
 
 # float instructions: arithmetic, comparison, trapping and saturating truncation, conversions
@@ -360,7 +408,7 @@ def float_controls(ns):
             ('float-wrong-signedness', 'i32.trunc_f64_s summarised as the unsigned truncation',
              r'F64\.toI32 true', 'F64.toI32 false'),
             ('float-trap-dropped', 'the trap of i32.trunc_f64_s replaced by a result',
-             r'optK \(F64\.toI32 true l0\) \(fun x\d+ => ([^\n]*?)\) \.trap := by',
+             r'optK \(F64\.toI32 true l0\) \(fun x\d+ => ([^\n]*?)\) \(\.trap w\) := by',
              None),
             ('float-saturating-as-trapping-width', 'i64.trunc_sat_f32_u summarised with the wrong source width',
              r'F32\.toI64Sat false l0', 'F32.toI64Sat false (BitVec.setWidth 32 (F64.promote host.nan l0))'),
@@ -372,7 +420,7 @@ def float_controls(ns):
              r'\(F32\.demote host\.nan l1\)', '(BitVec.setWidth 32 l1)')):
         if repl is None:
             # keep the continuation, claim that a NaN or out-of-range operand gives 0
-            fn = lambda m: m.group(0).replace(') .trap := by', ') (.ok [.i32 0#32] ⟨mem, []⟩) := by')
+            fn = lambda m: m.group(0).replace(') (.trap w) := by', ') (.ok [.i32 0#32] ⟨mem, [], w⟩) := by')
         else:
             fn = (lambda r: lambda m: r)(repl)
         s1, nm = sub_first(src, pat, fn)
@@ -428,6 +476,7 @@ def main():
     todo = list(controls(src, data, 'Ctl')) + list(composed_controls(data, 'Ctl')) + list(data_controls(dwasm, 'CtlD'))
     todo += list(frame_controls(open(a.frame_wasm, 'rb').read(), open(a.host_wasm, 'rb').read(), 'CtlF'))
     todo += list(float_controls('CtlFl'))
+    todo += list(host_controls('CtlH'))
     for cid, desc, msrc, exp in todo:
         if a.only and not re.search(a.only, cid):
             continue

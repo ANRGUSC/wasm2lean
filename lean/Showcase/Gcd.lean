@@ -12,10 +12,10 @@ open Wasm2Lean
 namespace GcdO2
 
 /-- The loop of the compiled function (node `f0.n2`). -/
-theorem loop_correct (host : Host) (fuel : Nat) (mem : Mem) (g0 g1 : BitVec 32) :
+theorem loop_correct {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 g1 : BitVec 32) :
     ∀ (lf : Nat) (l0 l1 l2 : BitVec 32), l1 ≠ 0#32 → l1.toNat < lf →
-      f0.n2 host fuel lf mem g0 g1 l0 l1 l2 =
-        .ok [.i32 (BitVec.ofNat 32 (Nat.gcd l0.toNat l1.toNat))] ⟨mem, [.i32 g0, .i32 g1]⟩ := by
+      f0.n2 host fuel lf mem w g0 g1 l0 l1 l2 =
+        .ok [.i32 (BitVec.ofNat 32 (Nat.gcd l0.toNat l1.toNat))] ⟨mem, [.i32 g0, .i32 g1], w⟩ := by
   intro lf
   induction lf with
   | zero => intro l0 l1 l2 _ h; exact absurd h (Nat.not_lt_zero _)
@@ -42,10 +42,10 @@ theorem loop_correct (host : Host) (fuel : Nat) (mem : Mem) (g0 g1 : BitVec 32) 
 
 /-- **Compiled `gcd` is correct.**  `f0` is wasm function 0 (`gcd`) of the module whose
     bytes are `GcdO2.bytes`; see `GcdO2.decode_eq`. -/
-theorem gcd_correct (host : Host) (fuel : Nat) (mem : Mem) (g0 g1 a b : BitVec 32)
+theorem gcd_correct {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 g1 a b : BitVec 32)
     (hfuel : b.toNat + 1 < fuel) :
-    f0 host fuel mem g0 g1 a b =
-      .ok [.i32 (BitVec.ofNat 32 (Nat.gcd a.toNat b.toNat))] ⟨mem, [.i32 g0, .i32 g1]⟩ := by
+    f0 host fuel mem w g0 g1 a b =
+      .ok [.i32 (BitVec.ofNat 32 (Nat.gcd a.toNat b.toNat))] ⟨mem, [.i32 g0, .i32 g1], w⟩ := by
   obtain ⟨n, rfl⟩ : ∃ n, fuel = n + 1 := ⟨fuel - 1, by omega⟩
   rw [f0.eq_succ, f0.n0.eq]
   by_cases hb : b = 0#32
@@ -53,7 +53,7 @@ theorem gcd_correct (host : Host) (fuel : Nat) (mem : Mem) (g0 g1 a b : BitVec 3
     rw [(I32.isZero_true_iff _).2 rfl, Bool.cond_true]
     simp
   · rw [(I32.isZero_false_iff _).2 hb, Bool.cond_false, f0.n1.eq,
-        loop_correct host n mem g0 g1 n a b 0#32 hb (by omega)]
+        loop_correct host n mem w g0 g1 n a b 0#32 hb (by omega)]
 
 #print axioms gcd_correct
 

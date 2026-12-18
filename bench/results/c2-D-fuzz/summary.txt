@@ -1,0 +1,12 @@
+== fuzz split, run c2-D-fuzz ==
+modules: 291/300 clean   programs: 300
+items (exported functions): 761
+  lifted completely       761  100.00%
+  kernel-certified        761  100.00%
+  agree with V8           761  100.00%
+  ALL THREE               761  100.00%
+  fuzz ttf                 761/761 
+equations checked: 12177   wasm instructions lifted: 52887   vectors: 4410 (traps: 1086)
+frame contracts (kernel-checked effect other than "anything"): 1176 of 1894 functions  62.09%   [globals 1083, top 718, writes+globals 93]
+time: lift 4.5s  lean 1494.7s  difftest 41.4s
+wall time: 772s

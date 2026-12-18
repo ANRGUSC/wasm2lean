@@ -92,6 +92,10 @@ def main():
         certified = [k for k in lifted if decode_ok and not other and audit_ok and k not in bad]
         row.update(lifted=len(lifted), certified=len(certified), partial=len(partial), skipped=len(skipped),
                    decode_ok=decode_ok, audit_ok=audit_ok, timed_out=timed_out, bad_funcs=sorted(bad)[:10])
+        fr = rep.get('frame') or {}
+        whole = decode_ok and not other and not bad and audit_ok
+        row.update(frame_functions=fr.get('functions', 0), frame_framed=fr.get('framed', 0) if whole else 0,
+                   frame_kinds=fr.get('kinds', {}) if whole else {})
         if not decode_ok or other or bad:
             first = re.search(r'^.*error.*$', out, re.M)
             row['lean_error'] = first.group(0)[:300] if first else ('timeout' if timed_out else 'error')
@@ -103,6 +107,9 @@ def main():
     F = sum(r['funcs'] for r in rows); L = sum(r['lifted'] for r in rows); C = sum(r['certified'] for r in rows)
     print('\nmodules %d   functions %d   lifted %d (%.1f%%)   certified %d (%.1f%%)' % (
         len(rows), F, L, 100.0 * L / max(F, 1), C, 100.0 * C / max(F, 1)))
+    ff = sum(r.get('frame_functions', 0) for r in rows); fd = sum(r.get('frame_framed', 0) for r in rows)
+    if ff:
+        print('frame contracts (kernel-checked effect other than "anything"): %d of %d functions  %.2f%%' % (fd, ff, 100.0 * fd / ff))
 
 
 if __name__ == '__main__':

@@ -284,6 +284,59 @@ def data_controls(data, ns):
     yield ('data-wrong-length', 'the length of a data segment misstated in its header fact', s2, ('reject-incl', {nm, 'decode_eq'}))
 
 
+def frame_controls(data, hdata, ns):
+    """the frame analysis: the effects claimed by the (untrusted) lifter are checked per function"""
+    def lift(d, tamper=None):
+        ml = ModuleLifter(d, ns)
+        ml.frame_tamper = tamper
+        return ml.lift(), ml
+
+    def set_eff(f, e):
+        def t(eff, tsup):
+            eff = list(eff)
+            eff[f] = e
+            return eff, tsup
+        return t
+    BOT = (False, False, False, 0)
+    src, ml = lift(data)
+    yield ('frame-unmodified', 'module with stores, global writes, calls and an indirect call: frame contracts accepted',
+           src, ('accept',))
+    effs = {int(k): tuple(v) for k, v in ml.frame_report['effects'].items()}
+    w = min(f for f, e in effs.items() if e[1])
+    g = min(f for f, e in effs.items() if e[3])
+    yield ('frame-write-claimed-pure', 'a function that writes memory claimed to change nothing',
+           lift(data, set_eff(w, BOT))[0], ('reject-incl', {'f%d.frame_ok' % w, 'decode_eq'}))
+    e = effs[g]
+    yield ('frame-global-dropped', 'a global that a function sets removed from its effect',
+           lift(data, set_eff(g, (False, e[1], e[2], 0)))[0], ('reject-incl', {'f%d.frame_ok' % g, 'decode_eq'}))
+    yield ('frame-table-too-small', 'the effect of the function table claimed to be empty',
+           lift(data, lambda eff, tsup: (eff, BOT))[0], ('reject-incl', {'frame.table', 'decode_eq'}))
+    s2, nm = sub_first(src, r'^theorem frame\.count : Frame\.countFramed effs \d+ = (\d+)',
+                       lambda m: m.group(0)[:m.start(1) - m.start()] + str(int(m.group(1)) + 1))
+    yield ('frame-count-overstated', 'the number of functions with a frame contract overstated by one',
+           s2, ('reject-incl', {'frame.count', 'decode_eq'}))
+    s3, nm = sub_first(src, r'^theorem f%d\.frame_ok : Frame\.checkFn effs tsup \(effs (\d+)\)' % w,
+                       lambda m: m.group(0)[:m.start(1) - m.start()] + '999999)')
+    yield ('frame-wrong-index', 'a body checked against the effect of another index (one past the last function: no effect)',
+           s3, ('reject-incl', {'f%d.frame_ok' % w, 'decode_eq'}))
+    hsrc, hml = lift(hdata)
+    yield ('frame-host-unmodified', 'module with an import: the import and its callers have effect `top`', hsrc, ('accept',))
+    yield ('frame-import-claimed-pure', 'an imported function claimed to change nothing',
+           lift(hdata, set_eff(0, BOT))[0], ('reject-incl', {'frame.imports', 'decode_eq'}))
+    caller = min(int(k) for k, v in hml.frame_report['effects'].items() if v[0])
+    yield ('frame-import-caller-claimed-pure', 'a function that calls an import claimed to change nothing',
+           lift(hdata, set_eff(caller, BOT))[0], ('reject-incl', {'f%d.frame_ok' % caller, 'decode_eq'}))
+
+
+# a function whose result depends on the stack pointer: it stores the address of a local
+SUMMARY_LEAK = '''(module (memory 1) (global $sp (mut i32) (i32.const 65536))
+  (func (export "leak") (param i32) (local i32)
+    global.get $sp i32.const 16 i32.sub local.tee 1 global.set $sp
+    local.get 1 i32.const 7 i32.store offset=12
+    local.get 0 local.get 1 i32.const 12 i32.add i32.store
+    local.get 1 i32.const 16 i32.add global.set $sp))
+'''
+
 STRESS = {
     'fib-unrolled-40': lambda: '(module (func (export "f") (param i32 i32) (result i32) (local i32)\n' +
     '  local.get 0 local.get 1 i32.add local.set 2 local.get 1 local.set 0 local.get 2 local.set 1\n' * 40 +
@@ -307,6 +360,9 @@ def main():
     ap.add_argument('--only', default=None)
     ap.add_argument('--wasm', default=os.path.join(ROOT, 'build', 'c', 'gcd_lcm__clang-O2.wasm'))
     ap.add_argument('--data-wasm', default=os.path.join(ROOT, 'build', 'c', 'switch_dense__clang-O2.wasm'))
+    ap.add_argument('--frame-wasm', default=os.path.join(ROOT, 'build', 'c', 'callback__clang-O0.wasm'))
+    ap.add_argument('--host-wasm', default=os.path.join(ROOT, 'build', 'wat', 'w_host__wat.wasm'))
+    ap.add_argument('--summary-wasm', default=os.path.join(ROOT, 'build', 'c', 'outparams__clang-O0.wasm'))
     a = ap.parse_args()
     os.makedirs(CTL, exist_ok=True)
     rows = []
@@ -319,6 +375,7 @@ def main():
     rows.append({'id': 'unmodified', 'kind': 'control', 'expected': 'accept', 'observed': 'accept' if base_ok else 'reject %s' % sorted(map(str, bad)), 'ok': base_ok, 'seconds': round(t, 1)})
     dwasm = open(a.data_wasm, 'rb').read()
     todo = list(controls(src, data, 'Ctl')) + list(composed_controls(data, 'Ctl')) + list(data_controls(dwasm, 'CtlD'))
+    todo += list(frame_controls(open(a.frame_wasm, 'rb').read(), open(a.host_wasm, 'rb').read(), 'CtlF'))
     for cid, desc, msrc, exp in todo:
         if a.only and not re.search(a.only, cid):
             continue
@@ -361,6 +418,35 @@ def main():
             rows.append({'id': cid, 'kind': 'control', 'description': desc, 'expected': 'accept' if want else 'reject',
                          'observed': 'accept (%d files)' % len(ck['files']) if good else 'reject %s' % sorted(set(map(str, ck['bad'])))[:3],
                          'ok': good == want, 'seconds': round(ck['wall'], 1)})
+    # --- stack-free summaries: Lean computes them; a wrong claim about the frame must not pass
+    if not a.only or re.search(a.only, 'summary'):
+        from wasm2lean import props
+        sdata = open(a.summary_wasm, 'rb').read()
+        leak_wat = os.path.join(CTL, 'summary-leak.wat')
+        leak_wasm = os.path.join(CTL, 'summary-leak.wasm')
+        open(leak_wat, 'w').write(SUMMARY_LEAK)
+        subprocess.run(['node', os.path.join(ROOT, 'wat2wasm.js'), os.path.join(TOP, 'tools', 'node_modules', 'wabt'), leak_wat, leak_wasm],
+                       check=True, capture_output=True)
+        for cid, desc, d, mut, want in (
+                ('summary-unmodified', 'unoptimised functions with out-parameters: stack-free summaries accepted', sdata, None, True),
+                ('summary-frame-too-small', 'the dead range claimed 8 bytes smaller than the frame', sdata,
+                 lambda t: t.replace('.toNat - 16)', '.toNat - 8)').replace('(hsp : 16 ≤', '(hsp : 8 ≤'), False),
+                ('summary-frame-misplaced', 'the dead range claimed 16 bytes above the stack pointer', sdata,
+                 lambda t: re.sub(r'\((g\d+)\.toNat - 16\) \1\.toNat', r'\1.toNat (\1.toNat + 16)', t), False),
+                ('summary-no-separation', 'the search for separation hypotheses switched off', sdata,
+                 lambda t: re.sub(r' around g\d+ \(g\d+\.toNat - \d+\) g\d+\.toNat', '', t), False),
+                ('summary-escaping-local', 'a function that stores the address of a local through a pointer: not stack-free',
+                 open(leak_wasm, 'rb').read(), None, False)):
+            ml = ModuleLifter(d, 'CtlSum')
+            r = props.run_stackfree(ml, os.path.join(R.GEN, cid.replace('-', '_')), jobs=1, mutate=mut)
+            att = {f: st for f, st in r['functions'].items() if not st.startswith('skipped')}
+            proved = sorted(f for f, st in att.items() if st.startswith('proved'))
+            good = bool(att) and len(proved) == len(att)
+            none = bool(att) and not proved
+            rows.append({'id': cid, 'kind': 'control', 'description': desc,
+                         'expected': 'all summaries proved' if want else 'no summary proved',
+                         'observed': '%d of %d proved' % (len(proved), len(att)),
+                         'ok': good if want else none, 'seconds': round(r['wall'], 1)})
     for sid, gen in STRESS.items():
         if a.only and not re.search(a.only, sid):
             continue

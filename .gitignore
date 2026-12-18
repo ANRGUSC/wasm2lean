@@ -6,3 +6,6 @@ bench/results/*/work/
 tools/node_modules/
 __pycache__/
 *.pyc
+bench/wild/*.wasm
+bench/results/*/*.lean.log
+bench/results/smoke*/

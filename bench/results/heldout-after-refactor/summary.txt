@@ -1,0 +1,21 @@
+== heldout split, run heldout-after-refactor ==
+modules: 85/85 clean   programs: 21
+items (exported functions): 228
+  lifted completely       228  100.00%
+  kernel-certified        228  100.00%
+  agree with V8           228  100.00%
+  ALL THREE               228  100.00%
+  as   asc-O0                7/7   
+  as   asc-O3                7/7   
+  c    clang-O0             32/32  
+  c    clang-O1             32/32  
+  c    clang-O2             32/32  
+  c    clang-Os-bulk        32/32  
+  c    wopt-O3              32/32  
+  c    zigcc-O2             32/32  
+  wat  wat                  14/14  
+  zig  zig-ReleaseFast       4/4   
+  zig  zig-ReleaseSmall      4/4   
+equations checked: 1378   wasm instructions lifted: 14631   vectors: 3648 (traps: 64)
+time: lift 0.1s  lean 97.1s  difftest 6.4s
+wall time: 52s

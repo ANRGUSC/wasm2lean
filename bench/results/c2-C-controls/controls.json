@@ -1,0 +1,325 @@
+[
+ {
+  "id": "unmodified",
+  "kind": "control",
+  "expected": "accept",
+  "observed": "accept",
+  "ok": true,
+  "seconds": 1.3
+ },
+ {
+  "id": "code-bit-flip",
+  "kind": "control",
+  "description": "one bit flipped inside the code section of the file literal",
+  "expected": "reject-incl ['decode_eq']",
+  "observed": "reject ['f1.code'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.1
+ },
+ {
+  "id": "wrong-value",
+  "kind": "control",
+  "description": "a constant changed in one node equation",
+  "expected": "reject ['f2.n0.eq']",
+  "observed": "reject ['f2.n0.eq']",
+  "ok": true,
+  "seconds": 1.2
+ },
+ {
+  "id": "wrong-argument",
+  "kind": "control",
+  "description": "a variable replaced by another one in one node equation",
+  "expected": "reject ['f0.n0.eq']",
+  "observed": "reject ['f0.n0.eq']",
+  "ok": true,
+  "seconds": 1.2
+ },
+ {
+  "id": "wrong-outcome",
+  "kind": "control",
+  "description": "a `.trap` leaf replaced by `.oof` in one node equation",
+  "expected": "reject ['f0.n2.eq_succ']",
+  "observed": "reject ['f0.n2.eq_succ']",
+  "ok": true,
+  "seconds": 1.2
+ },
+ {
+  "id": "wrong-segment-value",
+  "kind": "control",
+  "description": "a constant changed in one segment lemma (its node equation must fall with it)",
+  "expected": "reject ['f2.n0.eq', 'f2.n0.seg']",
+  "observed": "reject ['f2.n0.eq', 'f2.n0.seg']",
+  "ok": true,
+  "seconds": 1.2
+ },
+ {
+  "id": "wrong-segment-leaf",
+  "kind": "control",
+  "description": "a segment lemma hands `.oof` instead of `.trap` to its continuation",
+  "expected": "reject ['f0.n2.eq_succ', 'f0.n2.seg']",
+  "observed": "reject ['f0.n2.eq_succ', 'f0.n2.seg']",
+  "ok": true,
+  "seconds": 1.2
+ },
+ {
+  "id": "wrong-jump",
+  "kind": "control",
+  "description": "a node equation jumps to another node of the same function",
+  "expected": "reject ['f0.n0.eq']",
+  "observed": "reject ['f0.n0.eq']",
+  "ok": true,
+  "seconds": 1.1
+ },
+ {
+  "id": "wrong-instance-code",
+  "kind": "control",
+  "description": "a node equation instantiates its segment lemma with the wrong code",
+  "expected": "reject ['f0.n1.eq']",
+  "observed": "reject ['f0.n1.eq']",
+  "ok": true,
+  "seconds": 1.2
+ },
+ {
+  "id": "wrong-instance-continuation",
+  "kind": "control",
+  "description": "a node equation instantiates its segment lemma with the wrong continuation",
+  "expected": "reject ['f0.n2.eq_succ']",
+  "observed": "reject ['f0.n2.eq_succ']",
+  "ok": true,
+  "seconds": 1.1
+ },
+ {
+  "id": "custom-payload-bit-flip",
+  "kind": "control",
+  "description": "one bit flipped in the payload of a custom section (documented: not pinned)",
+  "expected": "accept",
+  "observed": "accept",
+  "ok": true,
+  "seconds": 1.1
+ },
+ {
+  "id": "duplicate-section",
+  "kind": "control",
+  "description": "a second copy of the type section appended to the file literal",
+  "expected": "reject-incl ['decode_eq']",
+  "observed": "reject ['chain8'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.2
+ },
+ {
+  "id": "duplicate-section-none",
+  "kind": "control",
+  "description": "for that file `decode file.bytes = none` holds (kernel evaluation of the decoder)",
+  "expected": "accept",
+  "observed": "accept",
+  "ok": true,
+  "seconds": 0.8
+ },
+ {
+  "id": "leb-unused-bits",
+  "kind": "control",
+  "description": "a section size re-encoded in 5 bytes with a set bit beyond 32 bits: `decode file.bytes = none`",
+  "expected": "accept",
+  "observed": "accept",
+  "ok": true,
+  "seconds": 0.7
+ },
+ {
+  "id": "leb-unused-bits-some",
+  "kind": "control",
+  "description": "... and the claim that it decodes to something is rejected",
+  "expected": "reject ['claim']",
+  "observed": "reject ['claim']",
+  "ok": true,
+  "seconds": 0.7
+ },
+ {
+  "id": "leb-padded",
+  "kind": "control",
+  "description": "a section size re-encoded in 5 bytes, same value (the format allows it): lifted again",
+  "expected": "accept",
+  "observed": "accept",
+  "ok": true,
+  "seconds": 1.1
+ },
+ {
+  "id": "wrong-code-literal",
+  "kind": "control",
+  "description": "an instruction of the module literal changed",
+  "expected": "reject",
+  "observed": "reject ['f0.code', 'f0.n0.seg']",
+  "ok": true,
+  "seconds": 1.3
+ },
+ {
+  "id": "wrong-range",
+  "kind": "control",
+  "description": "the byte range of one function shortened by one byte",
+  "expected": "reject-incl ['decode_eq', 'f0.code']",
+  "observed": "reject ['f0.code', 'sec10.g0'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.1
+ },
+ {
+  "id": "wrong-section-size",
+  "kind": "control",
+  "description": "the size of one section misstated",
+  "expected": "reject-incl ['chain5', 'decode_eq']",
+  "observed": "reject ['chain5'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.2
+ },
+ {
+  "id": "wrong-file-length",
+  "kind": "control",
+  "description": "the length of the file overstated by one",
+  "expected": "reject-incl ['decode_eq']",
+  "observed": "reject ['chain8'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.1
+ },
+ {
+  "id": "wrong-file-block",
+  "kind": "control",
+  "description": "one hex digit of the file literal changed",
+  "expected": "reject-incl ['decode_eq']",
+  "observed": "reject ['decode_eq'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.2
+ },
+ {
+  "id": "composed-unmodified",
+  "kind": "control",
+  "description": "tiny leaves: every decode fact is composed by lemmas",
+  "expected": "accept",
+  "observed": "accept",
+  "ok": true,
+  "seconds": 1.2
+ },
+ {
+  "id": "composed-wrong-fuel",
+  "kind": "control",
+  "description": "the fuel bound of a composed fact understated",
+  "expected": "reject-incl ['decode_eq', 'f0.p2']",
+  "observed": "reject ['f0.p0_1', 'f0.p2'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.3
+ },
+ {
+  "id": "composed-wrong-instruction",
+  "kind": "control",
+  "description": "an instruction misstated in a leaf fact",
+  "expected": "reject-incl ['decode_eq', 'f0.q0']",
+  "observed": "reject ['f0.p0', 'f0.q0'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.3
+ },
+ {
+  "id": "composed-wrong-split",
+  "kind": "control",
+  "description": "the end of a leaf range moved by one byte",
+  "expected": "reject-incl ['decode_eq', 'f0.q1']",
+  "observed": "reject ['f0.p0_1', 'f0.q1'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.2
+ },
+ {
+  "id": "composed-wrong-count",
+  "kind": "control",
+  "description": "the number of items of a vector group overstated",
+  "expected": "reject-incl ['decode_eq', 'sec10.g0']",
+  "observed": "reject ['sec10.g0', 'sec10.t0'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.2
+ },
+ {
+  "id": "data-unmodified",
+  "kind": "control",
+  "description": "module with a data segment",
+  "expected": "accept",
+  "observed": "accept",
+  "ok": true,
+  "seconds": 1.0
+ },
+ {
+  "id": "wrong-data-range",
+  "kind": "control",
+  "description": "the byte range of a data segment misstated in the module literal",
+  "expected": "reject-incl ['decode_eq']",
+  "observed": "reject ['sec11.r'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.1
+ },
+ {
+  "id": "data-composed-unmodified",
+  "kind": "control",
+  "description": "the data segment as a composed fact (header read, bytes not unpacked)",
+  "expected": "accept",
+  "observed": "accept",
+  "ok": true,
+  "seconds": 1.2
+ },
+ {
+  "id": "data-wrong-length",
+  "kind": "control",
+  "description": "the length of a data segment misstated in its header fact",
+  "expected": "reject-incl ['d0.r', 'decode_eq']",
+  "observed": "reject ['d0.r'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.2
+ },
+ {
+  "id": "split-unmodified",
+  "kind": "control",
+  "description": "the module as several files (file literal, code, module, equations, audit)",
+  "expected": "accept",
+  "observed": "accept (5 files)",
+  "ok": true,
+  "seconds": 3.6
+ },
+ {
+  "id": "split-code-bit-flip",
+  "kind": "control",
+  "description": "several files, one bit flipped in the file literal",
+  "expected": "reject",
+  "observed": "reject ['f1.code']",
+  "ok": true,
+  "seconds": 1.4
+ },
+ {
+  "id": "fib-unrolled-40",
+  "kind": "stress",
+  "expected": "certified within 120 s",
+  "observed": "certified",
+  "ok": true,
+  "seconds": 1.2,
+  "equations": 4
+ },
+ {
+  "id": "br_if-on-x-minus-1",
+  "kind": "stress",
+  "expected": "certified within 120 s",
+  "observed": "certified",
+  "ok": true,
+  "seconds": 0.9,
+  "equations": 6
+ },
+ {
+  "id": "i64-br_if-on-x-minus-1",
+  "kind": "stress",
+  "expected": "certified within 120 s",
+  "observed": "certified",
+  "ok": true,
+  "seconds": 0.9,
+  "equations": 6
+ },
+ {
+  "id": "diamonds-30",
+  "kind": "stress",
+  "expected": "certified within 120 s",
+  "observed": "certified",
+  "ok": true,
+  "seconds": 1.7,
+  "equations": 33
+ }
+]

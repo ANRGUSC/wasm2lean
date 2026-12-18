@@ -24,14 +24,13 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 TOP = os.path.dirname(ROOT)
 sys.path.insert(0, TOP)
 from wasm2lean.lift import ModuleLifter, Unsupported   # noqa: E402
-from wasm2lean import wasmparse                        # noqa: E402
+from wasm2lean import wasmparse, check                 # noqa: E402
 
 LEAN_DIR = os.path.join(TOP, 'lean')
 LEAN_BIN = os.environ.get('LEAN_BIN', '/opt/lean/lean-4.37.1-linux/bin')
 GEN = os.path.join(LEAN_DIR, 'Generated')
 RUNNER = os.path.join(LEAN_DIR, '.lake', 'build', 'bin', 'w2lrun')
 STD_AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
-NATIVE_AXIOMS = {'Lean.ofReduceBool', 'Lean.trustCompiler'}
 NVEC = 16
 
 
@@ -75,7 +74,7 @@ def unlimited_stack():
         pass
 
 
-def eval_module(mod, outdir, timeout):
+def eval_module(mod, outdir, timeout, lean_jobs=1):
     mid = mod['id']
     ns = ns_of(mid)
     wasm = os.path.join(ROOT, mod['wasm'])
@@ -84,78 +83,39 @@ def eval_module(mod, outdir, timeout):
            'bytes': len(data), 'items': {}, 'errors': []}
     work = os.path.join(outdir, 'work', ns)
     os.makedirs(work, exist_ok=True)
-    # ---- 1. lift
-    t0 = time.time()
+    # ---- 1. lift, 2. certify, 3. audit
     try:
         ml = ModuleLifter(data, ns)
-        src = ml.lift()
-        rep = ml.report
         m = ml.m
+        ck = check.check(ml, GEN, jobs=lean_jobs, timeout=timeout)
+        rep = ml.report
     except Exception as e:      # noqa
         res['errors'].append('lift: %s: %s' % (type(e).__name__, e))
         for ex in mod['exports']:
             res['items'][ex['name']] = {'lift': False, 'cert': False, 'diff': False, 'why': 'lifter crashed'}
-        res['t_lift'] = time.time() - t0
         return res
-    res['t_lift'] = time.time() - t0
-    lean_file = os.path.join(GEN, ns + '.lean')
-    open(lean_file, 'w').write(src)
-    res['lean_bytes'] = len(src)
+    res['t_lift'] = ck['t_lift']
+    res['lean_bytes'] = ck['lean_bytes']
     res['equations'] = rep['equations']
     res['stripped_custom'] = rep['stripped_custom']
     res['functions'] = len(rep['functions'])
     res['instrs'] = sum(f['instrs'] for f in rep['functions'].values())
-    # ---- 2/3. certify + audit
-    t0 = time.time()
-    env = dict(os.environ, LEAN_PATH=os.path.join(LEAN_DIR, '.lake', 'build', 'lib', 'lean'))
-    try:
-        p = subprocess.run([os.path.join(LEAN_BIN, 'lean'), lean_file], capture_output=True, text=True,
-                           env=env, timeout=timeout, cwd=LEAN_DIR, preexec_fn=unlimited_stack)
-        out = p.stdout + p.stderr
-        timed_out = False
-    except subprocess.TimeoutExpired as e:
-        out = (e.stdout or b'').decode() if isinstance(e.stdout, bytes) else (e.stdout or '')
-        timed_out = True
-    res['t_lean'] = time.time() - t0
+    res['t_lean'] = ck['wall']
+    res['cpu_lean'] = ck['cpu']
+    res['rss_mb'] = ck['rss_mb']
+    res['files'] = len(ck['files'])
+    out = ck['out']
+    timed_out = ck['timed_out']
     open(os.path.join(work, 'lean.log'), 'w').write(out)
-    # map error lines to declarations
-    decl_at = []
-    for i, line in enumerate(src.split('\n'), 1):
-        mm = re.match(r'(?:theorem|def)\s+([\w.]+)', line)
-        if mm:
-            decl_at.append((i, mm.group(1)))
-    bad_funcs = set()
-    decode_ok = not timed_out
-    other_err = timed_out
-    for mm in re.finditer(r'^[^\n:]*:(\d+):\d+: error', out, re.M):
-        ln = int(mm.group(1))
-        name = None
-        for i, nm in decl_at:
-            if i <= ln:
-                name = nm
-            else:
-                break
-        fm = re.match(r'f(\d+)(?:\.|$)', name or '')
-        if name == 'decode_eq' or name in ('bytes', 'module'):
-            decode_ok = False
-        elif fm:
-            bad_funcs.add(int(fm.group(1)))
-        else:
-            other_err = True
-    if 'error' in out and not re.search(r':\d+:\d+: error', out):
-        other_err = True
-    am = re.search(r'w2l_audit theorems=(\d+) axioms=\[(.*?)\] decode_axioms=\[(.*?)\]', out, re.S)
-    audit_ok = False
+    bad_funcs, decode_ok, other_err = check.classify(ck['bad'])
+    decode_ok = decode_ok and not timed_out
+    other_err = other_err or timed_out
+    am = ck['audit']
+    audit_ok = check.audit_clean(am)
     if am:
-        axs = set(a.strip() for a in am.group(2).split(',') if a.strip())
-        daxs = set(a.strip() for a in am.group(3).split(',') if a.strip())
-        # equations: standard axioms only.  decode certificate: standard axioms, plus the
-        # compiler-trust axioms when (and only when) the module asked for native_decide
-        allowed = STD_AXIOMS | (NATIVE_AXIOMS if rep.get('decode_cert') == 'native' else set())
-        audit_ok = axs <= STD_AXIOMS and daxs <= allowed
-        res['theorems'] = int(am.group(1))
-        res['axioms'] = sorted(axs)
-        res['decode_axioms'] = sorted(daxs)
+        res['theorems'] = am['theorems']
+        res['axioms'] = am['axioms']
+        res['decode_axioms'] = am['decode_axioms']
         res['decode_cert'] = rep.get('decode_cert')
     if timed_out:
         res['errors'].append('lean: timeout')
@@ -189,11 +149,11 @@ def eval_module(mod, outdir, timeout):
     diff = {}
     try:
         p = subprocess.run(['node', os.path.join(ROOT, 'harness.mjs'), wasm, os.path.join(work, 'plan.json'), vec, expf],
-                           capture_output=True, text=True, timeout=120)
+                           capture_output=True, text=True, timeout=120 + len(exps))
         if p.returncode != 0:
             raise RuntimeError('harness: ' + (p.stderr or p.stdout)[:300])
         p = subprocess.run([RUNNER] + (['--zero-host'] if fuzz else []) + [wasm, vec], capture_output=True, text=True,
-                           timeout=300, preexec_fn=unlimited_stack)
+                           timeout=300 + 2 * len(exps), preexec_fn=unlimited_stack)
         open(actf, 'w').write(p.stdout)
         if p.returncode != 0:
             raise RuntimeError('runner rc=%d %s' % (p.returncode, p.stderr[:200]))
@@ -285,20 +245,26 @@ def summarize(results, label):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('cmd', choices=['eval'])
-    ap.add_argument('--split', required=True, choices=['dev', 'heldout', 'fuzz', 'wild'])
+    ap.add_argument('--split', required=True, choices=['dev', 'heldout', 'ood', 'fuzz', 'wild'])
+    ap.add_argument('--track', default=None, help='a campaign-2 track: bench/tracks/<track>/manifest.json')
+    ap.add_argument('--lean-jobs', type=int, default=1, help='parallel Lean processes inside one module')
     ap.add_argument('--filter', default=None)
     ap.add_argument('--name', default=None)
     ap.add_argument('-j', type=int, default=2)
     ap.add_argument('--timeout', type=int, default=900)
     ap.add_argument('--limit', type=int, default=0)
+    ap.add_argument('--resume', action='store_true', help='keep the modules a stopped run of the same name finished')
     a = ap.parse_args()
-    man = json.load(open(os.path.join(ROOT, {'fuzz': 'fuzz_manifest.json', 'wild': 'wild_manifest.json'}.get(a.split, 'manifest.json'))))
+    if a.track:
+        man = json.load(open(os.path.join(ROOT, 'tracks', a.track, 'manifest.json')))
+    else:
+        man = json.load(open(os.path.join(ROOT, {'fuzz': 'fuzz_manifest.json', 'wild': 'wild_manifest.json'}.get(a.split, 'manifest.json'))))
     mods = [m for m in man['modules'] if m['split'] == a.split]
     if a.filter:
         mods = [m for m in mods if re.search(a.filter, m['id'])]
     if a.limit:
         mods = mods[:a.limit]
-    name = a.name or (a.split + '-' + time.strftime('%Y%m%d-%H%M%S'))
+    name = a.name or ((a.track + '-' if a.track else '') + a.split + '-' + time.strftime('%Y%m%d-%H%M%S'))
     outdir = os.path.join(ROOT, 'results', name)
     os.makedirs(outdir, exist_ok=True)
     os.makedirs(GEN, exist_ok=True)
@@ -307,14 +273,23 @@ def main():
         rev = subprocess.run(['git', 'rev-parse', 'HEAD'], capture_output=True, text=True, cwd=TOP).stdout.strip()
         dirty = subprocess.run(['git', 'status', '--porcelain', 'wasm2lean', 'lean/Wasm2Lean'], capture_output=True, text=True, cwd=TOP).stdout.strip()
         with open(log, 'a') as f:
-            f.write('%s run=%s commit=%s dirty=%s filter=%s modules=%d\n' % (
-                time.strftime('%Y-%m-%d %H:%M:%S'), name, rev, 'yes' if dirty else 'no', a.filter, len(mods)))
+            f.write('%s run=%s commit=%s dirty=%s filter=%s modules=%d%s\n' % (
+                time.strftime('%Y-%m-%d %H:%M:%S'), name, rev, 'yes' if dirty else 'no', a.filter, len(mods),
+                (' track=' + a.track if a.track else '') + (' resume=yes' if a.resume else '')))
     t0 = time.time()
     results = []
     done = [0]
 
     def work(m):
-        r = eval_module(m, outdir, a.timeout)
+        # every finished module is written at once, so that a stopped run can be resumed
+        keep = os.path.join(outdir, 'done', ns_of(m['id']) + '.json')
+        if a.resume and os.path.exists(keep):
+            r = json.load(open(keep))
+        else:
+            r = eval_module(m, outdir, a.timeout, a.lean_jobs)
+            os.makedirs(os.path.dirname(keep), exist_ok=True)
+            json.dump(r, open(keep + '.tmp', 'w'))
+            os.replace(keep + '.tmp', keep)
         done[0] += 1
         bad = [n for n, it in r['items'].items() if not (it['lift'] and it['cert'] and it['diff'])]
         if bad or r['errors']:
@@ -324,10 +299,10 @@ def main():
         return r
     with ThreadPoolExecutor(max_workers=a.j) as ex:
         results = list(ex.map(work, mods))
-    text, ok, tot = summarize(results, '%s split, run %s' % (a.split, name))
+    text, ok, tot = summarize(results, '%s%s split, run %s' % (a.track + ' track, ' if a.track else '', a.split, name))
     text += '\nwall time: %.0fs' % (time.time() - t0)
     print(text)
-    json.dump({'run': name, 'split': a.split, 'results': results}, open(os.path.join(outdir, 'results.json'), 'w'), indent=1)
+    json.dump({'run': name, 'split': a.split, 'track': a.track, 'results': results}, open(os.path.join(outdir, 'results.json'), 'w'), indent=1)
     open(os.path.join(outdir, 'summary.txt'), 'w').write(text + '\n')
 
 

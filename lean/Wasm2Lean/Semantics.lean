@@ -94,19 +94,19 @@ def optK {α β : Type} (o : Option β) (f : β → α) (d : α) : α :=
   | none => d
 
 /-- Continue with `cont` after a fall-through, otherwise propagate. -/
-def seqK {α : Type} (cont : Config → α) (k : Res → α) : Res → α
+abbrev seqK {α : Type} (cont : Config → α) (k : Res → α) : Res → α
   | .ok c => cont c
   | r => k r
 
 /-- Exit of a `block`/`if` with `n` results over the saved stack `below`. -/
-def blockK {α : Type} (n : Nat) (below : List Value) (k : Res → α) : Res → α
+abbrev blockK {α : Type} (n : Nat) (below : List Value) (k : Res → α) : Res → α
   | .ok c => k (.ok ⟨c.stack.take n ++ below, c.locals, c.store⟩)
   | .br 0 c => k (.ok ⟨c.stack.take n ++ below, c.locals, c.store⟩)
   | .br (l+1) c => k (.br l c)
   | r => k r
 
 /-- Exit of one loop iteration: `br 0` re-enters via `again`. -/
-def loopStepK {α : Type} (again : Config → α) (np nr : Nat) (below : List Value)
+abbrev loopStepK {α : Type} (again : Config → α) (np nr : Nat) (below : List Value)
     (k : Res → α) : Res → α
   | .ok c => k (.ok ⟨c.stack.take nr ++ below, c.locals, c.store⟩)
   | .br 0 c => again ⟨c.stack.take np, c.locals, c.store⟩

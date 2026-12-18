@@ -1,21 +1,41 @@
-"""wasm2lean lifter: .wasm -> Lean 4 file with
+"""wasm2lean lifter: .wasm -> Lean 4 source with
 
   * the module bytes and the module AST as literals,
   * `decode bytes = some module`              (kernel-checked),
   * for every function a set of *node functions* over typed bit-vector
     variables (no operand stack, no locals array), each one *defined* as the
     reference semantics run from a program point, and
-  * for every node a tail-form equation        (kernel-checked by `kernel_rfl`)
-    saying what that node computes in terms of bit-vector expressions, memory
-    operations and calls to other nodes.
+  * for every node a tail-form equation saying what that node computes in terms
+    of bit-vector expressions, memory operations and calls to other nodes.
+
+How an equation is certified (the modular scheme).  The code of a function is cut
+into *segments*: the instructions one node runs before it jumps to another node.
+For each segment the lifter emits
+
+  1. `f.gN`    the code of the segment as a function of the code that follows it
+               (`R1 R2 ... : Instrs`, the "holes");
+  2. `f.nN.seg` a *segment lemma*: for every continuation `k` and every code in the
+               holes, running the segment gives the tail-form summary whose leaves
+               hand over to `k` or to the code in a hole.  It is closed by
+               `kernel_rfl`; because `k` and the holes are variables the kernel
+               stops exactly at the segment boundary;
+  3. `f.nN.eq` the node equation, an *instance* of the segment lemma at the real
+               continuation and the real code.  The kernel checks the instance by
+               unfolding node definitions (hint `abbrev`) and comparing arguments;
+               it never runs the code behind a jump.
+
+Checking time is therefore linear in the number of instructions.
 
 Loop headers get two equations (fuel 0 / fuel+1), so loops become recursive
 functions; join points become ordinary functions (SSA blocks as functions).
 
 This file is untrusted: every statement it prints is checked by the Lean kernel.
 """
+import os, re, sys
 from dataclasses import dataclass, field
 from . import wasmparse
+
+sys.setrecursionlimit(max(sys.getrecursionlimit(), 200000))
 
 LEAN_TY = {'i32': 'BitVec 32', 'i64': 'BitVec 64', 'f32': 'BitVec 32', 'f64': 'BitVec 64'}
 BITS = {'i32': 32, 'i64': 64, 'f32': 32, 'f64': 64}
@@ -24,7 +44,14 @@ NUMERIC = ('i32', 'i64', 'f32', 'f64')
 LET_SIZE = 4         # a value written to a local/global is `let`-bound when larger than this
 MAX_EXPR = 400       # cut a node when a live expression grows beyond this many nodes
 MAX_INSTRS = 200     # cut a node after this many instructions
-CHUNK = 48           # instructions per code definition
+CHUNK = 48           # instructions per code definition (code that is not lifted)
+
+# leaves of a summary are rendered twice: against an abstract continuation (segment
+# lemma) and against the real nodes (node equation)
+TOK_T, TOK_O, TOK_I, TOK_U = '\x01T\x02', '\x01O\x02', '\x01I\x02', '\x01U\x02'
+LEAF_RE = re.compile('\x01(\\d+|[TOIU])\x02')
+ABS_FIXED = {'T': '(k .trap)', 'O': '(k .oof)', 'I': '(k .invalid)', 'U': '(k .unsupported)'}
+CONC_FIXED = {'T': '.trap', 'O': '.oof', 'I': '.invalid', 'U': '.unsupported'}
 
 
 class Unsupported(Exception):
@@ -51,6 +78,10 @@ class CodeList:
     def __init__(self, cid, instrs):
         self.id = cid
         self.instrs = instrs
+        self.spans = []       # byte span of each instruction (see wasmparse.instrs_sp)
+        self.term = 0x0B      # terminator byte: `end`, or `else` for a then-branch
+        self.end = 0          # position after the terminator
+        self.virtual = False  # the missing else-branch of an `if` without `else`
 
 
 @dataclass
@@ -64,10 +95,12 @@ class Frame:
     parent_pos: int = 0
     nloops: int = 0           # loops enclosing this level (including itself)
     d: int = -1               # own loop index when kind == loop
-    kname: str = ''
+    kname: str = ''           # continuation of this level (concrete)
+    kaname: str = ''          # the same as a function of the parent continuation and the code after
     slot_types: list = field(default_factory=list)
     body: object = None       # loop body list
     hdr: object = None        # header node (loops)
+    lp: tuple = None          # loops: (body code, np, nr, below, kseq)
 
 
 @dataclass
@@ -78,6 +111,18 @@ class Node:
     pos: int
     frame: object
     stack_types: list
+
+
+class Segment:
+    """what one node runs before it jumps: the unit of certification"""
+
+    def __init__(self, node):
+        self.node = node
+        self.base = node.frame
+        self.inline = set()       # id() of the frames entered inside this segment
+        self.stops = {}           # list id -> (kind, pos): where this segment leaves the list
+        self.holes = {}           # (list id, pos) -> variable for the code from there on
+        self.leaves = []          # (abstract rendering, concrete rendering)
 
 
 class St:
@@ -123,25 +168,37 @@ def nat_list(xs):
     return '[' + ', '.join(str(x) for x in xs) + ']'
 
 
-BYTE_CHUNK = 1024
-STRIP_THRESHOLD = 32768   # larger files are certified without their custom sections
-NATIVE_DECODE_THRESHOLD = 65536   # above this the decode certificate uses native_decide
-SEQUENTIAL_THRESHOLD = 8192       # above this the file is checked one declaration at a time
+def _tune(name, default):
+    """sizes can be overridden from the environment (tests force the composed paths)"""
+    return int(os.environ.get('W2L_' + name, default))
 
 
-def byte_list(bs):
-    """Lean term for a byte string: short ones as a list literal, long ones as
-    little-endian numeric literals unpacked by `unpackBytes`"""
+LEAF_BYTES = _tune('LEAF_BYTES', 1024)     # bytes decoded by one kernel evaluation (a sequence with everything nested in it)
+RUN_INSTRS = _tune('RUN_INSTRS', 256)      # ... and at most this many instructions at the top level of the sequence
+GROUP_ITEMS = _tune('GROUP_ITEMS', 32)     # items of a vector section decoded by one kernel evaluation
+GROUP_BYTES = _tune('GROUP_BYTES', 512)
+FUNC_GROUP = _tune('FUNC_GROUP', 32)       # functions per group of the function / code sections (kept aligned)
+GROUP_CODE = _tune('GROUP_CODE', 8192)     # ... and at most about this many bytes of code
+BATCH_CODE = _tune('BATCH_CODE', 24576)    # bytes of code per file when a module is written as several files
+BLOCK = 256                                # bytes per numeric literal of the file
+SUBTREE = 16                               # blocks per named subtree of the file
+SEQUENTIAL_THRESHOLD = 8192                # above this a file is checked one declaration at a time
+SPLIT_THRESHOLD = _tune('SPLIT_THRESHOLD', 32768)   # above this a module is written as several files by default
+
+# a decode fact checked by one kernel evaluation of a parser on a byte range of the file
+LEAF = 'Decode.Reads.leaf krfl% (fun _ => krfl%)'
+PLEAF = 'Decode.Parses.leaf krfl% (fun _ => krfl%)'
+
+
+def hexnat(bs):
+    """bytes as one little-endian numeric literal (see `unpackBytes`)"""
     bs = bytes(bs)
-    if len(bs) <= 64:
-        return nat_list(bs)
-    out = '[]'
-    starts = list(range(0, len(bs), BYTE_CHUNK))
-    for i in reversed(starts):
-        ch = bs[i:i + BYTE_CHUNK]
-        out = '(unpackBytes %d 0x%s %s)' % (len(ch), ch[::-1].hex() or '0', out)
-    return out
+    return '0x' + bs[::-1].hex() if bs else '0'
 
+
+def leaf(parser, a, b, value):
+    """a leaf fact as a term: `parser` reads `value` from the bytes [a, b) of the file"""
+    return '(%s : Decode.Reads file %s %d %d %s)' % (LEAF, parser, a, b, value)
 
 def vt_list(ts):
     return '[' + ', '.join('.' + t for t in ts) + ']'
@@ -157,56 +214,70 @@ def proj(v, k, n):
 
 
 class FuncLifter:
+    ENV = '(mkEnv module host fuel)'
+
     def __init__(self, ml, fidx):
         self.ml = ml
         self.m = ml.m
         self.fidx = fidx
         self.F = 'f%d' % fidx
-        tidx, self.decl_locals, body = self.m.funcs[fidx - self.m.n_imported_funcs]
-        self.ft = self.m.types[tidx]
+        self.tidx, self.decl_locals, body = self.m.funcs[fidx - self.m.n_imported_funcs]
+        self.ft = self.m.types[self.tidx]
         self.ltys = list(self.ft[0]) + list(self.decl_locals)
         self.gtys = self.m.global_types
         self.lists = {}
-        self.root = self.wrap(body)
-        self.splits = {cid: set() for cid in self.lists}
+        self.cl = self.m.layout['codes'][fidx - self.m.n_imported_funcs]
+        self.root = self.wrap(body, self.cl['spans'], 0x0B, self.cl['end'])
         self.frames = {}
         self.nodes = {}
         self.work = []
+        self.consts = {}            # (list id, pos) -> Lean term of the code from there on
+        self.need = set()           # code constants that some segment refers to
+        self.gdefs = []             # segment code as functions of their holes
         self.kdefs = []
         self.ndefs = []
-        self.eqs = []
+        self.lemmas = []            # segment lemmas
+        self.eqs = []               # (name, params, lhs, rhs, proof)
+        self.seg = None
+        self.lifted = False
         self.partial = False        # reaches an instruction without semantics
         self.stats = dict(nodes=0, instrs=0)
 
     # ---------- code ----------
-    def wrap(self, instrs):
+    def wrap(self, instrs, spans, term, end):
         cl = CodeList(len(self.lists), None)
         self.lists[cl.id] = cl
+        cl.spans, cl.term, cl.end = spans, term, end
         out = []
-        for ins in instrs:
+        for ins, sp in zip(instrs, spans):
             if ins[0] in ('block', 'loop'):
-                out.append((ins[0], ins[1], self.wrap(ins[2])))
+                out.append((ins[0], ins[1], self.wrap(ins[2], sp[3], 0x0B, sp[1])))
             elif ins[0] == 'if':
-                out.append(('if', ins[1], self.wrap(ins[2]), self.wrap(ins[3])))
+                if sp[4] is None:
+                    thn = self.wrap(ins[2], sp[3], 0x0B, sp[1])
+                    els = self.wrap([], [], 0x0B, sp[1])
+                    els.virtual = True
+                else:
+                    tend = (sp[3][-1][1] if sp[3] else sp[2]) + 1
+                    thn = self.wrap(ins[2], sp[3], 0x05, tend)
+                    els = self.wrap(ins[3], sp[4], 0x0B, sp[1])
+                out.append(('if', ins[1], thn, els))
             else:
                 out.append(ins)
         cl.instrs = out
         return cl
 
     def cname(self, L, pos):
-        if pos >= len(L.instrs) and pos > 0:
+        """name of the code constant for the suffix of list `L` from `pos`"""
+        if pos >= len(L.instrs):
             return 'Instrs.nil'
         if pos == 0:
             return '%s.c%d' % (self.F, L.id)
-        self.splits[L.id].add(pos)
         return '%s.c%d_%d' % (self.F, L.id, pos)
 
     def instr_term(self, ins):
+        """a non-structured instruction"""
         op = ins[0]
-        if op in ('block', 'loop'):
-            return '.%s %s %s' % (op, bt_term(ins[1]), self.cname(ins[2], 0))
-        if op == 'if':
-            return '.ite %s %s %s' % (bt_term(ins[1]), self.cname(ins[2], 0), self.cname(ins[3], 0))
         if op == 'unreachable': return '.unreachable'
         if op == 'nop': return '.nop'
         if op == 'br': return '.br %d' % ins[1]
@@ -241,21 +312,217 @@ class FuncLifter:
         if op == 'other': return '.other %d %d %s' % (ins[1], ins[2], nat_list(ins[3]))
         raise Unsupported(op)
 
+    def plain_instr(self, ins):
+        """any instruction, nested code by constants (code that no segment runs)"""
+        op = ins[0]
+        if op in ('block', 'loop'):
+            return '.%s %s %s' % (op, bt_term(ins[1]), self.plain_const(ins[2], 0))
+        if op == 'if':
+            return '.ite %s %s %s' % (bt_term(ins[1]), self.plain_const(ins[2], 0), self.plain_const(ins[3], 0))
+        return self.instr_term(ins)
+
+    def plain_const(self, L, pos):
+        """make sure a code constant exists for the suffix of `L` from `pos` (dead code,
+        functions that are not lifted); returns its name"""
+        while True:
+            if pos >= len(L.instrs):
+                return 'Instrs.nil'
+            key = (L.id, pos)
+            if key in self.consts:
+                return self.cname(L, pos)
+            todo = []
+            p = pos
+            while p < len(L.instrs) and (L.id, p) not in self.consts:
+                todo.append(p)
+                p += CHUNK
+            for q in reversed(todo):
+                end = min(q + CHUNK, len(L.instrs))
+                parts = [self.plain_instr(i) for i in L.instrs[q:end]]
+                self.consts[(L.id, q)] = ' ;; '.join(parts + [self.cname(L, end)])
+            return self.cname(L, pos)
+
     def code_defs(self):
-        out = []
-        for cid in sorted(self.lists, reverse=True):
+        """all code definitions of the function, dependencies first"""
+        for key in sorted(self.need):
+            if key not in self.consts:
+                self.plain_const(self.lists[key[0]], key[1])
+        if (self.root.id, 0) not in self.consts:
+            self.plain_const(self.root, 0)
+        out = list(self.gdefs)
+        byl = {}
+        for (cid, pos) in self.consts:
+            byl.setdefault(cid, []).append(pos)
+        for cid in sorted(byl, reverse=True):
             L = self.lists[cid]
-            n = len(L.instrs)
-            pts = set(p for p in self.splits[cid] if 0 < p < n)
-            pts |= set(range(CHUNK, n, CHUNK))
-            bounds = [0] + sorted(pts) + [n]
-            for k in reversed(range(len(bounds) - 1)):
-                a, b = bounds[k], bounds[k + 1]
-                tail = 'Instrs.nil' if b >= n else '%s.c%d_%d' % (self.F, cid, b)
-                parts = [self.instr_term(i) for i in L.instrs[a:b]] + [tail]
-                nm = '%s.c%d' % (self.F, cid) if a == 0 else '%s.c%d_%d' % (self.F, cid, a)
-                out.append('def %s : Instrs := %s' % (nm, ' ;; '.join(parts)))
+            for pos in sorted(byl[cid], reverse=True):
+                out.append('def %s : Instrs := %s' % (self.cname(L, pos), self.consts[(cid, pos)]))
         return out
+
+    def body_name(self):
+        return self.cname(self.root, 0)
+
+    # ---------- decode certificate ----------
+    # Every fact is about a byte range [a, b) of the file (lean/Wasm2Lean/Slice.lean).
+    # A sequence of at most LEAF_BYTES bytes is decoded by one kernel evaluation, with
+    # everything nested in it; a longer one is composed from such leaves by the lemmas of
+    # lean/Wasm2Lean/Cert.lean, along the code constants of the function.
+    def dstart(self, L, pos):
+        """byte offset where the code of `L` from `pos` starts"""
+        return L.spans[pos][0] if pos < len(L.instrs) else L.end - 1
+
+    def dmeasure(self):
+        """fuel the decoder needs for every suffix of every list"""
+        self.dfuel = {}
+
+        def go(L):
+            n = len(L.instrs)
+            fu = [1] * (n + 1)
+            for p in range(n - 1, -1, -1):
+                ins = L.instrs[p]
+                if ins[0] in ('block', 'loop'):
+                    go(ins[2])
+                    fu[p] = max(self.dfuel[ins[2].id][0], fu[p + 1]) + 1
+                elif ins[0] == 'if':
+                    go(ins[2])
+                    if ins[3].virtual:
+                        fu[p] = max(self.dfuel[ins[2].id][0], fu[p + 1]) + 1
+                    else:
+                        go(ins[3])
+                        fu[p] = max(self.dfuel[ins[2].id][0], max(self.dfuel[ins[3].id][0], fu[p + 1])) + 1
+                else:
+                    fu[p] = fu[p + 1] + 1
+            self.dfuel[L.id] = fu
+        go(self.root)
+
+    def nested_fuel(self, ins):
+        """fuel for the bodies of a structured instruction"""
+        if ins[0] in ('block', 'loop'):
+            return self.dfuel[ins[2].id][0]
+        if ins[0] == 'if':
+            f = self.dfuel[ins[2].id][0]
+            return f if ins[3].virtual else max(f, self.dfuel[ins[3].id][0])
+        return 0
+
+    def inline_term(self, L, pos):
+        """Lean term of the code of `L` from `pos`: instructions up to the next code constant"""
+        parts = []
+        n = len(L.instrs)
+        p = pos
+        while True:
+            if p >= n:
+                parts.append('Instrs.nil')
+                break
+            if (L.id, p) in self.consts:
+                parts.append(self.cname(L, p))
+                break
+            parts.append(self.inline_instr(L.instrs[p]))
+            p += 1
+        return ' ;; '.join(parts)
+
+    def inline_instr(self, ins):
+        op = ins[0]
+        if op in ('block', 'loop'):
+            return '.%s %s (%s)' % (op, bt_term(ins[1]), self.inline_term(ins[2], 0))
+        if op == 'if':
+            return '.ite %s (%s) (%s)' % (bt_term(ins[1]), self.inline_term(ins[2], 0), self.inline_term(ins[3], 0))
+        return self.instr_term(ins)
+
+    def daux(self, stmt, proof):
+        """a leaf fact as a theorem of its own: one kernel evaluation per declaration"""
+        name = '%s.q%d' % (self.F, self.dq)
+        self.dq += 1
+        self.dout.append('theorem %s : %s := %s' % (name, stmt, proof))
+        return name
+
+    def dfact(self, L, pos):
+        """the theorem `Parses file dc c a b <constant> t` for a code constant: (name, c)"""
+        key = (L.id, pos)
+        r = self.dfacts.get(key)
+        if r is None:
+            name = '%s.p%d%s' % (self.F, L.id, '_%d' % pos if pos else '')
+            a, b = self.dstart(L, pos), L.end
+            if b - a <= LEAF_BYTES:
+                c, proof = self.dfuel[L.id][pos], PLEAF
+            else:
+                proof, c = self.dwalk(L, pos, True)
+                proof = 'by kernel_exact ' + proof
+            self.dout.append('theorem %s : Decode.Parses file %s %d %d %d %s %d := %s' % (
+                name, self.ml.dc_term, c, a, b, self.cname(L, pos), L.term, proof))
+            r = self.dfacts[key] = (name, c)
+        return r
+
+    def dwalk(self, L, pos, top=False):
+        """proof of `Parses file dc c a b <code of L from pos> t`: (term, c)"""
+        dc = self.ml.dc_term
+        n = len(L.instrs)
+        if not top:
+            if pos < n and (L.id, pos) in self.consts:
+                return self.dfact(L, pos)
+            a, b = self.dstart(L, pos), L.end
+            if b - a <= LEAF_BYTES:
+                c = self.dfuel[L.id][pos]
+                return self.daux('Decode.Parses file %s %d %d %d (%s) %d' % (
+                    dc, c, a, b, self.inline_term(L, pos), L.term), PLEAF), c
+        a0 = self.dstart(L, pos)
+        p, k, f = pos, 0, 0
+        big = False
+        while p < n:
+            if p > pos and (L.id, p) in self.consts:
+                break
+            ins, sp = L.instrs[p], L.spans[p]
+            structured = ins[0] in ('block', 'loop', 'if')
+            if structured and sp[1] - sp[0] > LEAF_BYTES:
+                big = True
+                break
+            if k > 0 and (sp[1] - a0 > LEAF_BYTES or k >= RUN_INSTRS):
+                break
+            if structured:
+                f = max(f, self.nested_fuel(ins))
+            p += 1
+            k += 1
+        items = '[' + ', '.join(self.inline_instr(i) for i in L.instrs[pos:p]) + ']'
+        if p >= n:
+            nm = self.daux('Decode.Reads file (Decode.itemsEnd %s %d %d) %d %d (%s, %d)' % (
+                dc, f, k, a0, L.end, items, L.term), LEAF)
+            return '(Decode.Parses.items_end %s)' % nm, max(f, 1) + k
+        if not big:
+            nm = self.daux('Decode.Reads file (Decode.items %s %d %d) %d %d %s' % (
+                dc, f, k, a0, L.spans[p][0], items), LEAF)
+            rest, c = self.dwalk(L, p)
+            return '(Decode.Parses.items %s %s)' % (nm, rest), max(f, c) + k
+        ins, sp = L.instrs[p], L.spans[p]
+        opc = {'block': 2, 'loop': 3, 'if': 4}[ins[0]]
+        nm = self.daux('Decode.Reads file (Decode.itemsHdr %s %d %d) %d %d (%s, %d, %s)' % (
+            dc, f, k, a0, sp[2], items, opc, bt_term(ins[1])), LEAF)
+        b1, c1 = self.dwalk(ins[2], 0)
+        if ins[0] == 'if' and not ins[3].virtual:
+            b2, c2 = self.dwalk(ins[3], 0)
+            rest, c3 = self.dwalk(L, p + 1)
+            return ('(Decode.Parses.items_ite_else %s %s %s %s)' % (nm, b1, b2, rest),
+                    max(f, max(c1, max(c2, c3)) + 1) + k)
+        rest, c2 = self.dwalk(L, p + 1)
+        lem = {'block': 'items_block', 'loop': 'items_loop', 'if': 'items_ite'}[ins[0]]
+        return '(Decode.Parses.%s %s %s %s)' % (lem, nm, b1, rest), max(f, max(c1, c2) + 1) + k
+
+    def decode_defs(self):
+        """decode facts of the function; the last one, `F.code`, is the fact for its entry
+        in the code section.  Call after code_defs."""
+        self.dmeasure()
+        self.dfacts, self.dout, self.dq = {}, [], 0
+        dc = self.ml.dc_term
+        cl = self.cl
+        a, m1, m2, b = cl['start'], cl['body'], cl['locals_end'], cl['end']
+        stmt = 'theorem %s.code : Decode.Reads file (Decode.code %s) %d %d (%s, %s) := ' % (
+            self.F, dc, a, b, vt_list(self.decl_locals), self.body_name())
+        if b - a <= LEAF_BYTES:
+            self.dout.append(stmt + LEAF)
+        else:
+            pn, c = self.dfact(self.root, 0) if self.root.instrs else self.dwalk(self.root, 0)
+            decls = '[' + ', '.join('(%d, .%s)' % d for d in cl['decls']) + ']'
+            self.dout.append(stmt + 'by kernel_exact (Decode.Reads.code %s %s %s krfl%% krfl%% krfl%%)' % (
+                leaf('Decode.u32', a, m1, '%d' % (b - m1)),
+                leaf('(Decode.vec Decode.localDecl)', m1, m2, decls), pn))
+        return self.dout
 
     # ---------- parameters ----------
     def lf_params(self, n):
@@ -264,18 +531,18 @@ class FuncLifter:
     def lf_args(self, n):
         return ''.join(' lf%d' % i for i in range(n))
 
-    def state_params(self, stack_types):
+    def state_params(self, stack_types, lo=0):
         s = ' (mem : Mem)'
         s += ''.join(' (g%d : %s)' % (i, LEAN_TY[t]) for i, t in enumerate(self.gtys))
         s += ''.join(' (l%d : %s)' % (i, LEAN_TY[t]) for i, t in enumerate(self.ltys))
-        s += ''.join(' (s%d : %s)' % (i, LEAN_TY[t]) for i, t in enumerate(stack_types))
+        s += ''.join(' (s%d : %s)' % (i, LEAN_TY[t]) for i, t in enumerate(stack_types) if i >= lo)
         return s
 
-    def state_vars(self, stack_types):
+    def state_vars(self, stack_types, lo=0):
         s = ' mem'
         s += ''.join(' g%d' % i for i in range(len(self.gtys)))
         s += ''.join(' l%d' % i for i in range(len(self.ltys)))
-        s += ''.join(' s%d' % i for i in range(len(stack_types)))
+        s += ''.join(' s%d' % i for i in range(lo, len(stack_types)))
         return s
 
     def fresh_state(self, stack_types):
@@ -296,6 +563,11 @@ class FuncLifter:
     def store_term(self, mem, globs):
         return '⟨%s, %s⟩' % (mem, self.vals(list(zip(globs, self.gtys))))
 
+    def cfg(self, st, stack):
+        """configuration of one block level: `stack` is that level's operand stack, bottom first"""
+        return '⟨%s, %s, %s⟩' % (self.vals(list(reversed(stack))), self.vals(list(zip(st.locals, self.ltys))),
+                                 self.store_term(st.mem, st.globals))
+
     def config_vars(self, frame, stack_types):
         h = len(stack_types)
         stk = '[' + ', '.join('.%s s%d' % (stack_types[i], i) for i in reversed(range(frame.base, h))) + ']'
@@ -303,13 +575,58 @@ class FuncLifter:
         glb = '[' + ', '.join('.%s g%d' % (t, i) for i, t in enumerate(self.gtys)) + ']'
         return '⟨%s, %s, ⟨mem, %s⟩⟩' % (stk, loc, glb)
 
-    ENV = '(mkEnv module host fuel)'
-
     def kapp(self, fr):
+        """the continuation of level `fr` at a node of that level"""
         if fr.kind == 'func':
             return fr.kname
         return '(%s host fuel%s%s)' % (fr.kname, self.lf_args(fr.nloops),
                                        ''.join(' s%d' % i for i in range(fr.base)))
+
+    # ---------- segments: holes and leaves ----------
+    def hole(self, L, pos):
+        """variable of the current segment lemma for the code of `L` from `pos`"""
+        if pos >= len(L.instrs):
+            return 'Instrs.nil'
+        key = (L.id, pos)
+        h = self.seg.holes.get(key)
+        if h is None:
+            h = 'R%d' % (len(self.seg.holes) + 1)
+            self.seg.holes[key] = h
+            self.need.add(key)
+        return h
+
+    def leaf(self, abstract, concrete):
+        self.seg.leaves.append((abstract, concrete))
+        return '\x01%d\x02' % (len(self.seg.leaves) - 1)
+
+    def render(self, text, which):
+        fixed = CONC_FIXED if which else ABS_FIXED
+        leaves = self.seg.leaves
+
+        def sub(m):
+            g = m.group(1)
+            if g in fixed:
+                return fixed[g]
+            return leaves[int(g)][which]
+        # leaves do not contain tokens, one pass is enough
+        return LEAF_RE.sub(sub, text)
+
+    def depth(self, fr):
+        """block levels between `fr` and the level the current segment starts in"""
+        d = 0
+        while fr is not self.seg.base:
+            fr = fr.parent
+            d += 1
+        return d
+
+    def kabs(self, fr, st):
+        """continuation of level `fr` inside the current segment, over the abstract `k`"""
+        if fr is self.seg.base:
+            return 'k'
+        P = fr.parent
+        below = st.stack[P.base:fr.base]
+        return '(%s host fuel %s %s%s)' % (fr.kaname, self.kabs(P, st), self.hole(fr.parent_list, fr.parent_pos + 1),
+                                           ''.join(' ' + e.s for e, _ in below))
 
     # ---------- frames ----------
     def block_arity(self, bt):
@@ -329,8 +646,11 @@ class FuncLifter:
         ch = Frame(kind=kind, base=base, np=np_, nr=nr, parent=fr, parent_list=L, parent_pos=pos)
         ch.slot_types = [t for _, t in st.stack[:base]]
         ch.nloops = fr.nloops + (1 if kind == 'loop' else 0)
-        ch.kname = '%s.K%d' % (self.F, len(self.frames) + 1)
+        n = len(self.frames) + 1
+        ch.kname = '%s.K%d' % (self.F, n)
         rest = self.cname(L, pos + 1)
+        if pos + 1 < len(L.instrs):
+            self.need.add((L.id, pos + 1))
         below = '[' + ', '.join('.%s s%d' % (ch.slot_types[i], i) for i in reversed(range(fr.base, base))) + ']'
         kp = self.kapp(fr)
         kseq = '(seqK (fun c => execK %s %s c %s) %s)' % (rest, self.ENV, kp, kp)
@@ -340,23 +660,34 @@ class FuncLifter:
             ch.d = fr.nloops
             ch.body = ins[2]
             bodyc = self.cname(ins[2], 0)
-            lk = '(loopK (fun c k => execK %s %s c k) %d %d %s %s' % (bodyc, self.ENV, np_, nr, below, kseq)
-            self.kdefs.append('def %s %s : Res → FRes :=\n  loopStepK %s lf%d) %d %d %s %s'
-                              % (ch.kname, params, lk, ch.d, np_, nr, below, kseq))
-            ch.loopk = lk
+            if len(ins[2].instrs) > 0:
+                self.need.add((ins[2].id, 0))
+            ch.lp = (bodyc, np_, nr, below, kseq)
+            self.kdefs.append('defnode %s %s : Res → FRes :=\n  loopStepK (loopK (fun c kk => execK %s %s c kk) %d %d %s %s lf%d) %d %d %s %s'
+                              % (ch.kname, params, bodyc, self.ENV, np_, nr, below, kseq, ch.d, np_, nr, below, kseq))
         else:
-            self.kdefs.append('def %s %s : Res → FRes :=\n  blockK %d %s %s' % (ch.kname, params, nr, below, kseq))
+            # the continuation as a function of the parent continuation and of the code after the block
+            ch.kaname = '%s.KA%d' % (self.F, n)
+            slots = range(fr.base, base)
+            self.kdefs.append('defnode %s (host : Host) (fuel : Nat) (k : Res → FRes) (after : Instrs)%s : Res → FRes :=\n'
+                              '  blockK %d %s (seqK (fun c => execK after %s c k) k)'
+                              % (ch.kaname, ''.join(' (s%d : %s)' % (i, LEAN_TY[ch.slot_types[i]]) for i in slots),
+                                 nr, below, self.ENV))
+            self.kdefs.append('defnode %s %s : Res → FRes :=\n  %s host fuel %s %s%s'
+                              % (ch.kname, params, ch.kaname, kp, rest, ''.join(' s%d' % i for i in slots)))
         self.frames[key] = ch
         return ch
 
-    # ---------- jumps ----------
+    # ---------- nodes ----------
     def node_plain(self, L, pos, fr, stack_types):
         key = ('n', L.id, pos)
         nd = self.nodes.get(key)
         if nd is None:
-            nd = Node('%s.n%d' % (self.F, len(self.nodes) + 1), 'plain', L, pos, fr, list(stack_types))
+            nd = Node('%s.n%d' % (self.F, len(self.nodes)), 'plain', L, pos, fr, list(stack_types))
             self.nodes[key] = nd
             self.work.append(nd)
+            if pos < len(L.instrs):
+                self.need.add((L.id, pos))
             self.ndefs.append('defnode %s (host : Host) (fuel : Nat)%s%s : FRes :=\n  execK %s %s %s %s'
                               % (nd.name, self.lf_params(fr.nloops), self.state_params(stack_types),
                                  self.cname(L, pos), self.ENV, self.config_vars(fr, stack_types), self.kapp(fr)))
@@ -368,54 +699,108 @@ class FuncLifter:
 
     def node_hdr(self, fr, stack_types):
         if fr.hdr is None:
-            nd = Node('%s.n%d' % (self.F, len(self.nodes) + 1), 'hdr', fr.body, 0, fr, list(stack_types))
+            nd = Node('%s.n%d' % (self.F, len(self.nodes)), 'hdr', fr.body, 0, fr, list(stack_types))
             self.nodes[('h', id(fr))] = nd
             fr.hdr = nd
             self.work.append(nd)
-            self.ndefs.append('defnode %s (host : Host) (fuel : Nat)%s%s : FRes :=\n  %s lf%d) %s'
+            bodyc, np_, nr, below, kseq = fr.lp
+            self.ndefs.append('defnode %s (host : Host) (fuel : Nat)%s%s : FRes :=\n  loopK (fun c kk => execK %s %s c kk) %d %d %s %s lf%d %s'
                               % (nd.name, self.lf_params(fr.nloops), self.state_params(stack_types),
-                                 fr.loopk, fr.d, self.config_vars(fr, stack_types)))
+                                 bodyc, self.ENV, np_, nr, below, kseq, fr.d, self.config_vars(fr, stack_types)))
         return fr.hdr
 
     def jump_hdr(self, fr, st, stack, lf):
         nd = self.node_hdr(fr, [t for _, t in stack])
         return '%s host fuel%s %s%s' % (nd.name, self.lf_args(fr.d), lf, self.state_args(st, stack))
 
-    def ret(self, st):
-        n = len(self.ft[1])
-        top = st.stack[len(st.stack) - n:] if n else []
-        return '.ok %s %s' % (self.vals(top), self.store_term(st.mem, st.globals))
+    @staticmethod
+    def top(st, n):
+        return st.stack[len(st.stack) - n:] if n else []
 
-    def exit_to(self, tf, st):
-        """leave block-like frame `tf` (fallthrough or br): continue after it in the parent"""
-        n = tf.nr
-        top = st.stack[len(st.stack) - n:] if n else []
-        stack = st.stack[:tf.base] + top
-        return self.jump_plain(tf.parent_list, tf.parent_pos + 1, st, tf.parent, stack)
+    def ret(self, st):
+        return '.ok %s %s' % (self.vals(self.top(st, len(self.ft[1]))), self.store_term(st.mem, st.globals))
+
+    # ---------- leaves ----------
+    def exec_abs(self, L, pos, st, fr, stack):
+        """`execK` of the code of `L` from `pos` at level `fr` (the level of this segment or one
+        entered inside it); `stack` is the whole operand stack"""
+        return 'execK %s %s %s %s' % (self.hole(L, pos), self.ENV, self.cfg(st, stack[fr.base:]), self.kabs(fr, st))
+
+    def cut(self, L, pos, st, fr):
+        return self.leaf(self.exec_abs(L, pos, st, fr, st.stack), self.jump_plain(L, pos, st, fr, st.stack))
+
+    def fall_end(self, fr, st):
+        """the end of the instruction list of level `fr`"""
+        here = self.cfg(st, st.stack[fr.base:])
+        if fr.kind == 'func':
+            return self.leaf('k (.ok %s)' % here, self.ret(st))
+        stack = st.stack[:fr.base] + self.top(st, fr.nr)
+        conc = self.jump_plain(fr.parent_list, fr.parent_pos + 1, st, fr.parent, stack)
+        if id(fr) in self.seg.inline:
+            return self.leaf(self.exec_abs(fr.parent_list, fr.parent_pos + 1, st, fr.parent, stack), conc)
+        return self.leaf('k (.ok %s)' % here, conc)
 
     def branch(self, l, st, fr):
         tf = fr
         for _ in range(l):
             tf = tf.parent
         if tf.kind == 'func':
-            return self.ret(st)
-        if tf.kind == 'loop':
-            n = tf.np
-            top = st.stack[len(st.stack) - n:] if n else []
-            return self.jump_hdr(tf, st, st.stack[:tf.base] + top, 'lf%d' % tf.d)
-        return self.exit_to(tf, st)
+            conc = self.ret(st)
+        elif tf.kind == 'loop':
+            conc = self.jump_hdr(tf, st, st.stack[:tf.base] + self.top(st, tf.np), 'lf%d' % tf.d)
+        else:
+            stack = st.stack[:tf.base] + self.top(st, tf.nr)
+            conc = self.jump_plain(tf.parent_list, tf.parent_pos + 1, st, tf.parent, stack)
+        d = self.depth(fr)
+        if l < d:
+            # the target is a block entered inside this segment: continue after it
+            stack = st.stack[:tf.base] + self.top(st, tf.nr)
+            return self.leaf(self.exec_abs(tf.parent_list, tf.parent_pos + 1, st, tf.parent, stack), conc)
+        return self.leaf('k (.br %d %s)' % (l - d, self.cfg(st, st.stack[fr.base:])), conc)
+
+    def loop_entry(self, ch, L, pos, ins, st, fr):
+        bodyh = self.hole(ins[2], 0)
+        after = self.hole(L, pos + 1)
+        kab = self.kabs(fr, st)
+        below = self.vals(list(reversed(st.stack[fr.base:ch.base])))
+        abstract = 'loopK (fun c kk => execK %s %s c kk) %d %d %s (seqK (fun c => execK %s %s c %s) %s) fuel %s' % (
+            bodyh, self.ENV, ch.np, ch.nr, below, after, self.ENV, kab, kab, self.cfg(st, st.stack[ch.base:]))
+        return self.leaf(abstract, self.jump_hdr(ch, st, st.stack, 'fuel'))
+
+    # ---------- the code of a segment ----------
+    def gen(self, L, start):
+        """Lean term for the part of list `L` that the current segment covers, from `start`"""
+        kind, p = self.seg.stops[L.id]
+        parts = [self.instr_term(i) for i in L.instrs[start:p]]
+        if kind == 'end':
+            tail = 'Instrs.nil'
+        elif kind == 'cut':
+            tail = self.hole(L, p)
+        else:
+            ins = L.instrs[p]
+            if kind == 'xfer':
+                parts.append(self.instr_term(ins))
+            elif kind == 'block':
+                parts.append('.block %s (%s)' % (bt_term(ins[1]), self.gen(ins[2], 0)))
+            elif kind == 'if':
+                parts.append('.ite %s (%s) (%s)' % (bt_term(ins[1]), self.gen(ins[2], 0), self.gen(ins[3], 0)))
+            else:
+                parts.append('.loop %s %s' % (bt_term(ins[1]), self.hole(ins[2], 0)))
+            tail = self.hole(L, p + 1)
+        return ' ;; '.join(parts + [tail])
 
     # ---------- the symbolic executor ----------
     def seq(self, L, pos, st, fr, ctx):
         I = L.instrs
+        seg = self.seg
         while True:
             if pos >= len(I):
-                if fr.kind == 'func':
-                    return self.ret(st)
-                return self.exit_to(fr, st)
+                seg.stops[L.id] = ('end', pos)
+                return self.fall_end(fr, st)
             if ctx.count >= MAX_INSTRS or st.maxsize() > MAX_EXPR:
                 if ctx.count > 0:
-                    return self.jump_plain(L, pos, st, fr, st.stack)
+                    seg.stops[L.id] = ('cut', pos)
+                    return self.cut(L, pos, st, fr)
             ins = I[pos]
             op = ins[0]
             ctx.count += 1
@@ -424,20 +809,27 @@ class FuncLifter:
             if op == 'nop':
                 pass
             elif op == 'unreachable':
-                return '.trap'
+                seg.stops[L.id] = ('xfer', pos)
+                return TOK_T
             elif op == 'block':
+                seg.stops[L.id] = ('block', pos)
                 ch = self.enter(fr, L, pos, ins, st)
+                seg.inline.add(id(ch))
                 return self.seq(ins[2], 0, st, ch, ctx)
             elif op == 'loop':
+                seg.stops[L.id] = ('loop', pos)
                 ch = self.enter(fr, L, pos, ins, st)
-                return self.jump_hdr(ch, st, st.stack, 'fuel')
+                return self.loop_entry(ch, L, pos, ins, st, fr)
             elif op == 'if':
+                seg.stops[L.id] = ('if', pos)
                 c, _ = S.pop()
                 ch = self.enter(fr, L, pos, ins, st)
+                seg.inline.add(id(ch))
                 t = self.seq(ins[2], 0, st.copy(), ch, ctx)
                 e = self.seq(ins[3], 0, st.copy(), ch, ctx)
                 return 'bif I32.isZero %s then (%s) else (%s)' % (c, e, t)
             elif op == 'br':
+                seg.stops[L.id] = ('xfer', pos)
                 return self.branch(ins[1], st, fr)
             elif op == 'br_if':
                 c, _ = S.pop()
@@ -445,6 +837,7 @@ class FuncLifter:
                 k = self.seq(L, pos + 1, st, fr, ctx)
                 return 'bif I32.isZero %s then (%s) else (%s)' % (c, k, j)
             elif op == 'br_table':
+                seg.stops[L.id] = ('xfer', pos)
                 c, _ = S.pop()
                 out = ''
                 close = ''
@@ -453,7 +846,8 @@ class FuncLifter:
                     close += ')'
                 return out + self.branch(ins[2], st.copy(), fr) + close
             elif op == 'return':
-                return self.ret(st)
+                seg.stops[L.id] = ('xfer', pos)
+                return self.leaf('k (.ret %s)' % self.cfg(st, st.stack[fr.base:]), self.ret(st))
             elif op == 'call' or op == 'call_indirect':
                 if op == 'call':
                     ps, rs = self.m.func_type(ins[1])
@@ -479,8 +873,9 @@ class FuncLifter:
                 st.mem = mv
                 st.globals = [E(proj(gv, k, len(self.gtys))) for k in range(len(self.gtys))]
                 rest = self.seq(L, pos + 1, st, fr, ctx)
-                return 'callRetK %s %s (%s) (fun (%s : %s) (%s : Mem) (%s : %s) => %s) .trap .oof .invalid .unsupported' % (
-                    vt_list(rs), vt_list(self.gtys), callee, r, tuple_ty(rs), mv, gv, tuple_ty(self.gtys), rest)
+                return 'callRetK %s %s (%s) (fun (%s : %s) (%s : Mem) (%s : %s) => %s) %s %s %s %s' % (
+                    vt_list(rs), vt_list(self.gtys), callee, r, tuple_ty(rs), mv, gv, tuple_ty(self.gtys), rest,
+                    TOK_T, TOK_O, TOK_I, TOK_U)
             elif op == 'drop':
                 S.pop()
             elif op == 'select':
@@ -520,7 +915,7 @@ class FuncLifter:
                 S.append((E(conv % x if conv else x, 2 if conv else 1), ty))
                 cur = st.mem
                 rest = self.seq(L, pos + 1, st, fr, ctx)
-                return 'optK (Mem.%s %s (BitVec.toNat %s + %d)) (fun %s => %s) .trap' % (fn, cur, a, ins[3], x, rest)
+                return 'optK (Mem.%s %s (BitVec.toNat %s + %d)) (fun %s => %s) %s' % (fn, cur, a, ins[3], x, rest, TOK_T)
             elif op == 'store':
                 v, _ = S.pop(); a, _ = S.pop()
                 fn, conv = STORES[ins[1]]
@@ -528,8 +923,8 @@ class FuncLifter:
                 old = st.mem
                 st.mem = mv
                 rest = self.seq(L, pos + 1, st, fr, ctx)
-                return 'optK (Mem.%s %s (BitVec.toNat %s + %d) %s) (fun %s => %s) .trap' % (
-                    fn, old, a, ins[3], (conv % v) if conv else v, mv, rest)
+                return 'optK (Mem.%s %s (BitVec.toNat %s + %d) %s) (fun %s => %s) %s' % (
+                    fn, old, a, ins[3], (conv % v) if conv else v, mv, rest, TOK_T)
             elif op == 'memory.size':
                 S.append((E('(BitVec.ofNat 32 (Mem.pages %s))' % st.mem, 2), 'i32'))
             elif op == 'memory.grow':
@@ -544,14 +939,14 @@ class FuncLifter:
                 n, _ = S.pop(); s, _ = S.pop(); d, _ = S.pop()
                 mv = ctx.name('mem'); old = st.mem; st.mem = mv
                 rest = self.seq(L, pos + 1, st, fr, ctx)
-                return 'optK (Mem.copy %s (BitVec.toNat %s) (BitVec.toNat %s) (BitVec.toNat %s)) (fun %s => %s) .trap' % (
-                    old, d, s, n, mv, rest)
+                return 'optK (Mem.copy %s (BitVec.toNat %s) (BitVec.toNat %s) (BitVec.toNat %s)) (fun %s => %s) %s' % (
+                    old, d, s, n, mv, rest, TOK_T)
             elif op == 'memory.fill':
                 n, _ = S.pop(); v, _ = S.pop(); d, _ = S.pop()
                 mv = ctx.name('mem'); old = st.mem; st.mem = mv
                 rest = self.seq(L, pos + 1, st, fr, ctx)
-                return 'optK (Mem.fill %s (BitVec.toNat %s) %s (BitVec.toNat %s)) (fun %s => %s) .trap' % (
-                    old, d, v, n, mv, rest)
+                return 'optK (Mem.fill %s (BitVec.toNat %s) %s (BitVec.toNat %s)) (fun %s => %s) %s' % (
+                    old, d, v, n, mv, rest, TOK_T)
             elif op in ('i32.const', 'i64.const', 'f32.const', 'f64.const'):
                 ty = op[:3]
                 S.append((lit(ty, ins[1]), ty))
@@ -563,7 +958,6 @@ class FuncLifter:
             elif op == 'ibinop':
                 ns = 'I32' if ins[1] == 'w32' else 'I64'
                 ty = 'i32' if ins[1] == 'w32' else 'i64'
-                w = BITS[ty]
                 b, _ = S.pop(); a, _ = S.pop()
                 o = ins[2]
                 if o in INFIX:
@@ -582,8 +976,9 @@ class FuncLifter:
                     S.append((r, ty))
                     rest = self.seq(L, pos + 1, st, fr, ctx)
                     if o == 'divS':
-                        return 'bif %s.isZero %s then .trap else (bif %s.divSOvf %s %s then .trap else (%s))' % (ns, b, ns, a, b, rest)
-                    return 'bif %s.isZero %s then .trap else (%s)' % (ns, b, rest)
+                        return 'bif %s.isZero %s then %s else (bif %s.divSOvf %s %s then %s else (%s))' % (
+                            ns, b, TOK_T, ns, a, b, TOK_T, rest)
+                    return 'bif %s.isZero %s then %s else (%s)' % (ns, b, TOK_T, rest)
             elif op == 'ieqz':
                 w = 32 if ins[1] == 'w32' else 64
                 a, _ = S.pop()
@@ -602,48 +997,79 @@ class FuncLifter:
                 elif o == 'f32ReinterpretI32': S.append((a, 'f32'))
                 elif o == 'f64ReinterpretI64': S.append((a, 'f64'))
             elif op in ('fnum', 'other'):
+                seg.stops[L.id] = ('xfer', pos)
                 self.partial = True
-                return '.unsupported'
+                return TOK_U
             else:
                 raise Unsupported(op)
             pos += 1
 
     # ---------- driver ----------
+    def lift_node(self, nd):
+        F = self.F
+        fr = nd.frame
+        seg = self.seg = Segment(nd)
+        st = self.fresh_state(nd.stack_types)
+        body = self.seq(nd.L, nd.pos, st, fr, Ctx())
+        code = self.gen(nd.L, nd.pos)
+        holes = list(seg.holes.items())
+        if nd.pos < len(nd.L.instrs):
+            gname = '%s.g%s' % (F, nd.name[len(F) + 2:])
+            self.gdefs.append('def %s%s : Instrs := %s' % (gname, ''.join(' (%s : Instrs)' % h for _, h in holes), code))
+            gapp = '(%s%s)' % (gname, ''.join(' ' + h for _, h in holes)) if holes else gname
+            self.consts[(nd.L.id, nd.pos)] = gname + ''.join(' ' + self.cname(self.lists[c], p) for (c, p), _ in holes)
+        else:
+            gapp = 'Instrs.nil'
+        hole_params = ''.join(' (%s : Instrs)' % h for _, h in holes)
+        hole_consts = ''.join(' ' + self.cname(self.lists[c], p) for (c, p), _ in holes)
+        ts = nd.stack_types
+        self.lemmas.append('theorem %s.seg (host : Host) (fuel : Nat) (k : Res → FRes)%s%s :\n    execK %s %s %s k =\n    %s := by kernel_rfl'
+                           % (nd.name, hole_params, self.state_params(ts, fr.base), gapp, self.ENV,
+                              self.config_vars(fr, ts), self.render(body, 0)))
+        conc = self.render(body, 1)
+        inst = '%s.seg host fuel %s%s%s' % (nd.name, self.kapp(fr), hole_consts, self.state_vars(ts, fr.base))
+        if nd.kind == 'plain':
+            params = '(host : Host) (fuel : Nat)' + self.lf_params(fr.nloops) + self.state_params(ts)
+            lhs = '%s host fuel%s%s' % (nd.name, self.lf_args(fr.nloops), self.state_vars(ts))
+            self.eqs.append((nd.name + '.eq', params, lhs, conc, 'kernel_exact (%s)' % inst))
+        else:
+            bodyc, np_, nr, below, kseq = fr.lp
+            outer = self.lf_params(fr.d)
+            params0 = '(host : Host) (fuel : Nat)' + outer + self.state_params(ts)
+            lhs0 = '%s host fuel%s 0%s' % (nd.name, self.lf_args(fr.d), self.state_vars(ts))
+            self.eqs.append((nd.name + '.eq_zero', params0, lhs0, '.oof', 'kernel_rfl'))
+            params = '(host : Host) (fuel : Nat)' + self.lf_params(fr.nloops) + self.state_params(ts)
+            lhs = '%s host fuel%s (lf%d + 1)%s' % (nd.name, self.lf_args(fr.d), fr.d, self.state_vars(ts))
+            cfgv = self.config_vars(fr, ts)
+            step = 'loopK_succ (fun c kk => execK %s %s c kk) %d %d %s %s lf%d %s' % (
+                bodyc, self.ENV, np_, nr, below, kseq, fr.d, cfgv)
+            mid = 'execK %s %s %s %s' % (bodyc, self.ENV, cfgv, self.kapp(fr))
+            self.eqs.append((nd.name + '.eq_succ', params, lhs, conc,
+                             'kernel_trans (%s) via (%s) with (%s)' % (step, mid, inst)))
+
     def lift(self):
         for t in self.ltys + list(self.ft[1]):
             if t not in NUMERIC:
                 raise Unsupported('type ' + t)
         F = self.F
         top = Frame(kind='func', base=0, np=0, nr=len(self.ft[1]), kname='%s.K0' % F)
-        self.kdefs.append('def %s.K0 : Res → FRes := finishK %d' % (F, len(self.ft[1])))
+        self.kdefs.append('defnode %s.K0 : Res → FRes := finishK %d' % (F, len(self.ft[1])))
+        n0 = self.node_plain(self.root, 0, top, [])
         nargs = len(self.ft[0])
-        st = St([], [E('a%d' % i) for i in range(nargs)] +
-                [lit(t, 0) for t in self.decl_locals], 'mem',
-                [E('g%d' % i) for i in range(len(self.gtys))])
-        body = self.seq(self.root, 0, st, top, Ctx())
+        ev = self.ml.entry_vars(self.fidx)
+        zeros = ''.join(' %s' % lit(t, 0) for t in self.decl_locals)
+        args = '[' + ', '.join('.%s a%d' % (t, i) for i, t in enumerate(self.ft[0])) + ']'
+        glob = '[' + ', '.join('.%s g%d' % (t, i) for i, t in enumerate(self.gtys)) + ']'
         self.eqs.append(('%s.eq_zero' % F, self.ml.entry_params(self.fidx, fuel=False),
-                         '%s host 0%s' % (F, self.ml.entry_vars(self.fidx)), '.oof'))
+                         '%s host 0%s' % (F, ev), '.oof', 'kernel_rfl'))
         self.eqs.append(('%s.eq_succ' % F, self.ml.entry_params(self.fidx, fuel=True),
-                         '%s host (fuel + 1)%s' % (F, self.ml.entry_vars(self.fidx)), body))
+                         '%s host (fuel + 1)%s' % (F, ev), '%s host fuel%s%s' % (n0.name, ev, zeros),
+                         'kernel_exact (invoke_succ host fuel module %d %s ⟨mem, %s⟩ ⟨%d, %s, %s⟩ (by kernel_rfl) (by kernel_rfl))'
+                         % (self.fidx, args, glob, self.tidx, vt_list(self.decl_locals), self.body_name())))
         while self.work:
-            nd = self.work.pop(0)
-            fr = nd.frame
-            st = self.fresh_state(nd.stack_types)
-            if nd.kind == 'plain':
-                params = '(host : Host) (fuel : Nat)' + self.lf_params(fr.nloops) + self.state_params(nd.stack_types)
-                lhs = '%s host fuel%s%s' % (nd.name, self.lf_args(fr.nloops), self.state_vars(nd.stack_types))
-                body = self.seq(nd.L, nd.pos, st, fr, Ctx())
-                self.eqs.append((nd.name + '.eq', params, lhs, body))
-            else:
-                outer = self.lf_params(fr.d)
-                params0 = '(host : Host) (fuel : Nat)' + outer + self.state_params(nd.stack_types)
-                lhs0 = '%s host fuel%s 0%s' % (nd.name, self.lf_args(fr.d), self.state_vars(nd.stack_types))
-                self.eqs.append((nd.name + '.eq_zero', params0, lhs0, '.oof'))
-                params = '(host : Host) (fuel : Nat)' + self.lf_params(fr.nloops) + self.state_params(nd.stack_types)
-                lhs = '%s host fuel%s (lf%d + 1)%s' % (nd.name, self.lf_args(fr.d), fr.d, self.state_vars(nd.stack_types))
-                body = self.seq(nd.L, 0, st, fr, Ctx())
-                self.eqs.append((nd.name + '.eq_succ', params, lhs, body))
+            self.lift_node(self.work.pop(0))
         self.stats['nodes'] = len(self.nodes)
+        self.lifted = True
 
 
 INFIX = {'add': '+', 'sub': '-', 'mul': '*', 'and': '&&&', 'or': '|||', 'xor': '^^^'}
@@ -665,23 +1091,75 @@ STORES = {'i32': ('store32', None), 'i64': ('store64', None), 'f32': ('store32',
           'i64_32': ('store32', '(BitVec.setWidth 32 %s)')}
 
 
+SEC_FIELD = {1: 'types', 2: 'imports', 3: 'funcTys', 4: 'tables', 5: 'mems', 6: 'globals', 7: 'exports',
+             8: 'start', 9: 'elems', 10: 'codes', 11: 'datas', 12: 'dataCount'}
+SEC_LEMMA = {1: 'types', 2: 'imports', 3: 'funcTys', 4: 'tables', 5: 'mems', 6: 'globals', 7: 'exports',
+             8: 'start', 9: 'elems', 10: 'codes', 11: 'datas', 12: 'dataCount'}
+SEC_PARSER = {1: ('Decode.funcType', 'FuncType'), 2: ('Decode.«import»', 'Import'), 3: ('Decode.u32', 'Nat'),
+              4: ('Decode.table', 'Table'), 5: ('Decode.limits', 'Limits'), 6: ('Decode.global', 'Global'),
+              7: ('Decode.«export»', 'Export'), 9: ('Decode.elem', 'Elem'),
+              10: (None, 'List ValType × Instrs'), 11: ('Decode.data', 'Data')}
+LIST_NAMES = [('types', 'FuncType'), ('imports', 'Import'), ('funcTys', 'Nat'), ('tables', 'Table'),
+              ('mems', 'Limits'), ('globals', 'Global'), ('exports', 'Export'), ('elems', 'Elem'),
+              ('codes', 'List ValType × Instrs'), ('datas', 'Data')]
+
+
+def blob_lines(data):
+    """the file as a tree of numeric literals, `file : Decode.File` and `bytes`"""
+    n = len(data)
+    nb = max(1, (n + BLOCK - 1) // BLOCK)
+    depth = (nb - 1).bit_length()
+
+    def tree(lo, hi, named, ind):
+        if lo >= nb:
+            return '(.leaf 0)'
+        if hi - lo == 1:
+            return '(.leaf %s)' % hexnat(data[lo * BLOCK:(lo + 1) * BLOCK])
+        if named and hi - lo == SUBTREE:
+            return 'blob.t%d' % (lo // SUBTREE)
+        mid = (lo + hi) // 2
+        sep = '\n' + ' ' * ind
+        return '(.node%s%s%s%s)' % (sep, tree(lo, mid, named, ind + 1), sep, tree(mid, hi, named, ind + 1))
+    out = ['/-! ### the file: %d bytes, as numeric literals of %d bytes (least significant byte first)' % (n, BLOCK),
+           '    at the leaves of a binary tree -/']
+    named = (1 << depth) > SUBTREE
+    if named:
+        for i in range(0, nb, SUBTREE):
+            out.append('def blob.t%d : Decode.Blob :=\n  %s' % (i // SUBTREE, tree(i, i + SUBTREE, False, 3)))
+    out.append('def blob.root : Decode.Blob :=\n  %s' % tree(0, 1 << depth, named, 3))
+    out.append('/-- The file. -/')
+    out.append('def file : Decode.File := ⟨blob.root, %d, %d⟩' % (depth, n))
+    out.append('/-- The bytes of the file. -/')
+    out.append('def bytes : List Nat := file.bytes\n')
+    return out
+
+
 class ModuleLifter:
-    def __init__(self, data: bytes, name: str, strip_custom=None, decode_cert=None):
-        """strip_custom: True/False, or None = strip only when the file is large.
-        The certificate `decode bytes = some module` is about `self.data`: the
-        original file, or the file with its custom sections removed."""
+    """Lifts one module.  The output has these parts, which `lift` joins into one file
+    and `lift_files` writes as several files that are checked in parallel:
+
+      blob          the file as a tree of numeric literals (`file`, `bytes`);
+      code parts    per function: its code (constants and segment code) and the facts
+                    that it is what the decoder reads from its byte range of the file;
+      group parts   per group of functions: its part of the function and code sections;
+      module part   the module literal, the decode facts of the sections, and
+                    `decode_eq : decode bytes = some module`;
+      function parts  per function: node functions, segment lemmas, equations.
+
+    The decode certificate is assembled from small kernel-checked facts about byte
+    ranges of the file (see lean/Wasm2Lean/Slice.lean and Cert.lean): each fact is one
+    kernel evaluation over at most about a kilobyte, so the certificate is checked by
+    the kernel alone at any module size, in time linear in the file size."""
+
+    def __init__(self, data: bytes, name: str, strip_custom=False):
+        """The certificate `decode bytes = some module` is about `self.data`: the file,
+        or (strip_custom=True) the file with its custom sections removed."""
         self.orig = data
-        self.m = wasmparse.parse(data)
-        if strip_custom is None:
-            strip_custom = len(data) > STRIP_THRESHOLD
         self.stripped = bool(strip_custom)
         self.data = wasmparse.strip_custom(data) if self.stripped else data
+        self.m = wasmparse.parse(self.data)
         self.name = name
-        # how `decode bytes = some module` is proved: by the kernel alone, or (for very
-        # large modules) by `native_decide`, which additionally trusts the Lean compiler
-        if decode_cert is None:
-            decode_cert = 'native' if len(self.data) > NATIVE_DECODE_THRESHOLD else 'kernel'
-        self.decode_cert = decode_cert
+        self.dc_term = 'false' if self.m.data_count is None else 'true'
         self.gtys = self.m.global_types
         for t in self.gtys:
             if t not in NUMERIC:
@@ -699,95 +1177,294 @@ class ModuleLifter:
         ps, _ = self.m.func_type(f)
         return ' mem' + ''.join(' g%d' % i for i in range(len(self.gtys))) + ''.join(' a%d' % i for i in range(len(ps)))
 
-    def seg_mode(self, mode, fl):
+    # ---------- module literal ----------
+    def const_expr(self, instrs):
+        return ' ;; '.join([self.anyfl.instr_term(i) for i in instrs] + ['Instrs.nil'])
+
+    def seg_mode(self, mode):
         if mode[0] == 'active':
-            return '(.active %d (%s))' % (mode[1], ' ;; '.join([fl.instr_term(i) for i in mode[2]] + ['Instrs.nil']))
+            return '(.active %d (%s))' % (mode[1], self.const_expr(mode[2]))
         return '.' + mode[0]
 
-    def module_term(self, fl):
+    @staticmethod
+    def lim(l):
+        return '⟨%d, %s⟩' % (l[0], 'none' if l[1] is None else 'some %d' % l[1])
+
+    def item_terms(self, sid):
+        """Lean terms of the items of a vector section"""
         m = self.m
-        types = '[' + ', '.join('⟨%s, %s⟩' % (vt_list(p), vt_list(r)) for p, r in m.types) + ']'
+        lim = self.lim
+        if sid == 1:
+            return ['⟨%s, %s⟩' % (vt_list(p), vt_list(r)) for p, r in m.types]
+        if sid == 2:
+            def desc(d):
+                if d[0] == 'func': return '.func %d' % d[1]
+                if d[0] == 'table': return '.table .%s %s' % (d[1], lim(d[2]))
+                if d[0] == 'mem': return '.mem %s' % lim(d[1])
+                return '.global .%s %s' % (d[1], 'true' if d[2] else 'false')
+            return ['⟨%s, %s, %s⟩' % (nat_list(a), nat_list(b), desc(d)) for a, b, d in m.imports]
+        if sid == 3:
+            return ['%d' % t for t, _, _ in m.funcs]
+        if sid == 4:
+            return ['⟨.%s, %s⟩' % (rt, lim(l)) for rt, l in m.tables]
+        if sid == 5:
+            return [lim(l) for l in m.mems]
+        if sid == 6:
+            return ['⟨.%s, %s, %s⟩' % (t, 'true' if mu else 'false', self.const_expr(init)) for t, mu, init in m.globals]
+        if sid == 7:
+            return ['⟨%s, %d, %d⟩' % (nat_list(n), k, i) for n, k, i in m.exports]
+        if sid == 9:
+            return ['⟨%s, [%s]⟩' % (self.seg_mode(mode), ', '.join('none' if f is None else 'some %d' % f for f in fs))
+                    for mode, fs in m.elems]
+        raise KeyError(sid)
 
-        def lim(l):
-            return '⟨%d, %s⟩' % (l[0], 'none' if l[1] is None else 'some %d' % l[1])
+    # ---------- the file ----------
+    def blob_part(self):
+        return blob_lines(self.data)
 
-        def desc(d):
-            if d[0] == 'func': return '.func %d' % d[1]
-            if d[0] == 'table': return '.table .%s %s' % (d[1], lim(d[2]))
-            if d[0] == 'mem': return '.mem %s' % lim(d[1])
-            return '.global .%s %s' % (d[1], 'true' if d[2] else 'false')
-        imports = '[' + ', '.join('⟨%s, %s, %s⟩' % (nat_list(a), nat_list(b), desc(d)) for a, b, d in m.imports) + ']'
-        nimp = m.n_imported_funcs
-        funcs = '[' + ',\n      '.join('⟨%d, %s, f%d.c0⟩' % (t, vt_list(ls), i + nimp)
-                                        for i, (t, ls, _) in enumerate(m.funcs)) + ']'
-        tables = '[' + ', '.join('⟨.%s, %s⟩' % (rt, lim(l)) for rt, l in m.tables) + ']'
-        mems = '[' + ', '.join(lim(l) for l in m.mems) + ']'
-        globs = '[' + ', '.join('⟨.%s, %s, %s⟩' % (t, 'true' if mu else 'false',
-                                 ' ;; '.join([fl.instr_term(i) for i in init] + ['Instrs.nil']))
-                                 for t, mu, init in m.globals) + ']'
-        exports = '[' + ', '.join('⟨%s, %d, %d⟩' % (nat_list(n), k, i) for n, k, i in m.exports) + ']'
-        elems = '[' + ', '.join('⟨%s, [%s]⟩' % (self.seg_mode(mode, fl),
-                                 ', '.join('none' if f is None else 'some %d' % f for f in fs))
-                                 for mode, fs in m.elems) + ']'
-        datas = '[' + ',\n      '.join('⟨%s, %s⟩' % (self.seg_mode(mode, fl), byte_list(b)) for mode, b in m.datas) + ']'
-        return ('{ types := %s,\n    imports := %s,\n    funcs := %s,\n    tables := %s,\n    mems := %s,\n'
-                '    globals := %s,\n    exports := %s,\n    start := %s,\n    elems := %s,\n    datas := %s,\n'
-                '    dataCount := %s }') % (
-            types, imports, funcs, tables, mems, globs, exports,
-            'none' if m.start is None else 'some %d' % m.start, elems, datas,
-            'none' if m.data_count is None else 'some %d' % m.data_count)
+    # ---------- decode certificate: building blocks ----------
+    def vec_cert(self, out, pfx, lname, lty, parser, c0, c1, end, count, items, sizes=None, deflists=True):
+        """Decode fact for a vector at bytes [c0, end): its count at [c0, c1), then `items`,
+        each ('eval', a, b, term) — decoded by kernel evaluation, in groups — or
+        ('fact', a, b, term, fact) — decoded by an earlier fact.  Emits the list `lname`
+        (in groups `lname.l<j>` and tails `lname.tl<j>` when it is long) and
+        `theorem pfx.r : Reads file (vec parser) c0 end lname`.  `sizes` fixes the group
+        sizes; with deflists=False the group lists exist already."""
+        groups = []
+        cur = None
+        for it in items:
+            if sizes is not None:
+                fits = cur is not None and len(cur[1]) < sizes[len(groups) - 1]
+            elif it[0] == 'eval':
+                fits = (cur is not None and cur[0] == 'eval' and len(cur[1]) < GROUP_ITEMS
+                        and it[2] - cur[1][0][1] <= GROUP_BYTES)
+            else:
+                fits = cur is not None and cur[0] == 'fact' and len(cur[1]) < GROUP_ITEMS
+            if not fits:
+                cur = (it[0], [])
+                groups.append(cur)
+            cur[1].append(it)
+        if len(groups) <= 1 and (not groups or groups[0][0] == 'eval'):
+            its = groups[0][1] if groups else []
+            if sizes is not None and its:
+                if deflists:
+                    out.append('def %s.l0 : List (%s) := [%s]' % (lname, lty, ', '.join(it[3] for it in its)))
+                out.append('def %s : List (%s) := %s.l0' % (lname, lty, lname))
+            else:
+                out.append('def %s : List (%s) := [%s]' % (lname, lty, ', '.join(it[3] for it in its)))
+            out.append('theorem %s.r : Decode.Reads file (Decode.vec %s) %d %d %s := %s' % (
+                pfx, parser, c0, end, lname, LEAF))
+            return len(groups)
+        res = []
+        for j, (kind, its) in enumerate(groups):
+            lj = '%s.l%d' % (lname, j)
+            a, b = its[0][1], its[-1][2]
+            if deflists:
+                out.append('def %s : List (%s) := [%s]' % (lj, lty, ', '.join(it[3] for it in its)))
+            stmt = 'theorem %s.g%d : Decode.Reads file (Decode.vecN %s %d) %d %d %s := ' % (
+                pfx, j, parser, len(its), a, b, lj)
+            if kind == 'eval':
+                out.append(stmt + LEAF)
+            else:
+                proof = '(Decode.Reads.vecN_one %s)' % its[-1][4]
+                for it in reversed(its[:-1]):
+                    proof = '(Decode.Reads.vecN_cons %s %s)' % (it[4], proof)
+                out.append(stmt + 'by kernel_exact ' + proof)
+            res.append((len(its), a, b))
+        self.vec_chain(out, pfx, lname, lty, parser, c0, c1, end, count, res)
+        return len(groups)
 
-    def lift(self, only=None):
-        """returns the Lean source text; fills self.report"""
+    def vec_chain(self, out, pfx, lname, lty, parser, c0, c1, end, count, groups):
+        """from the facts `pfx.g<j>` of the groups [(count, a, b)]: the list `lname` and
+        `theorem pfx.r : Reads file (vec parser) c0 end lname`"""
+        m = len(groups)
+        cnt = 0
+        for j in range(m - 1, -1, -1):
+            cnt += groups[j][0]
+            tl = lname if j == 0 else '%s.tl%d' % (lname, j)
+            if j == m - 1:
+                out.append('def %s : List (%s) := %s.l%d' % (tl, lty, lname, j))
+                proof = '%s.g%d' % (pfx, j)
+            else:
+                out.append('def %s : List (%s) := %s.l%d ++ %s.tl%d' % (tl, lty, lname, j, lname, j + 1))
+                proof = '(Decode.Reads.vecN_append %s.g%d %s.t%d)' % (pfx, j, pfx, j + 1)
+            out.append('theorem %s.t%d : Decode.Reads file (Decode.vecN %s %d) %d %d %s := by kernel_exact %s'
+                       % (pfx, j, parser, cnt, groups[j][1], end, tl, proof))
+        out.append('theorem %s.r : Decode.Reads file (Decode.vec %s) %d %d %s := by kernel_exact (Decode.Reads.vec %s %s.t0)'
+                   % (pfx, parser, c0, end, lname, leaf('Decode.u32', c0, c1, '%d' % count), pfx))
+
+    def section_cert(self, out, sec):
+        """decode fact `sec<id>.r` for the body of a non-custom section"""
+        sid = sec['id']
+        data = self.data
         m = self.m
-        nimp = m.n_imported_funcs
-        lifters = {}
-        skipped = {}
-        for i in range(len(m.funcs)):
-            f = i + nimp
-            fl = FuncLifter(self, f)
-            lifters[f] = fl
-        out = []
-        import hashlib
-        out.append('/- generated by wasm2lean — do not edit')
-        out.append('   source file : %d bytes, sha256 %s' % (len(self.orig), hashlib.sha256(self.orig).hexdigest()))
-        out.append('   `bytes`     : %d bytes, sha256 %s%s -/' % (
-            len(self.data), hashlib.sha256(self.data).hexdigest(),
-            '  (source file with custom sections removed)' if self.stripped else '  (the source file)'))
-        out.append('import Wasm2Lean')
-        out.append('open Wasm2Lean')
-        out.append('set_option maxRecDepth 1000000')
-        out.append('set_option maxHeartbeats 0')
-        out.append('set_option linter.unusedVariables false')
-        out.append('set_option autoImplicit false')
-        if len(self.data) > SEQUENTIAL_THRESHOLD:
-            out.append('set_option Elab.async false')
-        out.append('namespace %s\n' % self.name)
-        # lift first: lifting decides where code lists are split
-        todo = [f for f in lifters if only is None or f in only]
-        for f in todo:
-            try:
-                lifters[f].lift()
-            except Unsupported as e:
-                skipped[f] = str(e)
-        out.append('def bytes : List Nat := %s\n' % byte_list(self.data))
-        anyfl = None
-        for f, fl in lifters.items():
-            out.extend(fl.code_defs())
-            anyfl = fl
-        if anyfl is None:
-            anyfl = FuncLifter.__new__(FuncLifter)
-        out.append('\ndef module : Module :=\n  %s\n' % self.module_term(anyfl))
-        out.append('/-- The module literal is exactly what the decoder reads from the bytes. -/')
-        if self.decode_cert == 'native':
-            out.append('theorem decode_eq : decode bytes = some module := by native_decide\n')
+        pfx = 'sec%d' % sid
+        body, end = sec['body'], sec['end']
+        if sid in (8, 12):
+            out.append('theorem %s.r : Decode.Reads file Decode.u32 %d %d %d := %s' % (
+                pfx, body, end, m.start if sid == 8 else m.data_count, LEAF))
+            return
+        parser, lty = SEC_PARSER[sid]
+        lname = SEC_FIELD[sid]
+        spans = sec['items']
+        c1 = sec['count_end']
+        if sid == 10 and self.fgroups:
+            groups = [(i1 - i0, spans[i0][0], spans[i1 - 1][1]) for i0, i1 in self.fgroups]
+            self.vec_chain(out, pfx, lname, lty, '(Decode.code %s)' % self.dc_term, body, c1, end, len(spans), groups)
+            return
+        sizes = None
+        deflists = True
+        if sid == 10:
+            parser = '(Decode.code %s)' % self.dc_term
+            items = []
+        elif sid == 11:
+            items = []
+            for i, ((a, b), (mode, payload), di) in enumerate(zip(spans, m.datas, sec['data'])):
+                term = '⟨%s, file.slx %d %d []⟩' % (self.seg_mode(mode), di['len_end'], b)
+                if b - a <= GROUP_BYTES:
+                    items.append(('eval', a, b, term))
+                    continue
+                d = 'd%d' % i
+                out.append('theorem %s.r : Decode.Reads file Decode.data %d %d %s := by kernel_exact (Decode.Reads.data (b := %d) %s krfl%% krfl%%)'
+                           % (d, a, b, term, b, leaf('Decode.dataHdr', a, di['len_end'],
+                                                  '(%s, %d)' % (self.seg_mode(mode), len(payload)))))
+                items.append(('fact', a, b, term, d + '.r'))
+        elif sid == 9:
+            terms = self.item_terms(9)
+            items = []
+            for i, ((a, b), (mode, fs), ei) in enumerate(zip(spans, m.elems, sec['elem'])):
+                if ei is None or b - a <= GROUP_BYTES:
+                    items.append(('eval', a, b, terms[i]))
+                    continue
+                e = 'e%d' % i
+                r = wasmparse.R(data, ei['count_end'], b)
+                sub = []
+                for f in fs:
+                    p0 = r.p
+                    r.u()
+                    sub.append(('eval', p0, r.p, 'some %d' % f))
+                self.vec_cert(out, e + '.v', e + '.fs', 'Option Nat', 'Decode.funcIdxOpt',
+                              ei['expr_end'], ei['count_end'], b, len(fs), sub)
+                term = '⟨%s, %s.fs⟩' % (self.seg_mode(mode), e)
+                out.append('theorem %s.r : Decode.Reads file Decode.elem %d %d %s := by kernel_exact (Decode.Reads.elem_idx %s %s.v.r)'
+                           % (e, a, b, term, leaf('Decode.elemHdr', a, ei['expr_end'], '(%s, false)' % self.seg_mode(mode)), e))
+                items.append(('fact', a, b, term, e + '.r'))
         else:
-            out.append('theorem decode_eq : decode bytes = some module := by kernel_rfl\n')
-        # entries
+            terms = self.item_terms(sid)
+            items = [('eval', a, b, t) for (a, b), t in zip(spans, terms)]
+            if sid == 3 and self.fgroups:
+                sizes = [i1 - i0 for i0, i1 in self.fgroups]
+                deflists = False
+        self.vec_cert(out, pfx, lname, lty, parser, body, c1, end, len(spans), items, sizes, deflists)
+
+    def group_part(self, j):
+        """group `j` of the functions: its part of the function and code sections"""
+        m = self.m
+        nimp = m.n_imported_funcs
+        i0, i1 = self.fgroups[j]
+        fls = [self.lifters[i + nimp] for i in range(i0, i1)]
+        spans = self.code_spans
+        out = []
+        out.append('def codes.l%d : List (List ValType × Instrs) := [%s]' % (
+            j, ',\n    '.join('(%s, %s)' % (vt_list(fl.decl_locals), fl.body_name()) for fl in fls)))
+        out.append('def funcTys.l%d : List Nat := %s' % (j, nat_list(fl.tidx for fl in fls)))
+        out.append('def funcs.l%d : List Func := [%s]' % (
+            j, ',\n    '.join('⟨%d, %s, %s⟩' % (fl.tidx, vt_list(fl.decl_locals), fl.body_name()) for fl in fls)))
+        proof = '(Decode.Reads.vecN_one %s.code)' % fls[-1].F
+        for fl in reversed(fls[:-1]):
+            proof = '(Decode.Reads.vecN_cons %s.code %s)' % (fl.F, proof)
+        out.append('theorem sec10.g%d : Decode.Reads file (Decode.vecN (Decode.code %s) %d) %d %d codes.l%d := by kernel_exact %s'
+                   % (j, self.dc_term, i1 - i0, spans[i0][0], spans[i1 - 1][1], j, proof))
+        out.append('theorem zip.g%d : Decode.zipFuncs funcTys.l%d codes.l%d = some funcs.l%d := by kernel_rfl\n' % (j, j, j, j))
+        return out
+
+    def module_part(self):
+        """module literal and its decode certificate"""
+        m = self.m
+        out = ['/-! ### the module and its decoding -/']
+        secs = m.layout['sections']
+        present = set(s['id'] for s in secs)
+        for sec in secs:
+            if sec['id'] != 0:
+                self.section_cert(out, sec)
+        for sid, (lname, lty) in zip((1, 2, 3, 4, 5, 6, 7, 9, 10, 11), LIST_NAMES):
+            if sid not in present:
+                out.append('def %s : List (%s) := []' % (lname, lty))
+        # functions = function section zipped with code section
+        ng = len(self.fgroups)
+        if ng == 0:
+            out.append('def funcs : List Func := []')
+            out.append('theorem zip : Decode.zipFuncs funcTys codes = some funcs := by kernel_rfl')
+        for j in range(ng - 1, -1, -1):
+            nm = (lambda base, j=j: base if j == 0 else '%s.tl%d' % (base, j))
+            if j == ng - 1:
+                out.append('def %s : List Func := funcs.l%d' % (nm('funcs'), j))
+                proof = 'zip.g%d' % j
+            else:
+                out.append('def %s : List Func := funcs.l%d ++ funcs.tl%d' % (nm('funcs'), j, j + 1))
+                proof = '(Decode.zipFuncs_append zip.g%d zip.t%d)' % (j, j + 1)
+            out.append('theorem %s : Decode.zipFuncs %s %s = some %s := by kernel_exact %s' % (
+                'zip' if j == 0 else 'zip.t%d' % j, nm('funcTys'), nm('codes'), nm('funcs'), proof))
+        out.append('\ndef module : Module :=\n  { types := types, imports := imports, funcs := funcs, tables := tables, mems := mems,\n'
+                   '    globals := globals, exports := exports, start := %s, elems := elems, datas := datas,\n'
+                   '    dataCount := %s }\n' % ('none' if m.start is None else 'some %d' % m.start,
+                                               'none' if m.data_count is None else 'some %d' % m.data_count))
+        # the sections, last to first
+        out.append('def raw0 : Decode.Raw := {}')
+        nraw = 0
+        for sec in secs:
+            sec['raw_in'] = nraw
+            if sec['id'] != 0:
+                nraw += 1
+                fld = SEC_FIELD[sec['id']]
+                val = fld if sec['id'] not in (8, 12) else 'some %d' % (m.start if sec['id'] == 8 else m.data_count)
+                out.append('def raw%d : Decode.Raw := { raw%d with %s := %s }' % (nraw, nraw - 1, fld, val))
+        n = len(secs)
+        prev = '0'
+        for sec in secs:
+            sec['prev'] = prev
+            if sec['id'] != 0:
+                prev = '(Decode.sectionRank %d)' % sec['id']
+        last_prev = prev
+        for j in range(n - 1, -1, -1):
+            sec = secs[j]
+            sid = sec['id']
+            start, body, end = sec['start'], sec['body'], sec['end']
+            fuel = 1000000 - j
+            if j + 1 < n:
+                hn = 'chain%d' % (j + 1)
+            else:
+                hn = '(Decode.sections_end (F := file) %d %s raw%d)' % (fuel - 2, last_prev, nraw)
+            if sid == 0:
+                proof = ('(Decode.sections_custom (f := %d) (prev := %s) (raw := raw%d) (b := %d) %s krfl%% krfl%% krfl%% %s)'
+                         % (fuel - 1, sec['prev'], sec['raw_in'], end,
+                            leaf('Decode.custHdr', start, sec['name_end'], '(%d, %d)' % (end - body, sec['name_end'] - body)), hn))
+            else:
+                if sid == 10:
+                    hb = '(Decode.sectionBody_codes (raw := raw%d) %s (by kernel_rfl) sec10.r)' % (sec['raw_in'], self.dc_term)
+                else:
+                    hb = '(Decode.sectionBody_%s (raw := raw%d) sec%d.r)' % (SEC_LEMMA[sid], sec['raw_in'], sid)
+                proof = ('(Decode.sections_sec (f := %d) (prev := %s) (raw := raw%d) (raw\' := raw%d) (b := %d) '
+                         '%s krfl%% krfl%% krfl%% krfl%% %s %s)') % (
+                             fuel - 1, sec['prev'], sec['raw_in'], sec['raw_in'] + 1, end,
+                             leaf('Decode.secHdr', start, body, '(%d, %d)' % (sid, end - body)), hb, hn)
+            out.append('theorem chain%d : Decode.sections %d %s (file.sl %d file.len []) raw%d = some raw%d := by kernel_exact %s' % (
+                j, fuel, sec['prev'], start, sec['raw_in'], nraw, proof))
+        if n == 0:
+            out.append('theorem chain0 : Decode.sections 1000000 0 (file.sl 8 file.len []) raw0 = some raw0 := '
+                       'by kernel_exact (Decode.sections_end (F := file) 999999 0 raw0)')
+        out.append('\n/-- The module literal is exactly what the decoder reads from the bytes of the file. -/')
+        out.append('theorem decode_eq : decode bytes = some module := by kernel_exact '
+                   '(decode_of (F := file) krfl% krfl% chain0 zip krfl%)\n')
+        return out
+
+    def entries(self):
+        m = self.m
+        out = []
+        nimp = m.n_imported_funcs
         for f in range(nimp + len(m.funcs)):
             ps, rs = m.func_type(f)
-            ok = all(t in NUMERIC for t in list(ps) + list(rs))
-            if not ok:
+            if not all(t in NUMERIC for t in list(ps) + list(rs)):
                 continue
             nm = m.func_names.get(f)
             if nm:
@@ -797,31 +1474,183 @@ class ModuleLifter:
                 '[' + ', '.join('.%s a%d' % (t, i) for i, t in enumerate(ps)) + ']',
                 '[' + ', '.join('.%s g%d' % (t, i) for i, t in enumerate(self.gtys)) + ']'))
         out.append('')
+        return out
+
+    OPTIONS = ['open Wasm2Lean', 'set_option maxRecDepth 1000000', 'set_option maxHeartbeats 0',
+               'set_option linter.all false', 'set_option autoImplicit false']
+    # code and module definitions are only reasoned about, never run: no compiled code
+    NONCOMP = 'noncomputable section\n'
+
+    def build(self, only=None):
+        """lift everything; fills self.parts and self.report"""
+        import hashlib
+        m = self.m
+        nimp = m.n_imported_funcs
+        lifters = self.lifters = {}
+        skipped = {}
+        todo = []
+        for i in range(len(m.funcs)):
+            f = i + nimp
+            fl = FuncLifter(self, f)
+            if only is None or f in only:
+                try:
+                    fl.lift()
+                    todo.append(f)
+                except Unsupported as e:
+                    skipped[f] = str(e)
+                    fl = FuncLifter(self, f)     # code only
+            lifters[f] = fl
+        self.anyfl = next(iter(lifters.values())) if lifters else FuncLifter.__new__(FuncLifter)
+        # groups of functions (units of the function and code sections) and batches of
+        # groups (files, when the module is written as several files)
+        codes = m.layout['codes']
+        self.code_spans = [(c['start'], c['end']) for c in codes]
+        size = [c['end'] - c['start'] for c in codes]
+        self.fgroups = []
+        i, n = 0, len(codes)
+        while i < n:
+            j, tot = i, 0
+            while j < n and j - i < FUNC_GROUP and (j == i or tot + size[j] <= GROUP_CODE):
+                tot += size[j]
+                j += 1
+            self.fgroups.append((i, j))
+            i = j
+        self.batches = []
+        cur, tot = [], 0
+        for g, (i0, i1) in enumerate(self.fgroups):
+            gs = sum(size[i0:i1])
+            if cur and tot + gs > BATCH_CODE:
+                self.batches.append(cur)
+                cur, tot = [], 0
+            cur.append(g)
+            tot += gs
+        if cur:
+            self.batches.append(cur)
+        code = {}
+        for f, fl in lifters.items():
+            code[f] = ['/-! ### function %d %s: code and its decoding -/' % (f, m.func_names.get(f, ''))] \
+                + fl.code_defs() + fl.decode_defs() + ['']
+        fn = {}
         neq = 0
         for f in todo:
-            if f in skipped:
-                continue
             fl = lifters[f]
-            out.append('/-! ### function %d %s -/' % (f, m.func_names.get(f, '')))
-            out.extend(fl.kdefs)
-            out.extend(fl.ndefs)
-            for nm, params, lhs, rhs in fl.eqs:
-                out.append('theorem %s %s :\n    %s =\n    %s := by kernel_rfl' % (nm, params, lhs, rhs))
+            o = ['/-! ### function %d %s -/' % (f, m.func_names.get(f, ''))]
+            o.extend(fl.kdefs)
+            o.extend(fl.ndefs)
+            o.extend(fl.lemmas)
+            for nm, params, lhs, rhs, proof in fl.eqs:
+                o.append('theorem %s %s :\n    %s =\n    %s := by %s' % (nm, params, lhs, rhs, proof))
                 neq += 1
-            out.append('')
-        out.append('end %s' % self.name)
-        out.append('#w2l_audit %s' % self.name)
+            o.append('')
+            fn[f] = o
+        self.parts = dict(
+            banner=['/- generated by wasm2lean — do not edit',
+                    '   source file : %d bytes, sha256 %s' % (len(self.orig), hashlib.sha256(self.orig).hexdigest()),
+                    '   `bytes`     : %d bytes, sha256 %s%s -/' % (
+                        len(self.data), hashlib.sha256(self.data).hexdigest(),
+                        '  (source file with custom sections removed)' if self.stripped else '  (the source file)')],
+            blob=self.blob_part(), code=code, group=[self.group_part(g) for g in range(len(self.fgroups))],
+            module=self.module_part(), entries=self.entries(), fn=fn)
         self.report = {
             'functions': {str(f): {'name': m.func_names.get(f, ''), 'nodes': lifters[f].stats['nodes'],
                                    'instrs': lifters[f].stats['instrs'], 'partial': lifters[f].partial,
                                    'equations': len(lifters[f].eqs)}
-                          for f in todo if f not in skipped},
+                          for f in todo},
             'skipped': {str(f): r for f, r in skipped.items()},
             'equations': neq,
             'exports': {n.decode('utf8', 'replace'): i for n, k, i in m.exports if k == 0},
             'n_imported_funcs': nimp,
             'stripped_custom': self.stripped,
-            'decode_cert': self.decode_cert,
+            'decode_cert': 'kernel',
             'certified_bytes': len(self.data),
         }
+
+    def batch_code(self, k):
+        """code and decode facts of the functions of batch `k`"""
+        nimp = self.m.n_imported_funcs
+        out = []
+        for g in self.batches[k]:
+            i0, i1 = self.fgroups[g]
+            for i in range(i0, i1):
+                out.extend(self.parts['code'][i + nimp])
+            out.extend(self.parts['group'][g])
+        return out
+
+    def batch_fn(self, k):
+        """node functions and equations of the functions of batch `k`"""
+        nimp = self.m.n_imported_funcs
+        out = []
+        for g in self.batches[k]:
+            i0, i1 = self.fgroups[g]
+            for i in range(i0, i1):
+                out.extend(self.parts['fn'].get(i + nimp, []))
+        return out
+
+    def lift(self, only=None):
+        """returns the Lean source text of the whole module as one file; fills self.report"""
+        self.build(only)
+        P = self.parts
+        out = list(P['banner']) + ['import Wasm2Lean'] + self.OPTIONS
+        if len(self.data) > SEQUENTIAL_THRESHOLD:
+            out.append('set_option Elab.async false')
+        out.append('namespace %s\n' % self.name)
+        out.extend(P['blob'])
+        out.append(self.NONCOMP)
+        for k in range(len(self.batches)):
+            out.extend(self.batch_code(k))
+        out.extend(P['module'])
+        out.extend(P['entries'])
+        for k in range(len(self.batches)):
+            out.extend(self.batch_fn(k))
+        out.append('end')
+        out.append('end %s' % self.name)
+        out.append('#w2l_audit %s' % self.name)
         return '\n'.join(out) + '\n'
+
+    def lift_files(self, only=None):
+        """The module as several Lean files that are checked in parallel.  Returns
+        (files, levels): `files` maps a path relative to the output directory to its
+        text; `levels` lists the paths in dependency order — the files of one level
+        depend only on earlier levels.  The last file, `<Name>.lean`, imports everything
+        and runs the axiom audit."""
+        self.build(only)
+        P = self.parts
+        name = self.name
+        files = {}
+
+        def emit(mod, imports, body, banner=False):
+            out = (list(P['banner']) if banner else []) + ['import Wasm2Lean'] + ['import %s.%s' % (name, i) for i in imports]
+            out += self.OPTIONS + ['set_option Elab.async false', 'namespace %s\n' % name]
+            if mod != 'Blob':
+                out.append(self.NONCOMP)
+            out += body
+            if mod != 'Blob':
+                out.append('end')
+            out.append('end %s' % name)
+            path = '%s/%s.lean' % (name, mod)
+            files[path] = '\n'.join(out) + '\n'
+            return path
+        levels = [[emit('Blob', [], P['blob'])]]
+        cmods = []
+        level = []
+        for k in range(len(self.batches)):
+            level.append(emit('C%d' % k, ['Blob'], self.batch_code(k)))
+            cmods.append('C%d' % k)
+        if level:
+            levels.append(level)
+        levels.append([emit('Module', ['Blob'] + cmods, P['module'] + P['entries'])])
+        fmods = []
+        level = []
+        for k in range(len(self.batches)):
+            body = self.batch_fn(k)
+            if body:
+                level.append(emit('F%d' % k, ['Module'], body))
+                fmods.append('F%d' % k)
+        if level:
+            levels.append(level)
+        root = list(P['banner']) + ['import Wasm2Lean', 'import %s.Module' % name] + ['import %s.%s' % (name, f) for f in fmods]
+        root += ['open Wasm2Lean', '#w2l_audit %s' % name]
+        files['%s.lean' % name] = '\n'.join(root) + '\n'
+        levels.append(['%s.lean' % name])
+        self.report['files'] = len(files)
+        return files, levels

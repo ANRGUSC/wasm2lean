@@ -18,12 +18,14 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 TOP = os.path.dirname(ROOT)
 sys.path.insert(0, TOP)
 sys.path.insert(0, ROOT)
-from wasm2lean.lift import ModuleLifter, byte_list      # noqa: E402
-from wasm2lean import wasmparse                         # noqa: E402
+from wasm2lean import lift as LIFT                      # noqa: E402
+from wasm2lean.lift import ModuleLifter                 # noqa: E402
+from wasm2lean import wasmparse, check                  # noqa: E402
 import run as R                                         # noqa: E402
 
 CTL = os.path.join(ROOT, 'build', 'controls')
 STRESS_LIMIT = 120
+SIZES = ('LEAF_BYTES', 'RUN_INSTRS', 'GROUP_ITEMS', 'GROUP_BYTES', 'FUNC_GROUP')
 
 
 def lean(src, ns, timeout=600):
@@ -31,34 +33,31 @@ def lean(src, ns, timeout=600):
     os.makedirs(R.GEN, exist_ok=True)
     path = os.path.join(R.GEN, ns + '.lean')
     open(path, 'w').write(src)
-    env = dict(os.environ, LEAN_PATH=os.path.join(R.LEAN_DIR, '.lake', 'build', 'lib', 'lean'))
-    t0 = time.time()
-    try:
-        p = subprocess.run([os.path.join(R.LEAN_BIN, 'lean'), path], capture_output=True, text=True, env=env,
-                           timeout=timeout, cwd=R.LEAN_DIR, preexec_fn=R.unlimited_stack)
-        out, to = p.stdout + p.stderr, False
-    except subprocess.TimeoutExpired:
-        out, to = '', True
-    decl_at = [(i, m.group(1)) for i, line in enumerate(src.split('\n'), 1)
-               for m in [re.match(r'(?:theorem|def|defnode)\s+([\w.]+)', line)] if m]
-    bad = set()
-    for m in re.finditer(r'^[^\n:]*:(\d+):\d+: error', out, re.M):
-        ln, name = int(m.group(1)), None
-        for i, nm in decl_at:
-            if i <= ln:
-                name = nm
-            else:
-                break
-        bad.add(name)
-    return out, time.time() - t0, bad, to
+    r = check.run_lean([path], R.LEAN_DIR, check.LIB, timeout)
+    bad = set(check.decl_errors(src, r['out']))
+    if r['rc'] != 0 and not bad and not r['timed_out']:
+        bad.add(None)
+    return r['out'], r['wall'], bad, r['timed_out']
 
 
 def audit_clean(out):
-    m = re.search(r'w2l_audit theorems=(\d+) axioms=\[(.*?)\] decode_axioms=\[(.*?)\]', out, re.S)
+    m = check.AUDIT_RE.search(out)
     if not m:
         return False
     axs = set(a.strip() for a in (m.group(2) + ',' + m.group(3)).split(',') if a.strip())
     return axs <= R.STD_AXIOMS
+
+
+def lift_with(data, ns, **sizes):
+    """lift with other leaf and group sizes (tiny ones force the composed decode facts)"""
+    old = {k: getattr(LIFT, k) for k in SIZES}
+    try:
+        for k, v in sizes.items():
+            setattr(LIFT, k, v)
+        return ModuleLifter(data, ns).lift()
+    finally:
+        for k, v in old.items():
+            setattr(LIFT, k, v)
 
 
 def sections(data):
@@ -74,56 +73,141 @@ def sections(data):
     return out
 
 
+BLOB_RE = re.compile(r'^/-! ### the file: .*?^def bytes : List Nat := file\.bytes\n', re.M | re.S)
+
+
 def with_bytes(src, data):
-    """the lifted file with another byte string (module literal and equations unchanged)"""
-    return re.sub(r'^def bytes : List Nat := .*$', lambda _: 'def bytes : List Nat := ' + byte_list(data), src, count=1, flags=re.M)
+    """the lifted file over another file literal (module literal, decode facts and
+    equations unchanged)"""
+    assert BLOB_RE.search(src)
+    return BLOB_RE.sub(lambda _: '\n'.join(LIFT.blob_lines(data)), src, count=1)
 
 
-def theorems(src):
-    """[(name, start, end)] of `theorem NAME ... := by kernel_rfl` blocks other than decode_eq"""
+def decode_claim(data, ns, claim):
+    """a file with only the file literal and one claim about `decode file.bytes`, decided by
+    kernel evaluation of the whole decoder (small files only)"""
+    return '\n'.join(['import Wasm2Lean', 'open Wasm2Lean', 'set_option maxRecDepth 1000000', 'namespace %s' % ns]
+                     + LIFT.blob_lines(data) + ['theorem claim : %s := by kernel_rfl' % claim, 'end %s' % ns,
+                                               '#w2l_audit %s' % ns]) + '\n'
+
+
+def sub_first(src, pattern, repl):
+    """replace the first match of `pattern` (a function of the match gives the new text);
+    returns (new source, name of the declaration it is in) or (None, None)"""
+    m = re.search(pattern, src, re.M)
+    if not m:
+        return None, None
+    name = None
+    for d in re.finditer(r'^(?:theorem|def|defnode)\s+([\w.]+)', src[:m.end()], re.M):
+        name = d.group(1)
+    return src[:m.start()] + repl(m) + src[m.end():], name
+
+
+def theorems(src, kind):
+    """[(name, start, end)] of the theorem blocks of one kind:
+       'seg'  segment lemmas (`NAME.seg`, closed by kernel_rfl),
+       'eq'   node equations (`NAME.eq`, `NAME.eq_succ`: instances of segment lemmas)"""
     out = []
-    for m in re.finditer(r'^theorem ([\w.]+) .*?:= by kernel_rfl$', src, re.M | re.S):
-        if m.group(1) != 'decode_eq':
-            out.append((m.group(1), m.start(), m.end()))
+    for m in re.finditer(r'^theorem ([\w.]+) .*\n.*\n.*:= by .*$', src, re.M):
+        name = m.group(1)
+        if name == 'decode_eq' or name.startswith('decode.'):
+            continue
+        is_seg = name.endswith('.seg')
+        is_eq = bool(re.search(r'\.n\d+\.(eq|eq_succ)$', name))
+        if (kind == 'seg' and is_seg) or (kind == 'eq' and is_eq):
+            out.append((name, m.start(), m.end()))
     return out
 
 
-def mutate_theorem(src, fn):
-    """apply fn(text)->text|None to the first theorem where it changes something"""
-    for name, a, b in theorems(src):
+def mutate_theorem(src, fn, kind):
+    """apply fn(rhs)->rhs|None to the right-hand side of the first theorem of that kind where
+    it changes something; the proof (after `:= by`) is left alone"""
+    for name, a, b in theorems(src, kind):
         t = src[a:b]
-        head, sep, rhs = t.rpartition(' =\n')
+        head, sep, tail = t.partition(' =\n')
+        rhs, by, proof = tail.rpartition(' := by ')
         new = fn(rhs)
         if new is not None and new != rhs:
-            return src[:a] + head + sep + new + src[b:], name
+            return src[:a] + head + sep + new + by + proof + src[b:], name
+    return None, None
+
+
+def mutate_proof(src, fn):
+    """apply fn(proof)->proof|None to the proof of the first node equation where it changes something"""
+    for name, a, b in theorems(src, 'eq'):
+        t = src[a:b]
+        head, by, proof = t.rpartition(' := by ')
+        new = fn(proof)
+        if new is not None and new != proof:
+            return src[:a] + head + by + new + src[b:], name
     return None, None
 
 
 def controls(src, data, ns):
-    """yield (id, description, mutated source, expectation) ; expectation = ('reject', decl) | ('accept',)"""
+    """yield (id, description, mutated source, expectation); expectation =
+    ('reject', decls) exactly these | ('reject', None) anything | ('accept',) |
+    ('reject-incl', decls) at least these, where 'decode_eq' means: the audit reports that
+    the decode certificate depends on a rejected declaration"""
     secs = sections(data)
     code = [s for s in secs if s[0] == 10][0]
     d = bytearray(data); d[(code[2] + code[3]) // 2] ^= 0x04
-    yield ('code-bit-flip', 'one bit flipped inside the code section of `bytes`', with_bytes(src, bytes(d)), ('reject', 'decode_eq'))
+    yield ('code-bit-flip', 'one bit flipped inside the code section of the file literal', with_bytes(src, bytes(d)),
+           ('reject-incl', {'decode_eq'}))
 
     def value(rhs):
         m = re.search(r'\b(\d+)#(32|64)\b', rhs)
         return rhs[:m.start()] + '%d#%s' % (int(m.group(1)) + 1, m.group(2)) + rhs[m.end():] if m else None
-    s2, nm = mutate_theorem(src, value)
-    yield ('wrong-value', 'a constant changed in one equation', s2, ('reject', nm))
+    s2, nm = mutate_theorem(src, value, 'eq')
+    yield ('wrong-value', 'a constant changed in one node equation', s2, ('reject', {nm}))
 
     def arg(rhs):
         for a, b in (('l0', 'l1'), ('a0', 'a1'), ('l1', 'l2')):
             if re.search(r'\b%s\b' % a, rhs) and re.search(r'\b%s\b' % b, rhs):
                 return re.sub(r'\b%s\b' % a, b, rhs, count=1)
         return None
-    s3, nm = mutate_theorem(src, arg)
-    yield ('wrong-argument', 'a variable replaced by another one in one equation', s3, ('reject', nm))
+    s3, nm = mutate_theorem(src, arg, 'eq')
+    yield ('wrong-argument', 'a variable replaced by another one in one node equation', s3, ('reject', {nm}))
 
     def leaf(rhs):
         return rhs.replace('.trap', '.oof', 1) if '.trap' in rhs else None
-    s4, nm = mutate_theorem(src, leaf)
-    yield ('wrong-outcome', 'a `.trap` leaf replaced by `.oof` in one equation', s4, ('reject', nm))
+    s4, nm = mutate_theorem(src, leaf, 'eq')
+    yield ('wrong-outcome', 'a `.trap` leaf replaced by `.oof` in one node equation', s4, ('reject', {nm}))
+
+    # --- campaign 2, workstream C: segment lemmas and node equations as their instances
+    def eqs_of(seg):
+        return {n for n, _, _ in theorems(src, 'eq') if n.rsplit('.', 1)[0] == seg.rsplit('.', 1)[0]}
+    s6, nm = mutate_theorem(src, value, 'seg')
+    yield ('wrong-segment-value', 'a constant changed in one segment lemma (its node equation must fall with it)',
+           s6, ('reject', {nm} | eqs_of(nm)) if nm else ('reject', None))
+    s7, nm = mutate_theorem(src, lambda rhs: rhs.replace('(k .trap)', '(k .oof)', 1) if '(k .trap)' in rhs else None, 'seg')
+    yield ('wrong-segment-leaf', 'a segment lemma hands `.oof` instead of `.trap` to its continuation',
+           s7, ('reject', {nm} | eqs_of(nm)) if nm else ('reject', None))
+
+    def jump(rhs):
+        m = re.search(r'\bf(\d+)\.n(\d+) host', rhs)
+        if not m:
+            return None
+        other = '1' if m.group(2) != '1' else '0'
+        return rhs[:m.start(2)] + other + rhs[m.end(2):]
+    s8, nm = mutate_theorem(src, jump, 'eq')
+    yield ('wrong-jump', 'a node equation jumps to another node of the same function', s8, ('reject', {nm}))
+
+    def hole(proof):
+        m = re.search(r'\.seg host fuel (\S+) (f\d+\.c\d+\w*) (f\d+\.c\d+\w*)', proof)
+        if not m or m.group(2) == m.group(3):
+            return None
+        return proof[:m.start(2)] + m.group(3) + ' ' + m.group(2) + proof[m.end(3):]
+    s9, nm = mutate_proof(src, hole)
+    yield ('wrong-instance-code', 'a node equation instantiates its segment lemma with the wrong code', s9, ('reject', {nm}))
+
+    def cont(proof):
+        m = re.search(r'\.seg host fuel \((f\d+\.K)(\d+) ', proof)
+        if not m:
+            return None
+        return proof[:m.start(2)] + str(int(m.group(2)) + 1) + proof[m.end(2):]
+    s10, nm = mutate_proof(src, cont)
+    yield ('wrong-instance-continuation', 'a node equation instantiates its segment lemma with the wrong continuation',
+           s10, ('reject', {nm}))
 
     cust = [s for s in secs if s[0] == 0]
     if cust:
@@ -133,20 +217,71 @@ def controls(src, data, ns):
                with_bytes(src, bytes(d)), ('accept',))
     # --- campaign 2, workstream A: the decoder is strict about malformed binaries
     ty = [s for s in secs if s[0] == 1][0]
-    yield ('duplicate-section', 'a second copy of the type section appended to `bytes`',
-           with_bytes(src, data + data[ty[1]:ty[3]]), ('reject', 'decode_eq'))
+    dup = data + data[ty[1]:ty[3]]
+    yield ('duplicate-section', 'a second copy of the type section appended to the file literal',
+           with_bytes(src, dup), ('reject-incl', {'decode_eq'}))
+    yield ('duplicate-section-none', 'for that file `decode file.bytes = none` holds (kernel evaluation of the decoder)',
+           decode_claim(dup, ns + '_dup', 'decode file.bytes = none'), ('accept',))
     size = data[ty[1] + 1]
     if size < 0x80:
         d = data[:ty[1] + 1] + bytes([size | 0x80, 0x80, 0x80, 0x80, 0x10]) + data[ty[1] + 2:]
-        yield ('leb-unused-bits', 'a section size re-encoded in 5 bytes with a set bit beyond 32 bits',
-               with_bytes(src, d), ('reject', 'decode_eq'))
+        yield ('leb-unused-bits', 'a section size re-encoded in 5 bytes with a set bit beyond 32 bits: `decode file.bytes = none`',
+               decode_claim(d, ns + '_leb', 'decode file.bytes = none'), ('accept',))
+        yield ('leb-unused-bits-some', '... and the claim that it decodes to something is rejected',
+               decode_claim(d, ns + '_leb2', '(decode file.bytes).isSome = true'), ('reject', {'claim'}))
         d = data[:ty[1] + 1] + bytes([size | 0x80, 0x80, 0x80, 0x80, 0x00]) + data[ty[1] + 2:]
-        yield ('leb-padded', 'a section size re-encoded in 5 bytes, same value (the format allows it)',
-               with_bytes(src, d), ('accept',))
-    m = re.search(r'^(def f\d+\.c\d+ : Instrs := .*?)\.localGet (\d+)', src, re.M)
+        yield ('leb-padded', 'a section size re-encoded in 5 bytes, same value (the format allows it): lifted again',
+               ModuleLifter(d, ns).lift(), ('accept',))
+    m = re.search(r'^(def f\d+\.g\d+[^\n]*? : Instrs := .*?)\.localGet (\d+)', src, re.M)
     if m:
         s5 = src[:m.start(2)] + str(int(m.group(2)) + 1) + src[m.end(2):]
         yield ('wrong-code-literal', 'an instruction of the module literal changed', s5, ('reject', None))
+    # --- campaign 2, workstream C: decode facts about byte ranges of the file literal
+    s11, nm = sub_first(src, r'^theorem f\d+\.code : Decode\.Reads file \(Decode\.code \w+\) (\d+) (\d+) ',
+                        lambda m: m.group(0)[:m.start(2) - m.start()] + str(int(m.group(2)) - 1) + ' ')
+    yield ('wrong-range', 'the byte range of one function shortened by one byte', s11, ('reject-incl', {nm, 'decode_eq'}))
+    s12, nm = sub_first(src, r'Decode\.Reads file Decode\.secHdr (\d+) (\d+) \((\d+), (\d+)\)',
+                        lambda m: m.group(0)[:m.start(4) - m.start()] + str(int(m.group(4)) + 1) + ')')
+    yield ('wrong-section-size', 'the size of one section misstated', s12, ('reject-incl', {nm, 'decode_eq'}))
+    s13, nm = sub_first(src, r'^def file : Decode\.File := ⟨blob\.root, (\d+), (\d+)⟩',
+                        lambda m: m.group(0)[:m.start(2) - m.start()] + str(int(m.group(2)) + 1) + '⟩')
+    yield ('wrong-file-length', 'the length of the file overstated by one', s13, ('reject-incl', {'decode_eq'}))
+    s14, nm = sub_first(src, r'^def blob\.root : Decode\.Blob :=\n(?:.*\n)*?.*\(\.leaf 0x([0-9a-f]+)\)',
+                        lambda m: m.group(0)[:-3] + ('0' if m.group(0)[-3] != '0' else '1') + m.group(0)[-2:])
+    yield ('wrong-file-block', 'one hex digit of the file literal changed', s14, ('reject-incl', {'decode_eq'}))
+
+
+def composed_controls(data, ns):
+    """the same module lifted with tiny leaves, so that every decode fact is composed"""
+    src = lift_with(data, ns, LEAF_BYTES=16, RUN_INSTRS=4, GROUP_ITEMS=2, GROUP_BYTES=16, FUNC_GROUP=2)
+    yield ('composed-unmodified', 'tiny leaves: every decode fact is composed by lemmas', src, ('accept',))
+    s1, nm = sub_first(src, r'^theorem f\d+\.p\d+\w* : Decode\.Parses file \w+ (\d+) (\d+) (\d+) .* := by kernel_exact',
+                       lambda m: m.group(0)[:m.start(1) - m.start()] + str(int(m.group(1)) - 1) + m.group(0)[m.end(1) - m.start():])
+    yield ('composed-wrong-fuel', 'the fuel bound of a composed fact understated', s1, ('reject-incl', {nm, 'decode_eq'}))
+    s2, nm = sub_first(src, r'^theorem f\d+\.q\d+ : Decode\.Reads file \(Decode\.items \w+ \d+ \d+\) \d+ \d+ \[[^\]]*?\.localGet (\d+)',
+                       lambda m: m.group(0)[:m.start(1) - m.start()] + str(int(m.group(1)) + 1))
+    yield ('composed-wrong-instruction', 'an instruction misstated in a leaf fact', s2, ('reject-incl', {nm, 'decode_eq'}))
+    s3, nm = sub_first(src, r'^theorem f\d+\.q\d+ : Decode\.Reads file \(Decode\.itemsHdr \w+ \d+ \d+\) (\d+) (\d+) ',
+                       lambda m: m.group(0)[:m.start(2) - m.start()] + str(int(m.group(2)) + 1) + ' ')
+    yield ('composed-wrong-split', 'the end of a leaf range moved by one byte', s3, ('reject-incl', {nm, 'decode_eq'}))
+    s4, nm = sub_first(src, r'^theorem sec\d+\.g\d+ : Decode\.Reads file \(Decode\.vecN [\w.«»() ]+? (\d+)\) (\d+) (\d+) ',
+                       lambda m: m.group(0)[:m.start(1) - m.start()] + str(int(m.group(1)) + 1) + m.group(0)[m.end(1) - m.start():])
+    yield ('composed-wrong-count', 'the number of items of a vector group overstated', s4, ('reject-incl', {nm, 'decode_eq'}))
+
+
+def data_controls(data, ns):
+    """a module with a data segment: its bytes are a range of the file"""
+    src = ModuleLifter(data, ns).lift()
+    yield ('data-unmodified', 'module with a data segment', src, ('accept',))
+    s1, nm = sub_first(src, r'file\.slx (\d+) (\d+) \[\]',
+                       lambda m: 'file.slx %d %s []' % (int(m.group(1)) + 1, m.group(2)))
+    yield ('wrong-data-range', 'the byte range of a data segment misstated in the module literal', s1,
+           ('reject-incl', {'decode_eq'}))
+    src2 = lift_with(data, ns, LEAF_BYTES=16, GROUP_BYTES=16, GROUP_ITEMS=2)
+    yield ('data-composed-unmodified', 'the data segment as a composed fact (header read, bytes not unpacked)', src2, ('accept',))
+    s2, nm = sub_first(src2, r'Decode\.Reads file Decode\.dataHdr \d+ \d+ \(.*?, (\d+)\)\) krfl',
+                       lambda m: m.group(0)[:m.start(1) - m.start()] + str(int(m.group(1)) - 1) + m.group(0)[m.end(1) - m.start():])
+    yield ('data-wrong-length', 'the length of a data segment misstated in its header fact', s2, ('reject-incl', {nm, 'decode_eq'}))
 
 
 STRESS = {
@@ -171,6 +306,7 @@ def main():
     ap.add_argument('--name', default='controls-' + time.strftime('%Y%m%d-%H%M%S'))
     ap.add_argument('--only', default=None)
     ap.add_argument('--wasm', default=os.path.join(ROOT, 'build', 'c', 'gcd_lcm__clang-O2.wasm'))
+    ap.add_argument('--data-wasm', default=os.path.join(ROOT, 'build', 'c', 'switch_dense__clang-O2.wasm'))
     a = ap.parse_args()
     os.makedirs(CTL, exist_ok=True)
     rows = []
@@ -181,7 +317,9 @@ def main():
     out, t, bad, to = lean(src, 'Ctl')
     base_ok = not bad and not to and audit_clean(out)
     rows.append({'id': 'unmodified', 'kind': 'control', 'expected': 'accept', 'observed': 'accept' if base_ok else 'reject %s' % sorted(map(str, bad)), 'ok': base_ok, 'seconds': round(t, 1)})
-    for cid, desc, msrc, exp in controls(src, data, 'Ctl'):
+    dwasm = open(a.data_wasm, 'rb').read()
+    todo = list(controls(src, data, 'Ctl')) + list(composed_controls(data, 'Ctl')) + list(data_controls(dwasm, 'CtlD'))
+    for cid, desc, msrc, exp in todo:
         if a.only and not re.search(a.only, cid):
             continue
         if msrc is None:
@@ -191,12 +329,38 @@ def main():
         if exp[0] == 'accept':
             ok = not bad and not to and audit_clean(out)
             obs = 'accept' if ok else 'reject %s' % sorted(map(str, bad))
+        elif exp[0] == 'reject-incl':
+            # Lean keeps a declaration the kernel rejected as an axiom, so that later
+            # declarations still elaborate.  A tampered decode fact therefore shows up
+            # twice: as an error at that fact, and as a non-standard axiom of
+            # `decode_eq` in the audit.  Both are required here ('decode_eq' in the
+            # expectation stands for the second).
+            want = exp[1] - {'decode_eq'}
+            tainted = not audit_clean(out)
+            ok = (not to) and bool(bad) and None not in want and want <= bad and ('decode_eq' not in exp[1] or tainted)  # noqa: E501
+            obs = ('reject %s%s' % (sorted(map(str, bad))[:3], ', decode_eq tainted' if tainted else '')) if bad else ('timeout' if to else 'accept')
         else:
-            ok = (not to) and bool(bad) and (exp[1] is None or bad == {exp[1]})
+            ok = (not to) and bool(bad) and (exp[1] is None or bad == exp[1])
             obs = 'reject %s' % sorted(map(str, bad)) if bad else ('timeout' if to else 'accept')
         rows.append({'id': cid, 'kind': 'control', 'description': desc,
-                     'expected': exp[0] + (' ' + str(exp[1]) if len(exp) > 1 and exp[1] else ''), 'observed': obs,
+                     'expected': exp[0] + (' ' + str(sorted(map(str, exp[1]))) if len(exp) > 1 and exp[1] else ''), 'observed': obs,
                      'ok': ok, 'seconds': round(t, 1)})
+    # --- the module written as several files, checked in parallel
+    if not a.only or re.search(a.only, 'split'):
+        for cid, desc, mut, want in (
+                ('split-unmodified', 'the module as several files (file literal, code, module, equations, audit)', None, True),
+                ('split-code-bit-flip', 'several files, one bit flipped in the file literal',
+                 lambda files: files.update({'CtlS/Blob.lean': with_bytes(files['CtlS/Blob.lean'], bytes(
+                     data[:(code_mid)] + bytes([data[code_mid] ^ 4]) + data[code_mid + 1:]))}), False)):
+            secs = sections(data)
+            cs = [s for s in secs if s[0] == 10][0]
+            code_mid = (cs[2] + cs[3]) // 2
+            ck = check.check(ModuleLifter(data, 'CtlS'), os.path.join(R.GEN, 'split_' + cid.replace('-', '_')), jobs=2,
+                             split=True, mutate=mut)
+            good = ck['ok'] and check.audit_clean(ck['audit'])
+            rows.append({'id': cid, 'kind': 'control', 'description': desc, 'expected': 'accept' if want else 'reject',
+                         'observed': 'accept (%d files)' % len(ck['files']) if good else 'reject %s' % sorted(set(map(str, ck['bad'])))[:3],
+                         'ok': good == want, 'seconds': round(ck['wall'], 1)})
     for sid, gen in STRESS.items():
         if a.only and not re.search(a.only, sid):
             continue
@@ -222,8 +386,8 @@ def main():
     json.dump(rows, open(os.path.join(outdir, 'controls.json'), 'w'), indent=1)
     for r in rows:
         ok_all = ok_all and r['ok']
-        print('%-4s %-8s %-26s expected: %-28s observed: %-40s %ss' % (
-            'ok' if r['ok'] else 'BAD', r['kind'], r['id'], r.get('expected', ''), r.get('observed', '')[:40], r.get('seconds', '')))
+        print('%-4s %-8s %-28s expected: %-44s observed: %-44s %ss' % (
+            'ok' if r['ok'] else 'BAD', r['kind'], r['id'], r.get('expected', '')[:44], r.get('observed', '')[:44], r.get('seconds', '')))
     print('controls and stress cases: %s' % ('all as expected' if ok_all else 'UNEXPECTED BEHAVIOUR'))
     sys.exit(0 if ok_all else 1)
 

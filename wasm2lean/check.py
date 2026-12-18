@@ -1,0 +1,183 @@
+"""Check lifted modules with Lean.
+
+A small module is one Lean file.  A large one is written as several files
+(`ModuleLifter.lift_files`): the file literal, batches of code with their decode
+facts, the module with its decode certificate, batches of lifted functions, and a
+root file that imports everything and runs the axiom audit.  The files of one
+level depend only on earlier levels, so each level is checked in parallel; every
+file is compiled to an `.olean` that later levels import.
+
+Nothing here is trusted: this module only runs `lean` and reads what it prints.
+"""
+import os, re, subprocess, sys, threading, time, resource
+from concurrent.futures import ThreadPoolExecutor
+from . import lift as _lift
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+LEAN_DIR = os.path.join(os.path.dirname(HERE), 'lean')
+LIB = os.path.join(LEAN_DIR, '.lake', 'build', 'lib', 'lean')
+STD_AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
+DECL_RE = re.compile(r'(?:theorem|defnode|def)\s+([\w.]+)')
+AUDIT_RE = re.compile(r'w2l_audit theorems=(\d+) axioms=\[(.*?)\] decode_axioms=\[(.*?)\]', re.S)
+
+
+def lean_exe():
+    b = os.environ.get('LEAN_BIN')
+    return os.path.join(b, 'lean') if b else 'lean'
+
+
+def _unlimited_stack():
+    try:
+        resource.setrlimit(resource.RLIMIT_STACK, (resource.RLIM_INFINITY, resource.RLIM_INFINITY))
+    except Exception:
+        pass
+
+
+def run_lean(args, cwd, lean_path, timeout=None):
+    """run `lean args`; returns dict(rc, out, wall, cpu, rss_mb, timed_out)"""
+    env = dict(os.environ, LEAN_PATH=lean_path)
+    t0 = time.time()
+    p = subprocess.Popen([lean_exe()] + list(args), cwd=cwd, env=env, stdout=subprocess.PIPE,
+                         stderr=subprocess.STDOUT, preexec_fn=_unlimited_stack)
+    killed = [False]
+
+    def kill():
+        killed[0] = True
+        try:
+            p.kill()
+        except Exception:
+            pass
+    timer = threading.Timer(timeout, kill) if timeout else None
+    if timer:
+        timer.start()
+    out = p.stdout.read().decode('utf8', 'replace')
+    _, status, ru = os.wait4(p.pid, 0)
+    if timer:
+        timer.cancel()
+    p.returncode = os.waitstatus_to_exitcode(status) if hasattr(os, 'waitstatus_to_exitcode') else status
+    return dict(rc=p.returncode, out=out, wall=time.time() - t0, cpu=ru.ru_utime + ru.ru_stime,
+                rss_mb=ru.ru_maxrss / 1024.0, timed_out=killed[0])
+
+
+def decl_errors(text, out):
+    """names of the declarations of `text` that Lean reported an error in (None: an error
+    outside any declaration)"""
+    decl_at = []
+    for i, line in enumerate(text.split('\n'), 1):
+        mm = DECL_RE.match(line)
+        if mm:
+            decl_at.append((i, mm.group(1)))
+    bad = []
+    for mm in re.finditer(r'^[^\n:]*:(\d+):\d+: error', out, re.M):
+        ln = int(mm.group(1))
+        name = None
+        for i, nm in decl_at:
+            if i <= ln:
+                name = nm
+            else:
+                break
+        bad.append(name)
+    if 'error' in out and not bad:
+        bad.append(None)
+    return bad
+
+
+def check(ml, outdir, jobs=1, timeout=900, split=None, only=None, keep_going=False, mutate=None):
+    """Lift module `ml` (a ModuleLifter) into `outdir` and check it with Lean.
+
+    split: True / False, or None to decide by size.  mutate: a function applied to
+    the dict of lifted files before they are written.  Returns a dict:
+      files      [(path, bytes)] written, in checking order
+      out        everything Lean printed
+      bad        names of declarations with errors (None for an error elsewhere)
+      audit      dict(theorems, axioms, decode_axioms) or None
+      ok         no error, no timeout, audit line present
+      wall, cpu, rss_mb (largest process), timed_out, lean_bytes
+      per_file   [dict(path, rc, wall, cpu, rss_mb)]
+    """
+    os.makedirs(outdir, exist_ok=True)
+    if split is None:
+        split = len(ml.data) > _lift.SPLIT_THRESHOLD
+    t0 = time.time()
+    if split:
+        files, levels = ml.lift_files(only=only)
+    else:
+        files = {ml.name + '.lean': ml.lift(only=only)}
+        levels = [[ml.name + '.lean']]
+    t_lift = time.time() - t0
+    if mutate is not None:
+        mutate(files)        # negative controls tamper with the lifted text here
+    for path, text in files.items():
+        full = os.path.join(outdir, path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, 'w') as f:
+            f.write(text)
+    lean_path = LIB + os.pathsep + outdir
+    res = dict(files=[(p, len(files[p])) for lv in levels for p in lv], out='', bad=[], audit=None, ok=False,
+               wall=0.0, cpu=0.0, rss_mb=0.0, timed_out=False, lean_bytes=sum(len(t) for t in files.values()),
+               per_file=[], t_lift=t_lift, split=bool(split))
+    deadline = time.time() + timeout if timeout else None
+    t0 = time.time()
+    failed = False
+
+    def one(path):
+        left = max(1.0, deadline - time.time()) if deadline else None
+        if split:
+            args = ['-o', path[:-5] + '.olean', path]
+        else:
+            args = [path]
+        r = run_lean(args, outdir, lean_path, left)
+        r['path'] = path
+        return r
+    for level in levels:
+        if failed and not keep_going:
+            break
+        with ThreadPoolExecutor(max_workers=max(1, jobs)) as ex:
+            rs = list(ex.map(one, level))
+        for r in rs:
+            res['out'] += r['out']
+            res['cpu'] += r['cpu']
+            res['rss_mb'] = max(res['rss_mb'], r['rss_mb'])
+            res['per_file'].append(dict(path=r['path'], rc=r['rc'], wall=r['wall'], cpu=r['cpu'], rss_mb=r['rss_mb']))
+            if r['timed_out']:
+                res['timed_out'] = True
+                failed = True
+            bad = decl_errors(files[r['path']], r['out'])
+            if r['rc'] != 0 and not bad:
+                bad = [None]
+            if bad:
+                failed = True
+            res['bad'].extend(bad)
+    res['wall'] = time.time() - t0
+    am = AUDIT_RE.search(res['out'])
+    if am:
+        res['audit'] = dict(theorems=int(am.group(1)),
+                            axioms=sorted(a.strip() for a in am.group(2).split(',') if a.strip()),
+                            decode_axioms=sorted(a.strip() for a in am.group(3).split(',') if a.strip()))
+    res['ok'] = (not failed) and (not res['timed_out']) and res['audit'] is not None
+    return res
+
+
+FUNC_EQ_RE = re.compile(r'f(\d+)\.(?:n\d+(?:\..*)?|K\d+|KA\d+|eq_zero|eq_succ)$')
+
+
+def classify(bad):
+    """(functions whose equations were rejected, decode certificate intact, other error).
+    An error in a node function, a segment lemma or an equation concerns one function;
+    an error in code, in a decode fact or in the module concerns the whole certificate."""
+    bad_funcs, decode_ok, other = set(), True, False
+    for name in bad:
+        m = FUNC_EQ_RE.match(name or '')
+        if m:
+            bad_funcs.add(int(m.group(1)))
+        elif name is None:
+            other = True
+        else:
+            decode_ok = False
+    return bad_funcs, decode_ok, other
+
+
+def audit_clean(audit):
+    """the equations and the decode certificate use Lean's three standard axioms only"""
+    return (audit is not None and set(audit['axioms']) <= STD_AXIOMS
+            and set(audit['decode_axioms']) <= STD_AXIOMS)

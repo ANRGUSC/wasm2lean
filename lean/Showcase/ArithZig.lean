@@ -11,10 +11,14 @@ namespace ArithZig
 
 def bytes : List Nat := (unpackBytes 1024 0x9e063505170000000e0205000a330501010001023c210558062e0516000000030205000a2a050000000100632e63697361625f68746972610000632f6372732f68636e65620100000100000001010101000d0efb01010100000031000400000096656e696c5f67756265642e0b01a600002961643033383462323831626132633163613332313036356135376664646431633861313062316564207061727473746f6f622d67697a2f676e616c67697a2f6d6f632e6275687469672f2f3a73707474682820372e312e3931206e6f697372657620676e616c6300336464610061006200632e63697361625f68746972612f632f6372732f68636e65622f6e61656c326d7361772f726573752f656d6f682f0066666964736261006968006e61656c326d7361772f726573752f656d6f682f006f6c00706d616c6300726f6f6c665f67766100746e692064656e6769736e7500787274735f67756265642e0a01ee000000000000000000000000450000003100000030000000200000001f0000000d0000000c000000027365676e61725f67756265642e0d3600000407000000020404050000000b0400000001360801000000379f0200ed04030000013608010000001f9f0100ed0403000001360801000000009f0000ed0403000001360801000000199f0000000003ed07000000140000003102000000013d0701000000719f0100ed04030000013d0701000000739f0000ed04030000013d07010000000f9f0000000003ed07000000100000002002000000013d0601000000719f0100ed04030000013d0601000000739f0000ed04030000013d06010000003a9f0000000003ed07000000120000000d02000000013605010000006f9f0200ed0403000001360501000000719f0100ed0403000001360501000000739f0000ed0403000001360501000000759f0000000003ed070000000a00000002020000000000000000000000220000000000000042001d0000007a0104000000000004000001416f666e695f67756265642e0b02d1000000000b0b0b3e0e03002404000013490b3b0b3a0e0318020005030000193f134919270b3b0b3a0e03194297184006120111012e020000175501110e1b17100e0305130e250111017665726262615f67756265642e0d56000b1b48012000201b480220002002200020012000140b6a7601417300200120710020012000100b1b4b012000206b002001206b0120002000120b6a02206a00200120000a04450a0103657361625f706165685f5f0b0300706d616c63050200726f6f6c665f677661090100666669647362610700003364646104000279726f6d656d06063d070b01808041007f0b01808041017f020f060200010305000101000405037f017f7f02607f017f7f7f0360020e01000000016d736100 (unpackBytes 397 0x7478652d6e676973082b746e696f7470662d676e6970706172746e6f6e132b736c61626f6c672d656c626174756d0f2b65756c617669746c756d0a2b74736e6f632d6465646e657478650e2b79726f6d656d2d6b6c75620b2b0673657275746165665f7465677261740f6a002961643033383462323831626132633163613332313036356135376664646431633861313062316564207061727473746f6f622d67697a2f676e616c67697a2f6d6f632e6275687469672f2f3a73707474682820372e312e39315a676e616c63050179622d6465737365636f72700c00313143030165676175676e616c08027372656375646f7270090189007265746e696f705f6b636174735f5f0f00011207706d616c630503726f6f6c665f67766109026666696473626107013364646104000422016d7361772e324f2d636367697a5f5f63697361625f68746972611a1b00656d616e045a000101000102205c05582805ba062a0519000000320205000a28050101000102d6062e0518000000210205000a3d050101000102202c05583305 []))
 
-def f0.c0 : Instrs := .localGet 1 ;; .localGet 0 ;; .ibinop .w32 .add ;; .localGet 2 ;; .ibinop .w32 .add ;; Instrs.nil
-def f1.c0 : Instrs := .localGet 0 ;; .localGet 1 ;; .ibinop .w32 .sub ;; .localGet 1 ;; .localGet 0 ;; .ibinop .w32 .sub ;; .localGet 0 ;; .localGet 1 ;; .irelop .w32 .gtU ;; .select ;; Instrs.nil
-def f2.c0 : Instrs := .localGet 1 ;; .localGet 0 ;; .ibinop .w32 .and ;; .localGet 1 ;; .localGet 0 ;; .ibinop .w32 .xor ;; .i32Const 1#32 ;; .ibinop .w32 .shrU ;; .ibinop .w32 .add ;; Instrs.nil
-def f3.c0 : Instrs := .localGet 1 ;; .localGet 0 ;; .localGet 2 ;; .localGet 0 ;; .localGet 2 ;; .irelop .w32 .ltS ;; .select ;; .localGet 0 ;; .localGet 1 ;; .irelop .w32 .ltS ;; .select ;; Instrs.nil
+def f0.g0 : Instrs := .localGet 1 ;; .localGet 0 ;; .ibinop .w32 .add ;; .localGet 2 ;; .ibinop .w32 .add ;; Instrs.nil
+def f0.c0 : Instrs := f0.g0
+def f1.g0 : Instrs := .localGet 0 ;; .localGet 1 ;; .ibinop .w32 .sub ;; .localGet 1 ;; .localGet 0 ;; .ibinop .w32 .sub ;; .localGet 0 ;; .localGet 1 ;; .irelop .w32 .gtU ;; .select ;; Instrs.nil
+def f1.c0 : Instrs := f1.g0
+def f2.g0 : Instrs := .localGet 1 ;; .localGet 0 ;; .ibinop .w32 .and ;; .localGet 1 ;; .localGet 0 ;; .ibinop .w32 .xor ;; .i32Const 1#32 ;; .ibinop .w32 .shrU ;; .ibinop .w32 .add ;; Instrs.nil
+def f2.c0 : Instrs := f2.g0
+def f3.g0 : Instrs := .localGet 1 ;; .localGet 0 ;; .localGet 2 ;; .localGet 0 ;; .localGet 2 ;; .irelop .w32 .ltS ;; .select ;; .localGet 0 ;; .localGet 1 ;; .irelop .w32 .ltS ;; .select ;; Instrs.nil
+def f3.c0 : Instrs := f3.g0
 
 def module : Module :=
   { types := [⟨[.i32, .i32, .i32], [.i32]⟩, ⟨[.i32, .i32], [.i32]⟩],
@@ -49,40 +53,72 @@ def f3 (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) 
   invoke host fuel module 3 [.i32 a0, .i32 a1, .i32 a2] ⟨mem, [.i32 g0, .i32 g1]⟩
 
 /-! ### function 0 add3 -/
-def f0.K0 : Res → FRes := finishK 1
+defnode f0.K0 : Res → FRes := finishK 1
+defnode f0.n0 (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) : FRes :=
+  execK f0.c0 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ f0.K0
+theorem f0.n0.seg (host : Host) (fuel : Nat) (k : Res → FRes) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
+    execK f0.g0 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ k =
+    k (.ok ⟨[.i32 ((l1 + l0) + l2)], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩) := by kernel_rfl
 theorem f0.eq_zero (host : Host) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) (a2 : BitVec 32) :
     f0 host 0 mem g0 g1 a0 a1 a2 =
     .oof := by kernel_rfl
 theorem f0.eq_succ (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) (a2 : BitVec 32) :
     f0 host (fuel + 1) mem g0 g1 a0 a1 a2 =
-    .ok [.i32 ((a1 + a0) + a2)] ⟨mem, [.i32 g0, .i32 g1]⟩ := by kernel_rfl
+    f0.n0 host fuel mem g0 g1 a0 a1 a2 := by kernel_exact (invoke_succ host fuel module 0 [.i32 a0, .i32 a1, .i32 a2] ⟨mem, [.i32 g0, .i32 g1]⟩ ⟨0, [], f0.c0⟩ (by kernel_rfl) (by kernel_rfl))
+theorem f0.n0.eq (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
+    f0.n0 host fuel mem g0 g1 l0 l1 l2 =
+    .ok [.i32 ((l1 + l0) + l2)] ⟨mem, [.i32 g0, .i32 g1]⟩ := by kernel_exact (f0.n0.seg host fuel f0.K0 mem g0 g1 l0 l1 l2)
 
 /-! ### function 1 absdiff -/
-def f1.K0 : Res → FRes := finishK 1
+defnode f1.K0 : Res → FRes := finishK 1
+defnode f1.n0 (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) : FRes :=
+  execK f1.c0 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ f1.K0
+theorem f1.n0.seg (host : Host) (fuel : Nat) (k : Res → FRes) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) :
+    execK f1.g0 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ k =
+    k (.ok ⟨[.i32 (bif I32.isZero (I32.ofBool (BitVec.ult l1 l0)) then (l1 - l0) else (l0 - l1))], [.i32 l0, .i32 l1], ⟨mem, [.i32 g0, .i32 g1]⟩⟩) := by kernel_rfl
 theorem f1.eq_zero (host : Host) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) :
     f1 host 0 mem g0 g1 a0 a1 =
     .oof := by kernel_rfl
 theorem f1.eq_succ (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) :
     f1 host (fuel + 1) mem g0 g1 a0 a1 =
-    .ok [.i32 (bif I32.isZero (I32.ofBool (BitVec.ult a1 a0)) then (a1 - a0) else (a0 - a1))] ⟨mem, [.i32 g0, .i32 g1]⟩ := by kernel_rfl
+    f1.n0 host fuel mem g0 g1 a0 a1 := by kernel_exact (invoke_succ host fuel module 1 [.i32 a0, .i32 a1] ⟨mem, [.i32 g0, .i32 g1]⟩ ⟨1, [], f1.c0⟩ (by kernel_rfl) (by kernel_rfl))
+theorem f1.n0.eq (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) :
+    f1.n0 host fuel mem g0 g1 l0 l1 =
+    .ok [.i32 (bif I32.isZero (I32.ofBool (BitVec.ult l1 l0)) then (l1 - l0) else (l0 - l1))] ⟨mem, [.i32 g0, .i32 g1]⟩ := by kernel_exact (f1.n0.seg host fuel f1.K0 mem g0 g1 l0 l1)
 
 /-! ### function 2 avg_floor -/
-def f2.K0 : Res → FRes := finishK 1
+defnode f2.K0 : Res → FRes := finishK 1
+defnode f2.n0 (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) : FRes :=
+  execK f2.c0 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ f2.K0
+theorem f2.n0.seg (host : Host) (fuel : Nat) (k : Res → FRes) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) :
+    execK f2.g0 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ k =
+    k (.ok ⟨[.i32 ((l1 &&& l0) + (I32.shrU (l1 ^^^ l0) 1#32))], [.i32 l0, .i32 l1], ⟨mem, [.i32 g0, .i32 g1]⟩⟩) := by kernel_rfl
 theorem f2.eq_zero (host : Host) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) :
     f2 host 0 mem g0 g1 a0 a1 =
     .oof := by kernel_rfl
 theorem f2.eq_succ (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) :
     f2 host (fuel + 1) mem g0 g1 a0 a1 =
-    .ok [.i32 ((a1 &&& a0) + (I32.shrU (a1 ^^^ a0) 1#32))] ⟨mem, [.i32 g0, .i32 g1]⟩ := by kernel_rfl
+    f2.n0 host fuel mem g0 g1 a0 a1 := by kernel_exact (invoke_succ host fuel module 2 [.i32 a0, .i32 a1] ⟨mem, [.i32 g0, .i32 g1]⟩ ⟨1, [], f2.c0⟩ (by kernel_rfl) (by kernel_rfl))
+theorem f2.n0.eq (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) :
+    f2.n0 host fuel mem g0 g1 l0 l1 =
+    .ok [.i32 ((l1 &&& l0) + (I32.shrU (l1 ^^^ l0) 1#32))] ⟨mem, [.i32 g0, .i32 g1]⟩ := by kernel_exact (f2.n0.seg host fuel f2.K0 mem g0 g1 l0 l1)
 
 /-! ### function 3 clamp -/
-def f3.K0 : Res → FRes := finishK 1
+defnode f3.K0 : Res → FRes := finishK 1
+defnode f3.n0 (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) : FRes :=
+  execK f3.c0 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ f3.K0
+theorem f3.n0.seg (host : Host) (fuel : Nat) (k : Res → FRes) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
+    execK f3.g0 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ k =
+    k (.ok ⟨[.i32 (bif I32.isZero (I32.ofBool (BitVec.slt l0 l1)) then (bif I32.isZero (I32.ofBool (BitVec.slt l0 l2)) then l2 else l0) else l1)], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩) := by kernel_rfl
 theorem f3.eq_zero (host : Host) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) (a2 : BitVec 32) :
     f3 host 0 mem g0 g1 a0 a1 a2 =
     .oof := by kernel_rfl
 theorem f3.eq_succ (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) (a2 : BitVec 32) :
     f3 host (fuel + 1) mem g0 g1 a0 a1 a2 =
-    .ok [.i32 (bif I32.isZero (I32.ofBool (BitVec.slt a0 a1)) then (bif I32.isZero (I32.ofBool (BitVec.slt a0 a2)) then a2 else a0) else a1)] ⟨mem, [.i32 g0, .i32 g1]⟩ := by kernel_rfl
+    f3.n0 host fuel mem g0 g1 a0 a1 a2 := by kernel_exact (invoke_succ host fuel module 3 [.i32 a0, .i32 a1, .i32 a2] ⟨mem, [.i32 g0, .i32 g1]⟩ ⟨0, [], f3.c0⟩ (by kernel_rfl) (by kernel_rfl))
+theorem f3.n0.eq (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
+    f3.n0 host fuel mem g0 g1 l0 l1 l2 =
+    .ok [.i32 (bif I32.isZero (I32.ofBool (BitVec.slt l0 l1)) then (bif I32.isZero (I32.ofBool (BitVec.slt l0 l2)) then l2 else l0) else l1)] ⟨mem, [.i32 g0, .i32 g1]⟩ := by kernel_exact (f3.n0.seg host fuel f3.K0 mem g0 g1 l0 l1 l2)
 
 end ArithZig
 #w2l_audit ArithZig

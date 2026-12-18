@@ -1,21 +1,41 @@
-"""wasm2lean lifter: .wasm -> Lean 4 file with
+"""wasm2lean lifter: .wasm -> Lean 4 source with
 
   * the module bytes and the module AST as literals,
   * `decode bytes = some module`              (kernel-checked),
   * for every function a set of *node functions* over typed bit-vector
     variables (no operand stack, no locals array), each one *defined* as the
     reference semantics run from a program point, and
-  * for every node a tail-form equation        (kernel-checked by `kernel_rfl`)
-    saying what that node computes in terms of bit-vector expressions, memory
-    operations and calls to other nodes.
+  * for every node a tail-form equation saying what that node computes in terms
+    of bit-vector expressions, memory operations and calls to other nodes.
+
+How an equation is certified (the modular scheme).  The code of a function is cut
+into *segments*: the instructions one node runs before it jumps to another node.
+For each segment the lifter emits
+
+  1. `f.gN`    the code of the segment as a function of the code that follows it
+               (`R1 R2 ... : Instrs`, the "holes");
+  2. `f.nN.seg` a *segment lemma*: for every continuation `k` and every code in the
+               holes, running the segment gives the tail-form summary whose leaves
+               hand over to `k` or to the code in a hole.  It is closed by
+               `kernel_rfl`; because `k` and the holes are variables the kernel
+               stops exactly at the segment boundary;
+  3. `f.nN.eq` the node equation, an *instance* of the segment lemma at the real
+               continuation and the real code.  The kernel checks the instance by
+               unfolding node definitions (hint `abbrev`) and comparing arguments;
+               it never runs the code behind a jump.
+
+Checking time is therefore linear in the number of instructions.
 
 Loop headers get two equations (fuel 0 / fuel+1), so loops become recursive
 functions; join points become ordinary functions (SSA blocks as functions).
 
 This file is untrusted: every statement it prints is checked by the Lean kernel.
 """
+import re, sys
 from dataclasses import dataclass, field
 from . import wasmparse
+
+sys.setrecursionlimit(max(sys.getrecursionlimit(), 200000))
 
 LEAN_TY = {'i32': 'BitVec 32', 'i64': 'BitVec 64', 'f32': 'BitVec 32', 'f64': 'BitVec 64'}
 BITS = {'i32': 32, 'i64': 64, 'f32': 32, 'f64': 64}
@@ -24,7 +44,14 @@ NUMERIC = ('i32', 'i64', 'f32', 'f64')
 LET_SIZE = 4         # a value written to a local/global is `let`-bound when larger than this
 MAX_EXPR = 400       # cut a node when a live expression grows beyond this many nodes
 MAX_INSTRS = 200     # cut a node after this many instructions
-CHUNK = 48           # instructions per code definition
+CHUNK = 48           # instructions per code definition (code that is not lifted)
+
+# leaves of a summary are rendered twice: against an abstract continuation (segment
+# lemma) and against the real nodes (node equation)
+TOK_T, TOK_O, TOK_I, TOK_U = '\x01T\x02', '\x01O\x02', '\x01I\x02', '\x01U\x02'
+LEAF_RE = re.compile('\x01(\\d+|[TOIU])\x02')
+ABS_FIXED = {'T': '(k .trap)', 'O': '(k .oof)', 'I': '(k .invalid)', 'U': '(k .unsupported)'}
+CONC_FIXED = {'T': '.trap', 'O': '.oof', 'I': '.invalid', 'U': '.unsupported'}
 
 
 class Unsupported(Exception):
@@ -64,10 +91,12 @@ class Frame:
     parent_pos: int = 0
     nloops: int = 0           # loops enclosing this level (including itself)
     d: int = -1               # own loop index when kind == loop
-    kname: str = ''
+    kname: str = ''           # continuation of this level (concrete)
+    kaname: str = ''          # the same as a function of the parent continuation and the code after
     slot_types: list = field(default_factory=list)
     body: object = None       # loop body list
     hdr: object = None        # header node (loops)
+    lp: tuple = None          # loops: (body code, np, nr, below, kseq)
 
 
 @dataclass
@@ -78,6 +107,18 @@ class Node:
     pos: int
     frame: object
     stack_types: list
+
+
+class Segment:
+    """what one node runs before it jumps: the unit of certification"""
+
+    def __init__(self, node):
+        self.node = node
+        self.base = node.frame
+        self.inline = set()       # id() of the frames entered inside this segment
+        self.stops = {}           # list id -> (kind, pos): where this segment leaves the list
+        self.holes = {}           # (list id, pos) -> variable for the code from there on
+        self.leaves = []          # (abstract rendering, concrete rendering)
 
 
 class St:
@@ -157,24 +198,31 @@ def proj(v, k, n):
 
 
 class FuncLifter:
+    ENV = '(mkEnv module host fuel)'
+
     def __init__(self, ml, fidx):
         self.ml = ml
         self.m = ml.m
         self.fidx = fidx
         self.F = 'f%d' % fidx
-        tidx, self.decl_locals, body = self.m.funcs[fidx - self.m.n_imported_funcs]
-        self.ft = self.m.types[tidx]
+        self.tidx, self.decl_locals, body = self.m.funcs[fidx - self.m.n_imported_funcs]
+        self.ft = self.m.types[self.tidx]
         self.ltys = list(self.ft[0]) + list(self.decl_locals)
         self.gtys = self.m.global_types
         self.lists = {}
         self.root = self.wrap(body)
-        self.splits = {cid: set() for cid in self.lists}
         self.frames = {}
         self.nodes = {}
         self.work = []
+        self.consts = {}            # (list id, pos) -> Lean term of the code from there on
+        self.need = set()           # code constants that some segment refers to
+        self.gdefs = []             # segment code as functions of their holes
         self.kdefs = []
         self.ndefs = []
-        self.eqs = []
+        self.lemmas = []            # segment lemmas
+        self.eqs = []               # (name, params, lhs, rhs, proof)
+        self.seg = None
+        self.lifted = False
         self.partial = False        # reaches an instruction without semantics
         self.stats = dict(nodes=0, instrs=0)
 
@@ -194,19 +242,16 @@ class FuncLifter:
         return cl
 
     def cname(self, L, pos):
-        if pos >= len(L.instrs) and pos > 0:
+        """name of the code constant for the suffix of list `L` from `pos`"""
+        if pos >= len(L.instrs):
             return 'Instrs.nil'
         if pos == 0:
             return '%s.c%d' % (self.F, L.id)
-        self.splits[L.id].add(pos)
         return '%s.c%d_%d' % (self.F, L.id, pos)
 
     def instr_term(self, ins):
+        """a non-structured instruction"""
         op = ins[0]
-        if op in ('block', 'loop'):
-            return '.%s %s %s' % (op, bt_term(ins[1]), self.cname(ins[2], 0))
-        if op == 'if':
-            return '.ite %s %s %s' % (bt_term(ins[1]), self.cname(ins[2], 0), self.cname(ins[3], 0))
         if op == 'unreachable': return '.unreachable'
         if op == 'nop': return '.nop'
         if op == 'br': return '.br %d' % ins[1]
@@ -241,21 +286,54 @@ class FuncLifter:
         if op == 'other': return '.other %d %d %s' % (ins[1], ins[2], nat_list(ins[3]))
         raise Unsupported(op)
 
+    def plain_instr(self, ins):
+        """any instruction, nested code by constants (code that no segment runs)"""
+        op = ins[0]
+        if op in ('block', 'loop'):
+            return '.%s %s %s' % (op, bt_term(ins[1]), self.plain_const(ins[2], 0))
+        if op == 'if':
+            return '.ite %s %s %s' % (bt_term(ins[1]), self.plain_const(ins[2], 0), self.plain_const(ins[3], 0))
+        return self.instr_term(ins)
+
+    def plain_const(self, L, pos):
+        """make sure a code constant exists for the suffix of `L` from `pos` (dead code,
+        functions that are not lifted); returns its name"""
+        while True:
+            if pos >= len(L.instrs):
+                return 'Instrs.nil'
+            key = (L.id, pos)
+            if key in self.consts:
+                return self.cname(L, pos)
+            todo = []
+            p = pos
+            while p < len(L.instrs) and (L.id, p) not in self.consts:
+                todo.append(p)
+                p += CHUNK
+            for q in reversed(todo):
+                end = min(q + CHUNK, len(L.instrs))
+                parts = [self.plain_instr(i) for i in L.instrs[q:end]]
+                self.consts[(L.id, q)] = ' ;; '.join(parts + [self.cname(L, end)])
+            return self.cname(L, pos)
+
     def code_defs(self):
-        out = []
-        for cid in sorted(self.lists, reverse=True):
+        """all code definitions of the function, dependencies first"""
+        for key in sorted(self.need):
+            if key not in self.consts:
+                self.plain_const(self.lists[key[0]], key[1])
+        if (self.root.id, 0) not in self.consts:
+            self.plain_const(self.root, 0)
+        out = list(self.gdefs)
+        byl = {}
+        for (cid, pos) in self.consts:
+            byl.setdefault(cid, []).append(pos)
+        for cid in sorted(byl, reverse=True):
             L = self.lists[cid]
-            n = len(L.instrs)
-            pts = set(p for p in self.splits[cid] if 0 < p < n)
-            pts |= set(range(CHUNK, n, CHUNK))
-            bounds = [0] + sorted(pts) + [n]
-            for k in reversed(range(len(bounds) - 1)):
-                a, b = bounds[k], bounds[k + 1]
-                tail = 'Instrs.nil' if b >= n else '%s.c%d_%d' % (self.F, cid, b)
-                parts = [self.instr_term(i) for i in L.instrs[a:b]] + [tail]
-                nm = '%s.c%d' % (self.F, cid) if a == 0 else '%s.c%d_%d' % (self.F, cid, a)
-                out.append('def %s : Instrs := %s' % (nm, ' ;; '.join(parts)))
+            for pos in sorted(byl[cid], reverse=True):
+                out.append('def %s : Instrs := %s' % (self.cname(L, pos), self.consts[(cid, pos)]))
         return out
+
+    def body_name(self):
+        return self.cname(self.root, 0)
 
     # ---------- parameters ----------
     def lf_params(self, n):
@@ -264,18 +342,18 @@ class FuncLifter:
     def lf_args(self, n):
         return ''.join(' lf%d' % i for i in range(n))
 
-    def state_params(self, stack_types):
+    def state_params(self, stack_types, lo=0):
         s = ' (mem : Mem)'
         s += ''.join(' (g%d : %s)' % (i, LEAN_TY[t]) for i, t in enumerate(self.gtys))
         s += ''.join(' (l%d : %s)' % (i, LEAN_TY[t]) for i, t in enumerate(self.ltys))
-        s += ''.join(' (s%d : %s)' % (i, LEAN_TY[t]) for i, t in enumerate(stack_types))
+        s += ''.join(' (s%d : %s)' % (i, LEAN_TY[t]) for i, t in enumerate(stack_types) if i >= lo)
         return s
 
-    def state_vars(self, stack_types):
+    def state_vars(self, stack_types, lo=0):
         s = ' mem'
         s += ''.join(' g%d' % i for i in range(len(self.gtys)))
         s += ''.join(' l%d' % i for i in range(len(self.ltys)))
-        s += ''.join(' s%d' % i for i in range(len(stack_types)))
+        s += ''.join(' s%d' % i for i in range(lo, len(stack_types)))
         return s
 
     def fresh_state(self, stack_types):
@@ -296,6 +374,11 @@ class FuncLifter:
     def store_term(self, mem, globs):
         return '⟨%s, %s⟩' % (mem, self.vals(list(zip(globs, self.gtys))))
 
+    def cfg(self, st, stack):
+        """configuration of one block level: `stack` is that level's operand stack, bottom first"""
+        return '⟨%s, %s, %s⟩' % (self.vals(list(reversed(stack))), self.vals(list(zip(st.locals, self.ltys))),
+                                 self.store_term(st.mem, st.globals))
+
     def config_vars(self, frame, stack_types):
         h = len(stack_types)
         stk = '[' + ', '.join('.%s s%d' % (stack_types[i], i) for i in reversed(range(frame.base, h))) + ']'
@@ -303,13 +386,58 @@ class FuncLifter:
         glb = '[' + ', '.join('.%s g%d' % (t, i) for i, t in enumerate(self.gtys)) + ']'
         return '⟨%s, %s, ⟨mem, %s⟩⟩' % (stk, loc, glb)
 
-    ENV = '(mkEnv module host fuel)'
-
     def kapp(self, fr):
+        """the continuation of level `fr` at a node of that level"""
         if fr.kind == 'func':
             return fr.kname
         return '(%s host fuel%s%s)' % (fr.kname, self.lf_args(fr.nloops),
                                        ''.join(' s%d' % i for i in range(fr.base)))
+
+    # ---------- segments: holes and leaves ----------
+    def hole(self, L, pos):
+        """variable of the current segment lemma for the code of `L` from `pos`"""
+        if pos >= len(L.instrs):
+            return 'Instrs.nil'
+        key = (L.id, pos)
+        h = self.seg.holes.get(key)
+        if h is None:
+            h = 'R%d' % (len(self.seg.holes) + 1)
+            self.seg.holes[key] = h
+            self.need.add(key)
+        return h
+
+    def leaf(self, abstract, concrete):
+        self.seg.leaves.append((abstract, concrete))
+        return '\x01%d\x02' % (len(self.seg.leaves) - 1)
+
+    def render(self, text, which):
+        fixed = CONC_FIXED if which else ABS_FIXED
+        leaves = self.seg.leaves
+
+        def sub(m):
+            g = m.group(1)
+            if g in fixed:
+                return fixed[g]
+            return leaves[int(g)][which]
+        # leaves do not contain tokens, one pass is enough
+        return LEAF_RE.sub(sub, text)
+
+    def depth(self, fr):
+        """block levels between `fr` and the level the current segment starts in"""
+        d = 0
+        while fr is not self.seg.base:
+            fr = fr.parent
+            d += 1
+        return d
+
+    def kabs(self, fr, st):
+        """continuation of level `fr` inside the current segment, over the abstract `k`"""
+        if fr is self.seg.base:
+            return 'k'
+        P = fr.parent
+        below = st.stack[P.base:fr.base]
+        return '(%s host fuel %s %s%s)' % (fr.kaname, self.kabs(P, st), self.hole(fr.parent_list, fr.parent_pos + 1),
+                                           ''.join(' ' + e.s for e, _ in below))
 
     # ---------- frames ----------
     def block_arity(self, bt):
@@ -329,8 +457,11 @@ class FuncLifter:
         ch = Frame(kind=kind, base=base, np=np_, nr=nr, parent=fr, parent_list=L, parent_pos=pos)
         ch.slot_types = [t for _, t in st.stack[:base]]
         ch.nloops = fr.nloops + (1 if kind == 'loop' else 0)
-        ch.kname = '%s.K%d' % (self.F, len(self.frames) + 1)
+        n = len(self.frames) + 1
+        ch.kname = '%s.K%d' % (self.F, n)
         rest = self.cname(L, pos + 1)
+        if pos + 1 < len(L.instrs):
+            self.need.add((L.id, pos + 1))
         below = '[' + ', '.join('.%s s%d' % (ch.slot_types[i], i) for i in reversed(range(fr.base, base))) + ']'
         kp = self.kapp(fr)
         kseq = '(seqK (fun c => execK %s %s c %s) %s)' % (rest, self.ENV, kp, kp)
@@ -340,23 +471,34 @@ class FuncLifter:
             ch.d = fr.nloops
             ch.body = ins[2]
             bodyc = self.cname(ins[2], 0)
-            lk = '(loopK (fun c k => execK %s %s c k) %d %d %s %s' % (bodyc, self.ENV, np_, nr, below, kseq)
-            self.kdefs.append('def %s %s : Res → FRes :=\n  loopStepK %s lf%d) %d %d %s %s'
-                              % (ch.kname, params, lk, ch.d, np_, nr, below, kseq))
-            ch.loopk = lk
+            if len(ins[2].instrs) > 0:
+                self.need.add((ins[2].id, 0))
+            ch.lp = (bodyc, np_, nr, below, kseq)
+            self.kdefs.append('defnode %s %s : Res → FRes :=\n  loopStepK (loopK (fun c kk => execK %s %s c kk) %d %d %s %s lf%d) %d %d %s %s'
+                              % (ch.kname, params, bodyc, self.ENV, np_, nr, below, kseq, ch.d, np_, nr, below, kseq))
         else:
-            self.kdefs.append('def %s %s : Res → FRes :=\n  blockK %d %s %s' % (ch.kname, params, nr, below, kseq))
+            # the continuation as a function of the parent continuation and of the code after the block
+            ch.kaname = '%s.KA%d' % (self.F, n)
+            slots = range(fr.base, base)
+            self.kdefs.append('defnode %s (host : Host) (fuel : Nat) (k : Res → FRes) (after : Instrs)%s : Res → FRes :=\n'
+                              '  blockK %d %s (seqK (fun c => execK after %s c k) k)'
+                              % (ch.kaname, ''.join(' (s%d : %s)' % (i, LEAN_TY[ch.slot_types[i]]) for i in slots),
+                                 nr, below, self.ENV))
+            self.kdefs.append('defnode %s %s : Res → FRes :=\n  %s host fuel %s %s%s'
+                              % (ch.kname, params, ch.kaname, kp, rest, ''.join(' s%d' % i for i in slots)))
         self.frames[key] = ch
         return ch
 
-    # ---------- jumps ----------
+    # ---------- nodes ----------
     def node_plain(self, L, pos, fr, stack_types):
         key = ('n', L.id, pos)
         nd = self.nodes.get(key)
         if nd is None:
-            nd = Node('%s.n%d' % (self.F, len(self.nodes) + 1), 'plain', L, pos, fr, list(stack_types))
+            nd = Node('%s.n%d' % (self.F, len(self.nodes)), 'plain', L, pos, fr, list(stack_types))
             self.nodes[key] = nd
             self.work.append(nd)
+            if pos < len(L.instrs):
+                self.need.add((L.id, pos))
             self.ndefs.append('defnode %s (host : Host) (fuel : Nat)%s%s : FRes :=\n  execK %s %s %s %s'
                               % (nd.name, self.lf_params(fr.nloops), self.state_params(stack_types),
                                  self.cname(L, pos), self.ENV, self.config_vars(fr, stack_types), self.kapp(fr)))
@@ -368,54 +510,108 @@ class FuncLifter:
 
     def node_hdr(self, fr, stack_types):
         if fr.hdr is None:
-            nd = Node('%s.n%d' % (self.F, len(self.nodes) + 1), 'hdr', fr.body, 0, fr, list(stack_types))
+            nd = Node('%s.n%d' % (self.F, len(self.nodes)), 'hdr', fr.body, 0, fr, list(stack_types))
             self.nodes[('h', id(fr))] = nd
             fr.hdr = nd
             self.work.append(nd)
-            self.ndefs.append('defnode %s (host : Host) (fuel : Nat)%s%s : FRes :=\n  %s lf%d) %s'
+            bodyc, np_, nr, below, kseq = fr.lp
+            self.ndefs.append('defnode %s (host : Host) (fuel : Nat)%s%s : FRes :=\n  loopK (fun c kk => execK %s %s c kk) %d %d %s %s lf%d %s'
                               % (nd.name, self.lf_params(fr.nloops), self.state_params(stack_types),
-                                 fr.loopk, fr.d, self.config_vars(fr, stack_types)))
+                                 bodyc, self.ENV, np_, nr, below, kseq, fr.d, self.config_vars(fr, stack_types)))
         return fr.hdr
 
     def jump_hdr(self, fr, st, stack, lf):
         nd = self.node_hdr(fr, [t for _, t in stack])
         return '%s host fuel%s %s%s' % (nd.name, self.lf_args(fr.d), lf, self.state_args(st, stack))
 
-    def ret(self, st):
-        n = len(self.ft[1])
-        top = st.stack[len(st.stack) - n:] if n else []
-        return '.ok %s %s' % (self.vals(top), self.store_term(st.mem, st.globals))
+    @staticmethod
+    def top(st, n):
+        return st.stack[len(st.stack) - n:] if n else []
 
-    def exit_to(self, tf, st):
-        """leave block-like frame `tf` (fallthrough or br): continue after it in the parent"""
-        n = tf.nr
-        top = st.stack[len(st.stack) - n:] if n else []
-        stack = st.stack[:tf.base] + top
-        return self.jump_plain(tf.parent_list, tf.parent_pos + 1, st, tf.parent, stack)
+    def ret(self, st):
+        return '.ok %s %s' % (self.vals(self.top(st, len(self.ft[1]))), self.store_term(st.mem, st.globals))
+
+    # ---------- leaves ----------
+    def exec_abs(self, L, pos, st, fr, stack):
+        """`execK` of the code of `L` from `pos` at level `fr` (the level of this segment or one
+        entered inside it); `stack` is the whole operand stack"""
+        return 'execK %s %s %s %s' % (self.hole(L, pos), self.ENV, self.cfg(st, stack[fr.base:]), self.kabs(fr, st))
+
+    def cut(self, L, pos, st, fr):
+        return self.leaf(self.exec_abs(L, pos, st, fr, st.stack), self.jump_plain(L, pos, st, fr, st.stack))
+
+    def fall_end(self, fr, st):
+        """the end of the instruction list of level `fr`"""
+        here = self.cfg(st, st.stack[fr.base:])
+        if fr.kind == 'func':
+            return self.leaf('k (.ok %s)' % here, self.ret(st))
+        stack = st.stack[:fr.base] + self.top(st, fr.nr)
+        conc = self.jump_plain(fr.parent_list, fr.parent_pos + 1, st, fr.parent, stack)
+        if id(fr) in self.seg.inline:
+            return self.leaf(self.exec_abs(fr.parent_list, fr.parent_pos + 1, st, fr.parent, stack), conc)
+        return self.leaf('k (.ok %s)' % here, conc)
 
     def branch(self, l, st, fr):
         tf = fr
         for _ in range(l):
             tf = tf.parent
         if tf.kind == 'func':
-            return self.ret(st)
-        if tf.kind == 'loop':
-            n = tf.np
-            top = st.stack[len(st.stack) - n:] if n else []
-            return self.jump_hdr(tf, st, st.stack[:tf.base] + top, 'lf%d' % tf.d)
-        return self.exit_to(tf, st)
+            conc = self.ret(st)
+        elif tf.kind == 'loop':
+            conc = self.jump_hdr(tf, st, st.stack[:tf.base] + self.top(st, tf.np), 'lf%d' % tf.d)
+        else:
+            stack = st.stack[:tf.base] + self.top(st, tf.nr)
+            conc = self.jump_plain(tf.parent_list, tf.parent_pos + 1, st, tf.parent, stack)
+        d = self.depth(fr)
+        if l < d:
+            # the target is a block entered inside this segment: continue after it
+            stack = st.stack[:tf.base] + self.top(st, tf.nr)
+            return self.leaf(self.exec_abs(tf.parent_list, tf.parent_pos + 1, st, tf.parent, stack), conc)
+        return self.leaf('k (.br %d %s)' % (l - d, self.cfg(st, st.stack[fr.base:])), conc)
+
+    def loop_entry(self, ch, L, pos, ins, st, fr):
+        bodyh = self.hole(ins[2], 0)
+        after = self.hole(L, pos + 1)
+        kab = self.kabs(fr, st)
+        below = self.vals(list(reversed(st.stack[fr.base:ch.base])))
+        abstract = 'loopK (fun c kk => execK %s %s c kk) %d %d %s (seqK (fun c => execK %s %s c %s) %s) fuel %s' % (
+            bodyh, self.ENV, ch.np, ch.nr, below, after, self.ENV, kab, kab, self.cfg(st, st.stack[ch.base:]))
+        return self.leaf(abstract, self.jump_hdr(ch, st, st.stack, 'fuel'))
+
+    # ---------- the code of a segment ----------
+    def gen(self, L, start):
+        """Lean term for the part of list `L` that the current segment covers, from `start`"""
+        kind, p = self.seg.stops[L.id]
+        parts = [self.instr_term(i) for i in L.instrs[start:p]]
+        if kind == 'end':
+            tail = 'Instrs.nil'
+        elif kind == 'cut':
+            tail = self.hole(L, p)
+        else:
+            ins = L.instrs[p]
+            if kind == 'xfer':
+                parts.append(self.instr_term(ins))
+            elif kind == 'block':
+                parts.append('.block %s (%s)' % (bt_term(ins[1]), self.gen(ins[2], 0)))
+            elif kind == 'if':
+                parts.append('.ite %s (%s) (%s)' % (bt_term(ins[1]), self.gen(ins[2], 0), self.gen(ins[3], 0)))
+            else:
+                parts.append('.loop %s %s' % (bt_term(ins[1]), self.hole(ins[2], 0)))
+            tail = self.hole(L, p + 1)
+        return ' ;; '.join(parts + [tail])
 
     # ---------- the symbolic executor ----------
     def seq(self, L, pos, st, fr, ctx):
         I = L.instrs
+        seg = self.seg
         while True:
             if pos >= len(I):
-                if fr.kind == 'func':
-                    return self.ret(st)
-                return self.exit_to(fr, st)
+                seg.stops[L.id] = ('end', pos)
+                return self.fall_end(fr, st)
             if ctx.count >= MAX_INSTRS or st.maxsize() > MAX_EXPR:
                 if ctx.count > 0:
-                    return self.jump_plain(L, pos, st, fr, st.stack)
+                    seg.stops[L.id] = ('cut', pos)
+                    return self.cut(L, pos, st, fr)
             ins = I[pos]
             op = ins[0]
             ctx.count += 1
@@ -424,20 +620,27 @@ class FuncLifter:
             if op == 'nop':
                 pass
             elif op == 'unreachable':
-                return '.trap'
+                seg.stops[L.id] = ('xfer', pos)
+                return TOK_T
             elif op == 'block':
+                seg.stops[L.id] = ('block', pos)
                 ch = self.enter(fr, L, pos, ins, st)
+                seg.inline.add(id(ch))
                 return self.seq(ins[2], 0, st, ch, ctx)
             elif op == 'loop':
+                seg.stops[L.id] = ('loop', pos)
                 ch = self.enter(fr, L, pos, ins, st)
-                return self.jump_hdr(ch, st, st.stack, 'fuel')
+                return self.loop_entry(ch, L, pos, ins, st, fr)
             elif op == 'if':
+                seg.stops[L.id] = ('if', pos)
                 c, _ = S.pop()
                 ch = self.enter(fr, L, pos, ins, st)
+                seg.inline.add(id(ch))
                 t = self.seq(ins[2], 0, st.copy(), ch, ctx)
                 e = self.seq(ins[3], 0, st.copy(), ch, ctx)
                 return 'bif I32.isZero %s then (%s) else (%s)' % (c, e, t)
             elif op == 'br':
+                seg.stops[L.id] = ('xfer', pos)
                 return self.branch(ins[1], st, fr)
             elif op == 'br_if':
                 c, _ = S.pop()
@@ -445,6 +648,7 @@ class FuncLifter:
                 k = self.seq(L, pos + 1, st, fr, ctx)
                 return 'bif I32.isZero %s then (%s) else (%s)' % (c, k, j)
             elif op == 'br_table':
+                seg.stops[L.id] = ('xfer', pos)
                 c, _ = S.pop()
                 out = ''
                 close = ''
@@ -453,7 +657,8 @@ class FuncLifter:
                     close += ')'
                 return out + self.branch(ins[2], st.copy(), fr) + close
             elif op == 'return':
-                return self.ret(st)
+                seg.stops[L.id] = ('xfer', pos)
+                return self.leaf('k (.ret %s)' % self.cfg(st, st.stack[fr.base:]), self.ret(st))
             elif op == 'call' or op == 'call_indirect':
                 if op == 'call':
                     ps, rs = self.m.func_type(ins[1])
@@ -479,8 +684,9 @@ class FuncLifter:
                 st.mem = mv
                 st.globals = [E(proj(gv, k, len(self.gtys))) for k in range(len(self.gtys))]
                 rest = self.seq(L, pos + 1, st, fr, ctx)
-                return 'callRetK %s %s (%s) (fun (%s : %s) (%s : Mem) (%s : %s) => %s) .trap .oof .invalid .unsupported' % (
-                    vt_list(rs), vt_list(self.gtys), callee, r, tuple_ty(rs), mv, gv, tuple_ty(self.gtys), rest)
+                return 'callRetK %s %s (%s) (fun (%s : %s) (%s : Mem) (%s : %s) => %s) %s %s %s %s' % (
+                    vt_list(rs), vt_list(self.gtys), callee, r, tuple_ty(rs), mv, gv, tuple_ty(self.gtys), rest,
+                    TOK_T, TOK_O, TOK_I, TOK_U)
             elif op == 'drop':
                 S.pop()
             elif op == 'select':
@@ -520,7 +726,7 @@ class FuncLifter:
                 S.append((E(conv % x if conv else x, 2 if conv else 1), ty))
                 cur = st.mem
                 rest = self.seq(L, pos + 1, st, fr, ctx)
-                return 'optK (Mem.%s %s (BitVec.toNat %s + %d)) (fun %s => %s) .trap' % (fn, cur, a, ins[3], x, rest)
+                return 'optK (Mem.%s %s (BitVec.toNat %s + %d)) (fun %s => %s) %s' % (fn, cur, a, ins[3], x, rest, TOK_T)
             elif op == 'store':
                 v, _ = S.pop(); a, _ = S.pop()
                 fn, conv = STORES[ins[1]]
@@ -528,8 +734,8 @@ class FuncLifter:
                 old = st.mem
                 st.mem = mv
                 rest = self.seq(L, pos + 1, st, fr, ctx)
-                return 'optK (Mem.%s %s (BitVec.toNat %s + %d) %s) (fun %s => %s) .trap' % (
-                    fn, old, a, ins[3], (conv % v) if conv else v, mv, rest)
+                return 'optK (Mem.%s %s (BitVec.toNat %s + %d) %s) (fun %s => %s) %s' % (
+                    fn, old, a, ins[3], (conv % v) if conv else v, mv, rest, TOK_T)
             elif op == 'memory.size':
                 S.append((E('(BitVec.ofNat 32 (Mem.pages %s))' % st.mem, 2), 'i32'))
             elif op == 'memory.grow':
@@ -544,14 +750,14 @@ class FuncLifter:
                 n, _ = S.pop(); s, _ = S.pop(); d, _ = S.pop()
                 mv = ctx.name('mem'); old = st.mem; st.mem = mv
                 rest = self.seq(L, pos + 1, st, fr, ctx)
-                return 'optK (Mem.copy %s (BitVec.toNat %s) (BitVec.toNat %s) (BitVec.toNat %s)) (fun %s => %s) .trap' % (
-                    old, d, s, n, mv, rest)
+                return 'optK (Mem.copy %s (BitVec.toNat %s) (BitVec.toNat %s) (BitVec.toNat %s)) (fun %s => %s) %s' % (
+                    old, d, s, n, mv, rest, TOK_T)
             elif op == 'memory.fill':
                 n, _ = S.pop(); v, _ = S.pop(); d, _ = S.pop()
                 mv = ctx.name('mem'); old = st.mem; st.mem = mv
                 rest = self.seq(L, pos + 1, st, fr, ctx)
-                return 'optK (Mem.fill %s (BitVec.toNat %s) %s (BitVec.toNat %s)) (fun %s => %s) .trap' % (
-                    old, d, v, n, mv, rest)
+                return 'optK (Mem.fill %s (BitVec.toNat %s) %s (BitVec.toNat %s)) (fun %s => %s) %s' % (
+                    old, d, v, n, mv, rest, TOK_T)
             elif op in ('i32.const', 'i64.const', 'f32.const', 'f64.const'):
                 ty = op[:3]
                 S.append((lit(ty, ins[1]), ty))
@@ -563,7 +769,6 @@ class FuncLifter:
             elif op == 'ibinop':
                 ns = 'I32' if ins[1] == 'w32' else 'I64'
                 ty = 'i32' if ins[1] == 'w32' else 'i64'
-                w = BITS[ty]
                 b, _ = S.pop(); a, _ = S.pop()
                 o = ins[2]
                 if o in INFIX:
@@ -582,8 +787,9 @@ class FuncLifter:
                     S.append((r, ty))
                     rest = self.seq(L, pos + 1, st, fr, ctx)
                     if o == 'divS':
-                        return 'bif %s.isZero %s then .trap else (bif %s.divSOvf %s %s then .trap else (%s))' % (ns, b, ns, a, b, rest)
-                    return 'bif %s.isZero %s then .trap else (%s)' % (ns, b, rest)
+                        return 'bif %s.isZero %s then %s else (bif %s.divSOvf %s %s then %s else (%s))' % (
+                            ns, b, TOK_T, ns, a, b, TOK_T, rest)
+                    return 'bif %s.isZero %s then %s else (%s)' % (ns, b, TOK_T, rest)
             elif op == 'ieqz':
                 w = 32 if ins[1] == 'w32' else 64
                 a, _ = S.pop()
@@ -602,48 +808,79 @@ class FuncLifter:
                 elif o == 'f32ReinterpretI32': S.append((a, 'f32'))
                 elif o == 'f64ReinterpretI64': S.append((a, 'f64'))
             elif op in ('fnum', 'other'):
+                seg.stops[L.id] = ('xfer', pos)
                 self.partial = True
-                return '.unsupported'
+                return TOK_U
             else:
                 raise Unsupported(op)
             pos += 1
 
     # ---------- driver ----------
+    def lift_node(self, nd):
+        F = self.F
+        fr = nd.frame
+        seg = self.seg = Segment(nd)
+        st = self.fresh_state(nd.stack_types)
+        body = self.seq(nd.L, nd.pos, st, fr, Ctx())
+        code = self.gen(nd.L, nd.pos)
+        holes = list(seg.holes.items())
+        if nd.pos < len(nd.L.instrs):
+            gname = '%s.g%s' % (F, nd.name[len(F) + 2:])
+            self.gdefs.append('def %s%s : Instrs := %s' % (gname, ''.join(' (%s : Instrs)' % h for _, h in holes), code))
+            gapp = '(%s%s)' % (gname, ''.join(' ' + h for _, h in holes)) if holes else gname
+            self.consts[(nd.L.id, nd.pos)] = gname + ''.join(' ' + self.cname(self.lists[c], p) for (c, p), _ in holes)
+        else:
+            gapp = 'Instrs.nil'
+        hole_params = ''.join(' (%s : Instrs)' % h for _, h in holes)
+        hole_consts = ''.join(' ' + self.cname(self.lists[c], p) for (c, p), _ in holes)
+        ts = nd.stack_types
+        self.lemmas.append('theorem %s.seg (host : Host) (fuel : Nat) (k : Res → FRes)%s%s :\n    execK %s %s %s k =\n    %s := by kernel_rfl'
+                           % (nd.name, hole_params, self.state_params(ts, fr.base), gapp, self.ENV,
+                              self.config_vars(fr, ts), self.render(body, 0)))
+        conc = self.render(body, 1)
+        inst = '%s.seg host fuel %s%s%s' % (nd.name, self.kapp(fr), hole_consts, self.state_vars(ts, fr.base))
+        if nd.kind == 'plain':
+            params = '(host : Host) (fuel : Nat)' + self.lf_params(fr.nloops) + self.state_params(ts)
+            lhs = '%s host fuel%s%s' % (nd.name, self.lf_args(fr.nloops), self.state_vars(ts))
+            self.eqs.append((nd.name + '.eq', params, lhs, conc, 'kernel_exact (%s)' % inst))
+        else:
+            bodyc, np_, nr, below, kseq = fr.lp
+            outer = self.lf_params(fr.d)
+            params0 = '(host : Host) (fuel : Nat)' + outer + self.state_params(ts)
+            lhs0 = '%s host fuel%s 0%s' % (nd.name, self.lf_args(fr.d), self.state_vars(ts))
+            self.eqs.append((nd.name + '.eq_zero', params0, lhs0, '.oof', 'kernel_rfl'))
+            params = '(host : Host) (fuel : Nat)' + self.lf_params(fr.nloops) + self.state_params(ts)
+            lhs = '%s host fuel%s (lf%d + 1)%s' % (nd.name, self.lf_args(fr.d), fr.d, self.state_vars(ts))
+            cfgv = self.config_vars(fr, ts)
+            step = 'loopK_succ (fun c kk => execK %s %s c kk) %d %d %s %s lf%d %s' % (
+                bodyc, self.ENV, np_, nr, below, kseq, fr.d, cfgv)
+            mid = 'execK %s %s %s %s' % (bodyc, self.ENV, cfgv, self.kapp(fr))
+            self.eqs.append((nd.name + '.eq_succ', params, lhs, conc,
+                             'kernel_trans (%s) via (%s) with (%s)' % (step, mid, inst)))
+
     def lift(self):
         for t in self.ltys + list(self.ft[1]):
             if t not in NUMERIC:
                 raise Unsupported('type ' + t)
         F = self.F
         top = Frame(kind='func', base=0, np=0, nr=len(self.ft[1]), kname='%s.K0' % F)
-        self.kdefs.append('def %s.K0 : Res → FRes := finishK %d' % (F, len(self.ft[1])))
+        self.kdefs.append('defnode %s.K0 : Res → FRes := finishK %d' % (F, len(self.ft[1])))
+        n0 = self.node_plain(self.root, 0, top, [])
         nargs = len(self.ft[0])
-        st = St([], [E('a%d' % i) for i in range(nargs)] +
-                [lit(t, 0) for t in self.decl_locals], 'mem',
-                [E('g%d' % i) for i in range(len(self.gtys))])
-        body = self.seq(self.root, 0, st, top, Ctx())
+        ev = self.ml.entry_vars(self.fidx)
+        zeros = ''.join(' %s' % lit(t, 0) for t in self.decl_locals)
+        args = '[' + ', '.join('.%s a%d' % (t, i) for i, t in enumerate(self.ft[0])) + ']'
+        glob = '[' + ', '.join('.%s g%d' % (t, i) for i, t in enumerate(self.gtys)) + ']'
         self.eqs.append(('%s.eq_zero' % F, self.ml.entry_params(self.fidx, fuel=False),
-                         '%s host 0%s' % (F, self.ml.entry_vars(self.fidx)), '.oof'))
+                         '%s host 0%s' % (F, ev), '.oof', 'kernel_rfl'))
         self.eqs.append(('%s.eq_succ' % F, self.ml.entry_params(self.fidx, fuel=True),
-                         '%s host (fuel + 1)%s' % (F, self.ml.entry_vars(self.fidx)), body))
+                         '%s host (fuel + 1)%s' % (F, ev), '%s host fuel%s%s' % (n0.name, ev, zeros),
+                         'kernel_exact (invoke_succ host fuel module %d %s ⟨mem, %s⟩ ⟨%d, %s, %s⟩ (by kernel_rfl) (by kernel_rfl))'
+                         % (self.fidx, args, glob, self.tidx, vt_list(self.decl_locals), self.body_name())))
         while self.work:
-            nd = self.work.pop(0)
-            fr = nd.frame
-            st = self.fresh_state(nd.stack_types)
-            if nd.kind == 'plain':
-                params = '(host : Host) (fuel : Nat)' + self.lf_params(fr.nloops) + self.state_params(nd.stack_types)
-                lhs = '%s host fuel%s%s' % (nd.name, self.lf_args(fr.nloops), self.state_vars(nd.stack_types))
-                body = self.seq(nd.L, nd.pos, st, fr, Ctx())
-                self.eqs.append((nd.name + '.eq', params, lhs, body))
-            else:
-                outer = self.lf_params(fr.d)
-                params0 = '(host : Host) (fuel : Nat)' + outer + self.state_params(nd.stack_types)
-                lhs0 = '%s host fuel%s 0%s' % (nd.name, self.lf_args(fr.d), self.state_vars(nd.stack_types))
-                self.eqs.append((nd.name + '.eq_zero', params0, lhs0, '.oof'))
-                params = '(host : Host) (fuel : Nat)' + self.lf_params(fr.nloops) + self.state_params(nd.stack_types)
-                lhs = '%s host fuel%s (lf%d + 1)%s' % (nd.name, self.lf_args(fr.d), fr.d, self.state_vars(nd.stack_types))
-                body = self.seq(nd.L, 0, st, fr, Ctx())
-                self.eqs.append((nd.name + '.eq_succ', params, lhs, body))
+            self.lift_node(self.work.pop(0))
         self.stats['nodes'] = len(self.nodes)
+        self.lifted = True
 
 
 INFIX = {'add': '+', 'sub': '-', 'mul': '*', 'and': '&&&', 'or': '|||', 'xor': '^^^'}
@@ -718,7 +955,7 @@ class ModuleLifter:
             return '.global .%s %s' % (d[1], 'true' if d[2] else 'false')
         imports = '[' + ', '.join('⟨%s, %s, %s⟩' % (nat_list(a), nat_list(b), desc(d)) for a, b, d in m.imports) + ']'
         nimp = m.n_imported_funcs
-        funcs = '[' + ',\n      '.join('⟨%d, %s, f%d.c0⟩' % (t, vt_list(ls), i + nimp)
+        funcs = '[' + ',\n      '.join('⟨%d, %s, %s⟩' % (t, vt_list(ls), self.lifters[i + nimp].body_name())
                                         for i, (t, ls, _) in enumerate(m.funcs)) + ']'
         tables = '[' + ', '.join('⟨.%s, %s⟩' % (rt, lim(l)) for rt, l in m.tables) + ']'
         mems = '[' + ', '.join(lim(l) for l in m.mems) + ']'
@@ -741,11 +978,19 @@ class ModuleLifter:
         """returns the Lean source text; fills self.report"""
         m = self.m
         nimp = m.n_imported_funcs
-        lifters = {}
+        lifters = self.lifters = {}
         skipped = {}
+        todo = []
         for i in range(len(m.funcs)):
             f = i + nimp
             fl = FuncLifter(self, f)
+            if only is None or f in only:
+                try:
+                    fl.lift()
+                    todo.append(f)
+                except Unsupported as e:
+                    skipped[f] = str(e)
+                    fl = FuncLifter(self, f)     # code only
             lifters[f] = fl
         out = []
         import hashlib
@@ -763,13 +1008,6 @@ class ModuleLifter:
         if len(self.data) > SEQUENTIAL_THRESHOLD:
             out.append('set_option Elab.async false')
         out.append('namespace %s\n' % self.name)
-        # lift first: lifting decides where code lists are split
-        todo = [f for f in lifters if only is None or f in only]
-        for f in todo:
-            try:
-                lifters[f].lift()
-            except Unsupported as e:
-                skipped[f] = str(e)
         out.append('def bytes : List Nat := %s\n' % byte_list(self.data))
         anyfl = None
         for f, fl in lifters.items():
@@ -799,14 +1037,13 @@ class ModuleLifter:
         out.append('')
         neq = 0
         for f in todo:
-            if f in skipped:
-                continue
             fl = lifters[f]
             out.append('/-! ### function %d %s -/' % (f, m.func_names.get(f, '')))
             out.extend(fl.kdefs)
             out.extend(fl.ndefs)
-            for nm, params, lhs, rhs in fl.eqs:
-                out.append('theorem %s %s :\n    %s =\n    %s := by kernel_rfl' % (nm, params, lhs, rhs))
+            out.extend(fl.lemmas)
+            for nm, params, lhs, rhs, proof in fl.eqs:
+                out.append('theorem %s %s :\n    %s =\n    %s := by %s' % (nm, params, lhs, rhs, proof))
                 neq += 1
             out.append('')
         out.append('end %s' % self.name)
@@ -815,7 +1052,7 @@ class ModuleLifter:
             'functions': {str(f): {'name': m.func_names.get(f, ''), 'nodes': lifters[f].stats['nodes'],
                                    'instrs': lifters[f].stats['instrs'], 'partial': lifters[f].partial,
                                    'equations': len(lifters[f].eqs)}
-                          for f in todo if f not in skipped},
+                          for f in todo},
             'skipped': {str(f): r for f, r in skipped.items()},
             'equations': neq,
             'exports': {n.decode('utf8', 'replace'): i for n, k, i in m.exports if k == 0},

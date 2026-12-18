@@ -121,7 +121,7 @@ def eval_module(mod, outdir, timeout):
     # map error lines to declarations
     decl_at = []
     for i, line in enumerate(src.split('\n'), 1):
-        mm = re.match(r'(?:theorem|def)\s+([\w.]+)', line)
+        mm = re.match(r'(?:theorem|defnode|def)\s+([\w.]+)', line)
         if mm:
             decl_at.append((i, mm.group(1)))
     bad_funcs = set()

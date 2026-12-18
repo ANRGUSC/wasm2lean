@@ -79,23 +79,43 @@ def with_bytes(src, data):
     return re.sub(r'^def bytes : List Nat := .*$', lambda _: 'def bytes : List Nat := ' + byte_list(data), src, count=1, flags=re.M)
 
 
-def theorems(src):
-    """[(name, start, end)] of `theorem NAME ... := by kernel_rfl` blocks other than decode_eq"""
+def theorems(src, kind):
+    """[(name, start, end)] of the theorem blocks of one kind:
+       'seg'  segment lemmas (`NAME.seg`, closed by kernel_rfl),
+       'eq'   node equations (`NAME.eq`, `NAME.eq_succ`: instances of segment lemmas)"""
     out = []
-    for m in re.finditer(r'^theorem ([\w.]+) .*?:= by kernel_rfl$', src, re.M | re.S):
-        if m.group(1) != 'decode_eq':
-            out.append((m.group(1), m.start(), m.end()))
+    for m in re.finditer(r'^theorem ([\w.]+) .*\n.*\n.*:= by .*$', src, re.M):
+        name = m.group(1)
+        if name == 'decode_eq' or name.startswith('decode.'):
+            continue
+        is_seg = name.endswith('.seg')
+        is_eq = bool(re.search(r'\.n\d+\.(eq|eq_succ)$', name))
+        if (kind == 'seg' and is_seg) or (kind == 'eq' and is_eq):
+            out.append((name, m.start(), m.end()))
     return out
 
 
-def mutate_theorem(src, fn):
-    """apply fn(text)->text|None to the first theorem where it changes something"""
-    for name, a, b in theorems(src):
+def mutate_theorem(src, fn, kind):
+    """apply fn(rhs)->rhs|None to the right-hand side of the first theorem of that kind where
+    it changes something; the proof (after `:= by`) is left alone"""
+    for name, a, b in theorems(src, kind):
         t = src[a:b]
-        head, sep, rhs = t.rpartition(' =\n')
+        head, sep, tail = t.partition(' =\n')
+        rhs, by, proof = tail.rpartition(' := by ')
         new = fn(rhs)
         if new is not None and new != rhs:
-            return src[:a] + head + sep + new + src[b:], name
+            return src[:a] + head + sep + new + by + proof + src[b:], name
+    return None, None
+
+
+def mutate_proof(src, fn):
+    """apply fn(proof)->proof|None to the proof of the first node equation where it changes something"""
+    for name, a, b in theorems(src, 'eq'):
+        t = src[a:b]
+        head, by, proof = t.rpartition(' := by ')
+        new = fn(proof)
+        if new is not None and new != proof:
+            return src[:a] + head + by + new + src[b:], name
     return None, None
 
 
@@ -104,26 +124,62 @@ def controls(src, data, ns):
     secs = sections(data)
     code = [s for s in secs if s[0] == 10][0]
     d = bytearray(data); d[(code[2] + code[3]) // 2] ^= 0x04
-    yield ('code-bit-flip', 'one bit flipped inside the code section of `bytes`', with_bytes(src, bytes(d)), ('reject', 'decode_eq'))
+    yield ('code-bit-flip', 'one bit flipped inside the code section of `bytes`', with_bytes(src, bytes(d)), ('reject', {'decode_eq'}))
 
     def value(rhs):
         m = re.search(r'\b(\d+)#(32|64)\b', rhs)
         return rhs[:m.start()] + '%d#%s' % (int(m.group(1)) + 1, m.group(2)) + rhs[m.end():] if m else None
-    s2, nm = mutate_theorem(src, value)
-    yield ('wrong-value', 'a constant changed in one equation', s2, ('reject', nm))
+    s2, nm = mutate_theorem(src, value, 'eq')
+    yield ('wrong-value', 'a constant changed in one node equation', s2, ('reject', {nm}))
 
     def arg(rhs):
         for a, b in (('l0', 'l1'), ('a0', 'a1'), ('l1', 'l2')):
             if re.search(r'\b%s\b' % a, rhs) and re.search(r'\b%s\b' % b, rhs):
                 return re.sub(r'\b%s\b' % a, b, rhs, count=1)
         return None
-    s3, nm = mutate_theorem(src, arg)
-    yield ('wrong-argument', 'a variable replaced by another one in one equation', s3, ('reject', nm))
+    s3, nm = mutate_theorem(src, arg, 'eq')
+    yield ('wrong-argument', 'a variable replaced by another one in one node equation', s3, ('reject', {nm}))
 
     def leaf(rhs):
         return rhs.replace('.trap', '.oof', 1) if '.trap' in rhs else None
-    s4, nm = mutate_theorem(src, leaf)
-    yield ('wrong-outcome', 'a `.trap` leaf replaced by `.oof` in one equation', s4, ('reject', nm))
+    s4, nm = mutate_theorem(src, leaf, 'eq')
+    yield ('wrong-outcome', 'a `.trap` leaf replaced by `.oof` in one node equation', s4, ('reject', {nm}))
+
+    # --- campaign 2, workstream C: segment lemmas and node equations as their instances
+    def eqs_of(seg):
+        return {n for n, _, _ in theorems(src, 'eq') if n.rsplit('.', 1)[0] == seg.rsplit('.', 1)[0]}
+    s6, nm = mutate_theorem(src, value, 'seg')
+    yield ('wrong-segment-value', 'a constant changed in one segment lemma (its node equation must fall with it)',
+           s6, ('reject', {nm} | eqs_of(nm)) if nm else ('reject', None))
+    s7, nm = mutate_theorem(src, lambda rhs: rhs.replace('(k .trap)', '(k .oof)', 1) if '(k .trap)' in rhs else None, 'seg')
+    yield ('wrong-segment-leaf', 'a segment lemma hands `.oof` instead of `.trap` to its continuation',
+           s7, ('reject', {nm} | eqs_of(nm)) if nm else ('reject', None))
+
+    def jump(rhs):
+        m = re.search(r'\bf(\d+)\.n(\d+) host', rhs)
+        if not m:
+            return None
+        other = '1' if m.group(2) != '1' else '0'
+        return rhs[:m.start(2)] + other + rhs[m.end(2):]
+    s8, nm = mutate_theorem(src, jump, 'eq')
+    yield ('wrong-jump', 'a node equation jumps to another node of the same function', s8, ('reject', {nm}))
+
+    def hole(proof):
+        m = re.search(r'\.seg host fuel (\S+) (f\d+\.c\d+\w*) (f\d+\.c\d+\w*)', proof)
+        if not m or m.group(2) == m.group(3):
+            return None
+        return proof[:m.start(2)] + m.group(3) + ' ' + m.group(2) + proof[m.end(3):]
+    s9, nm = mutate_proof(src, hole)
+    yield ('wrong-instance-code', 'a node equation instantiates its segment lemma with the wrong code', s9, ('reject', {nm}))
+
+    def cont(proof):
+        m = re.search(r'\.seg host fuel \((f\d+\.K)(\d+) ', proof)
+        if not m:
+            return None
+        return proof[:m.start(2)] + str(int(m.group(2)) + 1) + proof[m.end(2):]
+    s10, nm = mutate_proof(src, cont)
+    yield ('wrong-instance-continuation', 'a node equation instantiates its segment lemma with the wrong continuation',
+           s10, ('reject', {nm}))
 
     cust = [s for s in secs if s[0] == 0]
     if cust:
@@ -134,16 +190,16 @@ def controls(src, data, ns):
     # --- campaign 2, workstream A: the decoder is strict about malformed binaries
     ty = [s for s in secs if s[0] == 1][0]
     yield ('duplicate-section', 'a second copy of the type section appended to `bytes`',
-           with_bytes(src, data + data[ty[1]:ty[3]]), ('reject', 'decode_eq'))
+           with_bytes(src, data + data[ty[1]:ty[3]]), ('reject', {'decode_eq'}))
     size = data[ty[1] + 1]
     if size < 0x80:
         d = data[:ty[1] + 1] + bytes([size | 0x80, 0x80, 0x80, 0x80, 0x10]) + data[ty[1] + 2:]
         yield ('leb-unused-bits', 'a section size re-encoded in 5 bytes with a set bit beyond 32 bits',
-               with_bytes(src, d), ('reject', 'decode_eq'))
+               with_bytes(src, d), ('reject', {'decode_eq'}))
         d = data[:ty[1] + 1] + bytes([size | 0x80, 0x80, 0x80, 0x80, 0x00]) + data[ty[1] + 2:]
         yield ('leb-padded', 'a section size re-encoded in 5 bytes, same value (the format allows it)',
                with_bytes(src, d), ('accept',))
-    m = re.search(r'^(def f\d+\.c\d+ : Instrs := .*?)\.localGet (\d+)', src, re.M)
+    m = re.search(r'^(def f\d+\.g\d+[^\n]*? : Instrs := .*?)\.localGet (\d+)', src, re.M)
     if m:
         s5 = src[:m.start(2)] + str(int(m.group(2)) + 1) + src[m.end(2):]
         yield ('wrong-code-literal', 'an instruction of the module literal changed', s5, ('reject', None))
@@ -192,10 +248,10 @@ def main():
             ok = not bad and not to and audit_clean(out)
             obs = 'accept' if ok else 'reject %s' % sorted(map(str, bad))
         else:
-            ok = (not to) and bool(bad) and (exp[1] is None or bad == {exp[1]})
+            ok = (not to) and bool(bad) and (exp[1] is None or bad == exp[1])
             obs = 'reject %s' % sorted(map(str, bad)) if bad else ('timeout' if to else 'accept')
         rows.append({'id': cid, 'kind': 'control', 'description': desc,
-                     'expected': exp[0] + (' ' + str(exp[1]) if len(exp) > 1 and exp[1] else ''), 'observed': obs,
+                     'expected': exp[0] + (' ' + str(sorted(map(str, exp[1]))) if len(exp) > 1 and exp[1] else ''), 'observed': obs,
                      'ok': ok, 'seconds': round(t, 1)})
     for sid, gen in STRESS.items():
         if a.only and not re.search(a.only, sid):
@@ -222,8 +278,8 @@ def main():
     json.dump(rows, open(os.path.join(outdir, 'controls.json'), 'w'), indent=1)
     for r in rows:
         ok_all = ok_all and r['ok']
-        print('%-4s %-8s %-26s expected: %-28s observed: %-40s %ss' % (
-            'ok' if r['ok'] else 'BAD', r['kind'], r['id'], r.get('expected', ''), r.get('observed', '')[:40], r.get('seconds', '')))
+        print('%-4s %-8s %-28s expected: %-44s observed: %-44s %ss' % (
+            'ok' if r['ok'] else 'BAD', r['kind'], r['id'], r.get('expected', '')[:44], r.get('observed', '')[:44], r.get('seconds', '')))
     print('controls and stress cases: %s' % ('all as expected' if ok_all else 'UNEXPECTED BEHAVIOUR'))
     sys.exit(0 if ok_all else 1)
 

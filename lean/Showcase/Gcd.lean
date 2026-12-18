@@ -47,7 +47,7 @@ theorem gcd_correct (host : Host) (fuel : Nat) (mem : Mem) (g0 g1 a b : BitVec 3
     f0 host fuel mem g0 g1 a b =
       .ok [.i32 (BitVec.ofNat 32 (Nat.gcd a.toNat b.toNat))] ⟨mem, [.i32 g0, .i32 g1]⟩ := by
   obtain ⟨n, rfl⟩ : ∃ n, fuel = n + 1 := ⟨fuel - 1, by omega⟩
-  rw [f0.eq_succ]
+  rw [f0.eq_succ, f0.n0.eq]
   by_cases hb : b = 0#32
   · subst hb
     rw [(I32.isZero_true_iff _).2 rfl, Bool.cond_true]

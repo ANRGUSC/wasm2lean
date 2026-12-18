@@ -19,8 +19,12 @@
   function of the opcode and the operand bits.  A theorem that quantifies over the
   host quantifies over the oracle (`Host.nan`).
 
-  The primitives `F32.*`, `F64.*` are `sealv`ed like the other primitives of the
-  semantics; the `_eq` lemmas give their definitions.
+  The primitives `F32.*`, `F64.*` are sealed like the other primitives of the
+  semantics; the `_eq` lemmas give their definitions.  Here the *function* is sealed
+  (`sealv impl`, not `sealv (impl a b)`): two different applications of a primitive
+  then have nothing the kernel could unfold, so a wrong claim about a float result is
+  rejected at once instead of after an attempt to compare two unfolded softfloat
+  computations.
 -/
 import Wasm2Lean.Basic
 namespace Wasm2Lean
@@ -299,37 +303,37 @@ def demoteImpl (nan : NanChoice) (a : BitVec 64) : BitVec 32 :=
   BitVec.ofNat 32 (binary64.conv binary32 (nan 0xB6 a 0#64).toNat a.toNat)
 
 /-- `f32.abs` … `f32.sqrt` -/
-def unop (nan : NanChoice) (op : FUnOp) (a : BitVec 32) : BitVec 32 := sealv (unopImpl nan op a)
+def unop : NanChoice → FUnOp → BitVec 32 → BitVec 32 := sealv unopImpl
 /-- `f32.add` … `f32.copysign` -/
-def binop (nan : NanChoice) (op : FBinOp) (a b : BitVec 32) : BitVec 32 := sealv (binopImpl nan op a b)
+def binop : NanChoice → FBinOp → BitVec 32 → BitVec 32 → BitVec 32 := sealv binopImpl
 /-- `f32.eq` … `f32.ge` -/
-def rel (op : FRelOp) (a b : BitVec 32) : Bool := sealv (relImpl op a b)
+def rel : FRelOp → BitVec 32 → BitVec 32 → Bool := sealv relImpl
 /-- `i32.trunc_f32_s/u`; `none` is a trap -/
-def toI32 (signed : Bool) (a : BitVec 32) : Option (BitVec 32) := sealv (toI32Impl signed a)
+def toI32 : Bool → BitVec 32 → Option (BitVec 32) := sealv toI32Impl
 /-- `i64.trunc_f32_s/u`; `none` is a trap -/
-def toI64 (signed : Bool) (a : BitVec 32) : Option (BitVec 64) := sealv (toI64Impl signed a)
+def toI64 : Bool → BitVec 32 → Option (BitVec 64) := sealv toI64Impl
 /-- `i32.trunc_sat_f32_s/u` -/
-def toI32Sat (signed : Bool) (a : BitVec 32) : BitVec 32 := sealv (toI32SatImpl signed a)
+def toI32Sat : Bool → BitVec 32 → BitVec 32 := sealv toI32SatImpl
 /-- `i64.trunc_sat_f32_s/u` -/
-def toI64Sat (signed : Bool) (a : BitVec 32) : BitVec 64 := sealv (toI64SatImpl signed a)
+def toI64Sat : Bool → BitVec 32 → BitVec 64 := sealv toI64SatImpl
 /-- `f32.convert_i32_s/u` -/
-def ofI32 (signed : Bool) (a : BitVec 32) : BitVec 32 := sealv (ofI32Impl signed a)
+def ofI32 : Bool → BitVec 32 → BitVec 32 := sealv ofI32Impl
 /-- `f32.convert_i64_s/u` -/
-def ofI64 (signed : Bool) (a : BitVec 64) : BitVec 32 := sealv (ofI64Impl signed a)
+def ofI64 : Bool → BitVec 64 → BitVec 32 := sealv ofI64Impl
 /-- `f32.demote_f64` -/
-def demote (nan : NanChoice) (a : BitVec 64) : BitVec 32 := sealv (demoteImpl nan a)
+def demote : NanChoice → BitVec 64 → BitVec 32 := sealv demoteImpl
 
-theorem unop_eq (nan : NanChoice) (op : FUnOp) (a : BitVec 32) : unop nan op a = unopImpl nan op a := sealv_eq _
+theorem unop_eq (nan : NanChoice) (op : FUnOp) (a : BitVec 32) : unop nan op a = unopImpl nan op a := by unfold unop; rw [sealv_eq]
 theorem binop_eq (nan : NanChoice) (op : FBinOp) (a b : BitVec 32) :
-    binop nan op a b = binopImpl nan op a b := sealv_eq _
-theorem rel_eq (op : FRelOp) (a b : BitVec 32) : rel op a b = relImpl op a b := sealv_eq _
-theorem toI32_eq (signed : Bool) (a : BitVec 32) : toI32 signed a = toI32Impl signed a := sealv_eq _
-theorem toI64_eq (signed : Bool) (a : BitVec 32) : toI64 signed a = toI64Impl signed a := sealv_eq _
-theorem toI32Sat_eq (signed : Bool) (a : BitVec 32) : toI32Sat signed a = toI32SatImpl signed a := sealv_eq _
-theorem toI64Sat_eq (signed : Bool) (a : BitVec 32) : toI64Sat signed a = toI64SatImpl signed a := sealv_eq _
-theorem ofI32_eq (signed : Bool) (a : BitVec 32) : ofI32 signed a = ofI32Impl signed a := sealv_eq _
-theorem ofI64_eq (signed : Bool) (a : BitVec 64) : ofI64 signed a = ofI64Impl signed a := sealv_eq _
-theorem demote_eq (nan : NanChoice) (a : BitVec 64) : demote nan a = demoteImpl nan a := sealv_eq _
+    binop nan op a b = binopImpl nan op a b := by unfold binop; rw [sealv_eq]
+theorem rel_eq (op : FRelOp) (a b : BitVec 32) : rel op a b = relImpl op a b := by unfold rel; rw [sealv_eq]
+theorem toI32_eq (signed : Bool) (a : BitVec 32) : toI32 signed a = toI32Impl signed a := by unfold toI32; rw [sealv_eq]
+theorem toI64_eq (signed : Bool) (a : BitVec 32) : toI64 signed a = toI64Impl signed a := by unfold toI64; rw [sealv_eq]
+theorem toI32Sat_eq (signed : Bool) (a : BitVec 32) : toI32Sat signed a = toI32SatImpl signed a := by unfold toI32Sat; rw [sealv_eq]
+theorem toI64Sat_eq (signed : Bool) (a : BitVec 32) : toI64Sat signed a = toI64SatImpl signed a := by unfold toI64Sat; rw [sealv_eq]
+theorem ofI32_eq (signed : Bool) (a : BitVec 32) : ofI32 signed a = ofI32Impl signed a := by unfold ofI32; rw [sealv_eq]
+theorem ofI64_eq (signed : Bool) (a : BitVec 64) : ofI64 signed a = ofI64Impl signed a := by unfold ofI64; rw [sealv_eq]
+theorem demote_eq (nan : NanChoice) (a : BitVec 64) : demote nan a = demoteImpl nan a := by unfold demote; rw [sealv_eq]
 end F32
 
 namespace F64
@@ -356,37 +360,37 @@ def promoteImpl (nan : NanChoice) (a : BitVec 32) : BitVec 64 :=
   BitVec.ofNat 64 (binary32.conv binary64 (nan 0xBB (a.setWidth 64) 0#64).toNat a.toNat)
 
 /-- `f64.abs` … `f64.sqrt` -/
-def unop (nan : NanChoice) (op : FUnOp) (a : BitVec 64) : BitVec 64 := sealv (unopImpl nan op a)
+def unop : NanChoice → FUnOp → BitVec 64 → BitVec 64 := sealv unopImpl
 /-- `f64.add` … `f64.copysign` -/
-def binop (nan : NanChoice) (op : FBinOp) (a b : BitVec 64) : BitVec 64 := sealv (binopImpl nan op a b)
+def binop : NanChoice → FBinOp → BitVec 64 → BitVec 64 → BitVec 64 := sealv binopImpl
 /-- `f64.eq` … `f64.ge` -/
-def rel (op : FRelOp) (a b : BitVec 64) : Bool := sealv (relImpl op a b)
+def rel : FRelOp → BitVec 64 → BitVec 64 → Bool := sealv relImpl
 /-- `i32.trunc_f64_s/u`; `none` is a trap -/
-def toI32 (signed : Bool) (a : BitVec 64) : Option (BitVec 32) := sealv (toI32Impl signed a)
+def toI32 : Bool → BitVec 64 → Option (BitVec 32) := sealv toI32Impl
 /-- `i64.trunc_f64_s/u`; `none` is a trap -/
-def toI64 (signed : Bool) (a : BitVec 64) : Option (BitVec 64) := sealv (toI64Impl signed a)
+def toI64 : Bool → BitVec 64 → Option (BitVec 64) := sealv toI64Impl
 /-- `i32.trunc_sat_f64_s/u` -/
-def toI32Sat (signed : Bool) (a : BitVec 64) : BitVec 32 := sealv (toI32SatImpl signed a)
+def toI32Sat : Bool → BitVec 64 → BitVec 32 := sealv toI32SatImpl
 /-- `i64.trunc_sat_f64_s/u` -/
-def toI64Sat (signed : Bool) (a : BitVec 64) : BitVec 64 := sealv (toI64SatImpl signed a)
+def toI64Sat : Bool → BitVec 64 → BitVec 64 := sealv toI64SatImpl
 /-- `f64.convert_i32_s/u` -/
-def ofI32 (signed : Bool) (a : BitVec 32) : BitVec 64 := sealv (ofI32Impl signed a)
+def ofI32 : Bool → BitVec 32 → BitVec 64 := sealv ofI32Impl
 /-- `f64.convert_i64_s/u` -/
-def ofI64 (signed : Bool) (a : BitVec 64) : BitVec 64 := sealv (ofI64Impl signed a)
+def ofI64 : Bool → BitVec 64 → BitVec 64 := sealv ofI64Impl
 /-- `f64.promote_f32` -/
-def promote (nan : NanChoice) (a : BitVec 32) : BitVec 64 := sealv (promoteImpl nan a)
+def promote : NanChoice → BitVec 32 → BitVec 64 := sealv promoteImpl
 
-theorem unop_eq (nan : NanChoice) (op : FUnOp) (a : BitVec 64) : unop nan op a = unopImpl nan op a := sealv_eq _
+theorem unop_eq (nan : NanChoice) (op : FUnOp) (a : BitVec 64) : unop nan op a = unopImpl nan op a := by unfold unop; rw [sealv_eq]
 theorem binop_eq (nan : NanChoice) (op : FBinOp) (a b : BitVec 64) :
-    binop nan op a b = binopImpl nan op a b := sealv_eq _
-theorem rel_eq (op : FRelOp) (a b : BitVec 64) : rel op a b = relImpl op a b := sealv_eq _
-theorem toI32_eq (signed : Bool) (a : BitVec 64) : toI32 signed a = toI32Impl signed a := sealv_eq _
-theorem toI64_eq (signed : Bool) (a : BitVec 64) : toI64 signed a = toI64Impl signed a := sealv_eq _
-theorem toI32Sat_eq (signed : Bool) (a : BitVec 64) : toI32Sat signed a = toI32SatImpl signed a := sealv_eq _
-theorem toI64Sat_eq (signed : Bool) (a : BitVec 64) : toI64Sat signed a = toI64SatImpl signed a := sealv_eq _
-theorem ofI32_eq (signed : Bool) (a : BitVec 32) : ofI32 signed a = ofI32Impl signed a := sealv_eq _
-theorem ofI64_eq (signed : Bool) (a : BitVec 64) : ofI64 signed a = ofI64Impl signed a := sealv_eq _
-theorem promote_eq (nan : NanChoice) (a : BitVec 32) : promote nan a = promoteImpl nan a := sealv_eq _
+    binop nan op a b = binopImpl nan op a b := by unfold binop; rw [sealv_eq]
+theorem rel_eq (op : FRelOp) (a b : BitVec 64) : rel op a b = relImpl op a b := by unfold rel; rw [sealv_eq]
+theorem toI32_eq (signed : Bool) (a : BitVec 64) : toI32 signed a = toI32Impl signed a := by unfold toI32; rw [sealv_eq]
+theorem toI64_eq (signed : Bool) (a : BitVec 64) : toI64 signed a = toI64Impl signed a := by unfold toI64; rw [sealv_eq]
+theorem toI32Sat_eq (signed : Bool) (a : BitVec 64) : toI32Sat signed a = toI32SatImpl signed a := by unfold toI32Sat; rw [sealv_eq]
+theorem toI64Sat_eq (signed : Bool) (a : BitVec 64) : toI64Sat signed a = toI64SatImpl signed a := by unfold toI64Sat; rw [sealv_eq]
+theorem ofI32_eq (signed : Bool) (a : BitVec 32) : ofI32 signed a = ofI32Impl signed a := by unfold ofI32; rw [sealv_eq]
+theorem ofI64_eq (signed : Bool) (a : BitVec 64) : ofI64 signed a = ofI64Impl signed a := by unfold ofI64; rw [sealv_eq]
+theorem promote_eq (nan : NanChoice) (a : BitVec 32) : promote nan a = promoteImpl nan a := by unfold promote; rw [sealv_eq]
 end F64
 
 /-! ### the float instructions, by opcode -/

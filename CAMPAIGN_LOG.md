@@ -14,7 +14,7 @@ descriptions; the axis table is repeated in `bench/RESULTS.md`.
 | A | Conformance (spec suite, CPS = direct style) | `campaign2/A-conformance` | pull request open; validator for `assert_invalid` deferred (see Decisions) |
 | C | Scale (modular checking, byte-range decode certificate, parallel files, 1 MB) | `campaign2/C-scale` | certificate, checker and controls done; a 1,056,860-byte third-party module certified; large-modules track frozen and running; scaling report and pull request pending |
 | D | Memory (lemma library, frame contracts, stack-free summaries, typed views) | `campaign2/D-memory` (on top of C) | library, frame theorem and per-function contracts done and kernel-checked; stack-free summaries for loop-free functions (calls included); regression, coverage numbers and pull request pending; loops: see Not done |
-| B | Floats | | not started |
+| B | Floats (all f32/f64 instructions, conversions, NaN choice) | `campaign2/B-floats` (on top of D) | semantics, lifter, runner, harness and controls done; spec suite float files 12,753 pass / 0 fail; floats dev split 1049/1049; regression, held-out first touch, fuzz, third-party set and pull request pending |
 | F | Host and WASI preview 1 | | not started |
 | G | Several modules (linking) | | not started |
 | E | Push-button properties | | not started |
@@ -124,6 +124,57 @@ target, every touch logged in `bench/results/HELDOUT_TOUCHES.log`.
 - 2026-12-18. **Leftover branch.** `campaign2/log` on the remote is an empty branch at
   `b173ad4` created by the write-access check. The session cannot delete remote
   branches; the maintainer can remove it.
+
+- 2026-12-18. **NaN results are chosen by an oracle that is part of the host
+  (workstream B).** The specification leaves two things open when an operator returns a
+  NaN: its sign, and, when an operand is a NaN that is not canonical, its payload (any
+  arithmetic NaN). Engines differ (x86-64 propagates the first NaN operand and has a
+  negative default NaN, AArch64 a positive one), so fixing one answer in the semantics
+  would let the kernel certify statements that are false on a real engine. The semantics
+  therefore takes `NanChoice := Nat → BitVec 64 → BitVec 64 → BitVec 64` (opcode, operand
+  bits ↦ bits) and builds the result so that every oracle is allowed: canonical operands
+  give the canonical NaN with the oracle's sign; otherwise the oracle's bits with exponent
+  and quiet bit forced. Every result the specification allows is reached by some oracle.
+  The oracle is the field `Host.nan`, so "for every host" includes "for every NaN choice".
+  **What the model fixes:** the choice is a function of the opcode and the operand bits.
+  An engine that answers differently for the same operation on the same operands at two
+  program points (possible in principle when a compiler swaps the operands of a
+  commutative instruction at one site and not at another) is outside the model. Making
+  the oracle depend on a program point would need instruction identities in the syntax;
+  making it stateful would make every float instruction an effect and cost the frame
+  contracts their "pure" class. Not done; recorded as a limitation.
+- 2026-12-18. **`Host` is a structure** (`call`, `nan`) instead of a function. This is a
+  change of the shape of a trusted definition: `host f args st` is now
+  `host.call f args st`, nothing else changes for integer programs. Before/after runs:
+  the regression of workstream D (before) and of workstream B (after), both listed in
+  `bench/RESULTS.md`. Workstream F adds the host state to the same structure.
+- 2026-12-18. **The syntax of float instructions is unchanged.** `Instr.fnum opcode` and
+  `Instr.other 0xFC sub []` are decoded exactly as in campaign 1 (no decode certificate
+  changes); `FOp.ofOpcode` and `FOp.ofOther` give them their meaning inside `plainStep`.
+  An opcode without a meaning still answers `unsupported`.
+- 2026-12-18. **`Float.lean` is a trusted definition file.** Softfloat by "exact result,
+  then round to nearest even" on `Nat`/`Int`; no machine floats anywhere. Evidence: the
+  13 float files of the official suite (12,753 assertions, 0 failures), bit-exact
+  agreement with V8 on the floats track, 20,000 random operand pairs against native
+  doubles for add, sub, mul, div, sqrt, floor, ceil.
+- 2026-12-18. **Execution uses a concrete oracle.** `nanX86` reproduces V8 on x86-64
+  (SSE propagation, negative default NaN, and the default NaN for `min`/`max` whatever
+  the payloads, which is what V8's code for these two does). `w2lrun --nan x86|arm|canonical`.
+  With it the differential test compares NaN bits exactly; no vector is compared "up to
+  NaN".
+- 2026-12-18. **Floats cross the JS boundary as integers.** The JS API canonicalises NaN
+  payloads, so the harness generates a wrapper module per test (imports the export,
+  takes and returns `i32`/`i64`, reinterprets next to the call). Vectors carry raw bits.
+
+- 2026-12-18. **Float primitives are sealed as functions, not as applications.**
+  First version: `F64.binop nan op a b := sealv (binopImpl nan op a b)`, as the integer
+  primitives are. Accepting a correct equation was fast, but rejecting a wrong one
+  (negative control: `.sub` stated as `.add`) took 6 minutes and 5 GB, because the kernel,
+  after the two applications differ, unfolds both `sealv` arguments and tries to compare
+  two softfloat computations on symbolic operands. Now `F64.binop := sealv binopImpl`:
+  two different applications of an opaque function have nothing to unfold, and all nine
+  float controls are rejected in about 2 seconds each. The integer primitives keep their
+  form: their bodies are one comparison deep and their controls were always fast.
 
 ## Baseline re-measured on this machine
 

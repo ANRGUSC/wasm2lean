@@ -269,6 +269,7 @@ def main():
     ap.add_argument('-j', type=int, default=2)
     ap.add_argument('--timeout', type=int, default=900)
     ap.add_argument('--limit', type=int, default=0)
+    ap.add_argument('--resume', action='store_true', help='keep the modules a stopped run of the same name finished')
     a = ap.parse_args()
     if a.track:
         man = json.load(open(os.path.join(ROOT, 'tracks', a.track, 'manifest.json')))
@@ -290,13 +291,21 @@ def main():
         with open(log, 'a') as f:
             f.write('%s run=%s commit=%s dirty=%s filter=%s modules=%d%s\n' % (
                 time.strftime('%Y-%m-%d %H:%M:%S'), name, rev, 'yes' if dirty else 'no', a.filter, len(mods),
-                ' track=' + a.track if a.track else ''))
+                (' track=' + a.track if a.track else '') + (' resume=yes' if a.resume else '')))
     t0 = time.time()
     results = []
     done = [0]
 
     def work(m):
-        r = eval_module(m, outdir, a.timeout, a.lean_jobs)
+        # every finished module is written at once, so that a stopped run can be resumed
+        keep = os.path.join(outdir, 'done', ns_of(m['id']) + '.json')
+        if a.resume and os.path.exists(keep):
+            r = json.load(open(keep))
+        else:
+            r = eval_module(m, outdir, a.timeout, a.lean_jobs)
+            os.makedirs(os.path.dirname(keep), exist_ok=True)
+            json.dump(r, open(keep + '.tmp', 'w'))
+            os.replace(keep + '.tmp', keep)
         done[0] += 1
         bad = [n for n, it in r['items'].items() if not (it['lift'] and it['cert'] and it['diff'])]
         if bad or r['errors']:

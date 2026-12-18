@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """The full regression, one step after the other, with the time and the memory of every step.
 
-  python3 bench/regress.py --name PREFIX [--steps a,b,...] [--list]
+  python3 bench/regress.py --name PREFIX [--steps a,b,...] [--list] [--recheck]
+
+Without --steps: the steps of one module (`QUICK`).  `--steps link` stands for the steps
+of the linking semantics (`LINK`).
 
 Each step is one of the runners of this directory under the run name PREFIX-STEP (its own
 results go to bench/results/PREFIX-STEP/ as always).  This script adds what the runners do
@@ -43,11 +46,18 @@ STEPS = {
     'wasi-heldout':      ('python3 -u bench/wasi.py eval --split heldout --name {n} -j 2 --lean-jobs 1 --resume', 'WASI track, held-out split'),
     'wasi-ood':          ('python3 -u bench/wasi.py eval --dir bench/build/ood-wasi --name {n} -j 2 --lean-jobs 1 --resume', 'WASI, the official wasi-testsuite (out of distribution)'),
     'wasi-divergent':    ('python3 -u bench/wasi.py divergent --name {n}', 'WASI programs on which the reference runtimes disagree'),
+    'trap-mutants':      ('python3 bench/trap_mutants.py --name {n}', 'wrong semantics of traps, each to be caught by the trap regression'),
+    'spec-link':         ('python3 bench/spec.py run --link --name {n}', 'official core suite on the linking semantics, direct-style interpreter'),
+    'spec-link-cps':     ('python3 bench/spec.py run --link --cps --name {n}', 'official core suite on the linking semantics, CPS'),
+    'multi-dev':         ('python3 -u bench/link.py eval --split dev --name {n} -j 2', 'programs of several modules, dev split'),
+    'multi-heldout':     ('python3 -u bench/link.py eval --split heldout --name {n} -j 2', 'programs of several modules, held-out split (touched before)'),
+    'fuzz-link':         ('python3 -u bench/link.py eval --manifest bench/fuzz_link_manifest.json --name {n} -j 2', 'generated programs of several modules'),
 }
+LINK = ['trap-mutants', 'spec-link', 'spec-link-cps', 'multi-heldout', 'multi-dev', 'fuzz-link']
 QUICK = ['controls', 'trap-store', 'spec', 'spec-cps', 'heldout', 'dev', 'fuzz', 'floats-dev', 'floats-heldout', 'wild',
          'summaries-dev', 'summaries-heldout']
 
-HEAD = re.compile(r'ALL THREE|all as expected|agree and every|FAILED|^total|^all +\d|^TOTAL|pass.*fail.*skip|not as expected|functions fully|agree with both', re.M)
+HEAD = re.compile(r'ALL THREE|all as expected|agree and every|FAILED|^total|^all +\d|^TOTAL|pass.*fail.*skip|not as expected|functions fully|agree with both|mutants, \d+ killed', re.M)
 
 
 def one(cmd, log):
@@ -98,7 +108,7 @@ def main():
     rev = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=TOP, capture_output=True, text=True).stdout.strip()
     dirty = bool(subprocess.run(['git', 'status', '--porcelain', '--untracked-files=no'], cwd=TOP, capture_output=True, text=True).stdout.strip())
     bad = 0
-    todo = list(doc['steps']) if a.recheck else [s for s in a.steps.split(',') if s]
+    todo = list(doc['steps']) if a.recheck else [x for s in a.steps.split(',') if s for x in (LINK if s == 'link' else [s])]
     for step in todo:
         if step not in STEPS:
             sys.exit('no step %r; --list shows them' % step)

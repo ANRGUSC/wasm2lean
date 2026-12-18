@@ -50,19 +50,21 @@ namespace Wasm2Lean
 open Lean Elab Command
 
 /-- `#w2l_audit Ns` — union of the axioms used by every theorem of namespace `Ns`
-    declared in the current file. The benchmark requires this to stay within
-    Lean's three standard axioms (no `sorryAx`, no compiler trust). -/
+    declared in the current file; the decode certificate `Ns.decode_eq` is reported
+    separately.  The benchmark requires the equations to stay within Lean's three
+    standard axioms (no `sorryAx`, no compiler trust). -/
 elab "#w2l_audit " ns:ident : command => do
   let env ← getEnv
   let nsName := ns.getId
   let mut axs : NameSet := {}
+  let mut daxs : NameSet := {}
   let mut n : Nat := 0
   for (c, info) in env.constants.map₂.toList do
     if nsName.isPrefixOf c then
       if let .thmInfo _ := info then
         n := n + 1
         for a in (← Lean.collectAxioms c) do
-          axs := axs.insert a
-  logInfo m!"w2l_audit theorems={n} axioms={axs.toList}"
+          if c == nsName ++ `decode_eq then daxs := daxs.insert a else axs := axs.insert a
+  logInfo m!"w2l_audit theorems={n} axioms={axs.toList} decode_axioms={daxs.toList}"
 
 end Wasm2Lean

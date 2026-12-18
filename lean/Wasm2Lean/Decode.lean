@@ -123,6 +123,10 @@ def memarg (mk : Nat → Nat → Instr) (bs : List Nat) : P Instr :=
 def lookup {α : Type} (l : List α) (i : Nat) (mk : α → Instr) (bs : List Nat) : P Instr :=
   match l[i]? with | some x => some (mk x, bs) | none => none
 
+/-! Instruction decoding is split into small functions on purpose: the kernel
+    instantiates a whole function body at every call, so small bodies keep the
+    decode certificate cheap. -/
+
 /-- 0xFC-prefixed instructions -/
 def decFC (bs : List Nat) : P Instr :=
   match u32 bs with
@@ -144,52 +148,94 @@ def decFC (bs : List Nat) : P Instr :=
     else if sub = 13 ∨ sub = 15 ∨ sub = 16 ∨ sub = 17 then idx1 (fun a => .other 0xFC sub [a]) r
     else none
 
-/-- every instruction except the structured ones (block/loop/if/else/end) -/
-def decPlain (op : Nat) (bs : List Nat) : P Instr :=
-  if op < 0x20 then
-    if op = 0x00 then some (.unreachable, bs)
-    else if op = 0x01 then some (.nop, bs)
-    else if op = 0x0C then idx1 .br bs
-    else if op = 0x0D then idx1 .brIf bs
-    else if op = 0x0E then
-      (match vec u32 bs with
-       | some (ls, r) => (match u32 r with | some (d, r') => some (.brTable ls d, r') | none => none)
+/-- memarg immediates kept as raw numbers (instructions without semantics) -/
+def rawMemarg (op sub : Nat) (bs : List Nat) : P Instr :=
+  match u32 bs with
+  | some (a, r) => (match u32 r with | some (o, r') => some (.other op sub [a, o], r') | none => none)
+  | none => none
+
+/-- 0xFD-prefixed (SIMD) instructions: decoded, no semantics -/
+def decFD (bs : List Nat) : P Instr :=
+  match u32 bs with
+  | none => none
+  | some (sub, r) =>
+    if sub < 12 ∨ sub = 92 ∨ sub = 93 then rawMemarg 0xFD sub r
+    else if sub = 12 ∨ sub = 13 then
+      (match takeN 16 r with | some (b, r') => some (.other 0xFD sub b, r') | none => none)
+    else if 21 ≤ sub ∧ sub ≤ 34 then
+      (match r with | l :: r' => some (.other 0xFD sub [l], r') | [] => none)
+    else if 84 ≤ sub ∧ sub ≤ 91 then
+      (match u32 r with
+       | some (a, r1) => (match u32 r1 with
+          | some (o, l :: r2) => some (.other 0xFD sub [a, o, l], r2) | _ => none)
        | none => none)
-    else if op = 0x0F then some (.ret, bs)
-    else if op = 0x10 then idx1 .call bs
-    else if op = 0x11 then
-      (match u32 bs with
-       | some (t, r) => (match u32 r with | some (tb, r') => some (.callIndirect t tb, r') | none => none)
-       | none => none)
-    else if op = 0x1A then some (.drop, bs)
-    else if op = 0x1B then some (.select, bs)
-    else if op = 0x1C then
-      (match vec valType bs with | some (_, r) => some (.select, r) | none => none)
-    else none
-  else if op < 0x28 then
-    if op = 0x20 then idx1 .localGet bs
-    else if op = 0x21 then idx1 .localSet bs
-    else if op = 0x22 then idx1 .localTee bs
-    else if op = 0x23 then idx1 .globalGet bs
-    else if op = 0x24 then idx1 .globalSet bs
-    else if op = 0x25 ∨ op = 0x26 then idx1 (fun t => .other op 0 [t]) bs
-    else none
-  else if op < 0x36 then
+    else some (.other 0xFD sub [], r)
+
+/-- 0xFE-prefixed (threads) instructions: decoded, no semantics -/
+def decFE (bs : List Nat) : P Instr :=
+  match u32 bs with
+  | none => none
+  | some (sub, r) =>
+    if sub = 3 then (match r with | z :: r' => some (.other 0xFE 3 [z], r') | [] => none)
+    else rawMemarg 0xFE sub r
+
+/-- opcodes below 0x20: control and parametric -/
+def decCtl (op : Nat) (bs : List Nat) : P Instr :=
+  if op = 0x00 then some (.unreachable, bs)
+  else if op = 0x01 then some (.nop, bs)
+  else if op = 0x0C then idx1 .br bs
+  else if op = 0x0D then idx1 .brIf bs
+  else if op = 0x0E then
+    (match vec u32 bs with
+     | some (ls, r) => (match u32 r with | some (d, r') => some (.brTable ls d, r') | none => none)
+     | none => none)
+  else if op = 0x0F then some (.ret, bs)
+  else if op = 0x10 then idx1 .call bs
+  else if op = 0x11 then
+    (match u32 bs with
+     | some (t, r) => (match u32 r with | some (tb, r') => some (.callIndirect t tb, r') | none => none)
+     | none => none)
+  else if op = 0x12 then idx1 (fun f => .other 0x12 0 [f]) bs
+  else if op = 0x13 then
+    (match u32 bs with
+     | some (t, r) => (match u32 r with | some (tb, r') => some (.other 0x13 0 [t, tb], r') | none => none)
+     | none => none)
+  else if op = 0x1A then some (.drop, bs)
+  else if op = 0x1B then some (.select, bs)
+  else if op = 0x1C then
+    (match vec valType bs with | some (_, r) => some (.select, r) | none => none)
+  else none
+
+/-- 0x20 .. 0x27: variables and table access -/
+def decVar (op : Nat) (bs : List Nat) : P Instr :=
+  if op = 0x20 then idx1 .localGet bs
+  else if op = 0x21 then idx1 .localSet bs
+  else if op = 0x22 then idx1 .localTee bs
+  else if op = 0x23 then idx1 .globalGet bs
+  else if op = 0x24 then idx1 .globalSet bs
+  else if op = 0x25 ∨ op = 0x26 then idx1 (fun t => .other op 0 [t]) bs
+  else none
+
+/-- 0x28 .. 0x44: memory and constants -/
+def decMem (op : Nat) (bs : List Nat) : P Instr :=
+  if op < 0x36 then
     (match loadOps[op - 0x28]? with | some l => memarg (.load l) bs | none => none)
   else if op < 0x3F then
     (match storeOps[op - 0x36]? with | some s => memarg (.store s) bs | none => none)
-  else if op < 0x45 then
-    if op = 0x3F then (match bs with | 0 :: r => some (.memorySize, r) | _ => none)
-    else if op = 0x40 then (match bs with | 0 :: r => some (.memoryGrow, r) | _ => none)
-    else if op = 0x41 then
-      (match sLEB 5 bs with | some (v, r) => some (.i32Const (BitVec.ofInt 32 v), r) | none => none)
-    else if op = 0x42 then
-      (match sLEB 10 bs with | some (v, r) => some (.i64Const (BitVec.ofInt 64 v), r) | none => none)
-    else if op = 0x43 then
-      (match leN 4 bs with | some (v, r) => some (.f32Const (BitVec.ofNat 32 v), r) | none => none)
-    else
-      (match leN 8 bs with | some (v, r) => some (.f64Const (BitVec.ofNat 64 v), r) | none => none)
-  else if op = 0x45 then some (.ieqz .w32, bs)
+  else if op = 0x3F then (match bs with | 0 :: r => some (.memorySize, r) | _ => none)
+  else if op = 0x40 then (match bs with | 0 :: r => some (.memoryGrow, r) | _ => none)
+  else if op = 0x41 then
+    (match sLEB 5 bs with | some (v, r) => some (.i32Const (BitVec.ofInt 32 v), r) | none => none)
+  else if op = 0x42 then
+    (match sLEB 10 bs with | some (v, r) => some (.i64Const (BitVec.ofInt 64 v), r) | none => none)
+  else if op = 0x43 then
+    (match leN 4 bs with | some (v, r) => some (.f32Const (BitVec.ofNat 32 v), r) | none => none)
+  else
+    (match leN 8 bs with | some (v, r) => some (.f64Const (BitVec.ofNat 64 v), r) | none => none)
+
+/-- 0x45 .. 0x8A: comparisons and integer arithmetic -/
+def decNumA (op : Nat) (bs : List Nat) : P Instr :=
+  if op = 0x45 then some (.ieqz .w32, bs)
   else if op < 0x50 then lookup relOps (op - 0x46) (.irelop .w32) bs
   else if op = 0x50 then some (.ieqz .w64, bs)
   else if op < 0x5B then lookup relOps (op - 0x51) (.irelop .w64) bs
@@ -197,8 +243,11 @@ def decPlain (op : Nat) (bs : List Nat) : P Instr :=
   else if op < 0x6A then lookup unOps (op - 0x67) (.iunop .w32) bs
   else if op < 0x79 then lookup binOps (op - 0x6A) (.ibinop .w32) bs
   else if op < 0x7C then lookup unOps (op - 0x79) (.iunop .w64) bs
-  else if op < 0x8B then lookup binOps (op - 0x7C) (.ibinop .w64) bs
-  else if op < 0xA7 then some (.fnum op, bs)
+  else lookup binOps (op - 0x7C) (.ibinop .w64) bs
+
+/-- 0x8B .. 0xC4: float arithmetic, conversions, sign extension -/
+def decNumB (op : Nat) (bs : List Nat) : P Instr :=
+  if op < 0xA7 then some (.fnum op, bs)
   else if op = 0xA7 then some (.cvt .wrapI64, bs)
   else if op < 0xAC then some (.fnum op, bs)
   else if op = 0xAC then some (.cvt .extendI32S, bs)
@@ -209,61 +258,84 @@ def decPlain (op : Nat) (bs : List Nat) : P Instr :=
   else if op = 0xC1 then some (.iunop .w32 .ext16s, bs)
   else if op = 0xC2 then some (.iunop .w64 .ext8s, bs)
   else if op = 0xC3 then some (.iunop .w64 .ext16s, bs)
-  else if op = 0xC4 then some (.iunop .w64 .ext32s, bs)
-  else if op = 0xD0 then (match bs with | t :: r => some (.other 0xD0 0 [t], r) | [] => none)
+  else some (.iunop .w64 .ext32s, bs)
+
+/-- 0xC5 and above: references and prefixed instructions -/
+def decHigh (op : Nat) (bs : List Nat) : P Instr :=
+  if op = 0xD0 then (match bs with | t :: r => some (.other 0xD0 0 [t], r) | [] => none)
   else if op = 0xD1 then some (.other 0xD1 0 [], bs)
   else if op = 0xD2 then idx1 (fun x => .other 0xD2 0 [x]) bs
   else if op = 0xFC then decFC bs
+  else if op = 0xFD then decFD bs
+  else if op = 0xFE then decFE bs
   else none
+
+/-- every instruction except the structured ones (block/loop/if/else/end) -/
+def decPlain (op : Nat) (bs : List Nat) : P Instr :=
+  if op < 0x45 then
+    if op < 0x20 then decCtl op bs
+    else if op < 0x28 then decVar op bs
+    else decMem op bs
+  else if op < 0x8B then decNumA op bs
+  else if op < 0xC5 then decNumB op bs
+  else decHigh op bs
+
+abbrev IRes := Option (Instrs × Nat × List Nat)
+
+def stepBlock (rec : List Nat → IRes) (op : Nat) (bs : List Nat) : IRes :=
+  match blockType bs with
+  | none => none
+  | some (bt, r) =>
+    match rec r with
+    | some (body, t, r2) =>
+      if t = 0x0B then
+        match rec r2 with
+        | some (rest, t', r3) =>
+          some (.cons (if op = 0x02 then .block bt body else .loop bt body) rest, t', r3)
+        | none => none
+      else none
+    | none => none
+
+def stepIf (rec : List Nat → IRes) (bs : List Nat) : IRes :=
+  match blockType bs with
+  | none => none
+  | some (bt, r) =>
+    match rec r with
+    | some (thn, t, r2) =>
+      if t = 0x05 then
+        match rec r2 with
+        | some (els, t2, r3) =>
+          if t2 = 0x0B then
+            match rec r3 with
+            | some (rest, t', r4) => some (.cons (.ite bt thn els) rest, t', r4)
+            | none => none
+          else none
+        | none => none
+      else
+        match rec r2 with
+        | some (rest, t', r3) => some (.cons (.ite bt thn .nil) rest, t', r3)
+        | none => none
+    | none => none
+
+def stepPlain (rec : List Nat → IRes) (op : Nat) (bs : List Nat) : IRes :=
+  match decPlain op bs with
+  | some (i, r) =>
+    (match rec r with
+     | some (rest, t, r2) => some (.cons i rest, t, r2)
+     | none => none)
+  | none => none
 
 /-- Instruction sequence up to and including its terminator (`end` 0x0B or
     `else` 0x05); returns the sequence, the terminator and the remaining bytes. -/
-def instrs : Nat → List Nat → Option (Instrs × Nat × List Nat)
+def instrs : Nat → List Nat → IRes
   | 0, _ => none
   | _, [] => none
   | f+1, op :: bs =>
     if op = 0x0B then some (.nil, 0x0B, bs)
     else if op = 0x05 then some (.nil, 0x05, bs)
-    else if op = 0x02 ∨ op = 0x03 then
-      match blockType bs with
-      | none => none
-      | some (bt, r) =>
-        match instrs f r with
-        | some (body, t, r2) =>
-          if t = 0x0B then
-            match instrs f r2 with
-            | some (rest, t', r3) =>
-              some (.cons (if op = 0x02 then .block bt body else .loop bt body) rest, t', r3)
-            | none => none
-          else none
-        | none => none
-    else if op = 0x04 then
-      match blockType bs with
-      | none => none
-      | some (bt, r) =>
-        match instrs f r with
-        | some (thn, t, r2) =>
-          if t = 0x05 then
-            match instrs f r2 with
-            | some (els, t2, r3) =>
-              if t2 = 0x0B then
-                match instrs f r3 with
-                | some (rest, t', r4) => some (.cons (.ite bt thn els) rest, t', r4)
-                | none => none
-              else none
-            | none => none
-          else
-            match instrs f r2 with
-            | some (rest, t', r3) => some (.cons (.ite bt thn .nil) rest, t', r3)
-            | none => none
-        | none => none
-    else
-      match decPlain op bs with
-      | some (i, r) =>
-        (match instrs f r with
-         | some (rest, t, r2) => some (.cons i rest, t, r2)
-         | none => none)
-      | none => none
+    else if op = 0x02 ∨ op = 0x03 then stepBlock (instrs f) op bs
+    else if op = 0x04 then stepIf (instrs f) bs
+    else stepPlain (instrs f) op bs
 
 /-- an expression: instructions terminated by `end` -/
 def expr (bs : List Nat) : P Instrs :=

@@ -123,6 +123,10 @@ def plain(op, r):
     if op == 0x11:
         t = r.u(); tb = r.u()
         return ('call_indirect', t, tb)
+    if op == 0x12: return ('other', 0x12, 0, [r.u()])
+    if op == 0x13:
+        t = r.u(); tb = r.u()
+        return ('other', 0x13, 0, [t, tb])
     if op == 0x1A: return ('drop',)
     if op == 0x1B: return ('select',)
     if op == 0x1C:
@@ -192,6 +196,22 @@ def plain(op, r):
             a = r.u(); b = r.u()
             return ('other', 0xFC, sub, [a, b])
         if sub in (13, 15, 16, 17): return ('other', 0xFC, sub, [r.u()])
+    if op == 0xFD:      # SIMD: decoded, no semantics
+        sub = r.u()
+        if sub < 12 or sub in (92, 93):
+            a = r.u(); o = r.u()
+            return ('other', 0xFD, sub, [a, o])
+        if sub in (12, 13): return ('other', 0xFD, sub, list(r.take(16)))
+        if 21 <= sub <= 34: return ('other', 0xFD, sub, [r.byte()])
+        if 84 <= sub <= 91:
+            a = r.u(); o = r.u(); l = r.byte()
+            return ('other', 0xFD, sub, [a, o, l])
+        return ('other', 0xFD, sub, [])
+    if op == 0xFE:      # threads: decoded, no semantics
+        sub = r.u()
+        if sub == 3: return ('other', 0xFE, 3, [r.byte()])
+        a = r.u(); o = r.u()
+        return ('other', 0xFE, sub, [a, o])
     raise ParseError('unsupported opcode %#x' % op)
 
 

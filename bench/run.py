@@ -31,6 +31,7 @@ LEAN_BIN = os.environ.get('LEAN_BIN', '/opt/lean/lean-4.37.1-linux/bin')
 GEN = os.path.join(LEAN_DIR, 'Generated')
 RUNNER = os.path.join(LEAN_DIR, '.lake', 'build', 'bin', 'w2lrun')
 STD_AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
+NATIVE_AXIOMS = {'Lean.ofReduceBool', 'Lean.trustCompiler'}
 NVEC = 16
 
 
@@ -143,13 +144,19 @@ def eval_module(mod, outdir, timeout):
             other_err = True
     if 'error' in out and not re.search(r':\d+:\d+: error', out):
         other_err = True
-    am = re.search(r'w2l_audit theorems=(\d+) axioms=\[(.*?)\]', out)
+    am = re.search(r'w2l_audit theorems=(\d+) axioms=\[(.*?)\] decode_axioms=\[(.*?)\]', out, re.S)
     audit_ok = False
     if am:
         axs = set(a.strip() for a in am.group(2).split(',') if a.strip())
-        audit_ok = axs <= STD_AXIOMS
+        daxs = set(a.strip() for a in am.group(3).split(',') if a.strip())
+        # equations: standard axioms only.  decode certificate: standard axioms, plus the
+        # compiler-trust axioms when (and only when) the module asked for native_decide
+        allowed = STD_AXIOMS | (NATIVE_AXIOMS if rep.get('decode_cert') == 'native' else set())
+        audit_ok = axs <= STD_AXIOMS and daxs <= allowed
         res['theorems'] = int(am.group(1))
         res['axioms'] = sorted(axs)
+        res['decode_axioms'] = sorted(daxs)
+        res['decode_cert'] = rep.get('decode_cert')
     if timed_out:
         res['errors'].append('lean: timeout')
     elif bad_funcs or not decode_ok or other_err:

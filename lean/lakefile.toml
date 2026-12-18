@@ -12,3 +12,7 @@ globs = ["Generated.+"]
 [[lean_exe]]
 name = "w2lrun"
 root = "Main"
+
+[[lean_lib]]
+name = "Showcase"
+globs = ["Showcase.+"]

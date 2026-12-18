@@ -19,12 +19,13 @@ opaque Seal.spec {α : Type u} (a : α) : { b : α // b = a } := ⟨a, rfl⟩
 def sealv {α : Type u} (a : α) : α := (Seal.spec a).val
 theorem sealv_eq {α : Type u} (a : α) : sealv a = a := (Seal.spec a).property
 
-/-- `unpackBytes n x`: the `n` low bytes of `x`, least significant first.  Byte strings
+/-- `unpackBytes n x tail`: the `n` low bytes of `x`, least significant first, followed
+    by `tail`.  Byte strings
     are written as one numeric literal per chunk; the kernel unpacks them with
     its built-in big-number arithmetic. -/
-def unpackBytes : Nat → Nat → List Nat
-  | 0, _ => []
-  | n+1, x => x % 256 :: unpackBytes n (x / 256)
+def unpackBytes : Nat → Nat → List Nat → List Nat
+  | 0, _, tail => tail
+  | n+1, x, tail => x % 256 :: unpackBytes n (x / 256) tail
 
 inductive ValType
   | i32 | i64 | f32 | f64 | v128 | funcref | externref
@@ -118,9 +119,11 @@ mutual
     | fnum (opcode : Nat)
     /-- any other decoded instruction (no semantics): opcode, sub-opcode, immediates -/
     | other (opcode sub : Nat) (imms : List Nat)
+    deriving DecidableEq
   inductive Instrs
     | nil
     | cons (i : Instr) (is : Instrs)
+    deriving DecidableEq
 end
 
 instance : Inhabited Instrs := ⟨.nil⟩
@@ -153,46 +156,46 @@ structure Import where
   module : List Nat
   name : List Nat
   desc : ImportDesc
-  deriving Repr, Inhabited
+  deriving DecidableEq, Repr, Inhabited
 
 structure Func where
   type : Nat
   locals : List ValType
   body : Instrs
-  deriving Inhabited
+  deriving DecidableEq, Inhabited
 
 structure Global where
   type : ValType
   mutable : Bool
   init : Instrs
-  deriving Inhabited
+  deriving DecidableEq, Inhabited
 
 structure Export where
   name : List Nat
   kind : Nat    -- 0 func, 1 table, 2 mem, 3 global
   idx : Nat
-  deriving Repr, Inhabited
+  deriving DecidableEq, Repr, Inhabited
 
 inductive SegMode
   | active (idx : Nat) (offset : Instrs)
   | passive
   | declarative
-  deriving Inhabited
+  deriving DecidableEq, Inhabited
 
 structure Elem where
   mode : SegMode
   funcs : List (Option Nat)
-  deriving Inhabited
+  deriving DecidableEq, Inhabited
 
 structure Data where
   mode : SegMode
   bytes : List Nat
-  deriving Inhabited
+  deriving DecidableEq, Inhabited
 
 structure Table where
   ref : ValType
   lim : Limits
-  deriving Repr, Inhabited
+  deriving DecidableEq, Repr, Inhabited
 
 structure Module where
   types : List FuncType
@@ -206,7 +209,7 @@ structure Module where
   elems : List Elem
   datas : List Data
   dataCount : Option Nat
-  deriving Inhabited
+  deriving DecidableEq, Inhabited
 
 namespace Module
 

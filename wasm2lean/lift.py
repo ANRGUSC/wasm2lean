@@ -21,8 +21,9 @@ LEAN_TY = {'i32': 'BitVec 32', 'i64': 'BitVec 64', 'f32': 'BitVec 32', 'f64': 'B
 BITS = {'i32': 32, 'i64': 64, 'f32': 32, 'f64': 64}
 NUMERIC = ('i32', 'i64', 'f32', 'f64')
 
-MAX_EXPR = 40        # cut a node when a live expression grows beyond this many nodes
-MAX_INSTRS = 60      # cut a node after this many instructions
+LET_SIZE = 4         # a value written to a local/global is `let`-bound when larger than this
+MAX_EXPR = 400       # cut a node when a live expression grows beyond this many nodes
+MAX_INSTRS = 200     # cut a node after this many instructions
 CHUNK = 48           # instructions per code definition
 
 
@@ -124,6 +125,8 @@ def nat_list(xs):
 
 BYTE_CHUNK = 1024
 STRIP_THRESHOLD = 32768   # larger files are certified without their custom sections
+NATIVE_DECODE_THRESHOLD = 65536   # above this the decode certificate uses native_decide
+SEQUENTIAL_THRESHOLD = 8192       # above this the file is checked one declaration at a time
 
 
 def byte_list(bs):
@@ -132,11 +135,12 @@ def byte_list(bs):
     bs = bytes(bs)
     if len(bs) <= 64:
         return nat_list(bs)
-    parts = []
-    for i in range(0, len(bs), BYTE_CHUNK):
+    out = '[]'
+    starts = list(range(0, len(bs), BYTE_CHUNK))
+    for i in reversed(starts):
         ch = bs[i:i + BYTE_CHUNK]
-        parts.append('unpackBytes %d 0x%s' % (len(ch), ch[::-1].hex() or '0'))
-    return '(' + ' ++ '.join(parts) + ')'
+        out = '(unpackBytes %d 0x%s %s)' % (len(ch), ch[::-1].hex() or '0', out)
+    return out
 
 
 def vt_list(ts):
@@ -329,14 +333,14 @@ class FuncLifter:
         rest = self.cname(L, pos + 1)
         below = '[' + ', '.join('.%s s%d' % (ch.slot_types[i], i) for i in reversed(range(fr.base, base))) + ']'
         kp = self.kapp(fr)
-        kseq = '(seqK (fun c => execK %s %s c %s) %s)' % (self.ENV, rest, kp, kp)
+        kseq = '(seqK (fun c => execK %s %s c %s) %s)' % (rest, self.ENV, kp, kp)
         params = '(host : Host) (fuel : Nat)' + self.lf_params(ch.nloops) + \
                  ''.join(' (s%d : %s)' % (i, LEAN_TY[t]) for i, t in enumerate(ch.slot_types))
         if kind == 'loop':
             ch.d = fr.nloops
             ch.body = ins[2]
             bodyc = self.cname(ins[2], 0)
-            lk = '(loopK (fun c k => execK %s %s c k) %d %d %s %s' % (self.ENV, bodyc, np_, nr, below, kseq)
+            lk = '(loopK (fun c k => execK %s %s c k) %d %d %s %s' % (bodyc, self.ENV, np_, nr, below, kseq)
             self.kdefs.append('def %s %s : Res → FRes :=\n  loopStepK %s lf%d) %d %d %s %s'
                               % (ch.kname, params, lk, ch.d, np_, nr, below, kseq))
             ch.loopk = lk
@@ -355,7 +359,7 @@ class FuncLifter:
             self.work.append(nd)
             self.ndefs.append('defnode %s (host : Host) (fuel : Nat)%s%s : FRes :=\n  execK %s %s %s %s'
                               % (nd.name, self.lf_params(fr.nloops), self.state_params(stack_types),
-                                 self.ENV, self.cname(L, pos), self.config_vars(fr, stack_types), self.kapp(fr)))
+                                 self.cname(L, pos), self.ENV, self.config_vars(fr, stack_types), self.kapp(fr)))
         return nd
 
     def jump_plain(self, L, pos, st, fr, stack):
@@ -485,13 +489,30 @@ class FuncLifter:
             elif op == 'local.get':
                 S.append((st.locals[ins[1]], self.ltys[ins[1]]))
             elif op == 'local.set':
-                st.locals[ins[1]] = S.pop()[0]
+                e = S.pop()[0]
+                if e.n > LET_SIZE:
+                    # name the value once: keeps the summary in SSA form and the term a DAG
+                    t = ctx.name('t')
+                    st.locals[ins[1]] = E(t)
+                    return 'let %s := %s\n    %s' % (t, e, self.seq(L, pos + 1, st, fr, ctx))
+                st.locals[ins[1]] = e
             elif op == 'local.tee':
-                st.locals[ins[1]] = S[-1][0]
+                e, ty = S[-1]
+                if e.n > LET_SIZE:
+                    t = ctx.name('t')
+                    S[-1] = (E(t), ty)
+                    st.locals[ins[1]] = E(t)
+                    return 'let %s := %s\n    %s' % (t, e, self.seq(L, pos + 1, st, fr, ctx))
+                st.locals[ins[1]] = e
             elif op == 'global.get':
                 S.append((st.globals[ins[1]], self.gtys[ins[1]]))
             elif op == 'global.set':
-                st.globals[ins[1]] = S.pop()[0]
+                e = S.pop()[0]
+                if e.n > LET_SIZE:
+                    t = ctx.name('t')
+                    st.globals[ins[1]] = E(t)
+                    return 'let %s := %s\n    %s' % (t, e, self.seq(L, pos + 1, st, fr, ctx))
+                st.globals[ins[1]] = e
             elif op == 'load':
                 a, _ = S.pop()
                 fn, conv, ty = LOADS[ins[1]]
@@ -645,7 +666,7 @@ STORES = {'i32': ('store32', None), 'i64': ('store64', None), 'f32': ('store32',
 
 
 class ModuleLifter:
-    def __init__(self, data: bytes, name: str, strip_custom=None):
+    def __init__(self, data: bytes, name: str, strip_custom=None, decode_cert=None):
         """strip_custom: True/False, or None = strip only when the file is large.
         The certificate `decode bytes = some module` is about `self.data`: the
         original file, or the file with its custom sections removed."""
@@ -656,6 +677,11 @@ class ModuleLifter:
         self.stripped = bool(strip_custom)
         self.data = wasmparse.strip_custom(data) if self.stripped else data
         self.name = name
+        # how `decode bytes = some module` is proved: by the kernel alone, or (for very
+        # large modules) by `native_decide`, which additionally trusts the Lean compiler
+        if decode_cert is None:
+            decode_cert = 'native' if len(self.data) > NATIVE_DECODE_THRESHOLD else 'kernel'
+        self.decode_cert = decode_cert
         self.gtys = self.m.global_types
         for t in self.gtys:
             if t not in NUMERIC:
@@ -734,6 +760,8 @@ class ModuleLifter:
         out.append('set_option maxHeartbeats 0')
         out.append('set_option linter.unusedVariables false')
         out.append('set_option autoImplicit false')
+        if len(self.data) > SEQUENTIAL_THRESHOLD:
+            out.append('set_option Elab.async false')
         out.append('namespace %s\n' % self.name)
         # lift first: lifting decides where code lists are split
         todo = [f for f in lifters if only is None or f in only]
@@ -751,7 +779,10 @@ class ModuleLifter:
             anyfl = FuncLifter.__new__(FuncLifter)
         out.append('\ndef module : Module :=\n  %s\n' % self.module_term(anyfl))
         out.append('/-- The module literal is exactly what the decoder reads from the bytes. -/')
-        out.append('theorem decode_eq : decode bytes = some module := by kernel_rfl\n')
+        if self.decode_cert == 'native':
+            out.append('theorem decode_eq : decode bytes = some module := by native_decide\n')
+        else:
+            out.append('theorem decode_eq : decode bytes = some module := by kernel_rfl\n')
         # entries
         for f in range(nimp + len(m.funcs)):
             ps, rs = m.func_type(f)
@@ -790,6 +821,7 @@ class ModuleLifter:
             'exports': {n.decode('utf8', 'replace'): i for n, k, i in m.exports if k == 0},
             'n_imported_funcs': nimp,
             'stripped_custom': self.stripped,
+            'decode_cert': self.decode_cert,
             'certified_bytes': len(self.data),
         }
         return '\n'.join(out) + '\n'

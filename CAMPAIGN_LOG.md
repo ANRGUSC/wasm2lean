@@ -500,6 +500,69 @@ Evidence that the correction is real and stays:
   store of a division trap taken before the preceding store, the store dropped at a
   host trap, the store dropped at a host exit.
 
+### What the correction did to the compiled interpreters, and the repair
+
+Found by the rerun the issue asks for, not by a wrong value: the WASI dev track came
+back with 290 of 292 items (`c2-F-wasi-dev`). The two others, `c_primes` and
+`c_random_clock` built with `zig cc -Os`, printed the right output on the model but
+needed more than the 120 s the track allows. Run alone they still did
+(`c2-F-wasi-dev-retry`): the sieve of 100,000 took 269 s in the `zig cc` build and 1.4 s
+in the wasi-sdk build of the same source.
+
+The cause is in the correction itself and is on `main` as well. Compiled Lean updates a
+byte array in place when nothing else refers to it and copies it otherwise. Since a trap
+carries the store, a store instruction reads
+
+    storeK op c.store.mem ea v (fun m => k (.ok …)) (k (.trap c.store)) (k .invalid)
+
+and the trap result, which refers to the memory, exists before the write. Every store
+therefore copies the whole memory. A module from wasi-sdk has two pages and nobody
+notices; `zig cc` gives a C program 257 pages (16.8 MB), where a store costs 1.45 ms. The
+compiled CPS definition is worse off: it also keeps the copies until the call returns
+(200,000 stores on **one** page run out of memory at 13 GB). Before the correction the
+same loop of 200,000 stores on 257 pages took 1.5 s.
+
+| 200,000 `i32.store8` in a loop, 257 pages | seconds |
+|---|---:|
+| before the correction (`campaign2/C-scale`, compiled CPS) | 1.5 (with 200,000 loads) |
+| after the correction, direct style (`001737b`) | 290 (1.45 ms per store; measured on 20,000) |
+| after the correction, compiled CPS | killed: out of memory |
+| direct style with the repair (`d0d3302`) | 0.3 |
+
+The repair leaves the trusted definitions as they are. `Direct.lean` gets `storeD`,
+`fillD`, `copyD`, `callD` and `hostCallD`, which take the configuration apart first and
+test the bounds before they write, and the theorems that they are the functions they
+replace (`storeD_eq`, `fillD_eq`, `copyD_eq`, `callD_eq`, `hostCallD_eq`). The direct
+`step` uses them; `plainStep_eq` and `invoke_eq`, which state that the direct-style
+interpreter computes what the CPS semantics computes, are proved against the unchanged
+semantics as before. Calls were part of it: the caller's stack and locals used to be read
+from the configuration inside the return continuation, which kept the caller's store
+referenced while the callee ran, so the first store of every callee copied the memory.
+
+Consequences, stated so that nobody reads more into a number than is there:
+
+- All runners now execute the direct-style interpreter by default, `w2lrun` (the
+  differential runner of the campaign-1 corpus) included; until this commit `w2lrun` ran
+  the compiled CPS definition. `--cps` selects the compiled reference definition in every
+  runner. The numbers of the corpus tracks from `c2-F2` on are produced by the
+  direct-style interpreter; by `invoke_eq` they are statements about `invoke`.
+- The compiled reference definition (`--cps`) still copies and keeps. It is used for
+  cross-checks on short runs: the official suite (`spec-cps`), the trap regression, and
+  2,000 iterations per case in `bench/inplace.py`. It is not fit for long runs. Making
+  it so needs either a `@[csimp]` replacement of `plainStep` inside the trusted file or
+  a different shape of the three memory instructions in the trusted definition; neither
+  was done here (see "Not done in F").
+- `memory.copy` still duplicates the memory once per instruction (`ByteArray.copySlice`
+  with the same array as source and destination), as it did before the correction.
+- A host call still copies the memory once when the host writes to it and the embedder
+  went through `callFn` of the trusted semantics rather than `callFnD`.
+
+`bench/inplace.py` (step `inplace` of `bench/regress.py`) keeps it that way: 200,000
+stores on 257 pages in a loop, in a callee, one store per call for 50,000 calls, 20,000
+`memory.fill`; each case is limited to 30 s and to four times the memory plus 200 MB of
+resident set, and on one page both interpreters must give the same answers and memory
+checksums.
+
 ### The WASI preview 1 model (`lean/Wasm2Lean/Wasi.lean`)
 
 - State: file descriptors, files and directories (a tree below one preopened directory),
@@ -583,6 +646,9 @@ since an arbitrary host need not look at its pointers.
 - The pointer-bounds statement is proved for the model's calls, not yet for whole
   functions on all inputs (workstream E).
 - `wasmtime` rejects exit codes of 126 and above; the model follows Node there.
+- The compiled reference definition (`--cps` in the runners) copies the memory on every
+  store and keeps the copies since traps carry the store; only the direct-style
+  interpreter was repaired (see above). The same holds on `main`.
 
 ## Dead ends
 

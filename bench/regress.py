@@ -69,7 +69,7 @@ def verdict(step, rc, text):
     if rc != 0:
         return False
     if step.startswith('spec'):
-        m = re.findall(r'(\d+) pass, (\d+) fail', text)
+        m = re.findall(r'pass\s+(\d+)\s+fail\s+(\d+)', text)
         return bool(m) and int(m[-1][1]) == 0
     m = re.search(r'ALL THREE\s+(\d+)\s+([\d.]+)%', text)
     if m and step in ('dev', 'heldout', 'floats-dev', 'floats-heldout', 'wasi-dev', 'wasi-heldout'):
@@ -82,6 +82,7 @@ def main():
     ap.add_argument('--name', default='regress-' + time.strftime('%Y%m%d-%H%M%S'))
     ap.add_argument('--steps', default=','.join(QUICK))
     ap.add_argument('--list', action='store_true')
+    ap.add_argument('--recheck', action='store_true', help='read the logs of the steps again and rewrite the table; runs nothing')
     ap.add_argument('--one', nargs=2, metavar=('CMD', 'LOG'), help=argparse.SUPPRESS)
     a = ap.parse_args()
     if a.one:
@@ -97,24 +98,30 @@ def main():
     rev = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=TOP, capture_output=True, text=True).stdout.strip()
     dirty = bool(subprocess.run(['git', 'status', '--porcelain', '--untracked-files=no'], cwd=TOP, capture_output=True, text=True).stdout.strip())
     bad = 0
-    for step in [s for s in a.steps.split(',') if s]:
+    todo = list(doc['steps']) if a.recheck else [s for s in a.steps.split(',') if s]
+    for step in todo:
         if step not in STEPS:
             sys.exit('no step %r; --list shows them' % step)
         cmd = STEPS[step][0].format(n=a.name + '-' + step)
         log = os.path.join(out, 'work', step + '.log')
-        print('[%s] %s: %s' % (time.strftime('%H:%M:%S'), step, cmd), flush=True)
-        r = subprocess.run([sys.executable, os.path.abspath(__file__), '--one', cmd, log], capture_output=True, text=True)
-        try:
-            m = json.loads(r.stdout.strip().split('\n')[-1])
-        except Exception:
-            m = {'rc': -1, 'wall': 0, 'cpu': 0, 'peak_rss_mb': 0}
+        if a.recheck:
+            old = doc['steps'][step]
+            m = {k: old[k] for k in ('rc', 'wall', 'cpu', 'peak_rss_mb')}
+            keep = {k: old[k] for k in ('commit', 'dirty', 'finished', 'command')}
+        else:
+            print('[%s] %s: %s' % (time.strftime('%H:%M:%S'), step, cmd), flush=True)
+            r = subprocess.run([sys.executable, os.path.abspath(__file__), '--one', cmd, log], capture_output=True, text=True)
+            try:
+                m = json.loads(r.stdout.strip().split('\n')[-1])
+            except Exception:
+                m = {'rc': -1, 'wall': 0, 'cpu': 0, 'peak_rss_mb': 0}
+            keep = dict(commit=rev, dirty=dirty, finished=time.strftime('%Y-%m-%d %H:%M:%S'), command=cmd)
         text = open(log, errors='replace').read() if os.path.exists(log) else ''
         heads = [l.strip() for l in text.split('\n') if HEAD.search(l)]
         ok = verdict(step, m['rc'], text)
         bad += not ok
-        doc['steps'][step] = dict(m, ok=ok, command=cmd, what=STEPS[step][1], commit=rev, dirty=dirty,
-                                  finished=time.strftime('%Y-%m-%d %H:%M:%S'), headline=heads[-3:],
-                                  tail=[l for l in text.split('\n') if l.strip()][-15:])
+        doc['steps'][step] = dict(m, ok=ok, what=STEPS[step][1], headline=heads[-3:],
+                                  tail=[l for l in text.split('\n') if l.strip()][-15:], **keep)
         print('    %s  %.0f s wall, %.0f s CPU, largest process %.0f MB  %s' % (
             'ok  ' if ok else 'FAIL', m['wall'], m['cpu'], m['peak_rss_mb'], ' | '.join(heads[-2:])[:300]), flush=True)
         json.dump(doc, open(jf, 'w'), indent=1)

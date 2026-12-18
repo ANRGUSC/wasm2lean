@@ -1,0 +1,7305 @@
+{
+ "track": "fuzz-link",
+ "modules": [
+  {
+   "id": "fuzzlink/fuzz0000/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0000",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0000/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0000/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0000/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0000/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0001/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0001",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0001/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0001/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0001/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0001/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0003/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0003",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0003/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0003/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0003/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0003/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0004/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0004",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0004/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0004/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0004/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0004/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0005/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0005",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0005/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0005/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0005/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0005/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0006/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0006",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0006/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0006/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0006/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0006/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0007/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0007",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 33,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0007/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0007/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0007/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0007/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0008/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0008",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0008/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0008/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0008/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0008/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0009/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0009",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 21,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0009/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0009/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0009/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0009/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0010/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0010",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 24,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0010/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0010/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0010/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0010/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0011/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0011",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0011/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0011/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0011/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0011/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0012/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0012",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 6,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0012/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0012/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0012/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0012/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0013/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0013",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0013/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0013/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0013/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0013/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0014/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0014",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0014/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0014/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0014/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0014/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0015/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0015",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0015/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0015/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0015/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0015/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0016/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0016",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 21,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0016/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0016/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0016/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0016/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0017/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0017",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0017/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0017/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0017/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0017/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0018/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0018",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0018/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0018/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0018/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0018/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0019/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0019",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0019/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0019/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0019/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0019/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0020/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0020",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0020/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0020/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0020/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0020/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0021/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0021",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0021/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0021/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0021/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0021/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0022/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0022",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0022/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0022/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0022/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0022/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0023/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0023",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0023/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0023/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0023/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0023/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0024/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0024",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 27,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0024/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0024/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0024/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0024/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0025/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0025",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0025/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0025/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0025/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0025/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0026/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0026",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0026/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0026/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0026/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0026/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0027/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0027",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 33,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0027/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0027/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0027/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0027/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0028/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0028",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0028/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0028/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0028/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0028/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0029/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0029",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 39,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0029/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0029/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0029/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0029/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0030/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0030",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 36,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0030/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0030/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0030/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0030/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0031/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0031",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0031/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0031/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0031/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0031/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0033/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0033",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0033/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0033/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0033/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0033/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0034/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0034",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0034/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0034/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0034/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0034/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0035/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0035",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 24,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0035/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0035/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0035/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0035/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0036/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0036",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0036/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0036/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0036/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0036/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0037/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0037",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0037/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0037/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0037/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0037/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0038/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0038",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 39,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0038/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0038/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0038/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0038/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0039/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0039",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0039/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0039/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0039/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0039/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0040/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0040",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0040/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0040/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0040/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0040/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0041/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0041",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0041/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0041/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0041/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0041/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0042/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0042",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0042/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0042/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0042/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0042/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0044/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0044",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0044/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0044/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0044/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0044/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0045/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0045",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0045/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0045/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0045/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0045/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0046/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0046",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0046/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0046/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0046/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0046/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0047/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0047",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0047/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0047/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0047/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0047/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0048/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0048",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 39,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0048/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0048/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0048/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0048/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0049/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0049",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0049/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0049/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0049/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0049/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0050/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0050",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0050/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0050/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0050/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0050/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0051/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0051",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0051/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0051/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0051/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0051/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0052/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0052",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0052/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0052/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0052/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0052/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0053/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0053",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0053/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0053/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0053/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0053/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0054/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0054",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0054/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0054/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0054/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0054/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0055/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0055",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0055/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0055/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0055/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0055/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0056/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0056",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 18,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0056/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0056/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0056/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0056/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0057/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0057",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 6,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0057/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0057/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0057/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0057/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0058/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0058",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0058/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0058/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0058/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0058/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0059/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0059",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0059/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0059/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0059/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0059/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0060/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0060",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0060/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0060/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0060/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0060/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0061/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0061",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 30,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0061/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0061/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0061/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0061/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0062/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0062",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0062/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0062/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0062/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0062/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0063/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0063",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 6,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0063/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0063/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0063/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0063/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0064/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0064",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 24,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0064/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0064/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0064/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0064/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0065/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0065",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 6,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0065/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0065/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0065/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0065/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0066/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0066",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 6,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0066/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0066/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0066/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0066/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0067/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0067",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0067/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0067/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0067/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0067/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0068/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0068",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 21,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0068/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0068/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0068/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0068/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0069/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0069",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0069/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0069/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0069/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0069/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0070/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0070",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 6,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0070/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0070/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0070/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0070/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0071/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0071",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 30,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0071/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0071/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0071/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0071/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0072/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0072",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0072/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0072/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0072/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0072/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0073/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0073",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 24,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0073/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0073/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0073/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0073/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0074/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0074",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 18,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0074/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0074/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0074/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0074/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0075/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0075",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0075/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0075/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0075/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0075/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0076/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0076",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 18,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0076/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0076/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0076/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0076/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0077/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0077",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 18,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0077/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0077/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0077/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0077/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0078/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0078",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 18,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0078/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0078/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0078/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0078/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0079/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0079",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 18,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0079/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0079/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0079/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0079/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0080/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0080",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0080/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0080/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0080/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0080/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0081/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0081",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0081/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0081/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0081/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0081/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0082/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0082",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0082/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0082/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0082/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0082/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0083/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0083",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0083/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0083/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0083/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0083/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0084/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0084",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 24,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0084/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0084/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0084/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0084/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0085/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0085",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 30,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0085/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0085/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0085/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0085/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0086/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0086",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 6,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0086/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0086/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0086/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0086/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0087/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0087",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 27,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0087/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0087/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0087/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0087/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0088/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0088",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 18,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0088/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0088/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0088/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0088/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0089/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0089",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0089/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0089/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0089/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0089/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0090/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0090",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0090/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0090/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0090/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0090/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0091/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0091",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0091/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0091/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0091/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0091/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0092/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0092",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 18,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0092/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0092/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0092/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0092/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0093/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0093",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 36,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0093/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0093/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0093/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0093/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0094/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0094",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 6,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0094/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0094/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0094/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0094/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0095/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0095",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 18,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0095/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0095/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0095/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0095/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0096/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0096",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 24,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0096/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0096/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0096/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0096/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0097/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0097",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0097/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0097/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0097/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0097/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0098/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0098",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 18,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0098/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0098/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0098/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0098/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0099/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0099",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 36,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0099/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0099/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0099/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0099/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0100/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0100",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 18,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0100/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0100/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0100/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0100/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0101/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0101",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0101/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0101/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0101/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0101/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0102/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0102",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 6,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0102/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0102/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0102/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0102/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0103/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0103",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0103/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0103/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0103/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0103/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0104/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0104",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 6,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0104/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0104/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0104/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0104/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0105/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0105",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0105/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0105/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0105/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0105/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0106/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0106",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 24,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0106/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0106/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0106/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0106/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0107/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0107",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0107/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0107/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0107/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0107/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0108/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0108",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0108/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0108/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0108/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0108/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0109/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0109",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 21,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0109/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0109/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0109/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0109/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0110/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0110",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 18,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0110/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0110/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0110/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0110/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0111/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0111",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 21,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0111/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0111/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0111/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0111/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0112/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0112",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 18,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0112/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0112/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0112/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0112/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0113/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0113",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0113/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0113/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0113/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0113/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0114/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0114",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0114/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0114/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0114/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0114/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0115/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0115",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0115/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0115/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0115/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0115/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0116/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0116",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 30,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0116/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0116/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0116/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0116/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0117/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0117",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 6,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0117/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0117/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0117/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0117/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0118/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0118",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 39,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0118/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0118/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0118/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0118/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0119/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0119",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 18,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0119/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0119/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0119/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0119/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0120/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0120",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 18,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0120/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0120/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0120/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0120/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0121/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0121",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0121/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0121/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0121/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0121/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0122/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0122",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 24,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0122/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0122/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0122/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0122/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0123/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0123",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0123/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0123/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0123/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0123/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0124/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0124",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 24,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0124/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0124/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0124/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0124/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0125/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0125",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0125/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0125/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0125/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0125/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0126/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0126",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 30,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0126/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0126/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0126/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0126/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0128/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0128",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0128/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0128/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0128/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0128/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0129/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0129",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0129/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0129/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0129/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0129/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0130/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0130",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 18,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0130/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0130/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0130/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0130/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0131/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0131",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 6,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0131/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0131/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0131/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0131/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0132/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0132",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0132/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0132/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0132/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0132/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0133/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0133",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 21,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0133/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0133/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0133/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0133/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0134/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0134",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 6,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0134/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0134/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0134/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0134/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0135/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0135",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 24,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0135/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0135/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0135/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0135/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0136/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0136",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 36,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0136/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0136/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0136/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0136/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0137/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0137",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0137/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0137/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0137/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0137/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0138/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0138",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0138/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0138/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0138/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0138/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0140/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0140",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 6,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0140/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0140/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0140/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0140/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0141/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0141",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 18,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0141/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0141/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0141/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0141/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0142/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0142",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 36,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0142/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0142/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0142/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0142/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0143/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0143",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0143/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0143/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0143/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0143/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0144/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0144",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 21,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0144/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0144/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0144/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0144/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0145/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0145",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0145/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0145/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0145/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0145/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0146/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0146",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0146/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0146/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0146/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0146/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0147/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0147",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 24,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0147/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0147/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0147/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0147/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0148/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0148",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0148/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0148/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0148/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0148/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0149/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0149",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0149/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0149/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0149/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0149/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0150/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0150",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 24,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0150/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0150/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0150/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0150/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0151/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0151",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0151/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0151/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0151/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0151/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0152/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0152",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 30,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0152/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0152/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0152/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0152/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0153/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0153",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0153/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0153/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0153/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0153/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0154/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0154",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0154/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0154/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0154/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0154/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0155/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0155",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0155/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0155/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0155/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0155/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0156/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0156",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0156/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0156/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0156/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0156/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0157/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0157",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0157/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0157/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0157/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0157/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0158/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0158",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0158/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0158/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0158/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0158/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0159/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0159",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0159/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0159/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0159/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0159/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0160/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0160",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 6,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0160/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0160/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0160/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0160/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0161/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0161",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 30,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0161/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0161/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0161/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0161/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0162/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0162",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0162/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0162/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0162/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0162/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0163/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0163",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0163/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0163/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0163/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0163/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0164/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0164",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0164/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0164/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0164/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0164/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0166/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0166",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 6,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0166/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0166/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0166/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0166/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0167/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0167",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0167/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0167/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0167/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0167/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0168/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0168",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0168/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0168/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0168/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0168/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0169/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0169",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0169/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0169/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0169/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0169/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0170/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0170",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0170/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0170/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0170/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0170/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0171/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0171",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 33,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0171/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0171/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0171/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0171/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0172/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0172",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0172/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0172/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0172/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0172/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0173/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0173",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 30,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0173/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0173/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0173/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0173/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0174/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0174",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0174/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0174/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0174/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0174/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0175/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0175",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0175/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0175/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0175/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0175/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0176/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0176",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0176/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0176/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0176/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0176/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0177/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0177",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0177/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0177/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0177/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0177/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0178/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0178",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0178/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0178/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0178/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0178/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0179/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0179",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 6,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0179/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0179/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0179/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0179/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0180/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0180",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0180/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0180/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0180/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0180/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0181/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0181",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0181/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0181/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0181/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0181/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0182/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0182",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0182/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0182/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0182/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0182/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0183/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0183",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0183/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0183/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0183/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0183/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0184/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0184",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0184/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0184/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0184/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0184/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0185/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0185",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0185/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0185/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0185/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0185/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0186/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0186",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0186/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0186/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0186/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0186/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0187/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0187",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 21,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0187/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0187/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0187/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0187/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0188/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0188",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 6,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0188/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0188/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0188/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0188/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0189/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0189",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 21,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0189/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0189/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0189/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0189/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0190/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0190",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0190/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0190/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0190/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0190/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0191/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0191",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 36,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0191/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0191/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0191/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0191/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0192/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0192",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0192/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0192/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0192/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0192/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0193/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0193",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0193/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0193/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0193/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0193/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0194/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0194",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 18,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0194/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0194/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0194/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0194/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0195/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0195",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 30,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0195/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0195/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0195/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0195/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0196/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0196",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0196/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0196/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0196/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0196/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0197/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0197",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0197/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0197/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0197/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0197/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0198/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0198",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0198/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0198/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0198/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0198/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0199/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0199",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0199/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0199/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0199/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0199/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0200/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0200",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 6,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0200/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0200/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0200/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0200/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0201/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0201",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0201/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0201/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0201/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0201/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0202/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0202",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 6,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0202/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0202/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0202/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0202/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0203/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0203",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0203/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0203/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0203/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0203/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0204/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0204",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 45,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0204/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0204/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0204/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0204/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0205/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0205",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0205/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0205/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0205/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0205/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0206/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0206",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0206/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0206/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0206/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0206/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0207/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0207",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 21,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0207/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0207/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0207/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0207/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0208/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0208",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0208/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0208/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0208/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0208/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0209/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0209",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0209/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0209/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0209/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0209/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0210/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0210",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0210/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0210/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0210/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0210/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0211/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0211",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0211/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0211/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0211/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0211/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0212/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0212",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0212/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0212/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0212/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0212/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0213/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0213",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0213/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0213/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0213/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0213/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0214/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0214",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 36,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0214/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0214/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0214/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0214/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0215/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0215",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0215/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0215/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0215/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0215/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0216/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0216",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0216/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0216/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0216/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0216/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0217/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0217",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0217/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0217/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0217/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0217/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0218/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0218",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 27,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0218/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0218/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0218/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0218/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0219/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0219",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0219/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0219/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0219/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0219/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0220/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0220",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 6,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0220/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0220/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0220/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0220/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0221/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0221",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0221/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0221/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0221/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0221/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0222/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0222",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0222/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0222/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0222/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0222/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0223/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0223",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 27,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0223/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0223/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0223/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0223/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0224/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0224",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 6,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0224/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0224/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0224/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0224/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0225/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0225",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 6,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0225/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0225/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0225/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0225/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0226/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0226",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 21,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0226/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0226/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0226/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0226/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0227/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0227",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 42,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0227/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0227/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0227/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0227/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0228/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0228",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 18,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0228/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0228/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0228/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0228/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0229/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0229",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 24,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0229/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0229/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0229/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0229/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0230/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0230",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0230/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0230/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0230/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0230/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0231/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0231",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0231/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0231/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0231/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0231/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0232/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0232",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 6,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0232/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0232/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0232/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0232/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0233/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0233",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 21,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0233/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0233/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0233/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0233/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0234/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0234",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0234/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0234/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0234/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0234/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0235/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0235",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0235/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0235/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0235/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0235/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0236/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0236",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 6,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0236/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0236/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0236/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0236/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0237/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0237",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 33,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0237/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0237/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0237/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0237/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0238/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0238",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0238/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0238/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0238/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0238/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0239/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0239",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0239/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0239/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0239/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0239/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0240/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0240",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0240/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0240/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0240/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0240/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0241/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0241",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 18,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0241/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0241/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0241/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0241/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0242/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0242",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 18,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0242/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0242/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0242/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0242/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0243/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0243",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0243/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0243/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0243/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0243/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0244/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0244",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0244/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0244/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0244/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0244/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0245/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0245",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0245/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0245/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0245/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0245/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0246/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0246",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0246/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0246/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0246/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0246/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0247/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0247",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 27,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0247/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0247/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0247/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0247/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0248/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0248",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 6,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0248/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0248/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0248/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0248/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0249/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0249",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0249/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0249/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0249/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0249/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0250/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0250",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 27,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0250/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0250/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0250/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0250/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0251/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0251",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 42,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0251/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0251/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0251/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0251/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0252/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0252",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0252/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0252/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0252/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0252/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0253/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0253",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0253/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0253/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0253/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0253/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0254/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0254",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 30,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0254/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0254/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0254/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0254/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0255/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0255",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0255/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0255/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0255/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0255/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0256/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0256",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 21,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0256/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0256/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0256/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0256/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0257/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0257",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0257/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0257/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0257/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0257/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0258/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0258",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 27,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0258/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0258/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0258/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0258/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0260/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0260",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0260/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0260/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0260/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0260/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0261/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0261",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0261/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0261/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0261/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0261/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0262/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0262",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0262/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0262/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0262/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0262/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0263/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0263",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0263/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0263/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0263/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0263/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0264/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0264",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 18,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0264/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0264/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0264/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0264/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0265/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0265",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0265/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0265/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0265/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0265/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0266/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0266",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0266/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0266/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0266/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0266/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0267/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0267",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0267/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0267/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0267/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0267/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0268/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0268",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 24,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0268/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0268/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0268/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0268/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0269/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0269",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0269/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0269/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0269/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0269/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0270/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0270",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0270/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0270/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0270/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0270/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0271/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0271",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0271/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0271/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0271/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0271/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0272/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0272",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 18,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0272/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0272/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0272/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0272/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0273/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0273",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 18,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0273/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0273/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0273/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0273/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0274/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0274",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 18,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0274/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0274/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0274/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0274/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0275/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0275",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 18,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0275/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0275/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0275/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0275/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0276/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0276",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0276/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0276/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0276/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0276/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0277/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0277",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0277/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0277/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0277/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0277/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0278/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0278",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0278/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0278/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0278/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0278/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0279/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0279",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 21,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0279/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0279/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0279/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0279/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0280/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0280",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0280/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0280/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0280/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0280/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0281/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0281",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0281/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0281/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0281/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0281/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0283/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0283",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0283/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0283/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0283/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0283/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0284/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0284",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0284/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0284/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0284/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0284/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0285/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0285",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 12,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0285/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0285/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0285/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0285/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0286/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0286",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0286/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0286/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0286/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0286/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0287/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0287",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 42,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0287/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0287/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0287/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0287/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0288/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0288",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0288/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0288/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0288/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0288/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0289/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0289",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0289/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0289/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0289/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0289/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0290/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0290",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 27,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0290/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0290/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0290/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0290/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0291/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0291",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 21,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0291/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0291/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0291/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0291/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0292/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0292",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 18,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0292/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0292/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0292/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0292/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0293/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0293",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 6,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0293/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0293/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0293/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0293/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0294/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0294",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0294/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0294/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0294/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0294/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0295/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0295",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0295/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0295/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0295/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0295/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0296/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0296",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0296/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0296/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0296/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0296/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0297/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0297",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 15,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0297/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0297/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0297/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0297/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0298/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0298",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 9,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0298/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0298/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0298/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0298/2_main.wasm"
+    }
+   ]
+  },
+  {
+   "id": "fuzzlink/fuzz0299/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0299",
+   "cfg": "ttf",
+   "mode": "invoke",
+   "split": "fuzz",
+   "ncases": 3,
+   "exports": [],
+   "cases_file": "build/fuzz-link/fuzz0299/cases.json",
+   "modules": [
+    {
+     "name": "fuzzing-support",
+     "wasm": "build/fuzz-link/fuzz0299/0_support.wasm"
+    },
+    {
+     "name": "a",
+     "wasm": "build/fuzz-link/fuzz0299/1_a.wasm"
+    },
+    {
+     "name": "main",
+     "wasm": "build/fuzz-link/fuzz0299/2_main.wasm"
+    }
+   ]
+  }
+ ]
+}

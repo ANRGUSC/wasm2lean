@@ -101,6 +101,7 @@ def eval_module(mod, outdir, timeout):
     open(lean_file, 'w').write(src)
     res['lean_bytes'] = len(src)
     res['equations'] = rep['equations']
+    res['stripped_custom'] = rep['stripped_custom']
     res['functions'] = len(rep['functions'])
     res['instrs'] = sum(f['instrs'] for f in rep['functions'].values())
     # ---- 2/3. certify + audit

@@ -19,6 +19,13 @@ opaque Seal.spec {α : Type u} (a : α) : { b : α // b = a } := ⟨a, rfl⟩
 def sealv {α : Type u} (a : α) : α := (Seal.spec a).val
 theorem sealv_eq {α : Type u} (a : α) : sealv a = a := (Seal.spec a).property
 
+/-- `unpackBytes n x`: the `n` low bytes of `x`, least significant first.  Byte strings
+    are written as one numeric literal per chunk; the kernel unpacks them with
+    its built-in big-number arithmetic. -/
+def unpackBytes : Nat → Nat → List Nat
+  | 0, _ => []
+  | n+1, x => x % 256 :: unpackBytes n (x / 256)
+
 inductive ValType
   | i32 | i64 | f32 | f64 | v128 | funcref | externref
   deriving DecidableEq, Repr, Inhabited

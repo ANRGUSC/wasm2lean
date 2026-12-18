@@ -388,3 +388,17 @@ def parse(data: bytes) -> Module:
         raise ParseError('function/code count mismatch')
     m.funcs = [(t, ls, body) for t, (ls, body) in zip(func_tys, codes)]
     return m
+
+
+def strip_custom(data: bytes) -> bytes:
+    """the same module without its custom sections (names, debug info, producers)"""
+    r = R(data, 8)
+    out = bytearray(data[:8])
+    while not r.eof():
+        start = r.p
+        sid = r.byte()
+        size = r.u()
+        r.take(size)
+        if sid != 0:
+            out += data[start:r.p]
+    return bytes(out)

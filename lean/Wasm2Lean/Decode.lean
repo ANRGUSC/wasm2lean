@@ -62,6 +62,11 @@ def takeN : Nat → List Nat → P (List Nat)
     | some (as, r) => some (b :: as, r)
     | none => none
 
+def dropN : Nat → List Nat → Option (List Nat)
+  | 0, bs => some bs
+  | _+1, [] => none
+  | n+1, _ :: bs => dropN n bs
+
 def bytesVec (bs : List Nat) : P (List Nat) :=
   match u32 bs with
   | some (n, r) => takeN n r
@@ -450,6 +455,12 @@ def sections : Nat → List Nat → Raw → Option Raw
     match u32 bs with
     | none => none
     | some (size, r) =>
+      if id = 0 then
+        -- custom section: skipped without being materialised
+        match dropN size r with
+        | some rest => sections f rest raw
+        | none => none
+      else
       match takeN size r with
       | none => none
       | some (body, rest) =>
@@ -469,7 +480,7 @@ end Decode
 def decode (bs : List Nat) : Option Module :=
   match bs with
   | 0x00 :: 0x61 :: 0x73 :: 0x6D :: 0x01 :: 0x00 :: 0x00 :: 0x00 :: rest =>
-    match Decode.sections (rest.length + 1) rest {} with
+    match Decode.sections 1000000 rest {} with
     | none => none
     | some raw =>
       match Decode.zipFuncs raw.funcTys raw.codes with

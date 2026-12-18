@@ -21,16 +21,18 @@ import Wasm2Lean.Slice
 set_option linter.unusedSimpArgs false
 namespace Wasm2Lean
 
-theorem loopK_succ {α : Type} (body : Config → (Res → α) → α) (np nr : Nat) (below : List Value)
-    (k : Res → α) (f : Nat) (c : Config) :
+variable {σ : Type}
+
+theorem loopK_succ {α : Type} (body : Config σ → (Res σ → α) → α) (np nr : Nat) (below : List Value)
+    (k : Res σ → α) (f : Nat) (c : Config σ) :
     loopK body np nr below k (f + 1) c =
       body c (loopStepK (loopK body np nr below k f) np nr below k) := rfl
 
-theorem loopK_zero {α : Type} (body : Config → (Res → α) → α) (np nr : Nat) (below : List Value)
-    (k : Res → α) (c : Config) : loopK body np nr below k 0 c = k .oof := rfl
+theorem loopK_zero {α : Type} (body : Config σ → (Res σ → α) → α) (np nr : Nat) (below : List Value)
+    (k : Res σ → α) (c : Config σ) : loopK body np nr below k 0 c = k .oof := rfl
 
 /-- Entering a defined function: one step of `invoke`. -/
-theorem invoke_succ (host : Host) (fuel : Nat) (m : Module) (f : Nat) (args : List Value) (st : Store)
+theorem invoke_succ (host : Host σ) (fuel : Nat) (m : Module) (f : Nat) (args : List Value) (st : Store σ)
     (fn : Func) (hi : decide (f < m.nImportedFuncs) = false)
     (hf : m.funcs[f - m.nImportedFuncs]? = some fn) :
     invoke host (fuel + 1) m f args st =
@@ -39,7 +41,7 @@ theorem invoke_succ (host : Host) (fuel : Nat) (m : Module) (f : Nat) (args : Li
   have h : ¬ f < m.nImportedFuncs := by simpa using hi
   simp only [invoke, h, ite_false, hf, mkEnv]
 
-theorem invoke_zero (host : Host) (m : Module) (f : Nat) (args : List Value) (st : Store) :
+theorem invoke_zero (host : Host σ) (m : Module) (f : Nat) (args : List Value) (st : Store σ) :
     invoke host 0 m f args st = .oof := rfl
 
 namespace Decode

@@ -14,14 +14,14 @@ def main (args : List String) : IO UInt32 := do
     match decode (data.toList.map (·.toNat)) with
     | none => IO.eprintln "decode failed"; return 2
     | some m =>
-      let host : Host := if zero then zeroHost m nan else trapHost nan
-      let st0 := m.initStore
+      let host : Host Unit := if zero then zeroHost m nan else trapHost nan
+      let st0 := m.initStore ()
       let st0 ← match m.start with
         | none => pure st0
         | some f =>
           match invoke host runFuel m f [] st0 with
           | .ok _ st => pure st
-          | .trap => IO.eprintln "start function failed: trap"; return 3
+          | .trap _ => IO.eprintln "start function failed: trap"; return 3
           | .unsupported => IO.eprintln "start function failed: unsupported instruction"; return 4
           | _ => IO.eprintln "start function failed"; return 5
       let lines := (← IO.FS.readFile vectors).splitOn "\n" |>.filter (· ≠ "")

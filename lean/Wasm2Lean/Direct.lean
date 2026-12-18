@@ -14,17 +14,19 @@
 import Wasm2Lean.Semantics
 namespace Wasm2Lean
 
+variable {σ : Type}
+
 /-! ### direct-style counterparts of the continuation combinators -/
 
 /-- Exit of a `block`/`if` (direct style). -/
-def blockR (n : Nat) (below : List Value) : Res → Res
+def blockR (n : Nat) (below : List Value) : Res σ → Res σ
   | .ok c => .ok ⟨c.stack.take n ++ below, c.locals, c.store⟩
   | .br 0 c => .ok ⟨c.stack.take n ++ below, c.locals, c.store⟩
   | .br (l+1) c => .br l c
   | r => r
 
 /-- A loop: iterate `body` while it ends in `br 0` (direct style, tail-recursive). -/
-def loopD (body : Config → Res) (np nr : Nat) (below : List Value) : Nat → Config → Res
+def loopD (body : Config σ → Res σ) (np nr : Nat) (below : List Value) : Nat → Config σ → Res σ
   | 0, _ => .oof
   | f+1, c =>
     match body c with
@@ -35,8 +37,8 @@ def loopD (body : Config → Res) (np nr : Nat) (below : List Value) : Nat → C
 
 /-- One instruction that is not a structured control instruction (direct style).
     Mirrors `plainStep` case by case. -/
-def step : Instr → Env → Config → Res
-  | .unreachable => fun _ _ => .trap
+def step : Instr → Env σ → Config σ → Res σ
+  | .unreachable => fun _ c => .trap c.store.world
   | .nop => fun _ c => .ok c
   | .block _ _ => fun _ _ => .invalid
   | .loop _ _ => fun _ _ => .invalid
@@ -57,18 +59,18 @@ def step : Instr → Env → Config → Res
     | some ft =>
       callRetK ft.results env.module.globalTypes
         (callFn env f ((c.stack.take ft.params.length).reverse) c.store)
-        (fun rs m gs => Res.ok ⟨(encodeTuple ft.results rs).reverse ++ c.stack.drop ft.params.length,
-                                c.locals, ⟨m, encodeTuple env.module.globalTypes gs⟩⟩)
-        .trap .oof .invalid .unsupported
+        (fun rs m gs w => Res.ok ⟨(encodeTuple ft.results rs).reverse ++ c.stack.drop ft.params.length,
+                                  c.locals, ⟨m, encodeTuple env.module.globalTypes gs, w⟩⟩)
+        (fun w => Res.trap w) (fun x w => Res.exit x w) .oof .invalid .unsupported
     | none => .invalid
   | .callIndirect ty tb => fun env c =>
     match env.module.types[ty]?, c.stack with
     | some ft, .i32 i :: stk =>
       callRetK ft.results env.module.globalTypes
         (callIndirectFn env tb ft i ((stk.take ft.params.length).reverse) c.store)
-        (fun rs m gs => Res.ok ⟨(encodeTuple ft.results rs).reverse ++ stk.drop ft.params.length,
-                                c.locals, ⟨m, encodeTuple env.module.globalTypes gs⟩⟩)
-        .trap .oof .invalid .unsupported
+        (fun rs m gs w => Res.ok ⟨(encodeTuple ft.results rs).reverse ++ stk.drop ft.params.length,
+                                  c.locals, ⟨m, encodeTuple env.module.globalTypes gs, w⟩⟩)
+        (fun w => Res.trap w) (fun x w => Res.exit x w) .oof .invalid .unsupported
     | _, _ => .invalid
   | .drop => fun _ c =>
     match c.stack with
@@ -99,37 +101,37 @@ def step : Instr → Env → Config → Res
     | none => .invalid
   | .globalSet i => fun _ c =>
     match c.stack with
-    | v :: stk => .ok ⟨stk, c.locals, ⟨c.store.mem, c.store.globals.set i v⟩⟩
+    | v :: stk => .ok ⟨stk, c.locals, ⟨c.store.mem, c.store.globals.set i v, c.store.world⟩⟩
     | [] => .invalid
   | .load op _ off => fun _ c =>
     match c.stack with
     | .i32 a :: stk =>
-      loadK op c.store.mem (a.toNat + off) (fun v => Res.ok ⟨v :: stk, c.locals, c.store⟩) .trap
+      loadK op c.store.mem (a.toNat + off) (fun v => Res.ok ⟨v :: stk, c.locals, c.store⟩) (.trap c.store.world)
     | _ => .invalid
   | .store op _ off => fun _ c =>
     match c.stack with
     | v :: .i32 a :: stk =>
       storeK op c.store.mem (a.toNat + off) v
-        (fun m => Res.ok ⟨stk, c.locals, ⟨m, c.store.globals⟩⟩) .trap .invalid
+        (fun m => Res.ok ⟨stk, c.locals, ⟨m, c.store.globals, c.store.world⟩⟩) (.trap c.store.world) .invalid
     | _ => .invalid
   | .memorySize => fun _ c =>
     .ok ⟨.i32 (BitVec.ofNat 32 c.store.mem.pages) :: c.stack, c.locals, c.store⟩
   | .memoryGrow => fun _ c =>
     match c.stack with
     | .i32 n :: stk =>
-      growK c.store.mem n (fun m r => Res.ok ⟨.i32 r :: stk, c.locals, ⟨m, c.store.globals⟩⟩)
+      growK c.store.mem n (fun m r => Res.ok ⟨.i32 r :: stk, c.locals, ⟨m, c.store.globals, c.store.world⟩⟩)
     | _ => .invalid
   | .memoryCopy => fun _ c =>
     match c.stack with
     | .i32 n :: .i32 s :: .i32 d :: stk =>
       optK (c.store.mem.copy d.toNat s.toNat n.toNat)
-        (fun m => Res.ok ⟨stk, c.locals, ⟨m, c.store.globals⟩⟩) .trap
+        (fun m => Res.ok ⟨stk, c.locals, ⟨m, c.store.globals, c.store.world⟩⟩) (.trap c.store.world)
     | _ => .invalid
   | .memoryFill => fun _ c =>
     match c.stack with
     | .i32 n :: .i32 v :: .i32 d :: stk =>
       optK (c.store.mem.fill d.toNat v n.toNat)
-        (fun m => Res.ok ⟨stk, c.locals, ⟨m, c.store.globals⟩⟩) .trap
+        (fun m => Res.ok ⟨stk, c.locals, ⟨m, c.store.globals, c.store.world⟩⟩) (.trap c.store.world)
     | _ => .invalid
   | .i32Const v => fun _ c => .ok ⟨.i32 v :: c.stack, c.locals, c.store⟩
   | .i64Const v => fun _ c => .ok ⟨.i64 v :: c.stack, c.locals, c.store⟩
@@ -146,12 +148,12 @@ def step : Instr → Env → Config → Res
   | .ibinop .w32 op => fun _ c =>
     match c.stack with
     | .i32 b :: .i32 a :: stk =>
-      I32.binopK op a b (fun r => Res.ok ⟨.i32 r :: stk, c.locals, c.store⟩) .trap
+      I32.binopK op a b (fun r => Res.ok ⟨.i32 r :: stk, c.locals, c.store⟩) (.trap c.store.world)
     | _ => .invalid
   | .ibinop .w64 op => fun _ c =>
     match c.stack with
     | .i64 b :: .i64 a :: stk =>
-      I64.binopK op a b (fun r => Res.ok ⟨.i64 r :: stk, c.locals, c.store⟩) .trap
+      I64.binopK op a b (fun r => Res.ok ⟨.i64 r :: stk, c.locals, c.store⟩) (.trap c.store.world)
     | _ => .invalid
   | .ieqz .w32 => fun _ c =>
     match c.stack with
@@ -199,23 +201,23 @@ def step : Instr → Env → Config → Res
     | _ => .invalid
   | .fnum op => fun env c =>
     match FOp.ofOpcode op with
-    | some o => fopK env.host.nan o c.stack (fun stk => Res.ok ⟨stk, c.locals, c.store⟩) .trap .invalid
+    | some o => fopK env.host.nan o c.stack (fun stk => Res.ok ⟨stk, c.locals, c.store⟩) (.trap c.store.world) .invalid
     | none => .unsupported
   | .other opc sub imms => fun env c =>
     match FOp.ofOther opc sub imms with
-    | some o => fopK env.host.nan o c.stack (fun stk => Res.ok ⟨stk, c.locals, c.store⟩) .trap .invalid
+    | some o => fopK env.host.nan o c.stack (fun stk => Res.ok ⟨stk, c.locals, c.store⟩) (.trap c.store.world) .invalid
     | none => .unsupported
 
 mutual
   /-- Run an instruction sequence (direct style). -/
-  def exec : Instrs → Env → Config → Res
+  def exec : Instrs → Env σ → Config σ → Res σ
     | .nil => fun _ c => .ok c
     | .cons i is => fun env c =>
       match execInstr i env c with
       | .ok c' => exec is env c'
       | r => r
 
-  def execInstr : Instr → Env → Config → Res
+  def execInstr : Instr → Env σ → Config σ → Res σ
     | .block bt body => fun env c =>
       blockR (env.module.blockResults bt) (c.stack.drop (env.module.blockParams bt))
         (exec body env ⟨c.stack.take (env.module.blockParams bt), c.locals, c.store⟩)
@@ -238,10 +240,10 @@ mutual
 end
 
 /-- Invoke function `f` (direct style). -/
-def invokeD (host : Host) : Nat → Module → Nat → List Value → Store → FRes
+def invokeD (host : Host σ) : Nat → Module → Nat → List Value → Store σ → FRes σ
   | 0, _, _, _, _ => .oof
   | fuel+1, m, f, args, st =>
-    if f < m.nImportedFuncs then host.call f args st
+    if f < m.nImportedFuncs then hostCall host f args st
     else
       match m.funcs[f - m.nImportedFuncs]? with
       | some fn =>
@@ -295,15 +297,18 @@ theorem growK_comm {α γ : Type} (k : α → γ) (m : Mem) (n : BitVec 32) (f :
     growK m n (fun m r => k (f m r)) = k (growK m n f) := by
   unfold growK; cases m.grow n.toNat <;> rfl
 
-theorem callRetK_comm {α γ : Type} (k : α → γ) (rts gts : List ValType) (r : FRes)
-    (ok : Tuple rts → Mem → Tuple gts → α) (trap oof invalid unsupported : α) :
-    callRetK rts gts r (fun a m b => k (ok a m b)) (k trap) (k oof) (k invalid) (k unsupported) =
-      k (callRetK rts gts r ok trap oof invalid unsupported) := by
+theorem callRetK_comm {α γ : Type} (k : α → γ) (rts gts : List ValType) (r : FRes σ)
+    (ok : Tuple rts → Mem → Tuple gts → World σ → α) (trap : World σ → α)
+    (exit : BitVec 32 → World σ → α) (oof invalid unsupported : α) :
+    callRetK rts gts r (fun a m b w => k (ok a m b w)) (fun w => k (trap w)) (fun x w => k (exit x w))
+        (k oof) (k invalid) (k unsupported) =
+      k (callRetK rts gts r ok trap exit oof invalid unsupported) := by
   cases r with
   | ok vs st =>
     simp only [callRetK]
     cases decodeTuple rts vs <;> cases decodeTuple gts st.globals <;> rfl
-  | trap => rfl
+  | trap w => rfl
+  | exit x w => rfl
   | oof => rfl
   | invalid => rfl
   | unsupported => rfl
@@ -338,7 +343,7 @@ macro "stk3 " s:ident : tactic =>
       _ | ⟨(_ | _ | _ | _), _ | ⟨(_ | _ | _ | _), _ | ⟨(_ | _ | _ | _), _⟩⟩⟩)
 
 /-- A plain instruction in CPS is the continuation applied to the direct-style step. -/
-theorem plainStep_eq (i : Instr) (env : Env) (c : Config) (k : Kont) :
+theorem plainStep_eq (i : Instr) (env : Env σ) (c : Config σ) (k : Kont σ) :
     plainStep i env c k = k (step i env c) := by
   obtain ⟨stack, locals, store⟩ := c
   cases i with
@@ -357,12 +362,12 @@ theorem plainStep_eq (i : Instr) (env : Env) (c : Config) (k : Kont) :
     simp only [plainStep, step]
     cases env.module.funcType f with
     | none => rfl
-    | some ft => exact callRetK_comm k _ _ _ _ _ _ _ _
+    | some ft => exact callRetK_comm k _ _ _ _ _ _ _ _ _
   | callIndirect ty tb =>
     simp only [plainStep, step]
     cases env.module.types[ty]? with
     | none => rfl
-    | some ft => stk1 stack <;> first | rfl | exact callRetK_comm k _ _ _ _ _ _ _ _
+    | some ft => stk1 stack <;> first | rfl | exact callRetK_comm k _ _ _ _ _ _ _ _ _
   | drop => stk1 stack <;> rfl
   | select =>
     stk3 stack <;> first | rfl | (simp only [plainStep, step]; cases selectV _ _ _ <;> rfl)
@@ -411,20 +416,20 @@ theorem plainStep_eq (i : Instr) (env : Env) (c : Config) (k : Kont) :
     | none => rfl
     | some o => exact fopK_comm k _ _ _ _ _ _
 
-theorem blockK_eq (n : Nat) (below : List Value) (k : Kont) (r : Res) :
+theorem blockK_eq (n : Nat) (below : List Value) (k : Kont σ) (r : Res σ) :
     blockK n below k r = k (blockR n below r) := by
   cases r with
   | br l c => cases l <;> rfl
   | _ => rfl
 
-theorem seqK_eq (cont : Config → FRes) (k : Kont) (r : Res) :
+theorem seqK_eq (cont : Config σ → FRes σ) (k : Kont σ) (r : Res σ) :
     seqK cont k r = (match r with | .ok c => cont c | r => k r) := by
   cases r <;> rfl
 
 /-- A loop in CPS, given that its body is already known to factor through `body`. -/
-theorem loopK_eq (bodyK : Config → Kont → FRes) (body : Config → Res)
-    (h : ∀ c k, bodyK c k = k (body c)) (np nr : Nat) (below : List Value) (k : Kont) :
-    ∀ (f : Nat) (c : Config), loopK bodyK np nr below k f c = k (loopD body np nr below f c)
+theorem loopK_eq (bodyK : Config σ → Kont σ → FRes σ) (body : Config σ → Res σ)
+    (h : ∀ c k, bodyK c k = k (body c)) (np nr : Nat) (below : List Value) (k : Kont σ) :
+    ∀ (f : Nat) (c : Config σ), loopK bodyK np nr below k f c = k (loopD body np nr below f c)
   | 0, _ => rfl
   | f+1, c => by
     simp only [loopK, loopD, h]
@@ -435,14 +440,15 @@ theorem loopK_eq (bodyK : Config → Kont → FRes) (body : Config → Res)
       | zero => simp only [loopStepK]; exact loopK_eq bodyK body h np nr below k f _
       | succ l => rfl
     | ret c' => rfl
-    | trap => rfl
+    | trap w => rfl
+    | exit x w => rfl
     | oof => rfl
     | invalid => rfl
     | unsupported => rfl
 
 mutual
   /-- **The continuation-passing interpreter equals the direct-style one.** -/
-  theorem execK_eq : ∀ (is : Instrs) (env : Env) (c : Config) (k : Kont),
+  theorem execK_eq : ∀ (is : Instrs) (env : Env σ) (c : Config σ) (k : Kont σ),
       execK is env c k = k (exec is env c)
     | .nil, _, _, _ => rfl
     | .cons i is, env, c, k => by
@@ -452,7 +458,7 @@ mutual
       | ok c' => simp only [seqK]; exact execK_eq is env c' k
       | _ => rfl
 
-  theorem execInstrK_eq : ∀ (i : Instr) (env : Env) (c : Config) (k : Kont),
+  theorem execInstrK_eq : ∀ (i : Instr) (env : Env σ) (c : Config σ) (k : Kont σ),
       execInstrK i env c k = k (execInstr i env c)
     | .block bt body, env, c, k => by
       simp only [execInstrK, execInstr]
@@ -505,8 +511,8 @@ mutual
 end
 
 /-- **Invocation in the CPS semantics equals direct-style invocation.** -/
-theorem invoke_eq (host : Host) : ∀ (fuel : Nat) (m : Module) (f : Nat) (args : List Value)
-    (st : Store), invoke host fuel m f args st = invokeD host fuel m f args st
+theorem invoke_eq (host : Host σ) : ∀ (fuel : Nat) (m : Module) (f : Nat) (args : List Value)
+    (st : Store σ), invoke host fuel m f args st = invokeD host fuel m f args st
   | 0, _, _, _, _ => rfl
   | fuel+1, m, f, args, st => by
     have ih : invoke host fuel m = invokeD host fuel m := by

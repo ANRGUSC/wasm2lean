@@ -25,7 +25,7 @@ namespace SpecRun
 
 structure Inst where
   m : Module
-  st : Store
+  st : Store Unit
 
 inductive InstRes
   | ok (i : Inst)
@@ -79,7 +79,7 @@ def constExpr? (globals : List Value) : Instrs → Option Value
 def writeBytes (b : ByteArray) (o : Nat) (xs : List Nat) : ByteArray :=
   (xs.foldl (fun (acc : ByteArray × Nat) x => (acc.1.set! acc.2 (UInt8.ofNat x), acc.2 + 1)) (b, o)).1
 
-def spectestHost (m : Module) : Host := zeroHost m
+def spectestHost (m : Module) : Host Unit := zeroHost m
 
 def instantiate (useCps : Bool) (fuel : Nat) (registry : List (List Nat × Nat)) (m : Module) :
     InstRes := Id.run do
@@ -144,7 +144,7 @@ def instantiate (useCps : Bool) (fuel : Nat) (registry : List (List Nat × Nat))
         bytes := writeBytes bytes o.toNat d.bytes
       | _ => return .nolink "data offset is not a plain i32 constant"
     | _ => pure ()
-  let st : Store := ⟨⟨bytes, lim.max.getD 65536⟩, globals⟩
+  let st : Store Unit := ⟨⟨bytes, lim.max.getD 65536⟩, globals, ⟨(), []⟩⟩
   -- start function
   match m.start with
   | none => return .ok ⟨m, st⟩
@@ -153,7 +153,8 @@ def instantiate (useCps : Bool) (fuel : Nat) (registry : List (List Nat × Nat))
              else invokeD (spectestHost m) fuel m f [] st
     match r with
     | .ok _ st' => return .ok ⟨m, st'⟩
-    | .trap => return .trap "start function trapped"
+    | .trap _ => return .trap "start function trapped"
+    | .exit _ _ => return .trap "start function exited"
     | .oof => return .other "start function: out of fuel"
     | .invalid => return .other "start function: invalid"
     | .unsupported => return .nolink "start function: instruction without semantics"
@@ -217,7 +218,8 @@ def runLine (s : State) (line : String) : IO (State × String) := do
         | .ok vs st' =>
           return ({ s with insts := s.insts.set! i (some ⟨inst.m, st'⟩) },
                   "ok " ++ " ".intercalate (vs.map Value.show))
-        | .trap => return (s, "trap")
+        | .trap _ => return (s, "trap")
+        | .exit _ _ => return (s, "exit")
         | .oof => return (s, "oof")
         | .invalid => return (s, "invalid")
         | .unsupported => return (s, "unsupported")

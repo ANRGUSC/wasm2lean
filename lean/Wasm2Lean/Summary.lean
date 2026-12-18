@@ -380,25 +380,25 @@ attribute [w2l_sf] Mem.size_grown Mem.maxPages_grown
   continuation `k` is applied to the callee's final memory before `simp` looks inside it. -/
 
 @[w2l_call] theorem callRetK_ok {α : Type} (rts gts : List ValType) (vs : List Value) (m : Mem) (gs : List Value)
-    (k : Tuple rts → Mem → Tuple gts → α) (t o i u : α) :
+    (k : Tuple rts → Mem → Tuple gts → α) (t : Store → α) (o i u : α) :
     callRetK rts gts (.ok vs ⟨m, gs⟩) k t o i u =
       match decodeTuple rts vs, decodeTuple gts gs with
       | some a, some b => k a m b
       | _, _ => i := rfl
 @[w2l_call] theorem callRetK_trap {α : Type} (rts gts : List ValType)
-    (k : Tuple rts → Mem → Tuple gts → α) (t o i u : α) : callRetK rts gts .trap k t o i u = t := rfl
+    (k : Tuple rts → Mem → Tuple gts → α) (t : Store → α) (o i u : α) (st : Store) : callRetK rts gts (.trap st) k t o i u = t st := rfl
 @[w2l_call] theorem callRetK_oof {α : Type} (rts gts : List ValType)
-    (k : Tuple rts → Mem → Tuple gts → α) (t o i u : α) : callRetK rts gts .oof k t o i u = o := rfl
+    (k : Tuple rts → Mem → Tuple gts → α) (t : Store → α) (o i u : α) : callRetK rts gts .oof k t o i u = o := rfl
 @[w2l_call] theorem callRetK_invalid {α : Type} (rts gts : List ValType)
-    (k : Tuple rts → Mem → Tuple gts → α) (t o i u : α) : callRetK rts gts .invalid k t o i u = i := rfl
+    (k : Tuple rts → Mem → Tuple gts → α) (t : Store → α) (o i u : α) : callRetK rts gts .invalid k t o i u = i := rfl
 @[w2l_call] theorem callRetK_unsupported {α : Type} (rts gts : List ValType)
-    (k : Tuple rts → Mem → Tuple gts → α) (t o i u : α) : callRetK rts gts .unsupported k t o i u = u := rfl
+    (k : Tuple rts → Mem → Tuple gts → α) (t : Store → α) (o i u : α) : callRetK rts gts .unsupported k t o i u = u := rfl
 @[w2l_call] theorem callRetK_cond {α : Type} (rts gts : List ValType) (c : Bool) (a b : FRes)
-    (k : Tuple rts → Mem → Tuple gts → α) (t o i u : α) :
+    (k : Tuple rts → Mem → Tuple gts → α) (t : Store → α) (o i u : α) :
     callRetK rts gts (bif c then a else b) k t o i u =
       bif c then callRetK rts gts a k t o i u else callRetK rts gts b k t o i u := by cases c <;> rfl
 @[w2l_call] theorem callRetK_ite {α : Type} (rts gts : List ValType) (c : Prop) [Decidable c] (a b : FRes)
-    (k : Tuple rts → Mem → Tuple gts → α) (t o i u : α) :
+    (k : Tuple rts → Mem → Tuple gts → α) (t : Store → α) (o i u : α) :
     callRetK rts gts (if c then a else b) k t o i u =
       if c then callRetK rts gts a k t o i u else callRetK rts gts b k t o i u := by
   by_cases h : c <;> simp [h]
@@ -594,14 +594,14 @@ inductive FView
 
 def FRes.view (lo hi : Nat) : FRes → FView
   | .ok vs st => .ok vs (st.mem.outside lo hi) st.globals
-  | .trap => .trap
+  | .trap _ => .trap
   | .oof => .oof
   | .invalid => .invalid
   | .unsupported => .unsupported
 
 @[w2l_view] theorem FRes.view_ok (lo hi : Nat) (vs : List Value) (m : Mem) (gs : List Value) :
     FRes.view lo hi (.ok vs ⟨m, gs⟩) = .ok vs (m.outside lo hi) gs := rfl
-@[w2l_view] theorem FRes.view_trap (lo hi : Nat) : FRes.view lo hi .trap = .trap := rfl
+@[w2l_view] theorem FRes.view_trap (lo hi : Nat) (st : Store) : FRes.view lo hi (.trap st) = .trap := rfl
 @[w2l_view] theorem FRes.view_oof (lo hi : Nat) : FRes.view lo hi .oof = .oof := rfl
 @[w2l_view] theorem FRes.view_invalid (lo hi : Nat) : FRes.view lo hi .invalid = .invalid := rfl
 @[w2l_view] theorem FRes.view_unsupported (lo hi : Nat) : FRes.view lo hi .unsupported = .unsupported := rfl

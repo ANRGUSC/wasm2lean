@@ -153,7 +153,7 @@ def instantiate (useCps : Bool) (fuel : Nat) (registry : List (List Nat × Nat))
              else invokeD (spectestHost m) fuel m f [] st
     match r with
     | .ok _ st' => return .ok ⟨m, st'⟩
-    | .trap => return .trap "start function trapped"
+    | .trap _ => return .trap "start function trapped"
     | .oof => return .other "start function: out of fuel"
     | .invalid => return .other "start function: invalid"
     | .unsupported => return .nolink "start function: instruction without semantics"
@@ -217,7 +217,7 @@ def runLine (s : State) (line : String) : IO (State × String) := do
         | .ok vs st' =>
           return ({ s with insts := s.insts.set! i (some ⟨inst.m, st'⟩) },
                   "ok " ++ " ".intercalate (vs.map Value.show))
-        | .trap => return (s, "trap")
+        | .trap st' => return ({ s with insts := s.insts.set! i (some ⟨inst.m, st'⟩) }, "trap")
         | .oof => return (s, "oof")
         | .invalid => return (s, "invalid")
         | .unsupported => return (s, "unsupported")

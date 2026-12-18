@@ -67,7 +67,7 @@ theorem f0.eq_succ : f0 host (fuel + 1) mem g0 g1 a0 a1 =
   bif I32.isZero a1 then .ok [.i32 a0] ⟨mem, [.i32 g0, .i32 g1]⟩
   else f0.n1 host fuel mem g0 g1 a0 a1 0#32
 theorem f0.n2.eq_succ : f0.n2 host fuel (lf0 + 1) mem g0 g1 l0 l1 l2 =     -- the loop
-  bif I32.isZero l1 then .trap
+  bif I32.isZero l1 then .trap ⟨mem, [.i32 g0, .i32 g1]⟩
   else bif I32.isZero (l0 % l1) then f0.n3 host fuel mem g0 g1 l1 (l0 % l1) l1
        else f0.n2 host fuel lf0 mem g0 g1 l1 (l0 % l1) l1
 theorem f0.n3.eq : f0.n3 host fuel mem g0 g1 l0 l1 l2 = .ok [.i32 l2] ⟨mem, [.i32 g0, .i32 g1]⟩
@@ -75,7 +75,12 @@ theorem f0.n3.eq : f0.n3 host fuel mem g0 g1 l0 l1 l2 = .ok [.i32 l2] ⟨mem, [.
 
 No operand stack, no locals array. Join points are functions, loop headers are recursive
 functions on a fuel counter, shared values are `let`-bound, memory accesses and calls are
-binders (`optK (Mem.load32 mem ea) (fun x => ...) .trap`, `callRetK ...`).
+binders (`optK (Mem.load32 mem ea) (fun x => ...) (.trap st)`, `callRetK ...`).
+
+Traps carry the store at the point of failure. Writes made before a trap remain
+visible to subsequent invocations, including writes made inside a callee.
+Run `python3 bench/trap_store.py` to check both interpreters. Frame contracts
+describe successful returns. The stack-free view records the trap without its store.
 
 From these equations `lean/Showcase/Gcd.lean` proves
 

@@ -219,9 +219,9 @@ theorem encodeTuple_decodeTuple : ∀ (ts : List ValType) (vs : List Value) (x :
     · first | cases h | simp at h
 
 theorem callRetK_elim {α : Type} (Q : α → Prop) (rts gts : List ValType) (r : FRes)
-    (ok : Tuple rts → Mem → Tuple gts → α) (trap oof invalid unsupported : α)
+    (ok : Tuple rts → Mem → Tuple gts → α) (trap : Store → α) (oof invalid unsupported : α)
     (hok : ∀ vs st rs gs, r = .ok vs st → encodeTuple gts gs = st.globals → Q (ok rs st.mem gs))
-    (ht : Q trap) (ho : Q oof) (hi : Q invalid) (hu : Q unsupported) :
+    (ht : ∀ st, Q (trap st)) (ho : Q oof) (hi : Q invalid) (hu : Q unsupported) :
     Q (callRetK rts gts r ok trap oof invalid unsupported) := by
   cases r with
   | ok vs st =>
@@ -230,7 +230,7 @@ theorem callRetK_elim {α : Type} (Q : α → Prop) (rts gts : List ValType) (r 
     · rename_i a b ha hb
       exact hok vs st a b rfl (encodeTuple_decodeTuple _ _ _ hb)
     · exact hi
-  | trap => exact ht
+  | trap st => exact ht st
   | oof => exact ho
   | invalid => exact hi
   | unsupported => exact hu
@@ -316,7 +316,7 @@ theorem plainStep_sat {p : Perm} (P : Policy p) {env : Env} (hE : EnvOK P env) (
         have h1 : FSat P.R c.store (FRes.ok vs st) := by rw [← hr]; exact hE.call f hi _ _
         rw [hg]
         exact hk _ (P.trans _ _ _ hc h1)
-      · exact hk _ trivial
+      · intro st; exact hk _ trivial
       · exact hk _ trivial
       · exact hk _ trivial
       · exact hk _ trivial
@@ -329,7 +329,7 @@ theorem plainStep_sat {p : Perm} (P : Policy p) {env : Env} (hE : EnvOK P env) (
         have h1 : FSat P.R c.store (FRes.ok vs st) := by rw [← hr]; exact hE.ind hi _ _ _ _ _
         rw [hg]
         exact hk _ (P.trans _ _ _ hc h1)
-      · exact hk _ trivial
+      · intro st; exact hk _ trivial
       · exact hk _ trivial
       · exact hk _ trivial
       · exact hk _ trivial
@@ -402,7 +402,7 @@ theorem blockK_ok (R : Store → Store → Prop) (s₀ : Store) (n : Nat) (below
   | .br 0 c, hr => exact hk _ hr
   | .br (l+1) c, hr => exact hk _ hr
   | .ret c, hr => exact hk _ hr
-  | .trap, _ => exact hk _ trivial
+  | .trap _, _ => exact hk _ trivial
   | .oof, _ => exact hk _ trivial
   | .invalid, _ => exact hk _ trivial
   | .unsupported, _ => exact hk _ trivial
@@ -421,7 +421,7 @@ theorem loopK_sat (R : Store → Store → Prop) (s₀ : Store) (body : Config �
     | .br 0 c', hr => exact loopK_sat R s₀ body np nr below k hbody hk n _ hr
     | .br (l+1) c', hr => exact hk _ hr
     | .ret c', hr => exact hk _ hr
-    | .trap, _ => exact hk _ trivial
+    | .trap _, _ => exact hk _ trivial
     | .oof, _ => exact hk _ trivial
     | .invalid, _ => exact hk _ trivial
     | .unsupported, _ => exact hk _ trivial
@@ -433,7 +433,7 @@ theorem seqK_ok (R : Store → Store → Prop) (s₀ : Store) (cont : Config →
   | .ok c, hr => exact hcont c hr
   | .br l c, hr => exact hk _ hr
   | .ret c, hr => exact hk _ hr
-  | .trap, _ => exact hk _ trivial
+  | .trap _, _ => exact hk _ trivial
   | .oof, _ => exact hk _ trivial
   | .invalid, _ => exact hk _ trivial
   | .unsupported, _ => exact hk _ trivial
@@ -819,7 +819,7 @@ theorem sound (m : Module) (effs : Nat → Eff) (tsup : Eff)
           | .br 0 c, hr => exact hr
           | .br (l+1) c, _ => trivial
           | .ret c, hr => exact hr
-          | .trap, _ => trivial
+          | .trap _, _ => trivial
           | .oof, _ => trivial
           | .invalid, _ => trivial
           | .unsupported, _ => trivial

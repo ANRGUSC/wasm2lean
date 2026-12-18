@@ -105,7 +105,7 @@ def nanByName : String → Option NanChoice
   | "canonical" => some nanCanon
   | _ => none
 
-def trapHost (nan : NanChoice := nanX86) : Host := ⟨fun _ _ _ => .trap, nan⟩
+def trapHost (nan : NanChoice := nanX86) : Host := ⟨fun _ _ st => .trap st, nan⟩
 
 /-- host whose imports do nothing and return zeros -/
 def zeroHost (m : Module) (nan : NanChoice := nanX86) : Host :=
@@ -129,7 +129,7 @@ def runVector (host : Host) (m : Module) (st0 : Store) (line : String) : String 
       let st : Store := ⟨⟨bytes, st0.mem.maxPages⟩, st0.globals⟩
       match invoke host runFuel m e.idx argv st with
       | .ok vs st' => "ok " ++ " ".intercalate (vs.map Value.show) ++ s!"|{fnv32 st'.mem.bytes}:{st'.mem.bytes.size}"
-      | .trap => "trap"
+      | .trap _ => "trap"
       | .oof => "oof"
       | .invalid => "invalid"
       | .unsupported => "unsupported"

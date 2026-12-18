@@ -169,7 +169,7 @@ def controls(src, data, ns):
     yield ('wrong-argument', 'a variable replaced by another one in one node equation', s3, ('reject', {nm}))
 
     def leaf(rhs):
-        return rhs.replace('.trap', '.oof', 1) if '.trap' in rhs else None
+        return re.sub(r'\(\.trap ⟨[^⟩]*⟩\)', '.oof', rhs, count=1) if '(.trap ⟨' in rhs else None
     s4, nm = mutate_theorem(src, leaf, 'eq')
     yield ('wrong-outcome', 'a `.trap` leaf replaced by `.oof` in one node equation', s4, ('reject', {nm}))
 
@@ -179,7 +179,7 @@ def controls(src, data, ns):
     s6, nm = mutate_theorem(src, value, 'seg')
     yield ('wrong-segment-value', 'a constant changed in one segment lemma (its node equation must fall with it)',
            s6, ('reject', {nm} | eqs_of(nm)) if nm else ('reject', None))
-    s7, nm = mutate_theorem(src, lambda rhs: rhs.replace('(k .trap)', '(k .oof)', 1) if '(k .trap)' in rhs else None, 'seg')
+    s7, nm = mutate_theorem(src, leaf, 'seg')
     yield ('wrong-segment-leaf', 'a segment lemma hands `.oof` instead of `.trap` to its continuation',
            s7, ('reject', {nm} | eqs_of(nm)) if nm else ('reject', None))
 
@@ -360,7 +360,7 @@ def float_controls(ns):
             ('float-wrong-signedness', 'i32.trunc_f64_s summarised as the unsigned truncation',
              r'F64\.toI32 true', 'F64.toI32 false'),
             ('float-trap-dropped', 'the trap of i32.trunc_f64_s replaced by a result',
-             r'optK \(F64\.toI32 true l0\) \(fun x\d+ => ([^\n]*?)\) \.trap := by',
+             r'optK \(F64\.toI32 true l0\) \(fun x\d+ => ([^\n]*?)\) \(\.trap ⟨mem, \[\]⟩\) := by',
              None),
             ('float-saturating-as-trapping-width', 'i64.trunc_sat_f32_u summarised with the wrong source width',
              r'F32\.toI64Sat false l0', 'F32.toI64Sat false (BitVec.setWidth 32 (F64.promote host.nan l0))'),
@@ -372,7 +372,7 @@ def float_controls(ns):
              r'\(F32\.demote host\.nan l1\)', '(BitVec.setWidth 32 l1)')):
         if repl is None:
             # keep the continuation, claim that a NaN or out-of-range operand gives 0
-            fn = lambda m: m.group(0).replace(') .trap := by', ') (.ok [.i32 0#32] ⟨mem, []⟩) := by')
+            fn = lambda m: m.group(0).replace(') (.trap ⟨mem, []⟩) := by', ') (.ok [.i32 0#32] ⟨mem, []⟩) := by')
         else:
             fn = (lambda r: lambda m: r)(repl)
         s1, nm = sub_first(src, pat, fn)

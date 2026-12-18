@@ -203,7 +203,7 @@ class Props:
             gts = '[' + ', '.join('.' + t for t in ml.gtys) + ']'
             # the continuation with the product types that call sites write (what `Tuple` computes to)
             prod = lambda ts: ' × '.join([LEAN_TY[t] for t in ts] + ['Unit'])
-            out += [opt, 'w2l_summary %s.callsx {α : Type} %s (k : %s → Mem → %s → α) (t o i u : α)%s :\n'
+            out += [opt, 'w2l_summary %s.callsx {α : Type} %s (k : %s → Mem → %s → α) (t : Store → α) (o i u : α)%s :\n'
                          '    callRetK %s %s (%s) k t o i u%s := by\n  w2l_call [%s.sx]' % (
                              F, params, prod(rs), prod(ml.gtys), hyps, rts, gts, lhs, around, F)]
         out += [opt, 'w2l_summary %s.stackfree %s%s :\n    FRes.view %s %s (%s)%s%s := by\n  w2l_view [%s.sx]' % (

@@ -48,10 +48,10 @@ CHUNK = 48           # instructions per code definition (code that is not lifted
 
 # leaves of a summary are rendered twice: against an abstract continuation (segment
 # lemma) and against the real nodes (node equation)
-TOK_T, TOK_O, TOK_I, TOK_U = '\x01T\x02', '\x01O\x02', '\x01I\x02', '\x01U\x02'
-LEAF_RE = re.compile('\x01(\\d+|[TOIU])\x02')
-ABS_FIXED = {'T': '(k .trap)', 'O': '(k .oof)', 'I': '(k .invalid)', 'U': '(k .unsupported)'}
-CONC_FIXED = {'T': '.trap', 'O': '.oof', 'I': '.invalid', 'U': '.unsupported'}
+TOK_O, TOK_I, TOK_U = '\x01O\x02', '\x01I\x02', '\x01U\x02'
+LEAF_RE = re.compile('\x01(\\d+|[OIU])\x02')
+ABS_FIXED = {'O': '(k .oof)', 'I': '(k .invalid)', 'U': '(k .unsupported)'}
+CONC_FIXED = {'O': '.oof', 'I': '.invalid', 'U': '.unsupported'}
 
 
 class Unsupported(Exception):
@@ -563,6 +563,11 @@ class FuncLifter:
     def store_term(self, mem, globs):
         return '⟨%s, %s⟩' % (mem, self.vals(list(zip(globs, self.gtys))))
 
+    def trap_leaf(self, st):
+        # Capture the store before constructing the success path, which mutates st.
+        term = '(.trap %s)' % self.store_term(st.mem, st.globals)
+        return self.leaf('(k %s)' % term, term)
+
     def cfg(self, st, stack):
         """configuration of one block level: `stack` is that level's operand stack, bottom first"""
         return '⟨%s, %s, %s⟩' % (self.vals(list(reversed(stack))), self.vals(list(zip(st.locals, self.ltys))),
@@ -810,7 +815,7 @@ class FuncLifter:
                 pass
             elif op == 'unreachable':
                 seg.stops[L.id] = ('xfer', pos)
-                return TOK_T
+                return self.trap_leaf(st)
             elif op == 'block':
                 seg.stops[L.id] = ('block', pos)
                 ch = self.enter(fr, L, pos, ins, st)
@@ -875,7 +880,7 @@ class FuncLifter:
                 rest = self.seq(L, pos + 1, st, fr, ctx)
                 return 'callRetK %s %s (%s) (fun (%s : %s) (%s : Mem) (%s : %s) => %s) %s %s %s %s' % (
                     vt_list(rs), vt_list(self.gtys), callee, r, tuple_ty(rs), mv, gv, tuple_ty(self.gtys), rest,
-                    TOK_T, TOK_O, TOK_I, TOK_U)
+                    self.leaf('(fun st => k (.trap st))', '.trap'), TOK_O, TOK_I, TOK_U)
             elif op == 'drop':
                 S.pop()
             elif op == 'select':
@@ -909,14 +914,16 @@ class FuncLifter:
                     return 'let %s := %s\n    %s' % (t, e, self.seq(L, pos + 1, st, fr, ctx))
                 st.globals[ins[1]] = e
             elif op == 'load':
+                trap = self.trap_leaf(st)
                 a, _ = S.pop()
                 fn, conv, ty = LOADS[ins[1]]
                 x = ctx.name('x')
                 S.append((E(conv % x if conv else x, 2 if conv else 1), ty))
                 cur = st.mem
                 rest = self.seq(L, pos + 1, st, fr, ctx)
-                return 'optK (Mem.%s %s (BitVec.toNat %s + %d)) (fun %s => %s) %s' % (fn, cur, a, ins[3], x, rest, TOK_T)
+                return 'optK (Mem.%s %s (BitVec.toNat %s + %d)) (fun %s => %s) %s' % (fn, cur, a, ins[3], x, rest, trap)
             elif op == 'store':
+                trap = self.trap_leaf(st)
                 v, _ = S.pop(); a, _ = S.pop()
                 fn, conv = STORES[ins[1]]
                 mv = ctx.name('mem')
@@ -924,7 +931,7 @@ class FuncLifter:
                 st.mem = mv
                 rest = self.seq(L, pos + 1, st, fr, ctx)
                 return 'optK (Mem.%s %s (BitVec.toNat %s + %d) %s) (fun %s => %s) %s' % (
-                    fn, old, a, ins[3], (conv % v) if conv else v, mv, rest, TOK_T)
+                    fn, old, a, ins[3], (conv % v) if conv else v, mv, rest, trap)
             elif op == 'memory.size':
                 S.append((E('(BitVec.ofNat 32 (Mem.pages %s))' % st.mem, 2), 'i32'))
             elif op == 'memory.grow':
@@ -936,17 +943,19 @@ class FuncLifter:
                 rest = self.seq(L, pos + 1, st, fr, ctx)
                 return 'growK %s %s (fun %s %s => %s)' % (old, n, mv, p, rest)
             elif op == 'memory.copy':
+                trap = self.trap_leaf(st)
                 n, _ = S.pop(); s, _ = S.pop(); d, _ = S.pop()
                 mv = ctx.name('mem'); old = st.mem; st.mem = mv
                 rest = self.seq(L, pos + 1, st, fr, ctx)
                 return 'optK (Mem.copy %s (BitVec.toNat %s) (BitVec.toNat %s) (BitVec.toNat %s)) (fun %s => %s) %s' % (
-                    old, d, s, n, mv, rest, TOK_T)
+                    old, d, s, n, mv, rest, trap)
             elif op == 'memory.fill':
+                trap = self.trap_leaf(st)
                 n, _ = S.pop(); v, _ = S.pop(); d, _ = S.pop()
                 mv = ctx.name('mem'); old = st.mem; st.mem = mv
                 rest = self.seq(L, pos + 1, st, fr, ctx)
                 return 'optK (Mem.fill %s (BitVec.toNat %s) %s (BitVec.toNat %s)) (fun %s => %s) %s' % (
-                    old, d, v, n, mv, rest, TOK_T)
+                    old, d, v, n, mv, rest, trap)
             elif op in ('i32.const', 'i64.const', 'f32.const', 'f64.const'):
                 ty = op[:3]
                 S.append((lit(ty, ins[1]), ty))
@@ -965,6 +974,7 @@ class FuncLifter:
                 elif o in ('shl', 'shrS', 'shrU', 'rotl', 'rotr'):
                     S.append((E('(%s.%s %s %s)' % (ns, o, a, b), a.n + b.n + 1), ty))
                 else:
+                    trap = self.trap_leaf(st)
                     if o == 'divS':
                         r = E('(BitVec.sdiv %s %s)' % (a, b), a.n + b.n + 1)
                     elif o == 'divU':
@@ -977,8 +987,8 @@ class FuncLifter:
                     rest = self.seq(L, pos + 1, st, fr, ctx)
                     if o == 'divS':
                         return 'bif %s.isZero %s then %s else (bif %s.divSOvf %s %s then %s else (%s))' % (
-                            ns, b, TOK_T, ns, a, b, TOK_T, rest)
-                    return 'bif %s.isZero %s then %s else (%s)' % (ns, b, TOK_T, rest)
+                            ns, b, trap, ns, a, b, trap, rest)
+                    return 'bif %s.isZero %s then %s else (%s)' % (ns, b, trap, rest)
             elif op == 'ieqz':
                 w = 32 if ins[1] == 'w32' else 64
                 a, _ = S.pop()
@@ -1009,13 +1019,14 @@ class FuncLifter:
                     b, _ = S.pop(); a, _ = S.pop()
                     S.append((E('(%s.binop host.nan .%s %s %s)' % (FNS[fo[1]], fo[2], a, b), a.n + b.n + 1), fo[1]))
                 elif kind == 'trunc':
+                    trap = self.trap_leaf(st)
                     _, dst, src, sg = fo
                     a, _ = S.pop()
                     x = ctx.name('x')
                     S.append((E(x), dst))
                     rest = self.seq(L, pos + 1, st, fr, ctx)
                     return 'optK (%s.toI%s %s %s) (fun %s => %s) %s' % (
-                        FNS[src], dst[1:], 'true' if sg else 'false', a, x, rest, TOK_T)
+                        FNS[src], dst[1:], 'true' if sg else 'false', a, x, rest, trap)
                 elif kind == 'truncSat':
                     _, dst, src, sg = fo
                     a, _ = S.pop()

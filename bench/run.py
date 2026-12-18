@@ -24,14 +24,13 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 TOP = os.path.dirname(ROOT)
 sys.path.insert(0, TOP)
 from wasm2lean.lift import ModuleLifter, Unsupported   # noqa: E402
-from wasm2lean import wasmparse                        # noqa: E402
+from wasm2lean import wasmparse, check                 # noqa: E402
 
 LEAN_DIR = os.path.join(TOP, 'lean')
 LEAN_BIN = os.environ.get('LEAN_BIN', '/opt/lean/lean-4.37.1-linux/bin')
 GEN = os.path.join(LEAN_DIR, 'Generated')
 RUNNER = os.path.join(LEAN_DIR, '.lake', 'build', 'bin', 'w2lrun')
 STD_AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
-NATIVE_AXIOMS = {'Lean.ofReduceBool', 'Lean.trustCompiler'}
 NVEC = 16
 
 
@@ -84,78 +83,38 @@ def eval_module(mod, outdir, timeout):
            'bytes': len(data), 'items': {}, 'errors': []}
     work = os.path.join(outdir, 'work', ns)
     os.makedirs(work, exist_ok=True)
-    # ---- 1. lift
-    t0 = time.time()
+    # ---- 1. lift, 2. certify, 3. audit
     try:
         ml = ModuleLifter(data, ns)
-        src = ml.lift()
-        rep = ml.report
         m = ml.m
+        ck = check.check(ml, GEN, jobs=1, timeout=timeout)
+        rep = ml.report
     except Exception as e:      # noqa
         res['errors'].append('lift: %s: %s' % (type(e).__name__, e))
         for ex in mod['exports']:
             res['items'][ex['name']] = {'lift': False, 'cert': False, 'diff': False, 'why': 'lifter crashed'}
-        res['t_lift'] = time.time() - t0
         return res
-    res['t_lift'] = time.time() - t0
-    lean_file = os.path.join(GEN, ns + '.lean')
-    open(lean_file, 'w').write(src)
-    res['lean_bytes'] = len(src)
+    res['t_lift'] = ck['t_lift']
+    res['lean_bytes'] = ck['lean_bytes']
     res['equations'] = rep['equations']
     res['stripped_custom'] = rep['stripped_custom']
     res['functions'] = len(rep['functions'])
     res['instrs'] = sum(f['instrs'] for f in rep['functions'].values())
-    # ---- 2/3. certify + audit
-    t0 = time.time()
-    env = dict(os.environ, LEAN_PATH=os.path.join(LEAN_DIR, '.lake', 'build', 'lib', 'lean'))
-    try:
-        p = subprocess.run([os.path.join(LEAN_BIN, 'lean'), lean_file], capture_output=True, text=True,
-                           env=env, timeout=timeout, cwd=LEAN_DIR, preexec_fn=unlimited_stack)
-        out = p.stdout + p.stderr
-        timed_out = False
-    except subprocess.TimeoutExpired as e:
-        out = (e.stdout or b'').decode() if isinstance(e.stdout, bytes) else (e.stdout or '')
-        timed_out = True
-    res['t_lean'] = time.time() - t0
+    res['t_lean'] = ck['wall']
+    res['cpu_lean'] = ck['cpu']
+    res['rss_mb'] = ck['rss_mb']
+    out = ck['out']
+    timed_out = ck['timed_out']
     open(os.path.join(work, 'lean.log'), 'w').write(out)
-    # map error lines to declarations
-    decl_at = []
-    for i, line in enumerate(src.split('\n'), 1):
-        mm = re.match(r'(?:theorem|defnode|def)\s+([\w.]+)', line)
-        if mm:
-            decl_at.append((i, mm.group(1)))
-    bad_funcs = set()
-    decode_ok = not timed_out
-    other_err = timed_out
-    for mm in re.finditer(r'^[^\n:]*:(\d+):\d+: error', out, re.M):
-        ln = int(mm.group(1))
-        name = None
-        for i, nm in decl_at:
-            if i <= ln:
-                name = nm
-            else:
-                break
-        fm = re.match(r'f(\d+)(?:\.|$)', name or '')
-        if name == 'decode_eq' or name in ('bytes', 'module'):
-            decode_ok = False
-        elif fm:
-            bad_funcs.add(int(fm.group(1)))
-        else:
-            other_err = True
-    if 'error' in out and not re.search(r':\d+:\d+: error', out):
-        other_err = True
-    am = re.search(r'w2l_audit theorems=(\d+) axioms=\[(.*?)\] decode_axioms=\[(.*?)\]', out, re.S)
-    audit_ok = False
+    bad_funcs, decode_ok, other_err = check.classify(ck['bad'])
+    decode_ok = decode_ok and not timed_out
+    other_err = other_err or timed_out
+    am = ck['audit']
+    audit_ok = check.audit_clean(am)
     if am:
-        axs = set(a.strip() for a in am.group(2).split(',') if a.strip())
-        daxs = set(a.strip() for a in am.group(3).split(',') if a.strip())
-        # equations: standard axioms only.  decode certificate: standard axioms, plus the
-        # compiler-trust axioms when (and only when) the module asked for native_decide
-        allowed = STD_AXIOMS | (NATIVE_AXIOMS if rep.get('decode_cert') == 'native' else set())
-        audit_ok = axs <= STD_AXIOMS and daxs <= allowed
-        res['theorems'] = int(am.group(1))
-        res['axioms'] = sorted(axs)
-        res['decode_axioms'] = sorted(daxs)
+        res['theorems'] = am['theorems']
+        res['axioms'] = am['axioms']
+        res['decode_axioms'] = am['decode_axioms']
         res['decode_cert'] = rep.get('decode_cert')
     if timed_out:
         res['errors'].append('lean: timeout')

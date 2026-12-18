@@ -8,13 +8,17 @@
   * `loopK_succ`, `invoke_succ`: one unfolding step of the interpreter, stated as
     equations so that a certificate can take the step without the kernel choosing
     what to unfold;
-  * `Decode.Chunk` and the lemmas below it: the decode certificate of a module is
-    composed from one certificate per function body and per section, and byte
-    strings that are only skipped or copied (data segments, custom sections) are
-    never unpacked by the kernel.
+  * `Decode.Reads`, `Decode.Parses` and the lemmas below them: the decode
+    certificate of a module is composed from facts about byte ranges of the file
+    (`Wasm2Lean.Slice`).  A *leaf* fact is checked by running a parser on a range of
+    a few hundred bytes; every other fact is a lemma applied to facts, and the
+    kernel compares only range endpoints (numeric literals).  Byte strings that are
+    only copied or skipped (data segments, custom sections) are never unpacked.
 -/
 import Wasm2Lean.Semantics
 import Wasm2Lean.Decode
+import Wasm2Lean.Slice
+set_option linter.unusedSimpArgs false
 namespace Wasm2Lean
 
 theorem loopK_succ {α : Type} (body : Config → (Res → α) → α) (np nr : Nat) (below : List Value)
@@ -40,58 +44,7 @@ theorem invoke_zero (host : Host) (m : Module) (f : Nat) (args : List Value) (st
 
 namespace Decode
 
-/-! ### byte chunks -/
-
-/-- `c` puts exactly `n` bytes in front of its argument. -/
-def Chunk (c : List Nat → List Nat) (n : Nat) : Prop :=
-  ∃ l : List Nat, l.length = n ∧ ∀ rest, c rest = l ++ rest
-
-theorem Chunk.id : Chunk (fun r => r) 0 := ⟨[], rfl, fun _ => rfl⟩
-
-theorem unpackBytes_eq (n x : Nat) (rest : List Nat) :
-    unpackBytes n x rest = unpackBytes n x [] ++ rest := by
-  induction n generalizing x with
-  | zero => rfl
-  | succ n ih => simp only [unpackBytes, List.cons_append]; rw [ih]
-
-theorem unpackBytes_length (n x : Nat) : (unpackBytes n x []).length = n := by
-  induction n generalizing x with
-  | zero => rfl
-  | succ n ih => simp only [unpackBytes, List.length_cons, ih]
-
-theorem Chunk.unpack (n x : Nat) : Chunk (unpackBytes n x) n :=
-  ⟨unpackBytes n x [], unpackBytes_length n x, unpackBytes_eq n x⟩
-
-theorem Chunk.cons (b : Nat) {c : List Nat → List Nat} {n : Nat} (h : Chunk c n) :
-    Chunk (fun r => b :: c r) (n + 1) := by
-  obtain ⟨l, hl, hc⟩ := h
-  exact ⟨b :: l, by simp [hl], fun rest => by simp [hc]⟩
-
-theorem Chunk.comp {c1 c2 : List Nat → List Nat} {n1 n2 : Nat} (h1 : Chunk c1 n1) (h2 : Chunk c2 n2) :
-    Chunk (fun r => c1 (c2 r)) (n1 + n2) := by
-  obtain ⟨l1, hl1, hc1⟩ := h1
-  obtain ⟨l2, hl2, hc2⟩ := h2
-  exact ⟨l1 ++ l2, by simp [hl1, hl2], fun rest => by simp [hc1, hc2]⟩
-
-theorem Chunk.length_nil {c : List Nat → List Nat} {n : Nat} (h : Chunk c n) : (c []).length = n := by
-  obtain ⟨l, hl, hc⟩ := h
-  rw [hc []]; simp [hl]
-
-/-- Several numeric literals of `n` bytes each, in order (long byte strings: data
-    segments, custom sections). -/
-def unpackAll (n : Nat) : List Nat → List Nat → List Nat
-  | [], rest => rest
-  | x :: xs, rest => unpackBytes n x (unpackAll n xs rest)
-
-theorem Chunk.unpackAll (n : Nat) (xs : List Nat) : Chunk (unpackAll n xs) (n * xs.length) := by
-  induction xs with
-  | nil => exact ⟨[], by simp, fun _ => rfl⟩
-  | cons x xs ih =>
-    have h := Chunk.comp (Chunk.unpack n x) ih
-    have e : n + n * xs.length = n * (x :: xs).length := by
-      simp [Nat.mul_succ, Nat.add_comm]
-    rw [e] at h
-    exact h
+/-! ### taking and dropping byte ranges -/
 
 theorem takeN_append (l rest : List Nat) : takeN l.length (l ++ rest) = some (l, rest) := by
   induction l with
@@ -103,52 +56,35 @@ theorem dropN_append (l rest : List Nat) : dropN l.length (l ++ rest) = some res
   | nil => rfl
   | cons b l ih => simp [dropN, ih]
 
-/-- Taking a whole chunk: the kernel does not look at the bytes. -/
-theorem takeN_chunk {c : List Nat → List Nat} {n : Nat} (h : Chunk c n) (rest : List Nat) :
-    takeN n (c rest) = some (c [], rest) := by
-  obtain ⟨l, hl, hc⟩ := h
-  subst hl
-  rw [hc rest, hc [], List.append_nil]
-  exact takeN_append l rest
+/-- Taking a whole range: the kernel does not look at the bytes. -/
+theorem takeN_sl (F : File) (a b : Nat) (rest : List Nat) (hab : a ≤ b) (hb : b ≤ F.len) :
+    takeN (b - a) (F.sl a b rest) = some (F.sl a b [], rest) := by
+  have h := takeN_append (F.sl a b []) rest
+  rw [File.sl_length F a b hab hb, ← File.sl_app] at h
+  exact h
 
-theorem dropN_chunk {c : List Nat → List Nat} {n : Nat} (h : Chunk c n) (rest : List Nat) :
-    dropN n (c rest) = some rest := by
-  obtain ⟨l, hl, hc⟩ := h
-  subst hl
-  rw [hc rest]
-  exact dropN_append l rest
+theorem dropN_sl (F : File) (a b : Nat) (rest : List Nat) (hab : a ≤ b) (hb : b ≤ F.len) :
+    dropN (b - a) (F.sl a b rest) = some rest := by
+  have h := dropN_append (F.sl a b []) rest
+  rw [File.sl_length F a b hab hb, ← File.sl_app] at h
+  exact h
 
-/-- Equality test the kernel runs in constant stack: used to show that the byte list
-    assembled from the pieces of the certificate is the file, written as one literal. -/
-def bytesEq : List Nat → List Nat → Bool
-  | [], [] => true
-  | a :: as, b :: bs => if a = b then bytesEq as bs else false
-  | _, _ => false
+theorem range_of_ble {a b n : Nat} (h : (Nat.ble a b && Nat.ble b n) = true) : a ≤ b ∧ b ≤ n := by
+  simp only [Bool.and_eq_true] at h
+  exact ⟨Nat.le_of_ble_eq_true h.1, Nat.le_of_ble_eq_true h.2⟩
 
-theorem bytesEq_sound : ∀ {l1 l2 : List Nat}, bytesEq l1 l2 = true → l1 = l2 := by
-  intro l1
-  induction l1 with
-  | nil => intro l2 h; cases l2 with
-    | nil => rfl
-    | cons b bs => simp [bytesEq] at h
-  | cons a as ih => intro l2 h; cases l2 with
-    | nil => simp [bytesEq] at h
-    | cons b bs =>
-      simp only [bytesEq] at h
-      by_cases hab : a = b
-      · subst hab; simp only [ite_true] at h; rw [ih h]
-      · simp [hab] at h
+/-! ### what a parser reads from a byte range -/
 
-/-! ### what a parser reads from a chunk -/
+/-- Parser `p` reads `x` from the bytes `[a, b)` of the file, whatever follows them. -/
+def Reads {α : Type} (F : File) (p : List Nat → P α) (a b : Nat) (x : α) : Prop :=
+  a ≤ b ∧ b ≤ F.len ∧ ∀ rest, p (F.sl a b rest) = some (x, rest)
 
-/-- `B` is a chunk of `n` bytes, and parser `p` reads `x` from it whatever follows. -/
-def Reads {α : Type} (p : List Nat → P α) (B : List Nat → List Nat) (n : Nat) (x : α) : Prop :=
-  Chunk B n ∧ ∀ rest, p (B rest) = some (x, rest)
-
-/-- A fact the kernel checks by running the parser on a literal chunk. -/
-theorem Reads.unpack {α : Type} {p : List Nat → P α} {n x : Nat} {v : α}
-    (h : ∀ rest, p (unpackBytes n x rest) = some (v, rest)) : Reads p (unpackBytes n x) n v :=
-  ⟨Chunk.unpack n x, h⟩
+/-- A fact the kernel checks by running the parser on the range. -/
+theorem Reads.leaf {α : Type} {F : File} {p : List Nat → P α} {a b : Nat} {x : α}
+    (hr : (Nat.ble a b && Nat.ble b F.len) = true)
+    (h : ∀ rest, p (F.slx a b rest) = some (x, rest)) : Reads F p a b x := by
+  obtain ⟨hab, hb⟩ := range_of_ble hr
+  exact ⟨hab, hb, fun rest => by rw [← File.slx_eq F a b rest hab hb]; exact h rest⟩
 
 theorem vecN_add {α : Type} {p : List Nat → P α} : ∀ {n m : Nat} {bs r r' : List Nat} {xs ys : List α},
     vecN p n bs = some (xs, r) → vecN p m r = some (ys, r') →
@@ -178,36 +114,41 @@ theorem vecN_add {α : Type} {p : List Nat → P α} : ∀ {n m : Nat} {bs r r' 
         obtain ⟨rfl, rfl⟩ := h1
         simp [ih hv h2]
 
-theorem Reads.vecN_nil {α : Type} (p : List Nat → P α) : Reads (vecN p 0) (fun r => r) 0 [] :=
-  ⟨Chunk.id, fun _ => rfl⟩
+theorem Reads.vecN_one {α : Type} {F : File} {p : List Nat → P α} {a b : Nat} {x : α}
+    (h : Reads F p a b x) : Reads F (vecN p 1) a b [x] :=
+  ⟨h.1, h.2.1, fun rest => by simp only [vecN, h.2.2 rest]⟩
 
-theorem Reads.vecN_one {α : Type} {p : List Nat → P α} {B : List Nat → List Nat} {n : Nat} {x : α}
-    (h : Reads p B n x) : Reads (vecN p 1) B n [x] :=
-  ⟨h.1, fun rest => by simp only [vecN, h.2 rest]⟩
+theorem Reads.vecN_cons {α : Type} {F : File} {p : List Nat → P α} {a m b k : Nat}
+    {x : α} {xs : List α} (h1 : Reads F p a m x) (h2 : Reads F (vecN p k) m b xs) :
+    Reads F (vecN p (k + 1)) a b (x :: xs) :=
+  ⟨Nat.le_trans h1.1 h2.1, h2.2.1, fun rest => by
+    rw [File.sl_split F a m b rest h1.1 h2.1]
+    simp only [vecN, h1.2.2 (F.sl m b rest), h2.2.2 rest]⟩
 
-theorem Reads.vecN_cons {α : Type} {p : List Nat → P α} {B B' : List Nat → List Nat} {n n' k : Nat}
-    {x : α} {xs : List α} (h1 : Reads p B n x) (h2 : Reads (vecN p k) B' n' xs) :
-    Reads (vecN p (k + 1)) (fun r => B (B' r)) (n + n') (x :: xs) :=
-  ⟨Chunk.comp h1.1 h2.1, fun rest => by simp only [vecN, h1.2 (B' rest), h2.2 rest]⟩
+theorem Reads.vecN_append {α : Type} {F : File} {p : List Nat → P α} {a m b k k' : Nat}
+    {xs ys : List α} (h1 : Reads F (vecN p k) a m xs) (h2 : Reads F (vecN p k') m b ys) :
+    Reads F (vecN p (k + k')) a b (xs ++ ys) :=
+  ⟨Nat.le_trans h1.1 h2.1, h2.2.1, fun rest => by
+    rw [File.sl_split F a m b rest h1.1 h2.1]
+    exact vecN_add (h1.2.2 (F.sl m b rest)) (h2.2.2 rest)⟩
 
-theorem Reads.vecN_append {α : Type} {p : List Nat → P α} {B B' : List Nat → List Nat} {n n' k k' : Nat}
-    {xs ys : List α} (h1 : Reads (vecN p k) B n xs) (h2 : Reads (vecN p k') B' n' ys) :
-    Reads (vecN p (k + k')) (fun r => B (B' r)) (n + n') (xs ++ ys) :=
-  ⟨Chunk.comp h1.1 h2.1, fun rest => vecN_add (h1.2 (B' rest)) (h2.2 rest)⟩
+/-- a vector: its count, then its items -/
+theorem Reads.vec {α : Type} {F : File} {p : List Nat → P α} {a m b k : Nat}
+    {xs : List α} (hu : Reads F u32 a m k) (hv : Reads F (vecN p k) m b xs) :
+    Reads F (Decode.vec p) a b xs :=
+  ⟨Nat.le_trans hu.1 hv.1, hv.2.1, fun rest => by
+    rw [File.sl_split F a m b rest hu.1 hv.1]
+    simp only [Decode.vec, hu.2.2 (F.sl m b rest), hv.2.2 rest]⟩
 
-theorem Reads.vec {α : Type} {p : List Nat → P α} {U B : List Nat → List Nat} {nu n k : Nat}
-    {xs : List α} (hu : Reads u32 U nu k) (hv : Reads (vecN p k) B n xs) :
-    Reads (vec p) (fun r => U (B r)) (nu + n) xs :=
-  ⟨Chunk.comp hu.1 hv.1, fun rest => by simp only [Decode.vec, hu.2 (B rest), hv.2 rest]⟩
+/-- the empty vector -/
+theorem Reads.vec_nil {α : Type} {F : File} (p : List Nat → P α) {a b : Nat}
+    (hu : Reads F u32 a b 0) : Reads F (Decode.vec p) a b [] :=
+  ⟨hu.1, hu.2.1, fun rest => by simp only [Decode.vec, hu.2.2 rest, vecN]⟩
 
-theorem Reads.bytesVec {U C : List Nat → List Nat} {nu n : Nat} (hu : Reads u32 U nu n) (hc : Chunk C n) :
-    Reads bytesVec (fun r => U (C r)) (nu + n) (C []) :=
-  ⟨Chunk.comp hu.1 hc, fun rest => by simp only [Decode.bytesVec, hu.2 (C rest), takeN_chunk hc rest]⟩
-
-/-- A parser applied to exactly its chunk (a section body). -/
-theorem Reads.whole {α : Type} {p : List Nat → P α} {B : List Nat → List Nat} {n : Nat} {x : α}
-    (h : Reads p B n x) : whole p (B []) = some x := by
-  simp only [Decode.whole, h.2 []]
+/-- A parser applied to exactly its range (a section body). -/
+theorem Reads.whole {α : Type} {F : File} {p : List Nat → P α} {a b : Nat} {x : α}
+    (h : Reads F p a b x) : whole p (F.sl a b []) = some x := by
+  simp only [Decode.whole, h.2.2 []]
 
 /-! ### instruction sequences -/
 
@@ -216,283 +157,752 @@ def prepend : List Instr → Instrs → Instrs
   | [], c => c
   | i :: is, c => .cons i (prepend is c)
 
-/-- exactly `n` instructions, none of them structured -/
-def plains (dc : Bool) : Nat → List Nat → P (List Instr)
+theorem stepPlain_mono {dc : Bool} {r1 r2 : List Nat → IRes}
+    (h : ∀ bs x, r1 bs = some x → r2 bs = some x) {op : Nat} {bs : List Nat} {x : Instrs × Nat × List Nat}
+    (hx : stepPlain dc r1 op bs = some x) : stepPlain dc r2 op bs = some x := by
+  unfold stepPlain at hx ⊢
+  cases hd : decPlain dc op bs with
+  | none => simp [hd] at hx
+  | some v =>
+    obtain ⟨i, r⟩ := v
+    simp only [hd] at hx ⊢
+    cases h1 : r1 r with
+    | none => simp [h1] at hx
+    | some w =>
+      obtain ⟨rest, t, r'⟩ := w
+      simp only [h1] at hx
+      simp only [h _ _ h1]
+      exact hx
+
+theorem stepBlock_mono {r1 r2 : List Nat → IRes}
+    (h : ∀ bs x, r1 bs = some x → r2 bs = some x) {op : Nat} {bs : List Nat} {x : Instrs × Nat × List Nat}
+    (hx : stepBlock r1 op bs = some x) : stepBlock r2 op bs = some x := by
+  unfold stepBlock at hx ⊢
+  cases hb : blockType bs with
+  | none => simp [hb] at hx
+  | some v =>
+    obtain ⟨bt, r⟩ := v
+    simp only [hb] at hx ⊢
+    cases h1 : r1 r with
+    | none => simp [h1] at hx
+    | some w =>
+      obtain ⟨body, t, q⟩ := w
+      simp only [h1] at hx
+      simp only [h _ _ h1]
+      by_cases ht : t = 0x0B
+      · simp only [ht, ite_true] at hx ⊢
+        cases h2 : r1 q with
+        | none => simp [h2] at hx
+        | some w2 =>
+          obtain ⟨rest, t', q'⟩ := w2
+          simp only [h2] at hx
+          simp only [h _ _ h2]
+          exact hx
+      · simp [ht] at hx
+
+theorem stepIf_mono {r1 r2 : List Nat → IRes}
+    (h : ∀ bs x, r1 bs = some x → r2 bs = some x) {bs : List Nat} {x : Instrs × Nat × List Nat}
+    (hx : stepIf r1 bs = some x) : stepIf r2 bs = some x := by
+  unfold stepIf at hx ⊢
+  cases hb : blockType bs with
+  | none => simp [hb] at hx
+  | some v =>
+    obtain ⟨bt, r⟩ := v
+    simp only [hb] at hx ⊢
+    cases h1 : r1 r with
+    | none => simp [h1] at hx
+    | some w =>
+      obtain ⟨thn, t, q⟩ := w
+      simp only [h1] at hx
+      simp only [h _ _ h1]
+      cases h2 : r1 q with
+      | none => simp [h2] at hx
+      | some w2 =>
+        obtain ⟨els, t2, q2⟩ := w2
+        simp only [h2] at hx
+        simp only [h _ _ h2]
+        by_cases ht : t = 0x05
+        · simp only [ht, ite_true] at hx ⊢
+          by_cases ht2 : t2 = 0x0B
+          · simp only [ht2, ite_true] at hx ⊢
+            cases h3 : r1 q2 with
+            | none => simp [h3] at hx
+            | some w3 =>
+              obtain ⟨rest, t', q3⟩ := w3
+              simp only [h3] at hx
+              simp only [h _ _ h3]
+              exact hx
+          · simp [ht2] at hx
+        · simp only [ht, ite_false] at hx ⊢
+          exact hx
+
+/-- more fuel does not change what the instruction decoder reads -/
+theorem instrs_mono {dc : Bool} : ∀ {f g : Nat} {bs : List Nat} {x : Instrs × Nat × List Nat},
+    instrs dc f bs = some x → f ≤ g → instrs dc g bs = some x := by
+  intro f
+  induction f with
+  | zero => intro g bs x h; simp [instrs] at h
+  | succ f ih =>
+    intro g bs x h hg
+    obtain ⟨g, rfl⟩ : ∃ g', g = g' + 1 := ⟨g - 1, by omega⟩
+    have hfg : f ≤ g := by omega
+    have hrec : ∀ bs x, instrs dc f bs = some x → instrs dc g bs = some x := fun bs x h => ih h hfg
+    cases bs with
+    | nil => simp [instrs] at h
+    | cons op bs =>
+      simp only [instrs] at h ⊢
+      by_cases h1 : op = 0x0B
+      · simp only [h1, ite_true] at h ⊢; exact h
+      · by_cases h2 : op = 0x05
+        · simp only [h1, h2, ite_true, ite_false] at h ⊢; exact h
+        · by_cases h3 : op = 0x02 ∨ op = 0x03
+          · simp only [h1, h2, h3, ite_false, ite_true] at h ⊢
+            exact stepBlock_mono hrec h
+          · by_cases h4 : op = 0x04
+            · simp only [h1, h2, h3, h4, ite_false, ite_true] at h ⊢
+              exact stepIf_mono hrec h
+            · simp only [h1, h2, h3, h4, ite_false] at h ⊢
+              exact stepPlain_mono hrec h
+
+/-- one complete instruction with opcode `op`; a structured instruction is read to its
+    `end`, its bodies with fuel `f` -/
+def item (dc : Bool) (f : Nat) (op : Nat) (bs : List Nat) : P Instr :=
+  if op = 0x0B ∨ op = 0x05 then none
+  else if op = 0x02 ∨ op = 0x03 then
+    match blockType bs with
+    | none => none
+    | some (bt, r) =>
+      match instrs dc f r with
+      | some (body, t, r2) =>
+        if t = 0x0B then some (if op = 0x02 then .block bt body else .loop bt body, r2) else none
+      | none => none
+  else if op = 0x04 then
+    match blockType bs with
+    | none => none
+    | some (bt, r) =>
+      match instrs dc f r with
+      | some (thn, t, r2) =>
+        if t = 0x05 then
+          match instrs dc f r2 with
+          | some (els, t2, r3) => if t2 = 0x0B then some (.ite bt thn els, r3) else none
+          | none => none
+        else some (.ite bt thn .nil, r2)
+      | none => none
+  else decPlain dc op bs
+
+/-- exactly `n` complete instructions -/
+def items (dc : Bool) (f : Nat) : Nat → List Nat → P (List Instr)
   | 0, bs => some ([], bs)
   | _+1, [] => none
   | n+1, op :: bs =>
-    if op = 0x0B ∨ op = 0x05 ∨ op = 0x02 ∨ op = 0x03 ∨ op = 0x04 then none
-    else match decPlain dc op bs with
-      | some (i, r) => (match plains dc n r with | some (is, r') => some (i :: is, r') | none => none)
-      | none => none
+    match item dc f op bs with
+    | some (i, r) => (match items dc f n r with | some (is, r') => some (i :: is, r') | none => none)
+    | none => none
 
-theorem instrs_plains {dc : Bool} : ∀ {n f : Nat} {bs r r' : List Nat} {is : List Instr} {code : Instrs} {t : Nat},
-    plains dc n bs = some (is, r) → instrs dc f r = some (code, t, r') →
-    instrs dc (f + n) bs = some (prepend is code, t, r') := by
+/-- `n` complete instructions, then the terminator of the sequence (`end` or `else`) -/
+def itemsEnd (dc : Bool) (f n : Nat) (bs : List Nat) : P (List Instr × Nat) :=
+  match items dc f n bs with
+  | some (is, t :: r) => if t = 0x0B ∨ t = 0x05 then some ((is, t), r) else none
+  | _ => none
+
+/-- `n` complete instructions, then the opcode and block type of a structured
+    instruction whose body follows -/
+def itemsHdr (dc : Bool) (f n : Nat) (bs : List Nat) : P (List Instr × Nat × BlockType) :=
+  match items dc f n bs with
+  | some (is, op :: r) =>
+    if op = 0x02 ∨ op = 0x03 ∨ op = 0x04 then
+      (match blockType r with | some (bt, r') => some ((is, op, bt), r') | none => none)
+    else none
+  | _ => none
+
+theorem instrs_item {dc : Bool} {f g op : Nat} {bs r r' : List Nat} {i : Instr} {code : Instrs} {t : Nat}
+    (hi : item dc f op bs = some (i, r)) (hc : instrs dc g r = some (code, t, r')) (hfg : f ≤ g) :
+    instrs dc (g + 1) (op :: bs) = some (.cons i code, t, r') := by
+  unfold item at hi
+  simp only [instrs]
+  by_cases h1 : op = 0x0B ∨ op = 0x05
+  · simp [h1] at hi
+  · have h1a : ¬ op = 0x0B := fun h => h1 (Or.inl h)
+    have h1b : ¬ op = 0x05 := fun h => h1 (Or.inr h)
+    simp only [h1, ite_false] at hi
+    simp only [h1a, h1b, ite_false]
+    by_cases h3 : op = 0x02 ∨ op = 0x03
+    · simp only [h3, ite_true] at hi ⊢
+      unfold stepBlock
+      cases hb : blockType bs with
+      | none => simp [hb] at hi
+      | some v =>
+        obtain ⟨bt, r0⟩ := v
+        simp only [hb] at hi ⊢
+        cases hbody : instrs dc f r0 with
+        | none => simp [hbody] at hi
+        | some w =>
+          obtain ⟨body, tb, r2⟩ := w
+          simp only [hbody] at hi
+          by_cases htb : tb = 0x0B
+          · simp only [htb, ite_true, Option.some.injEq, Prod.mk.injEq] at hi
+            obtain ⟨rfl, rfl⟩ := hi
+            subst htb
+            simp [instrs_mono hbody hfg, hc]
+          · simp [htb] at hi
+    · have h4' : ¬ (op = 0x02 ∨ op = 0x03) := h3
+      simp only [h3, ite_false] at hi ⊢
+      by_cases h4 : op = 0x04
+      · simp only [h4, ite_true] at hi ⊢
+        unfold stepIf
+        cases hb : blockType bs with
+        | none => simp [hb] at hi
+        | some v =>
+          obtain ⟨bt, r0⟩ := v
+          simp only [hb] at hi ⊢
+          cases hthn : instrs dc f r0 with
+          | none => simp [hthn] at hi
+          | some w =>
+            obtain ⟨thn, tt, r2⟩ := w
+            simp only [hthn] at hi
+            by_cases htt : tt = 0x05
+            · simp only [htt, ite_true] at hi
+              subst htt
+              cases hels : instrs dc f r2 with
+              | none => simp [hels] at hi
+              | some w2 =>
+                obtain ⟨els, t2, r3⟩ := w2
+                simp only [hels] at hi
+                by_cases ht2 : t2 = 0x0B
+                · simp only [ht2, ite_true, Option.some.injEq, Prod.mk.injEq] at hi
+                  obtain ⟨rfl, rfl⟩ := hi
+                  subst ht2
+                  simp [instrs_mono hthn hfg, instrs_mono hels hfg, hc]
+                · simp [ht2] at hi
+            · simp only [htt, ite_false, Option.some.injEq, Prod.mk.injEq] at hi
+              obtain ⟨rfl, rfl⟩ := hi
+              simp [instrs_mono hthn hfg, htt, hc]
+      · simp only [h4, ite_false] at hi ⊢
+        simp [stepPlain, hi, hc]
+
+theorem instrs_items {dc : Bool} {f : Nat} : ∀ {n g : Nat} {bs r r' : List Nat} {is : List Instr}
+    {code : Instrs} {t : Nat},
+    items dc f n bs = some (is, r) → instrs dc g r = some (code, t, r') → f ≤ g →
+    instrs dc (g + n) bs = some (prepend is code, t, r') := by
   intro n
   induction n with
   | zero =>
-    intro f bs r r' is code t h1 h2
-    simp only [plains, Option.some.injEq, Prod.mk.injEq] at h1
+    intro g bs r r' is code t h1 h2 _
+    simp only [items, Option.some.injEq, Prod.mk.injEq] at h1
     obtain ⟨rfl, rfl⟩ := h1
     simpa [prepend] using h2
   | succ n ih =>
-    intro f bs r r' is code t h1 h2
+    intro g bs r r' is code t h1 h2 hfg
     cases bs with
-    | nil => simp [plains] at h1
+    | nil => simp [items] at h1
     | cons op bs =>
-      simp only [plains] at h1
-      by_cases hop : op = 0x0B ∨ op = 0x05 ∨ op = 0x02 ∨ op = 0x03 ∨ op = 0x04
-      · simp [hop] at h1
-      · simp only [hop, ite_false] at h1
-        cases hd : decPlain dc op bs with
-        | none => simp [hd] at h1
-        | some ir =>
-          obtain ⟨i, r1⟩ := ir
-          simp only [hd] at h1
-          cases hp : plains dc n r1 with
-          | none => simp [hp] at h1
-          | some isr =>
-            obtain ⟨is', r2⟩ := isr
-            simp only [hp, Option.some.injEq, Prod.mk.injEq] at h1
-            obtain ⟨rfl, rfl⟩ := h1
-            have e : f + (n + 1) = (f + n) + 1 := by omega
-            have h3 := ih hp h2
-            have h0 : ¬ op = 0x0B := fun h => hop (Or.inl h)
-            have h5 : ¬ op = 0x05 := fun h => hop (Or.inr (Or.inl h))
-            have h23 : ¬ (op = 0x02 ∨ op = 0x03) := fun h =>
-              h.elim (fun h => hop (Or.inr (Or.inr (Or.inl h)))) (fun h => hop (Or.inr (Or.inr (Or.inr (Or.inl h)))))
-            have h4 : ¬ op = 0x04 := fun h => hop (Or.inr (Or.inr (Or.inr (Or.inr h))))
-            rw [e]
-            simp only [instrs, h0, h5, h23, h4, ite_false, stepPlain, hd, h3, prepend]
+      simp only [items] at h1
+      cases hi : item dc f op bs with
+      | none => simp [hi] at h1
+      | some v =>
+        obtain ⟨i, r1⟩ := v
+        simp only [hi] at h1
+        cases hr : items dc f n r1 with
+        | none => simp [hr] at h1
+        | some w =>
+          obtain ⟨is', r2⟩ := w
+          simp only [hr, Option.some.injEq, Prod.mk.injEq] at h1
+          obtain ⟨rfl, rfl⟩ := h1
+          have h3 := ih hr h2 hfg
+          have e : g + (n + 1) = (g + n) + 1 := by omega
+          rw [e]
+          exact instrs_item hi h3 (by omega)
+
+theorem itemsEnd_some {dc : Bool} {f k : Nat} {bs R : List Nat} {is : List Instr} {t : Nat}
+    (h : itemsEnd dc f k bs = some ((is, t), R)) :
+    items dc f k bs = some (is, t :: R) ∧ (t = 0x0B ∨ t = 0x05) := by
+  unfold itemsEnd at h
+  cases hi : items dc f k bs with
+  | none => simp [hi] at h
+  | some v =>
+    obtain ⟨is', l⟩ := v
+    cases l with
+    | nil => simp [hi] at h
+    | cons t' r =>
+      simp only [hi] at h
+      by_cases ht : t' = 0x0B ∨ t' = 0x05
+      · simp only [ht, ite_true, Option.some.injEq, Prod.mk.injEq] at h
+        obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
+        exact ⟨rfl, ht⟩
+      · simp [ht] at h
+
+theorem itemsHdr_some {dc : Bool} {f k : Nat} {bs R : List Nat} {is : List Instr} {op : Nat} {bt : BlockType}
+    (h : itemsHdr dc f k bs = some ((is, op, bt), R)) :
+    ∃ r1, items dc f k bs = some (is, op :: r1) ∧ blockType r1 = some (bt, R) := by
+  unfold itemsHdr at h
+  cases hi : items dc f k bs with
+  | none => simp [hi] at h
+  | some v =>
+    obtain ⟨is', l⟩ := v
+    cases l with
+    | nil => simp [hi] at h
+    | cons op' r =>
+      simp only [hi] at h
+      by_cases hop : op' = 0x02 ∨ op' = 0x03 ∨ op' = 0x04
+      · simp only [hop, ite_true] at h
+        cases hb : blockType r with
+        | none => simp [hb] at h
+        | some w =>
+          obtain ⟨bt', r'⟩ := w
+          simp only [hb, Option.some.injEq, Prod.mk.injEq] at h
+          obtain ⟨⟨rfl, rfl, rfl⟩, rfl⟩ := h
+          exact ⟨r, rfl, hb⟩
+      · simp [hop] at h
 
 /-- With at least `c` fuel the instruction decoder reads `code` and the terminator `t`
-    from the `len` bytes of `X`, whatever follows them. -/
-def Parses (dc : Bool) (c : Nat) (X : List Nat → List Nat) (len : Nat) (code : Instrs) (t : Nat) : Prop :=
-  Chunk X len ∧ ∀ f rest, c ≤ f → instrs dc f (X rest) = some (code, t, rest)
+    from the bytes `[a, b)` of the file, whatever follows them. -/
+def Parses (F : File) (dc : Bool) (c a b : Nat) (code : Instrs) (t : Nat) : Prop :=
+  a ≤ b ∧ b ≤ F.len ∧ ∀ f rest, c ≤ f → instrs dc f (F.sl a b rest) = some (code, t, rest)
 
-theorem Parses.end_ (dc : Bool) : Parses dc 1 (fun r => 0x0B :: r) 1 .nil 0x0B :=
-  ⟨Chunk.cons 0x0B Chunk.id, fun f rest h => by
-    obtain ⟨f, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega⟩
-    simp [instrs]⟩
+/-- A whole sequence, with everything nested in it, decoded by one kernel evaluation. -/
+theorem Parses.leaf {F : File} {dc : Bool} {c a b : Nat} {code : Instrs} {t : Nat}
+    (hr : (Nat.ble a b && Nat.ble b F.len) = true)
+    (h : ∀ rest, instrs dc c (F.slx a b rest) = some (code, t, rest)) : Parses F dc c a b code t := by
+  obtain ⟨hab, hb⟩ := range_of_ble hr
+  exact ⟨hab, hb, fun f rest hf => by
+    rw [← File.slx_eq F a b rest hab hb]; exact instrs_mono (h rest) hf⟩
 
-theorem Parses.else_ (dc : Bool) : Parses dc 1 (fun r => 0x05 :: r) 1 .nil 0x05 :=
-  ⟨Chunk.cons 0x05 Chunk.id, fun f rest h => by
-    obtain ⟨f, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega⟩
-    simp [instrs]⟩
+/-- `k` instructions, then the rest of the sequence -/
+theorem Parses.items {F : File} {dc : Bool} {f k c a m b t : Nat} {is : List Instr} {code : Instrs}
+    (h : Reads F (Decode.items dc f k) a m is) (h2 : Parses F dc c m b code t) :
+    Parses F dc (max f c + k) a b (prepend is code) t :=
+  ⟨Nat.le_trans h.1 h2.1, h2.2.1, fun f' rest hf => by
+    obtain ⟨g, rfl⟩ : ∃ g, f' = g + k := ⟨f' - k, by omega⟩
+    have hg1 : f ≤ g := by have := Nat.le_max_left f c; omega
+    have hg2 : c ≤ g := by have := Nat.le_max_right f c; omega
+    rw [File.sl_split F a m b rest h.1 h2.1]
+    exact instrs_items (h.2.2 _) (h2.2.2 g rest hg2) hg1⟩
 
-theorem Parses.plains {dc : Bool} {k n x c len t : Nat} {is : List Instr} {X : List Nat → List Nat}
-    {code : Instrs} (h : Reads (Decode.plains dc k) (unpackBytes n x) n is) (h2 : Parses dc c X len code t) :
-    Parses dc (c + k) (fun r => unpackBytes n x (X r)) (n + len) (prepend is code) t :=
-  ⟨Chunk.comp h.1 h2.1, fun f rest hf => by
-    obtain ⟨g, rfl⟩ : ∃ g, f = g + k := ⟨f - k, by omega⟩
-    exact instrs_plains (h.2 (X rest)) (h2.2 g rest (by omega))⟩
+/-- `k` instructions, then the end of the sequence -/
+theorem Parses.items_end {F : File} {dc : Bool} {f k a b t : Nat} {is : List Instr}
+    (h : Reads F (itemsEnd dc f k) a b (is, t)) : Parses F dc (max f 1 + k) a b (prepend is .nil) t :=
+  ⟨h.1, h.2.1, fun f' rest hf => by
+    obtain ⟨g, rfl⟩ : ∃ g, f' = g + k := ⟨f' - k, by omega⟩
+    have hg1 : f ≤ g := by have := Nat.le_max_left f 1; omega
+    have hg2 : 1 ≤ g := by have := Nat.le_max_right f 1; omega
+    obtain ⟨hi, ht⟩ := itemsEnd_some (h.2.2 rest)
+    obtain ⟨g', rfl⟩ : ∃ g', g = g' + 1 := ⟨g - 1, by omega⟩
+    have he : instrs dc (g' + 1) (t :: rest) = some (.nil, t, rest) := by
+      rcases ht with ht | ht <;> subst ht <;> simp [instrs]
+    exact instrs_items hi he hg1⟩
 
-theorem Parses.block {dc : Bool} {BT B1 X : List Nat → List Nat} {nbt l1 l2 c1 c2 t : Nat}
-    {bt : BlockType} {body rest : Instrs} (hb : Reads blockType BT nbt bt)
-    (h1 : Parses dc c1 B1 l1 body 0x0B) (h2 : Parses dc c2 X l2 rest t) :
-    Parses dc (max c1 c2 + 1) (fun r => 0x02 :: BT (B1 (X r))) (nbt + (l1 + l2) + 1)
-      (.cons (.block bt body) rest) t :=
-  ⟨Chunk.cons 0x02 (Chunk.comp hb.1 (Chunk.comp h1.1 h2.1)), fun f r hf => by
-    obtain ⟨g, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega⟩
-    have hg1 : c1 ≤ g := by have := Nat.le_max_left c1 c2; omega
-    have hg2 : c2 ≤ g := by have := Nat.le_max_right c1 c2; omega
-    simp [instrs, stepBlock, hb.2 (B1 (X r)), h1.2 g (X r) hg1, h2.2 g r hg2]⟩
+/-- `k` instructions, a `block`, then the rest of the sequence -/
+theorem Parses.items_block {F : File} {dc : Bool} {f k c1 c2 a m m2 b t : Nat} {is : List Instr}
+    {bt : BlockType} {body rest : Instrs} (h : Reads F (itemsHdr dc f k) a m (is, 0x02, bt))
+    (h1 : Parses F dc c1 m m2 body 0x0B) (h2 : Parses F dc c2 m2 b rest t) :
+    Parses F dc (max f (max c1 c2 + 1) + k) a b (prepend is (.cons (.block bt body) rest)) t :=
+  ⟨Nat.le_trans h.1 (Nat.le_trans h1.1 h2.1), h2.2.1, fun f' r hf => by
+    obtain ⟨g, rfl⟩ : ∃ g, f' = g + k := ⟨f' - k, by omega⟩
+    have hg0 : f ≤ g := by have := Nat.le_max_left f (max c1 c2 + 1); omega
+    have hg : max c1 c2 + 1 ≤ g := by have := Nat.le_max_right f (max c1 c2 + 1); omega
+    obtain ⟨g', rfl⟩ : ∃ g', g = g' + 1 := ⟨g - 1, by omega⟩
+    have hg1 : c1 ≤ g' := by have := Nat.le_max_left c1 c2; omega
+    have hg2 : c2 ≤ g' := by have := Nat.le_max_right c1 c2; omega
+    rw [File.sl_split F a m b r h.1 (Nat.le_trans h1.1 h2.1), File.sl_split F m m2 b r h1.1 h2.1]
+    obtain ⟨r1, hi, hb⟩ := itemsHdr_some (h.2.2 (F.sl m m2 (F.sl m2 b r)))
+    have he : instrs dc (g' + 1) (0x02 :: r1) = some (.cons (.block bt body) rest, t, r) := by
+      simp [instrs, stepBlock, hb, h1.2.2 g' _ hg1, h2.2.2 g' r hg2]
+    exact instrs_items hi he hg0⟩
 
-theorem Parses.loop {dc : Bool} {BT B1 X : List Nat → List Nat} {nbt l1 l2 c1 c2 t : Nat}
-    {bt : BlockType} {body rest : Instrs} (hb : Reads blockType BT nbt bt)
-    (h1 : Parses dc c1 B1 l1 body 0x0B) (h2 : Parses dc c2 X l2 rest t) :
-    Parses dc (max c1 c2 + 1) (fun r => 0x03 :: BT (B1 (X r))) (nbt + (l1 + l2) + 1)
-      (.cons (.loop bt body) rest) t :=
-  ⟨Chunk.cons 0x03 (Chunk.comp hb.1 (Chunk.comp h1.1 h2.1)), fun f r hf => by
-    obtain ⟨g, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega⟩
-    have hg1 : c1 ≤ g := by have := Nat.le_max_left c1 c2; omega
-    have hg2 : c2 ≤ g := by have := Nat.le_max_right c1 c2; omega
-    simp [instrs, stepBlock, hb.2 (B1 (X r)), h1.2 g (X r) hg1, h2.2 g r hg2]⟩
+/-- `k` instructions, a `loop`, then the rest of the sequence -/
+theorem Parses.items_loop {F : File} {dc : Bool} {f k c1 c2 a m m2 b t : Nat} {is : List Instr}
+    {bt : BlockType} {body rest : Instrs} (h : Reads F (itemsHdr dc f k) a m (is, 0x03, bt))
+    (h1 : Parses F dc c1 m m2 body 0x0B) (h2 : Parses F dc c2 m2 b rest t) :
+    Parses F dc (max f (max c1 c2 + 1) + k) a b (prepend is (.cons (.loop bt body) rest)) t :=
+  ⟨Nat.le_trans h.1 (Nat.le_trans h1.1 h2.1), h2.2.1, fun f' r hf => by
+    obtain ⟨g, rfl⟩ : ∃ g, f' = g + k := ⟨f' - k, by omega⟩
+    have hg0 : f ≤ g := by have := Nat.le_max_left f (max c1 c2 + 1); omega
+    have hg : max c1 c2 + 1 ≤ g := by have := Nat.le_max_right f (max c1 c2 + 1); omega
+    obtain ⟨g', rfl⟩ : ∃ g', g = g' + 1 := ⟨g - 1, by omega⟩
+    have hg1 : c1 ≤ g' := by have := Nat.le_max_left c1 c2; omega
+    have hg2 : c2 ≤ g' := by have := Nat.le_max_right c1 c2; omega
+    rw [File.sl_split F a m b r h.1 (Nat.le_trans h1.1 h2.1), File.sl_split F m m2 b r h1.1 h2.1]
+    obtain ⟨r1, hi, hb⟩ := itemsHdr_some (h.2.2 (F.sl m m2 (F.sl m2 b r)))
+    have he : instrs dc (g' + 1) (0x03 :: r1) = some (.cons (.loop bt body) rest, t, r) := by
+      simp [instrs, stepBlock, hb, h1.2.2 g' _ hg1, h2.2.2 g' r hg2]
+    exact instrs_items hi he hg0⟩
 
-/-- `if` without `else` -/
-theorem Parses.ite {dc : Bool} {BT B1 X : List Nat → List Nat} {nbt l1 l2 c1 c2 t : Nat}
-    {bt : BlockType} {thn rest : Instrs} (hb : Reads blockType BT nbt bt)
-    (h1 : Parses dc c1 B1 l1 thn 0x0B) (h2 : Parses dc c2 X l2 rest t) :
-    Parses dc (max c1 c2 + 1) (fun r => 0x04 :: BT (B1 (X r))) (nbt + (l1 + l2) + 1)
-      (.cons (.ite bt thn .nil) rest) t :=
-  ⟨Chunk.cons 0x04 (Chunk.comp hb.1 (Chunk.comp h1.1 h2.1)), fun f r hf => by
-    obtain ⟨g, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega⟩
-    have hg1 : c1 ≤ g := by have := Nat.le_max_left c1 c2; omega
-    have hg2 : c2 ≤ g := by have := Nat.le_max_right c1 c2; omega
-    simp [instrs, stepIf, hb.2 (B1 (X r)), h1.2 g (X r) hg1, h2.2 g r hg2]⟩
+/-- `k` instructions, an `if` without `else`, then the rest of the sequence -/
+theorem Parses.items_ite {F : File} {dc : Bool} {f k c1 c2 a m m2 b t : Nat} {is : List Instr}
+    {bt : BlockType} {thn rest : Instrs} (h : Reads F (itemsHdr dc f k) a m (is, 0x04, bt))
+    (h1 : Parses F dc c1 m m2 thn 0x0B) (h2 : Parses F dc c2 m2 b rest t) :
+    Parses F dc (max f (max c1 c2 + 1) + k) a b (prepend is (.cons (.ite bt thn .nil) rest)) t :=
+  ⟨Nat.le_trans h.1 (Nat.le_trans h1.1 h2.1), h2.2.1, fun f' r hf => by
+    obtain ⟨g, rfl⟩ : ∃ g, f' = g + k := ⟨f' - k, by omega⟩
+    have hg0 : f ≤ g := by have := Nat.le_max_left f (max c1 c2 + 1); omega
+    have hg : max c1 c2 + 1 ≤ g := by have := Nat.le_max_right f (max c1 c2 + 1); omega
+    obtain ⟨g', rfl⟩ : ∃ g', g = g' + 1 := ⟨g - 1, by omega⟩
+    have hg1 : c1 ≤ g' := by have := Nat.le_max_left c1 c2; omega
+    have hg2 : c2 ≤ g' := by have := Nat.le_max_right c1 c2; omega
+    rw [File.sl_split F a m b r h.1 (Nat.le_trans h1.1 h2.1), File.sl_split F m m2 b r h1.1 h2.1]
+    obtain ⟨r1, hi, hb⟩ := itemsHdr_some (h.2.2 (F.sl m m2 (F.sl m2 b r)))
+    have he : instrs dc (g' + 1) (0x04 :: r1) = some (.cons (.ite bt thn .nil) rest, t, r) := by
+      simp [instrs, stepIf, hb, h1.2.2 g' _ hg1, h2.2.2 g' r hg2]
+    exact instrs_items hi he hg0⟩
 
-/-- `if` with `else` -/
-theorem Parses.ite_else {dc : Bool} {BT B1 B2 X : List Nat → List Nat} {nbt l1 l2 l3 c1 c2 c3 t : Nat}
-    {bt : BlockType} {thn els rest : Instrs} (hb : Reads blockType BT nbt bt)
-    (h1 : Parses dc c1 B1 l1 thn 0x05) (h2 : Parses dc c2 B2 l2 els 0x0B)
-    (h3 : Parses dc c3 X l3 rest t) :
-    Parses dc (max c1 (max c2 c3) + 1) (fun r => 0x04 :: BT (B1 (B2 (X r)))) (nbt + (l1 + (l2 + l3)) + 1)
-      (.cons (.ite bt thn els) rest) t :=
-  ⟨Chunk.cons 0x04 (Chunk.comp hb.1 (Chunk.comp h1.1 (Chunk.comp h2.1 h3.1))), fun f r hf => by
-    obtain ⟨g, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega⟩
-    have hg1 : c1 ≤ g := by have := Nat.le_max_left c1 (max c2 c3); omega
-    have hg23 : max c2 c3 ≤ g := by have := Nat.le_max_right c1 (max c2 c3); omega
-    have hg2 : c2 ≤ g := by have := Nat.le_max_left c2 c3; omega
-    have hg3 : c3 ≤ g := by have := Nat.le_max_right c2 c3; omega
-    simp [instrs, stepIf, hb.2 (B1 (B2 (X r))), h1.2 g (B2 (X r)) hg1, h2.2 g (X r) hg2, h3.2 g r hg3]⟩
-
-/-- the one-byte block types -/
-theorem Reads.bt_empty : Reads blockType (unpackBytes 1 0x40) 1 .empty := Reads.unpack fun _ => rfl
-theorem Reads.bt_i32 : Reads blockType (unpackBytes 1 0x7F) 1 (.val .i32) := Reads.unpack fun _ => rfl
-theorem Reads.bt_i64 : Reads blockType (unpackBytes 1 0x7E) 1 (.val .i64) := Reads.unpack fun _ => rfl
-theorem Reads.bt_f32 : Reads blockType (unpackBytes 1 0x7D) 1 (.val .f32) := Reads.unpack fun _ => rfl
-theorem Reads.bt_f64 : Reads blockType (unpackBytes 1 0x7C) 1 (.val .f64) := Reads.unpack fun _ => rfl
-
-/-- A constant expression or function body read to its `end`. -/
-theorem Reads.expr {dc : Bool} {c len : Nat} {X : List Nat → List Nat} {code : Instrs}
-    (h : Parses dc c X len code 0x0B) (hc : Nat.ble c (len + 1) = true) :
-    ∀ rest, rest = [] → Decode.expr dc (X rest) = some (code, rest) := by
-  intro rest hr
-  subst hr
-  have hc' : c ≤ (X []).length + 1 := by
-    rw [Chunk.length_nil h.1]; exact Nat.le_of_ble_eq_true hc
-  simp [Decode.expr, h.2 _ [] hc']
+/-- `k` instructions, an `if` with `else`, then the rest of the sequence -/
+theorem Parses.items_ite_else {F : File} {dc : Bool} {f k c1 c2 c3 a m m2 m3 b t : Nat} {is : List Instr}
+    {bt : BlockType} {thn els rest : Instrs} (h : Reads F (itemsHdr dc f k) a m (is, 0x04, bt))
+    (h1 : Parses F dc c1 m m2 thn 0x05) (h2 : Parses F dc c2 m2 m3 els 0x0B)
+    (h3 : Parses F dc c3 m3 b rest t) :
+    Parses F dc (max f (max c1 (max c2 c3) + 1) + k) a b (prepend is (.cons (.ite bt thn els) rest)) t :=
+  ⟨Nat.le_trans h.1 (Nat.le_trans h1.1 (Nat.le_trans h2.1 h3.1)), h3.2.1, fun f' r hf => by
+    obtain ⟨g, rfl⟩ : ∃ g, f' = g + k := ⟨f' - k, by omega⟩
+    have hg0 : f ≤ g := by have := Nat.le_max_left f (max c1 (max c2 c3) + 1); omega
+    have hg : max c1 (max c2 c3) + 1 ≤ g := by
+      have := Nat.le_max_right f (max c1 (max c2 c3) + 1); omega
+    obtain ⟨g', rfl⟩ : ∃ g', g = g' + 1 := ⟨g - 1, by omega⟩
+    have hg1 : c1 ≤ g' := by have := Nat.le_max_left c1 (max c2 c3); omega
+    have hg23 : max c2 c3 ≤ g' := by have := Nat.le_max_right c1 (max c2 c3); omega
+    have hg2 : c2 ≤ g' := by have := Nat.le_max_left c2 c3; omega
+    have hg3 : c3 ≤ g' := by have := Nat.le_max_right c2 c3; omega
+    have hm2b : m2 ≤ b := Nat.le_trans h2.1 h3.1
+    rw [File.sl_split F a m b r h.1 (Nat.le_trans h1.1 hm2b), File.sl_split F m m2 b r h1.1 hm2b,
+      File.sl_split F m2 m3 b r h2.1 h3.1]
+    obtain ⟨r1, hi, hb⟩ := itemsHdr_some (h.2.2 (F.sl m m2 (F.sl m2 m3 (F.sl m3 b r))))
+    have he : instrs dc (g' + 1) (0x04 :: r1) = some (.cons (.ite bt thn els) rest, t, r) := by
+      simp [instrs, stepIf, hb, h1.2.2 g' _ hg1, h2.2.2 g' _ hg2, h3.2.2 g' r hg3]
+    exact instrs_items hi he hg0⟩
 
 /-! ### code entries -/
 
-theorem Reads.code {dc : Bool} {ns xs nl xl size c len : Nat} {ls : List (Nat × ValType)}
-    {X : List Nat → List Nat} {body : Instrs}
-    (hu : Reads u32 (unpackBytes ns xs) ns size)
-    (hl : Reads (Decode.vec localDecl) (unpackBytes nl xl) nl ls)
-    (hp : Parses dc c X len body 0x0B)
-    (hsz : Nat.beq (nl + len) size = true)
+/-- One entry of the code section, composed: its size, its locals, its body. -/
+theorem Reads.code {F : File} {dc : Bool} {a m1 m2 b size c : Nat} {ls : List (Nat × ValType)}
+    {body : Instrs} (hu : Reads F u32 a m1 size) (hl : Reads F (Decode.vec localDecl) m1 m2 ls)
+    (hp : Parses F dc c m2 b body 0x0B)
+    (hsz : Nat.beq (b - m1) size = true)
     (hlim : Nat.ble (localCount ls) maxLocals = true)
-    (hfuel : Nat.ble c (len + 1) = true) :
-    Reads (Decode.code dc) (fun r => unpackBytes ns xs (unpackBytes nl xl (X r))) (ns + (nl + len))
-      (expandLocals ls, body) :=
-  ⟨Chunk.comp hu.1 (Chunk.comp hl.1 hp.1), fun rest => by
-    have hsz' : nl + len = size := Nat.eq_of_beq_eq_true hsz
-    have hch : Chunk (fun r => unpackBytes nl xl (X r)) size := hsz' ▸ Chunk.comp hl.1 hp.1
-    have hlim' : localCount ls ≤ maxLocals := Nat.le_of_ble_eq_true hlim
-    have he := Reads.expr hp hfuel [] rfl
-    simp only [Decode.code, hu.2 _, takeN_chunk hch rest, hl.2 (X []), hlim', ite_true, he]⟩
+    (hfuel : Nat.ble c (b - m2 + 1) = true) :
+    Reads F (Decode.code dc) a b (expandLocals ls, body) := by
+  have hm1b : m1 ≤ b := Nat.le_trans hl.1 hp.1
+  refine ⟨Nat.le_trans hu.1 hm1b, hp.2.1, fun rest => ?_⟩
+  have hsz' : b - m1 = size := Nat.eq_of_beq_eq_true hsz
+  have hlim' : localCount ls ≤ maxLocals := Nat.le_of_ble_eq_true hlim
+  have hf : c ≤ (F.sl m2 b []).length + 1 := by
+    rw [File.sl_length F m2 b hp.1 hp.2.1]; exact Nat.le_of_ble_eq_true hfuel
+  have htake : takeN size (F.sl m1 b rest) = some (F.sl m1 b [], rest) := by
+    rw [← hsz']; exact takeN_sl F m1 b rest hm1b hp.2.1
+  have hloc : Decode.vec localDecl (F.sl m1 b []) = some (ls, F.sl m2 b []) := by
+    rw [File.sl_split F m1 m2 b [] hl.1 hp.1]; exact hl.2.2 _
+  have hex : Decode.expr dc (F.sl m2 b []) = some (body, []) := by
+    simp [Decode.expr, hp.2.2 _ [] hf]
+  rw [File.sl_split F a m1 b rest hu.1 hm1b]
+  simp only [Decode.code, hu.2.2 _, htake, hloc, hlim', ite_true, hex]
 
 /-! ### data and element segments -/
 
-theorem Reads.data_active0 {FL E BV : List Nat → List Nat} {nf ne nb c : Nat} {off : Instrs} {b : List Nat}
-    (hf : Reads u32 FL nf 0) (he : Parses true c E ne off 0x0B) (hc : Nat.ble c (ne + 1) = true)
-    (hb : Reads Decode.bytesVec BV nb b) :
-    Reads Decode.data (fun r => FL (E (BV r))) (nf + (ne + nb)) ⟨.active 0 off, b⟩ :=
-  ⟨Chunk.comp hf.1 (Chunk.comp he.1 hb.1), fun rest => by
-    have hlen : (E (BV rest)).length + 1 ≥ c := by
-      obtain ⟨l, hl, hE⟩ := he.1
-      rw [hE (BV rest)]
-      have := Nat.le_of_ble_eq_true hc
-      simp only [List.length_append]; omega
-    simp [Decode.data, hf.2 _, Decode.expr, he.2 _ (BV rest) hlen, hb.2 rest]⟩
+/-- a data segment up to its bytes: mode and number of bytes -/
+def dataHdr (bs : List Nat) : P (SegMode × Nat) :=
+  match u32 bs with
+  | none => none
+  | some (flag, r) =>
+    if flag = 0 then
+      (match expr true r with
+       | some (off, r1) => (match u32 r1 with | some (n, r2) => some ((.active 0 off, n), r2) | none => none)
+       | none => none)
+    else if flag = 1 then
+      (match u32 r with | some (n, r2) => some ((.passive, n), r2) | none => none)
+    else if flag = 2 then
+      (match u32 r with
+       | some (mi, r0) => (match expr true r0 with
+          | some (off, r1) => (match u32 r1 with | some (n, r2) => some ((.active mi off, n), r2) | none => none)
+          | none => none)
+       | none => none)
+    else none
 
-theorem Reads.data_passive {FL BV : List Nat → List Nat} {nf nb : Nat} {b : List Nat}
-    (hf : Reads u32 FL nf 1) (hb : Reads Decode.bytesVec BV nb b) :
-    Reads Decode.data (fun r => FL (BV r)) (nf + nb) ⟨.passive, b⟩ :=
-  ⟨Chunk.comp hf.1 hb.1, fun rest => by simp [Decode.data, hf.2 _, hb.2 rest]⟩
+theorem data_of_hdr {bs r : List Nat} {mode : SegMode} {n : Nat} (h : dataHdr bs = some ((mode, n), r)) :
+    data bs = (match takeN n r with | some (b, r2) => some (⟨mode, b⟩, r2) | none => none) := by
+  unfold dataHdr at h
+  unfold data
+  cases hu : u32 bs with
+  | none => simp [hu] at h
+  | some v =>
+    obtain ⟨flag, r0⟩ := v
+    simp only [hu] at h ⊢
+    by_cases h0 : flag = 0
+    · simp only [h0, ite_true] at h ⊢
+      cases he : expr true r0 with
+      | none => simp [he] at h
+      | some w =>
+        obtain ⟨off, r1⟩ := w
+        simp only [he] at h ⊢
+        cases hn : u32 r1 with
+        | none => simp [hn] at h
+        | some w2 =>
+          obtain ⟨n', r2⟩ := w2
+          simp only [hn, Option.some.injEq, Prod.mk.injEq] at h
+          obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
+          simp only [bytesVec, hn]
+          cases takeN n' r2 <;> rfl
+    · simp only [h0, ite_false] at h ⊢
+      by_cases h1 : flag = 1
+      · simp only [h1, ite_true] at h ⊢
+        cases hn : u32 r0 with
+        | none => simp [hn] at h
+        | some w2 =>
+          obtain ⟨n', r2⟩ := w2
+          simp only [hn, Option.some.injEq, Prod.mk.injEq] at h
+          obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
+          simp only [bytesVec, hn]
+          cases takeN n' r2 <;> rfl
+      · simp only [h1, ite_false] at h ⊢
+        by_cases h2 : flag = 2
+        · simp only [h2, ite_true] at h ⊢
+          cases hm : u32 r0 with
+          | none => simp [hm] at h
+          | some w0 =>
+            obtain ⟨mi, r00⟩ := w0
+            simp only [hm] at h ⊢
+            cases he : expr true r00 with
+            | none => simp [he] at h
+            | some w =>
+              obtain ⟨off, r1⟩ := w
+              simp only [he] at h ⊢
+              cases hn : u32 r1 with
+              | none => simp [hn] at h
+              | some w2 =>
+                obtain ⟨n', r2⟩ := w2
+                simp only [hn, Option.some.injEq, Prod.mk.injEq] at h
+                obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
+                simp only [bytesVec, hn]
+                cases takeN n' r2 <;> rfl
+        · simp [h2] at h
 
-theorem Reads.data_active {FL MI E BV : List Nat → List Nat} {nf nm ne nb c mi : Nat} {off : Instrs}
-    {b : List Nat} (hf : Reads u32 FL nf 2) (hm : Reads u32 MI nm mi)
-    (he : Parses true c E ne off 0x0B) (hc : Nat.ble c (ne + 1) = true)
-    (hb : Reads Decode.bytesVec BV nb b) :
-    Reads Decode.data (fun r => FL (MI (E (BV r)))) (nf + (nm + (ne + nb))) ⟨.active mi off, b⟩ :=
-  ⟨Chunk.comp hf.1 (Chunk.comp hm.1 (Chunk.comp he.1 hb.1)), fun rest => by
-    have hlen : (E (BV rest)).length + 1 ≥ c := by
-      obtain ⟨l, hl, hE⟩ := he.1
-      rw [hE (BV rest)]
-      have := Nat.le_of_ble_eq_true hc
-      simp only [List.length_append]; omega
-    simp [Decode.data, hf.2 _, hm.2 _, Decode.expr, he.2 _ (BV rest) hlen, hb.2 rest]⟩
+/-- A data segment: its header is read, its bytes are a range of the file. -/
+theorem Reads.data {F : File} {a m b n : Nat} {mode : SegMode} (hh : Reads F dataHdr a m (mode, n))
+    (hsz : Nat.beq (b - m) n = true) (hr : (Nat.ble m b && Nat.ble b F.len) = true) :
+    Reads F Decode.data a b ⟨mode, F.slx m b []⟩ := by
+  obtain ⟨hmb, hb⟩ := range_of_ble hr
+  have hsz' : b - m = n := Nat.eq_of_beq_eq_true hsz
+  refine ⟨Nat.le_trans hh.1 hmb, hb, fun rest => ?_⟩
+  rw [File.sl_split F a m b rest hh.1 hmb, data_of_hdr (hh.2.2 _), ← hsz', takeN_sl F m b rest hmb hb,
+    File.slx_eq F m b [] hmb hb]
 
-/-- element segment of the common form: flag 0, constant offset, function indices -/
-theorem Reads.elem0 {FL E V : List Nat → List Nat} {nf ne nv c : Nat} {off : Instrs}
-    {fs : List (Option Nat)} (hf : Reads u32 FL nf 0) (he : Parses true c E ne off 0x0B)
-    (hc : Nat.ble c (ne + 1) = true) (hv : Reads (Decode.vec funcIdxOpt) V nv fs) :
-    Reads Decode.elem (fun r => FL (E (V r))) (nf + (ne + nv)) ⟨.active 0 off, fs⟩ :=
-  ⟨Chunk.comp hf.1 (Chunk.comp he.1 hv.1), fun rest => by
-    have hlen : (E (V rest)).length + 1 ≥ c := by
-      obtain ⟨l, hl, hE⟩ := he.1
-      rw [hE (V rest)]
-      have := Nat.le_of_ble_eq_true hc
-      simp only [List.length_append]; omega
-    simp [Decode.elem, hf.2 _, Decode.expr, he.2 _ (V rest) hlen, hv.2 rest]⟩
+/-- an element segment up to its vector of items; the flag says whether the items are
+    expressions (`true`) or function indices -/
+def elemHdr (bs : List Nat) : P (SegMode × Bool) :=
+  match u32 bs with
+  | none => none
+  | some (flag, r) =>
+    if flag = 0 then
+      (match expr true r with | some (off, r1) => some ((.active 0 off, false), r1) | none => none)
+    else if flag = 2 then
+      (match u32 r with
+       | some (t, r0) => (match expr true r0 with
+          | some (off, 0 :: r1) => some ((.active t off, false), r1)
+          | _ => none)
+       | none => none)
+    else if flag = 4 then
+      (match expr true r with | some (off, r1) => some ((.active 0 off, true), r1) | none => none)
+    else none
+
+theorem elem_of_hdr {bs r : List Nat} {mode : SegMode} (h : elemHdr bs = some ((mode, false), r)) :
+    elem bs = (match vec funcIdxOpt r with | some (fs, r2) => some (⟨mode, fs⟩, r2) | none => none) := by
+  unfold elemHdr at h
+  unfold elem
+  cases hu : u32 bs with
+  | none => simp [hu] at h
+  | some v =>
+    obtain ⟨flag, r0⟩ := v
+    simp only [hu] at h ⊢
+    by_cases h0 : flag = 0
+    · simp only [h0, ite_true] at h ⊢
+      cases he : expr true r0 with
+      | none => simp [he] at h
+      | some w =>
+        obtain ⟨off, r1⟩ := w
+        simp only [he, Option.some.injEq, Prod.mk.injEq] at h ⊢
+        obtain ⟨⟨rfl, _⟩, rfl⟩ := h
+        cases vec funcIdxOpt r1 <;> rfl
+    · simp only [h0, ite_false] at h ⊢
+      by_cases h2 : flag = 2
+      · subst h2
+        simp at h ⊢
+        cases hm : u32 r0 with
+        | none => simp [hm] at h
+        | some w0 =>
+          obtain ⟨t, r00⟩ := w0
+          simp only [hm] at h ⊢
+          cases he : expr true r00 with
+          | none => simp [he] at h
+          | some w =>
+            obtain ⟨off, l⟩ := w
+            cases l with
+            | nil => simp [he] at h
+            | cons z r1 =>
+              simp only [he] at h ⊢
+              by_cases hz : z = 0
+              · subst hz
+                simp only [Option.some.injEq, Prod.mk.injEq] at h ⊢
+                obtain ⟨⟨rfl, _⟩, rfl⟩ := h
+                cases vec funcIdxOpt r1 <;> rfl
+              · simp [hz] at h
+      · simp only [h2, ite_false] at h
+        by_cases h4 : flag = 4
+        · simp only [h4, ite_true] at h
+          cases he : expr true r0 with
+          | none => simp [he] at h
+          | some w =>
+            obtain ⟨off, r1⟩ := w
+            simp [he] at h
+        · simp [h4] at h
+
+/-- An element segment with function indices: header, then the vector. -/
+theorem Reads.elem_idx {F : File} {a m b : Nat} {mode : SegMode} {fs : List (Option Nat)}
+    (hh : Reads F elemHdr a m (mode, false)) (hv : Reads F (Decode.vec funcIdxOpt) m b fs) :
+    Reads F Decode.elem a b ⟨mode, fs⟩ :=
+  ⟨Nat.le_trans hh.1 hv.1, hv.2.1, fun rest => by
+    rw [File.sl_split F a m b rest hh.1 hv.1, elem_of_hdr (hh.2.2 _), hv.2.2 rest]⟩
 
 /-! ### sections -/
 
-theorem sectionBody_types {B : List Nat → List Nat} {n : Nat} {xs : List FuncType} {raw : Raw}
-    (h : Reads (vec funcType) B n xs) : sectionBody 1 (B []) raw = some { raw with types := xs } := by
+theorem sectionBody_types {F : File} {a b : Nat} {xs : List FuncType} {raw : Raw}
+    (h : Reads F (vec funcType) a b xs) : sectionBody 1 (F.sl a b []) raw = some { raw with types := xs } := by
   simp [sectionBody, h.whole]
 
-theorem sectionBody_imports {B : List Nat → List Nat} {n : Nat} {xs : List Import} {raw : Raw}
-    (h : Reads (vec «import») B n xs) : sectionBody 2 (B []) raw = some { raw with imports := xs } := by
+theorem sectionBody_imports {F : File} {a b : Nat} {xs : List Import} {raw : Raw}
+    (h : Reads F (vec «import») a b xs) : sectionBody 2 (F.sl a b []) raw = some { raw with imports := xs } := by
   simp [sectionBody, h.whole]
 
-theorem sectionBody_funcTys {B : List Nat → List Nat} {n : Nat} {xs : List Nat} {raw : Raw}
-    (h : Reads (vec u32) B n xs) : sectionBody 3 (B []) raw = some { raw with funcTys := xs } := by
+theorem sectionBody_funcTys {F : File} {a b : Nat} {xs : List Nat} {raw : Raw}
+    (h : Reads F (vec u32) a b xs) : sectionBody 3 (F.sl a b []) raw = some { raw with funcTys := xs } := by
   simp [sectionBody, h.whole]
 
-theorem sectionBody_tables {B : List Nat → List Nat} {n : Nat} {xs : List Table} {raw : Raw}
-    (h : Reads (vec table) B n xs) : sectionBody 4 (B []) raw = some { raw with tables := xs } := by
+theorem sectionBody_tables {F : File} {a b : Nat} {xs : List Table} {raw : Raw}
+    (h : Reads F (vec table) a b xs) : sectionBody 4 (F.sl a b []) raw = some { raw with tables := xs } := by
   simp [sectionBody, h.whole]
 
-theorem sectionBody_mems {B : List Nat → List Nat} {n : Nat} {xs : List Limits} {raw : Raw}
-    (h : Reads (vec limits) B n xs) : sectionBody 5 (B []) raw = some { raw with mems := xs } := by
+theorem sectionBody_mems {F : File} {a b : Nat} {xs : List Limits} {raw : Raw}
+    (h : Reads F (vec limits) a b xs) : sectionBody 5 (F.sl a b []) raw = some { raw with mems := xs } := by
   simp [sectionBody, h.whole]
 
-theorem sectionBody_globals {B : List Nat → List Nat} {n : Nat} {xs : List Global} {raw : Raw}
-    (h : Reads (vec global) B n xs) : sectionBody 6 (B []) raw = some { raw with globals := xs } := by
+theorem sectionBody_globals {F : File} {a b : Nat} {xs : List Global} {raw : Raw}
+    (h : Reads F (vec global) a b xs) : sectionBody 6 (F.sl a b []) raw = some { raw with globals := xs } := by
   simp [sectionBody, h.whole]
 
-theorem sectionBody_exports {B : List Nat → List Nat} {n : Nat} {xs : List Export} {raw : Raw}
-    (h : Reads (vec «export») B n xs) : sectionBody 7 (B []) raw = some { raw with exports := xs } := by
+theorem sectionBody_exports {F : File} {a b : Nat} {xs : List Export} {raw : Raw}
+    (h : Reads F (vec «export») a b xs) : sectionBody 7 (F.sl a b []) raw = some { raw with exports := xs } := by
   simp [sectionBody, h.whole]
 
-theorem sectionBody_start {B : List Nat → List Nat} {n x : Nat} {raw : Raw}
-    (h : Reads u32 B n x) : sectionBody 8 (B []) raw = some { raw with start := some x } := by
+theorem sectionBody_start {F : File} {a b x : Nat} {raw : Raw}
+    (h : Reads F u32 a b x) : sectionBody 8 (F.sl a b []) raw = some { raw with start := some x } := by
   simp [sectionBody, h.whole]
 
-theorem sectionBody_elems {B : List Nat → List Nat} {n : Nat} {xs : List Elem} {raw : Raw}
-    (h : Reads (vec elem) B n xs) : sectionBody 9 (B []) raw = some { raw with elems := xs } := by
+theorem sectionBody_elems {F : File} {a b : Nat} {xs : List Elem} {raw : Raw}
+    (h : Reads F (vec elem) a b xs) : sectionBody 9 (F.sl a b []) raw = some { raw with elems := xs } := by
   simp [sectionBody, h.whole]
 
-theorem sectionBody_codes {B : List Nat → List Nat} {n : Nat} {xs : List (List ValType × Instrs)}
-    {raw : Raw} (dc : Bool) (hdc : raw.dataCount.isSome = dc) (h : Reads (vec (code dc)) B n xs) :
-    sectionBody 10 (B []) raw = some { raw with codes := xs } := by
+theorem sectionBody_codes {F : File} {a b : Nat} {xs : List (List ValType × Instrs)}
+    {raw : Raw} (dc : Bool) (hdc : raw.dataCount.isSome = dc) (h : Reads F (vec (code dc)) a b xs) :
+    sectionBody 10 (F.sl a b []) raw = some { raw with codes := xs } := by
   subst hdc
   simp [sectionBody, h.whole]
 
-theorem sectionBody_datas {B : List Nat → List Nat} {n : Nat} {xs : List Data} {raw : Raw}
-    (h : Reads (vec data) B n xs) : sectionBody 11 (B []) raw = some { raw with datas := xs } := by
+theorem sectionBody_datas {F : File} {a b : Nat} {xs : List Data} {raw : Raw}
+    (h : Reads F (vec data) a b xs) : sectionBody 11 (F.sl a b []) raw = some { raw with datas := xs } := by
   simp [sectionBody, h.whole]
 
-theorem sectionBody_dataCount {B : List Nat → List Nat} {n x : Nat} {raw : Raw}
-    (h : Reads u32 B n x) : sectionBody 12 (B []) raw = some { raw with dataCount := some x } := by
+theorem sectionBody_dataCount {F : File} {a b x : Nat} {raw : Raw}
+    (h : Reads F u32 a b x) : sectionBody 12 (F.sl a b []) raw = some { raw with dataCount := some x } := by
   simp [sectionBody, h.whole]
 
-theorem sections_nil (f prev : Nat) (raw : Raw) : sections (f + 1) prev [] raw = some raw := rfl
+/-- the id and the size of a section -/
+def secHdr : List Nat → P (Nat × Nat)
+  | [] => none
+  | id :: bs => match u32 bs with | some (size, r) => some ((id, size), r) | none => none
 
-/-- One non-custom section; the bytes of its body are not looked at here. -/
-theorem sections_sec {f prev id size nsz : Nat} {SZ B : List Nat → List Nat} {rest : List Nat}
-    {raw raw' : Raw} {out : Option Raw} (h0 : Nat.beq id 0 = false)
-    (hr : Nat.blt prev (sectionRank id) = true) (hu : Reads u32 SZ nsz size) (hc : Chunk B size)
-    (hb : sectionBody id (B []) raw = some raw')
-    (hn : sections f (sectionRank id) rest raw' = out) :
-    sections (f + 1) prev (id :: SZ (B rest)) raw = out := by
+/-- the header of a custom section: its size, and the bytes its name takes -/
+def custHdr : List Nat → P (Nat × Nat)
+  | [] => none
+  | id :: bs =>
+    if id = 0 then
+      match u32 bs with
+      | some (size, r) =>
+        (match name r with
+         | some (nm, r1) => some ((size, lebSize 5 r + nm.length), r1)
+         | none => none)
+      | none => none
+    else none
+
+theorem sections_end {F : File} (f prev : Nat) (raw : Raw) :
+    sections (f + 1) prev (F.sl F.len F.len []) raw = some raw := by
+  rw [File.sl_self]; rfl
+
+/-- One non-custom section `[a, b)` whose body starts at `m`; the bytes of the body are
+    not looked at here. -/
+theorem sections_sec {F : File} {f prev id size a m b : Nat} {raw raw' : Raw} {out : Option Raw}
+    (hh : Reads F secHdr a m (id, size)) (h0 : Nat.beq id 0 = false)
+    (hr : Nat.blt prev (sectionRank id) = true) (hsz : Nat.beq (b - m) size = true)
+    (hmb : (Nat.ble m b && Nat.ble b F.len) = true)
+    (hb : sectionBody id (F.sl m b []) raw = some raw')
+    (hn : sections f (sectionRank id) (F.sl b F.len []) raw' = out) :
+    sections (f + 1) prev (F.sl a F.len []) raw = out := by
+  obtain ⟨hmb', hbl⟩ := range_of_ble hmb
   have h0' : ¬ id = 0 := by
     intro h; subst h; simp at h0
   have hr' : prev < sectionRank id := Nat.le_of_ble_eq_true hr
-  simp [sections, hu.2 _, h0', hr', takeN_chunk hc rest, hb, hn]
+  have hsz' : b - m = size := Nat.eq_of_beq_eq_true hsz
+  have hml : m ≤ F.len := Nat.le_trans hmb' hbl
+  rw [File.sl_split F a m F.len [] hh.1 hml, File.sl_split F m b F.len [] hmb' hbl]
+  have hs := hh.2.2 (F.sl m b (F.sl b F.len []))
+  cases hl : F.sl a m (F.sl m b (F.sl b F.len [])) with
+  | nil => rw [hl] at hs; simp [secHdr] at hs
+  | cons i bs =>
+    rw [hl] at hs
+    simp only [secHdr] at hs
+    cases hu : u32 bs with
+    | none => simp [hu] at hs
+    | some v =>
+      obtain ⟨size', r⟩ := v
+      simp only [hu, Option.some.injEq, Prod.mk.injEq] at hs
+      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := hs
+      have htake := takeN_sl F m b (F.sl b F.len []) hmb' hbl
+      rw [hsz'] at htake
+      simp [sections, hu, h0', hr', htake, hb, hn]
 
-/-- One custom section: its name is read, its payload is skipped as a chunk. -/
-theorem sections_custom {f prev size nsz nn used : Nat} {SZ NM PAY : List Nat → List Nat}
-    {nm rest : List Nat} {raw : Raw} {out : Option Raw} (hu : Reads u32 SZ nsz size)
-    (hn : Reads name NM nn nm) (hl : ∀ r, lebSize 5 (NM r) + nm.length = used)
-    (hle : Nat.ble used size = true) (hp : Chunk PAY (size - used))
-    (hnext : sections f prev rest raw = out) :
-    sections (f + 1) prev (0 :: SZ (NM (PAY rest))) raw = out := by
+/-- One custom section `[a, b)`: its header and name are read, the rest is skipped as
+    a range. -/
+theorem sections_custom {F : File} {f prev size used a m b : Nat} {raw : Raw} {out : Option Raw}
+    (hh : Reads F custHdr a m (size, used)) (hle : Nat.ble used size = true)
+    (hb : Nat.beq (m + (size - used)) b = true) (hbl : Nat.ble b F.len = true)
+    (hnext : sections f prev (F.sl b F.len []) raw = out) :
+    sections (f + 1) prev (F.sl a F.len []) raw = out := by
   have hle' : used ≤ size := Nat.le_of_ble_eq_true hle
-  simp [sections, hu.2 _, customSection, hn.2 _, hl _, hle', dropN_chunk hp rest, hnext]
+  have hb' : m + (size - used) = b := Nat.eq_of_beq_eq_true hb
+  have hbl' : b ≤ F.len := Nat.le_of_ble_eq_true hbl
+  have hmb : m ≤ b := by omega
+  have hml : m ≤ F.len := Nat.le_trans hmb hbl'
+  rw [File.sl_split F a m F.len [] hh.1 hml, File.sl_split F m b F.len [] hmb hbl']
+  have hs := hh.2.2 (F.sl m b (F.sl b F.len []))
+  cases hl : F.sl a m (F.sl m b (F.sl b F.len [])) with
+  | nil => rw [hl] at hs; simp [custHdr] at hs
+  | cons i bs =>
+    rw [hl] at hs
+    simp only [custHdr] at hs
+    by_cases hi : i = 0
+    · subst hi
+      simp only [ite_true] at hs
+      cases hu : u32 bs with
+      | none => simp [hu] at hs
+      | some v =>
+        obtain ⟨size', r⟩ := v
+        simp only [hu] at hs
+        cases hnm : name r with
+        | none => simp [hnm] at hs
+        | some w =>
+          obtain ⟨nm, r1⟩ := w
+          simp only [hnm, Option.some.injEq, Prod.mk.injEq] at hs
+          obtain ⟨⟨rfl, hused⟩, rfl⟩ := hs
+          have hdrop := dropN_sl F m b (F.sl b F.len []) hmb hbl'
+          have e : b - m = size' - used := by omega
+          rw [e] at hdrop
+          simp [sections, hu, customSection, hnm, hused, hle', hdrop, hnext]
+    · simp [hi] at hs
 
 /-! ### functions -/
 
@@ -523,15 +933,23 @@ theorem zipFuncs_append : ∀ {t1 t2 : List Nat} {c1 c2 : List (List ValType × 
 end Decode
 
 /-- The decode certificate of a module, from the certificate of its sections. -/
-theorem decode_of {rest : List Nat} {raw : Decode.Raw} {fs : List Func}
-    (hs : Decode.sections 1000000 0 rest {} = some raw)
+theorem decode_of {F : Decode.File} {raw : Decode.Raw} {fs : List Func}
+    (hl : Nat.ble 8 F.len = true)
+    (hm : F.slx 0 8 [] = [0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00])
+    (hs : Decode.sections 1000000 0 (F.sl 8 F.len []) {} = some raw)
     (hz : Decode.zipFuncs raw.funcTys raw.codes = some fs)
     (hd : Decode.dataCountOk raw.dataCount raw.datas.length = true) :
-    decode (0x00 :: 0x61 :: 0x73 :: 0x6D :: 0x01 :: 0x00 :: 0x00 :: 0x00 :: rest) =
+    decode F.bytes =
       some { types := raw.types, imports := raw.imports, funcs := fs, tables := raw.tables,
              mems := raw.mems, globals := raw.globals, exports := raw.exports,
              start := raw.start, elems := raw.elems, datas := raw.datas,
              dataCount := raw.dataCount } := by
+  have h8 : 8 ≤ F.len := Nat.le_of_ble_eq_true hl
+  have hb : F.bytes = 0x00 :: 0x61 :: 0x73 :: 0x6D :: 0x01 :: 0x00 :: 0x00 :: 0x00 :: F.sl 8 F.len [] := by
+    rw [Decode.File.bytes_eq_sl, Decode.File.sl_split F 0 8 F.len [] (Nat.zero_le 8) h8, Decode.File.sl_app,
+      ← Decode.File.slx_eq F 0 8 [] (Nat.zero_le 8) h8, hm]
+    rfl
+  rw [hb]
   simp [decode, hs, hz, hd]
 
 end Wasm2Lean

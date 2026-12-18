@@ -35,6 +35,19 @@ elab "kernel_refl" : tactic => do
   let u ← getLevel ty
   g.assign (mkApp2 (mkConst ``Eq.refl [u]) ty rhs)
 
+/-- `krfl%` is `kernel_refl` as a term: for the expected type `lhs = rhs` it is
+    `Eq.refl rhs`, and the kernel alone checks that `lhs` reduces to `rhs`.  The leaves
+    of the decode certificate use it (a parser run on a byte range of the file). -/
+elab "krfl%" : term <= expectedType => do
+  let t ← instantiateMVars expectedType
+  if t.hasExprMVar then Term.tryPostpone
+  let t ← instantiateMVars expectedType
+  let some (ty, _, rhs) := t.eq? | throwError "krfl%: the expected type is not an equality{indentExpr t}"
+  if t.hasExprMVar then throwError "krfl%: the expected type is not known{indentExpr t}"
+  let u ← getLevel ty
+  -- `id` carries the expected type, so that the elaborator has nothing to unify
+  return mkApp2 (mkConst ``id [levelZero]) t (mkApp2 (mkConst ``Eq.refl [u]) ty rhs)
+
 /-- `kernel_exact t` closes the goal with the term `t` without asking the elaborator
     whether the type of `t` matches the goal: the kernel decides that when the
     declaration is added.  Node equations are instances of segment lemmas; their

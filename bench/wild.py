@@ -16,6 +16,7 @@ TOP = os.path.dirname(ROOT)
 sys.path.insert(0, TOP)
 sys.setrecursionlimit(100000)
 from wasm2lean.lift import ModuleLifter      # noqa: E402
+from wasm2lean import check                  # noqa: E402
 import run as R                              # noqa: E402
 
 
@@ -41,7 +42,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--filter', default=None)
     ap.add_argument('--name', default='wild-' + time.strftime('%Y%m%d-%H%M%S'))
-    ap.add_argument('--timeout', type=int, default=1800)
+    ap.add_argument('--timeout', type=int, default=3600)
+    ap.add_argument('-j', type=int, default=3, help='Lean processes in parallel (modules written as several files)')
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument('--split', dest='split', action='store_true', default=None, help='always write several files')
+    g.add_argument('--single', dest='split', action='store_false', help='always write one file')
     a = ap.parse_args()
     outdir = os.path.join(ROOT, 'results', a.name)
     os.makedirs(outdir, exist_ok=True)
@@ -54,56 +59,32 @@ def main():
         ns = 'W_' + re.sub(r'[^A-Za-z0-9]', '_', f[:-5])
         data = open(os.path.join(ROOT, 'wild', f), 'rb').read()
         row = {'module': f, 'bytes': len(data)}
-        t0 = time.time()
         try:
             ml = ModuleLifter(data, ns)
-            src = ml.lift()
+            ck = check.check(ml, R.GEN, jobs=a.j, timeout=a.timeout, split=a.split)
         except Exception as e:      # noqa
             row.update(error='lifter: %s: %s' % (type(e).__name__, str(e)[:200]), funcs=0, lifted=0, certified=0)
             rows.append(row)
             print('%-40s LIFTER ERROR %s' % (f, row['error']), flush=True)
             continue
         rep = ml.report
-        row['t_lift'] = time.time() - t0
-        lean_file = os.path.join(R.GEN, ns + '.lean')
-        open(lean_file, 'w').write(src)
+        row['t_lift'] = ck['t_lift']
         nfun = len(ml.m.funcs)
         partial = [k for k, v in rep['functions'].items() if v['partial']]
         skipped = list(rep['skipped'])
-        row.update(funcs=nfun, lean_bytes=len(src), equations=rep['equations'],
+        row.update(funcs=nfun, lean_bytes=ck['lean_bytes'], equations=rep['equations'],
                    instrs=sum(v['instrs'] for v in rep['functions'].values()),
-                   stripped_custom=rep['stripped_custom'], unsupported=dict(unsupported_ops(ml.m).most_common(6)))
-        t0 = time.time()
-        env = dict(os.environ, LEAN_PATH=os.path.join(R.LEAN_DIR, '.lake', 'build', 'lib', 'lean'))
-        try:
-            p = subprocess.run([os.path.join(R.LEAN_BIN, 'lean'), lean_file], capture_output=True, text=True, env=env,
-                               timeout=a.timeout, cwd=R.LEAN_DIR, preexec_fn=R.unlimited_stack)
-            out = p.stdout + p.stderr
-            timed_out = False
-        except subprocess.TimeoutExpired:
-            out, timed_out = '', True
-        row['t_lean'] = time.time() - t0
+                   stripped_custom=rep['stripped_custom'], unsupported=dict(unsupported_ops(ml.m).most_common(6)),
+                   files=len(ck['files']), t_lean=ck['wall'], cpu_lean=ck['cpu'], rss_mb=ck['rss_mb'])
+        out, timed_out = ck['out'], ck['timed_out']
         open(os.path.join(outdir, ns + '.lean.log'), 'w').write(out)
-        decl_at = [(i, mm.group(1)) for i, line in enumerate(src.split('\n'), 1)
-                   for mm in [re.match(r'(?:theorem|def|defnode)\s+([\w.]+)', line)] if mm]
-        bad, decode_ok, other = set(), not timed_out, timed_out
-        for mm in re.finditer(r'^[^\n:]*:(\d+):\d+: error', out, re.M):
-            ln = int(mm.group(1)); name = None
-            for i, nm in decl_at:
-                if i <= ln: name = nm
-                else: break
-            fm = re.match(r'f(\d+)(?:\.|$)', name or '')
-            if name in ('decode_eq', 'bytes', 'module'): decode_ok = False
-            elif fm: bad.add(fm.group(1))
-            else: other = True
-        am = re.search(r'w2l_audit theorems=(\d+) axioms=\[(.*?)\] decode_axioms=\[(.*?)\]', out, re.S)
-        audit_ok = False
-        if am:
-            axs = set(x.strip() for x in am.group(2).split(',') if x.strip())
-            daxs = set(x.strip() for x in am.group(3).split(',') if x.strip())
-            allowed = R.STD_AXIOMS | (R.NATIVE_AXIOMS if rep.get('decode_cert') == 'native' else set())
-            audit_ok = axs <= R.STD_AXIOMS and daxs <= allowed
+        badf, decode_ok, other = check.classify(ck['bad'])
+        bad = set(str(x) for x in badf)
+        decode_ok = decode_ok and not timed_out
+        other = other or timed_out
+        audit_ok = check.audit_clean(ck['audit'])
         row['decode_cert'] = rep.get('decode_cert')
+        row['theorems'] = ck['audit']['theorems'] if ck['audit'] else None
         lifted = [k for k in rep['functions'] if k not in partial]
         certified = [k for k in lifted if decode_ok and not other and audit_ok and k not in bad]
         row.update(lifted=len(lifted), certified=len(certified), partial=len(partial), skipped=len(skipped),
@@ -112,8 +93,8 @@ def main():
             first = re.search(r'^.*error.*$', out, re.M)
             row['lean_error'] = first.group(0)[:300] if first else ('timeout' if timed_out else 'error')
         rows.append(row)
-        print('%-40s %6dB funcs=%-4d lifted=%-4d certified=%-4d eqs=%-5d lean=%.0fs %s' % (
-            f, len(data), nfun, len(lifted), len(certified), rep['equations'], row['t_lean'],
+        print('%-40s %6dB funcs=%-4d lifted=%-4d certified=%-4d eqs=%-5d files=%-3d lean=%.0fs cpu=%.0fs rss=%.0fMB %s' % (
+            f, len(data), nfun, len(lifted), len(certified), rep['equations'], row['files'], row['t_lean'], row['cpu_lean'], row['rss_mb'],
             row.get('lean_error', '')[:120]), flush=True)
         json.dump(rows, open(os.path.join(outdir, 'wild.json'), 'w'), indent=1)
     F = sum(r['funcs'] for r in rows); L = sum(r['lifted'] for r in rows); C = sum(r['certified'] for r in rows)

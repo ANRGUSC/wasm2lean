@@ -13,7 +13,7 @@ descriptions; the axis table is repeated in `bench/RESULTS.md`.
 |---|---|---|---|
 | A | Conformance (spec suite, CPS = direct style) | `campaign2/A-conformance` | pull request open; validator for `assert_invalid` deferred (see Decisions) |
 | C | Scale (modular checking, byte-range decode certificate, parallel files, 1 MB) | `campaign2/C-scale` | certificate, checker and controls done; a 1,056,860-byte third-party module certified; large-modules track frozen and running; scaling report and pull request pending |
-| D | Memory (lemma library, frame contracts, stack-free summaries, typed views) | `campaign2/D-memory` (on top of C) | library, frame theorem and per-function contracts done and kernel-checked; stack-free summaries for loop-free functions (calls included); regression, coverage numbers and pull request pending; loops: see Not done |
+| D | Memory (lemma library, frame contracts, stack-free summaries, typed views) | `campaign2/D-memory` (on top of C) | done, pull request open. Regression green (`c2-D-*`). Frame contracts 99.92% dev, 100% held-out, 98.83% third-party, 62% fuzz (imports). Summaries: dev 595/603 attempted, held-out first touch 78/85. Not done: summaries for loops, recursion, indirect calls, calls to imports; separation for addresses that depend on loaded values; `memory.copy`/`fill` rules in the summary simp set |
 | B | Floats (all f32/f64 instructions, conversions, NaN choice) | `campaign2/B-floats` (on top of D) | semantics, lifter, runner, harness and controls done; spec suite float files 12,753 pass / 0 fail; floats dev split 1049/1049; regression, held-out first touch, fuzz, third-party set and pull request pending |
 | F | Host and WASI preview 1 | | not started |
 | G | Several modules (linking) | | not started |

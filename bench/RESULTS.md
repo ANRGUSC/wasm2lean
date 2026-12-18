@@ -204,3 +204,90 @@ a wrong code literal are each rejected by the kernel at the expected theorem; a 
 byte in a custom section payload and a padded LEB128 number are accepted, as they should
 be. Stress cases: a loop unrolled 40 times with Fibonacci-shaped data flow, `br_if` on
 `x + (-1)` in 32 and 64 bits, and 30 `if`/`else` diamonds in sequence.
+
+### D. Memory: lemma library, frame contracts, stack-free summaries
+
+Three things are new (details in `CAMPAIGN_LOG.md`, "Workstream D"):
+
+1. A lemma library for `Mem` (`lean/Wasm2Lean/MemCore.lean`, `MemLemmas.lean`):
+   read-over-write for every pair of widths, sizes, `grow`, `copy`, `fill`, typed views.
+2. A **frame contract per function**, proved by the kernel for every module that is
+   lifted. The lifter (untrusted) claims an effect per function: what it may write, grow
+   and which globals it may set. One theorem proved once (`Frame.sound`) turns a checked
+   claim into `fN.frame`: for every host, fuel, arguments and store, the result store is
+   related to the initial one as the effect says (memory unchanged, or same size, globals
+   outside the set unchanged, ...). A function has a contract when its checked effect is
+   anything other than "may do anything".
+3. **Stack-free summaries** (`python3 -m wasm2lean.props stackfree`): for a loop-free
+   function, Lean computes the result as seen outside the function's own stack frame, so
+   the frame traffic of unoptimised code disappears from the statement. Separation
+   hypotheses between pointer arguments and the frame are discovered, not written.
+
+Frame contracts, target at least 95% of functions:
+
+| Set | Run | Functions | With a contract | | Effects |
+|---|---|---|---|---|---|
+| dev split | `c2-D-dev` | 1,251 | 1,250 | 99.92% | pure 748, writes 404, writes+globals 75, writes+grows 9, globals 8, grows 6, anything 1 |
+| held-out split | `c2-D-heldout` | 235 | 235 | 100% | pure 103, writes 117, writes+globals 12, globals 3 |
+| third-party, 27 modules | `c2-D-wild` | 427 | 422 | 98.83% | |
+| fuzz, 300 modules | `c2-D-fuzz` | 1,894 | 1,176 | 62.09% | globals 1,083, writes+globals 93, anything 718 |
+
+The fuzz set is below the target for one reason: 708 of its 1,894 functions reach an
+imported function, and nothing is assumed about the host, so the only sound effect for
+them is "anything" (14 more reach an indirect call into such a function). The corpus
+splits have almost no imports. Host contracts (workstream F) are what narrows this.
+The count in each run is itself a kernel-checked theorem (`frame.count`) and is only
+reported for modules whose every equation was accepted.
+
+Stack-free summaries on the dev split (`c2-D-summaries-dev`, 355 modules, 1,251
+functions). "Attempted" means loop-free, not recursive, no indirect call, no call to an
+import, and every callee has a summary:
+
+| Build | Functions | Proved | of which with separation hypotheses | Attempted, not proved | Frame bytes removed in |
+|---|---|---|---|---|---|
+| C `clang -O0` | 182 | 83 | 8 | 0 | 81 functions |
+| C `clang -O1` | 171 | 78 | 7 | 0 | 0 |
+| C `clang -O2` | 171 | 77 | 7 | 0 | 0 |
+| C `clang -Os` (bulk memory) | 172 | 77 | 7 | 0 | 0 |
+| C `clang -O0` then `wasm-opt -O3` | 179 | 80 | 4 | 1 | 27 |
+| C `zig cc -O2` | 171 | 77 | 7 | 0 | 0 |
+| AssemblyScript `-O0`, `-O3` | 73 | 34 | 0 | 6 | 0 |
+| hand-written | 73 | 55 | 1 | 1 | 0 |
+| Zig, two modes | 59 | 34 | 2 | 0 | 2 |
+| **all** | **1,251** | **595** | **43** | **8** | **110** |
+
+Of the 603 attempted summaries 595 are proved (98.7%). The 8 failures are all the same
+strict check doing its job: the global that the tool took for the stack pointer is an
+ordinary variable there (AssemblyScript counters, a hand-written module), so the result
+does depend on it and the command refuses the statement. Not attempted: loop 549,
+recursion 64, indirect call 18, a callee without summary 15, call to an import 1, more
+than 64 paths 1. Every proved summary depends only on `propext`, `Classical.choice`,
+`Quot.sound`.
+
+Held-out split, first touch (`c2-D-summaries-heldout`, logged in
+`HELDOUT_TOUCHES.log`; the dev split was at 98.7% of attempted): 235 functions, 85
+attempted, **78 proved (91.8% of attempted)**, 21 of them with discovered separation
+hypotheses, 7 not proved; not attempted: loop 145, a callee without summary 5. The 7
+failures: 3 in a hand-written module whose first global is an ordinary variable (the
+same refusal as on dev), and 4 in `ringbuf` (`push` and `pop`, unoptimised and after
+`wasm-opt`): they write to `buf[tail]` where `tail` is read from memory, and no
+separation hypothesis is generated for an address that depends on a loaded value. That
+second kind did not occur on the dev split; it is a real gap and is listed under Not
+done. Nothing was changed after this run.
+
+Regression of workstream D (commit `667a66c`; the trusted definitions are those of
+workstream C):
+
+| Run | Set | Result |
+|---|---|---|
+| `c2-D-dev` | dev split | 1133 / 1133 items, 18,128 vectors agree with V8 |
+| `c2-D-heldout` | held-out split | 228 / 228 items |
+| `c2-D-fuzz` | 300 fuzz modules | 761 / 761 exported functions |
+| `c2-D-wild` | 27 third-party modules | 423 / 427 functions (the same 4 `v128` functions) |
+| `c2-D-spec`, `c2-D-spec-cps` | official suite, both interpreters | 14,426 pass, 0 fail, 51,103 skipped |
+| `c2-D-controls` | 46 negative controls, 4 stress cases | all as expected |
+
+Five of the controls are for the summaries: a frame claimed 8 bytes too small, a frame
+claimed in the wrong place, the search for separation hypotheses switched off, and a
+function that stores the address of a local through a pointer (not stack-free) all give
+no summary; the unmodified module gives all of them.

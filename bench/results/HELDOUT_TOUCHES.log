@@ -9,3 +9,4 @@
 2026-12-18 12:46:42 run=c2-D-heldout commit=667a66cc396944e4b6431751dd7d18adb7438621 dirty=no filter=None modules=85
 2026-12-18 13:31:08 run=c2-D-summaries-heldout commit=667a66cc396944e4b6431751dd7d18adb7438621 dirty=no filter=None modules=85 kind=summaries
 2026-12-18 13:42:36 run=c2-B-heldout commit=282194068aa17e8cba6c74c9b509925224c5c8f6 dirty=no filter=None modules=85
+2026-12-18 14:46:43 run=c2-B-floats-heldout commit=5da2b43cc6903f472c63b64eb72b08491a5f8ea9 dirty=no filter=None modules=51 track=floats

@@ -862,7 +862,7 @@ class FuncLifter:
                     callee = 'callIndirectFn %s %d ⟨%s, %s⟩ %s %s %s' % (
                         self.ENV, ins[2], vt_list(ps), vt_list(rs), idx, self.vals(args), store)
                 elif ins[1] < self.m.n_imported_funcs:
-                    callee = 'host %d %s %s' % (ins[1], self.vals(args), store)
+                    callee = 'host.call %d %s %s' % (ins[1], self.vals(args), store)
                 else:
                     callee = 'f%d host fuel %s%s%s' % (ins[1], st.mem, ''.join(' ' + g.s for g in st.globals),
                                                         ''.join(' ' + e.s for e, _ in args))

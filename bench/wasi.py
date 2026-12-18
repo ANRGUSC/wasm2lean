@@ -91,7 +91,10 @@ def setup(work, rt, case):
     w = os.path.join(work, rt)
     shutil.rmtree(w, ignore_errors=True)
     d = os.path.join(w, 'dir')
-    os.makedirs(d)
+    if case.get('root'):          # a fixture directory, copied for every run
+        shutil.copytree(case['root'], d, symlinks=True)
+    else:
+        os.makedirs(d)
     for name, text in (case.get('files') or {}).items():
         os.makedirs(os.path.dirname(os.path.join(d, name)), exist_ok=True)
         open(os.path.join(d, name), 'wb').write(text.encode('utf8'))
@@ -187,6 +190,21 @@ def compare(rs):
     return out
 
 
+def same(a, b):
+    return (a['status'], a['code'] if a['status'] == 'exit' else None, a['stdout'], a['stderr'], a['files']) == \
+           (b['status'], b['code'] if b['status'] == 'exit' else None, b['stdout'], b['stderr'], b['files'])
+
+
+def meets(r, exp):
+    """the expectation a published test states for itself: exit code, and output when given"""
+    if r['status'] != 'exit' or r['code'] != exp.get('exit_code', 0):
+        return False
+    for k in ('stdout', 'stderr'):
+        if exp.get(k) is not None and bytes.fromhex(r[k]).decode('utf8', 'replace') != exp[k]:
+            return False
+    return True
+
+
 def run_case(wasm, case, work, timeout=120):
     rs = {rt: fn(wasm, case, work, timeout) for rt, fn in RUNTIMES}
     return rs, compare(rs)
@@ -280,8 +298,12 @@ def eval_module(mod, outdir, timeout, lean_jobs, do_lift):
         rs, diffs = run_case(wasm, case, os.path.join(work, 'case_' + re.sub(r'\W', '_', case.get('name', 'default'))))
         m = rs['model']
         it = {'lift': lift_ok, 'cert': cert_ok, 'diff': not diffs, 'status': m['status'], 'code': m['code'],
+              'refs_agree': same(rs['node'], rs['wasmtime']), 'model_node': same(m, rs['node']),
+              'model_wasmtime': same(m, rs['wasmtime']),
               'host_calls': (m.get('report') or {}).get('host_calls'), 'faults': (m.get('report') or {}).get('faults'),
               'calls': (m.get('report') or {}).get('calls')}
+        if case.get('expect'):
+            it['expect'] = {rt: meets(rs[rt], case['expect']) for rt in rs}
         if diffs:
             it['why'] = '; '.join(diffs)[:400]
         res['items'][case.get('name', 'default')] = it
@@ -309,6 +331,14 @@ def summarize(results, label, lifted=True):
         L += ['  lifted completely        %5d  %s' % (lift, pct(lift)),
               '  kernel-certified         %5d  %s' % (cert, pct(cert))]
     L += ['  agree with both runtimes %5d  %s' % (diff, pct(diff))]
+    if any('refs_agree' in it for _, _, it in items) and diff != tot:
+        ra = sum(1 for _, _, it in items if it.get('refs_agree'))
+        L += ['    the two runtimes agree with each other on %d; the model agrees with Node on %d, with wasmtime on %d' % (
+            ra, sum(1 for _, _, it in items if it.get('model_node')), sum(1 for _, _, it in items if it.get('model_wasmtime')))]
+    ex = [it['expect'] for _, _, it in items if it.get('expect')]
+    if ex:
+        L += ['  the expectation the test states for itself (exit code, output) is met by: ' +
+              ', '.join('%s %d' % (rt, sum(1 for e in ex if e.get(rt))) for rt in ('model', 'node', 'wasmtime')) + '  of %d' % len(ex)]
     if lifted:
         L += ['  ALL THREE                %5d  %s' % (ok, pct(ok))]
     fams = {}
@@ -404,9 +434,11 @@ def main():
         for f in sorted(os.listdir(a.dir)):
             if f.endswith('.wasm'):
                 cj = os.path.join(a.dir, f[:-5] + '.cases.json')
-                mods.append({'id': 'ood/' + f[:-5], 'family': 'ood', 'cfg': 'as-published', 'prog': f[:-5], 'split': 'ood',
+                mods.append({'id': 'ood/' + f[:-5], 'family': f.split('__')[0] if '__' in f else 'ood', 'cfg': 'as-published',
+                             'prog': f[:-5], 'split': 'ood',
                              'wasm': os.path.join(os.path.abspath(a.dir), f),
-                             'cases': json.load(open(cj)) if os.path.exists(cj) else None})
+                             'cases': [dict(c, root=os.path.join(os.path.abspath(a.dir), c['root'])) if c.get('root') else c
+                                       for c in json.load(open(cj))] if os.path.exists(cj) else None})
         label = 'ood'
     else:
         man = json.load(open(os.path.join(ROOT, 'tracks', a.track, 'manifest.json')))

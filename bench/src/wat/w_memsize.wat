@@ -1,0 +1,13 @@
+;; @export pages()
+;; @export grow(u5)
+;; @export grow_fail()
+;; @export grow_store(u2,i32)
+(module
+  (memory (export "memory") 1 4)
+  (func (export "pages") (result i32) (memory.size))
+  (func (export "grow") (param i32) (result i32) (i32.add (i32.mul (memory.grow (local.get 0)) (i32.const 100)) (memory.size)))
+  (func (export "grow_fail") (result i32) (memory.grow (i32.const 100)))
+  (func (export "grow_store") (param i32 i32) (result i32)
+    (drop (memory.grow (local.get 0)))
+    (i32.store (i32.const 65540) (local.get 1))
+    (i32.load (i32.const 65540))))

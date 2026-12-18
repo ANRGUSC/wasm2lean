@@ -1,0 +1,10 @@
+;; @export bits32(i32)
+;; @export bits64(i64)
+;; @export eqz_chain(i32,i64)
+(module
+  (func (export "bits32") (param i32) (result i32)
+    (i32.add (i32.add (i32.mul (i32.clz (local.get 0)) (i32.const 10000)) (i32.mul (i32.ctz (local.get 0)) (i32.const 100))) (i32.popcnt (local.get 0))))
+  (func (export "bits64") (param i64) (result i64)
+    (i64.add (i64.add (i64.mul (i64.clz (local.get 0)) (i64.const 10000)) (i64.mul (i64.ctz (local.get 0)) (i64.const 100))) (i64.popcnt (local.get 0))))
+  (func (export "eqz_chain") (param i32 i64) (result i32)
+    (i32.add (i32.eqz (local.get 0)) (i32.shl (i64.eqz (local.get 1)) (i32.const 1)))))

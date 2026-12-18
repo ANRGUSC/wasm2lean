@@ -1,0 +1,304 @@
+#!/usr/bin/env python3
+"""Benchmark driver.
+
+  python3 bench/run.py eval --split dev        [--filter RE] [--name NAME] [-j 2]
+  python3 bench/run.py eval --split heldout     (first touch is recorded)
+
+For every module (program x toolchain configuration):
+  1. lift          wasm2lean -> lean/Generated/<Ns>.lean
+  2. certify       Lean checks the file; every equation is closed by kernel_rfl
+  3. audit         axioms used by all theorems stay within Lean's standard three
+  4. differential  the reference semantics vs V8 on generated vectors
+
+An *item* is one exported function with a test spec.  An item passes when
+  * its function and everything it can call were lifted completely
+    (no instruction without semantics on any path),
+  * the decode certificate and all equations of those functions were accepted,
+  * the audit is clean, and
+  * all its test vectors agree with V8 (results, traps, final memory hash).
+"""
+import argparse, json, os, re, subprocess, sys, time, hashlib, resource
+from concurrent.futures import ThreadPoolExecutor
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+TOP = os.path.dirname(ROOT)
+sys.path.insert(0, TOP)
+from wasm2lean.lift import ModuleLifter, Unsupported   # noqa: E402
+from wasm2lean import wasmparse                        # noqa: E402
+
+LEAN_DIR = os.path.join(TOP, 'lean')
+LEAN_BIN = os.environ.get('LEAN_BIN', '/opt/lean/lean-4.37.1-linux/bin')
+GEN = os.path.join(LEAN_DIR, 'Generated')
+RUNNER = os.path.join(LEAN_DIR, '.lake', 'build', 'bin', 'w2lrun')
+STD_AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
+NVEC = 16
+
+
+def ns_of(mid):
+    s = re.sub(r'[^A-Za-z0-9]', '_', mid)
+    return 'B_' + s
+
+
+def reachable(m, f):
+    """functions reachable from f through direct calls; call_indirect reaches every table entry"""
+    nimp = m.n_imported_funcs
+    table = set()
+    for mode, fs in m.elems:
+        table |= set(x for x in fs if x is not None)
+    seen = set()
+    todo = [f]
+    while todo:
+        g = todo.pop()
+        if g in seen or g < nimp:
+            continue
+        seen.add(g)
+
+        def walk(instrs):
+            for ins in instrs:
+                if ins[0] in ('block', 'loop'):
+                    walk(ins[2])
+                elif ins[0] == 'if':
+                    walk(ins[2]); walk(ins[3])
+                elif ins[0] == 'call':
+                    todo.append(ins[1])
+                elif ins[0] == 'call_indirect':
+                    todo.extend(table)
+        walk(m.funcs[g - nimp][2])
+    return seen
+
+
+def unlimited_stack():
+    try:
+        resource.setrlimit(resource.RLIMIT_STACK, (resource.RLIM_INFINITY, resource.RLIM_INFINITY))
+    except Exception:
+        pass
+
+
+def eval_module(mod, outdir, timeout):
+    mid = mod['id']
+    ns = ns_of(mid)
+    wasm = os.path.join(ROOT, mod['wasm'])
+    data = open(wasm, 'rb').read()
+    res = {'id': mid, 'split': mod['split'], 'family': mod['family'], 'cfg': mod['cfg'], 'prog': mod['prog'],
+           'bytes': len(data), 'items': {}, 'errors': []}
+    work = os.path.join(outdir, 'work', ns)
+    os.makedirs(work, exist_ok=True)
+    # ---- 1. lift
+    t0 = time.time()
+    try:
+        ml = ModuleLifter(data, ns)
+        src = ml.lift()
+        rep = ml.report
+        m = ml.m
+    except Exception as e:      # noqa
+        res['errors'].append('lift: %s: %s' % (type(e).__name__, e))
+        for ex in mod['exports']:
+            res['items'][ex['name']] = {'lift': False, 'cert': False, 'diff': False, 'why': 'lifter crashed'}
+        res['t_lift'] = time.time() - t0
+        return res
+    res['t_lift'] = time.time() - t0
+    lean_file = os.path.join(GEN, ns + '.lean')
+    open(lean_file, 'w').write(src)
+    res['lean_bytes'] = len(src)
+    res['equations'] = rep['equations']
+    res['functions'] = len(rep['functions'])
+    res['instrs'] = sum(f['instrs'] for f in rep['functions'].values())
+    # ---- 2/3. certify + audit
+    t0 = time.time()
+    env = dict(os.environ, LEAN_PATH=os.path.join(LEAN_DIR, '.lake', 'build', 'lib', 'lean'))
+    try:
+        p = subprocess.run([os.path.join(LEAN_BIN, 'lean'), lean_file], capture_output=True, text=True,
+                           env=env, timeout=timeout, cwd=LEAN_DIR, preexec_fn=unlimited_stack)
+        out = p.stdout + p.stderr
+        timed_out = False
+    except subprocess.TimeoutExpired as e:
+        out = (e.stdout or b'').decode() if isinstance(e.stdout, bytes) else (e.stdout or '')
+        timed_out = True
+    res['t_lean'] = time.time() - t0
+    open(os.path.join(work, 'lean.log'), 'w').write(out)
+    # map error lines to declarations
+    decl_at = []
+    for i, line in enumerate(src.split('\n'), 1):
+        mm = re.match(r'(?:theorem|def)\s+([\w.]+)', line)
+        if mm:
+            decl_at.append((i, mm.group(1)))
+    bad_funcs = set()
+    decode_ok = not timed_out
+    other_err = timed_out
+    for mm in re.finditer(r'^[^\n:]*:(\d+):\d+: error', out, re.M):
+        ln = int(mm.group(1))
+        name = None
+        for i, nm in decl_at:
+            if i <= ln:
+                name = nm
+            else:
+                break
+        fm = re.match(r'f(\d+)(?:\.|$)', name or '')
+        if name == 'decode_eq' or name in ('bytes', 'module'):
+            decode_ok = False
+        elif fm:
+            bad_funcs.add(int(fm.group(1)))
+        else:
+            other_err = True
+    if 'error' in out and not re.search(r':\d+:\d+: error', out):
+        other_err = True
+    am = re.search(r'w2l_audit theorems=(\d+) axioms=\[(.*?)\]', out)
+    audit_ok = False
+    if am:
+        axs = set(a.strip() for a in am.group(2).split(',') if a.strip())
+        audit_ok = axs <= STD_AXIOMS
+        res['theorems'] = int(am.group(1))
+        res['axioms'] = sorted(axs)
+    if timed_out:
+        res['errors'].append('lean: timeout')
+    elif bad_funcs or not decode_ok or other_err:
+        first = re.search(r'^.*error.*$', out, re.M)
+        res['errors'].append('lean: %s' % (first.group(0)[:300] if first else 'error'))
+    if not am and not timed_out:
+        res['errors'].append('audit line missing')
+    # ---- 4. differential test
+    exps = []
+    for ex in mod['exports']:
+        idx = rep['exports'].get(ex['name'])
+        if idx is None:
+            res['items'][ex['name']] = {'lift': False, 'cert': False, 'diff': False, 'why': 'export not found'}
+            continue
+        ps, rs = m.func_type(idx)
+        exps.append({'name': ex['name'], 'params': list(ps), 'results': list(rs), 'kinds': ex['kinds'], 'idx': idx})
+    plan = {'seed': int(hashlib.sha256(mid.encode()).hexdigest()[:8], 16), 'n': NVEC, 'exports': exps}
+    json.dump(plan, open(os.path.join(work, 'plan.json'), 'w'))
+    vec, expf, actf = (os.path.join(work, x) for x in ('vectors.txt', 'expected.txt', 'actual.txt'))
+    t0 = time.time()
+    diff = {}
+    try:
+        p = subprocess.run(['node', os.path.join(ROOT, 'harness.mjs'), wasm, os.path.join(work, 'plan.json'), vec, expf],
+                           capture_output=True, text=True, timeout=120)
+        if p.returncode != 0:
+            raise RuntimeError('harness: ' + (p.stderr or p.stdout)[:300])
+        p = subprocess.run([RUNNER, wasm, vec], capture_output=True, text=True, timeout=300, preexec_fn=unlimited_stack)
+        open(actf, 'w').write(p.stdout)
+        if p.returncode != 0:
+            raise RuntimeError('runner rc=%d %s' % (p.returncode, p.stderr[:200]))
+        vl = open(vec).read().split('\n')
+        el = open(expf).read().split('\n')
+        al = p.stdout.split('\n')
+        for v, e, a in zip(vl, el, al):
+            if not v:
+                continue
+            nm = v.split('|')[0]
+            d = diff.setdefault(nm, {'n': 0, 'bad': 0, 'traps': 0, 'first': None})
+            d['n'] += 1
+            if e == 'trap':
+                d['traps'] += 1
+            if e != a or e.startswith('jserror'):
+                d['bad'] += 1
+                if d['first'] is None:
+                    d['first'] = {'vector': v[:200], 'expected': e, 'actual': a}
+    except Exception as e:      # noqa
+        res['errors'].append('difftest: %s' % e)
+    res['t_diff'] = time.time() - t0
+    # ---- items
+    for ex in exps:
+        fs = reachable(m, ex['idx'])
+        skipped = [f for f in fs if str(f) in rep['skipped']]
+        partial = [f for f in fs if rep['functions'].get(str(f), {}).get('partial')]
+        lift_ok = not skipped and not partial
+        cert_ok = lift_ok and decode_ok and not other_err and audit_ok and not (fs & bad_funcs)
+        d = diff.get(ex['name'])
+        diff_ok = bool(d) and d['bad'] == 0 and d['n'] > 0
+        it = {'lift': lift_ok, 'cert': cert_ok, 'diff': diff_ok, 'funcs': len(fs),
+              'vectors': d['n'] if d else 0, 'traps': d['traps'] if d else 0}
+        if not lift_ok:
+            it['why'] = 'skipped %s partial %s' % (skipped, partial)
+        elif not cert_ok:
+            it['why'] = 'certificate rejected'
+        elif not diff_ok:
+            it['why'] = 'differential mismatch: %s' % (json.dumps(d['first']) if d else 'no vectors')
+        res['items'][ex['name']] = it
+    return res
+
+
+def summarize(results, label):
+    items = [(r, n, it) for r in results for n, it in r['items'].items()]
+    tot = len(items)
+    ok = sum(1 for _, _, it in items if it['lift'] and it['cert'] and it['diff'])
+    lift = sum(1 for _, _, it in items if it['lift'])
+    cert = sum(1 for _, _, it in items if it['cert'])
+    diff = sum(1 for _, _, it in items if it['diff'])
+    mods_ok = sum(1 for r in results if not r['errors'] and all(it['lift'] and it['cert'] and it['diff'] for it in r['items'].values()))
+    lines = []
+    lines.append('== %s ==' % label)
+    lines.append('modules: %d/%d clean   programs: %d' % (mods_ok, len(results), len(set((r['family'], r['prog']) for r in results))))
+    pct = (lambda a: '%.2f%%' % (100.0 * a / tot) if tot else 'n/a')
+    lines.append('items (exported functions): %d' % tot)
+    lines.append('  lifted completely     %5d  %s' % (lift, pct(lift)))
+    lines.append('  kernel-certified      %5d  %s' % (cert, pct(cert)))
+    lines.append('  agree with V8         %5d  %s' % (diff, pct(diff)))
+    lines.append('  ALL THREE             %5d  %s' % (ok, pct(ok)))
+    fams = {}
+    for r, n, it in items:
+        k = (r['family'], r['cfg'])
+        a = fams.setdefault(k, [0, 0])
+        a[1] += 1
+        a[0] += 1 if (it['lift'] and it['cert'] and it['diff']) else 0
+    for k in sorted(fams):
+        lines.append('  %-4s %-18s %4d/%-4d' % (k[0], k[1], fams[k][0], fams[k][1]))
+    lines.append('equations checked: %d   wasm instructions lifted: %d   vectors: %d (traps: %d)' % (
+        sum(r.get('equations', 0) for r in results), sum(r.get('instrs', 0) for r in results),
+        sum(it.get('vectors', 0) for _, _, it in items), sum(it.get('traps', 0) for _, _, it in items)))
+    lines.append('time: lift %.1fs  lean %.1fs  difftest %.1fs' % (
+        sum(r.get('t_lift', 0) for r in results), sum(r.get('t_lean', 0) for r in results), sum(r.get('t_diff', 0) for r in results)))
+    return '\n'.join(lines), ok, tot
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('cmd', choices=['eval'])
+    ap.add_argument('--split', required=True, choices=['dev', 'heldout'])
+    ap.add_argument('--filter', default=None)
+    ap.add_argument('--name', default=None)
+    ap.add_argument('-j', type=int, default=2)
+    ap.add_argument('--timeout', type=int, default=900)
+    ap.add_argument('--limit', type=int, default=0)
+    a = ap.parse_args()
+    man = json.load(open(os.path.join(ROOT, 'manifest.json')))
+    mods = [m for m in man['modules'] if m['split'] == a.split]
+    if a.filter:
+        mods = [m for m in mods if re.search(a.filter, m['id'])]
+    if a.limit:
+        mods = mods[:a.limit]
+    name = a.name or (a.split + '-' + time.strftime('%Y%m%d-%H%M%S'))
+    outdir = os.path.join(ROOT, 'results', name)
+    os.makedirs(outdir, exist_ok=True)
+    os.makedirs(GEN, exist_ok=True)
+    if a.split == 'heldout':
+        log = os.path.join(ROOT, 'results', 'HELDOUT_TOUCHES.log')
+        rev = subprocess.run(['git', 'rev-parse', 'HEAD'], capture_output=True, text=True, cwd=TOP).stdout.strip()
+        dirty = subprocess.run(['git', 'status', '--porcelain', 'wasm2lean', 'lean/Wasm2Lean'], capture_output=True, text=True, cwd=TOP).stdout.strip()
+        with open(log, 'a') as f:
+            f.write('%s run=%s commit=%s dirty=%s filter=%s modules=%d\n' % (
+                time.strftime('%Y-%m-%d %H:%M:%S'), name, rev, 'yes' if dirty else 'no', a.filter, len(mods)))
+    t0 = time.time()
+    results = []
+    done = [0]
+
+    def work(m):
+        r = eval_module(m, outdir, a.timeout)
+        done[0] += 1
+        bad = [n for n, it in r['items'].items() if not (it['lift'] and it['cert'] and it['diff'])]
+        if bad or r['errors']:
+            print('[%d/%d] FAIL %s  %s  %s' % (done[0], len(mods), r['id'], bad[:4], '; '.join(r['errors'])[:240]), flush=True)
+        elif done[0] % 20 == 0:
+            print('[%d/%d] ... %.0fs' % (done[0], len(mods), time.time() - t0), flush=True)
+        return r
+    with ThreadPoolExecutor(max_workers=a.j) as ex:
+        results = list(ex.map(work, mods))
+    text, ok, tot = summarize(results, '%s split, run %s' % (a.split, name))
+    text += '\nwall time: %.0fs' % (time.time() - t0)
+    print(text)
+    json.dump({'run': name, 'split': a.split, 'results': results}, open(os.path.join(outdir, 'results.json'), 'w'), indent=1)
+    open(os.path.join(outdir, 'summary.txt'), 'w').write(text + '\n')
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,12 @@
+;; @export tee(i32)
+;; @export tee64(i64)
+;; @export drops(i32,i32)
+(module
+  (func (export "tee") (param i32) (result i32) (local i32 i32)
+    (local.tee 1 (i32.add (local.get 0) (i32.const 3)))
+    (local.tee 2 (i32.mul (local.get 1) (local.get 1)))
+    (i32.add) (nop) (local.get 2) (i32.xor))
+  (func (export "tee64") (param i64) (result i64) (local i64)
+    (i64.add (local.tee 1 (i64.shl (local.get 0) (i64.const 3))) (local.get 1)))
+  (func (export "drops") (param i32 i32) (result i32)
+    (local.get 0) (local.get 1) (drop) (i32.const 9) (drop) (nop) (i32.const 1) (i32.add)))

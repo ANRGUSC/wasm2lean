@@ -9,6 +9,9 @@
   Fuel: `invoke (fuel+1)` runs a body in which every loop may iterate at most
   `fuel` times and every nested call gets `fuel`.
 
+  Primitives that inspect symbolic values (`I32.isZero`, `Mem.load32`, ...) are
+  `sealv`ed: propositionally equal to their definitions, opaque to the kernel.
+
   Dynamic checks that are no-ops on validated modules: operand type tests, and a
   re-typing of results and globals when a call returns (`callRetK`).
 -/
@@ -115,15 +118,15 @@ def loopK {α : Type} (body : Config → (Res → α) → α) (np nr : Nat) (bel
   | 0, _ => k .oof
   | f+1, c => body c (loopStepK (loopK body np nr below k f) np nr below k)
 
-def brTableK {α : Type} (i : Nat) (d : Nat) (f : Nat → α) : List Nat → Nat → α
+def brTableK {α : Type} (i : BitVec 32) (d : Nat) (f : Nat → α) : List Nat → Nat → α
   | [], _ => f d
-  | l :: ls, j => if i = j then f l else brTableK i d f ls (j+1)
+  | l :: ls, j => bif I32.isIdx i j then f l else brTableK i d f ls (j+1)
 
 def selectV (c : BitVec 32) : Value → Value → Option Value
-  | .i32 a, .i32 b => some (.i32 (if c = 0#32 then b else a))
-  | .i64 a, .i64 b => some (.i64 (if c = 0#32 then b else a))
-  | .f32 a, .f32 b => some (.f32 (if c = 0#32 then b else a))
-  | .f64 a, .f64 b => some (.f64 (if c = 0#32 then b else a))
+  | .i32 a, .i32 b => some (.i32 (bif I32.isZero c then b else a))
+  | .i64 a, .i64 b => some (.i64 (bif I32.isZero c then b else a))
+  | .f32 a, .f32 b => some (.f32 (bif I32.isZero c then b else a))
+  | .f64 a, .f64 b => some (.f64 (bif I32.isZero c then b else a))
   | _, _ => none
 
 def loadK {α : Type} (op : LoadOp) (m : Mem) (ea : Nat) (ok : Value → α) (trap : α) : α :=
@@ -182,7 +185,7 @@ def callFn (env : Env) (f : Nat) (args : List Value) (st : Store) : FRes :=
 
 /-- Function-table lookup for `call_indirect`: active element segments of table 0
     with constant `i32.const` offsets; later segments win. -/
-def tableLookup (elems : List Elem) (i : Nat) : Option Nat :=
+def tableLookupImpl (elems : List Elem) (i : Nat) : Option Nat :=
   elems.foldl (fun acc e =>
     match e.mode with
     | .active 0 (.cons (.i32Const off) .nil) =>
@@ -190,6 +193,10 @@ def tableLookup (elems : List Elem) (i : Nat) : Option Nat :=
         (match e.funcs[i - off.toNat]? with | some (some f) => some f | _ => none)
       else acc
     | _ => acc) none
+
+def tableLookup (elems : List Elem) (i : Nat) : Option Nat := sealv (tableLookupImpl elems i)
+theorem tableLookup_eq (elems : List Elem) (i : Nat) : tableLookup elems i = tableLookupImpl elems i :=
+  sealv_eq _
 
 def callIndirectFn (env : Env) (ft : FuncType) (i : BitVec 32) (args : List Value)
     (st : Store) : FRes :=
@@ -217,7 +224,7 @@ mutual
     | .ite bt thn els, c, k =>
       match c.stack with
       | .i32 v :: stk =>
-        if v = 0#32 then
+        bif I32.isZero v then
           execK env els ⟨stk.take (env.module.blockParams bt), c.locals, c.store⟩
             (blockK (env.module.blockResults bt) (stk.drop (env.module.blockParams bt)) k)
         else
@@ -228,11 +235,11 @@ mutual
     | .brIf l, c, k =>
       match c.stack with
       | .i32 v :: stk =>
-        if v = 0#32 then k (.ok ⟨stk, c.locals, c.store⟩) else k (.br l ⟨stk, c.locals, c.store⟩)
+        bif I32.isZero v then k (.ok ⟨stk, c.locals, c.store⟩) else k (.br l ⟨stk, c.locals, c.store⟩)
       | _ => k .invalid
     | .brTable ls d, c, k =>
       match c.stack with
-      | .i32 v :: stk => brTableK v.toNat d (fun l => k (.br l ⟨stk, c.locals, c.store⟩)) ls 0
+      | .i32 v :: stk => brTableK v d (fun l => k (.br l ⟨stk, c.locals, c.store⟩)) ls 0
       | _ => k .invalid
     | .ret, c, k => k (.ret c)
     | .call f, c, k =>

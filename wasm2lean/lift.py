@@ -336,7 +336,7 @@ class FuncLifter:
             nd = Node('%s.n%d' % (self.F, len(self.nodes) + 1), 'plain', L, pos, fr, list(stack_types))
             self.nodes[key] = nd
             self.work.append(nd)
-            self.ndefs.append('def %s (host : Host) (fuel : Nat)%s%s : FRes :=\n  execK %s %s %s %s'
+            self.ndefs.append('defnode %s (host : Host) (fuel : Nat)%s%s : FRes :=\n  execK %s %s %s %s'
                               % (nd.name, self.lf_params(fr.nloops), self.state_params(stack_types),
                                  self.ENV, self.cname(L, pos), self.config_vars(fr, stack_types), self.kapp(fr)))
         return nd
@@ -351,7 +351,7 @@ class FuncLifter:
             self.nodes[('h', id(fr))] = nd
             fr.hdr = nd
             self.work.append(nd)
-            self.ndefs.append('def %s (host : Host) (fuel : Nat)%s%s : FRes :=\n  %s lf%d) %s'
+            self.ndefs.append('defnode %s (host : Host) (fuel : Nat)%s%s : FRes :=\n  %s lf%d) %s'
                               % (nd.name, self.lf_params(fr.nloops), self.state_params(stack_types),
                                  fr.loopk, fr.d, self.config_vars(fr, stack_types)))
         return fr.hdr
@@ -415,20 +415,20 @@ class FuncLifter:
                 ch = self.enter(fr, L, pos, ins, st)
                 t = self.seq(ins[2], 0, st.copy(), ch, ctx)
                 e = self.seq(ins[3], 0, st.copy(), ch, ctx)
-                return 'if %s = 0#32 then (%s) else (%s)' % (c, e, t)
+                return 'bif I32.isZero %s then (%s) else (%s)' % (c, e, t)
             elif op == 'br':
                 return self.branch(ins[1], st, fr)
             elif op == 'br_if':
                 c, _ = S.pop()
                 j = self.branch(ins[1], st.copy(), fr)
                 k = self.seq(L, pos + 1, st, fr, ctx)
-                return 'if %s = 0#32 then (%s) else (%s)' % (c, k, j)
+                return 'bif I32.isZero %s then (%s) else (%s)' % (c, k, j)
             elif op == 'br_table':
                 c, _ = S.pop()
                 out = ''
                 close = ''
                 for j, l in enumerate(ins[1]):
-                    out += 'if (BitVec.toNat %s) = %d then (%s) else (' % (c, j, self.branch(l, st.copy(), fr))
+                    out += 'bif I32.isIdx %s %d then (%s) else (' % (c, j, self.branch(l, st.copy(), fr))
                     close += ')'
                 return out + self.branch(ins[2], st.copy(), fr) + close
             elif op == 'return':
@@ -464,7 +464,7 @@ class FuncLifter:
                 S.pop()
             elif op == 'select':
                 c, _ = S.pop(); b, tb = S.pop(); a, ta = S.pop()
-                S.append((E('(if %s = 0#%d then %s else %s)' % (c, 32, b, a), a.n + b.n + c.n + 1), ta))
+                S.append((E('(bif I32.isZero %s then %s else %s)' % (c, b, a), a.n + b.n + c.n + 1), ta))
             elif op == 'local.get':
                 S.append((st.locals[ins[1]], self.ltys[ins[1]]))
             elif op == 'local.set':
@@ -544,8 +544,8 @@ class FuncLifter:
                     S.append((r, ty))
                     rest = self.seq(L, pos + 1, st, fr, ctx)
                     if o == 'divS':
-                        return 'if %s = 0#%d then .trap else (if %s.divSOvf %s %s then .trap else (%s))' % (b, w, ns, a, b, rest)
-                    return 'if %s = 0#%d then .trap else (%s)' % (b, w, rest)
+                        return 'bif %s.isZero %s then .trap else (bif %s.divSOvf %s %s then .trap else (%s))' % (ns, b, ns, a, b, rest)
+                    return 'bif %s.isZero %s then .trap else (%s)' % (ns, b, rest)
             elif op == 'ieqz':
                 w = 32 if ins[1] == 'w32' else 64
                 a, _ = S.pop()
@@ -749,6 +749,7 @@ class ModuleLifter:
                 neq += 1
             out.append('')
         out.append('end %s' % self.name)
+        out.append('#w2l_audit %s' % self.name)
         self.report = {
             'functions': {str(f): {'name': m.func_names.get(f, ''), 'nodes': lifters[f].stats['nodes'],
                                    'instrs': lifters[f].stats['instrs'], 'partial': lifters[f].partial,

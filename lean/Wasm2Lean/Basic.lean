@@ -6,6 +6,19 @@
 -/
 namespace Wasm2Lean
 
+/-! ### `sealv`
+
+`sealv a` is equal to `a` (`sealv_eq`), but the kernel cannot unfold it: it is a
+projection of an `opaque` constant.  Every primitive of the semantics that
+*inspects* a symbolic value (zero tests, bounds checks, table lookups) is
+sealed, so that definitional unfolding of the interpreter on symbolic states
+gets stuck in O(1) instead of evaluating bit-vector arithmetic in unary. -/
+
+universe u
+opaque Seal.spec {α : Type u} (a : α) : { b : α // b = a } := ⟨a, rfl⟩
+def sealv {α : Type u} (a : α) : α := (Seal.spec a).val
+theorem sealv_eq {α : Type u} (a : α) : sealv a = a := (Seal.spec a).property
+
 inductive ValType
   | i32 | i64 | f32 | f64 | v128 | funcref | externref
   deriving DecidableEq, Repr, Inhabited

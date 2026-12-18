@@ -1,0 +1,10 @@
+;; @export maybe_log(u3,i32)
+;; @export pure(i32)
+(module
+  (import "env" "log" (func $log (param i32) (result i32)))
+  (import "env" "tick" (func $tick))
+  (func (export "maybe_log") (param i32 i32) (result i32)
+    (if (i32.eq (local.get 0) (i32.const 2)) (then (return (call $log (local.get 1)))))
+    (if (i32.eq (local.get 0) (i32.const 3)) (then (call $tick)))
+    (i32.add (local.get 1) (local.get 0)))
+  (func (export "pure") (param i32) (result i32) (i32.mul (local.get 0) (i32.const 3))))

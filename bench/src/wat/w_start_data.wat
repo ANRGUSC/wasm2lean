@@ -1,0 +1,18 @@
+;; @export read(u20)
+;; @export initialized()
+;; @export checksum()
+(module
+  (memory (export "memory") 1)
+  (global $init (mut i32) (i32.const 0))
+  (data (i32.const 100) "\01\02\03\04\05\06\07\08\09\0a\0b\0c\0d\0e\0f\10\11\12\13\14\15")
+  (data (i32.const 110) "\ff\fe")
+  (start $boot)
+  (func $boot (global.set $init (i32.const 7)) (i32.store8 (i32.const 105) (i32.const 0x55)))
+  (func (export "read") (param i32) (result i32) (i32.load8_u (i32.add (i32.const 100) (local.get 0))))
+  (func (export "initialized") (result i32) (global.get $init))
+  (func (export "checksum") (result i32) (local $i i32) (local $s i32)
+    (loop $l
+      (local.set $s (i32.add (i32.mul (local.get $s) (i32.const 31)) (i32.load8_u (i32.add (i32.const 100) (local.get $i)))))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $l (i32.lt_u (local.get $i) (i32.const 21))))
+    (local.get $s)))

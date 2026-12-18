@@ -1,0 +1,17 @@
+;; @export nest(i32)
+;; @export br_value(i32,i32)
+(module
+  (func (export "nest") (param i32) (result i32)
+    (i32.add
+      (block (result i32)
+        (i32.mul (block (result i32) (i32.add (local.get 0) (i32.const 1))) (i32.const 3)))
+      (block (result i32)
+        (drop (br_if 0 (i32.const 77) (i32.gt_s (local.get 0) (i32.const 10))))
+        (i32.const 5))))
+  (func (export "br_value") (param i32 i32) (result i32)
+    (block $a (result i32)
+      (drop (block $b (result i32)
+        (br_if $a (i32.const 1000) (i32.eq (local.get 0) (local.get 1)))
+        (br_if $b (i32.const 7) (i32.lt_u (local.get 0) (local.get 1)))
+        (br $a (i32.sub (local.get 0) (local.get 1)))))
+      (i32.sub (local.get 1) (local.get 0)))))

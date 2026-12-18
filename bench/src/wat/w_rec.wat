@@ -1,0 +1,13 @@
+;; @export fact(u20)
+;; @export even(u30)
+;; @export sum_rec(u60)
+(module
+  (func $fact (export "fact") (param i64) (result i64)
+    (if (result i64) (i64.le_u (local.get 0) (i64.const 1)) (then (i64.const 1))
+      (else (i64.mul (local.get 0) (call $fact (i64.sub (local.get 0) (i64.const 1)))))))
+  (func $even (export "even") (param i32) (result i32)
+    (if (result i32) (i32.eqz (local.get 0)) (then (i32.const 1)) (else (call $odd (i32.sub (local.get 0) (i32.const 1))))))
+  (func $odd (param i32) (result i32)
+    (if (result i32) (i32.eqz (local.get 0)) (then (i32.const 0)) (else (call $even (i32.sub (local.get 0) (i32.const 1))))))
+  (func $sum_rec (export "sum_rec") (param i32) (result i32)
+    (if (result i32) (local.get 0) (then (i32.add (local.get 0) (call $sum_rec (i32.sub (local.get 0) (i32.const 1))))) (else (i32.const 0)))))

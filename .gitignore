@@ -1,0 +1,8 @@
+lean/.lake/
+lean/Generated/
+lean/scratch/
+bench/build/
+bench/results/*/work/
+tools/node_modules/
+__pycache__/
+*.pyc

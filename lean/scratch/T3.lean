@@ -322,3 +322,4 @@ theorem f6.n7.eq (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : B
     optK (Mem.load32 mem (BitVec.toNat l3 + 12)) (fun x1 => .ok [.i32 x1] ⟨mem, [.i32 g0, .i32 g1, .i32 g2, .i32 g3, .i32 g4, .i32 g5, .i32 g6, .i32 g7, .i32 g8, .i32 g9, .i32 g10]⟩) .trap := by kernel_rfl
 
 end T3
+#w2l_audit T3

@@ -55,16 +55,99 @@ def stack_pointer(m):
     return cand[0]
 
 
+def _tokens(text, pos, n):
+    """the next `n` arguments of an application written at `text[pos:]` (balanced parentheses)"""
+    out = []
+    while len(out) < n and pos < len(text):
+        while pos < len(text) and text[pos] == ' ':
+            pos += 1
+        if pos >= len(text) or text[pos] in ')\n':
+            break
+        start = pos
+        if text[pos] == '(':
+            depth = 0
+            while pos < len(text):
+                if text[pos] == '(':
+                    depth += 1
+                elif text[pos] == ')':
+                    depth -= 1
+                    if depth == 0:
+                        pos += 1
+                        break
+                pos += 1
+        else:
+            while pos < len(text) and text[pos] not in ' )\n':
+                pos += 1
+        out.append(text[start:pos])
+    return out
+
+
 def frame_size(fl, sp):
-    """bytes below the stack pointer that the function addresses: the largest `N` in a term
-    `g<sp> - N` of its equations (0: it does not go below the stack pointer)"""
+    """bytes below the stack pointer at entry that the function addresses (0: it does not go
+    below the stack pointer).
+
+    Within one equation: the largest total of a chain `((g<sp> - A) - B)`, also through a
+    `let`.  Across equations: a node that is entered with the stack pointer global already
+    lowered (`fN.nK … (g<sp> - A) …`, after a `global.set`) starts A bytes down.  The number
+    is a guess that Lean checks: with a frame too small the summary is not stack-free and the
+    command that asks for it fails."""
     if sp is None or fl is None:
         return 0
-    pat = re.compile(r'\(g%d - (\d+)#32\)' % sp)
-    n = 0
-    for _, _, _, rhs, _ in fl.eqs:
-        for x in pat.findall(rhs):
-            n = max(n, int(x))
+    g = 'g%d' % sp
+    sub = re.compile(r'\((@\d+|%s) - (\d+)#32\)' % g)
+    add = re.compile(r'\((@\d+|%s) \+ (\d+)#32\)' % g)
+    alias = re.compile(r'let (\w+) := @(\d+)\b')
+    call = re.compile(re.escape(fl.F) + r'\.(n\d+) host fuel')
+    local, succ = {}, {}
+    for name, _, _, rhs, _ in fl.eqs:
+        if '.n' in name and (name.endswith('.eq') or name.endswith('.eq_succ')):
+            node = name.split('.')[1]
+        elif name.endswith('.eq_succ'):
+            node = ''                     # the entry equation
+        else:
+            continue
+        cur, mx = rhs, 0
+        for _ in range(200):
+            m = sub.search(cur)
+            if m:
+                tot = (0 if m.group(1) == g else int(m.group(1)[1:])) + int(m.group(2))
+                if tot >= 1 << 31:
+                    tot = 0
+                mx = max(mx, tot)
+                cur = cur[:m.start()] + '@%d' % tot + cur[m.end():]
+                continue
+            m = add.search(cur)
+            if m:
+                tot = max(0, (0 if m.group(1) == g else int(m.group(1)[1:])) - int(m.group(2)))
+                cur = cur[:m.start()] + '@%d' % tot + cur[m.end():]
+                continue
+            m = alias.search(cur)
+            if m:
+                cur = cur[:m.start()] + cur[m.end():]
+                cur = re.sub(r'\b%s\b' % re.escape(m.group(1)), '@' + m.group(2), cur)
+                continue
+            break
+        local[node] = max(local.get(node, 0), mx)
+        for m in call.finditer(cur):
+            toks = _tokens(cur, m.end(), 8 + sp)
+            k = next((i for i, t in enumerate(toks) if re.fullmatch(r'mem\d*', t)), None)
+            if k is None or k + 2 + sp >= len(toks):
+                continue
+            t = toks[k + 2 + sp]
+            succ.setdefault(node, []).append((m.group(1), int(t[1:]) if re.fullmatch(r'@\d+', t) else 0))
+    disp = {'': 0}
+    for _ in range(len(local) + 2):
+        changed = False
+        for node, outs in succ.items():
+            if node not in disp:
+                continue
+            for nxt, d in outs:
+                if disp.get(nxt, -1) < disp[node] + d:
+                    disp[nxt] = disp[node] + d
+                    changed = True
+        if not changed:
+            break
+    n = max([disp.get(node, 0) + mx for node, mx in local.items()] or [0])
     return n if n < (1 << 31) else 0
 
 

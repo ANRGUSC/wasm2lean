@@ -1,0 +1,401 @@
+/-
+  Wasm2Lean.Props — properties that Lean derives from lifted equations without help.
+
+  Nothing here is trusted: definitions of what is observed of an outcome, rewriting
+  rules, and tactics.  Every theorem the commands of this file add is checked by the
+  kernel like any other.
+
+  A function without loops whose callees have none either is, after its node equations
+  and the equations of its callees are substituted into each other, one finite tree:
+  tests (`bif`), memory accesses (`optK`), leaves (`.ok`, `.trap`).  `w2l_summary`
+  (see `Wasm2Lean.Summary`) computes that tree and adds it as an equation `f.ix`.  The
+  properties are observations of the tree, pushed to its leaves:
+
+    FRes.isTrap   does the function trap?            `f.trapsx : isTrap (f …) = <test>`
+    FRes.isOof    does it run out of fuel?           `f.oofx   : isOof  (f …) = <test>`
+    FRes.obs      what a caller sees of the outcome  `f.obsx   : obs    (f …) = <tree>`
+
+  When the test is `false` the function never traps (never runs out of fuel).  When it is
+  not, the equation still holds and says exactly for which inputs it does: that test is
+  the residual goal.  Two builds are equivalent when their `obs` trees are equal.
+-/
+import Wasm2Lean.Summary
+import Std.Tactic.BVDecide
+namespace Wasm2Lean
+
+variable {σ : Type}
+
+/-! ### observations -/
+
+/-- What a caller sees of an outcome when it does not look at the memory or the globals:
+    the kind of outcome, the results, the exit code, and the world (the state of the
+    host and the trace of calls made to it). -/
+inductive FObs (σ : Type)
+  | ok (vals : List Value) (world : World σ)
+  | trap (world : World σ)
+  | exit (code : BitVec 32) (world : World σ)
+  | oof | invalid | unsupported
+
+def FRes.obs : FRes σ → FObs σ
+  | .ok vs st => .ok vs st.world
+  | .trap st => .trap st.world
+  | .exit c st => .exit c st.world
+  | .oof => .oof
+  | .invalid => .invalid
+  | .unsupported => .unsupported
+
+def FRes.isTrap : FRes σ → Bool
+  | .trap _ => true
+  | _ => false
+
+def FRes.isOof : FRes σ → Bool
+  | .oof => true
+  | _ => false
+
+/-- the observation of a view (a stack-free summary is stated about `FRes.view`) -/
+def FView.obs : FView σ → FObs σ
+  | .ok vs _ _ w => .ok vs w
+  | .trap w => .trap w
+  | .exit c w => .exit c w
+  | .oof => .oof
+  | .invalid => .invalid
+  | .unsupported => .unsupported
+
+def FView.isTrap : FView σ → Bool
+  | .trap _ => true
+  | _ => false
+
+def FView.isOof : FView σ → Bool
+  | .oof => true
+  | _ => false
+
+theorem FRes.obs_view (lo hi : Nat) (r : FRes σ) : (r.view lo hi).obs = r.obs := by cases r <;> rfl
+theorem FRes.isTrap_view (lo hi : Nat) (r : FRes σ) : (r.view lo hi).isTrap = r.isTrap := by cases r <;> rfl
+theorem FRes.isOof_view (lo hi : Nat) (r : FRes σ) : (r.view lo hi).isOof = r.isOof := by cases r <;> rfl
+
+/-! ### pushing an observation to the leaves -/
+
+section rules
+variable {β : Type}
+
+@[w2l_obs] theorem FRes.obs_ok (vs : List Value) (m : Mem) (gs : List Value) (w : World σ) :
+    FRes.obs (.ok vs ⟨m, gs, w⟩) = .ok vs w := rfl
+@[w2l_obs] theorem FRes.obs_trap (m : Mem) (gs : List Value) (w : World σ) : FRes.obs (.trap ⟨m, gs, w⟩) = .trap w := rfl
+@[w2l_obs] theorem FRes.obs_exit (c : BitVec 32) (m : Mem) (gs : List Value) (w : World σ) :
+    FRes.obs (.exit c ⟨m, gs, w⟩) = .exit c w := rfl
+@[w2l_obs] theorem FRes.obs_oof : FRes.obs (.oof : FRes σ) = .oof := rfl
+@[w2l_obs] theorem FRes.obs_invalid : FRes.obs (.invalid : FRes σ) = .invalid := rfl
+@[w2l_obs] theorem FRes.obs_unsupported : FRes.obs (.unsupported : FRes σ) = .unsupported := rfl
+@[w2l_obs] theorem FRes.obs_cond (c : Bool) (a b : FRes σ) :
+    FRes.obs (bif c then a else b) = bif c then FRes.obs a else FRes.obs b := by cases c <;> rfl
+@[w2l_obs] theorem FRes.obs_ite (c : Prop) [Decidable c] (a b : FRes σ) :
+    FRes.obs (if c then a else b) = if c then FRes.obs a else FRes.obs b := by by_cases h : c <;> simp [h]
+@[w2l_obs] theorem FRes.obs_optK (o : Option β) (f : β → FRes σ) (d : FRes σ) :
+    FRes.obs (optK o f d) = optK o (fun v => FRes.obs (f v)) (FRes.obs d) := by cases o <;> rfl
+
+@[w2l_obs] theorem FRes.isTrap_ok (vs : List Value) (st : Store σ) : FRes.isTrap (.ok vs st) = false := rfl
+@[w2l_obs] theorem FRes.isTrap_trap (st : Store σ) : FRes.isTrap (.trap st) = true := rfl
+@[w2l_obs] theorem FRes.isTrap_exit (c : BitVec 32) (st : Store σ) : FRes.isTrap (.exit c st) = false := rfl
+@[w2l_obs] theorem FRes.isTrap_oof : FRes.isTrap (.oof : FRes σ) = false := rfl
+@[w2l_obs] theorem FRes.isTrap_invalid : FRes.isTrap (.invalid : FRes σ) = false := rfl
+@[w2l_obs] theorem FRes.isTrap_unsupported : FRes.isTrap (.unsupported : FRes σ) = false := rfl
+@[w2l_obs] theorem FRes.isTrap_cond (c : Bool) (a b : FRes σ) :
+    FRes.isTrap (bif c then a else b) = bif c then FRes.isTrap a else FRes.isTrap b := by cases c <;> rfl
+@[w2l_obs] theorem FRes.isTrap_ite (c : Prop) [Decidable c] (a b : FRes σ) :
+    FRes.isTrap (if c then a else b) = if c then FRes.isTrap a else FRes.isTrap b := by by_cases h : c <;> simp [h]
+@[w2l_obs] theorem FRes.isTrap_optK (o : Option β) (f : β → FRes σ) (d : FRes σ) :
+    FRes.isTrap (optK o f d) = optK o (fun v => FRes.isTrap (f v)) (FRes.isTrap d) := by cases o <;> rfl
+
+@[w2l_obs] theorem FRes.isOof_ok (vs : List Value) (st : Store σ) : FRes.isOof (.ok vs st) = false := rfl
+@[w2l_obs] theorem FRes.isOof_trap (st : Store σ) : FRes.isOof (.trap st) = false := rfl
+@[w2l_obs] theorem FRes.isOof_exit (c : BitVec 32) (st : Store σ) : FRes.isOof (.exit c st) = false := rfl
+@[w2l_obs] theorem FRes.isOof_oof : FRes.isOof (.oof : FRes σ) = true := rfl
+@[w2l_obs] theorem FRes.isOof_invalid : FRes.isOof (.invalid : FRes σ) = false := rfl
+@[w2l_obs] theorem FRes.isOof_unsupported : FRes.isOof (.unsupported : FRes σ) = false := rfl
+@[w2l_obs] theorem FRes.isOof_cond (c : Bool) (a b : FRes σ) :
+    FRes.isOof (bif c then a else b) = bif c then FRes.isOof a else FRes.isOof b := by cases c <;> rfl
+@[w2l_obs] theorem FRes.isOof_ite (c : Prop) [Decidable c] (a b : FRes σ) :
+    FRes.isOof (if c then a else b) = if c then FRes.isOof a else FRes.isOof b := by by_cases h : c <;> simp [h]
+@[w2l_obs] theorem FRes.isOof_optK (o : Option β) (f : β → FRes σ) (d : FRes σ) :
+    FRes.isOof (optK o f d) = optK o (fun v => FRes.isOof (f v)) (FRes.isOof d) := by cases o <;> rfl
+
+/-! the same on views (after a stack-free summary) -/
+@[w2l_obs] theorem FView.obs_ok (vs : List Value) (m : MemView) (gs : List Value) (w : World σ) :
+    FView.obs (.ok vs m gs w) = .ok vs w := rfl
+@[w2l_obs] theorem FView.obs_trap (w : World σ) : FView.obs (.trap w) = .trap w := rfl
+@[w2l_obs] theorem FView.obs_exit (c : BitVec 32) (w : World σ) : FView.obs (.exit c w) = .exit c w := rfl
+@[w2l_obs] theorem FView.obs_oof : FView.obs (.oof : FView σ) = .oof := rfl
+@[w2l_obs] theorem FView.obs_invalid : FView.obs (.invalid : FView σ) = .invalid := rfl
+@[w2l_obs] theorem FView.obs_unsupported : FView.obs (.unsupported : FView σ) = .unsupported := rfl
+@[w2l_obs] theorem FView.obs_cond (c : Bool) (a b : FView σ) :
+    FView.obs (bif c then a else b) = bif c then FView.obs a else FView.obs b := by cases c <;> rfl
+@[w2l_obs] theorem FView.obs_ite (c : Prop) [Decidable c] (a b : FView σ) :
+    FView.obs (if c then a else b) = if c then FView.obs a else FView.obs b := by by_cases h : c <;> simp [h]
+@[w2l_obs] theorem FView.obs_optK (o : Option β) (f : β → FView σ) (d : FView σ) :
+    FView.obs (optK o f d) = optK o (fun v => FView.obs (f v)) (FView.obs d) := by cases o <;> rfl
+
+@[w2l_obs] theorem FView.isTrap_ok (vs : List Value) (m : MemView) (gs : List Value) (w : World σ) :
+    FView.isTrap (.ok vs m gs w) = false := rfl
+@[w2l_obs] theorem FView.isTrap_trap (w : World σ) : FView.isTrap (.trap w) = true := rfl
+@[w2l_obs] theorem FView.isTrap_exit (c : BitVec 32) (w : World σ) : FView.isTrap (.exit c w) = false := rfl
+@[w2l_obs] theorem FView.isTrap_oof : FView.isTrap (.oof : FView σ) = false := rfl
+@[w2l_obs] theorem FView.isTrap_invalid : FView.isTrap (.invalid : FView σ) = false := rfl
+@[w2l_obs] theorem FView.isTrap_unsupported : FView.isTrap (.unsupported : FView σ) = false := rfl
+@[w2l_obs] theorem FView.isTrap_cond (c : Bool) (a b : FView σ) :
+    FView.isTrap (bif c then a else b) = bif c then FView.isTrap a else FView.isTrap b := by cases c <;> rfl
+@[w2l_obs] theorem FView.isTrap_ite (c : Prop) [Decidable c] (a b : FView σ) :
+    FView.isTrap (if c then a else b) = if c then FView.isTrap a else FView.isTrap b := by by_cases h : c <;> simp [h]
+@[w2l_obs] theorem FView.isTrap_optK (o : Option β) (f : β → FView σ) (d : FView σ) :
+    FView.isTrap (optK o f d) = optK o (fun v => FView.isTrap (f v)) (FView.isTrap d) := by cases o <;> rfl
+
+/-! a test whose branches agree is no test -/
+@[w2l_obs] theorem cond_same {α : Type} (c : Bool) (a : α) : (bif c then a else a) = a := by cases c <;> rfl
+@[w2l_obs] theorem ite_same {α : Type} (c : Prop) [Decidable c] (a : α) : (if c then a else a) = a := by
+  by_cases h : c <;> simp [h]
+@[w2l_obs] theorem optK_same {α : Type} (o : Option β) (a : α) : optK o (fun _ => a) a = a := by cases o <;> rfl
+@[w2l_obs] theorem cond_true_false (c : Bool) : (bif c then true else false) = c := by cases c <;> rfl
+@[w2l_obs] theorem cond_false_true (c : Bool) : (bif c then false else true) = !c := by cases c <;> rfl
+@[w2l_obs] theorem cond_true_left (c b : Bool) : (bif c then true else b) = (c || b) := by cases c <;> rfl
+@[w2l_obs] theorem cond_false_left (c b : Bool) : (bif c then false else b) = (!c && b) := by cases c <;> rfl
+@[w2l_obs] theorem cond_true_right (c b : Bool) : (bif c then b else true) = (!c || b) := by cases c <;> rfl
+@[w2l_obs] theorem cond_false_right (c b : Bool) : (bif c then b else false) = (c && b) := by cases c <;> rfl
+attribute [w2l_obs] Bool.or_false Bool.false_or Bool.or_true Bool.true_or Bool.and_true Bool.true_and
+  Bool.and_false Bool.false_and Bool.not_true Bool.not_false Bool.not_not
+
+/-! tests on propositions (bounds of memory accesses) as Boolean tests -/
+@[w2l_obs] theorem ite_true_false (c : Prop) [Decidable c] : (if c then true else false) = decide c := by
+  by_cases h : c <;> simp [h]
+@[w2l_obs] theorem ite_false_true (c : Prop) [Decidable c] : (if c then false else true) = !decide c := by
+  by_cases h : c <;> simp [h]
+@[w2l_obs] theorem ite_true_left (c : Prop) [Decidable c] (b : Bool) : (if c then true else b) = (decide c || b) := by
+  by_cases h : c <;> simp [h]
+@[w2l_obs] theorem ite_false_left (c : Prop) [Decidable c] (b : Bool) : (if c then false else b) = (!decide c && b) := by
+  by_cases h : c <;> simp [h]
+@[w2l_obs] theorem ite_true_right (c : Prop) [Decidable c] (b : Bool) : (if c then b else true) = (!decide c || b) := by
+  by_cases h : c <;> simp [h]
+@[w2l_obs] theorem ite_false_right (c : Prop) [Decidable c] (b : Bool) : (if c then b else false) = (decide c && b) := by
+  by_cases h : c <;> simp [h]
+/-- an access whose failure is the only way to trap: the test is "the access is out of bounds" -/
+@[w2l_obs] theorem optK_false_true (o : Option β) : optK o (fun _ => false) true = o.isNone := by cases o <;> rfl
+
+end rules
+
+/-! ### the integer primitives as bit-vector operations (for `bv_decide`) -/
+
+attribute [w2l_bv] I32.isZero_eq I64.isZero_eq I32.divSOvf_eq I64.divSOvf_eq
+  I32.shl I32.shrU I32.shrS I32.rotl I32.rotr I32.ext8s I32.ext16s I32.ofBool
+  I64.shl I64.shrU I64.shrS I64.rotl I64.rotr I64.ext8s I64.ext16s I64.ext32s
+  I32.clz I32.ctz I32.popcnt I64.clz I64.ctz I64.popcnt
+
+/-! ### tactics -/
+
+/-- substitute the node equations `eqs` (and the trees of callees) into each other;
+    closes a `w2l_summary` goal -/
+syntax "w2l_ix " "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
+macro_rules
+  | `(tactic| w2l_ix [$eqs,*]) =>
+    `(tactic| (simp (config := { failIfUnchanged := false }) only [$eqs,*, w2l_call, ↓reduceIte]; exact Hold.intro _))
+
+/-- `w2l_sf` with the addresses that are literals computed (`(1024#32).toNat + 8` is `1032`):
+    closes a `w2l_summary` goal -/
+syntax "w2l_sfx " "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
+macro_rules
+  | `(tactic| w2l_sfx [$eqs,*]) =>
+    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false }) (disch := w2l_disch) only
+                 [$eqs,*, w2l_sf, w2l_call, ↓reduceIte, BitVec.reduceToNat, Nat.reduceAdd]
+               exact Hold.intro _))
+
+/-- push an observation through the tree `eqs`; closes a `w2l_summary` goal.  The side
+    conditions of a frame-resolved tree (`f.sx`) are discharged as in `w2l_sf`. -/
+syntax "w2l_obsx " "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
+macro_rules
+  | `(tactic| w2l_obsx [$eqs,*]) =>
+    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false }) (disch := w2l_disch) only [$eqs,*, w2l_obs, ↓reduceIte]
+               exact Hold.intro _))
+
+open Lean Elab Tactic Meta in
+/-- close `Hold e ?r` when `e` is literally `false`, `true`, `False` or `True` (no unfolding:
+    a test that is not a literal is left alone, however long it would take to evaluate) -/
+elab "w2l_hold_lit" : tactic => withMainContext do
+  let g ← getMainGoal
+  let t ← instantiateMVars (← g.getType)
+  unless t.isAppOfArity ``Hold 3 do throwError "w2l_hold_lit: not a `Hold` goal"
+  let a := t.getArg! 1
+  unless a.isConstOf ``Bool.false || a.isConstOf ``Bool.true || a.isConstOf ``True || a.isConstOf ``False do
+    throwError "w2l_hold_lit: not a literal"
+  let prf ← mkAppM ``Hold.intro #[a]
+  unless (← isDefEq (← inferType prf) t) do throwError "w2l_hold_lit: mismatch"
+  g.assign prf
+  replaceMainGoal []
+
+open Lean Elab Tactic Meta in
+/-- close `a = b` when the two sides are the same term (no unfolding) -/
+elab "w2l_rfl_syn" : tactic => withMainContext do
+  let g ← getMainGoal
+  let t ← instantiateMVars (← g.getType)
+  let some (_, a, b) := t.eq? | throwError "w2l_rfl_syn: not an equation"
+  unless a == b do throwError "w2l_rfl_syn: the sides differ"
+  g.assign (← mkEqRefl a)
+  replaceMainGoal []
+
+open Lean Elab Tactic Meta in
+/-- fails when the goal talks about the size of a memory: such a test is about numbers, not
+    bit vectors, and `bv_decide` is not tried on it -/
+elab "w2l_bv_only" : tactic => withMainContext do
+  let t ← instantiateMVars (← (← getMainGoal).getType)
+  if (t.find? fun e => e.isConstOf ``Mem.size || e.isConstOf ``Mem.pages || e.isConstOf ``Mem.maxPages).isSome then
+    throwError "w2l_bv_only: the goal mentions the size of a memory"
+
+namespace PropsImpl
+open Lean in
+/-- a statement about natural numbers: an order or an equation between numbers, or a
+    combination of such -/
+partial def isNatProp (e : Expr) : Bool :=
+  match_expr e with
+  | Not p => isNatProp p
+  | Or p q => isNatProp p && isNatProp q
+  | And p q => isNatProp p && isNatProp q
+  | LE.le α _ _ _ => α.isConstOf ``Nat
+  | LT.lt α _ _ _ => α.isConstOf ``Nat
+  | GE.ge α _ _ _ => α.isConstOf ``Nat
+  | GT.gt α _ _ _ => α.isConstOf ``Nat
+  | Eq α _ _ => α.isConstOf ``Nat
+  | _ => false
+end PropsImpl
+
+open Lean Elab Tactic Meta in
+/-- drop the hypotheses about numbers (stack pointer in range, separation, bounds of memory
+    accesses): `bv_decide` has no use for them -/
+elab "w2l_clear_nat" : tactic => withMainContext do
+  let g ← getMainGoal
+  let mut drop : Array FVarId := #[]
+  for d in (← getLCtx) do
+    if d.isImplementationDetail then continue
+    if PropsImpl.isNatProp (← instantiateMVars d.type) then drop := drop.push d.fvarId
+  replaceMainGoal [← g.tryClearMany drop]
+
+/-- Close `Hold e ?r` for a test `e : Bool`: with `false` when the test is `false` or
+    `bv_decide` proves it so (a theorem closed that way carries `bv_decide`'s axiom),
+    otherwise with the test itself, which is then the residual. -/
+macro "w2l_hold_false" : tactic =>
+  `(tactic| first
+      | w2l_hold_lit
+      | (refine Hold.of_eq (b := false) ?_
+         w2l_bv_only
+         w2l_clear_nat
+         simp (config := { failIfUnchanged := false }) only [w2l_bv]
+         bv_decide (config := { timeout := 20 }))
+      | exact Hold.intro _)
+
+/-- a test of the tree `eqs` (`FRes.isTrap`, `FRes.isOof`), reduced as far as it goes -/
+syntax "w2l_testx " "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
+macro_rules
+  | `(tactic| w2l_testx [$eqs,*]) =>
+    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false }) (disch := w2l_disch) only [$eqs,*, w2l_obs, ↓reduceIte]
+               w2l_hold_false))
+
+open Lean Elab Tactic Meta in
+/-- drop the separation hypotheses (`_ ∨ _`): they served to resolve reads over writes, and
+    `omega` splits on every disjunction it is given -/
+elab "w2l_clear_sep" : tactic => withMainContext do
+  let g ← getMainGoal
+  let mut drop : Array FVarId := #[]
+  for d in (← getLCtx) do
+    if d.isImplementationDetail then continue
+    if (← instantiateMVars d.type).isAppOfArity ``Or 2 then drop := drop.push d.fvarId
+  replaceMainGoal [← g.tryClearMany drop]
+
+/-- two leaves of observation trees are equal: the same term, or the hypotheses of the case
+    contradict each other (numbers: `omega`; bit vectors: `bv_decide`), or the values are
+    equal as bit vectors (`bv_decide`) -/
+macro "w2l_equiv_leaf" : tactic =>
+  `(tactic| first
+      | w2l_rfl_syn
+      | contradiction
+      | (exfalso; w2l_clear_sep; omega)
+      | (simp (config := { failIfUnchanged := false }) only [FObs.ok.injEq, FObs.trap.injEq, FObs.exit.injEq,
+           List.cons.injEq, Value.i32.injEq, Value.i64.injEq, Value.f32.injEq, Value.f64.injEq,
+           and_true, true_and, reduceCtorEq] at *
+         w2l_clear_nat
+         simp (config := { failIfUnchanged := false }) only [w2l_bv] at *
+         bv_decide (config := { timeout := 20 }))
+      | (exfalso
+         w2l_clear_nat
+         simp (config := { failIfUnchanged := false }) only [w2l_bv] at *
+         bv_decide (config := { timeout := 20 })))
+
+namespace PropsImpl
+open Lean Elab Tactic Meta
+
+/-- the test at the head of a tree: `bif c then _ else _` (true: a Boolean) or
+    `if p then _ else _` (false: a proposition) -/
+def headTest? (e : Expr) : Option (Expr × Bool) :=
+  let e := e.consumeMData
+  if e.isAppOfArity ``cond 4 then some (e.getArg! 1, true)
+  else if e.isAppOfArity ``ite 5 then some (e.getArg! 1, false)
+  else none
+
+/-- Case analysis on the tests of the two trees of a goal `a = b`, outermost first.  In each
+    case the test is rewritten on both sides, so a test the two trees share is decided once.
+    `budget` bounds the number of leaves. -/
+partial def treeCases (g : MVarId) (depth : Nat) (budget : IO.Ref Nat) : TacticM Unit := g.withContext do
+  let t := (← instantiateMVars (← g.getType)).cleanupAnnotations
+  let test := match t.eq? with
+    | some (_, a, b) => (headTest? a).orElse fun _ => headTest? b
+    | none => none
+  match test with
+  | none =>
+    if (← budget.get) == 0 then throwError "w2l_equiv_cases: too many cases"
+    budget.modify (· - 1)
+    setGoals [g]
+    try
+      evalTactic (← `(tactic| w2l_equiv_leaf))
+    catch ex =>
+      let pp ← ppGoal g
+      let heads := match t.eq? with
+        | some (_, a, b) => s!" (heads: {a.getAppFn.constName?}/{a.getAppNumArgs}, {b.getAppFn.constName?}/{b.getAppNumArgs})"
+        | none => s!" (not an equation: {t.ctorName})"
+      SummaryImpl.noteLog.modify (·.push s!"this case was not closed{heads}:\n{pp.pretty 100}")
+      throw ex
+  | some (c, isBool) =>
+    let hn := Name.mkSimple s!"w2l_c{depth}"
+    let h := mkIdent hn
+    let p ← if isBool then mkEq c (mkConst ``Bool.true) else pure c
+    let (pos, neg) ← g.byCases p hn
+    for (sub, positive) in [(pos.mvarId, true), (neg.mvarId, false)] do
+      setGoals [sub]
+      if isBool && !positive then
+        evalTactic (← `(tactic| replace $h:ident := Bool.eq_false_of_ne_true $h))
+      evalTactic (← `(tactic| simp (config := { failIfUnchanged := false }) only
+        [$h:ident, ↓reduceIte, ite_true, ite_false, Bool.cond_true, Bool.cond_false]))
+      for g' in (← getGoals) do treeCases g' (depth + 1) budget
+
+end PropsImpl
+
+open Lean Elab Tactic in
+/-- Two observation trees are equal: by case analysis on the tests of both (outermost first,
+    a shared test once), then at each pair of leaves the same term, contradicting hypotheses, or
+    equal bit vectors (`bv_decide`, which adds its own axioms: a theorem closed this way is
+    not kernel-only).  A case that is not closed is noted for `w2l_summary`. -/
+elab "w2l_equiv_cases" : tactic => do
+  let budget ← IO.mkRef 2048
+  PropsImpl.treeCases (← getMainGoal) 0 budget
+  setGoals []
+
+/-- Close `Hold (a = b) ?r` for two observation trees: with `True` when they are the same
+    tree or `w2l_equiv_cases` proves them equal, otherwise with what is left (the residual). -/
+macro "w2l_hold_true" : tactic =>
+  `(tactic| first
+      | w2l_hold_lit
+      | (refine Hold.of_eq (b := True) (eq_true ?_)
+         first | w2l_rfl_syn | w2l_equiv_cases)
+      | exact Hold.intro _)
+
+/-- equality of two observations, each rewritten by its tree in `eqs` -/
+syntax "w2l_eqx " "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
+macro_rules
+  | `(tactic| w2l_eqx [$eqs,*]) =>
+    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false }) (disch := w2l_disch) only [$eqs,*, ↓reduceIte]
+               w2l_hold_true))
+
+end Wasm2Lean

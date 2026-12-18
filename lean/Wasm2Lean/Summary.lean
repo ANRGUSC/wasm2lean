@@ -37,6 +37,7 @@ namespace Wasm2Lean
 def Hold {α : Sort u} (a b : α) : Prop := a = b
 theorem Hold.intro {α : Sort u} (a : α) : Hold a a := rfl
 theorem Hold.elim {α : Sort u} {a b : α} (h : Hold a b) : a = b := h
+theorem Hold.of_eq {α : Sort u} {a b : α} (h : a = b) : Hold a b := h
 
 namespace SummaryImpl
 open Lean Meta
@@ -154,9 +155,17 @@ open Lean Elab Meta Command Term in
     the stack pointer, so no address, no value and no call argument of the result depends
     on it.
 
-    The command also fails when the tactic changes nothing. -/
+    `pruning`: a hypothesis among the binders that the proof does not use is left out of the
+    theorem (the caller offers what may be needed: the stack pointer in range, the memory at
+    least as large as declared; the theorem keeps what was needed).
+
+    The command also fails when the tactic changes nothing.
+
+    When `lhs` is a test (`Bool`) or a statement (`Prop`), the command reports what it came to
+    and under which hypotheses (`w2l_result …`), and for a statement that came to `True` it also
+    adds `name.holds : ∀ binders, hypotheses → lhs`. -/
 elab "w2l_summary " name:ident bs:bracketedBinder* " : " lhs:term
-    sep:((" around " ident term:max term:max)?) avoid:((" avoiding " ident)?) " := " "by " tac:tacticSeq : command => do
+    sep:((" around " ident term:max term:max)?) avoid:((" avoiding " ident)?) prune:((" pruning")?) " := " "by " tac:tacticSeq : command => do
   let ns ← getCurrNamespace
   let declName := ns ++ name.getId
   runTermElabM fun _ => do
@@ -184,6 +193,7 @@ elab "w2l_summary " name:ident bs:bracketedBinder* " : " lhs:term
         let decls := hyps.mapIdx fun i t => (Name.mkSimple s!"hsep{i}", fun (_ : Array Expr) => (pure t : TermElabM Expr))
         let more ← withLocalDeclsD decls fun hs => do
           SummaryImpl.sepLog.set #[]
+          SummaryImpl.noteLog.set #[]
           let rhs ← mkFreshExprMVar α
           let goalTy ← mkAppM ``Hold #[lhsE, rhs]
           let goal ← mkFreshExprMVar goalTy
@@ -211,12 +221,35 @@ elab "w2l_summary " name:ident bs:bracketedBinder* " : " lhs:term
             if let some e := SummaryImpl.stray fv rhsI then
               throwError "w2l_summary: the result still depends on the avoided variable, in{indentExpr e}\nresult:{indentExpr rhsI}"
           let prf ← instantiateMVars goal
+          -- `pruning`: the hypotheses among the binders that the proof does not use are not
+          -- part of the theorem
+          let mut xs := xs
+          let mut dropped : Array Name := #[]
+          if prune.raw.getNumArgs > 0 then
+            let mut keep : Array Expr := #[]
+            for x in xs do
+              if (← isProp (← inferType x)) && !prf.containsFVar x.fvarId! then
+                dropped := dropped.push (← x.fvarId!.getUserName)
+              else keep := keep.push x
+            xs := keep
           let ty ← mkForallFVars (xs ++ hs) (← mkEq lhsE rhsI)
           let val ← mkLambdaFVars (xs ++ hs) (← mkAppM ``Hold.elim #[prf])
           let ty ← instantiateMVars ty
           let val ← instantiateMVars val
           addDecl (.thmDecl { name := declName, levelParams := [], type := ty, value := val })
-          logInfo m!"w2l_summary {name.getId}: {hyps.size} separation hypotheses"
+          -- a statement that came to `True`: also in its plain form, `name.holds : ∀ …, lhs`
+          if α.isProp && rhsI.isConstOf ``True then
+            let ty' ← instantiateMVars (← mkForallFVars (xs ++ hs) lhsE)
+            let val' ← instantiateMVars (← mkLambdaFVars (xs ++ hs) (← mkAppM ``of_eq_true #[← mkAppM ``Hold.elim #[prf]]))
+            addDecl (.thmDecl { name := declName ++ `holds, levelParams := [], type := ty', value := val' })
+          let named ← xs.filterMapM fun x => do
+            if (← isProp (← inferType x)) then return some (← x.fvarId!.getUserName) else return none
+          logInfo m!"w2l_summary {name.getId}: {hyps.size} separation hypotheses{if named.isEmpty then "" else s!"; uses {named.toList}"}"
+          -- a test (`Bool`) or a statement (`Prop`): say what it came to, for the tools that read the output
+          if α.isProp || α.isConstOf ``Bool then
+            let hypsMsg := MessageData.joinSep (hyps.toList.map fun h => m!"\nw2l_hyp {h}") ""
+            let notes := String.join ((← SummaryImpl.noteLog.get).toList.map fun n => s!"\nw2l_note {n}")
+            logInfo m!"w2l_result {name.getId}: {rhsI}\nw2l_hyps {hyps.size}{hypsMsg}{notes}\nw2l_end"
           return #[]
         return more
       let mut hyps : Array Expr := #[]
@@ -576,7 +609,7 @@ elab "w2l_omega" : tactic => withMainContext do
 macro "w2l_disch" : tactic =>
   `(tactic| first
       | w2l_wf
-      | ((try simp (disch := omega) only [toNat_sub_add_lit, toNat_sub_lit, Nat.add_zero,
+      | ((try simp (disch := omega) only [toNat_sub_add_lit, toNat_sub_lit, Nat.add_zero, BitVec.reduceToNat, Nat.reduceAdd,
                 Mem.size_write8, Mem.size_write16, Mem.size_write32, Mem.size_write64,
                 MemView.lo_writeN, MemView.hi_writeN, MemView.lo_outside, MemView.hi_outside,
                 MemView.lo_grown, MemView.hi_grown, Mem.size_grown,

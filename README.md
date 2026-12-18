@@ -35,14 +35,30 @@ set. Details and every caveat about these numbers are in
 
 ## Quick start
 
-```sh
-export PATH=/path/to/lean-4.37.1/bin:$PATH
-(cd lean && lake build)                      # library, runner, showcase proofs
-(cd tools && npm install)                    # wabt, binaryen, assemblyscript (benchmark only)
+New here? [docs/TUTORIAL.md](docs/TUTORIAL.md) goes from one C file to theorems about
+its compiled binary in about ten minutes; `sh docs/tutorial/run.sh` replays it.
 
-python3 -m wasm2lean foo.wasm -o lean/Generated/Foo.lean -n Foo     # whole module
-python3 -m wasm2lean foo.wasm -o lean/Generated/Foo.lean --func gcd # selected code
-(cd lean && lake env lean Generated/Foo.lean)                       # check certificates
+```sh
+(cd lean && lake build)                      # library and runners; elan picks the Lean version
+pip install -e .                             # optional: the `wasm2lean` command (= python3 -m wasm2lean)
+
+wasm2lean check foo.wasm                     # lift, let the Lean kernel check every certificate
+wasm2lean prove all --exports foo.wasm       # trap-freedom, frame, termination per export, as a table
+wasm2lean equiv foo-O0.wasm foo-O2.wasm      # prove two builds equivalent, function by function
+wasm2lean lean MyTheorems.lean               # check your own theorems, report the axioms each uses
+wasm2lean wasi-run prog.wasm -- arg1 arg2    # run a WASI preview 1 program on the model
+wasm2lean link A=a.wasm B=b.wasm             # several modules as one certified program
+wasm2lean --help                             # every command; exit status 0 holds, 1 does not, 2 usage
+```
+
+Every push runs the fast subset in CI (`sh bench/ci.sh`, about 15 minutes): library build,
+official spec suite in both interpreters, trap-state regression, negative controls and
+stress cases, and the tutorial.
+
+The benchmark itself:
+
+```sh
+(cd tools && npm install)                    # wabt, binaryen, assemblyscript (benchmark only)
 
 python3 bench/build.py                       # compile the corpus (clang, zig, asc, wabt)
 python3 bench/run.py eval --split dev        # lift + certify + audit + differential test

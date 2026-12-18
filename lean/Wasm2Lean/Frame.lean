@@ -235,6 +235,23 @@ theorem callRetK_elim {α : Type} (Q : α → Prop) (rts gts : List ValType) (r 
   | invalid => exact hi
   | unsupported => exact hu
 
+/-- whatever holds of every outcome of a float instruction holds of the instruction -/
+theorem fopK_elim {α : Type} (Q : α → Prop) (nan : NanChoice) (o : FOp) (s : List Value)
+    (ok : List Value → α) (trap invalid : α)
+    (hok : ∀ stk, Q (ok stk)) (ht : Q trap) (hi : Q invalid) : Q (fopK nan o s ok trap invalid) := by
+  cases o with
+  | rel w op => cases w <;> simp only [fopK] <;> split <;> first | exact hok _ | exact hi
+  | un w op => cases w <;> simp only [fopK] <;> split <;> first | exact hok _ | exact hi
+  | bin w op => cases w <;> simp only [fopK] <;> split <;> first | exact hok _ | exact hi
+  | trunc d s' sg =>
+    cases d <;> cases s' <;> simp only [fopK] <;> split <;>
+      first | exact hi | (apply optK_elim <;> first | (intro r _; exact hok _) | exact ht | (intro _; exact ht))
+  | truncSat d s' sg => cases d <;> cases s' <;> simp only [fopK] <;> split <;> first | exact hok _ | exact hi
+  | convert d s' sg => cases d <;> cases s' <;> simp only [fopK] <;> split <;> first | exact hok _ | exact hi
+  | demote => simp only [fopK]; split <;> first | exact hok _ | exact hi
+  | promote => simp only [fopK]; split <;> first | exact hok _ | exact hi
+
+
 /-! ### one instruction -/
 
 theorem plainStep_sat {p : Perm} (P : Policy p) {env : Env} (hE : EnvOK P env) (s₀ : Store)
@@ -356,6 +373,18 @@ theorem plainStep_sat {p : Perm} (P : Policy p) {env : Env} (hE : EnvOK P env) (
   | ieqz w => cases w <;> simp only [plainStep] <;> split <;> first | exact hk _ hc | exact hk _ trivial
   | irelop w op => cases w <;> simp only [plainStep] <;> split <;> first | exact hk _ hc | exact hk _ trivial
   | cvt op => cases op <;> simp only [plainStep] <;> split <;> first | exact hk _ hc | exact hk _ trivial
+  | fnum op =>
+    simp only [plainStep]
+    cases FOp.ofOpcode op with
+    | none => exact hk _ trivial
+    | some o =>
+      exact fopK_elim (FSat P.R s₀) _ _ _ _ _ _ (fun _ => hk _ hc) (hk _ trivial) (hk _ trivial)
+  | other opc sub imms =>
+    simp only [plainStep]
+    cases FOp.ofOther opc sub imms with
+    | none => exact hk _ trivial
+    | some o =>
+      exact fopK_elim (FSat P.R s₀) _ _ _ _ _ _ (fun _ => hk _ hc) (hk _ trivial) (hk _ trivial)
   | _ =>
     simp only [plainStep]
     first
@@ -729,7 +758,7 @@ theorem tableLookup_mem {elems : List Elem} {i f : Nat} (h : tableLookup elems i
 
 /-- the host keeps the frame relations of the imports -/
 def HostOK (m : Module) (effs : Nat → Eff) (host : Host) : Prop :=
-  ∀ f, f < m.nImportedFuncs → ∀ args st, FSat (effs f).R st (host f args st)
+  ∀ f, f < m.nImportedFuncs → ∀ args st, FSat (effs f).R st (host.call f args st)
 
 /-- every import has effect `top`: no assumption on the host is needed -/
 def importsTop (effs : Nat → Eff) (n : Nat) : Bool := (List.range n).all (fun f => (effs f).top)
@@ -740,7 +769,7 @@ theorem hostOK_of_top (m : Module) (effs : Nat → Eff) (h : importsTop effs m.n
   have ht : (effs f).top = true := by
     simp only [importsTop, List.all_eq_true, List.mem_range] at h
     exact h f hf
-  cases host f args st <;> first | trivial | exact Or.inl ht
+  cases host.call f args st <;> first | trivial | exact Or.inl ht
 
 /-- **Soundness of the frame analysis.**  If every function body passes the check for its
     effect and the table is below `tsup`, every invocation, at every fuel, leaves a store
@@ -768,7 +797,7 @@ theorem sound (m : Module) (effs : Nat → Eff) (tsup : Eff)
           split
           · rename_i hlt
             have := hh g hlt args' st'
-            cases hr : host g args' st' <;> rw [hr] at this <;> first | trivial | exact Eff.le_R hg this
+            cases hr : host.call g args' st' <;> rw [hr] at this <;> first | trivial | exact Eff.le_R hg this
           · have := ih g args' st'
             cases hr : invoke host fuel m g args' st' <;> rw [hr] at this <;>
               first | trivial | exact Eff.le_R hg this

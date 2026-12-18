@@ -5,13 +5,16 @@ def main (args : List String) : IO UInt32 := do
   let (args, zero) := match args with
     | "--zero-host" :: rest => (rest, true)
     | _ => (args, false)
+  let (args, nan) := match args with
+    | "--nan" :: name :: rest => (rest, (nanByName name).getD nanX86)
+    | _ => (args, nanX86)
   match args with
   | [wasm, vectors] =>
     let data ← IO.FS.readBinFile wasm
     match decode (data.toList.map (·.toNat)) with
     | none => IO.eprintln "decode failed"; return 2
     | some m =>
-      let host : Host := if zero then zeroHost m else trapHost
+      let host : Host := if zero then zeroHost m nan else trapHost nan
       let st0 := m.initStore
       let st0 ← match m.start with
         | none => pure st0
@@ -25,4 +28,4 @@ def main (args : List String) : IO UInt32 := do
       for l in lines do
         IO.println (runVector host m st0 l)
       return 0
-  | _ => IO.eprintln "usage: w2lrun module.wasm vectors.txt"; return 1
+  | _ => IO.eprintln "usage: w2lrun [--zero-host] [--nan x86|arm|canonical] module.wasm vectors.txt"; return 1

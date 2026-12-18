@@ -996,6 +996,40 @@ class FuncLifter:
                 elif o == 'i64ReinterpretF64': S.append((a, 'i64'))
                 elif o == 'f32ReinterpretI32': S.append((a, 'f32'))
                 elif o == 'f64ReinterpretI64': S.append((a, 'f64'))
+            elif op in ('fnum', 'other') and float_op(ins) is not None:
+                fo = float_op(ins)
+                kind = fo[0]
+                if kind == 'rel':
+                    b, _ = S.pop(); a, _ = S.pop()
+                    S.append((E('(I32.ofBool (%s.rel .%s %s %s))' % (FNS[fo[1]], fo[2], a, b), a.n + b.n + 2), 'i32'))
+                elif kind == 'un':
+                    a, _ = S.pop()
+                    S.append((E('(%s.unop host.nan .%s %s)' % (FNS[fo[1]], fo[2], a), a.n + 1), fo[1]))
+                elif kind == 'bin':
+                    b, _ = S.pop(); a, _ = S.pop()
+                    S.append((E('(%s.binop host.nan .%s %s %s)' % (FNS[fo[1]], fo[2], a, b), a.n + b.n + 1), fo[1]))
+                elif kind == 'trunc':
+                    _, dst, src, sg = fo
+                    a, _ = S.pop()
+                    x = ctx.name('x')
+                    S.append((E(x), dst))
+                    rest = self.seq(L, pos + 1, st, fr, ctx)
+                    return 'optK (%s.toI%s %s %s) (fun %s => %s) %s' % (
+                        FNS[src], dst[1:], 'true' if sg else 'false', a, x, rest, TOK_T)
+                elif kind == 'truncSat':
+                    _, dst, src, sg = fo
+                    a, _ = S.pop()
+                    S.append((E('(%s.toI%sSat %s %s)' % (FNS[src], dst[1:], 'true' if sg else 'false', a), a.n + 1), dst))
+                elif kind == 'convert':
+                    _, dst, src, sg = fo
+                    a, _ = S.pop()
+                    S.append((E('(%s.ofI%s %s %s)' % (FNS[dst], src[1:], 'true' if sg else 'false', a), a.n + 1), dst))
+                elif kind == 'demote':
+                    a, _ = S.pop()
+                    S.append((E('(F32.demote host.nan %s)' % a, a.n + 1), 'f32'))
+                else:
+                    a, _ = S.pop()
+                    S.append((E('(F64.promote host.nan %s)' % a, a.n + 1), 'f64'))
             elif op in ('fnum', 'other'):
                 seg.stops[L.id] = ('xfer', pos)
                 self.partial = True
@@ -1070,6 +1104,37 @@ class FuncLifter:
             self.lift_node(self.work.pop(0))
         self.stats['nodes'] = len(self.nodes)
         self.lifted = True
+
+
+# ---------- float instructions (mirrors `FOp.ofOpcode`, `FOp.ofOther` of the semantics) ----------
+FNS = {'f32': 'F32', 'f64': 'F64'}
+FUN = ('abs', 'neg', 'ceil', 'floor', 'trunc', 'nearest', 'sqrt')
+FBIN = ('add', 'sub', 'mul', 'div', 'min', 'max', 'copysign')
+FREL = ('eq', 'ne', 'lt', 'gt', 'le', 'ge')
+
+
+def float_op(ins):
+    """('rel'|'un'|'bin', type, op) | ('trunc'|'truncSat'|'convert', dst, src, signed) |
+    ('demote',) | ('promote',), or None when the instruction is not a float instruction"""
+    if ins[0] == 'other':
+        if ins[1] == 0xFC and ins[2] < 8 and not ins[3]:
+            sub = ins[2]
+            return ('truncSat', 'i32' if sub < 4 else 'i64', 'f32' if sub % 4 < 2 else 'f64', sub % 2 == 0)
+        return None
+    o = ins[1]
+    if 0x5B <= o <= 0x60: return ('rel', 'f32', FREL[o - 0x5B])
+    if 0x61 <= o <= 0x66: return ('rel', 'f64', FREL[o - 0x61])
+    if 0x8B <= o <= 0x91: return ('un', 'f32', FUN[o - 0x8B])
+    if 0x92 <= o <= 0x98: return ('bin', 'f32', FBIN[o - 0x92])
+    if 0x99 <= o <= 0x9F: return ('un', 'f64', FUN[o - 0x99])
+    if 0xA0 <= o <= 0xA6: return ('bin', 'f64', FBIN[o - 0xA0])
+    if 0xA8 <= o <= 0xAB: return ('trunc', 'i32', 'f32' if o < 0xAA else 'f64', (o - 0xA8) % 2 == 0)
+    if 0xAE <= o <= 0xB1: return ('trunc', 'i64', 'f32' if o < 0xB0 else 'f64', (o - 0xAE) % 2 == 0)
+    if 0xB2 <= o <= 0xB5: return ('convert', 'f32', 'i32' if o < 0xB4 else 'i64', (o - 0xB2) % 2 == 0)
+    if o == 0xB6: return ('demote',)
+    if 0xB7 <= o <= 0xBA: return ('convert', 'f64', 'i32' if o < 0xB9 else 'i64', (o - 0xB7) % 2 == 0)
+    if o == 0xBB: return ('promote',)
+    return None
 
 
 INFIX = {'add': '+', 'sub': '-', 'mul': '*', 'and': '&&&', 'or': '|||', 'xor': '^^^'}

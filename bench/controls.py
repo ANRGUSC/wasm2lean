@@ -328,6 +328,57 @@ def frame_controls(data, hdata, ns):
            lift(hdata, set_eff(caller, BOT))[0], ('reject-incl', {'f%d.frame_ok' % caller, 'decode_eq'}))
 
 
+# float instructions: arithmetic, comparison, trapping and saturating truncation, conversions
+FLOAT_CTL = '''(module
+  (func (export "sub") (param f64 f64) (result f64) (f64.sub (local.get 0) (local.get 1)))
+  (func (export "lt") (param f64 f64) (result i32) (f64.lt (local.get 0) (local.get 1)))
+  (func (export "to_int") (param f64) (result i32) (i32.trunc_f64_s (local.get 0)))
+  (func (export "sat") (param f32) (result i64) (i64.trunc_sat_f32_u (local.get 0)))
+  (func (export "conv") (param i64) (result f32) (f32.convert_i64_u (local.get 0)))
+  (func (export "mix") (param f32 f64) (result f32)
+    (f32.sqrt (f32.add (local.get 0) (f32.demote_f64 (local.get 1))))))
+'''
+
+
+def float_controls(ns):
+    """float instructions: a lifter that misstates the operation, the operand order, the
+    signedness, the trap or the NaN choice must be rejected"""
+    wat = os.path.join(CTL, 'float-ctl.wat')
+    wasm = os.path.join(CTL, 'float-ctl.wasm')
+    open(wat, 'w').write(FLOAT_CTL)
+    subprocess.run(['node', os.path.join(ROOT, 'wat2wasm.js'), os.path.join(TOP, 'tools', 'node_modules', 'wabt'), wat, wasm],
+                   check=True, capture_output=True)
+    src = ModuleLifter(open(wasm, 'rb').read(), ns).lift()
+    yield ('float-unmodified', 'module of float instructions', src, ('accept',))
+    for cid, desc, pat, repl in (
+            ('float-wrong-operation', 'f64.sub summarised as an addition',
+             r'F64\.binop host\.nan \.sub', 'F64.binop host.nan .add'),
+            ('float-swapped-operands', 'the operands of f64.sub exchanged',
+             r'F64\.binop host\.nan \.sub l0 l1', 'F64.binop host.nan .sub l1 l0'),
+            ('float-wrong-comparison', 'f64.lt summarised as f64.le',
+             r'F64\.rel \.lt', 'F64.rel .le'),
+            ('float-wrong-signedness', 'i32.trunc_f64_s summarised as the unsigned truncation',
+             r'F64\.toI32 true', 'F64.toI32 false'),
+            ('float-trap-dropped', 'the trap of i32.trunc_f64_s replaced by a result',
+             r'optK \(F64\.toI32 true l0\) \(fun x\d+ => ([^\n]*?)\) \.trap := by',
+             None),
+            ('float-saturating-as-trapping-width', 'i64.trunc_sat_f32_u summarised with the wrong source width',
+             r'F32\.toI64Sat false l0', 'F32.toI64Sat false (BitVec.setWidth 32 (F64.promote host.nan l0))'),
+            ('float-wrong-conversion', 'f32.convert_i64_u summarised as the signed conversion',
+             r'F32\.ofI64 false', 'F32.ofI64 true'),
+            ('float-nan-fixed', 'the NaN choice of f32.sqrt fixed to the canonical NaN instead of the oracle of the host',
+             r'F32\.unop host\.nan \.sqrt', 'F32.unop (fun _ _ _ => 0#64) .sqrt'),
+            ('float-demote-dropped', 'f32.demote_f64 summarised as a truncation of the bits',
+             r'\(F32\.demote host\.nan l1\)', '(BitVec.setWidth 32 l1)')):
+        if repl is None:
+            # keep the continuation, claim that a NaN or out-of-range operand gives 0
+            fn = lambda m: m.group(0).replace(') .trap := by', ') (.ok [.i32 0#32] ⟨mem, []⟩) := by')
+        else:
+            fn = (lambda r: lambda m: r)(repl)
+        s1, nm = sub_first(src, pat, fn)
+        yield (cid, desc, s1, ('reject-incl', {nm}))
+
+
 # a function whose result depends on the stack pointer: it stores the address of a local
 SUMMARY_LEAK = '''(module (memory 1) (global $sp (mut i32) (i32.const 65536))
   (func (export "leak") (param i32) (local i32)
@@ -376,6 +427,7 @@ def main():
     dwasm = open(a.data_wasm, 'rb').read()
     todo = list(controls(src, data, 'Ctl')) + list(composed_controls(data, 'Ctl')) + list(data_controls(dwasm, 'CtlD'))
     todo += list(frame_controls(open(a.frame_wasm, 'rb').read(), open(a.host_wasm, 'rb').read(), 'CtlF'))
+    todo += list(float_controls('CtlFl'))
     for cid, desc, msrc, exp in todo:
         if a.only and not re.search(a.only, cid):
             continue

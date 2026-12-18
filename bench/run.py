@@ -142,7 +142,7 @@ def eval_module(mod, outdir, timeout, lean_jobs=1):
         exps.append({'name': ex['name'], 'params': list(ps), 'results': list(rs), 'kinds': ex['kinds'], 'idx': idx})
     fuzz = mod.get('mode') == 'fuzz'
     if fuzz:
-        exps = [e for e in exps if all(t in ('i32', 'i64') for t in e['params'] + e['results'])]
+        exps = [e for e in exps if all(t in ('i32', 'i64', 'f32', 'f64') for t in e['params'] + e['results'])]
     plan = {'seed': int(hashlib.sha256(mid.encode()).hexdigest()[:8], 16), 'n': 6 if fuzz else NVEC, 'exports': exps}
     if fuzz:
         plan['host'] = 'zero'

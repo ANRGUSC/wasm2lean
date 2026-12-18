@@ -17,6 +17,7 @@
 -/
 import Wasm2Lean.Basic
 import Wasm2Lean.Numeric
+import Wasm2Lean.Float
 import Wasm2Lean.Memory
 namespace Wasm2Lean
 
@@ -41,8 +42,11 @@ inductive FRes
   | ok (vals : List Value) (st : Store)
   | trap | oof | invalid | unsupported
 
-/-- Host model: imported function `f` applied to arguments in a store. -/
-abbrev Host := Nat → List Value → Store → FRes
+/-- Host model: `call f args st` is imported function `f` applied to arguments in a
+    store; `nan` chooses the bits of NaN results (see `Wasm2Lean.Float`). -/
+structure Host where
+  call : Nat → List Value → Store → FRes
+  nan : NanChoice
 
 structure Env where
   module : Module
@@ -166,6 +170,90 @@ def growK {α : Type} (m : Mem) (n : BitVec 32) (k : Mem → BitVec 32 → α) :
   | some m' => k m' (BitVec.ofNat 32 m.pages)
   | none => k m 0xFFFFFFFF#32
 
+/-- One float instruction on the operand stack (head = top), in continuation style:
+    `ok` gets the new stack. -/
+def fopK {α : Type} (nan : NanChoice) : FOp → List Value → (List Value → α) → α → α → α
+  | .rel .w32 op => fun s ok _ invalid =>
+    match s with
+    | .f32 b :: .f32 a :: stk => ok (.i32 (I32.ofBool (F32.rel op a b)) :: stk)
+    | _ => invalid
+  | .rel .w64 op => fun s ok _ invalid =>
+    match s with
+    | .f64 b :: .f64 a :: stk => ok (.i32 (I32.ofBool (F64.rel op a b)) :: stk)
+    | _ => invalid
+  | .un .w32 op => fun s ok _ invalid =>
+    match s with
+    | .f32 a :: stk => ok (.f32 (F32.unop nan op a) :: stk)
+    | _ => invalid
+  | .un .w64 op => fun s ok _ invalid =>
+    match s with
+    | .f64 a :: stk => ok (.f64 (F64.unop nan op a) :: stk)
+    | _ => invalid
+  | .bin .w32 op => fun s ok _ invalid =>
+    match s with
+    | .f32 b :: .f32 a :: stk => ok (.f32 (F32.binop nan op a b) :: stk)
+    | _ => invalid
+  | .bin .w64 op => fun s ok _ invalid =>
+    match s with
+    | .f64 b :: .f64 a :: stk => ok (.f64 (F64.binop nan op a b) :: stk)
+    | _ => invalid
+  | .trunc .w32 .w32 sg => fun s ok trap invalid =>
+    match s with
+    | .f32 a :: stk => optK (F32.toI32 sg a) (fun r => ok (.i32 r :: stk)) trap
+    | _ => invalid
+  | .trunc .w32 .w64 sg => fun s ok trap invalid =>
+    match s with
+    | .f64 a :: stk => optK (F64.toI32 sg a) (fun r => ok (.i32 r :: stk)) trap
+    | _ => invalid
+  | .trunc .w64 .w32 sg => fun s ok trap invalid =>
+    match s with
+    | .f32 a :: stk => optK (F32.toI64 sg a) (fun r => ok (.i64 r :: stk)) trap
+    | _ => invalid
+  | .trunc .w64 .w64 sg => fun s ok trap invalid =>
+    match s with
+    | .f64 a :: stk => optK (F64.toI64 sg a) (fun r => ok (.i64 r :: stk)) trap
+    | _ => invalid
+  | .truncSat .w32 .w32 sg => fun s ok _ invalid =>
+    match s with
+    | .f32 a :: stk => ok (.i32 (F32.toI32Sat sg a) :: stk)
+    | _ => invalid
+  | .truncSat .w32 .w64 sg => fun s ok _ invalid =>
+    match s with
+    | .f64 a :: stk => ok (.i32 (F64.toI32Sat sg a) :: stk)
+    | _ => invalid
+  | .truncSat .w64 .w32 sg => fun s ok _ invalid =>
+    match s with
+    | .f32 a :: stk => ok (.i64 (F32.toI64Sat sg a) :: stk)
+    | _ => invalid
+  | .truncSat .w64 .w64 sg => fun s ok _ invalid =>
+    match s with
+    | .f64 a :: stk => ok (.i64 (F64.toI64Sat sg a) :: stk)
+    | _ => invalid
+  | .convert .w32 .w32 sg => fun s ok _ invalid =>
+    match s with
+    | .i32 a :: stk => ok (.f32 (F32.ofI32 sg a) :: stk)
+    | _ => invalid
+  | .convert .w32 .w64 sg => fun s ok _ invalid =>
+    match s with
+    | .i64 a :: stk => ok (.f32 (F32.ofI64 sg a) :: stk)
+    | _ => invalid
+  | .convert .w64 .w32 sg => fun s ok _ invalid =>
+    match s with
+    | .i32 a :: stk => ok (.f64 (F64.ofI32 sg a) :: stk)
+    | _ => invalid
+  | .convert .w64 .w64 sg => fun s ok _ invalid =>
+    match s with
+    | .i64 a :: stk => ok (.f64 (F64.ofI64 sg a) :: stk)
+    | _ => invalid
+  | .demote => fun s ok _ invalid =>
+    match s with
+    | .f64 a :: stk => ok (.f32 (F32.demote nan a) :: stk)
+    | _ => invalid
+  | .promote => fun s ok _ invalid =>
+    match s with
+    | .f32 a :: stk => ok (.f64 (F64.promote nan a) :: stk)
+    | _ => invalid
+
 /-- Return from a call: results and globals are re-typed against the declared types. -/
 def callRetK {α : Type} (rts gts : List ValType) (r : FRes)
     (ok : Tuple rts → Mem → Tuple gts → α) (trap oof invalid unsupported : α) : α :=
@@ -181,7 +269,7 @@ def callRetK {α : Type} (rts gts : List ValType) (r : FRes)
 
 /-- Direct call: imports go to the host model, defined functions to `env.call`. -/
 def callFn (env : Env) (f : Nat) (args : List Value) (st : Store) : FRes :=
-  if f < env.module.nImportedFuncs then env.host f args st else env.call f args st
+  if f < env.module.nImportedFuncs then env.host.call f args st else env.call f args st
 
 /-- Function-table lookup for `call_indirect`: active element segments of table 0
     with constant `i32.const` offsets; later segments win. -/
@@ -389,8 +477,16 @@ def plainStep : Instr → Env → Config → Kont → FRes
     match c.stack with
     | .i64 a :: stk => k (.ok ⟨.f64 a :: stk, c.locals, c.store⟩)
     | _ => k .invalid
-  | .fnum _ => fun _ _ k => k .unsupported
-  | .other _ _ _ => fun _ _ k => k .unsupported
+  | .fnum op => fun env c k =>
+    match FOp.ofOpcode op with
+    | some o =>
+      fopK env.host.nan o c.stack (fun stk => k (.ok ⟨stk, c.locals, c.store⟩)) (k .trap) (k .invalid)
+    | none => k .unsupported
+  | .other opc sub imms => fun env c k =>
+    match FOp.ofOther opc sub imms with
+    | some o =>
+      fopK env.host.nan o c.stack (fun stk => k (.ok ⟨stk, c.locals, c.store⟩)) (k .trap) (k .invalid)
+    | none => k .unsupported
 
 mutual
   /-- Run an instruction sequence.  The code is the first argument (the function is
@@ -440,7 +536,7 @@ def Module.nResults (m : Module) (ty : Nat) : Nat :=
 def invoke (host : Host) : Nat → Module → Nat → List Value → Store → FRes
   | 0, _, _, _, _ => .oof
   | fuel+1, m, f, args, st =>
-    if f < m.nImportedFuncs then host f args st
+    if f < m.nImportedFuncs then host.call f args st
     else
       match m.funcs[f - m.nImportedFuncs]? with
       | some fn =>

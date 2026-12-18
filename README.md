@@ -110,9 +110,10 @@ theorem gcd_correct (hfuel : b.toNat + 1 < fuel) :
 ```
 
 that is: the compiled bytes compute the mathematical gcd, do not trap, call nothing
-outside, and leave memory, globals and the world untouched, for every host. `lean/Showcase/Arith.lean` proves bit-vector specifications and
-clang-versus-zig equivalence for loop-free functions with `bv_decide` (those proofs add
-`bv_decide`'s own checker axiom; the gcd proof and all lifting certificates do not).
+outside, and leave memory, globals and the world untouched, for every host.
+`lean/Showcase/Arith.lean` proves bit-vector specifications and clang-versus-zig
+equivalence for loop-free functions with `bv_decide` (those proofs add `bv_decide`'s own
+checker axiom; the gcd proof and all lifting certificates do not).
 
 ## What is trusted and what is checked
 

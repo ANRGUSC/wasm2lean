@@ -47,6 +47,8 @@ python3 -m wasm2lean foo.wasm -o lean/Generated/Foo.lean --func gcd # selected c
 python3 bench/build.py                       # compile the corpus (clang, zig, asc, wabt)
 python3 bench/run.py eval --split dev        # lift + certify + audit + differential test
 python3 bench/run.py eval --split heldout    # logged in bench/results/HELDOUT_TOUCHES.log
+python3 bench/spec.py fetch && python3 bench/spec.py run   # official core test suite
+python3 bench/controls.py                    # negative controls and stress cases
 ```
 
 ## What a lifted module contains
@@ -106,7 +108,11 @@ Trusted:
 - The definitions that say what Wasm means: `lean/Wasm2Lean/{Basic,Numeric,Memory,Semantics,Decode}.lean`
   (about 1,450 lines). This is a new definitional interpreter, not the official spec and
   not yet connected to lean-wasm or Talos. It is tested against V8 on 25,532 vectors,
-  1,264 of them traps, with zero disagreements.
+  1,264 of them traps, with zero disagreements, and against the official core test
+  suite: 14,426 commands pass, none fail, and every skipped command has a recorded
+  reason ([per-file table](bench/results/spec-01/SPEC_TABLE.md), `bench/spec.py`).
+  Certificates are stated against the continuation-passing interpreter; the executables
+  run a direct-style one that is proved equal to it (`Wasm2Lean.invoke_eq`).
 
 Not trusted: the Python lifter and its parser. A bug there produces a rejected file.
 

@@ -290,11 +290,24 @@ def main():
     ap.add_argument('-d', '--dir', default=os.path.join(C.LEAN_DIR, 'Generated'))
     ap.add_argument('-j', '--jobs', type=int, default=2)
     ap.add_argument('--report', default=None)
+    ap.add_argument('--emit', default=None, metavar='FILE',
+                    help='only write the summary commands to FILE (to be checked with the lifted module)')
+    ap.add_argument('--import', dest='imp', default=None, metavar='MODULE',
+                    help='with --emit: the Lean module that holds the lifted output (default: the namespace)')
     a = ap.parse_args()
     data = open(a.wasm, 'rb').read()
     name = a.name or re.sub(r'[^A-Za-z0-9_]', '_', os.path.basename(a.wasm).rsplit('.', 1)[0])
     name = name[0].upper() + name[1:] if name[0].isalpha() else 'M_' + name
     ml = ModuleLifter(data, name)
+    if a.emit:
+        ml.build()
+        P = Props(ml)
+        nimp = ml.m.n_imported_funcs
+        text, spans, skipped = P.file(list(range(nimp, nimp + len(ml.m.funcs))), [a.imp or name])
+        with open(a.emit, 'w') as fh:
+            fh.write(text)
+        print('%s: summaries for %d functions, %d not attempted' % (a.emit, len(spans), len(skipped)))
+        return
     res = run_stackfree(ml, a.dir, jobs=a.jobs)
     names = ml.m.func_names
     for f, st in sorted(res['functions'].items()):

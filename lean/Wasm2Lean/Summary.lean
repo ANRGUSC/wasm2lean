@@ -347,6 +347,31 @@ theorem Mem.load64_total (m : Mem) (a : Nat) :
   rw [Mem.load64_total, optK_ite]
 attribute [w2l_sf] optK_ite Nat.add_zero
 
+/-! ### `memory.grow` -/
+
+@[w2l_sf ↓] theorem growK_total {α : Type} (m : Mem) (n : BitVec 32) (k : Mem → BitVec 32 → α) :
+    growK m n k =
+      if m.pages + n.toNat ≤ m.maxPages then k (m.grown n.toNat) (BitVec.ofNat 32 m.pages) else k m 0xFFFFFFFF#32 := by
+  unfold growK
+  by_cases h : m.pages + n.toNat ≤ m.maxPages
+  · rw [if_pos h, Mem.grow_eq_some h]
+  · rw [if_neg h, Mem.grow_eq_none (by omega)]
+@[w2l_sf] theorem Mem.read8_grown (m : Mem) (n a : Nat) : (m.grown n).read8 a = m.read8 a :=
+  Mem.read8_congr (fun _ _ => Mem.byte_grown _ _ _)
+@[w2l_sf] theorem Mem.read16_grown (m : Mem) (n a : Nat) : (m.grown n).read16 a = m.read16 a :=
+  Mem.read16_congr (fun _ _ => Mem.byte_grown _ _ _)
+@[w2l_sf] theorem Mem.read32_grown (m : Mem) (n a : Nat) : (m.grown n).read32 a = m.read32 a :=
+  Mem.read32_congr (fun _ _ => Mem.byte_grown _ _ _)
+@[w2l_sf] theorem Mem.read64_grown (m : Mem) (n a : Nat) : (m.grown n).read64 a = m.read64 a :=
+  Mem.read64_congr (fun _ _ => Mem.byte_grown _ _ _)
+@[w2l_sf] theorem Mem.pages_grown (m : Mem) (n : Nat) : (m.grown n).pages = m.pages + n := by
+  show (m.grown n).size / Mem.pageSize = m.size / Mem.pageSize + n
+  rw [Mem.size_grown]
+  exact Nat.add_mul_div_right _ _ (by decide)
+attribute [w2l_sf] Mem.size_grown Mem.maxPages_grown
+  Mem.maxPages_write8 Mem.maxPages_write16 Mem.maxPages_write32 Mem.maxPages_write64
+  Mem.pages_write8 Mem.pages_write16 Mem.pages_write32 Mem.pages_write64
+
 /-! ### calls
 
   A call site is `callRetK rts gts (g host fuel mem …) k trap oof invalid unsupported`.  For a
@@ -472,6 +497,18 @@ theorem MemView.writeN_dead' (m : Mem) (lo hi a n v : Nat) (h1 : lo ≤ a) (h2 :
 @[w2l_view] theorem Mem.outside_write64 (m : Mem) (lo hi a : Nat) (v : BitVec 64) :
     (m.write64 a v).outside lo hi = (m.outside lo hi).write64 a v := Mem.outside_writeN _ _ _ _ _ _
 
+/-- a view of a grown memory -/
+def MemView.grown (mv : MemView) (n : Nat) : MemView := ⟨mv.size + n * Mem.pageSize, mv.maxPages, mv.lo, mv.hi, mv.byte⟩
+theorem MemView.wf_grown (mv : MemView) (n : Nat) (h : mv.WF) : (mv.grown n).WF := h
+theorem MemView.lo_grown (mv : MemView) (n : Nat) : (mv.grown n).lo = mv.lo := rfl
+theorem MemView.hi_grown (mv : MemView) (n : Nat) : (mv.grown n).hi = mv.hi := rfl
+@[w2l_view] theorem Mem.outside_grown (m : Mem) (lo hi n : Nat) :
+    (m.grown n).outside lo hi = (m.outside lo hi).grown n := by
+  show MemView.mk _ _ _ _ _ = MemView.mk _ _ _ _ _
+  congr 1
+  · exact Mem.size_grown _ _
+  · funext j; rw [Mem.byte_grown]; rfl
+
 /-- dead writes, on a view that is a memory's view followed by writes -/
 theorem MemView.wf_write8 (mv : MemView) (a : Nat) (v : BitVec 8) : (mv.write8 a v).WF := MemView.wf_writeN _ _ _ _
 theorem MemView.wf_write16 (mv : MemView) (a : Nat) (v : BitVec 16) : (mv.write16 a v).WF := MemView.wf_writeN _ _ _ _
@@ -481,7 +518,10 @@ theorem MemView.wf_write64 (mv : MemView) (a : Nat) (v : BitVec 64) : (mv.write6
 /-- well-formedness of the views that occur: decided by the shape -/
 macro "w2l_wf" : tactic =>
   `(tactic| first | exact MemView.wf_outside _ _ _ | exact MemView.wf_write8 _ _ _ | exact MemView.wf_write16 _ _ _
-                  | exact MemView.wf_write32 _ _ _ | exact MemView.wf_write64 _ _ _)
+                  | exact MemView.wf_write32 _ _ _ | exact MemView.wf_write64 _ _ _
+                  | exact MemView.wf_grown _ _ (MemView.wf_outside _ _ _)
+                  | exact MemView.wf_grown _ _ (MemView.wf_write8 _ _ _) | exact MemView.wf_grown _ _ (MemView.wf_write16 _ _ _)
+                  | exact MemView.wf_grown _ _ (MemView.wf_write32 _ _ _) | exact MemView.wf_grown _ _ (MemView.wf_write64 _ _ _))
 
 @[w2l_view] theorem MemView.write8_dead (mv : MemView) (a : Nat) (v : BitVec 8) (hw : mv.WF)
     (h1 : mv.lo ≤ a) (h2 : a + 1 ≤ mv.hi) : mv.write8 a v = mv := MemView.writeN_dead _ _ _ _ hw h1 h2
@@ -531,6 +571,7 @@ macro "w2l_disch" : tactic =>
       | ((try simp (disch := omega) only [toNat_sub_add_lit, toNat_sub_lit, Nat.add_zero,
                 Mem.size_write8, Mem.size_write16, Mem.size_write32, Mem.size_write64,
                 MemView.lo_writeN, MemView.hi_writeN, MemView.lo_outside, MemView.hi_outside,
+                MemView.lo_grown, MemView.hi_grown, Mem.size_grown,
                 MemView.write8, MemView.write16, MemView.write32, MemView.write64]);
          w2l_omega))
 

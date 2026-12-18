@@ -1,0 +1,8 @@
+[
+ {"name": "default"},
+ {"name": "one", "args": ["1", "8"]},
+ {"name": "two", "args": ["2", "8"]},
+ {"name": "thousand", "args": ["1000", "99"]},
+ {"name": "five-thousand", "args": ["5000", "123456"]},
+ {"name": "none", "args": ["0"]}
+]

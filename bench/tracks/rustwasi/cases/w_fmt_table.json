@@ -1,0 +1,6 @@
+[
+ {"name": "default"},
+ {"name": "narrow", "args": ["3"]},
+ {"name": "wide", "args": ["40"]},
+ {"name": "zero", "args": ["0"]}
+]

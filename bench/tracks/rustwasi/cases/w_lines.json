@@ -1,0 +1,13 @@
+[
+ {"name": "number", "stdin": "pear\napple\nfig\n"},
+ {"name": "empty"},
+ {"name": "sort", "args": ["sort"], "stdin": "pear\napple\nfig\napple\nzebra\nApple\n"},
+ {"name": "uniq", "args": ["uniq"], "stdin": "b\na\nb\nc\na\na\n"},
+ {"name": "rev", "args": ["rev"], "stdin": "abc\nnaïve café\nlast line without newline"},
+ {"name": "longest", "args": ["longest"], "stdin": "short\nthe longest of the lines\nmid size\n"},
+ {"name": "longest-empty", "args": ["longest"]},
+ {"name": "sum", "args": ["sum"], "stdin": "10\n-3\n 400 \n"},
+ {"name": "sum-bad", "args": ["sum"], "stdin": "10\nten\n"},
+ {"name": "usage", "args": ["what"], "stdin": "x\n"},
+ {"name": "bad-utf8", "args": ["number"], "stdin_hex": "6f6b0afffe0a"}
+]

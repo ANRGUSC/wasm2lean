@@ -1,0 +1,7 @@
+[
+ {"name": "default"},
+ {"name": "one", "args": ["1", "9"]},
+ {"name": "five", "args": ["5", "12345"]},
+ {"name": "twelve", "args": ["12", "77"]},
+ {"name": "zero", "args": ["0"]}
+]

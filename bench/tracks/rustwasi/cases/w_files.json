@@ -1,0 +1,9 @@
+[
+ {"name": "all"},
+ {"name": "given-present", "args": ["given"], "files": {"given.txt": "a\nb\nc\n"}},
+ {"name": "given-missing", "args": ["given"]},
+ {"name": "question-missing", "args": ["question"]},
+ {"name": "question-present", "args": ["question"], "files": {"given.txt": "12345"}},
+ {"name": "exists", "args": ["exists"]},
+ {"name": "overwrite", "files": {"table.csv": "old contents that are replaced\n", "out/keep.txt": "kept"}}
+]

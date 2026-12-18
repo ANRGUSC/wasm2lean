@@ -1,0 +1,11 @@
+[
+ {"name": "bare"},
+ {"name": "args", "args": ["one", "", "three words here", "ünïcödé", "-x=1"]},
+ {"name": "env", "env": {"B": "2", "A": "1", "PATH": "/bin:/usr/bin", "EMPTY": ""}},
+ {"name": "strict-ok", "env": {"MODE": "strict", "HOME": "/home/w"}},
+ {"name": "strict-missing", "env": {"MODE": "strict"}},
+ {"name": "count", "args": ["ab", "abc"], "env": {"MODE": "count", "COUNT": "4"}},
+ {"name": "count-missing", "args": ["ab"], "env": {"MODE": "count"}},
+ {"name": "count-bad", "args": ["ab"], "env": {"MODE": "count", "COUNT": "four"}},
+ {"name": "other", "env": {"MODE": "loose"}}
+]

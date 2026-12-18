@@ -1,0 +1,6 @@
+[
+ {"name": "all"},
+ {"name": "inner", "args": ["inner"]},
+ {"name": "late", "args": ["late"]},
+ {"name": "exit", "args": ["exit"]}
+]

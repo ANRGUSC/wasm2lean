@@ -1,0 +1,7 @@
+[
+ {"name": "plain"},
+ {"name": "double", "args": ["double"]},
+ {"name": "try", "args": ["try"]},
+ {"name": "unwrap", "args": ["unwrap"]},
+ {"name": "cycle", "args": ["cycle"]}
+]

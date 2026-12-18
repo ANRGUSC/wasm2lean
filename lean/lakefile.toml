@@ -20,3 +20,7 @@ globs = ["Showcase.+"]
 [[lean_exe]]
 name = "w2lspec"
 root = "Spec"
+
+[[lean_exe]]
+name = "w2lwasi"
+root = "WasiMain"

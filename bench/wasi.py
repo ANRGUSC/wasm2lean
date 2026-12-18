@@ -1,0 +1,357 @@
+#!/usr/bin/env python3
+"""WASI preview 1: differential testing of the model, and the WASI benchmark track.
+
+  python3 bench/wasi.py run prog.wasm [--case case.json] [-v]
+  python3 bench/wasi.py eval --split dev|heldout [--filter RE] [--name RUN] [-j N] [--no-lift]
+  python3 bench/wasi.py eval --dir DIR --name RUN            every *.wasm of DIR, cases from *.json next to it
+
+`run` executes one program three times: on the reference semantics with the WASI
+model (lean/WasiMain.lean), under Node's `node:wasi` and under wasmtime, with the same
+arguments, environment, standard input and files, and compares what can be observed:
+exit status or trap, standard output, standard error, and the files left behind.
+
+`eval` does this for every program of the track and every case of the program, and
+also lifts and certifies every module.  An *item* is one (module, case) pair.  It
+passes when the module was lifted completely, the decode certificate and every
+equation were accepted by the kernel with a clean audit, and the three runs agree.
+
+A case is {"name", "args": [...], "env": {...}, "stdin": "text", "stdin_hex": "..",
+"files": {"name": "text"}}; every field is optional.
+"""
+import argparse, json, os, re, shutil, subprocess, sys, time, resource, tempfile
+from concurrent.futures import ThreadPoolExecutor
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+TOP = os.path.dirname(ROOT)
+sys.path.insert(0, TOP)
+
+LEAN_DIR = os.path.join(TOP, 'lean')
+MODEL = os.path.join(LEAN_DIR, '.lake', 'build', 'bin', 'w2lwasi')
+NODE_RUNNER = os.path.join(ROOT, 'wasi_node.mjs')
+WASMTIME = os.environ.get('WASMTIME', shutil.which('wasmtime') or '/home/user/dl/wasmtime/wasmtime')
+GEN = os.path.join(LEAN_DIR, 'Generated')
+ARGV0 = 'prog'
+
+
+def unlimited_stack():
+    try:
+        resource.setrlimit(resource.RLIMIT_STACK, (resource.RLIM_INFINITY, resource.RLIM_INFINITY))
+    except Exception:
+        pass
+
+
+def read_dir(d):
+    out = {}
+    for f in sorted(os.listdir(d)):
+        p = os.path.join(d, f)
+        if os.path.isfile(p):
+            out[f] = open(p, 'rb').read().hex()
+    return out
+
+
+def setup(work, rt, case):
+    w = os.path.join(work, rt)
+    shutil.rmtree(w, ignore_errors=True)
+    d = os.path.join(w, 'dir')
+    os.makedirs(d)
+    for name, text in (case.get('files') or {}).items():
+        open(os.path.join(d, name), 'wb').write(text.encode('utf8'))
+    data = bytes.fromhex(case['stdin_hex']) if 'stdin_hex' in case else (case.get('stdin') or '').encode('utf8')
+    open(os.path.join(w, 'stdin'), 'wb').write(data)
+    return w, d
+
+
+def run_model(wasm, case, work, timeout):
+    w, d = setup(work, 'model', case)
+    o = os.path.join(w, 'out')
+    cmd = [MODEL, '--stdin', os.path.join(w, 'stdin'), '--dir', d, '--out-dir', o, '--argv0', ARGV0,
+           '--report', os.path.join(w, 'report.json')]
+    for k, v in (case.get('env') or {}).items():
+        cmd += ['--env', '%s=%s' % (k, v)]
+    cmd += ['--', wasm] + list(case.get('args') or [])
+    try:
+        p = subprocess.run(cmd, capture_output=True, timeout=timeout, preexec_fn=unlimited_stack)
+    except subprocess.TimeoutExpired:
+        return {'status': 'timeout', 'code': None, 'stdout': '', 'stderr': '', 'files': {}}
+    rep = {}
+    try:
+        rep = json.load(open(os.path.join(w, 'report.json')))
+    except Exception:
+        pass
+    err = p.stderr
+    if rep.get('status') == 'trap' and err.endswith(b'w2lwasi: wasm trap\n'):
+        err = err[:-len(b'w2lwasi: wasm trap\n')]
+    return {'status': rep.get('status', 'crash rc=%d' % p.returncode), 'code': rep.get('code'),
+            'stdout': p.stdout.hex(), 'stderr': err.hex(), 'files': read_dir(o) if os.path.isdir(o) else {},
+            'report': rep, 'raw_stderr': p.stderr[-300:].decode('utf8', 'replace') if rep.get('status') not in ('exit', 'trap') else ''}
+
+
+def run_node(wasm, case, work, timeout):
+    w, d = setup(work, 'node', case)
+    cfg = {'args': [ARGV0] + list(case.get('args') or []), 'env': case.get('env') or {}, 'dir': d,
+           'stdin': os.path.join(w, 'stdin'), 'stdout': os.path.join(w, 'stdout'), 'stderr': os.path.join(w, 'stderr'),
+           'result': os.path.join(w, 'result.json')}
+    json.dump(cfg, open(os.path.join(w, 'cfg.json'), 'w'))
+    try:
+        p = subprocess.run(['node', '--no-warnings', '--stack-size=8000', NODE_RUNNER, wasm, os.path.join(w, 'cfg.json')],
+                           capture_output=True, timeout=timeout, preexec_fn=unlimited_stack)
+    except subprocess.TimeoutExpired:
+        return {'status': 'timeout', 'code': None, 'stdout': '', 'stderr': '', 'files': {}}
+    try:
+        res = json.load(open(cfg['result']))
+    except Exception:
+        res = {'status': 'crash rc=%d %s' % (p.returncode, p.stderr[-200:].decode('utf8', 'replace')), 'code': None}
+    rd = lambda f: open(f, 'rb').read().hex() if os.path.exists(f) else ''
+    return {'status': res['status'], 'code': res.get('code'), 'stdout': rd(cfg['stdout']), 'stderr': rd(cfg['stderr']),
+            'files': read_dir(d), 'message': res.get('message', '')}
+
+
+def run_wasmtime(wasm, case, work, timeout):
+    w, d = setup(work, 'wasmtime', case)
+    cmd = [WASMTIME, 'run', '--dir', d + '::/', '--argv0', ARGV0]
+    for k, v in (case.get('env') or {}).items():
+        cmd += ['--env', '%s=%s' % (k, v)]
+    cmd += [wasm] + list(case.get('args') or [])
+    try:
+        p = subprocess.run(cmd, stdin=open(os.path.join(w, 'stdin'), 'rb'), capture_output=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return {'status': 'timeout', 'code': None, 'stdout': '', 'stderr': '', 'files': {}}
+    err = p.stderr
+    status, code = 'exit', p.returncode
+    # a trap: wasmtime reports it on standard error (after what the program wrote) and exits with 134
+    i = err.rfind(b'Error: failed to run main module')
+    if i >= 0 and p.returncode not in (0,) and (b'wasm trap' in err[i:] or b'wasm backtrace' in err[i:] or b'error while executing' in err[i:]):
+        status, code, err = 'trap', 134, err[:i]
+    return {'status': status, 'code': code, 'stdout': p.stdout.hex(), 'stderr': err.hex(), 'files': read_dir(d)}
+
+
+RUNTIMES = (('model', run_model), ('node', run_node), ('wasmtime', run_wasmtime))
+
+
+def compare(rs):
+    """rs: {runtime: result}.  Returns a list of differences (empty: the three runs agree)."""
+    m = rs['model']
+    out = []
+    for rt in ('node', 'wasmtime'):
+        r = rs[rt]
+        if m['status'] != r['status']:
+            out.append('%s: status %s, model %s' % (rt, r['status'], m['status']))
+            continue
+        if m['status'] == 'exit' and m['code'] != r['code']:
+            out.append('%s: exit code %s, model %s' % (rt, r['code'], m['code']))
+        for k in ('stdout', 'stderr'):
+            if m[k] != r[k]:
+                out.append('%s: %s differs (%d bytes, model %d)' % (rt, k, len(r[k]) // 2, len(m[k]) // 2))
+        if m['files'] != r['files']:
+            out.append('%s: files differ (%s, model %s)' % (rt, sorted(r['files']), sorted(m['files'])))
+    if m['status'] not in ('exit', 'trap'):
+        out.insert(0, 'model: %s %s' % (m['status'], m.get('raw_stderr', '').strip()[-160:]))
+    return out
+
+
+def run_case(wasm, case, work, timeout=120):
+    rs = {rt: fn(wasm, case, work, timeout) for rt, fn in RUNTIMES}
+    return rs, compare(rs)
+
+
+def cases_of(mod):
+    cs = mod.get('cases')
+    if cs is None and mod.get('cases_file') and os.path.exists(os.path.join(ROOT, mod['cases_file'])):
+        cs = json.load(open(os.path.join(ROOT, mod['cases_file'])))
+    return cs or [{'name': 'default'}]
+
+
+def eval_module(mod, outdir, timeout, lean_jobs, do_lift):
+    from wasm2lean.lift import ModuleLifter
+    from wasm2lean import check
+    mid = mod['id']
+    ns = 'B_' + re.sub(r'[^A-Za-z0-9]', '_', mid)
+    wasm = mod['wasm'] if os.path.isabs(mod['wasm']) else os.path.join(ROOT, mod['wasm'])
+    data = open(wasm, 'rb').read()
+    res = {'id': mid, 'split': mod.get('split'), 'family': mod['family'], 'cfg': mod['cfg'], 'prog': mod['prog'],
+           'bytes': len(data), 'items': {}, 'errors': []}
+    work = os.path.join(outdir, 'work', ns)
+    os.makedirs(work, exist_ok=True)
+    lift_ok = cert_ok = not do_lift
+    if do_lift:
+        try:
+            ml = ModuleLifter(data, ns)
+            ck = check.check(ml, GEN, jobs=lean_jobs, timeout=timeout)
+            rep = ml.report
+            badf, decode_ok, other = check.classify(ck['bad'])
+            timed_out = ck['timed_out']
+            partial = [k for k, v in rep['functions'].items() if v['partial']]
+            skipped = list(rep['skipped'])
+            audit_ok = check.audit_clean(ck['audit'])
+            lift_ok = not partial and not skipped
+            cert_ok = lift_ok and decode_ok and not other and not timed_out and audit_ok and not badf
+            fr = rep.get('frame') or {}
+            res.update(functions=len(rep['functions']) + len(skipped), partial=len(partial), skipped=len(skipped),
+                       equations=rep['equations'], instrs=sum(f['instrs'] for f in rep['functions'].values()),
+                       t_lift=ck['t_lift'], t_lean=ck['wall'], cpu_lean=ck['cpu'], rss_mb=ck['rss_mb'], files=len(ck['files']),
+                       lean_bytes=ck['lean_bytes'], frame_functions=fr.get('functions', 0),
+                       frame_framed=fr.get('framed', 0) if cert_ok else 0, frame_kinds=fr.get('kinds', {}) if cert_ok else {},
+                       host=rep.get('host'))
+            open(os.path.join(work, 'lean.log'), 'w').write(ck['out'])
+            if not cert_ok:
+                first = re.search(r'^.*error.*$', ck['out'], re.M)
+                res['errors'].append('lean: %s' % (first.group(0)[:300] if first else ('timeout' if timed_out else
+                                     'partial %d skipped %d' % (len(partial), len(skipped)))))
+        except Exception as e:      # noqa
+            res['errors'].append('lift: %s: %s' % (type(e).__name__, str(e)[:300]))
+            lift_ok = cert_ok = False
+    t0 = time.time()
+    for case in cases_of(mod):
+        rs, diffs = run_case(wasm, case, os.path.join(work, 'case_' + re.sub(r'\W', '_', case.get('name', 'default'))))
+        m = rs['model']
+        it = {'lift': lift_ok, 'cert': cert_ok, 'diff': not diffs, 'status': m['status'], 'code': m['code'],
+              'host_calls': (m.get('report') or {}).get('host_calls'), 'faults': (m.get('report') or {}).get('faults'),
+              'calls': (m.get('report') or {}).get('calls')}
+        if diffs:
+            it['why'] = '; '.join(diffs)[:400]
+        res['items'][case.get('name', 'default')] = it
+    res['t_diff'] = time.time() - t0
+    return res
+
+
+def summarize(results, label, lifted=True):
+    items = [(r, n, it) for r in results for n, it in r['items'].items()]
+    tot = len(items)
+    pct = (lambda a, b=None: '%.2f%%' % (100.0 * a / (b if b is not None else tot)) if (b if b is not None else tot) else 'n/a')
+    lift = sum(1 for _, _, it in items if it['lift'])
+    cert = sum(1 for _, _, it in items if it['cert'])
+    diff = sum(1 for _, _, it in items if it['diff'])
+    ok = sum(1 for _, _, it in items if it['lift'] and it['cert'] and it['diff'])
+    progs = {}
+    for r in results:
+        p = progs.setdefault((r['family'], r['prog']), True)
+        progs[(r['family'], r['prog'])] = p and all(it['diff'] for it in r['items'].values())
+    L = ['== %s ==' % label,
+         'modules: %d   programs: %d   programs whose every run agrees with Node and wasmtime: %d' % (
+             len(results), len(progs), sum(1 for v in progs.values() if v)),
+         'items (module x case): %d' % tot]
+    if lifted:
+        L += ['  lifted completely        %5d  %s' % (lift, pct(lift)),
+              '  kernel-certified         %5d  %s' % (cert, pct(cert))]
+    L += ['  agree with both runtimes %5d  %s' % (diff, pct(diff))]
+    if lifted:
+        L += ['  ALL THREE                %5d  %s' % (ok, pct(ok))]
+    fams = {}
+    for r, n, it in items:
+        a = fams.setdefault((r['family'], r['cfg']), [0, 0])
+        a[1] += 1
+        a[0] += 1 if (it['lift'] and it['cert'] and it['diff']) else 0
+    for k in sorted(fams):
+        L.append('  %-5s %-22s %4d/%-4d' % (k[0], k[1], fams[k][0], fams[k][1]))
+    if lifted:
+        nf = sum(r.get('functions', 0) for r in results)
+        L.append('functions: %d   equations checked: %d   wasm instructions lifted: %d' % (
+            nf, sum(r.get('equations', 0) for r in results), sum(r.get('instrs', 0) for r in results)))
+        ff = sum(r.get('frame_functions', 0) for r in results)
+        if ff:
+            fd = sum(r.get('frame_framed', 0) for r in results)
+            L.append('frame contracts for every host (effect other than "anything"): %d of %d functions  %.2f%%' % (fd, ff, 100.0 * fd / ff))
+        L.append('time: lean %.0fs (cpu %.0fs)   differential runs %.0fs' % (
+            sum(r.get('t_lean', 0) for r in results), sum(r.get('cpu_lean', 0) for r in results), sum(r.get('t_diff', 0) for r in results)))
+    st = {}
+    for _, _, it in items:
+        st[it['status']] = st.get(it['status'], 0) + 1
+    L.append('outcomes on the model: ' + ', '.join('%s %d' % kv for kv in sorted(st.items())))
+    L.append('host calls on the model: %d   calls that were given a pointer out of bounds: %d' % (
+        sum(it.get('host_calls') or 0 for _, _, it in items), sum(it.get('faults') or 0 for _, _, it in items)))
+    bad = [(r['id'], n, it.get('why', '')) for r, n, it in items if not (it['lift'] and it['cert'] and it['diff'])]
+    for b in bad[:60]:
+        L.append('  FAIL %s [%s] %s' % b)
+    for r in results:
+        for e in r['errors']:
+            L.append('  ERROR %s %s' % (r['id'], e[:300]))
+    return '\n'.join(L)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    r = sub.add_parser('run')
+    r.add_argument('wasm')
+    r.add_argument('--case', default=None)
+    r.add_argument('-v', action='store_true')
+    r.add_argument('args', nargs='*')
+    e = sub.add_parser('eval')
+    e.add_argument('--split', choices=['dev', 'heldout'])
+    e.add_argument('--track', default='wasi')
+    e.add_argument('--dir', default=None)
+    e.add_argument('--filter', default=None)
+    e.add_argument('--name', default=None)
+    e.add_argument('-j', type=int, default=2)
+    e.add_argument('--lean-jobs', type=int, default=1)
+    e.add_argument('--timeout', type=int, default=3600)
+    e.add_argument('--no-lift', action='store_true')
+    e.add_argument('--resume', action='store_true')
+    a = ap.parse_args()
+    if a.cmd == 'run':
+        case = json.load(open(a.case)) if a.case else {'name': 'cli', 'args': a.args}
+        cases = case if isinstance(case, list) else [case]
+        bad = 0
+        for c in cases:
+            with tempfile.TemporaryDirectory() as work:
+                rs, diffs = run_case(os.path.abspath(a.wasm), c, work)
+            print('%-20s %s' % (c.get('name', 'case'), 'agree: %s %s, %d bytes of output' % (
+                rs['model']['status'], rs['model']['code'], len(rs['model']['stdout']) // 2) if not diffs else 'DIFFER: ' + '; '.join(diffs)))
+            if a.v or diffs:
+                for rt in rs:
+                    print('  %-9s %s %s stdout=%r stderr=%r files=%s' % (
+                        rt, rs[rt]['status'], rs[rt]['code'], bytes.fromhex(rs[rt]['stdout'])[:300],
+                        bytes.fromhex(rs[rt]['stderr'])[:300], sorted(rs[rt]['files'])))
+            bad += bool(diffs)
+        sys.exit(1 if bad else 0)
+    # eval
+    if a.dir:
+        mods = []
+        for f in sorted(os.listdir(a.dir)):
+            if f.endswith('.wasm'):
+                cj = os.path.join(a.dir, f[:-5] + '.cases.json')
+                mods.append({'id': 'ood/' + f[:-5], 'family': 'ood', 'cfg': 'as-published', 'prog': f[:-5], 'split': 'ood',
+                             'wasm': os.path.join(os.path.abspath(a.dir), f),
+                             'cases': json.load(open(cj)) if os.path.exists(cj) else None})
+        label = 'ood'
+    else:
+        man = json.load(open(os.path.join(ROOT, 'tracks', a.track, 'manifest.json')))
+        mods = [m for m in man['modules'] if m['split'] == a.split]
+        label = a.split
+    if a.filter:
+        mods = [m for m in mods if re.search(a.filter, m['id'])]
+    name = a.name or ('wasi-%s-%s' % (label, time.strftime('%Y%m%d-%H%M%S')))
+    outdir = os.path.join(ROOT, 'results', name)
+    os.makedirs(os.path.join(outdir, 'done'), exist_ok=True)
+    os.makedirs(GEN, exist_ok=True)
+    commit = subprocess.run(['git', '-C', TOP, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip()
+    if label == 'heldout' and not a.filter:
+        with open(os.path.join(ROOT, 'results', 'HELDOUT_TOUCHES.log'), 'a') as f:
+            f.write('%s commit=%s run=%s track=%s%s\n' % (time.strftime('%Y-%m-%dT%H:%M:%S'), commit, name, a.track,
+                                                        ' resume=yes' if a.resume else ''))
+    t0 = time.time()
+    results = []
+
+    def one(m):
+        keep = os.path.join(outdir, 'done', re.sub(r'[^A-Za-z0-9]', '_', m['id']) + '.json')
+        if a.resume and os.path.exists(keep):
+            return json.load(open(keep))
+        r = eval_module(m, outdir, a.timeout, a.lean_jobs, not a.no_lift)
+        json.dump(r, open(keep, 'w'))
+        return r
+    with ThreadPoolExecutor(max_workers=a.j) as ex:
+        for i, r in enumerate(ex.map(one, mods)):
+            results.append(r)
+            ok = not r['errors'] and all(it['lift'] and it['cert'] and it['diff'] for it in r['items'].values())
+            print('[%d/%d] %s %s  %s' % (i + 1, len(mods), 'ok  ' if ok else 'FAIL', r['id'],
+                                         '' if ok else '; '.join(r['errors'] + [it.get('why', '') for it in r['items'].values() if it.get('why')])[:300]),
+                  flush=True)
+    json.dump({'commit': commit, 'results': results}, open(os.path.join(outdir, 'results.json'), 'w'), indent=1)
+    s = summarize(results, '%s %s, run %s, commit %s' % (a.track if not a.dir else a.dir, label, name, commit), lifted=not a.no_lift)
+    s += '\nwall time: %.0fs' % (time.time() - t0)
+    open(os.path.join(outdir, 'summary.txt'), 'w').write(s + '\n')
+    print(s)
+
+
+if __name__ == '__main__':
+    main()

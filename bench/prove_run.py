@@ -42,7 +42,9 @@ def slim(v):
     if 'residual' in v:
         out['residual'] = v['residual'][:400]
     if 'why' in v:
-        out['why'] = v['why']
+        out['why'] = v['why'][:400]
+    if 'theorem' in v:
+        out['theorem'] = v['theorem']
     return out
 
 
@@ -69,6 +71,11 @@ def eval_module(mod, timeout, keep):
             d['obs'] = e.get('obs', False)
             d['no_trap'] = slim(e.get('no_trap', {'status': 'failed'}))
             d['terminates'] = slim(e.get('terminates', {'status': 'failed'}))
+        if 'loop' in e:
+            lp = e['loop']
+            d['loop'] = {'attempted': lp['attempted'], 'why': lp['why'], 'headers': lp['headers'], 'fuel': lp['fuel']}
+            if lp['attempted']:
+                d['loop']['no_trap'] = slim(lp.get('no_trap', {'status': 'failed'}))
         out['functions'][str(f)] = d
     errs = [ln for ln in r['out'].split('\n') if ': error' in ln]
     out['first_error'] = errs[0][:300] if errs else ''
@@ -136,6 +143,27 @@ def summarize(mods, pairs, label):
                 why[f['why']] = why.get(f['why'], 0) + 1
         if why:
             L.append('  not attempted: ' + ', '.join('%s %d' % kv for kv in sorted(why.items(), key=lambda kv: -kv[1])))
+        if kind == 'looping':
+            own = [f for f in ks if 'loop' in f]
+            la = [f for f in own if f['loop']['attempted']]
+            L.append('  with a loop of their own: %d   trap-freedom attempted (loops not nested, no memory access): %d'
+                     % (len(own), len(la)))
+            vs = [f['loop']['no_trap'] for f in la]
+            c = count_verdicts(vs)
+            cond = [v for v in vs if v['status'] == 'conditional']
+            L.append('      proved for all inputs (fN.never_traps.holds): %s  (kernel only %d, with bv_decide %d)'
+                     % (pct(c['proved'], len(la)), c['kernel'], c['bv']))
+            L.append('      proved where a computed test is false (fN.loop_nt; the test is sufficient, not exact): %d  (kernel only %d)'
+                     % (len(cond), sum(1 for v in cond if v.get('kernel_only'))))
+            L.append('      not proved (the trap test of one iteration is not an invariant, or Lean did not finish): %d'
+                     % (len(la) - c['proved'] - len(cond)))
+            lw = {}
+            for f in own:
+                if not f['loop']['attempted']:
+                    lw[f['loop']['why']] = lw.get(f['loop']['why'], 0) + 1
+            if lw:
+                L.append('      loops not attempted: ' + ', '.join('%s %d' % kv for kv in sorted(lw.items(), key=lambda kv: -kv[1])))
+            L.append('  summary, exact trap condition, fuel bound: not attempted for a function with a loop')
         if not at:
             L.append('')
             continue
@@ -244,6 +272,8 @@ def main():
         done[0] += 1
         bad = [f for f, d in r['functions'].items() if d['attempted'] and
                (not d['tree'] or d['no_trap']['status'] == 'failed' or d['terminates']['status'] == 'failed')]
+        bad += ['loop %s' % f for f, d in r['functions'].items()
+                if d.get('loop', {}).get('attempted') and d['loop']['no_trap']['status'] == 'failed']
         if r['error'] or bad or not r['certified']:
             print('[%d/%d] %s  not derived: %s  %s %s' % (done[0], len(mods), r['id'], bad[:6], r['error'][:160],
                                                           r.get('first_error', '')[:200]), flush=True)

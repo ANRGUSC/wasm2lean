@@ -374,7 +374,7 @@ partial def treeCases (g : MVarId) (depth : Nat) (budget : IO.Ref Nat) (leaf : M
 /-- the function a term `FRes.isTrap (h …)` is about -/
 def trapHead? (e : Expr) : Option Name :=
   let e := e.consumeMData
-  if e.isAppOfArity ``FRes.isTrap 2 then e.appArg!.getAppFn.constName? else none
+  if e.isAppOfArity ``FRes.isTrap 2 then e.appArg!.consumeMData.getAppFn.constName? else none
 
 /-- A leaf of a trap test `… = false` in a function with loops:
     `false`: nothing to do;  `true`: the hypotheses of the case must contradict each other;
@@ -406,13 +406,15 @@ def loopLeaf (lemmas : Array Term) (defs : Array Ident) (g : MVarId) : TacticM U
       for g' in (← getGoals) do
         setGoals [g']
         for d in defs do
-          evalTactic (← `(tactic| simp (config := { failIfUnchanged := false }) only [$d:ident] at *))
-        evalTactic (← `(tactic| first
-          | rfl
-          | assumption
-          | (w2l_clear_nat
-             simp (config := { failIfUnchanged := false }) only [w2l_bv] at *
-             bv_decide (config := { timeout := 20 }))))
+          unless (← getGoals).isEmpty do     -- an invariant that is `false` closes its premise here
+            evalTactic (← `(tactic| simp (config := { failIfUnchanged := false }) only [$d:ident] at *))
+        unless (← getGoals).isEmpty do
+          evalTactic (← `(tactic| first
+            | rfl
+            | assumption
+            | (w2l_clear_nat
+               simp (config := { failIfUnchanged := false }) only [w2l_bv] at *
+               bv_decide (config := { timeout := 20 }))))
       setGoals []
       return
     throwError "w2l_loop_cases: no lemma about {h}"

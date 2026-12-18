@@ -88,6 +88,144 @@ class Prover(Props):
         nimp = self.m.n_imported_funcs
         for f in range(nimp, nimp + len(self.m.funcs)):
             self.looping(f, ())
+        self.linfo = {}
+        for f in range(nimp, nimp + len(self.m.funcs)):
+            d = self.loop_plan(f)
+            if d is not None:
+                self.linfo[f] = d
+                if d['ok']:
+                    for g in d['callees']:       # their summaries are needed under a call site's continuation
+                        self.callers.setdefault(g, set()).add(f)
+
+    MEMOPS = ('load', 'store', 'memory.size', 'memory.grow', 'memory.copy', 'memory.fill')
+
+    def memfree(self, f):
+        """no memory instruction in `f` or in a function it reaches by direct calls"""
+        nimp = self.m.n_imported_funcs
+        seen, todo = set(), [f]
+        while todo:
+            g = todo.pop()
+            if g in seen or g < nimp:
+                continue
+            seen.add(g)
+            for ins in walk(self.m.funcs[g - nimp][2]):
+                if ins[0] in self.MEMOPS:
+                    return False
+                if ins[0] == 'call':
+                    todo.append(ins[1])
+        return True
+
+    def loop_plan(self, f):
+        """the plan for the trap-freedom of a function with loops of its own (None: `f` has no loop
+        of its own, or was not lifted completely): dict(ok, why, D, callees, headers).
+
+        Attempted: loops that are not nested, in a function that does not use the memory and
+        calls only functions with a summary (so without loops) that do not use it either."""
+        base = self.info[f]
+        fl = self.ml.lifters.get(f)
+        if base['ok'] or base['why'] != 'loop' or fl is None:
+            return None
+        nimp = self.m.n_imported_funcs
+        d = {'ok': False, 'why': '', 'D': 1, 'callees': [], 'headers': []}
+        hdrs = sorted([nd for nd in fl.nodes.values() if nd.kind == 'hdr'], key=lambda nd: -nd.L.id)
+        if any(nd.frame.d > 0 for nd in hdrs):
+            d['why'] = 'nested loops'
+            return d
+        callees, mem = [], False
+        for ins in walk(self.m.funcs[f - nimp][2]):
+            if ins[0] == 'call_indirect':
+                d['why'] = 'indirect call'
+                return d
+            if ins[0] == 'call':
+                if ins[1] < nimp:
+                    d['why'] = 'call to an import'
+                    return d
+                if ins[1] not in callees:
+                    callees.append(ins[1])
+            elif ins[0] in self.MEMOPS:
+                mem = True
+        for g in callees:
+            dg = self.info[g]
+            if g == f or dg['why'] == 'recursion':
+                d['why'] = 'recursion'
+                return d
+            if not dg['ok']:
+                d['why'] = 'calls a function with a loop' if self.loops.get(g) else 'calls a function without summary'
+                return d
+        if mem or not all(self.memfree(g) for g in callees):
+            d['why'] = 'loop in a function that uses the memory'
+            return d
+        d.update(ok=True, callees=callees, headers=[nd.name for nd in hdrs],
+                 D=1 + max([self.info[g]['D'] for g in callees] or [0]))
+        return d
+
+    def loop_commands(self, f):
+        """[(kind, Lean command)] for the trap-freedom of function `f`, which has loops (see `loop_plan`).
+
+        Per loop header `h`, later loops first:
+          h.trap1   the trap test of one iteration, computed by Lean on the assumption that the
+                    next iteration and the later loops trap as their own tests say.  Only its
+                    result is used, as the candidate invariant `h.trap1.rhs`.
+          h.nt      by induction on the loop fuel: where the candidate is false at the header,
+                    no trap follows.  This is the theorem; nothing in it rests on `h.trap1`.
+        Then for the function: `f.trap0` (the test at entry), `f.loop_nt` (no trap where that
+        test is false) and `f.never_traps` (no trap at all, when the test came out `false`)."""
+        ml = self.ml
+        fl = ml.lifters[f]
+        d = self.linfo[f]
+        F = fl.F
+        dm = d['D'] - 1
+        FU = 'fuel' if dm == 0 else '(fuel + %d)' % dm
+        hdrs = sorted([nd for nd in fl.nodes.values() if nd.kind == 'hdr'], key=lambda nd: -nd.L.id)
+        plain = [name for name, _, _, _, _ in fl.eqs if name.endswith('.eq') and '.n' in name]
+        plain += ['↓f%d.callsx' % g for g in d['callees']]
+        opt = 'set_option maxHeartbeats %d in\n' % HEARTBEATS
+        base = '{σ : Type} (host : Host σ) (fuel : Nat)'
+        out, done = [], []
+
+        def later():
+            return ''.join(' (IH%d : ∀ (lf : Nat)%s, FRes.isTrap (%s host %s lf%s) = %s.trap1.rhs host fuel lf%s)'
+                           % (i, sp, h, FU, sv, h, sv) for i, (h, sp, sv) in enumerate(done))
+
+        def later_names():
+            return ['IH%d' % i for i in range(len(done))] + ['%s.trap1.rhs' % h for h, _, _ in done]
+        for nd in hdrs:
+            h = nd.name
+            sp, sv = fl.state_params(nd.stack_types), fl.state_vars(nd.stack_types)
+            out.append(('trap1:' + h, opt + 'w2l_summary %s.trap1 %s (lf0 : Nat)%s\n'
+                        '    (IH : ∀%s, FRes.isTrap (%s host %s lf0%s) = false)%s :\n'
+                        '    FRes.isTrap (%s host %s (lf0 + 1)%s) := by\n  w2l_looptest [%s]' % (
+                            h, base, sp, sp, h, FU, sv, later(), h, FU, sv,
+                            ', '.join([h + '.eq_succ'] + plain + ['IH'] + later_names()))))
+            out.append(('nt:' + h, opt + 'theorem %s.nt %s : ∀ (lf0 : Nat)%s,\n'
+                        '    %s.trap1.rhs host fuel lf0%s = false → FRes.isTrap (%s host %s lf0%s) = false := by\n'
+                        '  intro lf0\n  induction lf0 with\n'
+                        '  | zero => intros; simp only [%s.eq_zero, w2l_obs]\n'
+                        '  | succ n ih =>\n    intro%s hP\n'
+                        '    simp (config := { failIfUnchanged := false }) only [%s.trap1.rhs] at hP\n'
+                        '    all_goals (\n      rw [%s.eq_succ]\n      w2l_trap_tree [%s]\n      w2l_loop_cases [%s] [%s])' % (
+                            h, base, sp, h, sv, h, FU, sv, h, sv, h, h, ', '.join(plain),
+                            ', '.join(['ih'] + ['%s.nt host fuel' % x for x, _, _ in done]),
+                            ', '.join(['%s.trap1.rhs' % x for x in [h] + [y for y, _, _ in done]]))))
+            done.append((h, sp, sv))
+        params = ml.entry_params(f, fuel=True)
+        ev = ml.entry_vars(f)
+        lhs = 'FRes.isTrap (%s host (fuel + %d)%s)' % (F, d['D'], ev)
+        out.append(('trap0', opt + 'w2l_summary %s.trap0 %s%s :\n    %s := by\n  w2l_looptest [%s]' % (
+            F, params, later(), lhs, ', '.join([F + '.eq_succ'] + plain + later_names()))))
+        out.append(('loop_nt', opt + 'theorem %s.loop_nt %s (hP : %s.trap0.rhs host fuel%s = false) :\n    %s = false := by\n'
+                    '  simp (config := { failIfUnchanged := false }) only [%s.trap0.rhs] at hP\n'
+                    '  all_goals (\n    w2l_trap_tree [%s]\n    w2l_loop_cases [%s] [%s])' % (
+                        F, params, F, ev, lhs, F, ', '.join([F + '.eq_succ'] + plain),
+                        ', '.join('%s.nt host fuel' % x for x, _, _ in done),
+                        ', '.join('%s.trap1.rhs' % x for x, _, _ in done))))
+        out.append(('never', 'w2l_summary %s.never_traps %s :\n    (%s = false) pruning := by\n  first\n'
+                    '    | (refine Hold.of_eq (b := True) (eq_true ?_)\n'
+                    '       exact %s.loop_nt host fuel%s (by simp only [%s.trap0.rhs]))\n'
+                    '    | exact Hold.intro _' % (F, params, lhs, F, ev, F)))
+        out.append(('axioms', '#print axioms %s.loop_nt' % F))
+        out.append(('axioms2', '#print axioms %s.never_traps.holds' % F))
+        return out
 
     def looping(self, f, stack):
         """does running `f` involve a loop or a recursion (in `f` or in a function it calls directly)?"""
@@ -185,6 +323,17 @@ class Prover(Props):
                 n += k
             lines.append('')
             n += 1
+        for f in sorted(self.linfo):
+            if f not in funcs or not self.linfo[f]['ok']:
+                continue
+            spans[f] = {}
+            for kind, cmd in self.loop_commands(f):
+                k = cmd.count('\n') + 1
+                spans[f][kind] = (n + 1, n + k)
+                lines.append(cmd)
+                n += k
+            lines.append('')
+            n += 1
         lines.append('end %s' % ml.name)
         return '\n'.join(lines) + '\n', spans, skipped
 
@@ -205,6 +354,45 @@ def verdict(F, kind, lit, res, ax, failed):
          'kernel_only': set(axioms) <= STD}
     if rhs != lit:
         v['residual'] = rhs
+    return v
+
+
+MSG = re.compile(r'^[^\n:]*\.lean:(\d+):\d+: (error|warning|info)?', re.M)
+
+
+def first_error(out, spans):
+    """the first error message of Lean inside one of the line ranges `spans`"""
+    marks = list(MSG.finditer(out))
+    for i, mm in enumerate(marks):
+        ln = int(mm.group(1))
+        if mm.group(2) == 'error' and any(a <= ln <= b for a, b in spans):
+            end = marks[i + 1].start() if i + 1 < len(marks) else len(out)
+            return out[mm.start():end].strip()[:1500]
+    return ''
+
+
+def loop_verdict(F, res, ax, failed, out, spans):
+    """the outcome for a function with loops:
+      proved        `F.never_traps.holds`: no trap for any input
+      conditional   `F.loop_nt`: no trap where the computed test (`residual`) is false; the
+                    test is sufficient, it is not claimed to be exact
+      failed        neither was derived"""
+    def axioms(name):
+        for k, v in ax.items():
+            if k == name or k.endswith('.' + name):
+                return v
+        return None
+    never, t0 = res.get(F + '.never_traps'), res.get(F + '.trap0')
+    a1, a2 = axioms(F + '.loop_nt'), axioms(F + '.never_traps.holds')
+    if never and never[0] == 'True' and not failed('never') and not failed('loop_nt') and axioms_ok(a2):
+        return {'status': 'proved', 'axioms': a2, 'kernel_only': set(a2) <= STD, 'hyps': [], 'named': [],
+                'theorem': F + '.never_traps.holds'}
+    if t0 and t0[0] not in ('false', 'true') and not failed('loop_nt') and axioms_ok(a1):
+        return {'status': 'conditional', 'axioms': a1, 'kernel_only': set(a1) <= STD, 'hyps': [], 'named': [],
+                'residual': t0[0], 'theorem': F + '.loop_nt'}
+    v = {'status': 'failed', 'why': first_error(out, [ab for k, ab in spans.items() if not k.startswith('axioms')])}
+    if t0:
+        v['candidate'] = t0[0]
     return v
 
 
@@ -229,13 +417,20 @@ def run_module(ml, outdir, jobs=1, timeout=1800, mutate=None, only=None, check=N
         rep['functions'][f] = {'name': exports.get(f) or names.get(f, ''), 'kind': P.kind(f), 'attempted': d['ok'],
                                'why': d['why'], 'frame': d['K'] if d['ok'] else d['frame'], 'fuel': d['D'],
                                'type': [list(x) for x in ml.m.func_type(f)]}
+        if f in P.linfo:
+            ld = P.linfo[f]
+            rep['functions'][f]['loop'] = {'attempted': ld['ok'], 'why': ld['why'], 'fuel': ld['D'],
+                                           'headers': len(ld['headers'])}
     text, spans, _ = P.file(funcs, [ml.name])
     rep['prover'] = P
     if not spans:
         return rep
     if not rep['certified']:
         for f in spans:
-            rep['functions'][f].update(tree=False, no_trap={'status': 'failed'}, terminates={'status': 'failed'}, obs=False)
+            if 'loop_nt' in spans[f]:
+                rep['functions'][f]['loop']['no_trap'] = {'status': 'failed', 'why': 'the lifted module was not certified'}
+            else:
+                rep['functions'][f].update(tree=False, no_trap={'status': 'failed'}, terminates={'status': 'failed'}, obs=False)
         return rep
     if mutate:
         text = mutate(text)
@@ -257,6 +452,12 @@ def run_module(ml, outdir, jobs=1, timeout=1800, mutate=None, only=None, check=N
             a, b = sp[kind]
             return r['timed_out'] or any(a <= ln <= b for ln in bad) or ('%s.%s' % (F, kind)) not in done
         e = rep['functions'][f]
+        if 'loop_nt' in sp:
+            def lfailed(kind, sp=sp):
+                a, b = sp[kind]
+                return r['timed_out'] or any(a <= ln <= b for ln in bad)
+            e['loop']['no_trap'] = loop_verdict(F, res, ax, lfailed, r['out'], sp)
+            continue
         e['tree'] = not failed('sx')
         e['no_trap'] = verdict(F, 'trapsx', 'false', res, ax, failed('trapsx'))
         e['terminates'] = verdict(F, 'oofx', 'false', res, ax, failed('oofx'))
@@ -505,9 +706,37 @@ def main_prove(argv):
         key, thm, what, never = (('no_trap', 'trapsx', 'FRes.isTrap', 'never traps') if prop == 'no-trap' else
                                  ('terminates', 'oofx', 'FRes.isOof', 'returns, traps or exits within %d unit%s of fuel'
                                   % (e['fuel'], '' if e['fuel'] == 1 else 's')))
+        lp = e.get('loop')
+        if prop == 'no-trap' and lp and lp['attempted']:
+            v = lp['no_trap']
+            stmt = 'FRes.isTrap (%s host (fuel + %d) …)' % (F, lp['fuel'])
+            if v['status'] == 'proved':
+                print('PROVED  `%s` never traps (it has %d loop%s: this says nothing about termination).' % (
+                    shown, lp['headers'], '' if lp['headers'] == 1 else 's'))
+                print('  theorem %s.never_traps.holds : %s = false' % (F, stmt))
+                print('  for every host, fuel, memory, globals and arguments')
+                print('  by induction on the loop fuel; the invariant is the trap test of one iteration, computed by Lean')
+                print('  ' + say_axioms(v))
+            elif v['status'] == 'conditional':
+                ok = False
+                print('PROVED UNDER A CONDITION  `%s` does not trap when this test is false (theorem %s.loop_nt):' % (shown, F))
+                print('    ' + v['residual'].replace('\n', '\n    '))
+                print('  the test is sufficient, it is not claimed to be exact; nothing is claimed where it is true')
+                print('  ' + say_axioms(v))
+            else:
+                ok = False
+                print('NOT PROVED  no-trap of `%s`: the trap test of one iteration is not an invariant of the loop' % shown)
+                if v.get('candidate'):
+                    print('  test at entry: ' + v['candidate'][:600].replace('\n', '\n    '))
+                if v.get('why'):
+                    print('  ' + v['why'][:1200].replace('\n', '\n  '))
+            continue
         if not e['attempted']:
             ok = False
-            print('NOT ATTEMPTED  %s of `%s`: %s' % (prop, shown, e['why']))
+            why = lp['why'] if lp and prop == 'no-trap' and lp['why'] else e['why']
+            if lp and lp['attempted']:
+                why = 'loop (only trap-freedom is attempted for loops)'
+            print('NOT ATTEMPTED  %s of `%s`: %s' % (prop, shown, why))
             if e['kind'] == 'looping':
                 print('  a function with a loop needs an invariant%s; the lifted equations %s.n*.eq_succ are the place to start'
                       % (' and a measure' if prop == 'terminates' else '', F))

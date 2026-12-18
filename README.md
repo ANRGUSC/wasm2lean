@@ -182,3 +182,7 @@ lean/Showcase/     property proofs on lifted output
 wasm2lean/         the lifter (wasmparse.py, lift.py)
 bench/             corpus, build.py, run.py, fuzz.py, wild.py, harness.mjs, results/
 ```
+
+## License
+
+BSD 3-Clause. See [LICENSE](LICENSE).

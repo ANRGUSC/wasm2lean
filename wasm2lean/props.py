@@ -4,21 +4,22 @@ This module is untrusted, like the lifter: it only writes Lean commands.  Each
 property is a theorem that Lean either proves or rejects; a rejected one is
 reported as "not proved", never as proved.
 
-  stack-free summaries   `fN.sx` and `fN.stackfree` (see lean/Wasm2Lean/Summary.lean)
+  stack-free summaries   `fN.stackfree` (see lean/Wasm2Lean/Summary.lean)
 
-      fN.sx          fN host (fuel+1) mem g… a… = <the result, with stores whose bounds
-                     follow from the hypotheses turned into total writes and loads over
-                     those writes resolved>
-      fN.stackfree   FRes.view sp (fN …) = <the same, seen at and above the stack pointer:
-                     the writes into the dead frame are gone>
+      fN.stackfree   FRes.view (sp - K) sp (fN host (fuel+1) mem g… a…) = <the result as seen
+                     outside the dead frame [sp - K, sp): no load or store goes through
+                     the stack pointer any more>
 
-    hypotheses: the frame fits (`N ≤ sp`) and the stack pointer is inside the memory.
+    hypotheses: the frame fits (`K ≤ sp`), the stack pointer is inside the memory, and
+    one separation hypothesis per address that the function reads or writes outside its
+    frame ("this access is clear of [sp - K, sp)").  Lean finds the separation hypotheses
+    itself; they are part of the theorem.
 
   python3 -m wasm2lean.props stackfree module.wasm [-n NS] [-d DIR] [-j N] [--report R.json]
 """
 import argparse, json, os, re, sys, time
 
-from .lift import ModuleLifter
+from .lift import ModuleLifter, LEAN_TY
 from . import check as C
 
 MAX_LEAVES = 64          # a summary is one expression: no more leaves than this
@@ -85,89 +86,147 @@ def leaves(fl):
 
 
 class Props:
+    """plans and writes the summaries of a module's functions"""
+
     def __init__(self, ml):
         self.ml = ml
         self.m = ml.m
         self.sp = stack_pointer(self.m)
+        self.info = {}
+        self.callers = {}
+        nimp = self.m.n_imported_funcs
+        for f in range(nimp, nimp + len(self.m.funcs)):
+            self.plan(f, ())
+        for f, d in self.info.items():
+            if d['ok']:
+                for g in d['callees']:
+                    self.callers.setdefault(g, set()).add(f)
 
-    def eligible(self, f):
-        """(ok, reason, frame size)"""
+    def plan(self, f, stack):
+        """info[f] = dict(ok, why, frame, depth D, range K, callees): a function gets a summary
+        when it is lifted completely, has no loop, and calls only functions with a summary"""
+        if f in self.info:
+            return self.info[f]
         m = self.m
         nimp = m.n_imported_funcs
         fl = self.ml.lifters.get(f)
+        d = {'ok': False, 'why': '', 'frame': 0, 'D': 1, 'K': 0, 'callees': []}
+        self.info[f] = d
         if fl is None or not getattr(fl, 'lifted', False):
-            return False, 'not lifted', 0
+            d['why'] = 'not lifted'
+            return d
         body = m.funcs[f - nimp][2]
-        n = frame_size(fl, self.sp)
+        n = d['frame'] = frame_size(fl, self.sp)
+        d['K'] = n
         if fl.partial:
-            return False, 'reaches an instruction without semantics', n
+            d['why'] = 'reaches an instruction without semantics'
+            return d
         lv = leaves(fl)
         if lv is None:
-            return False, 'loop', n
-        if any(ins[0] in ('call', 'call_indirect') for ins in walk(body)):
-            return False, 'call', n
+            d['why'] = 'loop'
+            return d
+        callees = []
+        for ins in walk(body):
+            if ins[0] == 'call_indirect':
+                d['why'] = 'indirect call'
+                return d
+            if ins[0] == 'call':
+                if ins[1] < nimp:
+                    d['why'] = 'call to an import'
+                    return d
+                if ins[1] not in callees:
+                    callees.append(ins[1])
         if lv > MAX_LEAVES:
-            return False, 'more than %d paths' % MAX_LEAVES, n
-        return True, '', n
+            d['why'] = 'more than %d paths' % MAX_LEAVES
+            return d
+        for g in callees:
+            if g == f or g in stack:
+                d['why'] = 'recursion'
+                return d
+            dg = self.plan(g, stack + (f,))
+            if not dg['ok']:
+                d['why'] = 'recursion' if dg['why'] in ('', 'recursion') else 'calls a function without summary'
+                return d
+        d['callees'] = callees
+        d['D'] = 1 + max([self.info[g]['D'] for g in callees] or [0])
+        d['K'] = n + max([self.info[g]['K'] for g in callees] or [0])
+        d['ok'] = True
+        return d
 
-    def extent(self, f):
-        """the largest `static offset + width` of a load or store of the function"""
-        width = {'i32': 4, 'i64': 8, 'f32': 4, 'f64': 8}
-        ext = 0
-        for ins in walk(self.m.funcs[f - self.m.n_imported_funcs][2]):
-            if ins[0] in ('load', 'store'):
-                op = ins[1]
-                w = width.get(op) or int(re.search(r'_(\d+)', op).group(1)) // 8
-                ext = max(ext, ins[3] + w)
-        return ext
+    def order(self):
+        """the functions with a summary, callees first"""
+        out, seen = [], set()
 
-    def stackfree(self, f, sep=False):
-        """Lean commands for the stack-free summary of function `f`.
+        def go(f):
+            if f in seen:
+                return
+            seen.add(f)
+            for g in self.info[f]['callees']:
+                go(g)
+            out.append(f)
+        for f in sorted(self.info):
+            if self.info[f]['ok']:
+                go(f)
+        return out
 
-        sep: add, for every i32 parameter, the hypothesis that the parameter read as an
-        address stays clear of the function's frame (for accesses of the function's extent)"""
+    def stackfree(self, f, K=None):
+        """Lean commands for the summaries of function `f`:
+
+          f.sx         the frame-resolved equation (stores into the frame still there)
+          f.callsx     the same under a call site's continuation (if somebody calls f)
+          f.stackfree  the view outside [sp - K, sp)   (K: at least the deepest frame chain)"""
         ml = self.ml
         fl = ml.lifters[f]
-        ok, why, n = self.eligible(f)
-        if not ok:
-            return None, why
+        d = self.info[f]
+        if not d['ok']:
+            return None, d['why']
         F = fl.F
         params = ml.entry_params(f, fuel=True)
         ev = ml.entry_vars(f)
-        hyps = ''
-        hv = ''
         sp = self.sp
-        if sp is not None:
-            hyps = ' (hsp : %d ≤ g%d.toNat) (hmem : g%d.toNat ≤ mem.size)' % (n, sp, sp)
-            hv = ' hsp hmem'
-            if sep:
-                ext = self.extent(f)
-                for i, t in enumerate(self.m.func_type(f)[0]):
-                    if t == 'i32':
-                        hyps += ' (hp%d : a%d.toNat + %d ≤ g%d.toNat - %d ∨ g%d.toNat ≤ a%d.toNat)' % (
-                            i, i, ext, sp, n, sp, i)
-                        hv += ' hp%d' % i
         eqs = [F + '.eq_succ'] + [name for name, _, _, _, _ in fl.eqs if name.endswith('.eq') and '.n' in name]
-        out = ['set_option maxHeartbeats %d in' % HEARTBEATS,
-               'w2l_summary %s.sx %s%s :\n    %s host (fuel + 1)%s := by\n  w2l_sf [%s]' % (
-                   F, params, hyps, F, ev, ', '.join(eqs))]
-        if sp is not None:
-            out += ['set_option maxHeartbeats %d in' % HEARTBEATS,
-                    'w2l_summary %s.stackfree %s%s :\n    FRes.view g%d.toNat (%s host (fuel + 1)%s) avoiding g%d := by\n'
-                    '  w2l_view [%s.sx host fuel%s%s]' % (F, params, hyps, sp, F, ev, sp, F, ev, hv)]
+        eqs += ['↓f%d.callsx' % g for g in d['callees']]
+        lhs = '%s host (fuel + %d)%s' % (F, d['D'], ev)
+        opt = 'set_option maxHeartbeats %d in' % HEARTBEATS
+        if sp is None:
+            hyps, around, lo, hi = '', '', '0', '0'
+        else:
+            K = max(d['K'], K or 0)
+            g = 'g%d' % sp
+            lo, hi = '(%s.toNat - %d)' % (g, K), '%s.toNat' % g
+            hyps = ' (hsp : %d ≤ %s.toNat) (hmem : %s.toNat ≤ mem.size)' % (K, g, g)
+            around = ' around %s %s %s' % (g, lo, hi)
+        out = [opt, 'w2l_summary %s.sx %s%s :\n    %s%s := by\n  w2l_sf [%s]' % (F, params, hyps, lhs, around, ', '.join(eqs))]
+        if f in self.callers:
+            ps, rs = self.m.func_type(f)
+            rts = '[' + ', '.join('.' + t for t in rs) + ']'
+            gts = '[' + ', '.join('.' + t for t in ml.gtys) + ']'
+            # the continuation with the product types that call sites write (what `Tuple` computes to)
+            prod = lambda ts: ' × '.join([LEAN_TY[t] for t in ts] + ['Unit'])
+            out += [opt, 'w2l_summary %s.callsx {α : Type} %s (k : %s → Mem → %s → α) (t o i u : α)%s :\n'
+                         '    callRetK %s %s (%s) k t o i u%s := by\n  w2l_call [%s.sx]' % (
+                             F, params, prod(rs), prod(ml.gtys), hyps, rts, gts, lhs, around, F)]
+        out += [opt, 'w2l_summary %s.stackfree %s%s :\n    FRes.view %s %s (%s)%s%s := by\n  w2l_view [%s.sx]' % (
+            F, params, hyps, lo, hi, lhs, around, ' avoiding g%d' % sp if sp is not None else '', F)]
         return out, ''
 
-    def file(self, funcs, imports, sep=False):
+    def file(self, funcs, imports):
         """(text, {function: (first line, last line)} of the summaries, {function: reason not attempted})"""
         ml = self.ml
         lines = ['import Wasm2Lean'] + ['import %s' % i for i in imports]
         lines += ml.OPTIONS + ['namespace %s\n' % ml.name]
+        # call sites write the continuation with the product types that `Tuple` computes to;
+        # the rewriting has to see that the two are the same (in this file only)
+        lines += ['set_option allowUnsafeReducibility true in',
+                  'attribute [local reducible] Wasm2Lean.Tuple Wasm2Lean.ValType.denote\n']
         spans, skipped = {}, {}
         for f in funcs:
-            cmds, why = self.stackfree(f, sep)
-            if cmds is None:
-                skipped[f] = why
+            if not self.info[f]['ok']:
+                skipped[f] = self.info[f]['why']
+        for f in self.order():
+            if f not in funcs:
                 continue
+            cmds, why = self.stackfree(f)
             a = sum(x.count('\n') + 1 for x in lines) + 1
             lines += cmds
             b = sum(x.count('\n') + 1 for x in lines)
@@ -180,49 +239,46 @@ class Props:
 ERR = re.compile(r'^[^\n:]*:(\d+):\d+: error', re.M)
 
 
+SEP = re.compile(r'w2l_summary (f\d+)\.stackfree: (\d+) separation hypotheses')
+
+
 def run_stackfree(ml, outdir, jobs=1, timeout=1800):
-    """lift + check the module, then attempt the stack-free summary of every function:
-    first without separation hypotheses, then, for the functions where that fails, with them.
+    """lift + check the module, then attempt the stack-free summary of every function.
 
     Returns dict(check=…, functions={f: 'proved' | 'proved (separation)' | 'not proved' |
-                 'skipped: reason'}, frame={f: bytes}, wall=seconds, out=Lean output)"""
+                 'skipped: reason'}, frame={f: bytes}, hyps={f: number of separation hypotheses},
+                 wall=seconds, out=Lean output)"""
     ck = C.check(ml, outdir, jobs=jobs, timeout=timeout, split=True)
     P = Props(ml)
     nimp = ml.m.n_imported_funcs
     funcs = list(range(nimp, nimp + len(ml.m.funcs)))
-    res = {'check': ck, 'functions': {}, 'frame': {}, 'wall': 0.0, 'out': ''}
+    res = {'check': ck, 'functions': {}, 'frame': {}, 'hyps': {}, 'wall': 0.0, 'out': '', 'sp': P.sp}
     for f in funcs:
-        res['frame'][f] = frame_size(ml.lifters.get(f), P.sp)
-    todo = funcs
-    for stage, (sep, label) in enumerate(((False, 'proved'), (True, 'proved (separation)'))):
-        text, spans, skipped = P.file(todo, [ml.name] + (['%s.Props' % ml.name] if stage else []), sep)
-        if stage == 0:
-            for f, why in skipped.items():
-                res['functions'][f] = 'skipped: ' + why
-        if not spans:
-            break
-        if not (ck['ok'] and not ck['bad']):
-            for f in spans:
-                res['functions'][f] = 'not proved'
-            break
-        path = os.path.join(ml.name, 'Props%s.lean' % ('Sep' if stage else ''))
-        with open(os.path.join(outdir, path), 'w') as fh:
-            fh.write(text)
-        t0 = time.time()
-        r = C.run_lean((['-o', path[:-5] + '.olean'] if stage == 0 else []) + [path], outdir,
-                       C.LIB + os.pathsep + outdir, timeout)
-        res['wall'] += time.time() - t0
-        res['out'] += r['out']
-        bad_lines = [int(x) for x in ERR.findall(r['out'])]
-        todo = []
-        for f, (a, b) in spans.items():
-            if any(a <= ln <= b for ln in bad_lines) or r['timed_out']:
-                res['functions'][f] = 'not proved'
-                todo.append(f)
-            else:
-                res['functions'][f] = label
-        if not todo or P.sp is None:
-            break
+        res['frame'][f] = P.info[f]['K'] if P.info[f]['ok'] else P.info[f]['frame']
+    text, spans, skipped = P.file(funcs, [ml.name])
+    for f, why in skipped.items():
+        res['functions'][f] = 'skipped: ' + why
+    if not spans:
+        return res
+    if not (ck['ok'] and not ck['bad']):
+        for f in spans:
+            res['functions'][f] = 'not proved'
+        return res
+    path = os.path.join(ml.name, 'Props.lean')
+    with open(os.path.join(outdir, path), 'w') as fh:
+        fh.write(text)
+    t0 = time.time()
+    r = C.run_lean(['-o', path[:-5] + '.olean', path], outdir, C.LIB + os.pathsep + outdir, timeout)
+    res['wall'] = time.time() - t0
+    res['out'] = r['out']
+    bad_lines = [int(x) for x in ERR.findall(r['out'])]
+    hyps = {int(a[1:]): int(b) for a, b in SEP.findall(r['out'])}
+    for f, (a, b) in spans.items():
+        if any(a <= ln <= b for ln in bad_lines) or r['timed_out'] or f not in hyps:
+            res['functions'][f] = 'not proved'
+        else:
+            res['hyps'][f] = hyps[f]
+            res['functions'][f] = 'proved (separation)' if hyps[f] else 'proved'
     return res
 
 
@@ -249,7 +305,8 @@ def main():
     print('stack-free summaries: %d proved of %d attempted (%d functions), %.1f s' % (pr, at, n, res['wall']))
     if a.report:
         json.dump({'functions': {str(k): v for k, v in res['functions'].items()},
-                   'frame': {str(k): v for k, v in res['frame'].items()}, 'wall': res['wall']}, open(a.report, 'w'), indent=1)
+                   'frame': {str(k): v for k, v in res['frame'].items()},
+                   'hyps': {str(k): v for k, v in res['hyps'].items()}, 'wall': res['wall']}, open(a.report, 'w'), indent=1)
     if pr < at:
         for line in res['out'].split('\n'):
             if 'error' in line:

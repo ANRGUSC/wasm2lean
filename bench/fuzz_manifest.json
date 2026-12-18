@@ -1,11 +1,110 @@
 {
  "modules": [
   {
-   "id": "fuzz/fuzz0000/ttf",
+   "id": "fuzz/fuzz0040/ttf",
    "family": "fuzz",
-   "prog": "fuzz0000",
+   "prog": "fuzz0040",
    "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0000.wasm",
+   "wasm": "build/fuzz/fuzz0040.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0041/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0041",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0041.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0042/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0042",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0042.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0043/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0043",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0043.wasm",
+   "split": "fuzz",
+   "exports": [],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0044/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0044",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0044.wasm",
    "split": "fuzz",
    "exports": [
     {
@@ -16,11 +115,276 @@
    "mode": "fuzz"
   },
   {
-   "id": "fuzz/fuzz0001/ttf",
+   "id": "fuzz/fuzz0045/ttf",
    "family": "fuzz",
-   "prog": "fuzz0001",
+   "prog": "fuzz0045",
    "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0001.wasm",
+   "wasm": "build/fuzz/fuzz0045.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0046/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0046",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0046.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0047/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0047",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0047.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0048/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0048",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0048.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_13",
+     "kinds": []
+    },
+    {
+     "name": "func_14",
+     "kinds": []
+    },
+    {
+     "name": "func_14_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_17",
+     "kinds": []
+    },
+    {
+     "name": "func_17_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_19",
+     "kinds": []
+    },
+    {
+     "name": "func_20_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0049/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0049",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0049.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0050/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0050",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0050.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0051/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0051",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0051.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0052/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0052",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0052.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0053/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0053",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0053.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0054/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0054",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0054.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0055/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0055",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0055.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0056/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0056",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0056.wasm",
    "split": "fuzz",
    "exports": [
     {
@@ -32,6 +396,265 @@
      "kinds": []
     },
     {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0057/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0057",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0057.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0058/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0058",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0058.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0059/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0059",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0059.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0060/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0060",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0060.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0061/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0061",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0061.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_14_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_17",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0062/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0062",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0062.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0063/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0063",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0063.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0064/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0064",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0064.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_15",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0065/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0065",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0065.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
      "name": "func_5_invoker",
      "kinds": []
     }
@@ -39,21 +662,510 @@
    "mode": "fuzz"
   },
   {
-   "id": "fuzz/fuzz0002/ttf",
+   "id": "fuzz/fuzz0066/ttf",
    "family": "fuzz",
-   "prog": "fuzz0002",
+   "prog": "fuzz0066",
    "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0002.wasm",
+   "wasm": "build/fuzz/fuzz0066.wasm",
    "split": "fuzz",
-   "exports": [],
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5",
+     "kinds": []
+    }
+   ],
    "mode": "fuzz"
   },
   {
-   "id": "fuzz/fuzz0003/ttf",
+   "id": "fuzz/fuzz0067/ttf",
    "family": "fuzz",
-   "prog": "fuzz0003",
+   "prog": "fuzz0067",
    "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0003.wasm",
+   "wasm": "build/fuzz/fuzz0067.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0068/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0068",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0068.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_13",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0069/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0069",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0069.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0070/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0070",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0070.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0071/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0071",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0071.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_13",
+     "kinds": []
+    },
+    {
+     "name": "func_13_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0072/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0072",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0072.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0073/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0073",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0073.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0074/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0074",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0074.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0075/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0075",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0075.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0076/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0076",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0076.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_14_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0077/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0077",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0077.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0078/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0078",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0078.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0079/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0079",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0079.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0080/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0080",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0080.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0081/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0081",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0081.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0082/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0082",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0082.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0083/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0083",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0083.wasm",
    "split": "fuzz",
    "exports": [
     {
@@ -72,155 +1184,11 @@
    "mode": "fuzz"
   },
   {
-   "id": "fuzz/fuzz0004/ttf",
+   "id": "fuzz/fuzz0084/ttf",
    "family": "fuzz",
-   "prog": "fuzz0004",
+   "prog": "fuzz0084",
    "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0004.wasm",
-   "split": "fuzz",
-   "exports": [
-    {
-     "name": "func",
-     "kinds": []
-    },
-    {
-     "name": "func_7_invoker",
-     "kinds": []
-    },
-    {
-     "name": "func_9",
-     "kinds": []
-    },
-    {
-     "name": "func_9_invoker",
-     "kinds": []
-    },
-    {
-     "name": "func_12",
-     "kinds": []
-    }
-   ],
-   "mode": "fuzz"
-  },
-  {
-   "id": "fuzz/fuzz0005/ttf",
-   "family": "fuzz",
-   "prog": "fuzz0005",
-   "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0005.wasm",
-   "split": "fuzz",
-   "exports": [
-    {
-     "name": "func",
-     "kinds": []
-    },
-    {
-     "name": "func_6_invoker",
-     "kinds": []
-    },
-    {
-     "name": "func_8",
-     "kinds": []
-    },
-    {
-     "name": "func_9_invoker",
-     "kinds": []
-    }
-   ],
-   "mode": "fuzz"
-  },
-  {
-   "id": "fuzz/fuzz0006/ttf",
-   "family": "fuzz",
-   "prog": "fuzz0006",
-   "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0006.wasm",
-   "split": "fuzz",
-   "exports": [
-    {
-     "name": "func",
-     "kinds": []
-    },
-    {
-     "name": "func_5",
-     "kinds": []
-    },
-    {
-     "name": "func_6_invoker",
-     "kinds": []
-    },
-    {
-     "name": "func_8",
-     "kinds": []
-    },
-    {
-     "name": "func_8_invoker",
-     "kinds": []
-    }
-   ],
-   "mode": "fuzz"
-  },
-  {
-   "id": "fuzz/fuzz0007/ttf",
-   "family": "fuzz",
-   "prog": "fuzz0007",
-   "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0007.wasm",
-   "split": "fuzz",
-   "exports": [
-    {
-     "name": "func",
-     "kinds": []
-    },
-    {
-     "name": "func_5_invoker",
-     "kinds": []
-    },
-    {
-     "name": "func_7",
-     "kinds": []
-    },
-    {
-     "name": "func_8",
-     "kinds": []
-    },
-    {
-     "name": "func_8_invoker",
-     "kinds": []
-    },
-    {
-     "name": "func_10",
-     "kinds": []
-    },
-    {
-     "name": "func_11_invoker",
-     "kinds": []
-    },
-    {
-     "name": "func_13",
-     "kinds": []
-    },
-    {
-     "name": "func_13_invoker",
-     "kinds": []
-    },
-    {
-     "name": "func_15",
-     "kinds": []
-    },
-    {
-     "name": "func_16",
-     "kinds": []
-    }
-   ],
-   "mode": "fuzz"
-  },
-  {
-   "id": "fuzz/fuzz0008/ttf",
-   "family": "fuzz",
-   "prog": "fuzz0008",
-   "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0008.wasm",
+   "wasm": "build/fuzz/fuzz0084.wasm",
    "split": "fuzz",
    "exports": [
     {
@@ -232,29 +1200,6 @@
      "kinds": []
     },
     {
-     "name": "func_7_invoker",
-     "kinds": []
-    }
-   ],
-   "mode": "fuzz"
-  },
-  {
-   "id": "fuzz/fuzz0009/ttf",
-   "family": "fuzz",
-   "prog": "fuzz0009",
-   "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0009.wasm",
-   "split": "fuzz",
-   "exports": [
-    {
-     "name": "func",
-     "kinds": []
-    },
-    {
-     "name": "func_6_invoker",
-     "kinds": []
-    },
-    {
      "name": "func_8",
      "kinds": []
     },
@@ -267,7 +1212,11 @@
      "kinds": []
     },
     {
-     "name": "func_11_invoker",
+     "name": "func_10_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_13",
      "kinds": []
     },
     {
@@ -278,11 +1227,11 @@
    "mode": "fuzz"
   },
   {
-   "id": "fuzz/fuzz0010/ttf",
+   "id": "fuzz/fuzz0085/ttf",
    "family": "fuzz",
-   "prog": "fuzz0010",
+   "prog": "fuzz0085",
    "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0010.wasm",
+   "wasm": "build/fuzz/fuzz0085.wasm",
    "split": "fuzz",
    "exports": [
     {
@@ -294,7 +1243,7 @@
      "kinds": []
     },
     {
-     "name": "func_9_invoker",
+     "name": "func_9",
      "kinds": []
     },
     {
@@ -302,7 +1251,7 @@
      "kinds": []
     },
     {
-     "name": "func_12",
+     "name": "func_13",
      "kinds": []
     },
     {
@@ -316,16 +1265,24 @@
     {
      "name": "func_17",
      "kinds": []
+    },
+    {
+     "name": "func_18",
+     "kinds": []
+    },
+    {
+     "name": "func_18_invoker",
+     "kinds": []
     }
    ],
    "mode": "fuzz"
   },
   {
-   "id": "fuzz/fuzz0011/ttf",
+   "id": "fuzz/fuzz0086/ttf",
    "family": "fuzz",
-   "prog": "fuzz0011",
+   "prog": "fuzz0086",
    "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0011.wasm",
+   "wasm": "build/fuzz/fuzz0086.wasm",
    "split": "fuzz",
    "exports": [
     {
@@ -333,110 +1290,18 @@
      "kinds": []
     },
     {
-     "name": "func_6_invoker",
-     "kinds": []
-    },
-    {
-     "name": "func_10",
-     "kinds": []
-    },
-    {
-     "name": "func_11",
+     "name": "func_7",
      "kinds": []
     }
    ],
    "mode": "fuzz"
   },
   {
-   "id": "fuzz/fuzz0012/ttf",
+   "id": "fuzz/fuzz0087/ttf",
    "family": "fuzz",
-   "prog": "fuzz0012",
+   "prog": "fuzz0087",
    "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0012.wasm",
-   "split": "fuzz",
-   "exports": [
-    {
-     "name": "func",
-     "kinds": []
-    },
-    {
-     "name": "func_5",
-     "kinds": []
-    }
-   ],
-   "mode": "fuzz"
-  },
-  {
-   "id": "fuzz/fuzz0013/ttf",
-   "family": "fuzz",
-   "prog": "fuzz0013",
-   "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0013.wasm",
-   "split": "fuzz",
-   "exports": [
-    {
-     "name": "func",
-     "kinds": []
-    }
-   ],
-   "mode": "fuzz"
-  },
-  {
-   "id": "fuzz/fuzz0014/ttf",
-   "family": "fuzz",
-   "prog": "fuzz0014",
-   "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0014.wasm",
-   "split": "fuzz",
-   "exports": [
-    {
-     "name": "func",
-     "kinds": []
-    },
-    {
-     "name": "func_invoker",
-     "kinds": []
-    },
-    {
-     "name": "func_10_invoker",
-     "kinds": []
-    },
-    {
-     "name": "func_12",
-     "kinds": []
-    }
-   ],
-   "mode": "fuzz"
-  },
-  {
-   "id": "fuzz/fuzz0015/ttf",
-   "family": "fuzz",
-   "prog": "fuzz0015",
-   "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0015.wasm",
-   "split": "fuzz",
-   "exports": [
-    {
-     "name": "func",
-     "kinds": []
-    },
-    {
-     "name": "func_invoker",
-     "kinds": []
-    },
-    {
-     "name": "func_7_invoker",
-     "kinds": []
-    }
-   ],
-   "mode": "fuzz"
-  },
-  {
-   "id": "fuzz/fuzz0016/ttf",
-   "family": "fuzz",
-   "prog": "fuzz0016",
-   "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0016.wasm",
+   "wasm": "build/fuzz/fuzz0087.wasm",
    "split": "fuzz",
    "exports": [
     {
@@ -452,11 +1317,247 @@
      "kinds": []
     },
     {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_14",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0088/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0088",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0088.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0089/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0089",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0089.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0090/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0090",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0090.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0091/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0091",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0091.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0092/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0092",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0092.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0093/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0093",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0093.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_14_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_16_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_18",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0094/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0094",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0094.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0095/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0095",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0095.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
      "name": "func_7",
      "kinds": []
     },
     {
-     "name": "func_9",
+     "name": "func_7_invoker",
      "kinds": []
     },
     {
@@ -471,11 +1572,11 @@
    "mode": "fuzz"
   },
   {
-   "id": "fuzz/fuzz0017/ttf",
+   "id": "fuzz/fuzz0096/ttf",
    "family": "fuzz",
-   "prog": "fuzz0017",
+   "prog": "fuzz0096",
    "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0017.wasm",
+   "wasm": "build/fuzz/fuzz0096.wasm",
    "split": "fuzz",
    "exports": [
     {
@@ -484,6 +1585,49 @@
     },
     {
      "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0097/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0097",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0097.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
      "kinds": []
     },
     {
@@ -498,11 +1642,11 @@
    "mode": "fuzz"
   },
   {
-   "id": "fuzz/fuzz0018/ttf",
+   "id": "fuzz/fuzz0098/ttf",
    "family": "fuzz",
-   "prog": "fuzz0018",
+   "prog": "fuzz0098",
    "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0018.wasm",
+   "wasm": "build/fuzz/fuzz0098.wasm",
    "split": "fuzz",
    "exports": [
     {
@@ -511,105 +1655,6 @@
     },
     {
      "name": "func_invoker",
-     "kinds": []
-    },
-    {
-     "name": "func_7_invoker",
-     "kinds": []
-    },
-    {
-     "name": "func_11",
-     "kinds": []
-    },
-    {
-     "name": "func_12",
-     "kinds": []
-    }
-   ],
-   "mode": "fuzz"
-  },
-  {
-   "id": "fuzz/fuzz0019/ttf",
-   "family": "fuzz",
-   "prog": "fuzz0019",
-   "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0019.wasm",
-   "split": "fuzz",
-   "exports": [
-    {
-     "name": "func",
-     "kinds": []
-    }
-   ],
-   "mode": "fuzz"
-  },
-  {
-   "id": "fuzz/fuzz0020/ttf",
-   "family": "fuzz",
-   "prog": "fuzz0020",
-   "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0020.wasm",
-   "split": "fuzz",
-   "exports": [
-    {
-     "name": "func",
-     "kinds": []
-    }
-   ],
-   "mode": "fuzz"
-  },
-  {
-   "id": "fuzz/fuzz0021/ttf",
-   "family": "fuzz",
-   "prog": "fuzz0021",
-   "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0021.wasm",
-   "split": "fuzz",
-   "exports": [
-    {
-     "name": "func",
-     "kinds": []
-    },
-    {
-     "name": "func_invoker",
-     "kinds": []
-    },
-    {
-     "name": "func_8",
-     "kinds": []
-    }
-   ],
-   "mode": "fuzz"
-  },
-  {
-   "id": "fuzz/fuzz0022/ttf",
-   "family": "fuzz",
-   "prog": "fuzz0022",
-   "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0022.wasm",
-   "split": "fuzz",
-   "exports": [
-    {
-     "name": "func",
-     "kinds": []
-    }
-   ],
-   "mode": "fuzz"
-  },
-  {
-   "id": "fuzz/fuzz0023/ttf",
-   "family": "fuzz",
-   "prog": "fuzz0023",
-   "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0023.wasm",
-   "split": "fuzz",
-   "exports": [
-    {
-     "name": "func",
-     "kinds": []
-    },
-    {
-     "name": "func_5_invoker",
      "kinds": []
     },
     {
@@ -617,18 +1662,120 @@
      "kinds": []
     },
     {
-     "name": "func_8",
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
      "kinds": []
     }
    ],
    "mode": "fuzz"
   },
   {
-   "id": "fuzz/fuzz0024/ttf",
+   "id": "fuzz/fuzz0099/ttf",
    "family": "fuzz",
-   "prog": "fuzz0024",
+   "prog": "fuzz0099",
    "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0024.wasm",
+   "wasm": "build/fuzz/fuzz0099.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_15",
+     "kinds": []
+    },
+    {
+     "name": "func_17",
+     "kinds": []
+    },
+    {
+     "name": "func_17_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_19",
+     "kinds": []
+    },
+    {
+     "name": "func_19_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0100/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0100",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0100.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_13_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0101/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0101",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0101.wasm",
    "split": "fuzz",
    "exports": [
     {
@@ -637,6 +1784,109 @@
     },
     {
      "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0102/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0102",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0102.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0103/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0103",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0103.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0104/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0104",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0104.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0105/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0105",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0105.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0106/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0106",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0106.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
      "kinds": []
     },
     {
@@ -656,11 +1906,11 @@
      "kinds": []
     },
     {
-     "name": "func_10_invoker",
+     "name": "func_11",
      "kinds": []
     },
     {
-     "name": "func_12",
+     "name": "func_12_invoker",
      "kinds": []
     },
     {
@@ -671,11 +1921,454 @@
    "mode": "fuzz"
   },
   {
-   "id": "fuzz/fuzz0025/ttf",
+   "id": "fuzz/fuzz0107/ttf",
    "family": "fuzz",
-   "prog": "fuzz0025",
+   "prog": "fuzz0107",
    "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0025.wasm",
+   "wasm": "build/fuzz/fuzz0107.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0108/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0108",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0108.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0109/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0109",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0109.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0110/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0110",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0110.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5",
+     "kinds": []
+    },
+    {
+     "name": "func_5_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0111/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0111",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0111.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0112/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0112",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0112.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0113/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0113",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0113.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0114/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0114",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0114.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0115/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0115",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0115.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0116/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0116",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0116.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    },
+    {
+     "name": "func_13_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_15",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0117/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0117",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0117.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0118/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0118",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0118.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_15_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_17",
+     "kinds": []
+    },
+    {
+     "name": "func_17_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_19",
+     "kinds": []
+    },
+    {
+     "name": "func_19_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_21",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0119/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0119",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0119.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0120/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0120",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0120.wasm",
    "split": "fuzz",
    "exports": [
     {
@@ -687,7 +2380,81 @@
      "kinds": []
     },
     {
-     "name": "func_8_invoker",
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    },
+    {
+     "name": "func_13_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_15_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0121/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0121",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0121.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0122/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0122",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0122.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
      "kinds": []
     },
     {
@@ -702,11 +2469,11 @@
    "mode": "fuzz"
   },
   {
-   "id": "fuzz/fuzz0026/ttf",
+   "id": "fuzz/fuzz0123/ttf",
    "family": "fuzz",
-   "prog": "fuzz0026",
+   "prog": "fuzz0123",
    "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0026.wasm",
+   "wasm": "build/fuzz/fuzz0123.wasm",
    "split": "fuzz",
    "exports": [
     {
@@ -717,11 +2484,11 @@
    "mode": "fuzz"
   },
   {
-   "id": "fuzz/fuzz0027/ttf",
+   "id": "fuzz/fuzz0124/ttf",
    "family": "fuzz",
-   "prog": "fuzz0027",
+   "prog": "fuzz0124",
    "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0027.wasm",
+   "wasm": "build/fuzz/fuzz0124.wasm",
    "split": "fuzz",
    "exports": [
     {
@@ -729,11 +2496,15 @@
      "kinds": []
     },
     {
-     "name": "func_6_invoker",
+     "name": "func_invoker",
      "kinds": []
     },
     {
-     "name": "func_10",
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
      "kinds": []
     },
     {
@@ -741,11 +2512,73 @@
      "kinds": []
     },
     {
-     "name": "func_13",
+     "name": "func_12",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
      "kinds": []
     },
     {
      "name": "func_14",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0125/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0125",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0125.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0126/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0126",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0126.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
      "kinds": []
     },
     {
@@ -772,11 +2605,21 @@
    "mode": "fuzz"
   },
   {
-   "id": "fuzz/fuzz0028/ttf",
+   "id": "fuzz/fuzz0127/ttf",
    "family": "fuzz",
-   "prog": "fuzz0028",
+   "prog": "fuzz0127",
    "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0028.wasm",
+   "wasm": "build/fuzz/fuzz0127.wasm",
+   "split": "fuzz",
+   "exports": [],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0128/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0128",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0128.wasm",
    "split": "fuzz",
    "exports": [
     {
@@ -787,11 +2630,26 @@
    "mode": "fuzz"
   },
   {
-   "id": "fuzz/fuzz0029/ttf",
+   "id": "fuzz/fuzz0129/ttf",
    "family": "fuzz",
-   "prog": "fuzz0029",
+   "prog": "fuzz0129",
    "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0029.wasm",
+   "wasm": "build/fuzz/fuzz0129.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0130/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0130",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0130.wasm",
    "split": "fuzz",
    "exports": [
     {
@@ -803,58 +2661,72 @@
      "kinds": []
     },
     {
-     "name": "func_7_invoker",
+     "name": "func_7",
      "kinds": []
     },
     {
-     "name": "func_9_invoker",
+     "name": "func_8_invoker",
      "kinds": []
     },
     {
-     "name": "func_11_invoker",
+     "name": "func_10_invoker",
      "kinds": []
     },
     {
-     "name": "func_13",
-     "kinds": []
-    },
-    {
-     "name": "func_17",
-     "kinds": []
-    },
-    {
-     "name": "func_17_invoker",
-     "kinds": []
-    },
-    {
-     "name": "func_19",
-     "kinds": []
-    },
-    {
-     "name": "func_19_invoker",
-     "kinds": []
-    },
-    {
-     "name": "func_21_invoker",
-     "kinds": []
-    },
-    {
-     "name": "func_23",
-     "kinds": []
-    },
-    {
-     "name": "func_23_invoker",
+     "name": "func_12",
      "kinds": []
     }
    ],
    "mode": "fuzz"
   },
   {
-   "id": "fuzz/fuzz0030/ttf",
+   "id": "fuzz/fuzz0131/ttf",
    "family": "fuzz",
-   "prog": "fuzz0030",
+   "prog": "fuzz0131",
    "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0030.wasm",
+   "wasm": "build/fuzz/fuzz0131.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0132/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0132",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0132.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0133/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0133",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0133.wasm",
    "split": "fuzz",
    "exports": [
     {
@@ -866,7 +2738,363 @@
      "kinds": []
     },
     {
+     "name": "func_5_invoker",
+     "kinds": []
+    },
+    {
      "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0134/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0134",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0134.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0135/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0135",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0135.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_14",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0136/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0136",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0136.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_15",
+     "kinds": []
+    },
+    {
+     "name": "func_16",
+     "kinds": []
+    },
+    {
+     "name": "func_16_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_18_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_20",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0137/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0137",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0137.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0138/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0138",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0138.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0139/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0139",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0139.wasm",
+   "split": "fuzz",
+   "exports": [],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0140/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0140",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0140.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0141/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0141",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0141.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0142/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0142",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0142.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    },
+    {
+     "name": "func_13",
+     "kinds": []
+    },
+    {
+     "name": "func_15",
+     "kinds": []
+    },
+    {
+     "name": "func_16",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0143/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0143",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0143.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0144/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0144",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0144.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
      "kinds": []
     },
     {
@@ -888,13 +3116,456 @@
     {
      "name": "func_12",
      "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0145/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0145",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0145.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0146/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0146",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0146.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
     },
     {
-     "name": "func_12_invoker",
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0147/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0147",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0147.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_13",
+     "kinds": []
+    },
+    {
+     "name": "func_16",
+     "kinds": []
+    },
+    {
+     "name": "func_19",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0148/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0148",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0148.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0149/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0149",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0149.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0150/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0150",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0150.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
      "kinds": []
     },
     {
      "name": "func_14",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0151/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0151",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0151.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0152/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0152",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0152.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    },
+    {
+     "name": "func_13",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0153/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0153",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0153.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0154/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0154",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0154.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0155/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0155",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0155.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0156/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0156",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0156.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0157/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0157",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0157.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0158/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0158",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0158.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0159/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0159",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0159.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0160/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0160",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0160.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0161/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0161",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0161.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    },
+    {
+     "name": "func_13_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_15",
      "kinds": []
     },
     {
@@ -902,18 +3573,18 @@
      "kinds": []
     },
     {
-     "name": "func_17",
+     "name": "func_18",
      "kinds": []
     }
    ],
    "mode": "fuzz"
   },
   {
-   "id": "fuzz/fuzz0031/ttf",
+   "id": "fuzz/fuzz0162/ttf",
    "family": "fuzz",
-   "prog": "fuzz0031",
+   "prog": "fuzz0162",
    "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0031.wasm",
+   "wasm": "build/fuzz/fuzz0162.wasm",
    "split": "fuzz",
    "exports": [
     {
@@ -924,21 +3595,51 @@
    "mode": "fuzz"
   },
   {
-   "id": "fuzz/fuzz0032/ttf",
+   "id": "fuzz/fuzz0163/ttf",
    "family": "fuzz",
-   "prog": "fuzz0032",
+   "prog": "fuzz0163",
    "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0032.wasm",
+   "wasm": "build/fuzz/fuzz0163.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0164/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0164",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0164.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0165/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0165",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0165.wasm",
    "split": "fuzz",
    "exports": [],
    "mode": "fuzz"
   },
   {
-   "id": "fuzz/fuzz0033/ttf",
+   "id": "fuzz/fuzz0166/ttf",
    "family": "fuzz",
-   "prog": "fuzz0033",
+   "prog": "fuzz0166",
    "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0033.wasm",
+   "wasm": "build/fuzz/fuzz0166.wasm",
    "split": "fuzz",
    "exports": [
     {
@@ -946,7 +3647,68 @@
      "kinds": []
     },
     {
-     "name": "func_5",
+     "name": "func_6",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0167/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0167",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0167.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0168/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0168",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0168.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0169/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0169",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0169.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
      "kinds": []
     },
     {
@@ -965,11 +3727,259 @@
    "mode": "fuzz"
   },
   {
-   "id": "fuzz/fuzz0034/ttf",
+   "id": "fuzz/fuzz0170/ttf",
    "family": "fuzz",
-   "prog": "fuzz0034",
+   "prog": "fuzz0170",
    "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0034.wasm",
+   "wasm": "build/fuzz/fuzz0170.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0171/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0171",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0171.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5",
+     "kinds": []
+    },
+    {
+     "name": "func_5_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_14",
+     "kinds": []
+    },
+    {
+     "name": "func_14_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_16_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_18",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0172/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0172",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0172.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    },
+    {
+     "name": "func_13",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0173/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0173",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0173.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    },
+    {
+     "name": "func_13",
+     "kinds": []
+    },
+    {
+     "name": "func_13_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_15",
+     "kinds": []
+    },
+    {
+     "name": "func_15_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_17",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0174/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0174",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0174.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0175/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0175",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0175.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0176/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0176",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0176.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0177/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0177",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0177.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0178/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0178",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0178.wasm",
    "split": "fuzz",
    "exports": [
     {
@@ -992,11 +4002,1939 @@
    "mode": "fuzz"
   },
   {
-   "id": "fuzz/fuzz0035/ttf",
+   "id": "fuzz/fuzz0179/ttf",
    "family": "fuzz",
-   "prog": "fuzz0035",
+   "prog": "fuzz0179",
    "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0035.wasm",
+   "wasm": "build/fuzz/fuzz0179.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0180/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0180",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0180.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0181/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0181",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0181.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0182/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0182",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0182.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0183/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0183",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0183.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0184/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0184",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0184.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0185/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0185",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0185.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0186/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0186",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0186.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0187/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0187",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0187.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0188/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0188",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0188.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0189/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0189",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0189.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0190/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0190",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0190.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0191/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0191",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0191.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_14",
+     "kinds": []
+    },
+    {
+     "name": "func_15",
+     "kinds": []
+    },
+    {
+     "name": "func_16_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_18",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0192/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0192",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0192.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0193/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0193",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0193.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0194/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0194",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0194.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0195/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0195",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0195.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_15",
+     "kinds": []
+    },
+    {
+     "name": "func_15_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0196/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0196",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0196.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0197/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0197",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0197.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0198/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0198",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0198.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0199/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0199",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0199.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0200/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0200",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0200.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0201/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0201",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0201.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0202/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0202",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0202.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0203/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0203",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0203.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0204/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0204",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0204.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_15",
+     "kinds": []
+    },
+    {
+     "name": "func_16",
+     "kinds": []
+    },
+    {
+     "name": "func_16_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_18",
+     "kinds": []
+    },
+    {
+     "name": "func_19",
+     "kinds": []
+    },
+    {
+     "name": "func_19_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_21",
+     "kinds": []
+    },
+    {
+     "name": "func_21_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_24",
+     "kinds": []
+    },
+    {
+     "name": "func_24_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0205/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0205",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0205.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0206/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0206",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0206.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0207/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0207",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0207.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_15_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_17",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0208/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0208",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0208.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0209/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0209",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0209.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0210/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0210",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0210.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0211/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0211",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0211.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5",
+     "kinds": []
+    },
+    {
+     "name": "func_5_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0212/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0212",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0212.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0213/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0213",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0213.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0214/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0214",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0214.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_14_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_16",
+     "kinds": []
+    },
+    {
+     "name": "func_19",
+     "kinds": []
+    },
+    {
+     "name": "func_19_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0215/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0215",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0215.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0216/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0216",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0216.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0217/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0217",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0217.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0218/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0218",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0218.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_13_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_15",
+     "kinds": []
+    },
+    {
+     "name": "func_15_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_17",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0219/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0219",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0219.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0220/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0220",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0220.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0221/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0221",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0221.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0222/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0222",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0222.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0223/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0223",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0223.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_14_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_16",
+     "kinds": []
+    },
+    {
+     "name": "func_16_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_19",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0224/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0224",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0224.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0225/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0225",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0225.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0226/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0226",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0226.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_14",
+     "kinds": []
+    },
+    {
+     "name": "func_15",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0227/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0227",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0227.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_13",
+     "kinds": []
+    },
+    {
+     "name": "func_15",
+     "kinds": []
+    },
+    {
+     "name": "func_16",
+     "kinds": []
+    },
+    {
+     "name": "func_16_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_18_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_20_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0228/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0228",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0228.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0229/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0229",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0229.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_13",
+     "kinds": []
+    },
+    {
+     "name": "func_15_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0230/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0230",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0230.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0231/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0231",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0231.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0232/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0232",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0232.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0233/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0233",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0233.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    },
+    {
+     "name": "func_13",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0234/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0234",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0234.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0235/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0235",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0235.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0236/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0236",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0236.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0237/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0237",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0237.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_14",
+     "kinds": []
+    },
+    {
+     "name": "func_14_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_16",
+     "kinds": []
+    },
+    {
+     "name": "func_17",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0238/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0238",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0238.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0239/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0239",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0239.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0240/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0240",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0240.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0241/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0241",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0241.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0242/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0242",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0242.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_14",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0243/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0243",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0243.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_13_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0244/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0244",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0244.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0245/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0245",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0245.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0246/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0246",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0246.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0247/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0247",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0247.wasm",
    "split": "fuzz",
    "exports": [
     {
@@ -1028,18 +5966,224 @@
      "kinds": []
     },
     {
-     "name": "func_13",
+     "name": "func_12",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
      "kinds": []
     }
    ],
    "mode": "fuzz"
   },
   {
-   "id": "fuzz/fuzz0036/ttf",
+   "id": "fuzz/fuzz0248/ttf",
    "family": "fuzz",
-   "prog": "fuzz0036",
+   "prog": "fuzz0248",
    "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0036.wasm",
+   "wasm": "build/fuzz/fuzz0248.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0249/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0249",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0249.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0250/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0250",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0250.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_14_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_16_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_18",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0251/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0251",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0251.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_14",
+     "kinds": []
+    },
+    {
+     "name": "func_14_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_16_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_18_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_20",
+     "kinds": []
+    },
+    {
+     "name": "func_21",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0252/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0252",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0252.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0253/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0253",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0253.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0254/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0254",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0254.wasm",
    "split": "fuzz",
    "exports": [
     {
@@ -1051,18 +6195,61 @@
      "kinds": []
     },
     {
-     "name": "func_5_invoker",
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_14",
+     "kinds": []
+    },
+    {
+     "name": "func_14_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_16",
      "kinds": []
     }
    ],
    "mode": "fuzz"
   },
   {
-   "id": "fuzz/fuzz0037/ttf",
+   "id": "fuzz/fuzz0255/ttf",
    "family": "fuzz",
-   "prog": "fuzz0037",
+   "prog": "fuzz0255",
    "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0037.wasm",
+   "wasm": "build/fuzz/fuzz0255.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0256/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0256",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0256.wasm",
    "split": "fuzz",
    "exports": [
     {
@@ -1070,7 +6257,172 @@
      "kinds": []
     },
     {
-     "name": "func_6_invoker",
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_14",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0257/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0257",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0257.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0258/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0258",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0258.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    },
+    {
+     "name": "func_13",
+     "kinds": []
+    },
+    {
+     "name": "func_13_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0259/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0259",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0259.wasm",
+   "split": "fuzz",
+   "exports": [],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0260/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0260",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0260.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0261/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0261",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0261.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0262/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0262",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0262.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
      "kinds": []
     },
     {
@@ -1085,11 +6437,11 @@
    "mode": "fuzz"
   },
   {
-   "id": "fuzz/fuzz0038/ttf",
+   "id": "fuzz/fuzz0263/ttf",
    "family": "fuzz",
-   "prog": "fuzz0038",
+   "prog": "fuzz0263",
    "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0038.wasm",
+   "wasm": "build/fuzz/fuzz0263.wasm",
    "split": "fuzz",
    "exports": [
     {
@@ -1097,7 +6449,34 @@
      "kinds": []
     },
     {
-     "name": "func_6_invoker",
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0264/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0264",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0264.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5_invoker",
      "kinds": []
     },
     {
@@ -1105,7 +6484,255 @@
      "kinds": []
     },
     {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_15",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0265/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0265",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0265.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0266/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0266",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0266.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
      "name": "func_9_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0267/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0267",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0267.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0268/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0268",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0268.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_14_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0269/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0269",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0269.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0270/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0270",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0270.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0271/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0271",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0271.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0272/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0272",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0272.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
      "kinds": []
     },
     {
@@ -1115,44 +6742,229 @@
     {
      "name": "func_14",
      "kinds": []
-    },
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0273/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0273",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0273.wasm",
+   "split": "fuzz",
+   "exports": [
     {
-     "name": "func_15_invoker",
+     "name": "func",
      "kinds": []
     },
     {
-     "name": "func_18",
+     "name": "func_5",
      "kinds": []
     },
     {
-     "name": "func_20",
+     "name": "func_5_invoker",
      "kinds": []
     },
     {
-     "name": "func_21_invoker",
+     "name": "func_7",
      "kinds": []
     },
     {
-     "name": "func_23",
+     "name": "func_7_invoker",
      "kinds": []
     },
     {
-     "name": "func_24",
-     "kinds": []
-    },
-    {
-     "name": "func_24_invoker",
+     "name": "func_9",
      "kinds": []
     }
    ],
    "mode": "fuzz"
   },
   {
-   "id": "fuzz/fuzz0039/ttf",
+   "id": "fuzz/fuzz0274/ttf",
    "family": "fuzz",
-   "prog": "fuzz0039",
+   "prog": "fuzz0274",
    "cfg": "ttf",
-   "wasm": "build/fuzz/fuzz0039.wasm",
+   "wasm": "build/fuzz/fuzz0274.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0275/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0275",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0275.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0276/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0276",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0276.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0277/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0277",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0277.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0278/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0278",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0278.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0279/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0279",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0279.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0280/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0280",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0280.wasm",
    "split": "fuzz",
    "exports": [
     {
@@ -1165,6 +6977,1710 @@
     },
     {
      "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0281/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0281",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0281.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0282/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0282",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0282.wasm",
+   "split": "fuzz",
+   "exports": [],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0283/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0283",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0283.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0284/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0284",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0284.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0285/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0285",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0285.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0286/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0286",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0286.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0287/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0287",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0287.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    },
+    {
+     "name": "func_13",
+     "kinds": []
+    },
+    {
+     "name": "func_14",
+     "kinds": []
+    },
+    {
+     "name": "func_14_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_16",
+     "kinds": []
+    },
+    {
+     "name": "func_16_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_18",
+     "kinds": []
+    },
+    {
+     "name": "func_18_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0288/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0288",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0288.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0289/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0289",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0289.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0290/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0290",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0290.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    },
+    {
+     "name": "func_13_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_15",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0291/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0291",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0291.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0292/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0292",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0292.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0293/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0293",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0293.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0294/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0294",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0294.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0295/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0295",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0295.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0296/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0296",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0296.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0297/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0297",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0297.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_14",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0298/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0298",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0298.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0299/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0299",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0299.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0300/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0300",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0300.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    },
+    {
+     "name": "func_14_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_16_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_19",
+     "kinds": []
+    },
+    {
+     "name": "func_20_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0301/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0301",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0301.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0302/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0302",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0302.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0303/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0303",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0303.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5",
+     "kinds": []
+    },
+    {
+     "name": "func_5_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0304/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0304",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0304.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0305/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0305",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0305.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0306/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0306",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0306.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0307/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0307",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0307.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_14",
+     "kinds": []
+    },
+    {
+     "name": "func_16",
+     "kinds": []
+    },
+    {
+     "name": "func_18",
+     "kinds": []
+    },
+    {
+     "name": "func_18_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_20",
+     "kinds": []
+    },
+    {
+     "name": "func_21_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_23_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_25_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_27",
+     "kinds": []
+    },
+    {
+     "name": "func_29_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_32_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_34",
+     "kinds": []
+    },
+    {
+     "name": "func_34_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_36",
+     "kinds": []
+    },
+    {
+     "name": "func_38",
+     "kinds": []
+    },
+    {
+     "name": "func_39",
+     "kinds": []
+    },
+    {
+     "name": "func_39_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_41",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0308/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0308",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0308.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0309/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0309",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0309.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_5_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0310/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0310",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0310.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_14_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_16",
+     "kinds": []
+    },
+    {
+     "name": "func_17",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0311/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0311",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0311.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0312/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0312",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0312.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_15",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0313/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0313",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0313.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_13",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0314/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0314",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0314.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0315/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0315",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0315.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    },
+    {
+     "name": "func_12_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_14",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0316/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0316",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0316.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0317/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0317",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0317.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_13_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_15_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0318/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0318",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0318.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_13_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_15",
+     "kinds": []
+    },
+    {
+     "name": "func_15_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0319/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0319",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0319.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0320/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0320",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0320.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0321/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0321",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0321.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0322/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0322",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0322.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0323/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0323",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0323.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0324/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0324",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0324.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_12",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0325/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0325",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0325.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0326/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0326",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0326.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0327/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0327",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0327.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0328/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0328",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0328.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_13",
+     "kinds": []
+    },
+    {
+     "name": "func_14",
+     "kinds": []
+    },
+    {
+     "name": "func_15",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0329/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0329",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0329.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_11",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0330/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0330",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0330.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    },
+    {
+     "name": "func_7_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0331/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0331",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0331.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0332/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0332",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0332.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0333/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0333",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0333.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_9",
+     "kinds": []
+    },
+    {
+     "name": "func_9_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0334/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0334",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0334.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_6",
+     "kinds": []
+    },
+    {
+     "name": "func_6_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_8_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_10_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_13",
+     "kinds": []
+    },
+    {
+     "name": "func_13_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_15",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0335/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0335",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0335.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0336/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0336",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0336.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0337/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0337",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0337.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_8",
+     "kinds": []
+    },
+    {
+     "name": "func_10",
+     "kinds": []
+    },
+    {
+     "name": "func_11_invoker",
+     "kinds": []
+    },
+    {
+     "name": "func_13",
+     "kinds": []
+    },
+    {
+     "name": "func_13_invoker",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0338/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0338",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0338.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
+     "kinds": []
+    },
+    {
+     "name": "func_7",
+     "kinds": []
+    }
+   ],
+   "mode": "fuzz"
+  },
+  {
+   "id": "fuzz/fuzz0339/ttf",
+   "family": "fuzz",
+   "prog": "fuzz0339",
+   "cfg": "ttf",
+   "wasm": "build/fuzz/fuzz0339.wasm",
+   "split": "fuzz",
+   "exports": [
+    {
+     "name": "func",
      "kinds": []
     }
    ],

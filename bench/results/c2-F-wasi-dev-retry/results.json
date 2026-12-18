@@ -1,0 +1,111 @@
+{
+ "commit": "001737b",
+ "results": [
+  {
+   "id": "wasi/c_primes/zigcc-Os",
+   "split": "dev",
+   "family": "c",
+   "cfg": "zigcc-Os",
+   "prog": "c_primes",
+   "bytes": 26925,
+   "items": {
+    "default": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 5,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.fd_fdstat_get": 1,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    },
+    "small": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 5,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.fd_fdstat_get": 1,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    },
+    "bad": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 1,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 4,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.fd_write": 1,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "larger": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "status": "timeout",
+     "code": null,
+     "refs_agree": true,
+     "model_node": false,
+     "model_wasmtime": false,
+     "host_calls": null,
+     "faults": null,
+     "calls": null,
+     "why": "model: timeout ; node: status exit, model timeout; wasmtime: status exit, model timeout"
+    }
+   },
+   "errors": [],
+   "t_diff": 172.10882663726807
+  },
+  {
+   "id": "wasi/c_random_clock/zigcc-Os",
+   "split": "dev",
+   "family": "c",
+   "cfg": "zigcc-Os",
+   "prog": "c_random_clock",
+   "bytes": 23407,
+   "items": {
+    "default": {
+     "lift": true,
+     "cert": true,
+     "diff": false,
+     "status": "timeout",
+     "code": null,
+     "refs_agree": true,
+     "model_node": false,
+     "model_wasmtime": false,
+     "host_calls": null,
+     "faults": null,
+     "calls": null,
+     "why": "model: timeout ; node: status exit, model timeout; wasmtime: status exit, model timeout"
+    }
+   },
+   "errors": [],
+   "t_diff": 120.05532670021057
+  }
+ ]
+}

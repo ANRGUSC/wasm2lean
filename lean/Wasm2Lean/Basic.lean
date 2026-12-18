@@ -1,0 +1,226 @@
+/-
+  Wasm2Lean.Basic — abstract syntax of the WebAssembly core modules that the
+  lifter works on.  Integer core (i32/i64), memory, control flow, calls,
+  globals, tables for call_indirect.  Float arithmetic is decoded but has no
+  semantics (`Instr.fnum`), float values are carried as raw bits.
+-/
+namespace Wasm2Lean
+
+inductive ValType
+  | i32 | i64 | f32 | f64 | v128 | funcref | externref
+  deriving DecidableEq, Repr, Inhabited
+
+/-- Runtime values. Floats are raw IEEE bit patterns. -/
+inductive Value
+  | i32 (v : BitVec 32)
+  | i64 (v : BitVec 64)
+  | f32 (v : BitVec 32)
+  | f64 (v : BitVec 64)
+  deriving DecidableEq, Repr, Inhabited
+
+structure FuncType where
+  params : List ValType
+  results : List ValType
+  deriving DecidableEq, Repr, Inhabited
+
+inductive BlockType
+  | empty
+  | val (t : ValType)
+  | idx (i : Nat)
+  deriving DecidableEq, Repr, Inhabited
+
+inductive Width | w32 | w64
+  deriving DecidableEq, Repr, Inhabited
+
+inductive IUnOp | clz | ctz | popcnt | ext8s | ext16s | ext32s
+  deriving DecidableEq, Repr, Inhabited
+
+inductive IBinOp
+  | add | sub | mul | divS | divU | remS | remU
+  | and | or | xor | shl | shrS | shrU | rotl | rotr
+  deriving DecidableEq, Repr, Inhabited
+
+inductive IRelOp | eq | ne | ltS | ltU | gtS | gtU | leS | leU | geS | geU
+  deriving DecidableEq, Repr, Inhabited
+
+inductive CvtOp
+  | wrapI64 | extendI32S | extendI32U
+  | i32ReinterpretF32 | i64ReinterpretF64 | f32ReinterpretI32 | f64ReinterpretI64
+  deriving DecidableEq, Repr, Inhabited
+
+inductive LoadOp
+  | i32 | i64 | f32 | f64
+  | i32_8s | i32_8u | i32_16s | i32_16u
+  | i64_8s | i64_8u | i64_16s | i64_16u | i64_32s | i64_32u
+  deriving DecidableEq, Repr, Inhabited
+
+inductive StoreOp
+  | i32 | i64 | f32 | f64
+  | i32_8 | i32_16 | i64_8 | i64_16 | i64_32
+  deriving DecidableEq, Repr, Inhabited
+
+mutual
+  inductive Instr
+    | unreachable
+    | nop
+    | block (bt : BlockType) (body : Instrs)
+    | loop (bt : BlockType) (body : Instrs)
+    | ite (bt : BlockType) (thn els : Instrs)
+    | br (l : Nat)
+    | brIf (l : Nat)
+    | brTable (ls : List Nat) (dflt : Nat)
+    | ret
+    | call (f : Nat)
+    | callIndirect (ty : Nat) (table : Nat)
+    | drop
+    | select
+    | localGet (i : Nat)
+    | localSet (i : Nat)
+    | localTee (i : Nat)
+    | globalGet (i : Nat)
+    | globalSet (i : Nat)
+    | load (op : LoadOp) (align offset : Nat)
+    | store (op : StoreOp) (align offset : Nat)
+    | memorySize
+    | memoryGrow
+    | memoryCopy
+    | memoryFill
+    | i32Const (v : BitVec 32)
+    | i64Const (v : BitVec 64)
+    | f32Const (v : BitVec 32)
+    | f64Const (v : BitVec 64)
+    | iunop (w : Width) (op : IUnOp)
+    | ibinop (w : Width) (op : IBinOp)
+    | ieqz (w : Width)
+    | irelop (w : Width) (op : IRelOp)
+    | cvt (op : CvtOp)
+    /-- float numeric instruction without immediates (no semantics) -/
+    | fnum (opcode : Nat)
+    /-- any other decoded instruction (no semantics): opcode, sub-opcode, immediates -/
+    | other (opcode sub : Nat) (imms : List Nat)
+  inductive Instrs
+    | nil
+    | cons (i : Instr) (is : Instrs)
+end
+
+instance : Inhabited Instrs := ⟨.nil⟩
+instance : Inhabited Instr := ⟨.nop⟩
+
+infixr:67 " ;; " => Instrs.cons
+
+def Instrs.ofList : List Instr → Instrs
+  | [] => .nil
+  | i :: is => .cons i (Instrs.ofList is)
+
+def Instrs.length : Instrs → Nat
+  | .nil => 0
+  | .cons _ is => is.length + 1
+
+structure Limits where
+  min : Nat
+  max : Option Nat
+  deriving DecidableEq, Repr, Inhabited
+
+inductive ImportDesc
+  | func (ty : Nat)
+  | table (ref : ValType) (lim : Limits)
+  | mem (lim : Limits)
+  | global (t : ValType) (mutable : Bool)
+  deriving DecidableEq, Repr, Inhabited
+
+/-- Names are kept as raw UTF-8 bytes so that the decoder is kernel-reducible. -/
+structure Import where
+  module : List Nat
+  name : List Nat
+  desc : ImportDesc
+  deriving Repr, Inhabited
+
+structure Func where
+  type : Nat
+  locals : List ValType
+  body : Instrs
+  deriving Inhabited
+
+structure Global where
+  type : ValType
+  mutable : Bool
+  init : Instrs
+  deriving Inhabited
+
+structure Export where
+  name : List Nat
+  kind : Nat    -- 0 func, 1 table, 2 mem, 3 global
+  idx : Nat
+  deriving Repr, Inhabited
+
+inductive SegMode
+  | active (idx : Nat) (offset : Instrs)
+  | passive
+  | declarative
+  deriving Inhabited
+
+structure Elem where
+  mode : SegMode
+  funcs : List (Option Nat)
+  deriving Inhabited
+
+structure Data where
+  mode : SegMode
+  bytes : List Nat
+  deriving Inhabited
+
+structure Table where
+  ref : ValType
+  lim : Limits
+  deriving Repr, Inhabited
+
+structure Module where
+  types : List FuncType
+  imports : List Import
+  funcs : List Func
+  tables : List Table
+  mems : List Limits
+  globals : List Global
+  exports : List Export
+  start : Option Nat
+  elems : List Elem
+  datas : List Data
+  dataCount : Option Nat
+  deriving Inhabited
+
+namespace Module
+
+def importedFuncTypes (m : Module) : List Nat :=
+  m.imports.filterMap fun i => match i.desc with | .func t => some t | _ => none
+
+def importedGlobalTypes (m : Module) : List ValType :=
+  m.imports.filterMap fun i => match i.desc with | .global t _ => some t | _ => none
+
+def nImportedFuncs (m : Module) : Nat := m.importedFuncTypes.length
+
+/-- Value types of the whole global index space (imports first). -/
+def globalTypes (m : Module) : List ValType :=
+  m.importedGlobalTypes ++ m.globals.map (·.type)
+
+/-- Type of function `f` in the function index space (imports first). -/
+def funcType (m : Module) (f : Nat) : Option FuncType :=
+  match m.importedFuncTypes[f]? with
+  | some t => m.types[t]?
+  | none =>
+    match m.funcs[f - m.nImportedFuncs]? with
+    | some fn => m.types[fn.type]?
+    | none => none
+
+def blockParams (m : Module) : BlockType → Nat
+  | .empty => 0
+  | .val _ => 0
+  | .idx i => match m.types[i]? with | some ft => ft.params.length | none => 0
+
+def blockResults (m : Module) : BlockType → Nat
+  | .empty => 0
+  | .val _ => 1
+  | .idx i => match m.types[i]? with | some ft => ft.results.length | none => 0
+
+end Module
+
+end Wasm2Lean

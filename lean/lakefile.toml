@@ -1,0 +1,14 @@
+name = "wasm2lean"
+version = "0.1.0"
+defaultTargets = ["Wasm2Lean"]
+
+[[lean_lib]]
+name = "Wasm2Lean"
+
+[[lean_lib]]
+name = "Generated"
+globs = ["Generated.+"]
+
+[[lean_exe]]
+name = "w2lrun"
+root = "Main"

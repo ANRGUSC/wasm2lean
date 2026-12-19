@@ -718,7 +718,7 @@ def equiv_file(PA, PB, pairs, name, state=True):
     lines += ['namespace %s\n' % name]
     spans, skipped = {}, {}
     n = sum(x.count('\n') + 1 for x in lines)
-    tied = {}
+    tied, tied_sp = {}, {}
     for idx, (label, fa, fb) in enumerate(pairs):
         for key, mk in ((idx, equiv_command), (('state', idx), state_command if state else None)):
             if mk is None:
@@ -730,12 +730,16 @@ def equiv_file(PA, PB, pairs, name, state=True):
             m = re.search(r'^-- globals that start equal besides the stack pointer \(first build, second build\): (.*)$', cmd, re.M)
             if m:
                 tied[key] = m.group(1)
+            m = re.search(r'^-- the stack pointers start equal, one build has no frame: (.*)$', cmd, re.M)
+            if m:
+                tied_sp[key] = m.group(1)
             k = cmd.count('\n') + 1
             spans[key] = (n + 1, n + k)
             lines += [cmd, '']
             n += k + 1
     lines.append('end %s' % name)
     equiv_file.tied = tied
+    equiv_file.tied_sp = tied_sp
     return '\n'.join(lines) + '\n', spans, skipped
 
 
@@ -750,7 +754,7 @@ def run_equiv(repA, repB, pairs, outdir, timeout=1800, mutate=None, name=None, s
     A, B = PA.ml, PB.ml
     name = name or 'Equiv_%s__%s' % (A.name, B.name)
     text, spans, skipped = equiv_file(PA, PB, pairs, name, state=state)
-    tied = equiv_file.tied
+    tied, tied_sp = equiv_file.tied, equiv_file.tied_sp
     out = {'pairs': [], 'wall': 0.0, 'out': '', 'file': name + '.lean'}
     res, ax, done, bad, timed_out = {}, {}, {}, [], False
     usable = repA['certified'] and repB['certified']
@@ -790,6 +794,8 @@ def run_equiv(repA, repB, pairs, outdir, timeout=1800, mutate=None, name=None, s
         e['data'] = [dn[h] for h in named if h in dn]
         if key in tied:
             e['tied'] = tied[key]
+        if key in tied_sp:
+            e['tied_sp'] = tied_sp[key]
         if rhs != 'True':
             e['residual'] = rhs
             if notes:

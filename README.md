@@ -259,3 +259,7 @@ bench/             corpus, build.py, run.py, fuzz.py, wild.py, harness.mjs, resu
 ## License
 
 BSD 3-Clause. See [LICENSE](LICENSE).
+
+## Contributing
+
+We welcome contributions, including AI-assisted work. See [CONTRIBUTING.md](CONTRIBUTING.md) for project-specific starting points and review guidelines.

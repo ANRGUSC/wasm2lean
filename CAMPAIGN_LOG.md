@@ -17,7 +17,7 @@ descriptions; the axis table is repeated in `bench/RESULTS.md`.
 | B | Floats (all f32/f64 instructions, conversions, NaN choice) | `campaign2/B-floats` | merged (pull request 5). Not done: nothing is proved about NaN payloads beyond what the oracle model says; the 4 `v128` functions and the externref table instructions stay without semantics |
 | F | Host and WASI preview 1 | `campaign2/F-wasi` | merged (pull request 7), with main's trap-state fix merged and extended (issue #6). Regression `c2-F2`: 18 steps, official suite 27,177 / 0 in both interpreters, WASI dev 292 / 292, held-out first touch 58 / 62, official WASI test suite first touch 72 / 72 certified and 40 / 72 agreeing. See "Workstream F" below for what is not done |
 | G | Several modules (linking) | `campaign2/G-linking` (on top of F) | merged (pull request 8). Linking semantics, link certificates, multi-module track (held-out first touch 73 / 73, dev 253 / 261), official suite on the linking semantics 27,590 / 0, trap state across instances corrected for issue #6 with 13 of 13 mutants killed. See "Workstream G" below for what is not done |
-| E | Push-button properties | `campaign2/E-properties` | pull request open. Dev: frame contract 1,250 / 1,251, exact trap condition and termination bound for 621 / 621 loop-free functions, 1,018 / 1,060 loop-free build pairs proved equivalent (96.0%; 994 without a data-segment hypothesis), 761 also on the whole state. See "Workstream E" below for what is not done |
+| E | Push-button properties | `campaign2/E-properties` | pull request 9 open. Dev: frame contract 1,250 / 1,251, exact trap condition and termination bound for 621 / 621 loop-free functions, 1,018 / 1,060 loop-free build pairs proved equivalent (96.0%; 994 without a data-segment hypothesis), 761 also on the whole state. Held-out first touch: frame contract 235 / 235, 85 / 85 loop-free functions, 126 / 141 build pairs (89.4%, below the target; the 15 open pairs are the `wasm-opt` build with a fixed frame that a pointer argument can alias). See "Workstream E" below for what is not done |
 | H | Rust (`wasm32-unknown-unknown`, `wasm32-wasip1`, allocator and panic paths) | `campaign2/H-rust` (on top of E) | pull request open. `rust` track dev 995 / 995, held-out first touch 230 / 230; `rustwasi` dev 407 / 408 (one run limit), held-out first touch 105 / 105; 11 third-party Rust binaries 3,205 / 3,205 functions certified. Push-button properties on the Rust track: see "Workstream H" below |
 | I | Use (CLI, tutorial, CI) | | not started (`wasm2lean lift`, `check`, `wasi-run`, `link` exist) |
 
@@ -923,7 +923,13 @@ a data-segment hypothesis; 33 not attempted (32 of them because of an indirect c
   discharger is D's again; the properties use their own (`w2l_dischc`, `w2l_callc`). The
   side condition `host.indirect = none` is closed by `w2l_hp`, which matches that shape
   syntactically; `assumption` had unified every side condition with the context. The
-  whole regression was run again on the fixed commit (`c2-E3`).
+  whole regression was run again on the fixed commit (`c2-E3`): 10 steps, none failed,
+  summaries back to 595 of 603 and 78 of 85, properties as before.
+- **The stack-pointer tie was not recorded.** The statement carries it as a comment, but
+  the verdicts recorded only the other ties, so the summary said 0 where 323 statements tie
+  the stack pointers. Recorded since `38bceed`; the results of `c2-E2-props-dev` and
+  `c2-E3-props-dev` were tagged afterwards from the Lean files the runs wrote (no verdict
+  changes).
 - **Negative controls** for each of these (`bench/controls.py --only equiv`):
   `equiv-state` (a different value stored, a global set to another value, another global
   set, a write before a trap: proved on the observations and not on the whole state; a
@@ -938,9 +944,12 @@ a data-segment hypothesis; 33 not attempted (32 of them because of an indirect c
   `.olean` for a file with errors, so the comparison imported the one of an earlier run.
   Stale `.olean` files are now removed before every compilation (`check.py`, `prove.py`).
 
-### The numbers (`c2-E2-props-dev`, commit `28477bc`; `bench/RESULTS.md`, section E)
+### The numbers (`c2-E3-props-dev`, the final commit; `bench/RESULTS.md`, section E)
 
-Dev split, 355 modules, 1,251 functions:
+Dev split, 355 modules, 1,251 functions. The run on the final commit (`c2-E3-props-dev`)
+gives the same counts as `c2-E2-props-dev` on `28477bc` line for line, except that one
+`hexenc` pair now ends with an open case instead of running out of time (open 27, not
+finished 14; before 26 and 15):
 
 - frame contract: 1,250 of 1,251 functions (the one left is the `wat` module whose function
   reaches an import, about which nothing is assumed);
@@ -965,7 +974,7 @@ The 42 loop-free pairs not proved, by cause (from the open case Lean prints):
 |---|---|---|
 | 16 | `funcptr` apply, apply_twice (10) and `switch_dense` classify, opcode_len (6): `zigcc` against the others | a read at a computed index of a table in a data segment, at 1024 in one build and at 16384 in the other. Both segments are offered as hypotheses, but the value at a symbolic index needs a case split over the (bounded) index, which the tactics do not do; a version that did took 8.5 minutes for one pair and was dropped (see "Dead ends") |
 | 2 | `as_funcref` apply, twice | the function references are kept in memory at different addresses in the two builds (read at 96 in one), so the two functions read different cells: not equivalent as stated |
-| 5 | `hexenc` hex_decode_byte: `clang-O0` against the others | Lean does not finish (deep recursion in the kernel in the baseline; stopped for memory here, rerun below) |
+| 5 | `hexenc` hex_decode_byte: `clang-O0` against the others | against 4 of the others Lean does not finish in 15 minutes (about 6 GB each); against `wopt-O3` it finishes with an open case, not analysed further |
 | 5 | `utf8` utf8_encode against `wopt-O3` | Lean does not finish (heartbeat limit in `whnf`) |
 | 5 | `memgrow` grow_and_touch against `wopt-O3` | Lean does not finish (heartbeat limit) |
 | 4 | `memgrow` grow_and_touch, `clang-O0` against the others | an open case: `(pages << 16) + 16` does not overflow, which the tactics do not derive |
@@ -983,6 +992,23 @@ the observations only, as they should be. The other 12: `globals_state` bump and
 agree only under the data-segment hypothesis that it still has its initial value), and
 `utf8` utf8_encode, `clang-O0` against the others (4; an open case, not analysed further).
 
+### Held-out split, first touch (`c2-E3-props-heldout`, logged)
+
+85 modules, 235 functions: frame contract 235 of 235; all 85 loop-free functions attempted,
+with summary, exact trap condition (52 never trap, 33 trap under the stated condition) and
+fuel bound; loops 13 of 15 proved never to trap. Build pairs without loops: **126 of 141
+proved equivalent (89.4%)**, 114 kernel only, 12 with `bv_decide`, none under a data-segment
+hypothesis; 96 also on the whole state. Below the 95% target, and below dev (96.0%).
+
+All 15 open pairs are `wopt-O3` against another build, in `outparams` divmod and swap_if and
+`trap_paths` checked_index: functions that store through a pointer argument. The `wopt-O3`
+build has its frame at fixed addresses (17,392 to 17,404), and the open case shows it reading
+a value back from that frame after the store through the pointer. A caller that passes a
+pointer into that slot sees different results from the two builds, so the statements are
+false as written; the separation hypothesis that would exclude such pointers is generated
+for frames below the stack pointer and not for a frame at fixed addresses. Nothing was
+changed after the run.
+
 ### Not done in E
 
 - Equivalence of functions with loops: 1,370 dev build pairs have a loop in a build and none
@@ -996,7 +1022,8 @@ agree only under the data-segment hypothesis that it still has its initial value
   A read at a symbolic index of such a segment is not decided (16 dev pairs).
 - Scratch memory: a build whose frame was turned into fixed addresses by `wasm-opt` is
   equivalent on the observations only; a statement that leaves such an area out is not
-  written.
+  written, and no separation hypothesis keeps pointer arguments out of it (the 15 open
+  held-out pairs).
 - The open cases listed above: `hexenc` with the unoptimised build, `memgrow` (an
   overflow fact about `pages << 16`), `utf8` and `memgrow` against `wopt-O3` (heartbeat
   limit), `as_memory` peek16, `z_loops` sum_to (64-bit multiplication), `as_switch`

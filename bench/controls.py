@@ -560,6 +560,183 @@ SUMMARY_LEAK = '''(module (memory 1) (global $sp (mut i32) (i32.const 65536))
     local.get 1 i32.const 16 i32.add global.set $sp))
 '''
 
+# two builds for the property controls: `div` traps in the first and not in the second, `twice`
+# computes something else in the second; the other three are equivalent, written differently
+PROVE_A = '''(module (memory 1)
+  (func (export "div") (param i32 i32) (result i32) local.get 0 local.get 1 i32.div_u)
+  (func (export "safe_div") (param i32 i32) (result i32)
+    (if (result i32) (local.get 1) (then (i32.div_u (local.get 0) (local.get 1))) (else (i32.const 0))))
+  (func (export "peek") (param i32) (result i32) local.get 0 i32.load)
+  (func (export "inc") (param i32) (result i32) local.get 0 i32.const 1 i32.add)
+  (func (export "twice") (param i32) (result i32) local.get 0 local.get 0 i32.add))
+'''
+PROVE_L = '''(module
+  (func $sq (param i32) (result i32) (i32.mul (local.get 0) (local.get 0)))
+  (func $safe_div (param i32 i32) (result i32)
+    (if (result i32) (i32.eqz (local.get 1)) (then (i32.const 0)) (else (i32.div_u (local.get 0) (local.get 1)))))
+  ;; counted loop, no trap
+  (func (export "sum_to") (param $n i32) (result i32) (local $i i32) (local $s i32)
+    (block $out
+      (loop $top
+        (br_if $out (i32.ge_u (local.get $i) (local.get $n)))
+        (local.set $s (i32.add (local.get $s) (local.get $i)))
+        (local.set $i (i32.add (local.get $i) (i32.const 1)))
+        (br $top)))
+    (local.get $s))
+  ;; gcd: the divisor is tested before each division
+  (func (export "gcd") (param $a i32) (param $b i32) (result i32) (local $t i32)
+    (block $out
+      (loop $top
+        (br_if $out (i32.eqz (local.get $b)))
+        (local.set $t (i32.rem_u (local.get $a) (local.get $b)))
+        (local.set $a (local.get $b))
+        (local.set $b (local.get $t))
+        (br $top)))
+    (local.get $a))
+  ;; divides by an argument that never changes: traps exactly when it is zero and n > 0
+  (func (export "div_acc") (param $n i32) (param $d i32) (result i32) (local $i i32) (local $s i32)
+    (block $out
+      (loop $top
+        (br_if $out (i32.ge_u (local.get $i) (local.get $n)))
+        (local.set $s (i32.add (local.get $s) (i32.div_u (local.get $i) (local.get $d))))
+        (local.set $i (i32.add (local.get $i) (i32.const 1)))
+        (br $top)))
+    (local.get $s))
+  ;; two loops one after the other, the second calls functions without loops
+  (func (export "two") (param $n i32) (param $m i32) (result i32) (local $i i32) (local $s i32)
+    (block $out
+      (loop $top
+        (br_if $out (i32.ge_u (local.get $i) (local.get $n)))
+        (local.set $s (i32.add (local.get $s) (call $sq (local.get $i))))
+        (local.set $i (i32.add (local.get $i) (i32.const 1)))
+        (br $top)))
+    (local.set $i (i32.const 0))
+    (block $out2
+      (loop $top2
+        (br_if $out2 (i32.ge_u (local.get $i) (local.get $m)))
+        (local.set $s (i32.add (local.get $s) (call $safe_div (local.get $s) (local.get $i))))
+        (local.set $i (i32.add (local.get $i) (i32.const 1)))
+        (br $top2)))
+    (local.get $s))
+  ;; unreachable inside the loop on a path that can be taken
+  (func (export "bad") (param $n i32) (result i32) (local $i i32)
+    (block $out
+      (loop $top
+        (br_if $out (i32.ge_u (local.get $i) (local.get $n)))
+        (if (i32.eq (local.get $i) (i32.const 1000)) (then unreachable))
+        (local.set $i (i32.add (local.get $i) (i32.const 1)))
+        (br $top)))
+    (local.get $i))
+  ;; i64 collatz step count with a guard
+  (func (export "collatz") (param $x i64) (result i32) (local $c i32)
+    (block $out
+      (loop $top
+        (br_if $out (i64.le_u (local.get $x) (i64.const 1)))
+        (if (i64.eqz (i64.and (local.get $x) (i64.const 1)))
+          (then (local.set $x (i64.div_u (local.get $x) (i64.const 2))))
+          (else (local.set $x (i64.add (i64.mul (local.get $x) (i64.const 3)) (i64.const 1)))))
+        (local.set $c (i32.add (local.get $c) (i32.const 1)))
+        (br $top)))
+    (local.get $c))
+)
+'''
+
+PROVE_B = '''(module (memory 1)
+  (func (export "div") (param i32 i32) (result i32)
+    (if (result i32) (local.get 1) (then (i32.div_u (local.get 0) (local.get 1))) (else (i32.const 0))))
+  (func (export "safe_div") (param i32 i32) (result i32)
+    (block (result i32) (i32.const 0) (br_if 0 (i32.eqz (local.get 1))) (drop) (i32.div_u (local.get 0) (local.get 1))))
+  (func (export "peek") (param i32) (result i32) (i32.load offset=0 (local.get 0)))
+  (func (export "inc") (param i32) (result i32) (i32.sub (local.get 0) (i32.const -1)))
+  (func (export "twice") (param i32) (result i32) (i32.mul (local.get 0) (i32.const 3))))
+'''
+
+# data segments in an equivalence: `pick` reads a table in the first build and is a `br_table`
+# (`pick`, `pick2`) or a chain of comparisons (`pick3`) in the second; `pick2` returns 31 where
+# the table has 30.  PROVE_DC is PROVE_DB with a data segment that contradicts the table.
+PROVE_DA = r"""(module (memory 1)
+  (data (i32.const 64) "\0a\00\00\00\14\00\00\00\1e\00\00\00\28\00\00\00")
+  (func $t (param i32) (result i32)
+    (if (result i32) (i32.lt_u (local.get 0) (i32.const 4))
+      (then (i32.load (i32.add (i32.const 64) (i32.shl (local.get 0) (i32.const 2)))))
+      (else (i32.const 0))))
+  (func (export "pick") (param i32) (result i32) (call $t (local.get 0)))
+  (func (export "pick2") (param i32) (result i32) (call $t (local.get 0)))
+  (func (export "pick3") (param i32) (result i32) (call $t (local.get 0))))
+"""
+_PICK = """  (func (export "%s") (param i32) (result i32)
+    (block $d (block $3 (block $2 (block $1 (block $0
+      (br_table $0 $1 $2 $3 $d (local.get 0)))
+      (return (i32.const 10))) (return (i32.const 20))) (return (i32.const %d))) (return (i32.const 40)))
+    (i32.const 0))
+"""
+_PICK3 = """  (func (export "pick3") (param i32) (result i32)
+    (if (i32.eqz (local.get 0)) (then (return (i32.const 10))))
+    (if (i32.eq (local.get 0) (i32.const 1)) (then (return (i32.const 20))))
+    (if (i32.eq (local.get 0) (i32.const 2)) (then (return (i32.const 30))))
+    (if (i32.eq (local.get 0) (i32.const 3)) (then (return (i32.const 40))))
+    (i32.const 0))
+"""
+PROVE_DB = '(module (memory 1)\n' + _PICK % ('pick', 30) + _PICK % ('pick2', 31) + _PICK3 + ')\n'
+PROVE_DC = '(module (memory 1)\n  (data (i32.const 72) "\\ff")\n' + _PICK % ('pick', 30) + _PICK % ('pick2', 31) + _PICK3 + ')\n'
+
+# the whole state (`FRes.state`): every pair but `geth` returns the same and traps alike (equivalent
+# on the observations); `put2`, `setg2`, `setg3` and `trapw` leave another memory or global behind.
+# `getg` reads the corresponding global in both builds (proved: corresponding globals start
+# equal), `geth` another one (not proved)
+PROVE_SA = """(module (memory 1)
+  (global $g (mut i32) (i32.const 0))
+  (global $h (mut i32) (i32.const 0))
+  (func (export "put") (param i32 i32) (i32.store (local.get 0) (local.get 1)))
+  (func (export "put2") (param i32 i32) (i32.store (local.get 0) (local.get 1)))
+  (func (export "setg") (param i32) (result i32) (global.set $g (local.get 0)) (local.get 0))
+  (func (export "setg2") (param i32) (result i32) (global.set $g (local.get 0)) (local.get 0))
+  (func (export "setg3") (param i32) (result i32) (global.set $g (local.get 0)) (local.get 0))
+  (func (export "trapw") (param i32) (i32.store (i32.const 0) (local.get 0)) unreachable)
+  (func (export "getg") (result i32) (global.get $g))
+  (func (export "geth") (result i32) (global.get $h)))
+"""
+PROVE_SB = """(module (memory 1)
+  (global $g (mut i32) (i32.const 0))
+  (global $h (mut i32) (i32.const 0))
+  (func (export "put") (param i32 i32) (i32.store offset=0 (local.get 0) (i32.or (local.get 1) (i32.const 0))))
+  (func (export "put2") (param i32 i32) (i32.store (local.get 0) (i32.add (local.get 1) (i32.const 1))))
+  (func (export "setg") (param i32) (result i32) (global.set $g (i32.xor (local.get 0) (i32.const 0))) (global.get $g))
+  (func (export "setg2") (param i32) (result i32) (global.set $g (i32.add (local.get 0) (i32.const 1))) (local.get 0))
+  (func (export "setg3") (param i32) (result i32) (global.set $h (local.get 0)) (local.get 0))
+  (func (export "trapw") (param i32) unreachable)
+  (func (export "getg") (result i32) (global.get $g))
+  (func (export "geth") (result i32) (global.get $g)))
+"""
+
+# calls through a table: the second build has the same three functions, written differently, and
+# a fourth entry; `apply` differs at index 3 (a trap against x + 1), `apply_guarded` tests the
+# index first, `apply_one` calls entry 1 in the first build and entry 2 in the second
+PROVE_IA = """(module (memory 1)
+  (type $ii (func (param i32) (result i32)))
+  (table 3 funcref)
+  (elem (i32.const 0) $inc $dbl $neg)
+  (func $inc (type $ii) (i32.add (local.get 0) (i32.const 1)))
+  (func $dbl (type $ii) (i32.add (local.get 0) (local.get 0)))
+  (func $neg (type $ii) (i32.sub (i32.const 0) (local.get 0)))
+  (func (export "apply") (param i32 i32) (result i32) (call_indirect (type $ii) (local.get 1) (local.get 0)))
+  (func (export "apply_guarded") (param i32 i32) (result i32) (call_indirect (type $ii) (local.get 1) (local.get 0)))
+  (func (export "apply_one") (param i32) (result i32) (call_indirect (type $ii) (local.get 0) (i32.const 1))))
+"""
+PROVE_IB = """(module (memory 1)
+  (type $ii (func (param i32) (result i32)))
+  (table 4 funcref)
+  (elem (i32.const 0) $inc $dbl $neg $inc)
+  (func $inc (type $ii) (i32.sub (local.get 0) (i32.const -1)))
+  (func $dbl (type $ii) (i32.shl (local.get 0) (i32.const 1)))
+  (func $neg (type $ii) (i32.sub (i32.const 0) (local.get 0)))
+  (func (export "apply") (param i32 i32) (result i32) (call_indirect (type $ii) (local.get 1) (local.get 0)))
+  (func (export "apply_guarded") (param i32 i32) (result i32)
+    (if (result i32) (i32.lt_u (local.get 0) (i32.const 3))
+      (then (call_indirect (type $ii) (local.get 1) (local.get 0))) (else unreachable)))
+  (func (export "apply_one") (param i32) (result i32) (call_indirect (type $ii) (local.get 0) (i32.const 2))))
+"""
+
 STRESS = {
     'fib-unrolled-40': lambda: '(module (func (export "f") (param i32 i32) (result i32) (local i32)\n' +
     '  local.get 0 local.get 1 i32.add local.set 2 local.get 1 local.set 0 local.get 2 local.set 1\n' * 40 +
@@ -800,6 +977,163 @@ def main():
                          'expected': 'all summaries proved' if want else 'no summary proved',
                          'observed': '%d of %d proved' % (len(proved), len(att)),
                          'ok': good if want else none, 'seconds': round(r['wall'], 1)})
+    # --- push-button properties: Lean computes the verdicts; a wrong claim must not be counted
+    if not a.only or any(re.search(a.only, k) for k in ('prove', 'equiv', 'loop')):
+        from wasm2lean import prove
+        pd = {}
+        for nm, text in (('prove-a', PROVE_A), ('prove-b', PROVE_B), ('prove-l', PROVE_L),
+                         ('prove-da', PROVE_DA), ('prove-db', PROVE_DB), ('prove-dc', PROVE_DC),
+                         ('prove-sa', PROVE_SA), ('prove-sb', PROVE_SB), ('prove-ia', PROVE_IA), ('prove-ib', PROVE_IB)):
+            wat, wasm = os.path.join(CTL, nm + '.wat'), os.path.join(CTL, nm + '.wasm')
+            open(wat, 'w').write(text)
+            subprocess.run(['node', os.path.join(ROOT, 'wat2wasm.js'), os.path.join(TOP, 'tools', 'node_modules', 'wabt'), wat, wasm],
+                           check=True, capture_output=True)
+            pd[nm] = open(wasm, 'rb').read()
+        gen = os.path.join(R.GEN, 'prove_ctl')
+        os.makedirs(gen, exist_ok=True)
+
+        def forced(tactic, proof, extra=''):
+            """the tactic of one summary replaced by a proof that Lean accepts but that is no proof"""
+            def mut(t):
+                assert tactic in t
+                t = t.replace(tactic, proof, 1)
+                return t.replace('\nset_option allowUnsafeReducibility', extra + '\nset_option allowUnsafeReducibility', 1) if extra else t
+            return mut
+        want_a = {'div': 'residual', 'safe_div': 'proved', 'peek': 'residual', 'inc': 'proved', 'twice': 'proved'}
+        for cid, desc, mut, want in (
+                ('prove-trap-conditions', 'no-trap: a division and a load can trap, a guarded division cannot', None, want_a),
+                ('prove-sorry-not-counted', 'the trap test of the division closed with `sorry`',
+                 forced('w2l_testx [f0.sx]', 'exact Hold.of_eq (b := false) sorry'), dict(want_a, div='failed')),
+                ('prove-axiom-not-counted', 'the trap test of the division closed with an axiom of the file',
+                 forced('w2l_testx [f0.sx]', 'exact Hold.of_eq (b := false) (cheat _)', '\naxiom cheat (b : Bool) : b = false'),
+                 dict(want_a, div='failed'))):
+            t0 = time.time()
+            ml = ModuleLifter(pd['prove-a'], 'CtlPrA')
+            r = prove.run_module(ml, gen, jobs=1, mutate=mut)
+            got = {e['name']: e.get('no_trap', {}).get('status', 'not attempted') for e in r['functions'].values()}
+            rows.append({'id': cid, 'kind': 'control', 'description': desc,
+                         'expected': ', '.join('%s %s' % kv for kv in sorted(want.items())),
+                         'observed': ', '.join('%s %s' % kv for kv in sorted(got.items())),
+                         'ok': got == want, 'seconds': round(time.time() - t0, 1)})
+        # loops: the invariant is computed by Lean and proved by induction; `bad` traps at its 1001st
+        # iteration, which no test of one iteration at entry sees: its proof must fail, and a
+        # forced one must not be counted
+        want_l = {'sum_to': 'proved', 'gcd': 'proved', 'div_acc': 'conditional', 'two': 'proved', 'bad': 'failed',
+                  'collatz': 'proved'}
+        for cid, desc, mut in (
+                ('loop-verdicts', 'trap-freedom of loops: proved, proved under a condition, and not proved (a trap at iteration 1001)', None),
+                ('loop-sorry-not-counted', 'the induction step of the loop that traps closed with `sorry`',
+                 lambda t: re.sub(r'w2l_loop_cases \[ih\] \[f6\.[^\]]*\]', 'sorry', t, count=1)),
+                ('loop-axiom-not-counted', 'the induction step of the loop that traps closed with an axiom of the file',
+                 lambda t: re.sub(r'w2l_loop_cases \[ih\] \[f6\.[^\]]*\]', 'exact cheat _', t, count=1).replace(
+                     '\nset_option allowUnsafeReducibility', '\naxiom cheat (b : Bool) : b = false\nset_option allowUnsafeReducibility', 1))):
+            t0 = time.time()
+            ml = ModuleLifter(pd['prove-l'], 'CtlPrL')
+            r = prove.run_module(ml, gen, jobs=1, mutate=mut)
+            if mut:
+                src = open(os.path.join(gen, 'CtlPrL', 'Prove.lean')).read()
+                assert ('sorry' in src) if 'sorry' in cid else ('exact cheat _' in src), 'the mutation did not apply'
+            got = {e['name']: e.get('loop', {}).get('no_trap', {}).get('status', 'not attempted')
+                   for e in r['functions'].values() if 'loop' in e}
+            rows.append({'id': cid, 'kind': 'control', 'description': desc,
+                         'expected': ', '.join('%s %s' % kv for kv in sorted(want_l.items())),
+                         'observed': ', '.join('%s %s' % kv for kv in sorted(got.items())),
+                         'ok': got == want_l, 'seconds': round(time.time() - t0, 1)})
+        want_e = {'div': 'residual', 'safe_div': 'proved', 'peek': 'proved', 'inc': 'proved', 'twice': 'residual'}
+        ra = prove.run_module(ModuleLifter(pd['prove-a'], 'CtlPrA'), gen, jobs=1)
+        rb = prove.run_module(ModuleLifter(pd['prove-b'], 'CtlPrB'), gen, jobs=1)
+        pairs = prove.match_exports(ra['prover'].m, rb['prover'].m)
+        k_div = [p[0] for p in pairs].index('div')
+        for cid, desc, mut, want in (
+                ('equiv-verdicts', 'equivalence: a build that traps against one that does not, and 2x against 3x, are not proved',
+                 None, want_e),
+                ('equiv-sorry-not-counted', 'the comparison of the two divisions closed with `sorry`',
+                 lambda t: t.replace('w2l_eqx [CtlPrA.f0.obsx, CtlPrB.f0.obsx]', 'exact Hold.of_eq (b := True) sorry', 1),
+                 dict(want_e, div='failed'))):
+            t0 = time.time()
+            r = prove.run_equiv(ra, rb, pairs, gen, mutate=mut, name='CtlPrEq_' + cid.replace('-', '_'))
+            got = {e['label']: e['status'] for e in r['pairs']}
+            rows.append({'id': cid, 'kind': 'control', 'description': desc,
+                         'expected': ', '.join('%s %s' % kv for kv in sorted(want.items())),
+                         'observed': ', '.join('%s %s' % kv for kv in sorted(got.items())),
+                         'ok': got == want and pairs[k_div][0] == 'div', 'seconds': round(time.time() - t0, 1)})
+        # data segments as hypotheses: offered only where the two builds do not contradict each other
+        rda = prove.run_module(ModuleLifter(pd['prove-da'], 'CtlPrDA'), gen, jobs=1)
+        for cid, desc, other, ns, want, offered in (
+                ('equiv-data', 'a table in a data segment against the same values in the code: proved under the '
+                 'hypothesis that the segment is in the memory; a wrong value (31 for 30) is not proved',
+                 'prove-db', 'CtlPrDB', {'pick': 'proved', 'pick2': 'residual', 'pick3': 'proved'}, True),
+                ('equiv-data-contradiction', 'the second build has a data segment that contradicts the table: no data '
+                 'hypothesis is offered (both together would be false and prove anything), nothing is proved',
+                 'prove-dc', 'CtlPrDC', {'pick': 'residual', 'pick2': 'residual', 'pick3': 'residual'}, False)):
+            t0 = time.time()
+            rdb = prove.run_module(ModuleLifter(pd[other], ns), gen, jobs=1)
+            dpairs = prove.match_exports(rda['prover'].m, rdb['prover'].m)
+            r = prove.run_equiv(rda, rdb, dpairs, gen, name='CtlPrEq_' + cid.replace('-', '_'))
+            got = {e['label']: e['status'] for e in r['pairs']}
+            used = {e['label']: bool(e.get('data')) for e in r['pairs'] if e['status'] == 'proved'}
+            has = bool(prove.data_hyps(rda['prover'], rdb['prover'])[0])
+            rows.append({'id': cid, 'kind': 'control', 'description': desc,
+                         'expected': ', '.join('%s %s' % kv for kv in sorted(want.items())) + '; data hypothesis %s' % ('offered and used' if offered else 'not offered'),
+                         'observed': ', '.join('%s %s' % kv for kv in sorted(got.items())) + '; data hypothesis %s' % (
+                             ('offered and used' if used and all(used.values()) else 'offered') if has else 'not offered'),
+                         'ok': got == want and has == offered and (not offered or (bool(used) and all(used.values()))),
+                         'seconds': round(time.time() - t0, 1)})
+        # the whole state: proved where memory and globals agree too, not where only the observations do
+        rsa = prove.run_module(ModuleLifter(pd['prove-sa'], 'CtlStA'), gen, jobs=1)
+        rsb = prove.run_module(ModuleLifter(pd['prove-sb'], 'CtlStB'), gen, jobs=1)
+        spairs = prove.match_exports(rsa['prover'].m, rsb['prover'].m)
+        want_o = dict({k: 'proved' for k in ('put', 'put2', 'setg', 'setg2', 'setg3', 'trapw', 'getg')}, geth='residual')
+        want_s = {'put': 'proved', 'put2': 'residual', 'setg': 'proved', 'setg2': 'residual', 'setg3': 'residual',
+                  'trapw': 'residual', 'getg': 'proved', 'geth': 'residual'}
+        k_put2 = [p[0] for p in spairs].index('put2')
+        for cid, desc, mut, ws in (
+                ('equiv-state', 'whole state: a different value stored, a global set to another value or another '
+                 'global set, a write before a trap: equivalent on the observations, not on the whole state; '
+                 'a global read against the corresponding one proved, against another one not',
+                 None, want_s),
+                ('equiv-state-sorry-not-counted', 'the whole-state comparison of the two `put2` closed with `sorry`',
+                 lambda t: t.replace('w2l_eqs [CtlStA.f%d.sx, CtlStB.f%d.sx]' % (spairs[k_put2][1], spairs[k_put2][2]),
+                                     'exact Hold.of_eq (b := True) sorry', 1),
+                 dict(want_s, put2='failed'))):
+            t0 = time.time()
+            r = prove.run_equiv(rsa, rsb, spairs, gen, mutate=mut, name='CtlPrEq_' + cid.replace('-', '_'))
+            go = {e['label']: e['status'] for e in r['pairs']}
+            gs = {e['label']: e.get('state', {}).get('status', 'not attempted') for e in r['pairs']}
+            if mut:
+                assert 'exact Hold.of_eq (b := True) sorry' in open(os.path.join(gen, r['file'])).read(), 'the mutation did not apply'
+            rows.append({'id': cid, 'kind': 'control', 'description': desc,
+                         'expected': 'observations all proved but geth; state ' + ', '.join('%s %s' % kv for kv in sorted(ws.items())),
+                         'observed': 'observations %s; state ' % ('all proved but geth' if go == want_o else go) +
+                                     ', '.join('%s %s' % kv for kv in sorted(gs.items())),
+                         'ok': go == want_o and gs == ws, 'seconds': round(time.time() - t0, 1)})
+        # calls through a table: the table is read by evaluation in the kernel, its bound included
+        want_i = {'apply': 'residual', 'apply_guarded': 'proved', 'apply_one': 'residual'}
+        rib = prove.run_module(ModuleLifter(pd['prove-ib'], 'CtlInB'), gen, jobs=1)
+
+        def wrong_table(t):
+            m = re.search(r'(theorem ci\d+\.tab : ∀ k, lookupT module .*? k = )\[some (\d+), some (\d+)', t)
+            assert m, 'the mutation did not apply'
+            return t.replace(m.group(0), '%s[some %s, some %s' % (m.group(1), m.group(3), m.group(2)), 1)
+        for cid, desc, mut, want in (
+                ('equiv-indirect', 'calls through a table: the same entries written differently are proved; '
+                 'an index past the end of the shorter table and another entry are not', None, want_i),
+                ('equiv-indirect-wrong-table', 'the lemma that reads the table claims two entries swapped',
+                 wrong_table, {k: 'failed' for k in want_i})):
+            t0 = time.time()
+            ria = prove.run_module(ModuleLifter(pd['prove-ia'], 'CtlInA'), gen, jobs=1, mutate=mut)
+            ipairs = prove.match_exports(ria['prover'].m, rib['prover'].m)
+            r = prove.run_equiv(ria, rib, ipairs, gen, name='CtlPrEq_' + cid.replace('-', '_'))
+            got = {e['label']: e['status'] for e in r['pairs']}
+            gs = {e['label']: e.get('state', {}).get('status', 'not attempted') for e in r['pairs']}
+            summ = sorted(e['name'] for e in ria['functions'].values() if e.get('tree'))
+            rows.append({'id': cid, 'kind': 'control', 'description': desc,
+                         'expected': ', '.join('%s %s' % kv for kv in sorted(want.items())) + ' (also on the whole state)',
+                         'observed': ', '.join('%s %s' % kv for kv in sorted(got.items())) +
+                                     ('' if gs == got else '; state ' + ', '.join('%s %s' % kv for kv in sorted(gs.items()))) +
+                                     ('; summaries of the first build %s' % summ if mut else ''),
+                         'ok': got == want and gs == want and (not mut or not any(x.startswith('apply') for x in summ)),
+                         'seconds': round(time.time() - t0, 1)})
     for sid, gen in STRESS.items():
         if a.only and not re.search(a.only, sid):
             continue

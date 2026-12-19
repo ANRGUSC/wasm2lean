@@ -7,6 +7,9 @@
                                                     once, write and check the link certificate
   wasm2lean wasi-run prog.wasm [-- ARGS...]         run a WASI preview 1 program on the reference
                                                     semantics and the WASI model
+  wasm2lean prove no-trap|terminates|frame|all FUNC module.wasm
+                                                    derive a property of one function, checked by Lean
+  wasm2lean equiv a.wasm b.wasm [--func NAME]       prove two builds equivalent, function by function
 
 `lift` only writes Lean text.  `check` also runs Lean on it and reports whether the
 decode certificate and every equation were accepted by the kernel and which axioms
@@ -243,7 +246,18 @@ def cmd_wasi_run(argv):
     sys.exit(rc if rc >= 0 else 128 - rc)
 
 
-COMMANDS = {'lift': cmd_lift, 'check': cmd_check, 'link': cmd_link, 'wasi-run': cmd_wasi_run}
+def cmd_prove(argv):
+    from . import prove
+    return prove.main_prove(argv)
+
+
+def cmd_equiv(argv):
+    from . import prove
+    return prove.main_equiv(argv)
+
+
+COMMANDS = {'lift': cmd_lift, 'check': cmd_check, 'link': cmd_link, 'wasi-run': cmd_wasi_run,
+            'prove': cmd_prove, 'equiv': cmd_equiv}
 
 
 def main():

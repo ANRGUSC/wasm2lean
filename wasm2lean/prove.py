@@ -1,0 +1,1090 @@
+"""Push-button properties of lifted functions.
+
+This module is untrusted, like the lifter: it only writes Lean commands and reads what
+Lean answers.  A property counts only if Lean added the theorem; what the theorem says
+is computed by Lean (`w2l_summary`, see lean/Wasm2Lean/Summary.lean and Props.lean),
+not written here.
+
+For a function without loops whose callees have none either, the node equations of the
+lifter substitute into one finite tree.  From it Lean derives
+
+  fN.sx       the tree itself, frame traffic resolved         fN host (fuel + D) … = <tree>
+  fN.trapsx   the exact trap condition                        FRes.isTrap (fN …) = <test>
+  fN.oofx     the exact out-of-fuel condition                 FRes.isOof (fN …) = <test>
+  fN.obsx     what a caller observes                          FRes.obs (fN …) = <tree>
+
+`<test>` is `false` when the function never traps (never runs out of fuel with `D` units:
+`D` is the termination bound).  When it is not `false` the equation still holds: the
+test is the residual, the exact condition under which the function traps.
+
+Two builds are equivalent on a function when their observations are equal for the same
+arguments, memory, host and stack pointer:
+
+  eqvK        (FRes.obs (A.fN …) = FRes.obs (B.fM …)) = True        and  eqvK.holds
+
+Functions with loops, recursion, calls to imports or indirect calls are not attempted
+by these commands and are reported with the reason; their frame contracts (`fN.frame`,
+see lean/Wasm2Lean/Frame.lean) hold all the same.
+
+  python3 -m wasm2lean prove no-trap|terminates|frame|all FUNC module.wasm
+  python3 -m wasm2lean equiv a.wasm b.wasm [--func NAME]
+"""
+import argparse, json, os, re, sys, time
+
+from .lift import ModuleLifter, LEAN_TY
+from . import check as C
+from .props import Props, HEARTBEATS, walk
+
+RESULT = re.compile(r'w2l_result ([\w.]+): (.*?)\nw2l_hyps (\d+)(.*?)\nw2l_end', re.S)
+AXIOMS = re.compile(r"'([\w.]+)' (?:depends on axioms: \[(.*?)\]|does not depend on any axioms)", re.S)
+DONE = re.compile(r'w2l_summary ([\w.]+): (\d+) separation hypotheses(?:; uses \[(.*?)\])?')
+ERR = re.compile(r'^[^\n:]*:(\d+):\d+: error', re.M)
+STD = set(C.STD_AXIOMS)
+
+
+def axioms_ok(axioms):
+    """a theorem counts only if its axioms were reported and are the three standard ones plus,
+    at most, what `bv_decide` adds (its native-evaluation axioms; such a theorem is reported
+    as not kernel-only).  Anything else (`sorryAx`, an axiom of the file) disqualifies it."""
+    if axioms is None:
+        return False
+    return all(a in STD or a.startswith('_native.bv_decide.') or a in ('Lean.ofReduceBool', 'Lean.trustCompiler')
+               for a in axioms)
+
+
+def parse(out):
+    """what Lean said: ({name: (rhs, [separation hypotheses], [named hypotheses kept], [notes])}, {name: [axioms]},
+    {name: number of separation hypotheses})"""
+    res = {}
+    notes = {}
+    for name, rhs, _, tail in RESULT.findall(out):
+        parts = tail.split('\nw2l_note ')
+        hs = [' '.join(h.split()) for h in parts[0].split('\nw2l_hyp ')[1:]]
+        res[name] = (rhs.strip(), hs)
+        notes[name] = parts[1:]
+    ax = {}
+    for name, lst in AXIOMS.findall(out):
+        ax[name] = sorted(a.strip() for a in lst.replace('\n', ' ').split(',') if a.strip())
+    done, named = {}, {}
+    for name, n, uses in DONE.findall(out):
+        done[name] = int(n)
+        named[name] = [u.strip() for u in uses.split(',') if u.strip()]
+    for name in res:        # the named hypotheses that the theorem kept, before the separation hypotheses
+        res[name] = (res[name][0], res[name][1], named.get(name, []), notes.get(name, []))
+    return res, ax, done
+
+
+def lean_name(path):
+    name = re.sub(r'[^A-Za-z0-9_]', '_', os.path.basename(path).rsplit('.', 1)[0])
+    return name[0].upper() + name[1:] if name[0].isalpha() else 'M_' + name
+
+
+class Prover(Props):
+    """the property commands of a module's functions"""
+
+    def __init__(self, ml):
+        Props.__init__(self, ml, indirect=True)
+        self.loops = {}
+        nimp = self.m.n_imported_funcs
+        for f in range(nimp, nimp + len(self.m.funcs)):
+            self.looping(f, ())
+        self.linfo = {}
+        for f in range(nimp, nimp + len(self.m.funcs)):
+            d = self.loop_plan(f)
+            if d is not None:
+                self.linfo[f] = d
+                if d['ok']:
+                    for g in d['callees']:       # their summaries are needed under a call site's continuation
+                        self.callers.setdefault(g, set()).add(f)
+
+    MEMOPS = ('load', 'store', 'memory.size', 'memory.grow', 'memory.copy', 'memory.fill')
+
+    def memfree(self, f):
+        """no memory instruction in `f` or in a function it reaches by direct calls"""
+        nimp = self.m.n_imported_funcs
+        seen, todo = set(), [f]
+        while todo:
+            g = todo.pop()
+            if g in seen or g < nimp:
+                continue
+            seen.add(g)
+            for ins in walk(self.m.funcs[g - nimp][2]):
+                if ins[0] in self.MEMOPS:
+                    return False
+                if ins[0] == 'call':
+                    todo.append(ins[1])
+        return True
+
+    def loop_plan(self, f):
+        """the plan for the trap-freedom of a function with loops of its own (None: `f` has no loop
+        of its own, or was not lifted completely): dict(ok, why, D, callees, headers).
+
+        Attempted: loops that are not nested, in a function that does not use the memory and
+        calls only functions with a summary (so without loops) that do not use it either."""
+        base = self.info[f]
+        fl = self.ml.lifters.get(f)
+        if base['ok'] or base['why'] != 'loop' or fl is None:
+            return None
+        nimp = self.m.n_imported_funcs
+        d = {'ok': False, 'why': '', 'D': 1, 'callees': [], 'headers': []}
+        hdrs = sorted([nd for nd in fl.nodes.values() if nd.kind == 'hdr'], key=lambda nd: -nd.L.id)
+        if any(nd.frame.d > 0 for nd in hdrs):
+            d['why'] = 'nested loops'
+            return d
+        callees, mem = [], False
+        for ins in walk(self.m.funcs[f - nimp][2]):
+            if ins[0] == 'call_indirect':
+                d['why'] = 'indirect call'
+                return d
+            if ins[0] == 'call':
+                if ins[1] < nimp:
+                    d['why'] = 'call to an import'
+                    return d
+                if ins[1] not in callees:
+                    callees.append(ins[1])
+            elif ins[0] in self.MEMOPS:
+                mem = True
+        for g in callees:
+            dg = self.info[g]
+            if g == f or dg['why'] == 'recursion':
+                d['why'] = 'recursion'
+                return d
+            if not dg['ok']:
+                d['why'] = 'calls a function with a loop' if self.loops.get(g) else 'calls a function without summary'
+                return d
+        if mem or not all(self.memfree(g) for g in callees):
+            d['why'] = 'loop in a function that uses the memory'
+            return d
+        d.update(ok=True, callees=callees, headers=[nd.name for nd in hdrs],
+                 D=1 + max([self.info[g]['D'] for g in callees] or [0]))
+        return d
+
+    def loop_commands(self, f):
+        """[(kind, Lean command)] for the trap-freedom of function `f`, which has loops (see `loop_plan`).
+
+        Per loop header `h`, later loops first:
+          h.trap1   the trap test of one iteration, computed by Lean on the assumption that the
+                    next iteration and the later loops trap as their own tests say.  Only its
+                    result is used, as the candidate invariant `h.trap1.rhs`.
+          h.nt      by induction on the loop fuel: where the candidate is false at the header,
+                    no trap follows.  This is the theorem; nothing in it rests on `h.trap1`.
+        Then for the function: `f.trap0` (the test at entry), `f.loop_nt` (no trap where that
+        test is false) and `f.never_traps` (no trap at all, when the test came out `false`)."""
+        ml = self.ml
+        fl = ml.lifters[f]
+        d = self.linfo[f]
+        F = fl.F
+        dm = d['D'] - 1
+        FU = 'fuel' if dm == 0 else '(fuel + %d)' % dm
+        hdrs = sorted([nd for nd in fl.nodes.values() if nd.kind == 'hdr'], key=lambda nd: -nd.L.id)
+        plain = [name for name, _, _, _, _ in fl.eqs if name.endswith('.eq') and '.n' in name]
+        plain += ['↓f%d.callsx' % g for g in d['callees']]
+        opt = 'set_option maxHeartbeats %d in\n' % HEARTBEATS
+        base = '{σ : Type} (host : Host σ) (fuel : Nat)'
+        out, done = [], []
+
+        def later():
+            return ''.join(' (IH%d : ∀ (lf : Nat)%s, FRes.isTrap (%s host %s lf%s) = %s.trap1.rhs host fuel lf%s)'
+                           % (i, sp, h, FU, sv, h, sv) for i, (h, sp, sv) in enumerate(done))
+
+        def later_names():
+            return ['IH%d' % i for i in range(len(done))] + ['%s.trap1.rhs' % h for h, _, _ in done]
+        for nd in hdrs:
+            h = nd.name
+            sp, sv = fl.state_params(nd.stack_types), fl.state_vars(nd.stack_types)
+            out.append(('trap1:' + h, opt + 'w2l_summary %s.trap1 %s (lf0 : Nat)%s\n'
+                        '    (IH : ∀%s, FRes.isTrap (%s host %s lf0%s) = false)%s :\n'
+                        '    FRes.isTrap (%s host %s (lf0 + 1)%s) := by\n  w2l_looptest [%s]' % (
+                            h, base, sp, sp, h, FU, sv, later(), h, FU, sv,
+                            ', '.join([h + '.eq_succ'] + plain + ['IH'] + later_names()))))
+            out.append(('nt:' + h, opt + 'theorem %s.nt %s : ∀ (lf0 : Nat)%s,\n'
+                        '    %s.trap1.rhs host fuel lf0%s = false → FRes.isTrap (%s host %s lf0%s) = false := by\n'
+                        '  intro lf0\n  induction lf0 with\n'
+                        '  | zero => intros; simp only [%s.eq_zero, w2l_obs]\n'
+                        '  | succ n ih =>\n    intro%s hP\n'
+                        '    simp (config := { failIfUnchanged := false }) only [%s.trap1.rhs] at hP\n'
+                        '    all_goals (\n      rw [%s.eq_succ]\n      w2l_trap_tree [%s]\n      w2l_loop_cases [%s] [%s])' % (
+                            h, base, sp, h, sv, h, FU, sv, h, sv, h, h, ', '.join(plain),
+                            ', '.join(['ih'] + ['%s.nt host fuel' % x for x, _, _ in done]),
+                            ', '.join(['%s.trap1.rhs' % x for x in [h] + [y for y, _, _ in done]]))))
+            done.append((h, sp, sv))
+        params = ml.entry_params(f, fuel=True)
+        ev = ml.entry_vars(f)
+        lhs = 'FRes.isTrap (%s host (fuel + %d)%s)' % (F, d['D'], ev)
+        out.append(('trap0', opt + 'w2l_summary %s.trap0 %s%s :\n    %s := by\n  w2l_looptest [%s]' % (
+            F, params, later(), lhs, ', '.join([F + '.eq_succ'] + plain + later_names()))))
+        out.append(('loop_nt', opt + 'theorem %s.loop_nt %s (hP : %s.trap0.rhs host fuel%s = false) :\n    %s = false := by\n'
+                    '  simp (config := { failIfUnchanged := false }) only [%s.trap0.rhs] at hP\n'
+                    '  all_goals (\n    w2l_trap_tree [%s]\n    w2l_loop_cases [%s] [%s])' % (
+                        F, params, F, ev, lhs, F, ', '.join([F + '.eq_succ'] + plain),
+                        ', '.join('%s.nt host fuel' % x for x, _, _ in done),
+                        ', '.join('%s.trap1.rhs' % x for x, _, _ in done))))
+        out.append(('never', 'w2l_summary %s.never_traps %s :\n    (%s = false) pruning := by\n  first\n'
+                    '    | (refine Hold.of_eq (b := True) (eq_true ?_)\n'
+                    '       exact %s.loop_nt host fuel%s (by simp only [%s.trap0.rhs]))\n'
+                    '    | exact Hold.intro _' % (F, params, lhs, F, ev, F)))
+        out.append(('axioms', '#print axioms %s.loop_nt' % F))
+        out.append(('axioms2', '#print axioms %s.never_traps.holds' % F))
+        return out
+
+    def looping(self, f, stack):
+        """does running `f` involve a loop or a recursion (in `f` or in a function it calls directly)?"""
+        if f in self.loops:
+            return self.loops[f]
+        nimp = self.m.n_imported_funcs
+        if f < nimp:
+            return False
+        if f in stack:
+            return True
+        r = False
+        for ins in walk(self.m.funcs[f - nimp][2]):
+            if ins[0] == 'loop':
+                r = True
+            elif ins[0] == 'call' and self.looping(ins[1], stack + (f,)):
+                r = True
+            if r:
+                break
+        self.loops[f] = r
+        return r
+
+    def kind(self, f):
+        """'loop-free' or 'looping' (a loop or a recursion in the function or in a function it calls)"""
+        return 'looping' if self.loops.get(f) else 'loop-free'
+
+    def mem_min(self):
+        """bytes of the memory as declared (its initial size: a memory never shrinks)"""
+        m = self.m
+        for mod, name, d in m.imports:
+            if d[0] == 'mem':
+                return d[1][0] * 65536
+        return m.mems[0][0] * 65536 if m.mems else 0
+
+    def frame_hyps(self, spv, K, mem_min=None):
+        """(hypotheses offered, clauses) of a statement: the frame of K bytes below the stack
+        pointer variable is inside the memory; the memory is at least as large as declared.
+        `pruning`: the theorem keeps the hypotheses its proof uses."""
+        mn = self.mem_min() if mem_min is None else mem_min
+        hyps = ' (hmin : %d ≤ mem.size)' % mn if mn else ''
+        if spv is None or K == 0:
+            return hyps, ' pruning'
+        return (' (hsp : %d ≤ %s.toNat) (hmem : %s.toNat ≤ mem.size)%s' % (K, spv, spv, hyps),
+                ' around %s (%s.toNat - %d) %s.toNat pruning' % (spv, spv, K, spv))
+
+    def commands(self, f):
+        """[(kind, Lean command)] for function `f` (which has a plan)"""
+        ml = self.ml
+        fl = ml.lifters[f]
+        d = self.info[f]
+        F = fl.F
+        params = ml.entry_params(f, fuel=True)
+        lhs = '%s host (fuel + %d)%s' % (F, d['D'], ml.entry_vars(f))
+        hyps, around = self.frame_hyps('g%d' % self.sp if self.sp is not None else None, d['K'])
+        if d.get('hp'):
+            hyps = ' (hp : host.indirect = none)' + hyps
+        eqs = [F + '.eq_succ'] + [name for name, _, _, _, _ in fl.eqs if name.endswith('.eq') and '.n' in name]
+        eqs += ['ci%d' % ti for ti in d.get('ind', [])]
+        eqs += ['↓f%d.callsx' % g for g in d['callees']]
+        opt = 'set_option maxHeartbeats %d in\n' % HEARTBEATS
+        out = [('sx', opt + 'w2l_summary %s.sx %s%s :\n    %s%s := by\n  w2l_sfx [%s]' % (
+            F, params, hyps, lhs, around, ', '.join(eqs)))]
+        if f in self.callers:
+            ps, rs = self.m.func_type(f)
+            rts = '[' + ', '.join('.' + t for t in rs) + ']'
+            gts = '[' + ', '.join('.' + t for t in ml.gtys) + ']'
+            prod = lambda ts: ' × '.join([LEAN_TY[t] for t in ts] + ['Unit'])
+            out.append(('callsx', opt + 'w2l_summary %s.callsx {α : Type} %s (k : %s → Mem → %s → World σ → α) '
+                        '(t : Store σ → α) (x : BitVec 32 → Store σ → α) (o i u : α)%s :\n'
+                        '    callRetK %s %s (%s) k t x o i u%s := by\n  w2l_callc [%s.sx]' % (
+                            F, params, prod(rs), prod(ml.gtys), hyps, rts, gts, lhs, around, F)))
+        for kind, obs, tac in (('trapsx', 'FRes.isTrap', 'w2l_testx'), ('oofx', 'FRes.isOof', 'w2l_testx'),
+                               ('obsx', 'FRes.obs', 'w2l_obsx')):
+            out.append((kind, opt + 'w2l_summary %s.%s %s%s :\n    %s (%s)%s := by\n  %s [%s.sx]' % (
+                F, kind, params, hyps, obs, lhs, around, tac, F)))
+        out.append(('axioms', '#print axioms %s.trapsx\n#print axioms %s.oofx' % (F, F)))
+        return out
+
+    def file(self, funcs, imports):
+        """(text, {function: {kind: (first line, last line)}}, {function: reason not attempted})"""
+        ml = self.ml
+        lines = ['import Wasm2Lean'] + ['import %s' % i for i in imports]
+        lines += ml.OPTIONS + ['namespace %s\n' % ml.name]
+        lines += ['set_option allowUnsafeReducibility true in',
+                  'attribute [local reducible] Wasm2Lean.Tuple Wasm2Lean.ValType.denote\n']
+        spans, skipped = {}, {}
+        for f in funcs:
+            if not self.info[f]['ok']:
+                skipped[f] = self.info[f]['why']
+        n0 = sum(x.count('\n') + 1 for x in lines)
+        lines += self.table_lemmas()
+        n = sum(x.count('\n') + 1 for x in lines)
+        # the lemmas about the table: an error there fails every function that calls through it
+        self.tables_span = (n0 + 1, n)
+        for f in self.order():
+            if f not in funcs:
+                continue
+            spans[f] = {}
+            for kind, cmd in self.commands(f):
+                k = cmd.count('\n') + 1
+                spans[f][kind] = (n + 1, n + k)
+                lines.append(cmd)
+                n += k
+            lines.append('')
+            n += 1
+        for f in sorted(self.linfo):
+            if f not in funcs or not self.linfo[f]['ok']:
+                continue
+            spans[f] = {}
+            for kind, cmd in self.loop_commands(f):
+                k = cmd.count('\n') + 1
+                spans[f][kind] = (n + 1, n + k)
+                lines.append(cmd)
+                n += k
+            lines.append('')
+            n += 1
+        lines.append('end %s' % ml.name)
+        return '\n'.join(lines) + '\n', spans, skipped
+
+
+def verdict(F, kind, lit, res, ax, failed):
+    """the outcome of one test summary"""
+    name = '%s.%s' % (F, kind)
+    if failed or name not in res:
+        return {'status': 'failed'}
+    rhs, hyps, named, _ = res[name]
+    axioms = None
+    for k, v in ax.items():
+        if k == name or k.endswith('.' + name):
+            axioms = v
+    if not axioms_ok(axioms):
+        return {'status': 'failed', 'why': 'axioms not reported or not allowed: %s' % axioms, 'axioms': axioms}
+    v = {'status': 'proved' if rhs == lit else 'residual', 'hyps': hyps, 'named': named, 'axioms': axioms,
+         'kernel_only': set(axioms) <= STD}
+    if rhs != lit:
+        v['residual'] = rhs
+    return v
+
+
+MSG = re.compile(r'^[^\n:]*\.lean:(\d+):\d+: (error|warning|info)?', re.M)
+
+
+def first_error(out, spans):
+    """the first error message of Lean inside one of the line ranges `spans`"""
+    marks = list(MSG.finditer(out))
+    for i, mm in enumerate(marks):
+        ln = int(mm.group(1))
+        if mm.group(2) == 'error' and any(a <= ln <= b for a, b in spans):
+            end = marks[i + 1].start() if i + 1 < len(marks) else len(out)
+            return out[mm.start():end].strip()[:1500]
+    return ''
+
+
+def loop_verdict(F, res, ax, failed, out, spans):
+    """the outcome for a function with loops:
+      proved        `F.never_traps.holds`: no trap for any input
+      conditional   `F.loop_nt`: no trap where the computed test (`residual`) is false; the
+                    test is sufficient, it is not claimed to be exact
+      failed        neither was derived"""
+    def axioms(name):
+        for k, v in ax.items():
+            if k == name or k.endswith('.' + name):
+                return v
+        return None
+    never, t0 = res.get(F + '.never_traps'), res.get(F + '.trap0')
+    a1, a2 = axioms(F + '.loop_nt'), axioms(F + '.never_traps.holds')
+    if never and never[0] == 'True' and not failed('never') and not failed('loop_nt') and axioms_ok(a2):
+        return {'status': 'proved', 'axioms': a2, 'kernel_only': set(a2) <= STD, 'hyps': [], 'named': [],
+                'theorem': F + '.never_traps.holds'}
+    if t0 and t0[0] not in ('false', 'true') and not failed('loop_nt') and axioms_ok(a1):
+        return {'status': 'conditional', 'axioms': a1, 'kernel_only': set(a1) <= STD, 'hyps': [], 'named': [],
+                'residual': t0[0], 'theorem': F + '.loop_nt'}
+    v = {'status': 'failed', 'why': first_error(out, [ab for k, ab in spans.items() if not k.startswith('axioms')])}
+    if t0:
+        v['candidate'] = t0[0]
+    return v
+
+
+def run_module(ml, outdir, jobs=1, timeout=1800, mutate=None, only=None, check=None):
+    """lift + check the module, then derive the properties of every function with a plan.
+
+    Returns dict(check, sp, functions={f: {...}}, wall, out).  For a function:
+      name, kind ('loop-free' | 'looping'), attempted, why (when not attempted), frame, fuel,
+      tree (the summary `fN.sx` was derived), no_trap / terminates (see `verdict`), obs."""
+    ck = check or C.check(ml, outdir, jobs=jobs, timeout=timeout, split=True, only=only, olean=True)
+    P = Prover(ml)
+    nimp = ml.m.n_imported_funcs
+    funcs = [f for f in range(nimp, nimp + len(ml.m.funcs)) if only is None or f in only]
+    names = ml.m.func_names
+    exports = {}
+    for n, k, i in ml.m.exports:
+        if k == 0:
+            exports.setdefault(i, n.decode('utf8', 'replace'))
+    rep = {'check': ck, 'sp': P.sp, 'functions': {}, 'wall': 0.0, 'out': '', 'certified': bool(ck['ok'] and not ck['bad'])}
+    for f in funcs:
+        d = P.info[f]
+        rep['functions'][f] = {'name': exports.get(f) or names.get(f, ''), 'kind': P.kind(f), 'attempted': d['ok'],
+                               'why': d['why'], 'frame': d['K'] if d['ok'] else d['frame'], 'fuel': d['D'],
+                               'type': [list(x) for x in ml.m.func_type(f)]}
+        if f in P.linfo:
+            ld = P.linfo[f]
+            rep['functions'][f]['loop'] = {'attempted': ld['ok'], 'why': ld['why'], 'fuel': ld['D'],
+                                           'headers': len(ld['headers'])}
+    text, spans, _ = P.file(funcs, [ml.name])
+    rep['prover'] = P
+    if not spans:
+        return rep
+    if not rep['certified']:
+        for f in spans:
+            if 'loop_nt' in spans[f]:
+                rep['functions'][f]['loop']['no_trap'] = {'status': 'failed', 'why': 'the lifted module was not certified'}
+            else:
+                rep['functions'][f].update(tree=False, no_trap={'status': 'failed'}, terminates={'status': 'failed'}, obs=False)
+        return rep
+    if mutate:
+        text = mutate(text)
+    path = os.path.join(ml.name, 'Prove.lean')
+    os.makedirs(os.path.join(outdir, ml.name), exist_ok=True)
+    with open(os.path.join(outdir, path), 'w') as fh:
+        fh.write(text)
+    # Lean writes no .olean for a file with errors: one left by an earlier run must not be imported
+    # by the comparisons of builds instead
+    stale = os.path.join(outdir, path[:-5] + '.olean')
+    if os.path.exists(stale):
+        os.remove(stale)
+    t0 = time.time()
+    r = C.run_lean(['-o', path[:-5] + '.olean', path], outdir, C.LIB + os.pathsep + outdir, timeout)
+    rep['wall'] = time.time() - t0
+    rep['out'] = r['out']
+    rep['timed_out'] = r['timed_out']
+    bad = [int(x) for x in ERR.findall(r['out'])]
+    res, ax, done = parse(r['out'])
+    ta, tb = P.tables_span
+    tbad = any(ta <= ln <= tb for ln in bad)
+    for f, sp in spans.items():
+        F = ml.lifters[f].F
+
+        def failed(kind, f=f, sp=sp, F=F):
+            a, b = sp[kind]
+            return (r['timed_out'] or any(a <= ln <= b for ln in bad) or ('%s.%s' % (F, kind)) not in done
+                    or (tbad and bool(P.info.get(f, {}).get('hp'))))
+        e = rep['functions'][f]
+        if 'loop_nt' in sp:
+            def lfailed(kind, sp=sp):
+                a, b = sp[kind]
+                return r['timed_out'] or any(a <= ln <= b for ln in bad)
+            e['loop']['no_trap'] = loop_verdict(F, res, ax, lfailed, r['out'], sp)
+            continue
+        e['tree'] = not failed('sx')
+        e['no_trap'] = verdict(F, 'trapsx', 'false', res, ax, failed('trapsx'))
+        e['terminates'] = verdict(F, 'oofx', 'false', res, ax, failed('oofx'))
+        e['obs'] = not failed('obsx')
+        e['sep'] = done.get(F + '.sx', 0)
+    return rep
+
+
+# ---------------------------------------------------------------------------------------------
+# equivalence of two builds
+
+def match_exports(mA, mB):
+    """[(export name, function index in A, function index in B)] for the functions both export"""
+    ea = {n.decode('utf8', 'replace'): i for n, k, i in mA.exports if k == 0}
+    eb = {n.decode('utf8', 'replace'): i for n, k, i in mB.exports if k == 0}
+    return [(n, ea[n], eb[n]) for n in sorted(ea) if n in eb]
+
+
+DATA_MAX = 65536          # bytes of one data segment offered as a hypothesis
+
+
+def const_segments(m, mem_min):
+    """[(address, bytes)] for the data segments of `m` whose place is a constant and inside the
+    memory as declared, or None when two of them overlap (then the later one wins at start-up
+    and the earlier one is not what the memory holds)"""
+    out = []
+    for mode, bs in m.datas:
+        if mode[0] != 'active' or mode[1] != 0 or not bs or len(bs) > DATA_MAX:
+            continue
+        off = mode[2]
+        if len(off) != 1 or off[0][0] != 'i32.const':
+            continue
+        a = off[0][1] & 0xFFFFFFFF
+        if a + len(bs) > mem_min:
+            continue
+        out.append((a, bs))
+    cells = {}
+    for a, bs in out:
+        for i in range(len(bs)):
+            if a + i in cells:
+                return None
+            cells[a + i] = bs[i]
+    return out
+
+
+def data_hyps(PA, PB):
+    """(Lean binders, {hypothesis name: (build, address, length)}): the data segments of the two
+    builds as hypotheses on the one memory both functions start from.  Offered only when the
+    segments of the two builds agree wherever they overlap: otherwise no memory satisfies both
+    and the statement would hold for no reason."""
+    mn = max(PA.mem_min(), PB.mem_min())
+    sa, sb = const_segments(PA.m, min(mn, PA.mem_min())), const_segments(PB.m, min(mn, PB.mem_min()))
+    if sa is None or sb is None:
+        return '', {}
+    cells = {}
+    for a, bs in sa:
+        for i, b in enumerate(bs):
+            cells[a + i] = b
+    for a, bs in sb:
+        for i, b in enumerate(bs):
+            if cells.get(a + i, b) != b:
+                return '', {}
+    binders, names, seen = '', {}, set()
+    for side, segs in (('first', sa), ('second', sb)):
+        for a, bs in segs:
+            if (a, bs) in seen:
+                continue
+            seen.add((a, bs))
+            nm = 'hdat%d' % len(names)
+            names[nm] = (side, a, len(bs))
+            binders += ' (%s : mem.hasData %d %d 0x%x)' % (nm, a, len(bs), int.from_bytes(bs, 'little'))
+    return binders, names
+
+
+def equiv_command(PA, PB, idx, label, fa, fb):
+    """(Lean command, '') for one pair, or (None, reason not attempted)"""
+    A, B = PA.ml, PB.ml
+    da, db = PA.info[fa], PB.info[fb]
+    if A.m.func_type(fa) != B.m.func_type(fb):
+        return None, 'the two functions have different types'
+    for side, P, f, d in (('first', PA, fa, da), ('second', PB, fb, db)):
+        if not d['ok']:
+            return None, '%s build: %s' % (side, d['why'])
+    ps, _ = A.m.func_type(fa)
+    ga = ['g%d' % i for i in range(len(A.gtys))]
+    gb = ['h%d' % i for i in range(len(B.gtys))]
+    binders = ['{σ : Type} (host : Host σ) (fuel fuel\' : Nat) (mem : Mem) (w : World σ)']
+    binders += ['(%s : %s)' % (v, LEAN_TY[t]) for v, t in zip(ga, A.gtys)]
+    ka, kb = da['K'], db['K']
+    if ka > 0 and kb > 0:
+        gb[PB.sp] = ga[PA.sp]            # both frames hang below the same stack pointer
+    # the globals that correspond start equal (the stack pointer as above, the others as
+    # `global_match` pairs them); recorded, so that the results can say which proofs use it
+    gm, _ = global_match(PA, PB, fa, fb, sets=False)
+    tied = []
+    if gm:
+        ra, rb = global_sets(A.m, fa, 'global.get'), global_sets(B.m, fb, 'global.get')
+        for x, y in gm:
+            if gb[y] == ga[x] or (x not in ra and y not in rb):
+                continue
+            gb[y] = ga[x]
+            tied.append((x, y))
+    # the stack pointers, tied here when only one build has a frame, are reported apart
+    tied_sp = [(x, y) for x, y in tied if x == PA.sp and y == PB.sp]
+    tied = [t for t in tied if t not in tied_sp]
+    spv = ga[PA.sp] if ka > 0 else gb[PB.sp] if kb > 0 else None
+    binders += ['(%s : %s)' % (v, LEAN_TY[t]) for v, t in zip(gb, B.gtys) if v.startswith('h')]
+    binders += ['(a%d : %s)' % (i, LEAN_TY[t]) for i, t in enumerate(ps)]
+    args = ''.join(' a%d' % i for i in range(len(ps)))
+    hyps, around = PA.frame_hyps(spv, max(ka, kb), max(PA.mem_min(), PB.mem_min()))
+    if da.get('hp') or db.get('hp'):
+        hyps = ' (hp : host.indirect = none)' + hyps
+    hyps += data_hyps(PA, PB)[0]
+    la = '%s.%s host (fuel + %d) mem w%s%s' % (A.name, A.lifters[fa].F, da['D'], ''.join(' ' + v for v in ga), args)
+    lb = '%s.%s host (fuel\' + %d) mem w%s%s' % (B.name, B.lifters[fb].F, db['D'], ''.join(' ' + v for v in gb), args)
+    cmd = ('-- `%s`: function %d of the first build and function %d of the second\n' % (label.replace('\n', ' '), fa, fb) +
+           'set_option maxHeartbeats %d in\n' % HEARTBEATS +
+           'w2l_summary eqv%d %s%s :\n    (FRes.obs (%s) = FRes.obs (%s))%s := by\n  w2l_eqx [%s.%s.obsx, %s.%s.obsx]\n'
+           '#print axioms eqv%d' % (idx, ' '.join(binders), hyps, la, lb, around,
+                                    A.name, A.lifters[fa].F, B.name, B.lifters[fb].F, idx))
+    if tied:
+        cmd = '-- globals that start equal besides the stack pointer (first build, second build): %s\n' % tied + cmd
+    if tied_sp:
+        cmd = '-- the stack pointers start equal, one build has no frame: %s\n' % tied_sp + cmd
+    return cmd, ''
+
+
+def global_sets(m, f, op='global.set'):
+    """the globals that function `f` or a function it reaches by direct calls (or through the
+    table) may set (`op` 'global.get': may read)"""
+    nimp = m.n_imported_funcs
+    seen, todo, out = set(), [f], set()
+    table = sorted(set(x for _, fs in m.elems for x in fs if x is not None))
+    while todo:
+        g = todo.pop()
+        if g in seen or g < nimp:
+            continue
+        seen.add(g)
+        for ins in walk(m.funcs[g - nimp][2]):
+            if ins[0] == op:
+                out.add(ins[1])
+            elif ins[0] == 'call':
+                todo.append(ins[1])
+            elif ins[0] == 'call_indirect':
+                todo += table
+    return out
+
+
+def global_match(PA, PB, fa, fb, sets=True):
+    """([(global of A, global of B)], note) the globals that correspond in the two builds: the
+    stack pointer, the globals exported under the same name, and the other globals in order when
+    the two builds have the same number of them, of the same types.  None (with the reason) when
+    a global that has no counterpart is set by the function (checked when `sets`)."""
+    A, B = PA.m, PB.m
+    ta, tb = A.global_types, B.global_types
+    pairs = []
+    if PA.sp is not None and PB.sp is not None:
+        pairs.append((PA.sp, PB.sp))
+    ea = {n: i for n, k, i in A.exports if k == 3}
+    eb = {n: i for n, k, i in B.exports if k == 3}
+    for n in sorted(ea):
+        if n in eb and ta[ea[n]] == tb[eb[n]] and all(ea[n] != x and eb[n] != y for x, y in pairs):
+            pairs.append((ea[n], eb[n]))
+    ra = [i for i in range(len(ta)) if all(i != x for x, _ in pairs) and i != PA.sp]
+    rb = [i for i in range(len(tb)) if all(i != y for _, y in pairs) and i != PB.sp]
+    if len(ra) == len(rb) and [ta[i] for i in ra] == [tb[i] for i in rb]:
+        pairs += list(zip(ra, rb))
+        ra, rb = [], []
+    sa, sb = (global_sets(A, fa), global_sets(B, fb)) if sets else (set(), set())
+    for side, rest, gs in (('first', ra, sa), ('second', rb, sb)):
+        for i in rest:
+            if i in gs:
+                return None, 'global %d of the %s build has no counterpart in the other and is set' % (i, side)
+    pairs.sort()
+    note = ''
+    if (PA.sp is None) != (PB.sp is None):
+        note = 'the stack pointer of the one build that has one is not compared'
+    return pairs, note
+
+
+def state_command(PA, PB, idx, label, fa, fb):
+    """(Lean command, '') for the equivalence of one pair on the whole state, or (None, reason not
+    attempted).  Stronger than `equiv_command`: the memory outside the dead stack frames and the
+    globals that correspond in the two builds (`global_match`) are compared too, after a return,
+    a trap and an exit (`FRes.state`).  The corresponding globals start from the same values."""
+    A, B = PA.ml, PB.ml
+    da, db = PA.info[fa], PB.info[fb]
+    if A.m.func_type(fa) != B.m.func_type(fb):
+        return None, 'the two functions have different types'
+    for side, P, f, d in (('first', PA, fa, da), ('second', PB, fb, db)):
+        if not d['ok']:
+            return None, '%s build: %s' % (side, d['why'])
+    gm, why = global_match(PA, PB, fa, fb)
+    if gm is None:
+        return None, why
+    ps, _ = A.m.func_type(fa)
+    ga = ['g%d' % i for i in range(len(A.gtys))]
+    gb = ['h%d' % i for i in range(len(B.gtys))]
+    for x, y in gm:
+        gb[y] = ga[x]
+    binders = ['{σ : Type} (host : Host σ) (fuel fuel\' : Nat) (mem : Mem) (w : World σ)']
+    binders += ['(%s : %s)' % (v, LEAN_TY[t]) for v, t in zip(ga, A.gtys)]
+    binders += ['(%s : %s)' % (v, LEAN_TY[t]) for v, t in zip(gb, B.gtys) if v.startswith('h')]
+    binders += ['(a%d : %s)' % (i, LEAN_TY[t]) for i, t in enumerate(ps)]
+    args = ''.join(' a%d' % i for i in range(len(ps)))
+    ka, kb = da['K'], db['K']
+    K = max(ka, kb)
+    spv = None
+    if K > 0:
+        spv = ga[PA.sp] if ka > 0 or PB.sp is None else gb[PB.sp]
+        if ka > 0 and kb > 0 and ga[PA.sp] != gb[PB.sp]:
+            return None, 'the stack pointers of the two builds do not correspond'
+    lo, hi = ('(%s.toNat - %d)' % (spv, K), '%s.toNat' % spv) if spv else ('0', '0')
+    hyps, around = PA.frame_hyps(spv, K, max(PA.mem_min(), PB.mem_min()))
+    if da.get('hp') or db.get('hp'):
+        hyps = ' (hp : host.indirect = none)' + hyps
+    hyps += data_hyps(PA, PB)[0]
+    la = '%s.%s host (fuel + %d) mem w%s%s' % (A.name, A.lifters[fa].F, da['D'], ''.join(' ' + v for v in ga), args)
+    lb = '%s.%s host (fuel\' + %d) mem w%s%s' % (B.name, B.lifters[fb].F, db['D'], ''.join(' ' + v for v in gb), args)
+    lst = lambda xs: '[' + ', '.join(str(x) for x in xs) + ']'
+    # on a trap or an exit a frame may be left allocated: the stack pointer is compared there
+    # only when neither build may set it
+    ssp = (PA.sp is not None and PA.sp in global_sets(A.m, fa)) or (PB.sp is not None and PB.sp in global_sets(B.m, fb))
+    tra = [x for x, y in gm if not (ssp and x == PA.sp)]
+    trb = [y for x, y in gm if not (ssp and y == PB.sp)]
+    sa = 'FRes.state %s %s %s %s' % (lo, hi, lst([x for x, _ in gm]), lst(tra))
+    sb = 'FRes.state %s %s %s %s' % (lo, hi, lst([y for _, y in gm]), lst(trb))
+    cmd = ('-- `%s`, the whole state; globals compared (first build, second build): %s%s\n' % (
+               label.replace('\n', ' '), gm, '; ' + why if why else '') +
+           'set_option maxHeartbeats %d in\n' % HEARTBEATS +
+           'w2l_summary eqs%d %s%s :\n    (%s (%s) = %s (%s))%s := by\n  w2l_eqs [%s.%s.sx, %s.%s.sx]\n'
+           '#print axioms eqs%d' % (idx, ' '.join(binders), hyps, sa, la, sb, lb, around,
+                                    A.name, A.lifters[fa].F, B.name, B.lifters[fb].F, idx))
+    return cmd, ''
+
+
+def equiv_file(PA, PB, pairs, name, state=True):
+    """pairs: [(label, function of A, function of B)].
+    Returns (text, {key: (first line, last line)}, {key: reason not attempted}); the key of the
+    equivalence of observations of pair i is i, that of the whole state ('state', i)."""
+    A, B = PA.ml, PB.ml
+    lines = ['import Wasm2Lean', 'import %s.Prove' % A.name, 'import %s.Prove' % B.name] + A.OPTIONS
+    lines += ['namespace %s\n' % name]
+    spans, skipped = {}, {}
+    n = sum(x.count('\n') + 1 for x in lines)
+    tied, tied_sp = {}, {}
+    for idx, (label, fa, fb) in enumerate(pairs):
+        for key, mk in ((idx, equiv_command), (('state', idx), state_command if state else None)):
+            if mk is None:
+                continue
+            cmd, why = mk(PA, PB, idx, label, fa, fb)
+            if cmd is None:
+                skipped[key] = why
+                continue
+            m = re.search(r'^-- globals that start equal besides the stack pointer \(first build, second build\): (.*)$', cmd, re.M)
+            if m:
+                tied[key] = m.group(1)
+            m = re.search(r'^-- the stack pointers start equal, one build has no frame: (.*)$', cmd, re.M)
+            if m:
+                tied_sp[key] = m.group(1)
+            k = cmd.count('\n') + 1
+            spans[key] = (n + 1, n + k)
+            lines += [cmd, '']
+            n += k + 1
+    lines.append('end %s' % name)
+    equiv_file.tied = tied
+    equiv_file.tied_sp = tied_sp
+    return '\n'.join(lines) + '\n', spans, skipped
+
+
+def run_equiv(repA, repB, pairs, outdir, timeout=1800, mutate=None, name=None, state=True):
+    """repA, repB: results of `run_module` (their `Prove` files are compiled in `outdir`).
+
+    Returns dict(pairs=[{label, a, b, kind, status, ..., state}], wall, out).  status:
+      'proved' (with hyps, axioms, kernel_only) | 'residual' (what is left of the statement) |
+      'failed' | 'not attempted' (with why).  `status` is about the observations (`FRes.obs`);
+    `state` is the same kind of verdict about the whole state (`FRes.state`), when `state`."""
+    PA, PB = repA['prover'], repB['prover']
+    A, B = PA.ml, PB.ml
+    name = name or 'Equiv_%s__%s' % (A.name, B.name)
+    text, spans, skipped = equiv_file(PA, PB, pairs, name, state=state)
+    tied, tied_sp = equiv_file.tied, equiv_file.tied_sp
+    out = {'pairs': [], 'wall': 0.0, 'out': '', 'file': name + '.lean'}
+    res, ax, done, bad, timed_out = {}, {}, {}, [], False
+    usable = repA['certified'] and repB['certified']
+    if spans and usable:
+        if mutate:
+            text = mutate(text)
+        with open(os.path.join(outdir, name + '.lean'), 'w') as fh:
+            fh.write(text)
+        t0 = time.time()
+        r = C.run_lean([name + '.lean'], outdir, C.LIB + os.pathsep + outdir, timeout)
+        out['wall'] = time.time() - t0
+        out['out'] = r['out']
+        timed_out = r['timed_out']
+        bad = [int(x) for x in ERR.findall(r['out'])]
+        res, ax, done = parse(r['out'])
+    def one(key, nm):
+        """the verdict on one statement of the file"""
+        e = {}
+        if key in skipped:
+            e.update(status='not attempted', why=skipped[key])
+            return e
+        a, b = spans[key]
+        if not usable or timed_out or any(a <= ln <= b for ln in bad) or nm not in done or nm not in res:
+            e['status'] = 'failed'
+            return e
+        rhs, hyps, named, notes = res[nm]
+        axioms = None
+        for k, v in ax.items():
+            if k.endswith('.' + nm):
+                axioms = v
+        if not axioms_ok(axioms):
+            e.update(status='failed', why='axioms not reported or not allowed: %s' % axioms, axioms=axioms)
+            return e
+        e.update(status='proved' if rhs == 'True' else 'residual', hyps=hyps, named=named, axioms=axioms,
+                 kernel_only=set(axioms) <= STD, theorem='%s.%s' % (name, nm))
+        dn = data_hyps(PA, PB)[1]
+        e['data'] = [dn[h] for h in named if h in dn]
+        if key in tied:
+            e['tied'] = tied[key]
+        if key in tied_sp:
+            e['tied_sp'] = tied_sp[key]
+        if rhs != 'True':
+            e['residual'] = rhs
+            if notes:
+                e['open_case'] = notes[0]
+        return e
+    for idx, (label, fa, fb) in enumerate(pairs):
+        e = {'label': label, 'a': fa, 'b': fb,
+             'kind': 'looping' if (PA.loops.get(fa) or PB.loops.get(fb)) else 'loop-free'}
+        e.update(one(idx, 'eqv%d' % idx))
+        if state:
+            e['state'] = one(('state', idx), 'eqs%d' % idx)
+        out['pairs'].append(e)
+    return out
+
+
+# ---------------------------------------------------------------------------------------------
+# command line
+
+def find_function(m, key):
+    byname = {n.decode('utf8', 'replace'): i for n, k, i in m.exports if k == 0}
+    for k, v in m.func_names.items():
+        byname.setdefault(v, k)
+    if key in byname:
+        return byname[key]
+    if key.isdigit():
+        return int(key)
+    sys.exit('wasm2lean: no function named %r (exports: %s)' % (key, ', '.join(sorted(byname))))
+
+
+def closure(m, root):
+    """the functions `root` may reach: by direct calls, and by calls through the table (all of
+    its entries)"""
+    nimp = m.n_imported_funcs
+    table = sorted(set(x for _, fs in m.elems for x in fs if x is not None))
+    seen, todo = set(), [root]
+    while todo:
+        g = todo.pop()
+        if g in seen or g < nimp:
+            continue
+        seen.add(g)
+        for ins in walk(m.funcs[g - nimp][2]):
+            if ins[0] == 'call':
+                todo.append(ins[1])
+            elif ins[0] == 'call_indirect':
+                todo += table
+    return seen
+
+
+def say_axioms(v):
+    ax = v.get('axioms')
+    if ax is None:
+        return 'axioms: not reported'
+    if set(ax) <= STD:
+        return 'axioms: %s (kernel only)' % (', '.join(ax) or 'none')
+    nat = [a for a in ax if a.startswith('_native.')]
+    rest = [a for a in ax if not a.startswith('_native.')]
+    return 'axioms: %s (NOT kernel only: `bv_decide` was needed, %d native-evaluation axiom%s)' % (
+        ', '.join(rest), len(nat), '' if len(nat) == 1 else 's')
+
+
+def say_hyps(v, spv, K, mn, indent='    '):
+    """the hypotheses of a theorem, the named ones with what they mean"""
+    named = {'hsp': ('%d ≤ %s.toNat' % (K, spv), 'the stack pointer leaves room for the %d-byte frame' % K),
+             'hmem': ('%s.toNat ≤ mem.size' % spv, 'the stack pointer is inside the memory'),
+             'hmin': ('%d ≤ mem.size' % mn, 'the memory is at least as large as the module declares'),
+             'hp': ('host.indirect = none', 'the host does not manage the table: the module is not linked')}
+    lines = ['%s%-28s (%s)' % ((indent,) + named[h]) for h in v.get('named', []) if h in named]
+    lines += ['%s%s' % (indent, h) for h in v.get('hyps', [])]
+    return lines
+
+
+EFFECT_DOC = ('holds for every host%s, every fuel, all arguments and every store,\n'
+              '  and of the store a trap or an exit stops in as of the store of a return')
+
+
+def describe_frame(ml, f):
+    """the frame contract of function `f` in words (the theorem `fN.frame` is part of the lifted module)"""
+    rep = ml.frame_report
+    top, wr, gr, gs, imp = rep['effects'][str(f)]
+    names = []
+    i = 0
+    for mod, name, d in ml.m.imports:
+        if d[0] == 'func':
+            names.append('%s.%s' % (bytes(mod).decode('utf8', 'replace'), bytes(name).decode('utf8', 'replace')))
+            i += 1
+    calls = [names[i] for i in range(len(names)) if imp >> i & 1]
+    lines = []
+    if top:
+        lines.append('  memory and globals: no restriction is claimed (the function may reach an import, and')
+        lines.append('    nothing is assumed about what an import does to the store)')
+    else:
+        lines.append('  memory:  %s, %s' % ('bytes may change' if wr else 'no byte changes',
+                                          'may grow' if gr else 'the size does not change'))
+        sets = [i for i in range(len(ml.gtys)) if gs >> i & 1]
+        lines.append('  globals: %s' % ('only %s may change' % ', '.join('g%d' % i for i in sets) if sets else 'none changes'))
+    lines.append('  host:    %s' % ('may call ' + ', '.join(calls) if calls else 'no import is called; the trace is unchanged'))
+    return lines
+
+
+def main_prove(argv):
+    ap = argparse.ArgumentParser(prog='wasm2lean prove',
+                                 description='Derive a property of one function and have Lean check it')
+    ap.add_argument('prop', choices=['no-trap', 'terminates', 'frame', 'all'])
+    ap.add_argument('func', help='export name, name-section name or index')
+    ap.add_argument('wasm')
+    ap.add_argument('-n', '--name', default=None, help='Lean namespace (default: derived from the file name)')
+    ap.add_argument('-d', '--dir', default=os.path.join(C.LEAN_DIR, 'Generated'), help='where the Lean files go')
+    ap.add_argument('-j', '--jobs', type=int, default=2)
+    ap.add_argument('--timeout', type=int, default=1800)
+    ap.add_argument('--report', default=None, help='write a JSON report here')
+    a = ap.parse_args(argv)
+    ml = ModuleLifter(open(a.wasm, 'rb').read(), a.name or lean_name(a.wasm))
+    f = find_function(ml.m, a.func)
+    nimp = ml.m.n_imported_funcs
+    if not nimp <= f < nimp + len(ml.m.funcs):
+        sys.exit('wasm2lean: function %d is an import or does not exist' % f)
+    only = closure(ml.m, f)
+    rep = run_module(ml, os.path.abspath(a.dir), jobs=a.jobs, timeout=a.timeout, only=only)
+    e = rep['functions'][f]
+    F = '%s.f%d' % (ml.name, f)
+    shown = e['name'] or 'function %d' % f
+    print('function %d `%s` of %s (%s)' % (f, e['name'], a.wasm, e['kind']))
+    if not rep['certified']:
+        print('NOT PROVED: the lifted module was not certified, nothing is claimed')
+        sys.exit(1)
+    ok = True
+    props = ['no-trap', 'terminates', 'frame'] if a.prop == 'all' else [a.prop]
+    for prop in props:
+        if prop == 'frame':
+            host = ' (whatever its imports do)' if nimp else ''
+            print('PROVED  frame contract of `%s`, theorem %s.frame:' % (shown, F))
+            for line in describe_frame(ml, f):
+                print(line)
+            print('  ' + EFFECT_DOC % host)
+            print('  axioms: propext, Classical.choice, Quot.sound (kernel only; checked by `#w2l_audit`)')
+            continue
+        key, thm, what, never = (('no_trap', 'trapsx', 'FRes.isTrap', 'never traps') if prop == 'no-trap' else
+                                 ('terminates', 'oofx', 'FRes.isOof', 'returns, traps or exits within %d unit%s of fuel'
+                                  % (e['fuel'], '' if e['fuel'] == 1 else 's')))
+        lp = e.get('loop')
+        if prop == 'no-trap' and lp and lp['attempted']:
+            v = lp['no_trap']
+            stmt = 'FRes.isTrap (%s host (fuel + %d) …)' % (F, lp['fuel'])
+            if v['status'] == 'proved':
+                print('PROVED  `%s` never traps (it has %d loop%s: this says nothing about termination).' % (
+                    shown, lp['headers'], '' if lp['headers'] == 1 else 's'))
+                print('  theorem %s.never_traps.holds : %s = false' % (F, stmt))
+                print('  for every host, fuel, memory, globals and arguments')
+                print('  by induction on the loop fuel; the invariant is the trap test of one iteration, computed by Lean')
+                print('  ' + say_axioms(v))
+            elif v['status'] == 'conditional':
+                ok = False
+                print('PROVED UNDER A CONDITION  `%s` does not trap when this test is false (theorem %s.loop_nt):' % (shown, F))
+                print('    ' + v['residual'].replace('\n', '\n    '))
+                print('  the test is sufficient, it is not claimed to be exact; nothing is claimed where it is true')
+                print('  ' + say_axioms(v))
+            else:
+                ok = False
+                print('NOT PROVED  no-trap of `%s`: the trap test of one iteration is not an invariant of the loop' % shown)
+                if v.get('candidate'):
+                    print('  test at entry: ' + v['candidate'][:600].replace('\n', '\n    '))
+                if v.get('why'):
+                    print('  ' + v['why'][:1200].replace('\n', '\n  '))
+            continue
+        if not e['attempted']:
+            ok = False
+            why = lp['why'] if lp and prop == 'no-trap' and lp['why'] else e['why']
+            if lp and lp['attempted']:
+                why = 'loop (only trap-freedom is attempted for loops)'
+            print('NOT ATTEMPTED  %s of `%s`: %s' % (prop, shown, why))
+            if e['kind'] == 'looping':
+                print('  a function with a loop needs an invariant%s; the lifted equations %s.n*.eq_succ are the place to start'
+                      % (' and a measure' if prop == 'terminates' else '', F))
+            continue
+        v = e[key]
+        if v['status'] == 'failed':
+            ok = False
+            print('NOT PROVED  %s of `%s`: Lean did not derive the summary' % (prop, shown))
+            for line in rep['out'].split('\n'):
+                if ': error' in line:
+                    print('  ' + line[:300])
+                    break
+            continue
+        stmt = '%s (%s host (fuel + %d) …)' % (what, F, e['fuel'])
+        if v['status'] == 'proved':
+            print('PROVED  `%s` %s.' % (shown, never))
+            print('  theorem %s.%s : %s = false' % (F, thm, stmt))
+        else:
+            ok = False
+            print('NOT PROVED  `%s` %s for some inputs. Exactly when (theorem %s.%s):' % (
+                shown, 'traps' if prop == 'no-trap' else 'runs out of fuel', F, thm))
+            print('  %s =\n    %s' % (stmt, v['residual'].replace('\n', '\n    ')))
+        hl = say_hyps(v, 'g%s' % rep['sp'], e['frame'], rep['prover'].mem_min())
+        if hl:
+            print('  for every host, fuel, memory, globals and arguments such that')
+            print('\n'.join(hl))
+        else:
+            print('  for every host, fuel, memory, globals and arguments')
+        print('  ' + say_axioms(v))
+    print('Lean files: %s' % os.path.join(os.path.abspath(a.dir), ml.name))
+    if a.report:
+        json.dump({'function': f, 'module': a.wasm, **{k: v for k, v in e.items()}}, open(a.report, 'w'), indent=1)
+    sys.exit(0 if ok else 1)
+
+
+def main_equiv(argv):
+    ap = argparse.ArgumentParser(prog='wasm2lean equiv',
+                                 description='Prove two builds equivalent, function by function')
+    ap.add_argument('a')
+    ap.add_argument('b')
+    ap.add_argument('--func', action='append', default=[], help='only this export; repeatable')
+    ap.add_argument('-d', '--dir', default=os.path.join(C.LEAN_DIR, 'Generated'), help='where the Lean files go')
+    ap.add_argument('-j', '--jobs', type=int, default=2)
+    ap.add_argument('--timeout', type=int, default=1800)
+    ap.add_argument('--report', default=None, help='write a JSON report here')
+    a = ap.parse_args(argv)
+    outdir = os.path.abspath(a.dir)
+    na, nb = lean_name(a.a), lean_name(a.b)
+    if na == nb:
+        na, nb = na + '_A', nb + '_B'
+    mls = [ModuleLifter(open(p, 'rb').read(), n) for p, n in ((a.a, na), (a.b, nb))]
+    pairs = match_exports(mls[0].m, mls[1].m)
+    if a.func:
+        missing = [n for n in a.func if n not in [p[0] for p in pairs]]
+        if missing:
+            sys.exit('wasm2lean: not exported by both modules: %s' % ', '.join(missing))
+        pairs = [p for p in pairs if p[0] in a.func]
+    if not pairs:
+        sys.exit('wasm2lean: the two modules export no function under the same name')
+    reps = []
+    for ml, col in zip(mls, (1, 2)):
+        only = set()
+        for p in pairs:
+            only |= closure(ml.m, p[col])
+        reps.append(run_module(ml, outdir, jobs=a.jobs, timeout=a.timeout, only=only))
+    for rep, path in zip(reps, (a.a, a.b)):
+        if not rep['certified']:
+            print('NOT PROVED: the lifted module of %s was not certified, nothing is claimed' % path)
+            sys.exit(1)
+    r = run_equiv(reps[0], reps[1], pairs, outdir, timeout=a.timeout)
+    print('%s  against  %s' % (a.a, a.b))
+    n = {'proved': 0, 'residual': 0, 'failed': 0, 'not attempted': 0}
+    for e in r['pairs']:
+        n[e['status']] += 1
+        if e['status'] == 'proved':
+            nh = len(e['hyps']) + len(e['named'])
+            print('  PROVED         %-24s %s; %s' % (e['label'], 'no hypothesis' if not nh else
+                                                    '%d hypothes%s (%s)' % (nh, 'is' if nh == 1 else 'es', ', '.join(
+                                                        e['named'] + (['%d of separation' % len(e['hyps'])] if e['hyps'] else []))),
+                                                    say_axioms(e)))
+            for side, addr, ln in e.get('data', []):
+                print('      given that the %d bytes of the data segment at %d of the %s build are still in the memory'
+                      % (ln, addr, side))
+            if e.get('tied'):
+                print('      given that these globals (first build, second build) start equal: %s' % e['tied'])
+        elif e['status'] == 'residual':
+            if e.get('open_case'):
+                print('  NOT PROVED     %-24s %s' % (e['label'], e['open_case'][:3000].replace('\n', '\n      ')))
+            else:
+                print('  NOT PROVED     %-24s what is left of the statement (theorem %s):' % (e['label'], e['theorem']))
+                print('      ' + e['residual'][:1500].replace('\n', '\n      '))
+        elif e['status'] == 'failed':
+            print('  NOT PROVED     %-24s Lean did not finish the comparison' % e['label'])
+        else:
+            print('  NOT ATTEMPTED  %-24s %s (%s)' % (e['label'], e['why'], e['kind']))
+        st = e.get('state')
+        if st and e['status'] != 'not attempted':
+            if st['status'] == 'proved':
+                print('      and on the whole state (memory outside the stack frames, globals): PROVED; %s' % say_axioms(st))
+            elif st['status'] == 'not attempted':
+                print('      on the whole state: not attempted (%s)' % st['why'])
+            elif st.get('open_case'):
+                print('      on the whole state: NOT PROVED, %s' % st['open_case'][:2000].replace('\n', '\n        '))
+            else:
+                print('      on the whole state: NOT PROVED (%s)' % ('Lean did not finish' if st['status'] == 'failed'
+                                                                      else 'residual of theorem %s' % st.get('theorem')))
+    lf = [e for e in r['pairs'] if e['kind'] == 'loop-free']
+    print('%d exported functions in common: %d proved equivalent, %d not proved, %d not attempted; '
+          'without loops: %d of %d proved' % (len(r['pairs']), n['proved'], n['residual'] + n['failed'], n['not attempted'],
+                                              sum(1 for e in lf if e['status'] == 'proved'), len(lf)))
+    ns = sum(1 for e in r['pairs'] if e.get('state', {}).get('status') == 'proved')
+    print('%d of them also on the whole state' % ns)
+    print('statement: for the same arguments, memory, host state, stack pointer and values of the globals that')
+    print('  correspond (the stack pointer, globals exported under one name, the others in order), the two functions')
+    print('  give the same results, trap or exit code, and host trace (`FRes.obs`); "on the whole state"')
+    print('  (`FRes.state`): also the same memory outside the stack frames and the same values of the globals that')
+    print('  correspond, after a return, a trap or an exit; on a trap or an exit the stack pointer is left out when a')
+    print('  build may set it (a build with a stack frame stops with it allocated)')
+    print('Lean file: %s' % os.path.join(outdir, r['file']))
+    if a.report:
+        json.dump({'a': a.a, 'b': a.b, 'pairs': r['pairs']}, open(a.report, 'w'), indent=1)
+    sys.exit(0 if n['proved'] == len(r['pairs']) else 1)

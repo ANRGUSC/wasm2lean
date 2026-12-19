@@ -13,6 +13,7 @@ import Wasm2Lean.MemLemmas
 import Wasm2Lean.Frame
 import Wasm2Lean.SummaryAttr
 import Wasm2Lean.Summary
+import Wasm2Lean.Props
 import Wasm2Lean.Wasi
 import Wasm2Lean.WasiContract
 import Wasm2Lean.Link

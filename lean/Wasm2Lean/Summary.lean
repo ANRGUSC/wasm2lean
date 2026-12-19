@@ -613,11 +613,50 @@ elab "w2l_omega" : tactic => withMainContext do
         if lhs.isAppOfArity ``HAdd.hAdd 6 && lhs.getArg! 4 == e then
           if let some w := (lhs.getArg! 5).nat? then
             SummaryImpl.sepLog.modify (·.push (e, w))
+        else if let (some n, some m) := (lhs.nat?, e.nat?) then
+          -- a constant address: `m + w` has been evaluated to the literal `n`
+          if m < n then SummaryImpl.sepLog.modify (·.push (e, n - m))
     throw ex
 
-/-- side conditions of the rules: bounds and disjointness, linear in the addresses -/
+open Lean Elab Tactic Meta in
+/-- The side condition `host.indirect = none` of a call through the table (`ciT` in
+    `Props.lean`), closed by the hypothesis of the statement.  Only that shape, and matched
+    syntactically: `assumption` or `show` would unify every side condition with the context
+    (slow on large terms, and it changes which rewrites apply, and so the summaries). -/
+elab "w2l_hp" : tactic => withMainContext do
+  let g ← getMainGoal
+  let t ← instantiateMVars (← g.getType)
+  let some (_, lhs, _) := t.eq? | throwError "w2l_hp: not an equation"
+  unless lhs.isAppOf ``Wasm2Lean.Host.indirect do throwError "w2l_hp: not `host.indirect = _`"
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let dt ← instantiateMVars d.type
+    if dt == t then
+      g.assign d.toExpr
+      return
+  throwError "w2l_hp: no such hypothesis"
+
+/-- side conditions of the rules: bounds and disjointness, linear in the addresses; and the
+    hypothesis `host.indirect = none` of a statement with a call through the table -/
 macro "w2l_disch" : tactic =>
   `(tactic| first
+      | w2l_hp
+      | w2l_wf
+      | ((try simp (disch := omega) only [toNat_sub_add_lit, toNat_sub_lit, Nat.add_zero,
+                Mem.size_write8, Mem.size_write16, Mem.size_write32, Mem.size_write64,
+                MemView.lo_writeN, MemView.hi_writeN, MemView.lo_outside, MemView.hi_outside,
+                MemView.lo_grown, MemView.hi_grown, Mem.size_grown,
+                MemView.write8, MemView.write16, MemView.write32, MemView.write64]);
+         w2l_omega))
+
+/-- `w2l_disch`, and constant addresses evaluated (`1024 + 4` to `1028`), so that a separation
+    condition on a constant address is recorded by `w2l_omega`.  For the properties of
+    `Props.lean` (`wasm2lean prove`, `equiv`); the stack-free summaries keep `w2l_disch`, on
+    which evaluating the constants costs time (one function of the dev split went from 27 s to
+    over 10 minutes) and one summary. -/
+macro "w2l_dischc" : tactic =>
+  `(tactic| first
+      | w2l_hp
       | w2l_wf
       | ((try simp (disch := omega) only [toNat_sub_add_lit, toNat_sub_lit, Nat.add_zero, BitVec.reduceToNat, Nat.reduceAdd,
                 Mem.size_write8, Mem.size_write16, Mem.size_write32, Mem.size_write64,
@@ -626,17 +665,29 @@ macro "w2l_disch" : tactic =>
                 MemView.write8, MemView.write16, MemView.write32, MemView.write64]);
          w2l_omega))
 
+/-- Step limit of the summary tactics.  Since a trap carries the store, every trapping
+    alternative of a summary contains the memory at that point, and `simp` walks all of it;
+    the default of 100,000 steps was reached by one function of the dev split
+    (`c/utf8`, `wopt-O3`, function 2: 80 s, well within this limit). -/
+abbrev w2l_steps : Nat := 4000000
+
 /-- simplify with the node equations `eqs` and the memory rules -/
 syntax "w2l_sf " "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| w2l_sf [$eqs,*]) =>
-    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false }) (disch := w2l_disch) only [$eqs,*, w2l_sf, w2l_call, ↓reduceIte]; exact Hold.intro _))
+    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false, maxSteps := w2l_steps }) (disch := w2l_disch) only [$eqs,*, w2l_sf, w2l_call, ↓reduceIte]; exact Hold.intro _))
 
 /-- push the continuation of a call through the callee's summary `eqs` -/
 syntax "w2l_call " "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| w2l_call [$eqs,*]) =>
-    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false }) (disch := w2l_disch) only [$eqs,*, w2l_call, ↓reduceIte]; exact Hold.intro _))
+    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false, maxSteps := w2l_steps }) (disch := w2l_disch) only [$eqs,*, w2l_call, ↓reduceIte]; exact Hold.intro _))
+
+/-- `w2l_call` with `w2l_dischc`, for the properties of `Props.lean` -/
+syntax "w2l_callc " "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
+macro_rules
+  | `(tactic| w2l_callc [$eqs,*]) =>
+    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false, maxSteps := w2l_steps }) (disch := w2l_dischc) only [$eqs,*, w2l_call, ↓reduceIte]; exact Hold.intro _))
 
 /-- An outcome as seen outside an address range.  The view of a return keeps the memory
     outside the range and the globals; the view of a trap or an exit keeps the world only
@@ -680,6 +731,6 @@ variable {σ : Type}
 syntax "w2l_view " "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| w2l_view [$eqs,*]) =>
-    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false }) (disch := w2l_disch) only [$eqs,*, w2l_view, w2l_sf, ↓reduceIte]; exact Hold.intro _))
+    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false, maxSteps := w2l_steps }) (disch := w2l_disch) only [$eqs,*, w2l_view, w2l_sf, ↓reduceIte]; exact Hold.intro _))
 
 end Wasm2Lean

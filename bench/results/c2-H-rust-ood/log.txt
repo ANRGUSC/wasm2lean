@@ -1,0 +1,14 @@
+R_flate.wasm                             161047B funcs=541  lifted=541  certified=541  eqs=3760  files=13  lean=127s cpu=239s rss=2706MB 
+R_gl_matrix.wasm                          82896B funcs=307  lifted=307  certified=307  eqs=1790  files=11  lean=97s cpu=145s rss=2376MB 
+R_gzip.wasm                              120672B funcs=280  lifted=280  certified=280  eqs=2687  files=9   lean=111s cpu=164s rss=2881MB 
+R_lz4.wasm                                25404B funcs=101  lifted=101  certified=101  eqs=885   files=1   lean=49s cpu=50s rss=3252MB 
+R_oxipng.wasm                            164172B funcs=250  lifted=250  certified=250  eqs=4946  files=17  lean=185s cpu=337s rss=3850MB 
+R_png.wasm                               181088B funcs=214  lifted=214  certified=214  eqs=3996  files=15  lean=161s cpu=303s rss=3328MB 
+R_pulldown_cmark.wasm                    181479B funcs=169  lifted=169  certified=169  eqs=3079  files=13  lean=149s cpu=245s rss=2990MB 
+R_quircs.wasm                             75653B funcs=170  lifted=170  certified=170  eqs=2200  files=9   lean=96s cpu=152s rss=3060MB 
+R_scrypt.wasm                             53347B funcs=115  lifted=115  certified=115  eqs=1043  files=7   lean=51s cpu=78s rss=2556MB 
+R_source_map.wasm                         48526B funcs=67   lifted=67   certified=67   eqs=1206  files=9   lean=63s cpu=107s rss=2906MB 
+R_sqlparser.wasm                         401496B funcs=991  lifted=991  certified=991  eqs=11892 files=35  lean=580s cpu=1091s rss=2900MB 
+
+modules 11   functions 3205   lifted 3205 (100.0%)   certified 3205 (100.0%)
+frame contracts (kernel-checked effect other than "anything"): 2645 of 3205 functions  82.53%

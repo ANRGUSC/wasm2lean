@@ -19,3 +19,4 @@
 2026-12-18 19:46:40 run=c2-G2-floats-heldout commit=da3103dfcfa3891e791c4d78b9add2a4ac57f4e1 dirty=no filter=None modules=51 track=floats
 2026-12-18 20:03:19 run=c2-G2-summaries-heldout commit=da3103dfcfa3891e791c4d78b9add2a4ac57f4e1 dirty=no filter=None modules=85 kind=summaries
 2026-12-19 00:16:26 run=c2-H-rust-heldout commit=3d64f513cf5462dab4c1e70109445f7982fb5dbb dirty=no filter=None modules=35 track=rust resume=yes
+2026-12-19 00:37:33 run=c2-H-rust-ood commit=5b9d1e65944c1e2ad64f8ccd555420b82508ad82 dirty=no kind=out-of-distribution dir=bench/build/ood-rust modules=11 first touch

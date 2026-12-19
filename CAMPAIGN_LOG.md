@@ -15,7 +15,7 @@ descriptions; the axis table is repeated in `bench/RESULTS.md`.
 | C | Scale (modular checking, byte-range decode certificate, parallel files, 1 MB) | `campaign2/C-scale` | merged (pull request 3). A 1,056,860-byte third-party module certified. Follow-up owed on a new branch: the last 1 MB module of the large-modules dev split, its held-out split, the scaling report |
 | D | Memory (lemma library, frame contracts, stack-free summaries, typed views) | `campaign2/D-memory` | merged (pull request 4). Not done: summaries for loops, recursion, indirect calls, calls to imports; separation for addresses that depend on loaded values; `memory.copy`/`fill` rules in the summary simp set |
 | B | Floats (all f32/f64 instructions, conversions, NaN choice) | `campaign2/B-floats` | merged (pull request 5). Not done: nothing is proved about NaN payloads beyond what the oracle model says; the 4 `v128` functions and the externref table instructions stay without semantics |
-| F | Host and WASI preview 1 | `campaign2/F-wasi` | pull request open, with main's trap-state fix merged and extended (issue #6). See "Workstream F" below for what is not done |
+| F | Host and WASI preview 1 | `campaign2/F-wasi` | pull request open, with main's trap-state fix merged and extended (issue #6). Regression `c2-F2`: 18 steps, official suite 27,177 / 0 in both interpreters, WASI dev 292 / 292, held-out first touch 58 / 62, official WASI test suite first touch 72 / 72 certified and 40 / 72 agreeing. See "Workstream F" below for what is not done |
 | G | Several modules (linking) | `campaign2/G-linking` (on top of F) | linking semantics, link certificates, multi-module track, spec suite on the linking semantics; trap state across instances corrected for issue #6. Pull request follows F |
 | E | Push-button properties | | not started |
 | H | Rust track | | not started (Rust programs are already part of the WASI and multi-module tracks) |
@@ -636,6 +636,30 @@ statement "the function does not trap at a host call under the strict model", by
 belongs to workstream E. For every host: not a statement about the program at all,
 since an arbitrary host need not look at its pointers.
 
+### Results after the correction (`c2-F2`)
+
+Table and per-step time and memory: `bench/RESULTS.md`, section F, and
+`bench/results/c2-F2-regression/REGRESSION.md`.
+
+- WASI dev 292 / 292 (first rerun 290: the store copy). Held-out, first touch: 58 / 62.
+  The four are `c_stat` printing `st_size` of a directory, which Node and wasmtime take
+  from the host file system (4096 here) and the model answers with 0. Decision: the model
+  is not changed to print this machine's number, and no later number is reported.
+- Official `wasi-testsuite`, first touch: 72 / 72 modules lifted and certified; the model
+  agrees with both runtimes on 40. 20 of the others import a function without a model,
+  12 are gaps of the model in directory descriptors, timestamps, rights and `O_APPEND`
+  (list in `bench/results/c2-F2-wasi-ood/summary.txt`). Nothing was changed afterwards.
+- One stack-free summary of the dev split (`c/utf8`, `wopt-O3`, function 2) was no longer
+  proved after the correction: the view tactic ran into `simp`'s default step limit,
+  because the trapping alternatives now contain the memory. The error is raised inside
+  `w2l_view`, not `w2l_sf` (the line number of the error points at the second theorem of
+  the function; easy to misread). Limit raised to 4,000,000 (`w2l_steps`); 595 / 603 as in
+  workstream D.
+- The harness (`bench/wasi.py`) crashed on a dangling symbolic link a suite program
+  leaves in its directory; links are now recorded by their target.
+- The machine restarted three times during the run; every step that was cut was resumed
+  with `--resume`.
+
 ### Not done in F
 
 - 14 functions of preview 1 have no model: `fd_allocate`, `fd_fdstat_set_rights`,
@@ -646,6 +670,9 @@ since an arbitrary host need not look at its pointers.
 - The pointer-bounds statement is proved for the model's calls, not yet for whole
   functions on all inputs (workstream E).
 - `wasmtime` rejects exit codes of 126 and above; the model follows Node there.
+- The official WASI test suite: 32 of 72 programs do not agree with both runtimes (20
+  for a missing function, 12 for gaps in directory descriptors, timestamps, rights and
+  `O_APPEND`; see the results above). Directory sizes are 0 in the model.
 - The compiled reference definition (`--cps` in the runners) copies the memory on every
   store and keeps the copies since traps carry the store; only the direct-style
   interpreter was repaired (see above). The same holds on `main`.

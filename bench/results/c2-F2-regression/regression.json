@@ -433,6 +433,39 @@
    "dirty": true,
    "finished": "2026-12-18 23:30:20",
    "command": "python3 -u bench/wasi.py eval --split dev --name c2-F2-wasi-dev -j 2 --lean-jobs 1 --resume"
+  },
+  "wasi-heldout": {
+   "rc": 0,
+   "wall": 600.3,
+   "cpu": 1178.2,
+   "peak_rss_mb": 3715.9,
+   "ok": false,
+   "what": "WASI track, held-out split",
+   "headline": [
+    "agree with both runtimes    58  93.55%",
+    "ALL THREE                   58  93.55%"
+   ],
+   "tail": [
+    "  wat   wat                       2/2   ",
+    "  zig   zig-ReleaseSafe           4/4   ",
+    "  zig   zig-ReleaseSmall          4/4   ",
+    "functions: 1960   equations checked: 21785   wasm instructions lifted: 245011",
+    "frame contracts, nothing assumed about the imports (effect other than \"anything\"): 598 of 1960 functions  30.51%",
+    "frame contracts for every host that satisfies the WASI interface contract: 1960 of 1960 functions  100.00%   [pure 271, writes 314, writes+globals 291, writes+grows 24, writes+grows+globals 1060]",
+    "host-interaction report: 26 exported functions; of 154 (export, import) pairs, 0 are proved \"never called\"",
+    "time: lean 1175s (cpu 1164s)   differential runs 11s",
+    "outcomes on the model: exit 62",
+    "host calls on the model: 737   calls that were given a pointer out of bounds: 0",
+    "  FAIL wasi/c_stat/wasisdk-O2 [with-data] node: stdout differs (249 bytes, model 246); wasmtime: stdout differs (249 bytes, model 246)",
+    "  FAIL wasi/c_stat/wasisdk-O2 [without] node: stdout differs (261 bytes, model 258); wasmtime: stdout differs (261 bytes, model 258)",
+    "  FAIL wasi/c_stat/zigcc-Os [with-data] node: stdout differs (249 bytes, model 246); wasmtime: stdout differs (249 bytes, model 246)",
+    "  FAIL wasi/c_stat/zigcc-Os [without] node: stdout differs (261 bytes, model 258); wasmtime: stdout differs (261 bytes, model 258)",
+    "wall time: 600s"
+   ],
+   "commit": "bf55f1e6ea50a23da3046bc71fc9e1c8f21685d5",
+   "dirty": false,
+   "finished": "2026-12-18 23:42:45",
+   "command": "python3 -u bench/wasi.py eval --split heldout --name c2-F2-wasi-heldout -j 2 --lean-jobs 1 --resume"
   }
  }
 }

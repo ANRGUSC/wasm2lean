@@ -19,7 +19,7 @@ descriptions; the axis table is repeated in `bench/RESULTS.md`.
 | G | Several modules (linking) | `campaign2/G-linking` (on top of F) | merged (pull request 8). Linking semantics, link certificates, multi-module track (held-out first touch 73 / 73, dev 253 / 261), official suite on the linking semantics 27,590 / 0, trap state across instances corrected for issue #6 with 13 of 13 mutants killed. See "Workstream G" below for what is not done |
 | E | Push-button properties | `campaign2/E-properties` | pull request open. Dev: frame contract 1,250 / 1,251, exact trap condition and termination bound for 621 / 621 loop-free functions, 1,018 / 1,060 loop-free build pairs proved equivalent (96.0%; 994 without a data-segment hypothesis), 761 also on the whole state. See "Workstream E" below for what is not done |
 | H | Rust (`wasm32-unknown-unknown`, `wasm32-wasip1`, allocator and panic paths) | `campaign2/H-rust` (on top of E) | pull request open. `rust` track dev 995 / 995, held-out first touch 230 / 230; `rustwasi` dev 407 / 408 (one run limit), held-out first touch 105 / 105; 11 third-party Rust binaries 3,205 / 3,205 functions certified. Push-button properties on the Rust track: see "Workstream H" below |
-| I | Use (CLI, tutorial, CI) | | not started (`wasm2lean lift`, `check`, `wasi-run`, `link` exist) |
+| I | Use (CLI, tutorial, CI) | `campaign2/I-use` (on top of H) | pull request open. Stable command line with exit statuses, tutorial replayed in CI, CI fast subset on every push (6 minutes). This branch also carries the C follow-up (large-modules held-out split, a fix of the cost of 1 MB modules, the scaling report) and the final `bench/RESULTS.md` |
 
 Order: A, then C and D, then B, F, G, then E, H, I. Branches are stacked (each one
 starts from the previous one) and each has its own pull request.
@@ -1072,6 +1072,106 @@ satisfies the interface contract).
   properties of workstream E on the Rust tracks are reported in `bench/RESULTS.md`
   if they were run, and listed under "Not done" otherwise.
 - Component-model Rust (`wasm32-wasip2`) is outside the semantics.
+
+## Workstream I: what was done
+
+### The command line
+
+`wasm2lean` (`python3 -m wasm2lean`, or the `wasm2lean` command after `pip install -e .`;
+`pyproject.toml`): `lift`, `check`, `link`, `wasi-run`, `prove`, `equiv`, `lean`,
+`--version`. Every command exits with 0 when what was asked for holds, 1 when it does not
+(the output says what and why), 2 for a usage error; `wasi-run` returns the program's
+exit status.
+
+- `prove no-trap|terminates|frame|all` takes one function, several (`FUNC,FUNC`) or
+  `--exports`, and ends with a table. Every answer is a sentence that names the theorem,
+  says for what it holds, and gives its axioms; "not proved" and "not attempted" are
+  different answers, and a theorem that needed `bv_decide` says so.
+- `equiv` prints one line per exported function, a second line for the whole-state
+  theorem, and at the end the statement in words with its limits.
+- `lean FILE` checks a file of the user's own theorems against the lifted modules and
+  classifies every theorem as kernel only or not, from `#print axioms`.
+
+### Tutorial
+
+`docs/TUTORIAL.md`: from a C file of six functions to kernel-checked theorems about the
+binary: certify, one property, every property of every export, two builds equivalent,
+theorems of one's own (`docs/tutorial/Properties.lean`). `docs/tutorial/run.sh` replays
+every command and checks that the output says what the tutorial says; it runs in CI, so
+the tutorial cannot drift from the tools. Step 5 was updated when workstream E added the
+whole-state equivalence.
+
+### CI
+
+`bench/ci.sh` is the fast subset of the regression, and `.github/workflows/ci.yml` runs it
+on every push and pull request: the Python sources compile, the Lean library and the four
+runners build, the in-place memory test, the trap-state tests against Node and wasmtime,
+the official core suite in both interpreters, every negative control and stress case,
+and the tutorial. Measured on GitHub: 5 min 47 s with a warm build cache (commit
+`e610168`, E and H merged in). `wasm-tools` and `wasmtime` are release binaries fetched
+at CI time by `tools/fetch_ci_tools.sh`, never committed; clang and lld come from the
+runner's packages, wabt and binaryen from npm. The benchmark tracks take hours and stay
+manual (`bench/regress.py --list`).
+
+### Not done in I
+
+- No package on PyPI and no published Lean build cache: a user builds the library once
+  with `lake build`.
+- The command line is not a library API; `wasm2lean/*.py` functions change without notice.
+- CI runs the fast subset only; the full regression (`bench/regress.py`) is run by hand and
+  its results are committed under `bench/results/`.
+
+## C follow-up: the large-modules track, its held-out split, scaling
+
+**Dev split, the last modules** (`c2-C2-large-dev`, commit `c92b04c`, one Lean process at a
+time): all 8 modules, 15,586 of 15,586 items lifted, certified and agreeing with V8,
+including the two modules of 1.28 and 1.29 MB (514,004 and 519,087 instructions, 5,407 and
+5,330 items, 80 minutes each, 5.0 GB per process at most).
+
+**Held-out split, first touch** (`c2-C2-large-heldout`, same commit, logged): 2 of 2
+modules, 3,359 of 3,359 items.
+
+**Why the cost per instruction doubled at 1 MB.** Lean CPU time per instruction went from
+4.7 ms (64 KB) to 9.3 ms (1.28 MB). Per file: the decode files (`C<k>`) take 15 to 16 s
+at every size; the equation files (`F<k>`) took 27 s at 64 KB, 48 s at 512 KB and 80 s at
+1 MB for files of about the same size. Measured on `large_1m_a`: 20 evaluations of
+`module.funcs[i]?` take 0.9 s at `i = 10` (mostly loading the module), 8.6 s at
+`i = 3,800` and 17.8 s at `i = 7,600`, so one lookup costs about 0.1 ms per cell walked
+through the chain of groups `funcs.l0 ++ funcs.tl1 ++ …`. Every function's entry equation
+(`invoke_succ`) did one such lookup at its own index: quadratic in the number of
+functions, by that rate about 3,300 s of the 4,800 s of `large_1m_a` (an estimate from the
+rate, not a separate measurement).
+The fix (commit `3e62107`): the module file proves for every group
+`funcs.atJ : module.funcs.drop n = funcs.tlJ` from the one before (`drop_append_step`,
+one evaluation of a group's length), and `invoke_succ_at` finds a function inside its
+own group (`getElem?_of_drop`), so a lookup walks at most one group. One equation file of
+`large_1m_a`: 92 s before, 42 s after. Nothing trusted changes.
+
+**Rerun with the fix (`c2-C3-large-dev`, in progress when this was written).** Same items,
+same verdicts so far: `large_512k_a` 2,137 / 2,137, Lean 1,257 → 1,063 CPU s (6.46 → 5.46 ms
+per instruction); `large_1m_a` 5,407 / 5,407, Lean 4,798 s → 2,865 s wall (9.35 → about 5.6 ms
+per instruction); the 64 KB to 256 KB modules unchanged within noise. `large_1m_b` was being
+rerun. The lifter of commit `4a7532f` writes these modules byte for byte as the run did
+(checked for `large_1m_a` and `large_512k_a`).
+
+**One function too large for one file** (commit `4a7532f`). The first attempt at the
+out-of-distribution set stopped inside `tree_sitter` (212 KB of wasm): Lean ran out of memory
+on `F9.lean`, which holds one function, the lexer (2,088 node functions, 766 segment lemmas,
+857 equations; 9.8 MB of Lean). Files are cut by bytes of wasm code per batch of functions, and
+one function is never cut. Compiled in pieces: the node functions alone take 12 s and 2.2 GB;
+400 segment lemmas 26 s and 2.6 GB; the same 400 lemmas in the file of the node functions 40 s
+and 3.4 GB; the whole file grows by about 45 MB a second and passes 6 GB after 90 s (stopped
+there; the first attempt reached 10.9 GB). Lean keeps 3 to 5 MB per equation of such a function
+until the end of the file. A batch whose Lean text exceeds 3 MB is now written as `F<k>` (node
+functions and frame contracts) and `F<k>_<j>` (segment lemmas and equations, at most 2 MB
+each, importing the earlier files whose lemmas their proofs name). The lexer: six files, 94 s in
+all, 2.6 GB at most. Modules without such a function are written exactly as before (the large
+dev and held-out modules, the corpus, the tracks). Negative controls `split-eqs-unmodified`
+and `split-eqs-wrong-value` (`c2-C4-split-controls`): the equations of a small module forced
+into files of their own are accepted, a constant changed in a segment lemma in such a file is
+rejected at that lemma. `tree_sitter` was used to find this, so its number below is not a first
+touch (recorded in `HELDOUT_TOUCHES.log`).
+
 
 ## Dead ends
 

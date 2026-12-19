@@ -1,0 +1,12 @@
+== large track, heldout split, run c2-C2-large-heldout ==
+modules: 2/2 clean   programs: 2
+items (exported functions): 3359
+  lifted completely      3359  100.00%
+  kernel-certified       3359  100.00%
+  agree with V8          3359  100.00%
+  ALL THREE              3359  100.00%
+  large clang-O2           3359/3359
+equations checked: 33590   wasm instructions lifted: 323144   vectors: 53744 (traps: 0)
+frame contracts (kernel-checked effect other than "anything"): 4738 of 4738 functions  100.00%   [pure 3764, writes 974]
+time: lift 3.4s  lean 2162.9s  difftest 295.2s
+wall time: 2464s

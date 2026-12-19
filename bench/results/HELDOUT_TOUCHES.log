@@ -32,4 +32,5 @@
 2026-12-19 03:22:51 run=c2-G3-summaries-heldout commit=e9ac0ef969ad86c82cc9834a0f262916f9472c12 dirty=no filter=None modules=85 kind=summaries
 2026-12-19 09:10:32 run=c2-E2-heldout commit=2ef333cdfc3b9d39ae3c79ef31519d16f10064cd dirty=no filter=None modules=85
 2026-12-19 09:38:51 run=c2-E2-summaries-heldout commit=2ef333cdfc3b9d39ae3c79ef31519d16f10064cd dirty=no filter=None modules=85 kind=summaries
+2026-12-19 10:26:53 run=c2-C2-large-heldout commit=c92b04c7a92cf7749bd6123beacb2a9dc4b6b494 dirty=no filter=None modules=2 track=large resume=yes
 2026-12-19 10:48:04 run=c2-C2-large-ood commit=d5874f979d1ce1c28cdc559951f56846ac9b4461 dirty=no set=bench/tracks/large/ood.json modules=9 kind=ood-first-touch (brotli_wasm was run before, in workstream C)

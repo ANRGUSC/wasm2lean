@@ -496,6 +496,33 @@
    "dirty": false,
    "finished": "2026-12-19 00:13:36",
    "command": "python3 -u bench/wasi.py eval --dir bench/build/ood-wasi --name c2-F2-wasi-ood -j 2 --lean-jobs 1 --resume"
+  },
+  "floats-ood": {
+   "rc": 0,
+   "wall": 1256.7,
+   "cpu": 2485.6,
+   "peak_rss_mb": 3660.5,
+   "ok": true,
+   "what": "floats, out of distribution (touched before)",
+   "headline": [],
+   "tail": [
+    "F_box2d.wasm                             161347B funcs=739  lifted=739  certified=739  eqs=4616  files=17  lean=125s cpu=312s rss=2724MB ",
+    "F_clipper2z.wasm                         213643B funcs=375  lifted=375  certified=375  eqs=6406  files=21  lean=204s cpu=448s rss=3038MB ",
+    "F_kissfft.wasm                           142846B funcs=74   lifted=74   certified=74   eqs=839   files=5   lean=52s cpu=54s rss=2754MB ",
+    "F_kissfft_eg.wasm                         20067B funcs=31   lifted=31   certified=31   eqs=607   files=1   lean=33s cpu=34s rss=2884MB ",
+    "F_magic_kernel.wasm                       18760B funcs=38   lifted=37   certified=37   eqs=519   files=1   lean=29s cpu=29s rss=2628MB ",
+    "F_manifold.wasm                          601953B funcs=1124 lifted=1124 certified=1124 eqs=18121 files=59  lean=612s cpu=1360s rss=3372MB ",
+    "F_pffft.wasm                              29291B funcs=25   lifted=25   certified=25   eqs=809   files=1   lean=55s cpu=56s rss=3661MB ",
+    "F_rnnoise.wasm                           125713B funcs=29   lifted=29   certified=29   eqs=929   files=7   lean=44s cpu=71s rss=2573MB ",
+    "F_speex_resampler.wasm                    28088B funcs=41   lifted=41   certified=41   eqs=813   files=1   lean=46s cpu=47s rss=3304MB ",
+    "F_squoosh_resize.wasm                     34545B funcs=67   lifted=67   certified=67   eqs=1022  files=7   lean=48s cpu=66s rss=2758MB ",
+    "modules 10   functions 2543   lifted 2542 (100.0%)   certified 2542 (100.0%)",
+    "frame contracts (kernel-checked effect other than \"anything\"): 1336 of 2543 functions  52.54%"
+   ],
+   "commit": "1ec2143af68d6bfa8a63c27c255801755ee8fd77",
+   "dirty": false,
+   "finished": "2026-12-19 00:34:33",
+   "command": "python3 -u bench/wild.py --dir bench/build/ood-floats --prefix F_ --name c2-F2-floats-ood"
   }
  }
 }

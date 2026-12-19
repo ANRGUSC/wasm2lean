@@ -5,7 +5,7 @@
   "expected": "accept",
   "observed": "accept",
   "ok": true,
-  "seconds": 9.3
+  "seconds": 1.2
  },
  {
   "id": "code-bit-flip",
@@ -14,7 +14,7 @@
   "expected": "reject-incl ['decode_eq']",
   "observed": "reject ['f1.code'], decode_eq tainted",
   "ok": true,
-  "seconds": 1.3
+  "seconds": 1.4
  },
  {
   "id": "wrong-value",
@@ -23,7 +23,7 @@
   "expected": "reject ['f2.n0.eq']",
   "observed": "reject ['f2.n0.eq']",
   "ok": true,
-  "seconds": 1.4
+  "seconds": 1.3
  },
  {
   "id": "wrong-argument",
@@ -32,7 +32,7 @@
   "expected": "reject ['f0.n0.eq']",
   "observed": "reject ['f0.n0.eq']",
   "ok": true,
-  "seconds": 1.5
+  "seconds": 1.3
  },
  {
   "id": "wrong-outcome",
@@ -41,7 +41,7 @@
   "expected": "reject ['f0.n2.eq_succ']",
   "observed": "reject ['f0.n2.eq_succ']",
   "ok": true,
-  "seconds": 1.2
+  "seconds": 1.3
  },
  {
   "id": "wrong-segment-value",
@@ -50,7 +50,7 @@
   "expected": "reject ['f2.n0.eq', 'f2.n0.seg']",
   "observed": "reject ['f2.n0.eq', 'f2.n0.seg']",
   "ok": true,
-  "seconds": 1.5
+  "seconds": 1.4
  },
  {
   "id": "wrong-segment-leaf",
@@ -59,7 +59,7 @@
   "expected": "reject ['f0.n2.eq_succ', 'f0.n2.seg']",
   "observed": "reject ['f0.n2.eq_succ', 'f0.n2.seg']",
   "ok": true,
-  "seconds": 1.4
+  "seconds": 1.3
  },
  {
   "id": "wrong-jump",
@@ -68,7 +68,7 @@
   "expected": "reject ['f0.n0.eq']",
   "observed": "reject ['f0.n0.eq']",
   "ok": true,
-  "seconds": 1.5
+  "seconds": 1.4
  },
  {
   "id": "wrong-instance-code",
@@ -77,7 +77,7 @@
   "expected": "reject ['f0.n1.eq']",
   "observed": "reject ['f0.n1.eq']",
   "ok": true,
-  "seconds": 1.3
+  "seconds": 1.4
  },
  {
   "id": "wrong-instance-continuation",
@@ -86,7 +86,7 @@
   "expected": "reject ['f0.n2.eq_succ']",
   "observed": "reject ['f0.n2.eq_succ']",
   "ok": true,
-  "seconds": 1.3
+  "seconds": 1.2
  },
  {
   "id": "custom-payload-bit-flip",
@@ -95,7 +95,7 @@
   "expected": "accept",
   "observed": "accept",
   "ok": true,
-  "seconds": 1.4
+  "seconds": 1.2
  },
  {
   "id": "duplicate-section",
@@ -113,7 +113,7 @@
   "expected": "accept",
   "observed": "accept",
   "ok": true,
-  "seconds": 1.1
+  "seconds": 0.8
  },
  {
   "id": "leb-unused-bits",
@@ -122,7 +122,7 @@
   "expected": "accept",
   "observed": "accept",
   "ok": true,
-  "seconds": 0.9
+  "seconds": 0.7
  },
  {
   "id": "leb-unused-bits-some",
@@ -131,7 +131,7 @@
   "expected": "reject ['claim']",
   "observed": "reject ['claim']",
   "ok": true,
-  "seconds": 0.8
+  "seconds": 0.7
  },
  {
   "id": "leb-padded",
@@ -140,7 +140,7 @@
   "expected": "accept",
   "observed": "accept",
   "ok": true,
-  "seconds": 1.5
+  "seconds": 1.3
  },
  {
   "id": "wrong-code-literal",
@@ -149,7 +149,7 @@
   "expected": "reject",
   "observed": "reject ['f0.code', 'f0.n0.seg']",
   "ok": true,
-  "seconds": 1.5
+  "seconds": 1.3
  },
  {
   "id": "wrong-range",
@@ -158,7 +158,7 @@
   "expected": "reject-incl ['decode_eq', 'f0.code']",
   "observed": "reject ['f0.code', 'sec10.g0'], decode_eq tainted",
   "ok": true,
-  "seconds": 1.4
+  "seconds": 1.2
  },
  {
   "id": "wrong-section-size",
@@ -167,7 +167,7 @@
   "expected": "reject-incl ['chain5', 'decode_eq']",
   "observed": "reject ['chain5'], decode_eq tainted",
   "ok": true,
-  "seconds": 1.4
+  "seconds": 1.3
  },
  {
   "id": "wrong-file-length",
@@ -176,7 +176,7 @@
   "expected": "reject-incl ['decode_eq']",
   "observed": "reject ['chain8'], decode_eq tainted",
   "ok": true,
-  "seconds": 1.3
+  "seconds": 1.4
  },
  {
   "id": "wrong-file-block",
@@ -194,7 +194,7 @@
   "expected": "accept",
   "observed": "accept",
   "ok": true,
-  "seconds": 1.3
+  "seconds": 1.4
  },
  {
   "id": "composed-wrong-fuel",
@@ -203,7 +203,7 @@
   "expected": "reject-incl ['decode_eq', 'f0.p2']",
   "observed": "reject ['f0.p0_1', 'f0.p2'], decode_eq tainted",
   "ok": true,
-  "seconds": 1.5
+  "seconds": 1.4
  },
  {
   "id": "composed-wrong-instruction",
@@ -221,7 +221,7 @@
   "expected": "reject-incl ['decode_eq', 'f0.q1']",
   "observed": "reject ['f0.p0_1', 'f0.q1'], decode_eq tainted",
   "ok": true,
-  "seconds": 1.4
+  "seconds": 1.5
  },
  {
   "id": "composed-wrong-count",
@@ -230,7 +230,7 @@
   "expected": "reject-incl ['decode_eq', 'sec10.g0']",
   "observed": "reject ['sec10.g0', 'sec10.t0'], decode_eq tainted",
   "ok": true,
-  "seconds": 1.4
+  "seconds": 1.5
  },
  {
   "id": "data-unmodified",
@@ -266,7 +266,7 @@
   "expected": "reject-incl ['d0.r', 'decode_eq']",
   "observed": "reject ['d0.r'], decode_eq tainted",
   "ok": true,
-  "seconds": 1.4
+  "seconds": 1.3
  },
  {
   "id": "frame-unmodified",
@@ -275,7 +275,7 @@
   "expected": "accept",
   "observed": "accept",
   "ok": true,
-  "seconds": 2.5
+  "seconds": 2.6
  },
  {
   "id": "frame-write-claimed-pure",
@@ -284,7 +284,7 @@
   "expected": "reject-incl ['decode_eq', 'f0.frame_ok']",
   "observed": "reject ['f0.frame_ok'], decode_eq tainted",
   "ok": true,
-  "seconds": 2.6
+  "seconds": 2.7
  },
  {
   "id": "frame-global-dropped",
@@ -293,7 +293,7 @@
   "expected": "reject-incl ['decode_eq', 'f0.frame_ok']",
   "observed": "reject ['f0.frame_ok'], decode_eq tainted",
   "ok": true,
-  "seconds": 2.5
+  "seconds": 2.9
  },
  {
   "id": "frame-table-too-small",
@@ -302,7 +302,7 @@
   "expected": "reject-incl ['decode_eq', 'frame.table']",
   "observed": "reject ['frame.table'], decode_eq tainted",
   "ok": true,
-  "seconds": 2.8
+  "seconds": 2.9
  },
  {
   "id": "frame-count-overstated",
@@ -311,7 +311,7 @@
   "expected": "reject-incl ['decode_eq', 'frame.count']",
   "observed": "reject ['frame.count'], decode_eq tainted",
   "ok": true,
-  "seconds": 2.6
+  "seconds": 2.9
  },
  {
   "id": "frame-wrong-index",
@@ -320,7 +320,7 @@
   "expected": "reject-incl ['decode_eq', 'f0.frame_ok']",
   "observed": "reject ['f0.frame_ok', 'frame.g0'], decode_eq tainted",
   "ok": true,
-  "seconds": 2.8
+  "seconds": 3.1
  },
  {
   "id": "frame-host-unmodified",
@@ -329,7 +329,7 @@
   "expected": "accept",
   "observed": "accept",
   "ok": true,
-  "seconds": 1.0
+  "seconds": 1.1
  },
  {
   "id": "frame-import-claimed-pure",
@@ -338,7 +338,7 @@
   "expected": "reject-incl ['decode_eq', 'frame.imports']",
   "observed": "reject ['frame.imports'], decode_eq tainted",
   "ok": true,
-  "seconds": 1.0
+  "seconds": 1.1
  },
  {
   "id": "frame-import-caller-claimed-pure",
@@ -347,7 +347,7 @@
   "expected": "reject-incl ['decode_eq', 'f2.frame_ok']",
   "observed": "reject ['f2.frame_ok'], decode_eq tainted",
   "ok": true,
-  "seconds": 1.1
+  "seconds": 1.2
  },
  {
   "id": "frame-import-missing-from-mask",
@@ -356,7 +356,7 @@
   "expected": "reject-incl ['decode_eq', 'f2.frame_ok']",
   "observed": "reject ['f2.frame_ok'], decode_eq tainted",
   "ok": true,
-  "seconds": 1.1
+  "seconds": 1.0
  },
  {
   "id": "frame-import-wrong-bit",
@@ -365,7 +365,7 @@
   "expected": "reject-incl ['decode_eq', 'frame.imports']",
   "observed": "reject ['frame.imports'], decode_eq tainted",
   "ok": true,
-  "seconds": 1.0
+  "seconds": 1.1
  },
  {
   "id": "float-unmodified",
@@ -374,7 +374,7 @@
   "expected": "accept",
   "observed": "accept",
   "ok": true,
-  "seconds": 1.0
+  "seconds": 2.4
  },
  {
   "id": "float-wrong-operation",
@@ -383,7 +383,7 @@
   "expected": "reject-incl ['f0.n0.seg']",
   "observed": "reject ['f0.n0.eq', 'f0.n0.seg'], decode_eq tainted",
   "ok": true,
-  "seconds": 1.1
+  "seconds": 1.2
  },
  {
   "id": "float-swapped-operands",
@@ -419,7 +419,7 @@
   "expected": "reject-incl ['f2.n0.eq']",
   "observed": "reject ['f2.n0.eq'], decode_eq tainted",
   "ok": true,
-  "seconds": 1.2
+  "seconds": 1.1
  },
  {
   "id": "float-saturating-as-trapping-width",
@@ -428,7 +428,7 @@
   "expected": "reject-incl ['f3.n0.seg']",
   "observed": "reject ['f3.n0.eq', 'f3.n0.seg'], decode_eq tainted",
   "ok": true,
-  "seconds": 1.3
+  "seconds": 1.1
  },
  {
   "id": "float-wrong-conversion",
@@ -464,7 +464,7 @@
   "expected": "accept",
   "observed": "accept",
   "ok": true,
-  "seconds": 1.3
+  "seconds": 1.1
  },
  {
   "id": "host-trap-in-old-world",
@@ -482,7 +482,7 @@
   "expected": "reject-incl ['f2.n0.eq']",
   "observed": "reject ['f2.n0.eq'], decode_eq tainted",
   "ok": true,
-  "seconds": 1.1
+  "seconds": 1.0
  },
  {
   "id": "host-exit-as-trap",
@@ -491,7 +491,7 @@
   "expected": "reject-incl ['f2.n0.eq']",
   "observed": "reject ['f2.n0.eq'], decode_eq tainted",
   "ok": true,
-  "seconds": 1.2
+  "seconds": 1.0
  },
  {
   "id": "host-wrong-import",
@@ -518,7 +518,7 @@
   "expected": "accept",
   "observed": "accept",
   "ok": true,
-  "seconds": 1.2
+  "seconds": 1.3
  },
  {
   "id": "trap-memory-rolled-back",
@@ -536,7 +536,7 @@
   "expected": "reject-incl ['f1.n0.eq']",
   "observed": "reject ['f1.n0.eq'], decode_eq tainted",
   "ok": true,
-  "seconds": 1.3
+  "seconds": 1.2
  },
  {
   "id": "trap-callee-store-dropped",
@@ -554,7 +554,7 @@
   "expected": "reject-incl ['f2.n0.eq']",
   "observed": "reject ['f2.n0.eq'], decode_eq tainted",
   "ok": true,
-  "seconds": 1.2
+  "seconds": 1.1
  },
  {
   "id": "trap-division-store-early",
@@ -581,7 +581,7 @@
   "expected": "reject-incl ['f4.n0.eq']",
   "observed": "reject ['f4.n0.eq'], decode_eq tainted",
   "ok": true,
-  "seconds": 1.4
+  "seconds": 1.3
  },
  {
   "id": "wasi-unmodified",
@@ -590,7 +590,7 @@
   "expected": "accept",
   "observed": "accept",
   "ok": true,
-  "seconds": 1.2
+  "seconds": 1.1
  },
  {
   "id": "wasi-writing-import-claimed-silent",
@@ -599,7 +599,7 @@
   "expected": "reject-incl ['wasi.imports']",
   "observed": "reject ['wasi.imports'], decode_eq tainted",
   "ok": true,
-  "seconds": 1.3
+  "seconds": 1.2
  },
  {
   "id": "wasi-unknown-import-given-contract",
@@ -608,7 +608,7 @@
   "expected": "reject-incl ['wasi.imports']",
   "observed": "reject ['wasi.imports'], decode_eq tainted",
   "ok": true,
-  "seconds": 1.1
+  "seconds": 1.2
  },
  {
   "id": "wasi-import-wrong-bit",
@@ -653,7 +653,7 @@
   "expected": "accept",
   "observed": "accept (5 files)",
   "ok": true,
-  "seconds": 3.6
+  "seconds": 3.7
  },
  {
   "id": "split-code-bit-flip",
@@ -662,7 +662,7 @@
   "expected": "reject",
   "observed": "reject ['f1.code']",
   "ok": true,
-  "seconds": 1.3
+  "seconds": 1.2
  },
  {
   "id": "summary-unmodified",
@@ -671,7 +671,7 @@
   "expected": "all summaries proved",
   "observed": "2 of 2 proved",
   "ok": true,
-  "seconds": 5.5
+  "seconds": 4.3
  },
  {
   "id": "summary-frame-too-small",
@@ -680,7 +680,7 @@
   "expected": "no summary proved",
   "observed": "0 of 2 proved",
   "ok": true,
-  "seconds": 33.9
+  "seconds": 32.7
  },
  {
   "id": "summary-frame-misplaced",
@@ -689,7 +689,7 @@
   "expected": "no summary proved",
   "observed": "0 of 2 proved",
   "ok": true,
-  "seconds": 6.7
+  "seconds": 6.9
  },
  {
   "id": "summary-no-separation",
@@ -707,7 +707,7 @@
   "expected": "no summary proved",
   "observed": "0 of 1 proved",
   "ok": true,
-  "seconds": 0.7
+  "seconds": 0.8
  },
  {
   "id": "fib-unrolled-40",
@@ -724,7 +724,7 @@
   "expected": "certified within 120 s",
   "observed": "certified",
   "ok": true,
-  "seconds": 1.0,
+  "seconds": 0.9,
   "equations": 6
  },
  {
@@ -742,7 +742,7 @@
   "expected": "certified within 120 s",
   "observed": "certified",
   "ok": true,
-  "seconds": 1.7,
+  "seconds": 1.9,
   "equations": 33
  }
 ]

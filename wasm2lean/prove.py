@@ -570,7 +570,18 @@ def equiv_command(PA, PB, idx, label, fa, fb):
         spv = ga[PA.sp]
     elif kb > 0:
         spv = gb[PB.sp]
-    binders += ['(%s : %s)' % (v, LEAN_TY[t]) for i, (v, t) in enumerate(zip(gb, B.gtys)) if not (ka > 0 and kb > 0 and i == PB.sp)]
+    # the globals that correspond start equal (the stack pointer as above, the others as
+    # `global_match` pairs them); recorded, so that the results can say which proofs use it
+    gm, _ = global_match(PA, PB, fa, fb, sets=False)
+    tied = []
+    if gm:
+        ra, rb = global_sets(A.m, fa, 'global.get'), global_sets(B.m, fb, 'global.get')
+        for x, y in gm:
+            if gb[y] == ga[x] or (x not in ra and y not in rb):
+                continue
+            gb[y] = ga[x]
+            tied.append((x, y))
+    binders += ['(%s : %s)' % (v, LEAN_TY[t]) for v, t in zip(gb, B.gtys) if v.startswith('h')]
     binders += ['(a%d : %s)' % (i, LEAN_TY[t]) for i, t in enumerate(ps)]
     args = ''.join(' a%d' % i for i in range(len(ps)))
     hyps, around = PA.frame_hyps(spv, max(ka, kb), max(PA.mem_min(), PB.mem_min()))
@@ -584,12 +595,14 @@ def equiv_command(PA, PB, idx, label, fa, fb):
            'w2l_summary eqv%d %s%s :\n    (FRes.obs (%s) = FRes.obs (%s))%s := by\n  w2l_eqx [%s.%s.obsx, %s.%s.obsx]\n'
            '#print axioms eqv%d' % (idx, ' '.join(binders), hyps, la, lb, around,
                                     A.name, A.lifters[fa].F, B.name, B.lifters[fb].F, idx))
+    if tied:
+        cmd = '-- globals that start equal besides the stack pointer (first build, second build): %s\n' % tied + cmd
     return cmd, ''
 
 
-def global_sets(m, f):
+def global_sets(m, f, op='global.set'):
     """the globals that function `f` or a function it reaches by direct calls (or through the
-    table) may set"""
+    table) may set (`op` 'global.get': may read)"""
     nimp = m.n_imported_funcs
     seen, todo, out = set(), [f], set()
     table = sorted(set(x for _, fs in m.elems for x in fs if x is not None))
@@ -599,7 +612,7 @@ def global_sets(m, f):
             continue
         seen.add(g)
         for ins in walk(m.funcs[g - nimp][2]):
-            if ins[0] == 'global.set':
+            if ins[0] == op:
                 out.add(ins[1])
             elif ins[0] == 'call':
                 todo.append(ins[1])
@@ -608,11 +621,11 @@ def global_sets(m, f):
     return out
 
 
-def global_match(PA, PB, fa, fb):
+def global_match(PA, PB, fa, fb, sets=True):
     """([(global of A, global of B)], note) the globals that correspond in the two builds: the
     stack pointer, the globals exported under the same name, and the other globals in order when
     the two builds have the same number of them, of the same types.  None (with the reason) when
-    a global that has no counterpart is set by the function."""
+    a global that has no counterpart is set by the function (checked when `sets`)."""
     A, B = PA.m, PB.m
     ta, tb = A.global_types, B.global_types
     pairs = []
@@ -628,10 +641,10 @@ def global_match(PA, PB, fa, fb):
     if len(ra) == len(rb) and [ta[i] for i in ra] == [tb[i] for i in rb]:
         pairs += list(zip(ra, rb))
         ra, rb = [], []
-    sa, sb = global_sets(A, fa), global_sets(B, fb)
-    for side, rest, sets, sp in (('first', ra, sa, PA.sp), ('second', rb, sb, PB.sp)):
+    sa, sb = (global_sets(A, fa), global_sets(B, fb)) if sets else (set(), set())
+    for side, rest, gs in (('first', ra, sa), ('second', rb, sb)):
         for i in rest:
-            if i in sets:
+            if i in gs:
                 return None, 'global %d of the %s build has no counterpart in the other and is set' % (i, side)
     pairs.sort()
     note = ''
@@ -680,8 +693,11 @@ def state_command(PA, PB, idx, label, fa, fb):
     la = '%s.%s host (fuel + %d) mem w%s%s' % (A.name, A.lifters[fa].F, da['D'], ''.join(' ' + v for v in ga), args)
     lb = '%s.%s host (fuel\' + %d) mem w%s%s' % (B.name, B.lifters[fb].F, db['D'], ''.join(' ' + v for v in gb), args)
     lst = lambda xs: '[' + ', '.join(str(x) for x in xs) + ']'
-    tra = [x for x, y in gm if x != PA.sp]
-    trb = [y for x, y in gm if y != PB.sp]
+    # on a trap or an exit a frame may be left allocated: the stack pointer is compared there
+    # only when neither build may set it
+    ssp = (PA.sp is not None and PA.sp in global_sets(A.m, fa)) or (PB.sp is not None and PB.sp in global_sets(B.m, fb))
+    tra = [x for x, y in gm if not (ssp and x == PA.sp)]
+    trb = [y for x, y in gm if not (ssp and y == PB.sp)]
     sa = 'FRes.state %s %s %s %s' % (lo, hi, lst([x for x, _ in gm]), lst(tra))
     sb = 'FRes.state %s %s %s %s' % (lo, hi, lst([y for _, y in gm]), lst(trb))
     cmd = ('-- `%s`, the whole state; globals compared (first build, second build): %s%s\n' % (
@@ -702,6 +718,7 @@ def equiv_file(PA, PB, pairs, name, state=True):
     lines += ['namespace %s\n' % name]
     spans, skipped = {}, {}
     n = sum(x.count('\n') + 1 for x in lines)
+    tied = {}
     for idx, (label, fa, fb) in enumerate(pairs):
         for key, mk in ((idx, equiv_command), (('state', idx), state_command if state else None)):
             if mk is None:
@@ -710,11 +727,15 @@ def equiv_file(PA, PB, pairs, name, state=True):
             if cmd is None:
                 skipped[key] = why
                 continue
+            m = re.match(r'-- globals that start equal besides the stack pointer \(first build, second build\): (.*)\n', cmd)
+            if m:
+                tied[key] = m.group(1)
             k = cmd.count('\n') + 1
             spans[key] = (n + 1, n + k)
             lines += [cmd, '']
             n += k + 1
     lines.append('end %s' % name)
+    equiv_file.tied = tied
     return '\n'.join(lines) + '\n', spans, skipped
 
 
@@ -729,6 +750,7 @@ def run_equiv(repA, repB, pairs, outdir, timeout=1800, mutate=None, name=None, s
     A, B = PA.ml, PB.ml
     name = name or 'Equiv_%s__%s' % (A.name, B.name)
     text, spans, skipped = equiv_file(PA, PB, pairs, name, state=state)
+    tied = equiv_file.tied
     out = {'pairs': [], 'wall': 0.0, 'out': '', 'file': name + '.lean'}
     res, ax, done, bad, timed_out = {}, {}, {}, [], False
     usable = repA['certified'] and repB['certified']
@@ -766,6 +788,8 @@ def run_equiv(repA, repB, pairs, outdir, timeout=1800, mutate=None, name=None, s
                  kernel_only=set(axioms) <= STD, theorem='%s.%s' % (name, nm))
         dn = data_hyps(PA, PB)[1]
         e['data'] = [dn[h] for h in named if h in dn]
+        if key in tied:
+            e['tied'] = tied[key]
         if rhs != 'True':
             e['residual'] = rhs
             if notes:
@@ -1019,6 +1043,8 @@ def main_equiv(argv):
             for side, addr, ln in e.get('data', []):
                 print('      given that the %d bytes of the data segment at %d of the %s build are still in the memory'
                       % (ln, addr, side))
+            if e.get('tied'):
+                print('      given that these globals (first build, second build) start equal: %s' % e['tied'])
         elif e['status'] == 'residual':
             if e.get('open_case'):
                 print('  NOT PROVED     %-24s %s' % (e['label'], e['open_case'][:3000].replace('\n', '\n      ')))
@@ -1046,11 +1072,12 @@ def main_equiv(argv):
                                               sum(1 for e in lf if e['status'] == 'proved'), len(lf)))
     ns = sum(1 for e in r['pairs'] if e.get('state', {}).get('status') == 'proved')
     print('%d of them also on the whole state' % ns)
-    print('statement: for the same arguments, memory, host state and stack pointer, the two functions give the same')
-    print('  results, trap or exit code, and host trace (`FRes.obs`); "on the whole state" (`FRes.state`): also the')
-    print('  same memory outside the stack frames and the same values of the globals that correspond (the stack')
-    print('  pointer, globals exported under one name, the others in order), after a return, a trap or an exit; on a')
-    print('  trap or an exit the stack pointer is left out (a build with a stack frame stops with it allocated)')
+    print('statement: for the same arguments, memory, host state, stack pointer and values of the globals that')
+    print('  correspond (the stack pointer, globals exported under one name, the others in order), the two functions')
+    print('  give the same results, trap or exit code, and host trace (`FRes.obs`); "on the whole state"')
+    print('  (`FRes.state`): also the same memory outside the stack frames and the same values of the globals that')
+    print('  correspond, after a return, a trap or an exit; on a trap or an exit the stack pointer is left out when a')
+    print('  build may set it (a build with a stack frame stops with it allocated)')
     print('Lean file: %s' % os.path.join(outdir, r['file']))
     if a.report:
         json.dump({'a': a.a, 'b': a.b, 'pairs': r['pairs']}, open(a.report, 'w'), indent=1)

@@ -680,8 +680,10 @@ _PICK3 = """  (func (export "pick3") (param i32) (result i32)
 PROVE_DB = '(module (memory 1)\n' + _PICK % ('pick', 30) + _PICK % ('pick2', 31) + _PICK3 + ')\n'
 PROVE_DC = '(module (memory 1)\n  (data (i32.const 72) "\\ff")\n' + _PICK % ('pick', 30) + _PICK % ('pick2', 31) + _PICK3 + ')\n'
 
-# the whole state (`FRes.state`): every pair returns the same and traps alike (equivalent on the
-# observations); `put2`, `setg2`, `setg3` and `trapw` leave another memory or global behind
+# the whole state (`FRes.state`): every pair but `geth` returns the same and traps alike (equivalent
+# on the observations); `put2`, `setg2`, `setg3` and `trapw` leave another memory or global behind.
+# `getg` reads the corresponding global in both builds (proved: corresponding globals start
+# equal), `geth` another one (not proved)
 PROVE_SA = """(module (memory 1)
   (global $g (mut i32) (i32.const 0))
   (global $h (mut i32) (i32.const 0))
@@ -690,7 +692,9 @@ PROVE_SA = """(module (memory 1)
   (func (export "setg") (param i32) (result i32) (global.set $g (local.get 0)) (local.get 0))
   (func (export "setg2") (param i32) (result i32) (global.set $g (local.get 0)) (local.get 0))
   (func (export "setg3") (param i32) (result i32) (global.set $g (local.get 0)) (local.get 0))
-  (func (export "trapw") (param i32) (i32.store (i32.const 0) (local.get 0)) unreachable))
+  (func (export "trapw") (param i32) (i32.store (i32.const 0) (local.get 0)) unreachable)
+  (func (export "getg") (result i32) (global.get $g))
+  (func (export "geth") (result i32) (global.get $h)))
 """
 PROVE_SB = """(module (memory 1)
   (global $g (mut i32) (i32.const 0))
@@ -700,7 +704,9 @@ PROVE_SB = """(module (memory 1)
   (func (export "setg") (param i32) (result i32) (global.set $g (i32.xor (local.get 0) (i32.const 0))) (global.get $g))
   (func (export "setg2") (param i32) (result i32) (global.set $g (i32.add (local.get 0) (i32.const 1))) (local.get 0))
   (func (export "setg3") (param i32) (result i32) (global.set $h (local.get 0)) (local.get 0))
-  (func (export "trapw") (param i32) unreachable))
+  (func (export "trapw") (param i32) unreachable)
+  (func (export "getg") (result i32) (global.get $g))
+  (func (export "geth") (result i32) (global.get $g)))
 """
 
 # calls through a table: the second build has the same three functions, written differently, and
@@ -1077,13 +1083,14 @@ def main():
         rsa = prove.run_module(ModuleLifter(pd['prove-sa'], 'CtlStA'), gen, jobs=1)
         rsb = prove.run_module(ModuleLifter(pd['prove-sb'], 'CtlStB'), gen, jobs=1)
         spairs = prove.match_exports(rsa['prover'].m, rsb['prover'].m)
-        want_o = {k: 'proved' for k in ('put', 'put2', 'setg', 'setg2', 'setg3', 'trapw')}
+        want_o = dict({k: 'proved' for k in ('put', 'put2', 'setg', 'setg2', 'setg3', 'trapw', 'getg')}, geth='residual')
         want_s = {'put': 'proved', 'put2': 'residual', 'setg': 'proved', 'setg2': 'residual', 'setg3': 'residual',
-                  'trapw': 'residual'}
+                  'trapw': 'residual', 'getg': 'proved', 'geth': 'residual'}
         k_put2 = [p[0] for p in spairs].index('put2')
         for cid, desc, mut, ws in (
                 ('equiv-state', 'whole state: a different value stored, a global set to another value or another '
-                 'global set, a write before a trap: equivalent on the observations, not on the whole state',
+                 'global set, a write before a trap: equivalent on the observations, not on the whole state; '
+                 'a global read against the corresponding one proved, against another one not',
                  None, want_s),
                 ('equiv-state-sorry-not-counted', 'the whole-state comparison of the two `put2` closed with `sorry`',
                  lambda t: t.replace('w2l_eqs [CtlStA.f%d.sx, CtlStB.f%d.sx]' % (spairs[k_put2][1], spairs[k_put2][2]),
@@ -1096,8 +1103,8 @@ def main():
             if mut:
                 assert 'exact Hold.of_eq (b := True) sorry' in open(os.path.join(gen, r['file'])).read(), 'the mutation did not apply'
             rows.append({'id': cid, 'kind': 'control', 'description': desc,
-                         'expected': 'observations all proved; state ' + ', '.join('%s %s' % kv for kv in sorted(ws.items())),
-                         'observed': 'observations %s; state ' % ('all proved' if go == want_o else go) +
+                         'expected': 'observations all proved but geth; state ' + ', '.join('%s %s' % kv for kv in sorted(ws.items())),
+                         'observed': 'observations %s; state ' % ('all proved but geth' if go == want_o else go) +
                                      ', '.join('%s %s' % kv for kv in sorted(gs.items())),
                          'ok': go == want_o and gs == ws, 'seconds': round(time.time() - t0, 1)})
         # calls through a table: the table is read by evaluation in the kernel, its bound included

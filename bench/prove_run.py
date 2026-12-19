@@ -45,6 +45,8 @@ def slim(v):
         out['why'] = v['why'][:400]
     if 'theorem' in v:
         out['theorem'] = v['theorem']
+    if v.get('tied'):
+        out['tied'] = v['tied']
     return out
 
 
@@ -193,6 +195,9 @@ def summarize(mods, pairs, label):
             nd = sum(1 for e in at if e['status'] == 'proved' and any(h.startswith('hdat') for h in e.get('named', [])))
             L.append('          of these, under the hypothesis that a data segment of a build is still in the memory '
                      '(a lookup table): %d; without any such hypothesis: %s' % (nd, pct(c['proved'] - nd, len(ks))))
+            nt = sum(1 for e in at if e['status'] == 'proved' and e.get('tied'))
+            L.append('          of these, read a global other than the stack pointer that the statement ties to the '
+                     'corresponding global of the other build (they start equal): %d' % nt)
             L.append('      attempted, not proved: %d  (a case left open %d, Lean did not finish %d)' % (
                 c['residual'] + c['failed'], c['residual'], c['failed']))
             why = {}

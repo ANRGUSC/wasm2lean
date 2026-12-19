@@ -4,7 +4,7 @@
   python3 bench/regress.py --name PREFIX [--steps a,b,...] [--list] [--recheck]
 
 Without --steps: the steps of one module (`QUICK`).  `--steps link` stands for the steps
-of the linking semantics (`LINK`).
+of the linking semantics (`LINK`), `--steps rust` for the Rust tracks (`RUST`).
 
 Each step is one of the runners of this directory under the run name PREFIX-STEP (its own
 results go to bench/results/PREFIX-STEP/ as always).  This script adds what the runners do
@@ -55,7 +55,12 @@ STEPS = {
     'multi-dev':         ('python3 -u bench/link.py eval --split dev --name {n} -j 2', 'programs of several modules, dev split'),
     'multi-heldout':     ('python3 -u bench/link.py eval --split heldout --name {n} -j 2', 'programs of several modules, held-out split (touched before)'),
     'fuzz-link':         ('python3 -u bench/link.py eval --manifest bench/fuzz_link_manifest.json --name {n} -j 2', 'generated programs of several modules'),
+    'rust-dev':          ('python3 -u bench/run.py eval --split dev --track rust --name {n} -j 2', 'Rust track, dev split'),
+    'rust-heldout':      ('python3 -u bench/run.py eval --split heldout --track rust --name {n} -j 2', 'Rust track, held-out split (touched before)'),
+    'rustwasi-dev':      ('python3 -u bench/wasi.py eval --split dev --track rustwasi --name {n} -j 2 --lean-jobs 1 --resume', 'Rust WASI track, dev split (120 s per run)'),
+    'rustwasi-heldout':  ('python3 -u bench/wasi.py eval --split heldout --track rustwasi --name {n} -j 2 --lean-jobs 1 --resume', 'Rust WASI track, held-out split (touched before)'),
 }
+RUST = ['rust-dev', 'rust-heldout', 'rustwasi-dev', 'rustwasi-heldout']
 LINK = ['trap-mutants', 'spec-link', 'spec-link-cps', 'multi-heldout', 'multi-dev', 'fuzz-link']
 QUICK = ['controls', 'trap-store', 'inplace', 'spec', 'spec-cps', 'heldout', 'dev', 'fuzz', 'floats-dev', 'floats-heldout', 'wild',
          'summaries-dev', 'summaries-heldout']
@@ -85,7 +90,7 @@ def verdict(step, rc, text):
         m = re.findall(r'pass\s+(\d+)\s+fail\s+(\d+)', text)
         return bool(m) and int(m[-1][1]) == 0
     m = re.search(r'ALL THREE\s+(\d+)\s+([\d.]+)%', text)
-    if m and step in ('dev', 'heldout', 'floats-dev', 'floats-heldout', 'wasi-dev', 'wasi-heldout'):
+    if m and step in ('dev', 'heldout', 'floats-dev', 'floats-heldout', 'wasi-dev', 'wasi-heldout', 'rust-dev', 'rust-heldout'):
         return m.group(2) == '100.00'
     return True
 
@@ -111,7 +116,7 @@ def main():
     rev = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=TOP, capture_output=True, text=True).stdout.strip()
     dirty = bool(subprocess.run(['git', 'status', '--porcelain', '--untracked-files=no'], cwd=TOP, capture_output=True, text=True).stdout.strip())
     bad = 0
-    todo = list(doc['steps']) if a.recheck else [x for s in a.steps.split(',') if s for x in (LINK if s == 'link' else [s])]
+    todo = list(doc['steps']) if a.recheck else [x for s in a.steps.split(',') if s for x in (LINK if s == 'link' else RUST if s == 'rust' else [s])]
     for step in todo:
         if step not in STEPS:
             sys.exit('no step %r; --list shows them' % step)

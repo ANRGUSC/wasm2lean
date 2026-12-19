@@ -1,0 +1,39 @@
+{
+ "name": "c2-E2",
+ "steps": {
+  "props-dev": {
+   "rc": 0,
+   "wall": 4160.9,
+   "cpu": 7748.6,
+   "peak_rss_mb": 5854.4,
+   "ok": true,
+   "what": "push-button properties and build equivalence, dev split",
+   "headline": [
+    "frame contract (theorem fN.frame, checked with the module): 1250 of 1251 (99.9%)",
+    "proved equivalent: 1018 of 1060 (96.0%)  (kernel only 732, with bv_decide 286)",
+    "proved equivalent on the whole state (FRes.state: also the memory outside the stack frames and the globals, after a return, a trap or an exit): 761 of 1060 (71.8%)  (kernel only 584, with bv_decide 177; under a data-segment hypothesis 8)"
+   ],
+   "tail": [
+    "zig zig-ReleaseFast / zig-ReleaseSmall     29       17       16        1       16",
+    "build                  modules functions loop-free    tried  no trap can trap  fuel ok",
+    "as asc-O0                   10        37        23       22       17        5       22",
+    "as asc-O3                   10        36        22       22       17        5       22",
+    "c clang-O0                  49       182        85       85       71       14       85",
+    "c clang-O1                  49       171        80       80       66       14       80",
+    "c clang-O2                  49       171        79       79       65       14       79",
+    "c clang-Os-bulk             49       172        79       79       65       14       79",
+    "c wopt-O3                   49       179        83       83       70       13       83",
+    "c zigcc-O2                  49       171        79       79       65       14       79",
+    "wat wat                     21        73        59       58       36       22       58",
+    "zig zig-ReleaseFast         10        29        17       17       16        1       17",
+    "zig zig-ReleaseSmall        10        30        17       17       16        1       17",
+    "all                        355      1251       623      621      504      117      621",
+    "wall time: 4161s (modules 0s, pairs 4160s)"
+   ],
+   "commit": "28477bc28949a6012d9c54a460d718e99db75fe8",
+   "dirty": false,
+   "finished": "2026-12-19 08:57:14",
+   "command": "python3 -u bench/prove_run.py --split dev --name c2-E2-props-dev -j 2 --resume"
+  }
+ }
+}

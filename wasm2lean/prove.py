@@ -575,6 +575,9 @@ def equiv_command(PA, PB, idx, label, fa, fb):
                 continue
             gb[y] = ga[x]
             tied.append((x, y))
+    # the stack pointers, tied here when only one build has a frame, are reported apart
+    tied_sp = [(x, y) for x, y in tied if x == PA.sp and y == PB.sp]
+    tied = [t for t in tied if t not in tied_sp]
     spv = ga[PA.sp] if ka > 0 else gb[PB.sp] if kb > 0 else None
     binders += ['(%s : %s)' % (v, LEAN_TY[t]) for v, t in zip(gb, B.gtys) if v.startswith('h')]
     binders += ['(a%d : %s)' % (i, LEAN_TY[t]) for i, t in enumerate(ps)]
@@ -592,6 +595,8 @@ def equiv_command(PA, PB, idx, label, fa, fb):
                                     A.name, A.lifters[fa].F, B.name, B.lifters[fb].F, idx))
     if tied:
         cmd = '-- globals that start equal besides the stack pointer (first build, second build): %s\n' % tied + cmd
+    if tied_sp:
+        cmd = '-- the stack pointers start equal, one build has no frame: %s\n' % tied_sp + cmd
     return cmd, ''
 
 
@@ -722,7 +727,7 @@ def equiv_file(PA, PB, pairs, name, state=True):
             if cmd is None:
                 skipped[key] = why
                 continue
-            m = re.match(r'-- globals that start equal besides the stack pointer \(first build, second build\): (.*)\n', cmd)
+            m = re.search(r'^-- globals that start equal besides the stack pointer \(first build, second build\): (.*)$', cmd, re.M)
             if m:
                 tied[key] = m.group(1)
             k = cmd.count('\n') + 1

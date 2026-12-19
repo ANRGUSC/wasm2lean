@@ -45,8 +45,9 @@ def slim(v):
         out['why'] = v['why'][:400]
     if 'theorem' in v:
         out['theorem'] = v['theorem']
-    if v.get('tied'):
-        out['tied'] = v['tied']
+    for k in ('tied', 'tied_sp'):
+        if v.get(k):
+            out[k] = v[k]
     return out
 
 
@@ -198,6 +199,8 @@ def summarize(mods, pairs, label):
             nt = sum(1 for e in at if e['status'] == 'proved' and e.get('tied'))
             L.append('          of these, read a global other than the stack pointer that the statement ties to the '
                      'corresponding global of the other build (they start equal): %d' % nt)
+            ns = sum(1 for e in at if e['status'] == 'proved' and e.get('tied_sp'))
+            L.append('          of these, the stack pointers tied although only one build has a frame: %d' % ns)
             L.append('      attempted, not proved: %d  (a case left open %d, Lean did not finish %d)' % (
                 c['residual'] + c['failed'], c['residual'], c['failed']))
             why = {}
@@ -274,6 +277,7 @@ def main():
     ap.add_argument('-j', type=int, default=2)
     ap.add_argument('--timeout', type=int, default=900)
     ap.add_argument('--no-pairs', action='store_true')
+    ap.add_argument('--resummarize', action='store_true', help='write summary.txt again from results.json; runs nothing')
     ap.add_argument('--resume', action='store_true', help='skip modules and pairs finished by an earlier, interrupted run of the same name')
     a = ap.parse_args()
     man = json.load(open(os.path.join(ROOT, 'tracks', a.track, 'manifest.json') if a.track else os.path.join(ROOT, 'manifest.json')))
@@ -282,6 +286,15 @@ def main():
         mods = [m for m in mods if re.search(a.filter, m['id'])]
     name = a.name or ('prove-' + a.split + '-' + time.strftime('%Y%m%d-%H%M%S'))
     outdir = os.path.join(ROOT, 'results', name)
+    if a.resummarize:
+        doc = json.load(open(os.path.join(outdir, 'results.json')))
+        old = open(os.path.join(outdir, 'summary.txt')).read().rstrip('\n').split('\n')
+        text = summarize(doc['modules'], doc['pairs'], '%s split%s, run %s, commit %s' % (
+            doc['split'], ' of track ' + doc['track'] if doc.get('track') else '', name, doc['commit'][:7]))
+        text += '\n' + old[-1] if old[-1].startswith('wall time') else ''
+        open(os.path.join(outdir, 'summary.txt'), 'w').write(text + '\n')
+        print(text)
+        return
     os.makedirs(outdir, exist_ok=True)
     os.makedirs(GEN, exist_ok=True)
     rev = subprocess.run(['git', 'rev-parse', 'HEAD'], capture_output=True, text=True, cwd=TOP).stdout.strip()

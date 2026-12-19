@@ -82,6 +82,8 @@ def eval_module(mod, timeout, keep):
         out['functions'][str(f)] = d
     errs = [ln for ln in r['out'].split('\n') if ': error' in ln]
     out['first_error'] = errs[0][:300] if errs else ''
+    if 'again' in r:
+        out['again'] = r['again']
     return out
 
 
@@ -137,6 +139,11 @@ def summarize(mods, pairs, label):
     framed = sum((m['frame'] or {}).get('framed') or 0 for m in mods)
     ftot = sum((m['frame'] or {}).get('functions') or 0 for m in mods)
     L.append('frame contract (theorem fN.frame, checked with the module): %s' % pct(framed, ftot))
+    ag = [m['again'] for m in mods if m.get('again')]
+    if ag:
+        L.append('modules whose property file had an error, compiled again without the functions that failed and their '
+                 'callers (for the comparisons of builds): %d, of which with an .olean: %d, functions left out: %d' % (
+                     len(ag), sum(1 for g in ag if g['olean']), sum(len(g['left_out']) for g in ag)))
     L.append('')
     for kind in ('loop-free', 'looping'):
         ks = [f for _, f in fs if f['kind'] == kind]

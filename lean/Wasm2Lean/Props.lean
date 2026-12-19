@@ -195,6 +195,16 @@ theorem I32.isIdx_bv (v : BitVec 32) (j : Nat) (h : j < 4294967296) : I32.isIdx 
   · intro e; apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_ofNat, e]; omega
   · intro e; rw [e, BitVec.toNat_ofNat]; omega
 
+/-- the same without a side condition, for `simp`: a discharger would be run on the side
+    conditions of every other rule too, and unifying one of those with `_ < 2^32` can send
+    `whnf` into a symbolic `toNat` (it did: `bswap` timed out) -/
+theorem I32.isIdx_bv' (v : BitVec 32) (j : Nat) :
+    I32.isIdx v j = (decide (j < 4294967296) && v == BitVec.ofNat 32 j) := by
+  by_cases h : j < 4294967296
+  · rw [I32.isIdx_bv v j h]; simp [h]
+  · rw [I32.isIdx_eq]; have := v.isLt
+    simp only [h, decide_false, Bool.false_and, beq_eq_false_iff_ne, ne_eq]; omega
+
 /-- the remainder as compilers write it when they have the quotient already (`x - x / y * y`);
     SAT solving does not get through a division on its own in useful time -/
 theorem I32.sub_udiv_mul (x y : BitVec 32) : x - x / y * y = x % y := by
@@ -351,13 +361,16 @@ macro "w2l_equiv_leaf" : tactic =>
            List.cons.injEq, Value.i32.injEq, Value.i64.injEq, Value.f32.injEq, Value.f64.injEq,
            and_true, true_and, reduceCtorEq] at *
          w2l_clear_nat
-         simp (config := { failIfUnchanged := false }) (disch := decide) only [w2l_bv, I32.isIdx_bv] at *
-         first
-           | ac_rfl      -- the same operations in another order: no SAT solving, no extra axiom
-           | bv_decide (config := { timeout := 20 }))
+         simp (config := { failIfUnchanged := false }) only [w2l_bv, I32.isIdx_bv', Nat.reduceLT, decide_true, Bool.true_and] at *
+         -- `with_reducible`: a plain `rfl` on two different bit-vector terms starts evaluating them
+         all_goals (first
+           | with_reducible rfl
+           | (simp (config := { failIfUnchanged := false }) only [BitVec.mul_comm, BitVec.add_comm, BitVec.xor_comm] at *
+              -- the same operations in another order are closed here: no SAT solving, no extra axiom
+              all_goals (first | with_reducible rfl | bv_decide (config := { timeout := 20 })))))
       | (exfalso
          w2l_clear_nat
-         simp (config := { failIfUnchanged := false }) (disch := decide) only [w2l_bv, I32.isIdx_bv] at *
+         simp (config := { failIfUnchanged := false }) only [w2l_bv, I32.isIdx_bv', Nat.reduceLT, decide_true, Bool.true_and] at *
          bv_decide (config := { timeout := 20 })))
 
 namespace PropsImpl
@@ -429,7 +442,7 @@ def loopLeaf (lemmas : Array Term) (defs : Array Ident) (g : MVarId) : TacticM U
       | (exfalso; w2l_clear_sep; omega)
       | (exfalso
          w2l_clear_nat
-         simp (config := { failIfUnchanged := false }) (disch := decide) only [w2l_bv, I32.isIdx_bv] at *
+         simp (config := { failIfUnchanged := false }) only [w2l_bv, I32.isIdx_bv', Nat.reduceLT, decide_true, Bool.true_and] at *
          bv_decide (config := { timeout := 20 }))))
   else
     let some h := trapHead? a | throwError "w2l_loop_cases: a leaf that is neither a literal nor a loop"
@@ -449,7 +462,7 @@ def loopLeaf (lemmas : Array Term) (defs : Array Ident) (g : MVarId) : TacticM U
             | rfl
             | assumption
             | (w2l_clear_nat
-               simp (config := { failIfUnchanged := false }) (disch := decide) only [w2l_bv, I32.isIdx_bv] at *
+               simp (config := { failIfUnchanged := false }) only [w2l_bv, I32.isIdx_bv', Nat.reduceLT, decide_true, Bool.true_and] at *
                bv_decide (config := { timeout := 20 }))))
       setGoals []
       return

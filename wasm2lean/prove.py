@@ -314,8 +314,11 @@ class Prover(Props):
         for f in funcs:
             if not self.info[f]['ok']:
                 skipped[f] = self.info[f]['why']
+        n0 = sum(x.count('\n') + 1 for x in lines)
         lines += self.table_lemmas()
         n = sum(x.count('\n') + 1 for x in lines)
+        # the lemmas about the table: an error there fails every function that calls through it
+        self.tables_span = (n0 + 1, n)
         for f in self.order():
             if f not in funcs:
                 continue
@@ -442,6 +445,11 @@ def run_module(ml, outdir, jobs=1, timeout=1800, mutate=None, only=None, check=N
     os.makedirs(os.path.join(outdir, ml.name), exist_ok=True)
     with open(os.path.join(outdir, path), 'w') as fh:
         fh.write(text)
+    # Lean writes no .olean for a file with errors: one left by an earlier run must not be imported
+    # by the comparisons of builds instead
+    stale = os.path.join(outdir, path[:-5] + '.olean')
+    if os.path.exists(stale):
+        os.remove(stale)
     t0 = time.time()
     r = C.run_lean(['-o', path[:-5] + '.olean', path], outdir, C.LIB + os.pathsep + outdir, timeout)
     rep['wall'] = time.time() - t0
@@ -449,12 +457,15 @@ def run_module(ml, outdir, jobs=1, timeout=1800, mutate=None, only=None, check=N
     rep['timed_out'] = r['timed_out']
     bad = [int(x) for x in ERR.findall(r['out'])]
     res, ax, done = parse(r['out'])
+    ta, tb = P.tables_span
+    tbad = any(ta <= ln <= tb for ln in bad)
     for f, sp in spans.items():
         F = ml.lifters[f].F
 
-        def failed(kind):
+        def failed(kind, f=f, sp=sp, F=F):
             a, b = sp[kind]
-            return r['timed_out'] or any(a <= ln <= b for ln in bad) or ('%s.%s' % (F, kind)) not in done
+            return (r['timed_out'] or any(a <= ln <= b for ln in bad) or ('%s.%s' % (F, kind)) not in done
+                    or (tbad and bool(P.info.get(f, {}).get('hp'))))
         e = rep['functions'][f]
         if 'loop_nt' in sp:
             def lfailed(kind, sp=sp):

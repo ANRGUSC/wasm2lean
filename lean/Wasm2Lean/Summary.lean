@@ -583,17 +583,23 @@ macro "w2l_disch" : tactic =>
                 MemView.write8, MemView.write16, MemView.write32, MemView.write64]);
          w2l_omega))
 
+/-- Step limit of the summary tactics.  Since a trap carries the store, every trapping
+    alternative of a summary contains the memory at that point, and `simp` walks all of it;
+    the default of 100,000 steps was reached by one function of the dev split
+    (`c/utf8`, `wopt-O3`, function 2: 80 s, well within this limit). -/
+abbrev w2l_steps : Nat := 4000000
+
 /-- simplify with the node equations `eqs` and the memory rules -/
 syntax "w2l_sf " "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| w2l_sf [$eqs,*]) =>
-    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false }) (disch := w2l_disch) only [$eqs,*, w2l_sf, w2l_call, ↓reduceIte]; exact Hold.intro _))
+    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false, maxSteps := w2l_steps }) (disch := w2l_disch) only [$eqs,*, w2l_sf, w2l_call, ↓reduceIte]; exact Hold.intro _))
 
 /-- push the continuation of a call through the callee's summary `eqs` -/
 syntax "w2l_call " "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| w2l_call [$eqs,*]) =>
-    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false }) (disch := w2l_disch) only [$eqs,*, w2l_call, ↓reduceIte]; exact Hold.intro _))
+    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false, maxSteps := w2l_steps }) (disch := w2l_disch) only [$eqs,*, w2l_call, ↓reduceIte]; exact Hold.intro _))
 
 /-- An outcome as seen outside an address range.  The view of a return keeps the memory
     outside the range and the globals; the view of a trap or an exit keeps the world only
@@ -637,6 +643,6 @@ variable {σ : Type}
 syntax "w2l_view " "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| w2l_view [$eqs,*]) =>
-    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false }) (disch := w2l_disch) only [$eqs,*, w2l_view, w2l_sf, ↓reduceIte]; exact Hold.intro _))
+    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false, maxSteps := w2l_steps }) (disch := w2l_disch) only [$eqs,*, w2l_view, w2l_sf, ↓reduceIte]; exact Hold.intro _))
 
 end Wasm2Lean

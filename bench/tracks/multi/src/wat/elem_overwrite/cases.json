@@ -1,0 +1,35 @@
+[
+ {
+  "name": "call_0",
+  "export": "call",
+  "args": [
+   "i32:0"
+  ]
+ },
+ {
+  "name": "call_1",
+  "export": "call",
+  "args": [
+   "i32:1"
+  ]
+ },
+ {
+  "name": "call_2",
+  "export": "call",
+  "args": [
+   "i32:2"
+  ]
+ },
+ {
+  "name": "call_3",
+  "export": "call",
+  "args": [
+   "i32:3"
+  ]
+ },
+ {
+  "name": "all",
+  "export": "all",
+  "args": []
+ }
+]

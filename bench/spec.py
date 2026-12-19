@@ -3,7 +3,12 @@
 reference semantics.
 
   python3 bench/spec.py fetch                    # clone the pinned suite into bench/spec-suite
-  python3 bench/spec.py run [--name N] [--filter RE] [--cps] [-j 4]
+  python3 bench/spec.py run [--name N] [--filter RE] [--cps] [--link] [-j 4]
+
+`--link` runs every script on the linking semantics (lean/Wasm2Lean/Link.lean): the
+modules of a script are the instances of one program, `register` makes an instance
+importable, and `spectest` is an ordinary module that is instantiated first.  The
+table then has a second total over the files that link instances (`register`).
 
 For every `.wast` file:
   1. `wasm-tools json-from-wast` turns it into a command list and one binary per module;
@@ -103,6 +108,100 @@ def feature_of(msg):
     return 'other'
 
 
+SPECTEST_WAT = """(module
+  (global (export "global_i32") i32 (i32.const 666))
+  (global (export "global_i64") i64 (i64.const 666))
+  (global (export "global_f32") f32 (f32.const 666.6))
+  (global (export "global_f64") f64 (f64.const 666.6))
+  (table (export "table") 10 20 funcref)
+  (memory (export "memory") 1 2)
+  (func (export "print"))
+  (func (export "print_i32") (param i32))
+  (func (export "print_i64") (param i64))
+  (func (export "print_f32") (param f32))
+  (func (export "print_f64") (param f64))
+  (func (export "print_i32_f32") (param i32 f32))
+  (func (export "print_f64_f64") (param f64 f64)))
+"""
+
+
+def spectest_module(workroot):
+    """the host module of the test suite, as a module (for --link)"""
+    wat = os.path.join(workroot, 'spectest.wat')
+    wasm = os.path.join(workroot, 'spectest.wasm')
+    open(wat, 'w').write(SPECTEST_WAT)
+    p = sh([WASM_TOOLS, 'parse', wat, '-o', wasm])
+    if p.returncode != 0:
+        sys.exit('spectest module: ' + p.stderr[:200])
+    return wasm
+
+
+def import_modules(path):
+    """((module name, kind) of the imports, has start function or segments) of a binary,
+    or None when it cannot be read"""
+    try:
+        b = open(path, 'rb').read()
+        pos = 8
+
+        def leb():
+            nonlocal pos
+            r = sh_ = 0
+            while True:
+                x = b[pos]; pos += 1
+                r |= (x & 0x7f) << sh_; sh_ += 7
+                if x < 0x80:
+                    return r
+
+        def limits():
+            nonlocal pos
+            flags = b[pos]; pos += 1
+            leb()
+            if flags & 1:
+                leb()
+        names = []
+        # a module with a start function or segments can write what it imports when instantiated
+        ids = set()
+        q = 8
+        while q < len(b):
+            sid = b[q]; pos = q + 1
+            size = leb()
+            ids.add(sid)
+            q = pos + size
+        writes = bool(ids & {8, 9, 11})
+        pos = 8
+        while pos < len(b):
+            sid = b[pos]; pos += 1
+            size = leb()
+            end = pos + size
+            if sid == 2:
+                for _ in range(leb()):
+                    n = leb(); name = b[pos:pos + n].decode('utf8', 'surrogateescape'); pos += n
+                    n = leb(); pos += n
+                    kind = b[pos]; pos += 1
+                    names.append((name, kind))
+                    if kind == 0:
+                        leb()
+                    elif kind == 1:
+                        if b[pos] not in (0x70, 0x6f):
+                            return None
+                        pos += 1; limits()
+                    elif kind == 2:
+                        limits()
+                    elif kind == 3:
+                        if b[pos] not in (0x7f, 0x7e, 0x7d, 0x7c, 0x7b, 0x70, 0x6f):
+                            return None
+                        pos += 2
+                    elif kind == 4:         # a tag (exceptions): attribute, type
+                        pos += 1; leb()
+                    else:
+                        return None
+                return names, writes
+            pos = end
+        return names, writes
+    except Exception:
+        return None
+
+
 def hexname(s):
     return s.encode('utf8', 'surrogatepass').hex() or '-'
 
@@ -143,7 +242,7 @@ def match_val(exp, got):
     return False
 
 
-def run_file(wast, workroot, cps, timeout):
+def run_file(wast, workroot, cps, timeout, link=None):
     rel = os.path.relpath(wast, os.path.join(SUITE, 'test', 'core'))
     fid = rel[:-5].replace('/', '__')
     work = os.path.join(workroot, fid)
@@ -161,10 +260,41 @@ def run_file(wast, workroot, cps, timeout):
     cur = [None]
     nslot = [0]
     slot_state = {}     # slot -> None | skip reason
+    res['registers'] = sum(1 for c in cmds if c['type'] == 'register')
 
     def emit(s):
         lines.append(s)
         return len(lines) - 1
+    reg = {}            # registered name -> slot (link mode)
+    parent = {}         # union-find over slots: instances that can share state
+
+    def find(x):
+        while parent.setdefault(x, x) != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def share(e, s, path):
+        """record which instances the module in slot `s` imports from"""
+        if not link:
+            return
+        info = import_modules(path) if path else None
+        if info is None:
+            e['imports_unknown'] = True
+            return
+        names, e['writes'] = info
+        # functions and constants of `spectest` are not shared state; its memory and table are
+        frm = sorted({reg[n] for n, kind in names if n in reg and (reg[n] != 0 or kind in (1, 2))})
+        e['imports_from'] = frm
+        for t in frm:
+            parent[find(s)] = find(t)
+    if link:
+        # slot 0: the spectest module, registered under its name
+        nslot[0] = 1
+        slot_state[0] = None
+        emit('module 0 %s' % link)
+        emit('register %s 0' % hexname('spectest'))
+        reg['spectest'] = 0
 
     def new_slot():
         nslot[0] += 1
@@ -181,6 +311,8 @@ def run_file(wast, workroot, cps, timeout):
         if name:
             slots[name] = s
         cur[0] = s
+        entry['own'] = s
+        share(entry, s, path)
         if isinstance(sc, tuple):
             slot_state[s] = 'scope:' + sc[1]
             entry.update(skip='scope:' + sc[1])
@@ -198,6 +330,8 @@ def run_file(wast, workroot, cps, timeout):
                 e['skip'] = 'text'
                 s = new_slot(); slot_state[s] = 'text'; cur[0] = s
                 if c.get('name'): slots[c['name']] = s
+                e['own'] = s
+                share(e, s, None)
                 continue
             instantiate(c, path, c.get('name'), e)
         elif t == 'module_definition':
@@ -213,11 +347,14 @@ def run_file(wast, workroot, cps, timeout):
             instantiate(c, path, c.get('instance'), e)
         elif t == 'register':
             s = slots.get(c['name']) if c.get('name') else cur[0]
+            if s is not None:
+                reg[c['as']] = s
             if s is None or slot_state.get(s):
                 e['skip'] = 'dep:' + str(slot_state.get(s))
                 emit('registerskip %s' % hexname(c['as']))
                 continue
             e['first'] = emit('register %s %d' % (hexname(c['as']), s))
+            e['reg_slot'] = s
         elif t in ('assert_return', 'assert_trap', 'assert_exhaustion', 'action', 'assert_exception'):
             a = c['action']
             s = slots.get(a['module']) if a.get('module') else cur[0]
@@ -251,10 +388,13 @@ def run_file(wast, workroot, cps, timeout):
                 e['first'] = emit('decode %s' % path)
             else:
                 sc = scope_of(path)
+                s = new_slot()
+                e['own'] = s
+                share(e, s, path)
                 if isinstance(sc, tuple):
                     e['skip'] = 'scope:' + sc[1]
                     continue
-                e['first'] = emit('module %d %s' % (new_slot(), path))
+                e['first'] = emit('module %d %s' % (s, path))
         else:
             e['skip'] = 'unknown command ' + t
     open(os.path.join(work, 'script.txt'), 'w').write('\n'.join(lines) + '\n')
@@ -266,7 +406,8 @@ def run_file(wast, workroot, cps, timeout):
             pass
     t0 = time.time()
     try:
-        p = subprocess.run([RUNNER] + (['--cps'] if cps else []) + [os.path.join(work, 'script.txt')],
+        p = subprocess.run([RUNNER] + (['--cps'] if cps else []) + (['--link'] if link else []) +
+                           [os.path.join(work, 'script.txt')],
                            capture_output=True, text=True, timeout=timeout, preexec_fn=unlimited)
         out = p.stdout.split('\n')
         if p.returncode != 0:
@@ -283,16 +424,49 @@ def run_file(wast, workroot, cps, timeout):
     tainted = set()     # slots whose state is unknown: an earlier command had no semantics
     taint_all = False
     registered = False  # some instance is importable: a module that was not run may share its state
+
+    # In link mode instances share state along imports.  `find` groups the slots that can
+    # reach common state; what is unknown for one slot is unknown for its group.
+    def is_tainted(slot):
+        if slot is None:
+            return False
+        return slot in tainted or (link and find(slot) in tainted_groups)
+
+    def taint(slot):
+        tainted.add(slot)
+        if link:
+            tainted_groups.add(find(slot))
+    tainted_groups = set()
+    INST = ('module', 'module_instance', 'assert_uninstantiable', 'assert_unlinkable')
+
+    def unknown_effects(e):
+        """a module was not run (or not to the end): what it shares with others is unknown"""
+        nonlocal taint_all
+        if not link:
+            taint_all = True
+        elif e.get('imports_unknown'):
+            taint(0)
+            taint_all = taint_all or registered
+        else:
+            if e.get('writes'):
+                for t in e.get('imports_from', []):
+                    taint(t)
+            if 'own' in e:
+                tainted.add(e['own'])
     for e in plan:
         if e['kind'] == 'register':
             registered = True
         if 'skip' in e:
             st, why = 'skip', e['skip']
-            if e['kind'] in ('module', 'module_instance', 'assert_uninstantiable') and registered:
-                taint_all = True
-        elif (taint_all or e.get('slot') in tainted) and e['kind'] not in (
+            if e['kind'] in ('module', 'module_instance', 'assert_uninstantiable') and (registered or link):
+                unknown_effects(e)
+        elif (taint_all or (is_tainted(e.get('slot')) and 'own' not in e)) and e['kind'] not in (
                 'module', 'module_instance', 'assert_malformed', 'assert_invalid'):
             st, why = 'skip', 'dep:nosem'
+        elif link and e['kind'] in INST and any(is_tainted(t) for t in e.get('imports_from', [])):
+            # it links against state that an instruction without semantics left unknown
+            st, why = 'skip', 'dep:nosem'
+            taint(e['own'])
         else:
             t = e['kind']
             g = got(e['first']) if 'first' in e else 'missing'
@@ -304,22 +478,25 @@ def run_file(wast, workroot, cps, timeout):
                 elif g.startswith('nolink'):
                     st, why = 'skip', 'nolink'
                     dead[e['slot']] = 'nolink'
-                    taint_all = True      # it may have changed state shared with other instances
+                    unknown_effects(e)    # it may have changed state shared with other instances
                 elif g == 'decode-failed' and e.get('scope') == 'decode':
                     # outside the claimed scope the decoder may refuse
                     st, why = 'skip', 'refused'
                     dead[e['slot']] = 'nolink'
-                    taint_all = True
+                    unknown_effects(e)
                 else:
                     dead[e['slot']] = 'failed'
             elif t == 'register':
                 st = 'pass' if g == 'registered' else 'fail'
+                if g == 'noinstance' and e.get('reg_slot') is not None and (
+                        dead.get(e['reg_slot']) == 'nolink' or e['reg_slot'] in tainted):
+                    st, why = 'skip', 'dep:nolink'
             elif e.get('slot') in dead:
                 st, why = ('skip', 'dep:nolink') if dead[e['slot']] == 'nolink' else ('fail', 'module failed')
             elif g == 'unsupported':
                 st, why = 'skip', 'nosem'
-                tainted.add(e.get('slot'))
-                if t == 'action':
+                taint(e.get('slot'))
+                if t == 'action' and not link:
                     taint_all = True
             elif t == 'assert_return':
                 toks = g.split(' ')[1:] if g.startswith('ok') else None
@@ -352,16 +529,18 @@ def run_file(wast, workroot, cps, timeout):
                     st = 'pass'
                 elif g.startswith('nolink') or g == 'decode-failed':
                     st, why = 'skip', 'nolink'
-                    taint_all = True      # a failed instantiation may leave writes in shared state
+                    unknown_effects(e)    # a failed instantiation may leave writes in shared state
         res['commands'].append({'kind': e['kind'], 'line': e['line'], 'status': st, 'why': why,
                                 'text': e.get('text')})
     return res
 
 
-def table(results, name, cps):
+def table(results, name, cps, link=False):
     rows = []
     tot = {'n': 0, 'pass': 0, 'fail': 0, 'skip': 0}
+    ltot = {'files': 0, 'n': 0, 'pass': 0, 'fail': 0, 'skip': 0}
     reasons_all = {}
+    lreasons = {}
     for r in sorted(results, key=lambda r: r['file']):
         n = len(r['commands'])
         c = {'pass': 0, 'fail': 0, 'skip': 0}
@@ -377,9 +556,16 @@ def table(results, name, cps):
                     k = x['why'][4:]
                 reasons[k] = reasons.get(k, 0) + 1
                 reasons_all[k] = reasons_all.get(k, 0) + 1
+                if r.get('registers'):
+                    lreasons[k] = lreasons.get(k, 0) + 1
         for k in c:
             tot[k] += c[k]
         tot['n'] += n
+        if r.get('registers'):
+            ltot['files'] += 1
+            ltot['n'] += n
+            for k in c:
+                ltot[k] += c[k]
         note = ', '.join('%s %d' % (k, v) for k, v in sorted(reasons.items(), key=lambda kv: -kv[1]))
         if r.get('error'):
             note = (r['error'] + '; ' + note).strip('; ')
@@ -387,10 +573,17 @@ def table(results, name, cps):
     head = ['# Spec test suite: per-file table', '',
             'Suite: `WebAssembly/spec` at `%s`.  Run `%s`, interpreter: %s.' % (
                 SUITE_COMMIT[:12], name, 'continuation-passing (`invoke`)' if cps else 'direct style (`invokeD`, proved equal to `invoke`)'),
-            'Feature scope claimed by the semantics: `%s`.' % ', '.join(SCOPE), '',
-            '**Total: %d commands, %d pass, %d fail, %d skipped.**' % (tot['n'], tot['pass'], tot['fail'], tot['skip']), '',
-            'Skips by reason: ' + ', '.join('%s %d' % (k, v) for k, v in sorted(reasons_all.items(), key=lambda kv: -kv[1])), '',
-            '| File | Commands | Pass | Fail | Skip | Skip reasons |', '|---|---|---|---|---|---|']
+            'Feature scope claimed by the semantics: `%s`.' % ', '.join(SCOPE), '']
+    if link:
+        head += ['Every script ran on the linking semantics (`Wasm2Lean.Link`): its modules are the instances of one '
+                 'program, `spectest` is an ordinary module, every invocation is a call into the program.', '',
+                 '**Files that link instances (a `register` command): %d files, %d commands, %d pass, %d fail, %d skipped.**' % (
+                     ltot['files'], ltot['n'], ltot['pass'], ltot['fail'], ltot['skip']), '',
+                 'Skips in those files: ' + ', '.join('%s %d' % (k, v) for k, v in sorted(lreasons.items(), key=lambda kv: -kv[1])), '']
+    head += ['**Total: %d commands, %d pass, %d fail, %d skipped.**' % (tot['n'], tot['pass'], tot['fail'], tot['skip']), '',
+             'Skips by reason: ' + ', '.join('%s %d' % (k, v) for k, v in sorted(reasons_all.items(), key=lambda kv: -kv[1])), '',
+             '| File | Commands | Pass | Fail | Skip | Skip reasons |', '|---|---|---|---|---|---|']
+    tot['linking'] = ltot
     return '\n'.join(head + rows) + '\n', tot
 
 
@@ -400,6 +593,7 @@ def main():
     ap.add_argument('--name', default=None)
     ap.add_argument('--filter', default=None)
     ap.add_argument('--cps', action='store_true')
+    ap.add_argument('--link', action='store_true', help='run on the linking semantics')
     ap.add_argument('-j', type=int, default=4)
     ap.add_argument('--timeout', type=int, default=600)
     ap.add_argument('--show', type=int, default=25, help='failures to print')
@@ -417,9 +611,10 @@ def main():
     outdir = os.path.join(ROOT, 'results', name)
     os.makedirs(os.path.join(outdir, 'work'), exist_ok=True)
     t0 = time.time()
+    spectest = spectest_module(os.path.join(outdir, 'work')) if a.link else None
     with ThreadPoolExecutor(max_workers=a.j) as ex:
-        results = list(ex.map(lambda f: run_file(f, os.path.join(outdir, 'work'), a.cps, a.timeout), files))
-    text, tot = table(results, name, a.cps)
+        results = list(ex.map(lambda f: run_file(f, os.path.join(outdir, 'work'), a.cps, a.timeout, spectest), files))
+    text, tot = table(results, name, a.cps, a.link)
     open(os.path.join(outdir, 'SPEC_TABLE.md'), 'w').write(text)
     rev = sh(['git', 'rev-parse', 'HEAD'], cwd=TOP).stdout.strip()
     compact = []
@@ -433,8 +628,9 @@ def main():
             if x['status'] == 'skip':
                 why[x['why']] = why.get(x['why'], 0) + 1
         compact.append({'file': r['file'], 'error': r.get('error'), 'counts': c, 'skips': why,
+                        'registers': r.get('registers', 0),
                         'failures': [x for x in r['commands'] if x['status'] == 'fail']})
-    json.dump({'run': name, 'commit': rev, 'suite': SUITE_COMMIT, 'scope': SCOPE, 'cps': a.cps,
+    json.dump({'run': name, 'commit': rev, 'suite': SUITE_COMMIT, 'scope': SCOPE, 'cps': a.cps, 'link': a.link,
                'total': tot, 'files': compact}, open(os.path.join(outdir, 'spec.json'), 'w'), indent=0)
     json.dump(results, open(os.path.join(outdir, 'work', 'full.json'), 'w'))
     shown = 0
@@ -447,6 +643,10 @@ def main():
                 print('FAIL %s:%s %s -> %s %s' % (r['file'], x['line'], x['kind'], x['why'][:80], (x.get('text') or '')[:40]))
     print('files %d  commands %d  pass %d  fail %d  skip %d   (%.0fs)' % (
         len(results), tot['n'], tot['pass'], tot['fail'], tot['skip'], time.time() - t0))
+    if a.link:
+        lt = tot['linking']
+        print('files that link instances %d  commands %d  pass %d  fail %d  skip %d' % (
+            lt['files'], lt['n'], lt['pass'], lt['fail'], lt['skip']))
 
 
 if __name__ == '__main__':

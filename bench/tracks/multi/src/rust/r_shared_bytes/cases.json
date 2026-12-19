@@ -1,0 +1,58 @@
+[
+ {
+  "name": "digest_0_1",
+  "export": "digest",
+  "args": [
+   "i32:0",
+   "i32:1"
+  ]
+ },
+ {
+  "name": "digest_11_1",
+  "export": "digest",
+  "args": [
+   "i32:11",
+   "i32:1"
+  ]
+ },
+ {
+  "name": "digest_256_77",
+  "export": "digest",
+  "args": [
+   "i32:256",
+   "i32:77"
+  ]
+ },
+ {
+  "name": "rot_twice_100_5",
+  "export": "rot_twice",
+  "args": [
+   "i32:100",
+   "i32:5"
+  ]
+ },
+ {
+  "name": "rot_twice_0_5",
+  "export": "rot_twice",
+  "args": [
+   "i32:0",
+   "i32:5"
+  ]
+ },
+ {
+  "name": "spread_200_9",
+  "export": "spread",
+  "args": [
+   "i32:200",
+   "i32:9"
+  ]
+ },
+ {
+  "name": "spread_3_9",
+  "export": "spread",
+  "args": [
+   "i32:3",
+   "i32:9"
+  ]
+ }
+]

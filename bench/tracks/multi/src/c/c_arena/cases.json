@@ -1,0 +1,44 @@
+[
+ {
+  "name": "build_0",
+  "export": "build",
+  "args": [
+   "i32:0"
+  ]
+ },
+ {
+  "name": "build_1",
+  "export": "build",
+  "args": [
+   "i32:1"
+  ]
+ },
+ {
+  "name": "build_100",
+  "export": "build",
+  "args": [
+   "i32:100"
+  ]
+ },
+ {
+  "name": "build_2048",
+  "export": "build",
+  "args": [
+   "i32:2048"
+  ]
+ },
+ {
+  "name": "build_2049",
+  "export": "build",
+  "args": [
+   "i32:2049"
+  ]
+ },
+ {
+  "name": "twice_500",
+  "export": "twice",
+  "args": [
+   "i32:500"
+  ]
+ }
+]

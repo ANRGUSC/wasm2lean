@@ -1,0 +1,17 @@
+(module
+  (import "num" "divmod" (func $divmod (param i64 i64) (result i64 i64)))
+  (import "num" "mix" (func $mix (param i32 i64 f64) (result f64)))
+  (import "num" "bits" (func $bits (param f32) (result i32)))
+  (func (export "digits") (param $x i64) (result i64) (local $s i64) (local $r i64)
+    (block $d (loop $l
+      (br_if $d (i64.eqz (local.get $x)))
+      (call $divmod (local.get $x) (i64.const 10))
+      (local.set $r)
+      (local.set $x)
+      (local.set $s (i64.add (i64.mul (local.get $s) (i64.const 3)) (local.get $r)))
+      (br $l)))
+    (local.get $s))
+  (func (export "mixed") (param i32 i64) (result i64)
+    (i64.trunc_sat_f64_s (call $mix (local.get 0) (local.get 1) (f64.const 0.5))))
+  (func (export "neg_bits") (param i32) (result i32) (call $bits (f32.reinterpret_i32 (local.get 0))))
+  (func (export "by_zero") (result i64) (call $divmod (i64.const 1) (i64.const 0)) (drop)))

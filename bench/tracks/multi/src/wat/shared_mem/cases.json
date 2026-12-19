@@ -1,0 +1,36 @@
+[
+ {
+  "name": "run_0_1",
+  "export": "run",
+  "args": [
+   "i32:0",
+   "i32:1"
+  ]
+ },
+ {
+  "name": "run_10_3",
+  "export": "run",
+  "args": [
+   "i32:10",
+   "i32:3"
+  ]
+ },
+ {
+  "name": "run_300_7",
+  "export": "run",
+  "args": [
+   "i32:300",
+   "i32:7"
+  ]
+ },
+ {
+  "name": "edge",
+  "export": "edge",
+  "args": []
+ },
+ {
+  "name": "past_end",
+  "export": "past_end",
+  "args": []
+ }
+]

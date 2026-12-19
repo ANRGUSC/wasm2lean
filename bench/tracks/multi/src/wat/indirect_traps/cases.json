@@ -1,0 +1,65 @@
+[
+ {
+  "name": "nullary_0",
+  "export": "nullary",
+  "args": [
+   "i32:0"
+  ]
+ },
+ {
+  "name": "nullary_1",
+  "export": "nullary",
+  "args": [
+   "i32:1"
+  ]
+ },
+ {
+  "name": "nullary_2",
+  "export": "nullary",
+  "args": [
+   "i32:2"
+  ]
+ },
+ {
+  "name": "nullary_3",
+  "export": "nullary",
+  "args": [
+   "i32:3"
+  ]
+ },
+ {
+  "name": "nullary_4",
+  "export": "nullary",
+  "args": [
+   "i32:4"
+  ]
+ },
+ {
+  "name": "nullary_4294967295",
+  "export": "nullary",
+  "args": [
+   "i32:4294967295"
+  ]
+ },
+ {
+  "name": "unary_1",
+  "export": "unary",
+  "args": [
+   "i32:1"
+  ]
+ },
+ {
+  "name": "unary_0",
+  "export": "unary",
+  "args": [
+   "i32:0"
+  ]
+ },
+ {
+  "name": "unary_2",
+  "export": "unary",
+  "args": [
+   "i32:2"
+  ]
+ }
+]

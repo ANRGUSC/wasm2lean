@@ -1,0 +1,13 @@
+(module
+  (import "buf" "mem" (memory 1))
+  (import "buf" "fill" (func $fill (param i32 i32 i32)))
+  (import "buf" "hash" (func $hash (param i32 i32) (result i32)))
+  (data $d "wasm2lean links")
+  (func (export "run") (param $n i32) (result i32)
+    (call $fill (i32.const 0) (i32.const 0x2e) (i32.const 64))
+    (memory.init $d (i32.const 8) (i32.const 0) (i32.const 15))
+    (memory.copy (i32.const 20) (i32.const 8) (local.get $n))
+    (call $hash (i32.const 0) (i32.const 64)))
+  (func (export "overrun") (result i32)
+    (call $fill (i32.const 65530) (i32.const 1) (i32.const 10))
+    (i32.const 1)))

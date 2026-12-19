@@ -1,0 +1,51 @@
+[
+ {
+  "name": "run_0",
+  "export": "run",
+  "args": [
+   "i32:0"
+  ]
+ },
+ {
+  "name": "run_1",
+  "export": "run",
+  "args": [
+   "i32:1"
+  ]
+ },
+ {
+  "name": "run_9",
+  "export": "run",
+  "args": [
+   "i32:9"
+  ]
+ },
+ {
+  "name": "run_200",
+  "export": "run",
+  "args": [
+   "i32:200"
+  ]
+ },
+ {
+  "name": "big_100",
+  "export": "big",
+  "args": [
+   "i32:100"
+  ]
+ },
+ {
+  "name": "big_70000",
+  "export": "big",
+  "args": [
+   "i32:70000"
+  ]
+ },
+ {
+  "name": "big_600000",
+  "export": "big",
+  "args": [
+   "i32:600000"
+  ]
+ }
+]

@@ -1,0 +1,56 @@
+[
+ {
+  "name": "digits_0_10",
+  "export": "digits",
+  "args": [
+   "i32:0",
+   "i32:10"
+  ]
+ },
+ {
+  "name": "digits_4294967295_2",
+  "export": "digits",
+  "args": [
+   "i32:4294967295",
+   "i32:2"
+  ]
+ },
+ {
+  "name": "roundtrip_123456789_7",
+  "export": "roundtrip",
+  "args": [
+   "i32:123456789",
+   "i32:7"
+  ]
+ },
+ {
+  "name": "roundtrip_4294967295_36",
+  "export": "roundtrip",
+  "args": [
+   "i32:4294967295",
+   "i32:36"
+  ]
+ },
+ {
+  "name": "mirror_12345",
+  "export": "mirror",
+  "args": [
+   "i32:12345"
+  ]
+ },
+ {
+  "name": "mirror_1200",
+  "export": "mirror",
+  "args": [
+   "i32:1200"
+  ]
+ },
+ {
+  "name": "hash_3735928559_16",
+  "export": "hash",
+  "args": [
+   "i32:3735928559",
+   "i32:16"
+  ]
+ }
+]

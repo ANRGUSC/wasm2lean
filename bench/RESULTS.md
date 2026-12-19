@@ -524,3 +524,114 @@ Axioms: every certificate, frame contract and summary counted above depends only
 anything else is not counted as certified). The proof that the two interpreters agree
 (`invoke_eq`, with the new `*D_eq` lemmas) uses the same three. Nothing in this
 workstream uses `native_decide` or `bv_decide`.
+
+### G. Several modules: linking semantics, link certificates, traps across instances
+
+New in this workstream: `lean/Wasm2Lean/Link.lean` (programs of several modules:
+instantiation in order, imports bound by name to exports of earlier instances or to the
+outside, shared memories, tables and globals, start functions). It is trusted for
+theorems about linked programs and for nothing else; `Semantics.lean` is that of
+workstream F. A module is lifted once, and its equations hold in every program it is
+linked into, because everything outside an instance is its host and the equations are
+stated for every host. `wasm2lean link NAME=a.wasm NAME=b.wasm` writes the link
+certificate: the layout the semantics computes, and one equation per function import
+bound inside the program (details in `CAMPAIGN_LOG.md`, "Workstream G").
+
+Track `multi`: 43 programs of 2 to 4 modules (hand-written WAT, C modules sharing one
+memory and one function table, Rust `no_std` crates, WASI commands of several modules),
+split 34/9 by the salted hash before development. An item is one case of one build of a
+program. It passes when every module is lifted completely, the modules and the link
+certificate are accepted by the kernel, and the model agrees with both Node and
+wasmtime.
+
+| Set | Builds | Programs | Modules | Items | Lifted | Certified | Agree with Node and wasmtime | All three |
+|---|---|---|---|---|---|---|---|---|
+| dev (`c2-G3-multi-dev`) | 45 | 34 | 118 | 261 | 256 | 253 | 257 | **96.93%** |
+| held-out, first touch (`c2-G-multi-heldout`) and again (`c2-G3-multi-heldout`) | 13 | 9 | 34 | 73 | 73 | 73 | 73 | **100%** |
+
+- Dev is below the target of 100% and is reported as it is. The 8 failing items are two
+  programs: `bulk_shared` (4 items not lifted, not agreeing: it uses `memory.init` and
+  `data.drop`, which have no semantics) and `global_chain` (4 items that agree with both
+  runtimes and are not counted as certified: one instance imports the same global under
+  two names, and its lifted equations are not connected to the program).
+- Programs whose every run agrees with both runtimes: 33 of 34 on dev and 9 of 9 on
+  held-out, 42 in all (the campaign's target was at least 30).
+- Link certificates: 58 of 58 builds accepted by the kernel (330 link theorems); 136 of
+  the 190 function imports are bound to another instance, with one link equation each.
+- Twelve negative controls for the link certificate (an import bound to the wrong
+  function or instance, an outside import claimed inside and the reverse, a shared memory
+  claimed own, a global at the wrong address, a shared table claimed private and the
+  reverse, changed limits, two programs that must not link): each rejected.
+
+The official suite on the linking semantics: 27,590 commands pass and 0 fail in both
+interpreters (37,939 skipped). That is the 27,177 of the single-module runner plus 413
+that need `register`; the 34 files that link instances account for 761 passes. The first
+touch (`c2-G-speclink-first`) was 27,543 passes and 6 failures, all in the linking
+files; two fixes followed (the current size of a memory at link time, taint along
+imports from an instance that did not instantiate).
+
+Generated programs (`bench/fuzz_link.py`): every random module of the fuzzer is put
+between a support module and a main module, so each call crosses two instance
+boundaries. 3,942 items from 292 programs (876 modules): the model agrees
+with both runtimes on 3,940. On the other two Node and wasmtime differ from each other in
+the bits of a NaN, and the model gives Node's. 2,852 items (72.35%) also have every
+module lifted and certified and count as passing; in the rest the random module uses
+`memory.init` or `data.drop`. All 292 link certificates are accepted (3,898 link
+theorems).
+
+#### Traps across instances (issue #6)
+
+The first version of `Link.lean` restored the caller from a copy made before the call
+and dropped the callee's store on a trap. Now the callee's store is written to the
+program state whether it returned, trapped or exited, and the caller reads its memory
+and globals back from the program state, never from the earlier copy; `outside` and both
+top-level paths do the same. A trapping start function leaves what it wrote into an
+imported memory or global with the surviving owner.
+
+`bench/trap_store.py`: 27 cases, 163 steps on live instances, run by six runners (both
+interpreters on one instance, both through the linking semantics, V8 and wasmtime
+through embeddings that keep instances alive). After every trap a reader is invoked.
+Covered: the 7-and-9 case of the issue, shared memory, imported mutable globals,
+A → B → C with writes at every level, indirect calls across instances, re-entrancy,
+overlapping writes that make a stale restore visible, a trapping start function
+inspected through the owner, WASI programs of several modules that exit or trap after
+writing. All six agree on every step and every stated value is read.
+
+That these tests would notice the regression is measured (`bench/trap_mutants.py`): 13
+mutants of `Link.lean` and of the runners, each losing or rolling back state at a trap
+or an exit in one way, are built and run against the same cases. All 13 are killed.
+
+#### Regression of workstream G (`c2-G3`, commit `6a3201b`: G with the final F merged in)
+
+| Step | Result | Wall s | CPU s | Largest process MB |
+|---|---|---:|---:|---:|
+| `inplace` | as expected: stores on 257 pages are written in place | 3 | 3 | 180 |
+| `trap-store` | 27 cases, 163 steps: six runners agree; every stated value read | 10 | 7 | 44 |
+| `trap-mutants` | 13 of 13 mutants killed; the unmodified copy passes | 99 | 108 | 543 |
+| `spec` | 27,177 pass, 0 fail, 38,352 skipped | 16 | 24 | 502 |
+| `spec-cps` | 27,177 pass, 0 fail, 38,352 skipped (CPS) | 15 | 25 | 512 |
+| `spec-link` | 27,590 pass, 0 fail, 37,939 skipped (linking semantics) | 15 | 26 | 675 |
+| `spec-link-cps` | 27,590 pass, 0 fail, 37,939 skipped (linking semantics, CPS) | 16 | 27 | 718 |
+| `controls` | all negative controls rejected, all stress cases accepted | 232 | 261 | 1918 |
+| `multi-dev` | 253 / 261 items | 316 | 622 | 4134 |
+| `multi-heldout` | 73 / 73 items | 90 | 178 | 3832 |
+| `fuzz-link` | 2,852 / 3,942 items; 3,940 agree with both runtimes | 1091 | 2463 | 2496 |
+| `dev` | 1,133 / 1,133 items | 376 | 726 | 2044 |
+| `heldout` | 228 / 228 items | 86 | 169 | 1882 |
+| `fuzz` | 1,348 / 1,348 exported functions | 630 | 1318 | 2411 |
+| `wild` | 423 / 427 functions (the same 4 `v128` functions) | 353 | 458 | 3755 |
+| `floats-dev` | 1,049 / 1,049 items | 218 | 438 | 2331 |
+| `floats-heldout` | 266 / 266 items | 50 | 100 | 1831 |
+| `summaries-dev` | 595 proved of 603 attempted | 884 | 1712 | 3374 |
+| `summaries-heldout` | 78 proved of 85 attempted | 199 | 388 | 1914 |
+
+19 steps, none failed, 1.3 h wall, 2.5 h CPU on 4 cores; the largest single process used 4134 MB.
+The WASI track and the out-of-distribution sets of F were not rerun on this commit. The semantics, the WASI
+model, the lifter and the WASI harness are F's, unchanged; what G adds is `Link.lean`, the link tooling and the
+linking mode of the spec runner, which those runs do not use.
+
+The official suite: 27,177 commands pass and 0 fail in each interpreter of the
+single-module runner, the same as before; skipped, reported separately: 38,352. Axioms:
+every module certificate, link certificate, frame contract and summary counted above
+depends only on `propext`, `Classical.choice`, `Quot.sound`. Nothing in this workstream
+uses `native_decide` or `bv_decide`.

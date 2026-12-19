@@ -21,13 +21,19 @@ A WASI command and the readers called after it:
   wasi_model(wasm, args, thens, work, cps=False), wasi_ref(runtime, wasm, args, thens, work)
       -> {'status': 'exit N' | 'trap', 'stdout': str, 'then': [outcome...]}
 
+The same for a WASI program of several modules (lean/LinkMain.lean, w2llink): `mods` is
+[(NAME, wasm), ...] in the order of instantiation, the last one has `_start`, and a
+reader is 'NAME:EXPORT':
+
+  wasi_link_model(mods, args, thens, work, cps=False), wasi_link_ref(runtime, mods, args, thens, work)
+
 Nothing here is trusted; it only compares.
 """
 import json, os, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 TOP = os.path.dirname(ROOT)
-BIN = os.path.join(TOP, 'lean', '.lake', 'build', 'bin')
+BIN = os.environ.get('W2L_BIN') or os.path.join(TOP, 'lean', '.lake', 'build', 'bin')      # W2L_BIN: other runners (bench/trap_mutants.py)
 WASMTIME_PY = os.environ.get('WASMTIME_PY') or os.path.join(TOP, 'tools', 'wasmtime-py')
 
 SPECTEST_FUNCS = (('print', ''), ('print_i32', '(param i32)'), ('print_i64', '(param i64)'),
@@ -172,3 +178,32 @@ def wasi_ref(runtime, wasm, args, thens, work):
     script = {'steps': [('module', 'P', wasm), ('wasi_start', 'P')] + [('invoke', 'P', t, []) for t in thens]}
     res, out = run_ref(runtime, script, work, wasi={'args': ['prog'] + list(args)})
     return {'status': res[1], 'stdout': out, 'then': res[2:]}
+
+
+def wasi_link_model(mods, args, thens, work, cps=False, strict=False, timeout=300):
+    rep = os.path.join(work, 'linkreport%s%s.json' % ('-cps' if cps else '', '-strict' if strict else ''))
+    cmd = [os.path.join(BIN, 'w2llink'), '--report', rep, '--argv0', 'prog']
+    for t in thens:
+        cmd += ['--then', t]
+    cmd += (['--cps'] if cps else []) + (['--strict'] if strict else [])
+    cmd += ['%s=%s' % (n, w) for n, w in mods] + ['--wasi', '--'] + list(args)
+    p = subprocess.run(cmd, capture_output=True, timeout=timeout)
+    if not os.path.exists(rep):
+        return {'status': 'no report: ' + (p.stdout + p.stderr).decode('latin1')[-300:], 'stdout': '', 'then': []}
+    r = json.load(open(rep))
+    status = 'trap' if r['status'] == 'trap' else ('exit %d' % r['code'] if r['status'] == 'exit' else r['status'])
+    return {'status': status, 'stdout': p.stdout.decode('latin1'), 'then': r.get('then', [])}
+
+
+def wasi_link_ref(runtime, mods, args, thens, work):
+    steps = [('module', n, w, n) for n, w in mods] + [('wasi_start', mods[-1][0])]
+    steps += [('invoke', t.split(':')[0], t.split(':')[1], []) for t in thens]
+    res, out = run_ref(runtime, {'steps': steps}, work, wasi={'args': ['prog'] + list(args)})
+    k = len(mods)
+    if res[:k] != ['instantiated'] * k:
+        return {'status': 'instantiation: ' + ' '.join(res[:k]), 'stdout': out, 'then': res[k + 1:]}
+    return {'status': res[k], 'stdout': out, 'then': res[k + 1:]}
+
+
+def have_link():
+    return os.path.exists(os.path.join(BIN, 'w2llink'))

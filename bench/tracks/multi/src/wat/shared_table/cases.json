@@ -1,0 +1,57 @@
+[
+ {
+  "name": "mine_0_5",
+  "export": "mine",
+  "args": [
+   "i32:0",
+   "i32:5"
+  ]
+ },
+ {
+  "name": "mine_2_9",
+  "export": "mine",
+  "args": [
+   "i32:2",
+   "i32:9"
+  ]
+ },
+ {
+  "name": "theirs_1_41",
+  "export": "theirs",
+  "args": [
+   "i32:1",
+   "i32:41"
+  ]
+ },
+ {
+  "name": "theirs_3_9",
+  "export": "theirs",
+  "args": [
+   "i32:3",
+   "i32:9"
+  ]
+ },
+ {
+  "name": "compose_6",
+  "export": "compose",
+  "args": [
+   "i32:6"
+  ]
+ },
+ {
+  "name": "mine_4_1",
+  "export": "mine",
+  "args": [
+   "i32:4",
+   "i32:1"
+  ]
+ },
+ {
+  "name": "theirs_8_1",
+  "export": "theirs",
+  "args": [
+   "i32:8",
+   "i32:1"
+  ]
+ }
+]

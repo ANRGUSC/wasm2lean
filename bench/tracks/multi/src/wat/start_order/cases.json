@@ -1,0 +1,40 @@
+[
+ {
+  "name": "count",
+  "export": "count",
+  "args": []
+ },
+ {
+  "name": "at_0",
+  "export": "at",
+  "args": [
+   "i32:0"
+  ]
+ },
+ {
+  "name": "at_1",
+  "export": "at",
+  "args": [
+   "i32:1"
+  ]
+ },
+ {
+  "name": "at_3",
+  "export": "at",
+  "args": [
+   "i32:3"
+  ]
+ },
+ {
+  "name": "at_4",
+  "export": "at",
+  "args": [
+   "i32:4"
+  ]
+ },
+ {
+  "name": "word",
+  "export": "word",
+  "args": []
+ }
+]

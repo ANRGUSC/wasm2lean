@@ -1,0 +1,11 @@
+(module
+  (memory 1)
+  (global $sp (mut i32) (i32.const 0))
+  (func (export "push") (param i32)
+    (i32.store (global.get $sp) (local.get 0))
+    (global.set $sp (i32.add (global.get $sp) (i32.const 4))))
+  (func (export "pop") (result i32)
+    (if (i32.eqz (global.get $sp)) (then (unreachable)))
+    (global.set $sp (i32.sub (global.get $sp) (i32.const 4)))
+    (i32.load (global.get $sp)))
+  (func (export "depth") (result i32) (i32.shr_u (global.get $sp) (i32.const 2))))

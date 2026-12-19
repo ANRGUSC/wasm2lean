@@ -1,0 +1,58 @@
+[
+ {
+  "name": "get_0",
+  "export": "get",
+  "args": [
+   "i32:0"
+  ]
+ },
+ {
+  "name": "get_4",
+  "export": "get",
+  "args": [
+   "i32:4"
+  ]
+ },
+ {
+  "name": "get_6",
+  "export": "get",
+  "args": [
+   "i32:6"
+  ]
+ },
+ {
+  "name": "get_7",
+  "export": "get",
+  "args": [
+   "i32:7"
+  ]
+ },
+ {
+  "name": "get_8",
+  "export": "get",
+  "args": [
+   "i32:8"
+  ]
+ },
+ {
+  "name": "get_65535",
+  "export": "get",
+  "args": [
+   "i32:65535"
+  ]
+ },
+ {
+  "name": "word_4",
+  "export": "word",
+  "args": [
+   "i32:4"
+  ]
+ },
+ {
+  "name": "word_65533",
+  "export": "word",
+  "args": [
+   "i32:65533"
+  ]
+ }
+]

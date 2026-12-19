@@ -1,0 +1,48 @@
+[
+ {
+  "name": "run_7_2",
+  "export": "run",
+  "args": [
+   "i32:7",
+   "i32:2"
+  ]
+ },
+ {
+  "name": "run_7_0",
+  "export": "run",
+  "args": [
+   "i32:7",
+   "i32:0"
+  ]
+ },
+ {
+  "name": "run_2147483648_4294967295",
+  "export": "run",
+  "args": [
+   "i32:2147483648",
+   "i32:4294967295"
+  ]
+ },
+ {
+  "name": "run_4294967289_2",
+  "export": "run",
+  "args": [
+   "i32:4294967289",
+   "i32:2"
+  ]
+ },
+ {
+  "name": "maybe_0",
+  "export": "maybe",
+  "args": [
+   "i32:0"
+  ]
+ },
+ {
+  "name": "maybe_1",
+  "export": "maybe",
+  "args": [
+   "i32:1"
+  ]
+ }
+]

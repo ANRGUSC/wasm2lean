@@ -1,0 +1,41 @@
+[
+ {
+  "name": "affine_3_7_5",
+  "export": "affine",
+  "args": [
+   "i32:3",
+   "i32:7",
+   "i32:5"
+  ]
+ },
+ {
+  "name": "affine_4294967295_2_1",
+  "export": "affine",
+  "args": [
+   "i32:4294967295",
+   "i32:2",
+   "i32:1"
+  ]
+ },
+ {
+  "name": "square_sum_0",
+  "export": "square_sum",
+  "args": [
+   "i32:0"
+  ]
+ },
+ {
+  "name": "square_sum_10",
+  "export": "square_sum",
+  "args": [
+   "i32:10"
+  ]
+ },
+ {
+  "name": "square_sum_1000",
+  "export": "square_sum",
+  "args": [
+   "i32:1000"
+  ]
+ }
+]

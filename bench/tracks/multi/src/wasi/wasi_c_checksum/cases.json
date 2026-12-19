@@ -1,0 +1,23 @@
+[
+ {
+  "name": "empty"
+ },
+ {
+  "name": "stdin",
+  "stdin": "Wikipedia"
+ },
+ {
+  "name": "args",
+  "args": [
+   "Wiki",
+   "pedia"
+  ]
+ },
+ {
+  "name": "both",
+  "args": [
+   "x"
+  ],
+  "stdin": "The quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\nThe quick brown fox jumps over the lazy dog.\n"
+ }
+]

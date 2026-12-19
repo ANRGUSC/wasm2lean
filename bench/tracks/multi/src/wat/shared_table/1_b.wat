@@ -1,0 +1,13 @@
+(module
+  (type $ii (func (param i32) (result i32)))
+  (import "a" "tab" (table 8 funcref))
+  (import "a" "apply" (func $apply (param i32 i32) (result i32)))
+  (func $sq (param i32) (result i32) (i32.mul (local.get 0) (local.get 0)))
+  (func $half (param i32) (result i32) (i32.shr_u (local.get 0) (i32.const 1)))
+  (elem (i32.const 2) $sq $half)
+  (func (export "mine") (param $i i32) (param $x i32) (result i32)
+    (call_indirect (type $ii) (local.get $x) (local.get $i)))
+  (func (export "theirs") (param $i i32) (param $x i32) (result i32)
+    (call $apply (local.get $i) (local.get $x)))
+  (func (export "compose") (param $x i32) (result i32)
+    (call $apply (i32.const 3) (call_indirect (type $ii) (call $apply (i32.const 2) (local.get $x)) (i32.const 1)))))

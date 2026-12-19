@@ -1,0 +1,53 @@
+[
+ {
+  "name": "squares_0",
+  "export": "squares",
+  "args": [
+   "i32:0"
+  ]
+ },
+ {
+  "name": "squares_100",
+  "export": "squares",
+  "args": [
+   "i32:100"
+  ]
+ },
+ {
+  "name": "odd_parity_1000",
+  "export": "odd_parity",
+  "args": [
+   "i32:1000"
+  ]
+ },
+ {
+  "name": "orbit_27_111",
+  "export": "orbit",
+  "args": [
+   "i32:27",
+   "i32:111"
+  ]
+ },
+ {
+  "name": "orbit_27_50",
+  "export": "orbit",
+  "args": [
+   "i32:27",
+   "i32:50"
+  ]
+ },
+ {
+  "name": "triples_10",
+  "export": "triples",
+  "args": [
+   "i32:10"
+  ]
+ },
+ {
+  "name": "reenter_23",
+  "export": "reenter",
+  "args": [
+   "i32:23"
+  ]
+ }
+]

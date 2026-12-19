@@ -18,9 +18,16 @@
 
   Output: one line per command.  The harness compares them with the expectations of the
   `.wast` file; this program does not know what is expected.
+
+  `--link` runs the same scripts on the linking semantics (`Wasm2Lean.Link`): every
+  module of the script becomes an instance of one growing program, an import is bound
+  to an export of the instance registered under its module name (`Link.link`), and
+  every invocation is `Link.callWith`.  Nothing is emulated: `spectest` is a module
+  the harness instantiates and registers first.
 -/
 import Wasm2Lean.Run
 import Wasm2Lean.Direct
+import Wasm2Lean.LinkRun
 open Wasm2Lean
 
 namespace SpecRun
@@ -174,7 +181,7 @@ structure State where
   /-- imported functions trap (for the regression on stores after a trap) -/
   trapImports : Bool := false
 
-def setSlot (a : Array (Option Inst)) (i : Nat) (v : Option Inst) : Array (Option Inst) :=
+def setSlot {α : Type} (a : Array (Option α)) (i : Nat) (v : Option α) : Array (Option α) :=
   let a := if a.size ≤ i then a ++ Array.replicate (i + 1 - a.size) none else a
   a.set! i v
 
@@ -246,19 +253,165 @@ def runLine (s : State) (line : String) : IO (State × String) := do
 
 end SpecRun
 
+
+/-! ### the same scripts on the linking semantics -/
+namespace SpecLink
+open SpecRun (utf8 nameStr parseVal readModule setSlot)
+
+structure State where
+  /-- the program so far: every module that was linked, under a name of its own -/
+  mods : List (List Nat × Module) := []
+  layout : Link.Layout := ⟨[], [], [], []⟩
+  ps : Link.PState Unit := ⟨[], [], [], (), []⟩
+  /-- slot of the script → instance of the program -/
+  slots : Array (Option Nat) := #[]
+  /-- registered name → instance (`none`: the module behind the name was not run), latest first -/
+  registry : List (List Nat × Option Nat) := []
+  fuel : Nat := 100000000
+  cps : Bool := false
+
+/-- the name instance `k` has in the program -/
+def instName (k : Nat) : List Nat := utf8 s!"#{k}"
+
+/-- nothing is outside the program in a script; only the NaN choice is read -/
+def ext : Nat → Host Unit := fun _ => zeroHost default
+
+def runner (cps : Bool) : Link.Runner Unit := if cps then invoke else invokeD
+
+/-- A script instantiates a module while the program runs, and an import is matched against
+    the memory as it is at that moment.  `Link.link` is static and reads declarations, so
+    the runner declares the memory of a running instance with its current size. -/
+def withCurrentSizes (s : State) : List (List Nat × Module) :=
+  s.mods.zipIdx.map fun ((name, m), j) =>
+    match s.layout.insts[j]?, m.mems with
+    | some it, lim :: rest =>
+      match it.mem with
+      | some a => (name, { m with mems := { lim with min := (s.ps.mems.getD a Link.emptyMem).pages } :: rest })
+      | none => (name, m)
+    | _, _ => (name, m)
+
+/-- link one more module into the program and initialise its instance -/
+def addModule (s : State) (m : Module) : State × Option Nat × String :=
+  -- the registry of the script decides which instance a module name means
+  let unknown := m.imports.find? fun imp => (s.registry.find? (·.1 = imp.module)).isNone
+  let skipped := m.imports.find? fun imp =>
+    match s.registry.find? (·.1 = imp.module) with | some (_, none) => true | _ => false
+  match unknown, skipped with
+  | some imp, _ => (s, none, s!"unlinkable unknown import module {nameStr imp.module}")
+  | none, some imp => (s, none, s!"nolink import from {nameStr imp.module}, which was not run")
+  | none, none =>
+    let n := s.mods.length
+    let m' := { m with imports := m.imports.map fun imp =>
+      match s.registry.find? (·.1 = imp.module) with
+      | some (_, some k) => { imp with module := instName k }
+      | _ => imp }
+    let mods' := withCurrentSizes s ++ [(instName n, m')]
+    match Link.link ⟨mods'⟩ with
+    | .error (.mismatch _ k) => (s, none, s!"unlinkable import {k}: no matching export")
+    | .error (.shape _) => (s, none, "nolink more than one memory")
+    | .ok layout =>
+      let init := Link.PState.init layout ()
+      let ps0 : Link.PState Unit := { s.ps with
+        mems := s.ps.mems ++ init.mems.drop s.ps.mems.length
+        globals := s.ps.globals ++ init.globals.drop s.ps.globals.length
+        tables := s.ps.tables ++ init.tables.drop s.ps.tables.length }
+      match Link.initInstWith (runner s.cps) layout.insts ext s.fuel n ps0 with
+      | .ok _ ps' => ({ s with mods := mods', layout := layout, ps := ps' }, some n, "instantiated")
+      | .trap ps' =>
+        -- The instance stays in the program (a shared table may hold its functions), and so
+        -- does everything its instantiation did before it trapped: the segments that were
+        -- applied, and what its start function wrote, also into the memories and globals
+        -- it imports.  The script has no slot for it.
+        ({ s with mods := mods', layout := layout, ps := ps' }, none, "insttrap")
+      | .exit _ _ => (s, none, "error exit")
+      | .oof => (s, none, "error out of fuel")
+      | .invalid => (s, none, "error invalid")
+      | .unsupported => (s, none, "nolink instantiation needs something without semantics")
+
+def runLine (s : State) (line : String) : IO (State × String) := do
+  match line.splitOn " " with
+  | ["fuel", n] => return ({ s with fuel := n.toNat?.getD s.fuel }, "ok")
+  | ["decode", path] =>
+    match ← readModule path with
+    | some _ => return (s, "decoded")
+    | none => return (s, "decode-failed")
+  | ["module", slot, path] =>
+    let i := slot.toNat?.getD 0
+    match ← readModule path with
+    | none => return ({ s with slots := setSlot s.slots i none }, "decode-failed")
+    | some m =>
+      let (s', k, r) := addModule s m
+      return ({ s' with slots := setSlot s'.slots i k }, r)
+  | ["registerskip", nm] =>
+    return ({ s with registry := (hexBytes nm.toList, none) :: s.registry }, "ok")
+  | ["register", nm, slot] =>
+    let i := slot.toNat?.getD 0
+    match s.slots[i]? with
+    | some (some k) => return ({ s with registry := (hexBytes nm.toList, some k) :: s.registry }, "registered")
+    | _ => return ({ s with registry := (hexBytes nm.toList, none) :: s.registry }, "noinstance")
+  | "invoke" :: slot :: field :: args =>
+    let i := slot.toNat?.getD 0
+    match s.slots[i]? with
+    | some (some k) =>
+      match s.layout.insts[k]? with
+      | none => return (s, "noinstance")
+      | some it =>
+        match Link.findExport it.mod 0 (hexBytes field.toList) with
+        | none => return (s, "noexport")
+        | some f =>
+          let argv := args.filter (· ≠ "") |>.map parseVal
+          if argv.any (·.isNone) then return (s, "badarg") else
+          let argv := argv.filterMap id
+          match Link.callWith (runner s.cps) s.layout.insts ext s.fuel k f argv s.ps with
+          | .ok vs ps' => return ({ s with ps := ps' }, "ok " ++ " ".intercalate (vs.map Value.show))
+          -- a trap rolls nothing back: the program goes on from the state it left
+          | .trap ps' => return ({ s with ps := ps' }, "trap")
+          | .exit _ ps' => return ({ s with ps := ps' }, "exit")
+          | .oof => return (s, "oof")
+          | .invalid => return (s, "invalid")
+          | .unsupported => return (s, "unsupported")
+    | _ => return (s, "noinstance")
+  | ["get", slot, field] =>
+    let i := slot.toNat?.getD 0
+    match s.slots[i]? with
+    | some (some k) =>
+      match s.layout.insts[k]? with
+      | none => return (s, "noinstance")
+      | some it =>
+        match Link.findExport it.mod 3 (hexBytes field.toList) with
+        | none => return (s, "noexport")
+        | some g =>
+          match it.globals[g]? with
+          | some a =>
+            match s.ps.globals[a]? with
+            | some v => return (s, "ok " ++ v.show)
+            | none => return (s, "noexport")
+          | none => return (s, "noexport")
+    | _ => return (s, "noinstance")
+  | _ => return (s, "badline")
+
+end SpecLink
+
 def main (args : List String) : IO UInt32 := do
-  let (args, cps) := match args with
-    | "--cps" :: rest => (rest, true)
-    | _ => (args, false)
-  match args with
+  let link := args.contains "--link"
+  let cps := args.contains "--cps"
+  match args.filter (fun a => a != "--link" && a != "--cps") with
   | [script] =>
     let lines := (← IO.FS.readFile script).splitOn "\n" |>.filter (· ≠ "")
-    let mut s : SpecRun.State := { cps := cps }
     let out ← IO.getStdout
-    for l in lines do
-      let (s', r) ← SpecRun.runLine s l
-      s := s'
-      out.putStrLn r
-      out.flush
+    if link then
+      let mut s : SpecLink.State := { cps := cps }
+      for l in lines do
+        let (s', r) ← SpecLink.runLine s l
+        s := s'
+        out.putStrLn r
+        out.flush
+    else
+      let mut s : SpecRun.State := { cps := cps }
+      for l in lines do
+        let (s', r) ← SpecRun.runLine s l
+        s := s'
+        out.putStrLn r
+        out.flush
     return 0
-  | _ => IO.eprintln "usage: w2lspec [--cps] script.txt"; return 1
+  | _ => IO.eprintln "usage: w2lspec [--cps] [--link] script.txt"; return 1

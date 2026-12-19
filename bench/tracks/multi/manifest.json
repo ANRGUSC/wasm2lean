@@ -1,0 +1,1671 @@
+{
+ "track": "multi",
+ "modules": [
+  {
+   "id": "multi/allocator/wat",
+   "family": "wat",
+   "prog": "allocator",
+   "cfg": "wat",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "alloc",
+     "wasm": "build/multi/allocator/wat/0_alloc.wasm",
+     "src": "tracks/multi/src/wat/allocator/0_alloc.wat",
+     "bytes": 129
+    },
+    {
+     "name": "strings",
+     "wasm": "build/multi/allocator/wat/1_strings.wasm",
+     "src": "tracks/multi/src/wat/allocator/1_strings.wat",
+     "bytes": 147
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/allocator/wat/2_main.wasm",
+     "src": "tracks/multi/src/wat/allocator/2_main.wat",
+     "bytes": 179
+    }
+   ],
+   "cases_file": "tracks/multi/src/wat/allocator/cases.json",
+   "split": "heldout",
+   "ncases": 7,
+   "exports": []
+  },
+  {
+   "id": "multi/bulk_shared/wat",
+   "family": "wat",
+   "prog": "bulk_shared",
+   "cfg": "wat",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "buf",
+     "wasm": "build/multi/bulk_shared/wat/0_buf.wasm",
+     "src": "tracks/multi/src/wat/bulk_shared/0_buf.wat",
+     "bytes": 129
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/bulk_shared/wat/1_main.wasm",
+     "src": "tracks/multi/src/wat/bulk_shared/1_main.wat",
+     "bytes": 172
+    }
+   ],
+   "cases_file": "tracks/multi/src/wat/bulk_shared/cases.json",
+   "split": "dev",
+   "ncases": 5,
+   "exports": []
+  },
+  {
+   "id": "multi/chain3/wat",
+   "family": "wat",
+   "prog": "chain3",
+   "cfg": "wat",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "base",
+     "wasm": "build/multi/chain3/wat/0_base.wasm",
+     "src": "tracks/multi/src/wat/chain3/0_base.wat",
+     "bytes": 77
+    },
+    {
+     "name": "mid",
+     "wasm": "build/multi/chain3/wat/1_mid.wasm",
+     "src": "tracks/multi/src/wat/chain3/1_mid.wat",
+     "bytes": 62
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/chain3/wat/2_main.wasm",
+     "src": "tracks/multi/src/wat/chain3/2_main.wat",
+     "bytes": 96
+    }
+   ],
+   "cases_file": "tracks/multi/src/wat/chain3/cases.json",
+   "split": "dev",
+   "ncases": 4,
+   "exports": []
+  },
+  {
+   "id": "multi/const_imports/wat",
+   "family": "wat",
+   "prog": "const_imports",
+   "cfg": "wat",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "cfg",
+     "wasm": "build/multi/const_imports/wat/0_cfg.wasm",
+     "src": "tracks/multi/src/wat/const_imports/0_cfg.wat",
+     "bytes": 59
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/const_imports/wat/1_main.wasm",
+     "src": "tracks/multi/src/wat/const_imports/1_main.wat",
+     "bytes": 194
+    }
+   ],
+   "cases_file": "tracks/multi/src/wat/const_imports/cases.json",
+   "split": "dev",
+   "ncases": 7,
+   "exports": []
+  },
+  {
+   "id": "multi/data_into_import/wat",
+   "family": "wat",
+   "prog": "data_into_import",
+   "cfg": "wat",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "host",
+     "wasm": "build/multi/data_into_import/wat/0_host.wasm",
+     "src": "tracks/multi/src/wat/data_into_import/0_host.wat",
+     "bytes": 75
+    },
+    {
+     "name": "patch1",
+     "wasm": "build/multi/data_into_import/wat/1_patch1.wasm",
+     "src": "tracks/multi/src/wat/data_into_import/1_patch1.wat",
+     "bytes": 35
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/data_into_import/wat/2_main.wasm",
+     "src": "tracks/multi/src/wat/data_into_import/2_main.wat",
+     "bytes": 99
+    }
+   ],
+   "cases_file": "tracks/multi/src/wat/data_into_import/cases.json",
+   "split": "dev",
+   "ncases": 8,
+   "exports": []
+  },
+  {
+   "id": "multi/diamond/wat",
+   "family": "wat",
+   "prog": "diamond",
+   "cfg": "wat",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "counter",
+     "wasm": "build/multi/diamond/wat/0_counter.wasm",
+     "src": "tracks/multi/src/wat/diamond/0_counter.wat",
+     "bytes": 58
+    },
+    {
+     "name": "left",
+     "wasm": "build/multi/diamond/wat/1_left.wasm",
+     "src": "tracks/multi/src/wat/diamond/1_left.wat",
+     "bytes": 59
+    },
+    {
+     "name": "right",
+     "wasm": "build/multi/diamond/wat/2_right.wasm",
+     "src": "tracks/multi/src/wat/diamond/2_right.wat",
+     "bytes": 59
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/diamond/wat/3_main.wasm",
+     "src": "tracks/multi/src/wat/diamond/3_main.wat",
+     "bytes": 97
+    }
+   ],
+   "cases_file": "tracks/multi/src/wat/diamond/cases.json",
+   "split": "dev",
+   "ncases": 4,
+   "exports": []
+  },
+  {
+   "id": "multi/elem_overwrite/wat",
+   "family": "wat",
+   "prog": "elem_overwrite",
+   "cfg": "wat",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "a",
+     "wasm": "build/multi/elem_overwrite/wat/0_a.wasm",
+     "src": "tracks/multi/src/wat/elem_overwrite/0_a.wat",
+     "bytes": 79
+    },
+    {
+     "name": "b",
+     "wasm": "build/multi/elem_overwrite/wat/1_b.wasm",
+     "src": "tracks/multi/src/wat/elem_overwrite/1_b.wat",
+     "bytes": 56
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/elem_overwrite/wat/2_main.wasm",
+     "src": "tracks/multi/src/wat/elem_overwrite/2_main.wat",
+     "bytes": 89
+    }
+   ],
+   "cases_file": "tracks/multi/src/wat/elem_overwrite/cases.json",
+   "split": "heldout",
+   "ncases": 5,
+   "exports": []
+  },
+  {
+   "id": "multi/func_import/wat",
+   "family": "wat",
+   "prog": "func_import",
+   "cfg": "wat",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "math",
+     "wasm": "build/multi/func_import/wat/0_math.wasm",
+     "src": "tracks/multi/src/wat/func_import/0_math.wat",
+     "bytes": 56
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/func_import/wat/1_main.wasm",
+     "src": "tracks/multi/src/wat/func_import/1_main.wat",
+     "bytes": 141
+    }
+   ],
+   "cases_file": "tracks/multi/src/wat/func_import/cases.json",
+   "split": "dev",
+   "ncases": 5,
+   "exports": []
+  },
+  {
+   "id": "multi/global_chain/wat",
+   "family": "wat",
+   "prog": "global_chain",
+   "cfg": "wat",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "a",
+     "wasm": "build/multi/global_chain/wat/0_a.wasm",
+     "src": "tracks/multi/src/wat/global_chain/0_a.wat",
+     "bytes": 23
+    },
+    {
+     "name": "b",
+     "wasm": "build/multi/global_chain/wat/1_b.wasm",
+     "src": "tracks/multi/src/wat/global_chain/1_b.wat",
+     "bytes": 56
+    },
+    {
+     "name": "c",
+     "wasm": "build/multi/global_chain/wat/2_c.wasm",
+     "src": "tracks/multi/src/wat/global_chain/2_c.wat",
+     "bytes": 71
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/global_chain/wat/3_main.wasm",
+     "src": "tracks/multi/src/wat/global_chain/3_main.wat",
+     "bytes": 85
+    }
+   ],
+   "cases_file": "tracks/multi/src/wat/global_chain/cases.json",
+   "split": "dev",
+   "ncases": 3,
+   "exports": []
+  },
+  {
+   "id": "multi/indirect_traps/wat",
+   "family": "wat",
+   "prog": "indirect_traps",
+   "cfg": "wat",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "a",
+     "wasm": "build/multi/indirect_traps/wat/0_a.wasm",
+     "src": "tracks/multi/src/wat/indirect_traps/0_a.wat",
+     "bytes": 75
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/indirect_traps/wat/1_main.wasm",
+     "src": "tracks/multi/src/wat/indirect_traps/1_main.wat",
+     "bytes": 80
+    }
+   ],
+   "cases_file": "tracks/multi/src/wat/indirect_traps/cases.json",
+   "split": "dev",
+   "ncases": 9,
+   "exports": []
+  },
+  {
+   "id": "multi/late_trap/wat",
+   "family": "wat",
+   "prog": "late_trap",
+   "cfg": "wat",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "bank",
+     "wasm": "build/multi/late_trap/wat/0_bank.wasm",
+     "src": "tracks/multi/src/wat/late_trap/0_bank.wat",
+     "bytes": 67
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/late_trap/wat/1_main.wasm",
+     "src": "tracks/multi/src/wat/late_trap/1_main.wat",
+     "bytes": 73
+    }
+   ],
+   "cases_file": "tracks/multi/src/wat/late_trap/cases.json",
+   "split": "dev",
+   "ncases": 4,
+   "exports": []
+  },
+  {
+   "id": "multi/mem_grow_shared/wat",
+   "family": "wat",
+   "prog": "mem_grow_shared",
+   "cfg": "wat",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "owner",
+     "wasm": "build/multi/mem_grow_shared/wat/0_owner.wasm",
+     "src": "tracks/multi/src/wat/mem_grow_shared/0_owner.wat",
+     "bytes": 71
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/mem_grow_shared/wat/1_main.wasm",
+     "src": "tracks/multi/src/wat/mem_grow_shared/1_main.wat",
+     "bytes": 162
+    }
+   ],
+   "cases_file": "tracks/multi/src/wat/mem_grow_shared/cases.json",
+   "split": "dev",
+   "ncases": 5,
+   "exports": []
+  },
+  {
+   "id": "multi/mutual_recursion/wat",
+   "family": "wat",
+   "prog": "mutual_recursion",
+   "cfg": "wat",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "even",
+     "wasm": "build/multi/mutual_recursion/wat/0_even.wasm",
+     "src": "tracks/multi/src/wat/mutual_recursion/0_even.wat",
+     "bytes": 76
+    },
+    {
+     "name": "odd",
+     "wasm": "build/multi/mutual_recursion/wat/1_odd.wasm",
+     "src": "tracks/multi/src/wat/mutual_recursion/1_odd.wat",
+     "bytes": 117
+    }
+   ],
+   "cases_file": "tracks/multi/src/wat/mutual_recursion/cases.json",
+   "split": "dev",
+   "ncases": 6,
+   "exports": []
+  },
+  {
+   "id": "multi/no_memory_caller/wat",
+   "family": "wat",
+   "prog": "no_memory_caller",
+   "cfg": "wat",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "cell",
+     "wasm": "build/multi/no_memory_caller/wat/0_cell.wasm",
+     "src": "tracks/multi/src/wat/no_memory_caller/0_cell.wat",
+     "bytes": 73
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/no_memory_caller/wat/1_main.wasm",
+     "src": "tracks/multi/src/wat/no_memory_caller/1_main.wat",
+     "bytes": 128
+    }
+   ],
+   "cases_file": "tracks/multi/src/wat/no_memory_caller/cases.json",
+   "split": "dev",
+   "ncases": 6,
+   "exports": []
+  },
+  {
+   "id": "multi/plugins/wat",
+   "family": "wat",
+   "prog": "plugins",
+   "cfg": "wat",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "core",
+     "wasm": "build/multi/plugins/wat/0_core.wasm",
+     "src": "tracks/multi/src/wat/plugins/0_core.wat",
+     "bytes": 91
+    },
+    {
+     "name": "arith",
+     "wasm": "build/multi/plugins/wat/1_arith.wasm",
+     "src": "tracks/multi/src/wat/plugins/1_arith.wat",
+     "bytes": 67
+    },
+    {
+     "name": "bitops",
+     "wasm": "build/multi/plugins/wat/2_bitops.wasm",
+     "src": "tracks/multi/src/wat/plugins/2_bitops.wat",
+     "bytes": 109
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/plugins/wat/3_main.wasm",
+     "src": "tracks/multi/src/wat/plugins/3_main.wat",
+     "bytes": 104
+    }
+   ],
+   "cases_file": "tracks/multi/src/wat/plugins/cases.json",
+   "split": "dev",
+   "ncases": 9,
+   "exports": []
+  },
+  {
+   "id": "multi/reentrant/wat",
+   "family": "wat",
+   "prog": "reentrant",
+   "cfg": "wat",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "lib",
+     "wasm": "build/multi/reentrant/wat/0_lib.wasm",
+     "src": "tracks/multi/src/wat/reentrant/0_lib.wat",
+     "bytes": 74
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/reentrant/wat/1_main.wasm",
+     "src": "tracks/multi/src/wat/reentrant/1_main.wat",
+     "bytes": 147
+    }
+   ],
+   "cases_file": "tracks/multi/src/wat/reentrant/cases.json",
+   "split": "dev",
+   "ncases": 4,
+   "exports": []
+  },
+  {
+   "id": "multi/reexport/wat",
+   "family": "wat",
+   "prog": "reexport",
+   "cfg": "wat",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "origin",
+     "wasm": "build/multi/reexport/wat/0_origin.wasm",
+     "src": "tracks/multi/src/wat/reexport/0_origin.wat",
+     "bytes": 70
+    },
+    {
+     "name": "proxy",
+     "wasm": "build/multi/reexport/wat/1_proxy.wasm",
+     "src": "tracks/multi/src/wat/reexport/1_proxy.wat",
+     "bytes": 105
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/reexport/wat/2_main.wasm",
+     "src": "tracks/multi/src/wat/reexport/2_main.wat",
+     "bytes": 111
+    }
+   ],
+   "cases_file": "tracks/multi/src/wat/reexport/cases.json",
+   "split": "dev",
+   "ncases": 3,
+   "exports": []
+  },
+  {
+   "id": "multi/shared_global_mut/wat",
+   "family": "wat",
+   "prog": "shared_global_mut",
+   "cfg": "wat",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "g",
+     "wasm": "build/multi/shared_global_mut/wat/0_g.wasm",
+     "src": "tracks/multi/src/wat/shared_global_mut/0_g.wat",
+     "bytes": 57
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/shared_global_mut/wat/1_main.wasm",
+     "src": "tracks/multi/src/wat/shared_global_mut/1_main.wat",
+     "bytes": 92
+    }
+   ],
+   "cases_file": "tracks/multi/src/wat/shared_global_mut/cases.json",
+   "split": "heldout",
+   "ncases": 4,
+   "exports": []
+  },
+  {
+   "id": "multi/shared_mem/wat",
+   "family": "wat",
+   "prog": "shared_mem",
+   "cfg": "wat",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "store",
+     "wasm": "build/multi/shared_mem/wat/0_store.wasm",
+     "src": "tracks/multi/src/wat/shared_mem/0_store.wat",
+     "bytes": 88
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/shared_mem/wat/1_main.wasm",
+     "src": "tracks/multi/src/wat/shared_mem/1_main.wat",
+     "bytes": 167
+    }
+   ],
+   "cases_file": "tracks/multi/src/wat/shared_mem/cases.json",
+   "split": "dev",
+   "ncases": 5,
+   "exports": []
+  },
+  {
+   "id": "multi/shared_table/wat",
+   "family": "wat",
+   "prog": "shared_table",
+   "cfg": "wat",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "a",
+     "wasm": "build/multi/shared_table/wat/0_a.wasm",
+     "src": "tracks/multi/src/wat/shared_table/0_a.wat",
+     "bytes": 90
+    },
+    {
+     "name": "b",
+     "wasm": "build/multi/shared_table/wat/1_b.wasm",
+     "src": "tracks/multi/src/wat/shared_table/1_b.wat",
+     "bytes": 148
+    }
+   ],
+   "cases_file": "tracks/multi/src/wat/shared_table/cases.json",
+   "split": "dev",
+   "ncases": 7,
+   "exports": []
+  },
+  {
+   "id": "multi/stack_library/wat",
+   "family": "wat",
+   "prog": "stack_library",
+   "cfg": "wat",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "stack",
+     "wasm": "build/multi/stack_library/wat/0_stack.wasm",
+     "src": "tracks/multi/src/wat/stack_library/0_stack.wat",
+     "bytes": 112
+    },
+    {
+     "name": "producer",
+     "wasm": "build/multi/stack_library/wat/1_producer.wasm",
+     "src": "tracks/multi/src/wat/stack_library/1_producer.wat",
+     "bytes": 109
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/stack_library/wat/2_main.wasm",
+     "src": "tracks/multi/src/wat/stack_library/2_main.wat",
+     "bytes": 155
+    }
+   ],
+   "cases_file": "tracks/multi/src/wat/stack_library/cases.json",
+   "split": "heldout",
+   "ncases": 5,
+   "exports": []
+  },
+  {
+   "id": "multi/start_order/wat",
+   "family": "wat",
+   "prog": "start_order",
+   "cfg": "wat",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "log",
+     "wasm": "build/multi/start_order/wat/0_log.wasm",
+     "src": "tracks/multi/src/wat/start_order/0_log.wat",
+     "bytes": 86
+    },
+    {
+     "name": "second",
+     "wasm": "build/multi/start_order/wat/1_second.wasm",
+     "src": "tracks/multi/src/wat/start_order/1_second.wat",
+     "bytes": 54
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/start_order/wat/2_main.wasm",
+     "src": "tracks/multi/src/wat/start_order/2_main.wat",
+     "bytes": 125
+    }
+   ],
+   "cases_file": "tracks/multi/src/wat/start_order/cases.json",
+   "split": "dev",
+   "ncases": 6,
+   "exports": []
+  },
+  {
+   "id": "multi/start_reads_import/wat",
+   "family": "wat",
+   "prog": "start_reads_import",
+   "cfg": "wat",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "seed",
+     "wasm": "build/multi/start_reads_import/wat/0_seed.wasm",
+     "src": "tracks/multi/src/wat/start_reads_import/0_seed.wat",
+     "bytes": 43
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/start_reads_import/wat/1_main.wasm",
+     "src": "tracks/multi/src/wat/start_reads_import/1_main.wat",
+     "bytes": 107
+    }
+   ],
+   "cases_file": "tracks/multi/src/wat/start_reads_import/cases.json",
+   "split": "dev",
+   "ncases": 1,
+   "exports": []
+  },
+  {
+   "id": "multi/trap_in_callee/wat",
+   "family": "wat",
+   "prog": "trap_in_callee",
+   "cfg": "wat",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "div",
+     "wasm": "build/multi/trap_in_callee/wat/0_div.wasm",
+     "src": "tracks/multi/src/wat/trap_in_callee/0_div.wat",
+     "bytes": 79
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/trap_in_callee/wat/1_main.wasm",
+     "src": "tracks/multi/src/wat/trap_in_callee/1_main.wat",
+     "bytes": 115
+    }
+   ],
+   "cases_file": "tracks/multi/src/wat/trap_in_callee/cases.json",
+   "split": "dev",
+   "ncases": 6,
+   "exports": []
+  },
+  {
+   "id": "multi/two_names/wat",
+   "family": "wat",
+   "prog": "two_names",
+   "cfg": "wat",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "red",
+     "wasm": "build/multi/two_names/wat/0_red.wasm",
+     "src": "tracks/multi/src/wat/two_names/0_red.wat",
+     "bytes": 52
+    },
+    {
+     "name": "blue",
+     "wasm": "build/multi/two_names/wat/1_blue.wasm",
+     "src": "tracks/multi/src/wat/two_names/1_blue.wat",
+     "bytes": 52
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/two_names/wat/2_main.wasm",
+     "src": "tracks/multi/src/wat/two_names/2_main.wat",
+     "bytes": 102
+    }
+   ],
+   "cases_file": "tracks/multi/src/wat/two_names/cases.json",
+   "split": "heldout",
+   "ncases": 4,
+   "exports": []
+  },
+  {
+   "id": "multi/wide_values/wat",
+   "family": "wat",
+   "prog": "wide_values",
+   "cfg": "wat",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "num",
+     "wasm": "build/multi/wide_values/wat/0_num.wasm",
+     "src": "tracks/multi/src/wat/wide_values/0_num.wat",
+     "bytes": 97
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/wide_values/wat/1_main.wasm",
+     "src": "tracks/multi/src/wat/wide_values/1_main.wat",
+     "bytes": 216
+    }
+   ],
+   "cases_file": "tracks/multi/src/wat/wide_values/cases.json",
+   "split": "dev",
+   "ncases": 8,
+   "exports": []
+  },
+  {
+   "id": "multi/c_arena/O2",
+   "family": "c",
+   "prog": "c_arena",
+   "cfg": "O2",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "env",
+     "wasm": "build/multi/c_arena/O2/0_env.wasm",
+     "src": "tracks/multi/src/c/c_arena/0_env.wat",
+     "bytes": 59
+    },
+    {
+     "name": "arena",
+     "wasm": "build/multi/c_arena/O2/1_arena.wasm",
+     "src": "tracks/multi/src/c/c_arena/1_arena.c",
+     "bytes": 16620
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/c_arena/O2/2_main.wasm",
+     "src": "tracks/multi/src/c/c_arena/2_main.c",
+     "bytes": 674
+    }
+   ],
+   "cases_file": "tracks/multi/src/c/c_arena/cases.json",
+   "split": "dev",
+   "ncases": 6,
+   "exports": []
+  },
+  {
+   "id": "multi/c_arena/Os",
+   "family": "c",
+   "prog": "c_arena",
+   "cfg": "Os",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "env",
+     "wasm": "build/multi/c_arena/Os/0_env.wasm",
+     "src": "tracks/multi/src/c/c_arena/0_env.wat",
+     "bytes": 59
+    },
+    {
+     "name": "arena",
+     "wasm": "build/multi/c_arena/Os/1_arena.wasm",
+     "src": "tracks/multi/src/c/c_arena/1_arena.c",
+     "bytes": 16620
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/c_arena/Os/2_main.wasm",
+     "src": "tracks/multi/src/c/c_arena/2_main.c",
+     "bytes": 362
+    }
+   ],
+   "cases_file": "tracks/multi/src/c/c_arena/cases.json",
+   "split": "dev",
+   "ncases": 6,
+   "exports": []
+  },
+  {
+   "id": "multi/c_bigint/O2",
+   "family": "c",
+   "prog": "c_bigint",
+   "cfg": "O2",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "env",
+     "wasm": "build/multi/c_bigint/O2/0_env.wasm",
+     "src": "tracks/multi/src/c/c_bigint/0_env.wat",
+     "bytes": 59
+    },
+    {
+     "name": "limbs",
+     "wasm": "build/multi/c_bigint/O2/1_limbs.wasm",
+     "src": "tracks/multi/src/c/c_bigint/1_limbs.c",
+     "bytes": 774
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/c_bigint/O2/2_main.wasm",
+     "src": "tracks/multi/src/c/c_bigint/2_main.c",
+     "bytes": 1095
+    }
+   ],
+   "cases_file": "tracks/multi/src/c/c_bigint/cases.json",
+   "split": "dev",
+   "ncases": 8,
+   "exports": []
+  },
+  {
+   "id": "multi/c_bigint/Os",
+   "family": "c",
+   "prog": "c_bigint",
+   "cfg": "Os",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "env",
+     "wasm": "build/multi/c_bigint/Os/0_env.wasm",
+     "src": "tracks/multi/src/c/c_bigint/0_env.wat",
+     "bytes": 59
+    },
+    {
+     "name": "limbs",
+     "wasm": "build/multi/c_bigint/Os/1_limbs.wasm",
+     "src": "tracks/multi/src/c/c_bigint/1_limbs.c",
+     "bytes": 344
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/c_bigint/Os/2_main.wasm",
+     "src": "tracks/multi/src/c/c_bigint/2_main.c",
+     "bytes": 804
+    }
+   ],
+   "cases_file": "tracks/multi/src/c/c_bigint/cases.json",
+   "split": "dev",
+   "ncases": 8,
+   "exports": []
+  },
+  {
+   "id": "multi/c_crc_pipeline/O2",
+   "family": "c",
+   "prog": "c_crc_pipeline",
+   "cfg": "O2",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "env",
+     "wasm": "build/multi/c_crc_pipeline/O2/0_env.wasm",
+     "src": "tracks/multi/src/c/c_crc_pipeline/0_env.wat",
+     "bytes": 59
+    },
+    {
+     "name": "crc",
+     "wasm": "build/multi/c_crc_pipeline/O2/1_crc.wasm",
+     "src": "tracks/multi/src/c/c_crc_pipeline/1_crc.c",
+     "bytes": 1587
+    },
+    {
+     "name": "codec",
+     "wasm": "build/multi/c_crc_pipeline/O2/2_codec.wasm",
+     "src": "tracks/multi/src/c/c_crc_pipeline/2_codec.c",
+     "bytes": 636
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/c_crc_pipeline/O2/3_main.wasm",
+     "src": "tracks/multi/src/c/c_crc_pipeline/3_main.c",
+     "bytes": 3017
+    }
+   ],
+   "cases_file": "tracks/multi/src/c/c_crc_pipeline/cases.json",
+   "split": "dev",
+   "ncases": 7,
+   "exports": []
+  },
+  {
+   "id": "multi/c_crc_pipeline/Os",
+   "family": "c",
+   "prog": "c_crc_pipeline",
+   "cfg": "Os",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "env",
+     "wasm": "build/multi/c_crc_pipeline/Os/0_env.wasm",
+     "src": "tracks/multi/src/c/c_crc_pipeline/0_env.wat",
+     "bytes": 59
+    },
+    {
+     "name": "crc",
+     "wasm": "build/multi/c_crc_pipeline/Os/1_crc.wasm",
+     "src": "tracks/multi/src/c/c_crc_pipeline/1_crc.c",
+     "bytes": 1332
+    },
+    {
+     "name": "codec",
+     "wasm": "build/multi/c_crc_pipeline/Os/2_codec.wasm",
+     "src": "tracks/multi/src/c/c_crc_pipeline/2_codec.c",
+     "bytes": 473
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/c_crc_pipeline/Os/3_main.wasm",
+     "src": "tracks/multi/src/c/c_crc_pipeline/3_main.c",
+     "bytes": 2637
+    }
+   ],
+   "cases_file": "tracks/multi/src/c/c_crc_pipeline/cases.json",
+   "split": "dev",
+   "ncases": 7,
+   "exports": []
+  },
+  {
+   "id": "multi/c_events/O2",
+   "family": "c",
+   "prog": "c_events",
+   "cfg": "O2",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "env",
+     "wasm": "build/multi/c_events/O2/0_env.wasm",
+     "src": "tracks/multi/src/c/c_events/0_env.wat",
+     "bytes": 59
+    },
+    {
+     "name": "queue",
+     "wasm": "build/multi/c_events/O2/1_queue.wasm",
+     "src": "tracks/multi/src/c/c_events/1_queue.c",
+     "bytes": 1506
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/c_events/O2/2_main.wasm",
+     "src": "tracks/multi/src/c/c_events/2_main.c",
+     "bytes": 617
+    }
+   ],
+   "cases_file": "tracks/multi/src/c/c_events/cases.json",
+   "split": "dev",
+   "ncases": 8,
+   "exports": []
+  },
+  {
+   "id": "multi/c_events/Os",
+   "family": "c",
+   "prog": "c_events",
+   "cfg": "Os",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "env",
+     "wasm": "build/multi/c_events/Os/0_env.wasm",
+     "src": "tracks/multi/src/c/c_events/0_env.wat",
+     "bytes": 59
+    },
+    {
+     "name": "queue",
+     "wasm": "build/multi/c_events/Os/1_queue.wasm",
+     "src": "tracks/multi/src/c/c_events/1_queue.c",
+     "bytes": 1506
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/c_events/Os/2_main.wasm",
+     "src": "tracks/multi/src/c/c_events/2_main.c",
+     "bytes": 617
+    }
+   ],
+   "cases_file": "tracks/multi/src/c/c_events/cases.json",
+   "split": "dev",
+   "ncases": 8,
+   "exports": []
+  },
+  {
+   "id": "multi/c_matrix/O2",
+   "family": "c",
+   "prog": "c_matrix",
+   "cfg": "O2",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "env",
+     "wasm": "build/multi/c_matrix/O2/0_env.wasm",
+     "src": "tracks/multi/src/c/c_matrix/0_env.wat",
+     "bytes": 59
+    },
+    {
+     "name": "linalg",
+     "wasm": "build/multi/c_matrix/O2/1_linalg.wasm",
+     "src": "tracks/multi/src/c/c_matrix/1_linalg.c",
+     "bytes": 964
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/c_matrix/O2/2_main.wasm",
+     "src": "tracks/multi/src/c/c_matrix/2_main.c",
+     "bytes": 1873
+    }
+   ],
+   "cases_file": "tracks/multi/src/c/c_matrix/cases.json",
+   "split": "heldout",
+   "ncases": 6,
+   "exports": []
+  },
+  {
+   "id": "multi/c_matrix/Os",
+   "family": "c",
+   "prog": "c_matrix",
+   "cfg": "Os",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "env",
+     "wasm": "build/multi/c_matrix/Os/0_env.wasm",
+     "src": "tracks/multi/src/c/c_matrix/0_env.wat",
+     "bytes": 59
+    },
+    {
+     "name": "linalg",
+     "wasm": "build/multi/c_matrix/Os/1_linalg.wasm",
+     "src": "tracks/multi/src/c/c_matrix/1_linalg.c",
+     "bytes": 525
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/c_matrix/Os/2_main.wasm",
+     "src": "tracks/multi/src/c/c_matrix/2_main.c",
+     "bytes": 1426
+    }
+   ],
+   "cases_file": "tracks/multi/src/c/c_matrix/cases.json",
+   "split": "heldout",
+   "ncases": 6,
+   "exports": []
+  },
+  {
+   "id": "multi/c_sort_callback/O2",
+   "family": "c",
+   "prog": "c_sort_callback",
+   "cfg": "O2",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "env",
+     "wasm": "build/multi/c_sort_callback/O2/0_env.wasm",
+     "src": "tracks/multi/src/c/c_sort_callback/0_env.wat",
+     "bytes": 59
+    },
+    {
+     "name": "lib",
+     "wasm": "build/multi/c_sort_callback/O2/1_lib.wasm",
+     "src": "tracks/multi/src/c/c_sort_callback/1_lib.c",
+     "bytes": 558
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/c_sort_callback/O2/2_main.wasm",
+     "src": "tracks/multi/src/c/c_sort_callback/2_main.c",
+     "bytes": 1419
+    }
+   ],
+   "cases_file": "tracks/multi/src/c/c_sort_callback/cases.json",
+   "split": "dev",
+   "ncases": 6,
+   "exports": []
+  },
+  {
+   "id": "multi/c_sort_callback/Os",
+   "family": "c",
+   "prog": "c_sort_callback",
+   "cfg": "Os",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "env",
+     "wasm": "build/multi/c_sort_callback/Os/0_env.wasm",
+     "src": "tracks/multi/src/c/c_sort_callback/0_env.wat",
+     "bytes": 59
+    },
+    {
+     "name": "lib",
+     "wasm": "build/multi/c_sort_callback/Os/1_lib.wasm",
+     "src": "tracks/multi/src/c/c_sort_callback/1_lib.c",
+     "bytes": 558
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/c_sort_callback/Os/2_main.wasm",
+     "src": "tracks/multi/src/c/c_sort_callback/2_main.c",
+     "bytes": 889
+    }
+   ],
+   "cases_file": "tracks/multi/src/c/c_sort_callback/cases.json",
+   "split": "dev",
+   "ncases": 6,
+   "exports": []
+  },
+  {
+   "id": "multi/c_strings/O2",
+   "family": "c",
+   "prog": "c_strings",
+   "cfg": "O2",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "env",
+     "wasm": "build/multi/c_strings/O2/0_env.wasm",
+     "src": "tracks/multi/src/c/c_strings/0_env.wat",
+     "bytes": 59
+    },
+    {
+     "name": "lib",
+     "wasm": "build/multi/c_strings/O2/1_lib.wasm",
+     "src": "tracks/multi/src/c/c_strings/1_lib.c",
+     "bytes": 584
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/c_strings/O2/2_main.wasm",
+     "src": "tracks/multi/src/c/c_strings/2_main.c",
+     "bytes": 622
+    }
+   ],
+   "cases_file": "tracks/multi/src/c/c_strings/cases.json",
+   "split": "dev",
+   "ncases": 7,
+   "exports": []
+  },
+  {
+   "id": "multi/c_strings/Os",
+   "family": "c",
+   "prog": "c_strings",
+   "cfg": "Os",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "env",
+     "wasm": "build/multi/c_strings/Os/0_env.wasm",
+     "src": "tracks/multi/src/c/c_strings/0_env.wat",
+     "bytes": 59
+    },
+    {
+     "name": "lib",
+     "wasm": "build/multi/c_strings/Os/1_lib.wasm",
+     "src": "tracks/multi/src/c/c_strings/1_lib.c",
+     "bytes": 474
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/c_strings/Os/2_main.wasm",
+     "src": "tracks/multi/src/c/c_strings/2_main.c",
+     "bytes": 473
+    }
+   ],
+   "cases_file": "tracks/multi/src/c/c_strings/cases.json",
+   "split": "dev",
+   "ncases": 7,
+   "exports": []
+  },
+  {
+   "id": "multi/c_vtable/O2",
+   "family": "c",
+   "prog": "c_vtable",
+   "cfg": "O2",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "env",
+     "wasm": "build/multi/c_vtable/O2/0_env.wasm",
+     "src": "tracks/multi/src/c/c_vtable/0_env.wat",
+     "bytes": 59
+    },
+    {
+     "name": "shapes",
+     "wasm": "build/multi/c_vtable/O2/1_shapes.wasm",
+     "src": "tracks/multi/src/c/c_vtable/1_shapes.c",
+     "bytes": 582
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/c_vtable/O2/2_main.wasm",
+     "src": "tracks/multi/src/c/c_vtable/2_main.c",
+     "bytes": 251
+    }
+   ],
+   "cases_file": "tracks/multi/src/c/c_vtable/cases.json",
+   "split": "heldout",
+   "ncases": 5,
+   "exports": []
+  },
+  {
+   "id": "multi/c_vtable/Os",
+   "family": "c",
+   "prog": "c_vtable",
+   "cfg": "Os",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "env",
+     "wasm": "build/multi/c_vtable/Os/0_env.wasm",
+     "src": "tracks/multi/src/c/c_vtable/0_env.wat",
+     "bytes": 59
+    },
+    {
+     "name": "shapes",
+     "wasm": "build/multi/c_vtable/Os/1_shapes.wasm",
+     "src": "tracks/multi/src/c/c_vtable/1_shapes.c",
+     "bytes": 582
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/c_vtable/Os/2_main.wasm",
+     "src": "tracks/multi/src/c/c_vtable/2_main.c",
+     "bytes": 251
+    }
+   ],
+   "cases_file": "tracks/multi/src/c/c_vtable/cases.json",
+   "split": "heldout",
+   "ncases": 5,
+   "exports": []
+  },
+  {
+   "id": "multi/r_callbacks/O2",
+   "family": "rust",
+   "prog": "r_callbacks",
+   "cfg": "O2",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "env",
+     "wasm": "build/multi/r_callbacks/O2/0_env.wasm",
+     "src": "tracks/multi/src/rust/r_callbacks/0_env.wat",
+     "bytes": 59
+    },
+    {
+     "name": "iter",
+     "wasm": "build/multi/r_callbacks/O2/1_iter.wasm",
+     "src": "tracks/multi/src/rust/r_callbacks/1_iter.rs",
+     "bytes": 776
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/r_callbacks/O2/2_main.wasm",
+     "src": "tracks/multi/src/rust/r_callbacks/2_main.rs",
+     "bytes": 403
+    }
+   ],
+   "cases_file": "tracks/multi/src/rust/r_callbacks/cases.json",
+   "split": "dev",
+   "ncases": 7,
+   "exports": []
+  },
+  {
+   "id": "multi/r_callbacks/Os",
+   "family": "rust",
+   "prog": "r_callbacks",
+   "cfg": "Os",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "env",
+     "wasm": "build/multi/r_callbacks/Os/0_env.wasm",
+     "src": "tracks/multi/src/rust/r_callbacks/0_env.wat",
+     "bytes": 59
+    },
+    {
+     "name": "iter",
+     "wasm": "build/multi/r_callbacks/Os/1_iter.wasm",
+     "src": "tracks/multi/src/rust/r_callbacks/1_iter.rs",
+     "bytes": 334
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/r_callbacks/Os/2_main.wasm",
+     "src": "tracks/multi/src/rust/r_callbacks/2_main.rs",
+     "bytes": 403
+    }
+   ],
+   "cases_file": "tracks/multi/src/rust/r_callbacks/cases.json",
+   "split": "dev",
+   "ncases": 7,
+   "exports": []
+  },
+  {
+   "id": "multi/r_numtheory/O2",
+   "family": "rust",
+   "prog": "r_numtheory",
+   "cfg": "O2",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "nt",
+     "wasm": "build/multi/r_numtheory/O2/0_nt.wasm",
+     "src": "tracks/multi/src/rust/r_numtheory/0_nt.rs",
+     "bytes": 2776
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/r_numtheory/O2/1_main.wasm",
+     "src": "tracks/multi/src/rust/r_numtheory/1_main.rs",
+     "bytes": 374
+    }
+   ],
+   "cases_file": "tracks/multi/src/rust/r_numtheory/cases.json",
+   "split": "heldout",
+   "ncases": 9,
+   "exports": []
+  },
+  {
+   "id": "multi/r_numtheory/Os",
+   "family": "rust",
+   "prog": "r_numtheory",
+   "cfg": "Os",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "nt",
+     "wasm": "build/multi/r_numtheory/Os/0_nt.wasm",
+     "src": "tracks/multi/src/rust/r_numtheory/0_nt.rs",
+     "bytes": 2651
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/r_numtheory/Os/1_main.wasm",
+     "src": "tracks/multi/src/rust/r_numtheory/1_main.rs",
+     "bytes": 369
+    }
+   ],
+   "cases_file": "tracks/multi/src/rust/r_numtheory/cases.json",
+   "split": "heldout",
+   "ncases": 9,
+   "exports": []
+  },
+  {
+   "id": "multi/r_shared_bytes/O2",
+   "family": "rust",
+   "prog": "r_shared_bytes",
+   "cfg": "O2",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "env",
+     "wasm": "build/multi/r_shared_bytes/O2/0_env.wasm",
+     "src": "tracks/multi/src/rust/r_shared_bytes/0_env.wat",
+     "bytes": 59
+    },
+    {
+     "name": "hash",
+     "wasm": "build/multi/r_shared_bytes/O2/1_hash.wasm",
+     "src": "tracks/multi/src/rust/r_shared_bytes/1_hash.rs",
+     "bytes": 887
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/r_shared_bytes/O2/2_main.wasm",
+     "src": "tracks/multi/src/rust/r_shared_bytes/2_main.rs",
+     "bytes": 896
+    }
+   ],
+   "cases_file": "tracks/multi/src/rust/r_shared_bytes/cases.json",
+   "split": "dev",
+   "ncases": 7,
+   "exports": []
+  },
+  {
+   "id": "multi/r_shared_bytes/Os",
+   "family": "rust",
+   "prog": "r_shared_bytes",
+   "cfg": "Os",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "env",
+     "wasm": "build/multi/r_shared_bytes/Os/0_env.wasm",
+     "src": "tracks/multi/src/rust/r_shared_bytes/0_env.wat",
+     "bytes": 59
+    },
+    {
+     "name": "hash",
+     "wasm": "build/multi/r_shared_bytes/Os/1_hash.wasm",
+     "src": "tracks/multi/src/rust/r_shared_bytes/1_hash.rs",
+     "bytes": 399
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/r_shared_bytes/Os/2_main.wasm",
+     "src": "tracks/multi/src/rust/r_shared_bytes/2_main.rs",
+     "bytes": 561
+    }
+   ],
+   "cases_file": "tracks/multi/src/rust/r_shared_bytes/cases.json",
+   "split": "dev",
+   "ncases": 7,
+   "exports": []
+  },
+  {
+   "id": "multi/r_tokenizer/O2",
+   "family": "rust",
+   "prog": "r_tokenizer",
+   "cfg": "O2",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "lexer",
+     "wasm": "build/multi/r_tokenizer/O2/0_lexer.wasm",
+     "src": "tracks/multi/src/rust/r_tokenizer/0_lexer.rs",
+     "bytes": 728
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/r_tokenizer/O2/1_main.wasm",
+     "src": "tracks/multi/src/rust/r_tokenizer/1_main.rs",
+     "bytes": 3271
+    }
+   ],
+   "cases_file": "tracks/multi/src/rust/r_tokenizer/cases.json",
+   "split": "dev",
+   "ncases": 6,
+   "exports": []
+  },
+  {
+   "id": "multi/r_tokenizer/Os",
+   "family": "rust",
+   "prog": "r_tokenizer",
+   "cfg": "Os",
+   "mode": "invoke",
+   "modules": [
+    {
+     "name": "lexer",
+     "wasm": "build/multi/r_tokenizer/Os/0_lexer.wasm",
+     "src": "tracks/multi/src/rust/r_tokenizer/0_lexer.rs",
+     "bytes": 544
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/r_tokenizer/Os/1_main.wasm",
+     "src": "tracks/multi/src/rust/r_tokenizer/1_main.rs",
+     "bytes": 3081
+    }
+   ],
+   "cases_file": "tracks/multi/src/rust/r_tokenizer/cases.json",
+   "split": "dev",
+   "ncases": 6,
+   "exports": []
+  },
+  {
+   "id": "multi/wasi_c_checksum/O2",
+   "family": "wasi",
+   "prog": "wasi_c_checksum",
+   "cfg": "O2",
+   "mode": "wasi",
+   "modules": [
+    {
+     "name": "sum",
+     "wasm": "build/multi/wasi_c_checksum/O2/0_sum.wasm",
+     "src": "tracks/multi/src/wasi/wasi_c_checksum/0_sum.c",
+     "bytes": 219
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/wasi_c_checksum/O2/1_main.wasm",
+     "src": "tracks/multi/src/wasi/wasi_c_checksum/1_main.c",
+     "bytes": 25813
+    }
+   ],
+   "cases_file": "tracks/multi/src/wasi/wasi_c_checksum/cases.json",
+   "split": "heldout",
+   "ncases": 4,
+   "exports": []
+  },
+  {
+   "id": "multi/wasi_c_checksum/Os",
+   "family": "wasi",
+   "prog": "wasi_c_checksum",
+   "cfg": "Os",
+   "mode": "wasi",
+   "modules": [
+    {
+     "name": "sum",
+     "wasm": "build/multi/wasi_c_checksum/Os/0_sum.wasm",
+     "src": "tracks/multi/src/wasi/wasi_c_checksum/0_sum.c",
+     "bytes": 219
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/wasi_c_checksum/Os/1_main.wasm",
+     "src": "tracks/multi/src/wasi/wasi_c_checksum/1_main.c",
+     "bytes": 25813
+    }
+   ],
+   "cases_file": "tracks/multi/src/wasi/wasi_c_checksum/cases.json",
+   "split": "heldout",
+   "ncases": 4,
+   "exports": []
+  },
+  {
+   "id": "multi/wasi_c_rng/O2",
+   "family": "wasi",
+   "prog": "wasi_c_rng",
+   "cfg": "O2",
+   "mode": "wasi",
+   "modules": [
+    {
+     "name": "rng",
+     "wasm": "build/multi/wasi_c_rng/O2/0_rng.wasm",
+     "src": "tracks/multi/src/wasi/wasi_c_rng/0_rng.c",
+     "bytes": 239
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/wasi_c_rng/O2/1_main.wasm",
+     "src": "tracks/multi/src/wasi/wasi_c_rng/1_main.c",
+     "bytes": 30021
+    }
+   ],
+   "cases_file": "tracks/multi/src/wasi/wasi_c_rng/cases.json",
+   "split": "dev",
+   "ncases": 4,
+   "exports": []
+  },
+  {
+   "id": "multi/wasi_c_rng/Os",
+   "family": "wasi",
+   "prog": "wasi_c_rng",
+   "cfg": "Os",
+   "mode": "wasi",
+   "modules": [
+    {
+     "name": "rng",
+     "wasm": "build/multi/wasi_c_rng/Os/0_rng.wasm",
+     "src": "tracks/multi/src/wasi/wasi_c_rng/0_rng.c",
+     "bytes": 239
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/wasi_c_rng/Os/1_main.wasm",
+     "src": "tracks/multi/src/wasi/wasi_c_rng/1_main.c",
+     "bytes": 29579
+    }
+   ],
+   "cases_file": "tracks/multi/src/wasi/wasi_c_rng/cases.json",
+   "split": "dev",
+   "ncases": 4,
+   "exports": []
+  },
+  {
+   "id": "multi/wasi_r_wordfreq/O2",
+   "family": "wasi",
+   "prog": "wasi_r_wordfreq",
+   "cfg": "O2",
+   "mode": "wasi",
+   "modules": [
+    {
+     "name": "classify",
+     "wasm": "build/multi/wasi_r_wordfreq/O2/0_classify.wasm",
+     "src": "tracks/multi/src/wasi/wasi_r_wordfreq/0_classify.rs",
+     "bytes": 167
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/wasi_r_wordfreq/O2/1_main.wasm",
+     "src": "tracks/multi/src/wasi/wasi_r_wordfreq/1_main.rs",
+     "bytes": 79417
+    }
+   ],
+   "cases_file": "tracks/multi/src/wasi/wasi_r_wordfreq/cases.json",
+   "split": "dev",
+   "ncases": 4,
+   "exports": []
+  },
+  {
+   "id": "multi/wasi_r_wordfreq/Os",
+   "family": "wasi",
+   "prog": "wasi_r_wordfreq",
+   "cfg": "Os",
+   "mode": "wasi",
+   "modules": [
+    {
+     "name": "classify",
+     "wasm": "build/multi/wasi_r_wordfreq/Os/0_classify.wasm",
+     "src": "tracks/multi/src/wasi/wasi_r_wordfreq/0_classify.rs",
+     "bytes": 164
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/wasi_r_wordfreq/Os/1_main.wasm",
+     "src": "tracks/multi/src/wasi/wasi_r_wordfreq/1_main.rs",
+     "bytes": 76319
+    }
+   ],
+   "cases_file": "tracks/multi/src/wasi/wasi_r_wordfreq/cases.json",
+   "split": "dev",
+   "ncases": 4,
+   "exports": []
+  },
+  {
+   "id": "multi/wasi_w_libwrites/wat",
+   "family": "wasi",
+   "prog": "wasi_w_libwrites",
+   "cfg": "wat",
+   "mode": "wasi",
+   "modules": [
+    {
+     "name": "out",
+     "wasm": "build/multi/wasi_w_libwrites/wat/0_out.wasm",
+     "src": "tracks/multi/src/wasi/wasi_w_libwrites/0_out.wat",
+     "bytes": 164
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/wasi_w_libwrites/wat/1_main.wasm",
+     "src": "tracks/multi/src/wasi/wasi_w_libwrites/1_main.wat",
+     "bytes": 323
+    }
+   ],
+   "cases_file": "tracks/multi/src/wasi/wasi_w_libwrites/cases.json",
+   "split": "dev",
+   "ncases": 3,
+   "exports": []
+  },
+  {
+   "id": "multi/wasi_w_shared/wat",
+   "family": "wasi",
+   "prog": "wasi_w_shared",
+   "cfg": "wat",
+   "mode": "wasi",
+   "modules": [
+    {
+     "name": "fmt",
+     "wasm": "build/multi/wasi_w_shared/wat/0_fmt.wasm",
+     "src": "tracks/multi/src/wasi/wasi_w_shared/0_fmt.wat",
+     "bytes": 135
+    },
+    {
+     "name": "main",
+     "wasm": "build/multi/wasi_w_shared/wat/1_main.wasm",
+     "src": "tracks/multi/src/wasi/wasi_w_shared/1_main.wat",
+     "bytes": 308
+    }
+   ],
+   "cases_file": "tracks/multi/src/wasi/wasi_w_shared/cases.json",
+   "split": "dev",
+   "ncases": 3,
+   "exports": []
+  }
+ ]
+}

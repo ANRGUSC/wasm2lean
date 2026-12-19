@@ -577,6 +577,115 @@ STRESS = {
 }
 
 
+# a program of three modules for the link certificate
+LINK_CTL = {
+    'a': """(module
+  (type $ii (func (param i32) (result i32)))
+  (memory (export "mem") 1)
+  (table (export "tab") 4 funcref)
+  (global (export "x") (mut i32) (i32.const 7))
+  (global (export "y") (mut i32) (i32.const 9))
+  (func $f (export "f") (param i32) (result i32) (i32.add (local.get 0) (global.get 0)))
+  (func $g (export "g") (param i32) (result i32) (i32.mul (local.get 0) (global.get 1)))
+  (func (export "h") (param i64) (result i64) (local.get 0))
+  (elem (i32.const 0) $f $g))""",
+    'b': """(module
+  (type $ii (func (param i32) (result i32)))
+  (import "a" "f" (func $f (param i32) (result i32)))
+  (import "env" "out" (func $out (param i32)))
+  (import "a" "mem" (memory 1))
+  (import "a" "tab" (table 4 funcref))
+  (import "a" "x" (global $x (mut i32)))
+  (func (export "run") (param i32) (result i32)
+    (call $out (local.get 0))
+    (global.set $x (i32.load (i32.const 0)))
+    (call_indirect (type $ii) (call $f (local.get 0)) (i32.const 1))))""",
+    'c': """(module
+  (type $ii (func (param i32) (result i32)))
+  (import "b" "run" (func $run (param i32) (result i32)))
+  (table 2 funcref)
+  (func $twice (param i32) (result i32) (call $run (call $run (local.get 0))))
+  (elem (i32.const 0) $twice)
+  (func (export "go") (param i32) (result i32) (call_indirect (type $ii) (local.get 0) (i32.const 0))))""",
+    # the same importer, asking for what `a` does not export in that form
+    'b_type': """(module
+  (import "a" "h" (func $f (param i32) (result i32)))
+  (import "env" "out" (func $out (param i32)))
+  (import "a" "mem" (memory 1))
+  (import "a" "tab" (table 4 funcref))
+  (import "a" "x" (global $x (mut i32)))
+  (func (export "run") (param i32) (result i32) (call $out (local.get 0)) (call $f (local.get 0))))""",
+    'b_limits': """(module
+  (import "a" "f" (func $f (param i32) (result i32)))
+  (import "env" "out" (func $out (param i32)))
+  (import "a" "mem" (memory 2))
+  (import "a" "tab" (table 4 funcref))
+  (import "a" "x" (global $x (mut i32)))
+  (func (export "run") (param i32) (result i32) (call $out (local.get 0)) (call $f (local.get 0))))""",
+    'b_const': """(module
+  (import "a" "f" (func $f (param i32) (result i32)))
+  (import "env" "out" (func $out (param i32)))
+  (import "a" "mem" (memory 1))
+  (import "a" "tab" (table 4 funcref))
+  (import "a" "x" (global $x i32))
+  (func (export "run") (param i32) (result i32) (call $out (local.get 0)) (call $f (global.get $x))))""",
+}
+
+
+def link_controls():
+    """the link certificate: a layout other than the one `Link.link` computes is rejected,
+    and so is any layout for a program that does not link.
+    Yields (id, description, modules, tamper, layout_of, accept?)"""
+    from wasm2lean import link as WL, wasmparse
+    w = {}
+    for n, text in LINK_CTL.items():
+        wat = os.path.join(CTL, 'link-%s.wat' % n)
+        w[n] = os.path.join(CTL, 'link-%s.wasm' % n)
+        open(wat, 'w').write(text)
+        subprocess.run(['node', os.path.join(ROOT, 'wat2wasm.js'), os.path.join(TOP, 'tools', 'node_modules', 'wabt'), wat, w[n]],
+                       check=True, capture_output=True)
+    good = [('a', w['a']), ('b', w['b']), ('c', w['c'])]
+
+    def good_layout():
+        return WL.layout([(n.encode(), wasmparse.parse(open(f, 'rb').read())) for n, f in good])
+    lay = good_layout()
+    # what the controls below rely on
+    assert lay['insts'][1]['funcs'] == [('inst', 0, 0), ('ext',)] and lay['insts'][1]['mem'] == 0, lay
+    assert lay['insts'][1]['globals'] == [0] and lay['insts'][0]['priv'] is False and lay['insts'][2]['priv'] is True, lay
+
+    def at(i, key, val):
+        def t(lay):
+            lay['insts'][i][key] = val
+        return t
+
+    def top(key, val):
+        def t(lay):
+            lay[key] = val
+        return t
+    yield ('link-unmodified', 'three modules: imported functions, memory, table and global, an import from outside, a table of its own',
+           good, None, None, True)
+    yield ('link-wrong-function', 'an import bound to another function of the right instance and type', good,
+           at(1, 'funcs', [('inst', 0, 1), ('ext',)]), None, False)
+    yield ('link-wrong-instance', 'an import of `b` bound to a function of `c`', good, at(2, 'funcs', [('inst', 0, 0)]), None, False)
+    yield ('link-outside-claimed-inside', 'an import that no module provides bound to a function of the program', good,
+           at(1, 'funcs', [('inst', 0, 0), ('inst', 0, 1)]), None, False)
+    yield ('link-inside-claimed-outside', 'an import that another module provides claimed to go outside', good,
+           at(1, 'funcs', [('ext',), ('ext',)]), None, False)
+    yield ('link-memory-not-shared', 'an imported memory claimed to be a memory of its own', good, at(1, 'mem', 1), None, False)
+    yield ('link-global-wrong-address', 'an imported global bound to another global of the exporting instance', good,
+           at(1, 'globals', [1]), None, False)
+    yield ('link-shared-table-claimed-own', 'the table two instances see claimed to be private to the one that defines it '
+           '(its frame contracts would then be used where they do not hold)', good, at(0, 'priv', True), None, False)
+    yield ('link-own-table-claimed-shared', 'a private table claimed shared (harmless, but not what linking computes)', good,
+           at(2, 'priv', False), None, False)
+    yield ('link-memory-limits', 'the limits recorded for the shared memory changed', good, top('mems', [(2, None)]), None, False)
+    for cid, bn, desc in (('link-type-mismatch', 'b_type', 'an import whose function type differs from the export: the program does not link'),
+                          ('link-limits-mismatch', 'b_limits', 'an import asking for a larger memory than the export has: the program does not link'),
+                          ('link-mutability-mismatch', 'b_const', 'a mutable global imported as a constant: the program does not link')):
+        yield (cid, desc + '; the layout of the program that does link is claimed', [('a', w['a']), ('b', w[bn]), ('c', w['c'])],
+               None, good_layout, False)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--name', default='controls-' + time.strftime('%Y%m%d-%H%M%S'))
@@ -645,6 +754,23 @@ def main():
             rows.append({'id': cid, 'kind': 'control', 'description': desc, 'expected': 'accept' if want else 'reject',
                          'observed': 'accept (%d files)' % len(ck['files']) if good else 'reject %s' % sorted(set(map(str, ck['bad'])))[:3],
                          'ok': good == want, 'seconds': round(ck['wall'], 1)})
+    # --- link certificates: several modules as one program
+    if not a.only or re.search(a.only, 'link'):
+        from wasm2lean import link as WL
+        for cid, desc, mods, tamper, layout_of, want in link_controls():
+            if a.only and not re.search(a.only, cid) and not re.search(a.only, 'link'):
+                continue
+            t0 = time.time()
+            r = WL.link_and_check(mods, os.path.join(R.GEN, 'link_ctl'), 'CtlL_' + re.sub(r'\W', '_', cid), jobs=2,
+                                  tamper=tamper, layout_of=layout_of)
+            lk = r['link']
+            mods_ok = all(m['cert'] for m in r['modules'])
+            good = mods_ok and bool(lk.get('ok'))
+            # a rejected layout must be rejected at the certificate itself, with the modules still certified
+            ok = good if want else (mods_ok and not lk.get('ok') and 'linked' in (lk.get('bad') or []))
+            rows.append({'id': cid, 'kind': 'control', 'description': desc, 'expected': 'accept' if want else "reject ['linked']",
+                         'observed': 'accept' if good else 'reject %s' % sorted(set(map(str, lk.get('bad') or [lk.get('error', '?')])))[:3],
+                         'ok': ok, 'seconds': round(time.time() - t0, 1)})
     # --- stack-free summaries: Lean computes them; a wrong claim about the frame must not pass
     if not a.only or re.search(a.only, 'summary'):
         from wasm2lean import props

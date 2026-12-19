@@ -1,0 +1,26 @@
+[
+ {
+  "name": "default"
+ },
+ {
+  "name": "n600",
+  "args": [
+   "600"
+  ]
+ },
+ {
+  "name": "seeded",
+  "args": [
+   "50"
+  ],
+  "env": {
+   "SEED": "12345"
+  }
+ },
+ {
+  "name": "negative",
+  "args": [
+   "-1"
+  ]
+ }
+]

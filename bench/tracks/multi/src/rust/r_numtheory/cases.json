@@ -1,0 +1,70 @@
+[
+ {
+  "name": "count_primes_0_100",
+  "export": "count_primes",
+  "args": [
+   "i64:0",
+   "i32:100"
+  ]
+ },
+ {
+  "name": "count_primes_1000000000_200",
+  "export": "count_primes",
+  "args": [
+   "i64:1000000000",
+   "i32:200"
+  ]
+ },
+ {
+  "name": "totient_1",
+  "export": "totient",
+  "args": [
+   "i32:1"
+  ]
+ },
+ {
+  "name": "totient_360",
+  "export": "totient",
+  "args": [
+   "i32:360"
+  ]
+ },
+ {
+  "name": "fermat_3_1000000007",
+  "export": "fermat",
+  "args": [
+   "i64:3",
+   "i64:1000000007"
+  ]
+ },
+ {
+  "name": "fermat_2_561",
+  "export": "fermat",
+  "args": [
+   "i64:2",
+   "i64:561"
+  ]
+ },
+ {
+  "name": "next_prime_18446744073709551000",
+  "export": "next_prime",
+  "args": [
+   "i64:18446744073709551000"
+  ]
+ },
+ {
+  "name": "next_prime_4294967296",
+  "export": "next_prime",
+  "args": [
+   "i64:4294967296"
+  ]
+ },
+ {
+  "name": "fermat_5_0",
+  "export": "fermat",
+  "args": [
+   "i64:5",
+   "i64:0"
+  ]
+ }
+]

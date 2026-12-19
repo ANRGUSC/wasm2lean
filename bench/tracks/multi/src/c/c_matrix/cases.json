@@ -1,0 +1,54 @@
+[
+ {
+  "name": "power_trace_1_5_3",
+  "export": "power_trace",
+  "args": [
+   "i32:1",
+   "i32:5",
+   "i32:3"
+  ]
+ },
+ {
+  "name": "power_trace_4_0_9",
+  "export": "power_trace",
+  "args": [
+   "i32:4",
+   "i32:0",
+   "i32:9"
+  ]
+ },
+ {
+  "name": "power_trace_4_3_9",
+  "export": "power_trace",
+  "args": [
+   "i32:4",
+   "i32:3",
+   "i32:9"
+  ]
+ },
+ {
+  "name": "power_trace_8_6_77",
+  "export": "power_trace",
+  "args": [
+   "i32:8",
+   "i32:6",
+   "i32:77"
+  ]
+ },
+ {
+  "name": "gram_5_1",
+  "export": "gram",
+  "args": [
+   "i32:5",
+   "i32:1"
+  ]
+ },
+ {
+  "name": "gram_8_2024",
+  "export": "gram",
+  "args": [
+   "i32:8",
+   "i32:2024"
+  ]
+ }
+]

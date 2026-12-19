@@ -1,0 +1,17 @@
+== multi fuzz-link, run c2-G-fuzzlink-cert, commit 052812e ==
+builds: 29   programs: 29   modules: 87   programs whose every run agrees with Node and wasmtime: 28
+items (build x case): 309
+  every module lifted completely                     300  97.09%
+  modules and link certificate kernel-certified      300  97.09%
+  agree with both runtimes                           309  100.00%
+  ALL THREE                                          300  97.09%
+  fuzz  ttf     300/309 
+link certificates accepted by the kernel: 29 of 29 builds   (link theorems: 361)
+modules certified: 86 of 87   functions: 394   equations checked: 1994
+function imports: 245, of which 245 are bound to another instance (one link equation each) and 0 go outside
+instances that keep a table of their own (frame contracts apply inside the program): 87 of 87
+time: lean 257s (link files 35s)   differential runs 15s
+runs skipped because the model reached an instruction without semantics: 6
+outcomes on the model: ok 214, trap 95
+  ERROR fuzzlink/fuzz0042/ttf lift: a partial 1 skipped 0
+wall time: 272s

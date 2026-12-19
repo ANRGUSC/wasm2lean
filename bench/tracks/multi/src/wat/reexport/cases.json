@@ -1,0 +1,23 @@
+[
+ {
+  "name": "run_0",
+  "export": "run",
+  "args": [
+   "i32:0"
+  ]
+ },
+ {
+  "name": "run_1",
+  "export": "run",
+  "args": [
+   "i32:1"
+  ]
+ },
+ {
+  "name": "run_1000",
+  "export": "run",
+  "args": [
+   "i32:1000"
+  ]
+ }
+]

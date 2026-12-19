@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Re-check lifted modules with an independent type checker.
+
+  python3 bench/nanoda.py NAMESPACE [NAMESPACE ...] [--name RUN] [--threads N]
+
+NAMESPACE is a module already checked by Lean (`wasm2lean check`, `bench/run.py`): its root
+file lean/Generated/NAMESPACE.olean must exist.  For each, `leanexport` (lean4export) writes
+the whole environment of the root file (Lean's own library, the Wasm2Lean definitions and
+every declaration of the module) and `nanoda_bin`, a type checker for Lean 4 written
+independently of Lean's kernel, checks every declaration of it again.  Only `propext`,
+`Classical.choice` and `Quot.sound` are permitted: a declaration that uses any other axiom
+is an error.  Results: bench/results/RUN/nanoda.json.
+
+  python3 bench/nanoda.py --controls BASE [--name RUN]
+
+writes two negative controls on top of the checked module BASE and expects nanoda to refuse
+both: a false statement about BASE admitted with `sorry`, and a true one proved with
+`native_decide` (its native-evaluation axiom is not permitted).
+
+Both tools must be on PATH or in the directory of `lean` ($LEAN_BIN).
+"""
+import argparse, json, os, re, shutil, subprocess, sys, tempfile, time
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+TOP = os.path.dirname(ROOT)
+GEN = os.path.join(TOP, 'lean', 'Generated')
+LIB = os.path.join(TOP, 'lean', '.lake', 'build', 'lib', 'lean')
+AXIOMS = ['propext', 'Classical.choice', 'Quot.sound']
+
+
+def tool(name):
+    b = os.environ.get('LEAN_BIN')
+    if b and os.path.exists(os.path.join(b, name)):
+        return os.path.join(b, name)
+    p = shutil.which(name)
+    if p:
+        return p
+    lean = shutil.which('lean')
+    if lean and os.path.exists(os.path.join(os.path.dirname(os.path.realpath(lean)), name)):
+        return os.path.join(os.path.dirname(os.path.realpath(lean)), name)
+    sys.exit('%s not found' % name)
+
+
+def check(ns, threads, tmp):
+    env = dict(os.environ, LEAN_PATH=LIB + ':' + GEN)
+    exp = os.path.join(tmp, ns + '.export')
+    t0 = time.time()
+    with open(exp, 'wb') as f:
+        p = subprocess.run([tool('leanexport'), ns], cwd=GEN, env=env, stdout=f, stderr=subprocess.PIPE)
+    t_export = time.time() - t0
+    size = os.path.getsize(exp)
+    row = dict(module=ns, export_bytes=size, t_export=round(t_export, 1))
+    if p.returncode != 0:
+        row.update(ok=False, error='leanexport: ' + p.stderr.decode(errors='replace')[:300])
+        return row
+    cfg = os.path.join(tmp, ns + '.json')
+    json.dump({'export_file_path': exp, 'use_stdin': False, 'num_threads': threads,
+               'stack_size_bytes': 1 << 30, 'permitted_axioms': AXIOMS,
+               'unpermitted_axiom_hard_error': False, 'nat_extension': True, 'string_extension': True,
+               'print_success_message': True}, open(cfg, 'w'))
+    t0 = time.time()
+    q = subprocess.run([tool('nanoda_bin'), cfg], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    out = q.stdout.decode(errors='replace')
+    os.remove(exp)
+    m = re.search(r'Checked (\d+) declarations with no typechecker errors', out)
+    row.update(t_check=round(time.time() - t0, 1), rc=q.returncode, ok=bool(m) and q.returncode == 0,
+               declarations=int(m.group(1)) if m else None, output=out[-600:])
+    return row
+
+
+CONTROLS = {
+    'NanodaCtlSorry': 'theorem NanodaCtlSorry.false_claim : %s.module.funcs.length = 100000 := sorry\n',
+    'NanodaCtlNative': 'theorem NanodaCtlNative.claim : (%s.module.funcs.length == 100000) = false := by native_decide\n',
+}
+
+
+def write_controls(base):
+    env = dict(os.environ, LEAN_PATH=LIB + ':' + GEN)
+    for name, thm in CONTROLS.items():
+        src = os.path.join(GEN, name + '.lean')
+        open(src, 'w').write('import %s\nopen Wasm2Lean\n%s' % (base, thm % base))
+        subprocess.run([shutil.which('lean') or tool('lean'), '-o', name + '.olean', name + '.lean'], cwd=GEN, env=env,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return list(CONTROLS)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('modules', nargs='+')
+    ap.add_argument('--controls', action='store_true', help='MODULES is one checked module; check the two controls on it')
+    ap.add_argument('--name', default='nanoda-' + time.strftime('%Y%m%d-%H%M%S'))
+    ap.add_argument('--threads', type=int, default=1)
+    a = ap.parse_args()
+    out = os.path.join(ROOT, 'results', a.name)
+    os.makedirs(out, exist_ok=True)
+    rows = []
+    mods = write_controls(a.modules[0]) if a.controls else a.modules
+    with tempfile.TemporaryDirectory() as tmp:
+        for ns in mods:
+            r = check(ns, a.threads, tmp)
+            rows.append(r)
+            print('%-44s %s  %s declarations  export %.0f MB in %.0f s, checked in %s s' % (
+                ns, 'ACCEPTED' if r['ok'] else 'NOT ACCEPTED', format(r.get('declarations') or 0, ','),
+                r['export_bytes'] / 1e6, r['t_export'], r.get('t_check')), flush=True)
+            json.dump(rows, open(os.path.join(out, 'nanoda.json'), 'w'), indent=1)
+    bad = [r['module'] for r in rows if not r['ok']]
+    if a.controls:
+        good = not [r for r in rows if r['ok']]
+        print('negative controls: %s' % ('both refused, as expected' if good else 'NOT AS EXPECTED: %s accepted'
+                                          % ', '.join(r['module'] for r in rows if r['ok'])))
+        sys.exit(0 if good else 1)
+    print('%d of %d modules accepted by nanoda (permitted axioms: %s)' % (len(rows) - len(bad), len(rows), ', '.join(AXIOMS)))
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == '__main__':
+    main()

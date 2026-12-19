@@ -229,30 +229,29 @@ end rules
 
 /-! ### pushing the state to the leaves -/
 
-@[w2l_view] theorem FRes.state_ok (lo hi : Nat) (gsel tsel : List Nat) (vs : List Value) (m : Mem) (gs : List Value) (w : World σ) :
+theorem FRes.state_ok (lo hi : Nat) (gsel tsel : List Nat) (vs : List Value) (m : Mem) (gs : List Value) (w : World σ) :
     FRes.state lo hi gsel tsel (.ok vs ⟨m, gs, w⟩) = .ok vs (m.outside lo hi) (Value.pick gsel gs) w := rfl
-@[w2l_view] theorem FRes.state_trap (lo hi : Nat) (gsel tsel : List Nat) (m : Mem) (gs : List Value) (w : World σ) :
+theorem FRes.state_trap (lo hi : Nat) (gsel tsel : List Nat) (m : Mem) (gs : List Value) (w : World σ) :
     FRes.state lo hi gsel tsel (.trap ⟨m, gs, w⟩) = .trap (m.outside lo hi) (Value.pick tsel gs) w := rfl
-@[w2l_view] theorem FRes.state_exit (lo hi : Nat) (gsel tsel : List Nat) (c : BitVec 32) (m : Mem) (gs : List Value) (w : World σ) :
+theorem FRes.state_exit (lo hi : Nat) (gsel tsel : List Nat) (c : BitVec 32) (m : Mem) (gs : List Value) (w : World σ) :
     FRes.state lo hi gsel tsel (.exit c ⟨m, gs, w⟩) = .exit c (m.outside lo hi) (Value.pick tsel gs) w := rfl
-@[w2l_view] theorem FRes.state_oof (lo hi : Nat) (gsel tsel : List Nat) : FRes.state lo hi gsel tsel (.oof : FRes σ) = .oof := rfl
-@[w2l_view] theorem FRes.state_invalid (lo hi : Nat) (gsel tsel : List Nat) :
+theorem FRes.state_oof (lo hi : Nat) (gsel tsel : List Nat) : FRes.state lo hi gsel tsel (.oof : FRes σ) = .oof := rfl
+theorem FRes.state_invalid (lo hi : Nat) (gsel tsel : List Nat) :
     FRes.state lo hi gsel tsel (.invalid : FRes σ) = .invalid := rfl
-@[w2l_view] theorem FRes.state_unsupported (lo hi : Nat) (gsel tsel : List Nat) :
+theorem FRes.state_unsupported (lo hi : Nat) (gsel tsel : List Nat) :
     FRes.state lo hi gsel tsel (.unsupported : FRes σ) = .unsupported := rfl
-@[w2l_view] theorem FRes.state_cond (lo hi : Nat) (gsel tsel : List Nat) (c : Bool) (a b : FRes σ) :
+theorem FRes.state_cond (lo hi : Nat) (gsel tsel : List Nat) (c : Bool) (a b : FRes σ) :
     FRes.state lo hi gsel tsel (bif c then a else b) = bif c then FRes.state lo hi gsel tsel a else FRes.state lo hi gsel tsel b := by
   cases c <;> rfl
-@[w2l_view] theorem FRes.state_ite (lo hi : Nat) (gsel tsel : List Nat) (c : Prop) [Decidable c] (a b : FRes σ) :
+theorem FRes.state_ite (lo hi : Nat) (gsel tsel : List Nat) (c : Prop) [Decidable c] (a b : FRes σ) :
     FRes.state lo hi gsel tsel (if c then a else b) = if c then FRes.state lo hi gsel tsel a else FRes.state lo hi gsel tsel b := by
   by_cases h : c <;> simp [h]
-@[w2l_view] theorem FRes.state_optK {β : Type} (lo hi : Nat) (gsel tsel : List Nat) (o : Option β) (f : β → FRes σ) (d : FRes σ) :
+theorem FRes.state_optK {β : Type} (lo hi : Nat) (gsel tsel : List Nat) (o : Option β) (f : β → FRes σ) (d : FRes σ) :
     FRes.state lo hi gsel tsel (optK o f d) = optK o (fun v => FRes.state lo hi gsel tsel (f v)) (FRes.state lo hi gsel tsel d) := by
   cases o <;> rfl
-@[w2l_view] theorem Value.pick_nil (gs : List Value) : Value.pick [] gs = [] := rfl
-@[w2l_view] theorem Value.pick_cons (i : Nat) (sel : List Nat) (gs : List Value) :
+theorem Value.pick_nil (gs : List Value) : Value.pick [] gs = [] := rfl
+theorem Value.pick_cons (i : Nat) (sel : List Nat) (gs : List Value) :
     Value.pick (i :: sel) gs = gs.getD i (.i32 0) :: Value.pick sel gs := rfl
-attribute [w2l_view] List.getD_cons_zero List.getD_cons_succ
 
 /-! ### equal views of memory, piece by piece -/
 
@@ -421,7 +420,7 @@ macro_rules
 syntax "w2l_sfx " "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| w2l_sfx [$eqs,*]) =>
-    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false }) (disch := w2l_disch) only
+    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false }) (disch := w2l_dischc) only
                  [$eqs,*, w2l_sf, w2l_call, ↓reduceIte, BitVec.reduceToNat, Nat.reduceAdd]
                exact Hold.intro _))
 
@@ -430,7 +429,7 @@ macro_rules
 syntax "w2l_obsx " "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| w2l_obsx [$eqs,*]) =>
-    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false }) (disch := w2l_disch) only [$eqs,*, w2l_obs, ↓reduceIte]
+    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false }) (disch := w2l_dischc) only [$eqs,*, w2l_obs, ↓reduceIte]
                exact Hold.intro _))
 
 open Lean Elab Tactic Meta in
@@ -511,7 +510,7 @@ macro "w2l_hold_false" : tactic =>
 syntax "w2l_testx " "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| w2l_testx [$eqs,*]) =>
-    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false }) (disch := w2l_disch) only [$eqs,*, w2l_obs, ↓reduceIte]
+    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false }) (disch := w2l_dischc) only [$eqs,*, w2l_obs, ↓reduceIte]
                w2l_hold_false))
 
 open Lean Elab Tactic Meta in
@@ -897,7 +896,7 @@ elab_rules : tactic
 syntax "w2l_trap_tree " "[" Lean.Parser.Tactic.simpLemma,* "]" (" at " ident)? : tactic
 macro_rules
   | `(tactic| w2l_trap_tree [$eqs,*]) =>
-    `(tactic| simp (config := { contextual := true, failIfUnchanged := false }) (disch := w2l_disch) only
+    `(tactic| simp (config := { contextual := true, failIfUnchanged := false }) (disch := w2l_dischc) only
         [$eqs,*, w2l_sf, w2l_call, ↓reduceIte, BitVec.reduceToNat, Nat.reduceAdd,
          FRes.isTrap_ok, FRes.isTrap_trap, FRes.isTrap_exit, FRes.isTrap_oof, FRes.isTrap_invalid,
          FRes.isTrap_unsupported, FRes.isTrap_cond, FRes.isTrap_ite, FRes.isTrap_optK])
@@ -908,7 +907,7 @@ macro_rules
 syntax "w2l_looptest " "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| w2l_looptest [$eqs,*]) =>
-    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false }) (disch := w2l_disch) only
+    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false }) (disch := w2l_dischc) only
                  [$eqs,*, w2l_sf, w2l_call, w2l_obs, ↓reduceIte, BitVec.reduceToNat, Nat.reduceAdd]
                w2l_hold_false))
 
@@ -925,7 +924,7 @@ macro "w2l_hold_true" : tactic =>
 syntax "w2l_eqx " "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| w2l_eqx [$eqs,*]) =>
-    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false }) (disch := w2l_disch) only [$eqs,*, ↓reduceIte]
+    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false }) (disch := w2l_dischc) only [$eqs,*, ↓reduceIte]
                w2l_hold_true))
 
 /-- Close `Hold (a = b) ?r` for two state trees, as `w2l_hold_true` -/
@@ -941,8 +940,10 @@ macro "w2l_hold_state" : tactic =>
 syntax "w2l_eqs " "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
 macro_rules
   | `(tactic| w2l_eqs [$eqs,*]) =>
-    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false, maxSteps := w2l_steps }) (disch := w2l_disch) only
-                 [$eqs,*, w2l_view, ↓reduceIte]
+    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false, maxSteps := w2l_steps }) (disch := w2l_dischc) only
+                 [$eqs,*, w2l_view, FRes.state_ok, FRes.state_trap, FRes.state_exit, FRes.state_oof,
+                  FRes.state_invalid, FRes.state_unsupported, FRes.state_cond, FRes.state_ite, FRes.state_optK,
+                  Value.pick_nil, Value.pick_cons, List.getD_cons_zero, List.getD_cons_succ, ↓reduceIte]
                w2l_hold_state))
 
 end Wasm2Lean

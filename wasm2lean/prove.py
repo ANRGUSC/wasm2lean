@@ -294,7 +294,7 @@ class Prover(Props):
             prod = lambda ts: ' × '.join([LEAN_TY[t] for t in ts] + ['Unit'])
             out.append(('callsx', opt + 'w2l_summary %s.callsx {α : Type} %s (k : %s → Mem → %s → World σ → α) '
                         '(t : Store σ → α) (x : BitVec 32 → Store σ → α) (o i u : α)%s :\n'
-                        '    callRetK %s %s (%s) k t x o i u%s := by\n  w2l_call [%s.sx]' % (
+                        '    callRetK %s %s (%s) k t x o i u%s := by\n  w2l_callc [%s.sx]' % (
                             F, params, prod(rs), prod(ml.gtys), hyps, rts, gts, lhs, around, F)))
         for kind, obs, tac in (('trapsx', 'FRes.isTrap', 'w2l_testx'), ('oofx', 'FRes.isOof', 'w2l_testx'),
                                ('obsx', 'FRes.obs', 'w2l_obsx')):

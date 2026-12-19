@@ -466,6 +466,36 @@
    "dirty": false,
    "finished": "2026-12-18 23:42:45",
    "command": "python3 -u bench/wasi.py eval --split heldout --name c2-F2-wasi-heldout -j 2 --lean-jobs 1 --resume"
+  },
+  "wasi-ood": {
+   "rc": 1,
+   "wall": 411.3,
+   "cpu": 603.8,
+   "peak_rss_mb": 3005.2,
+   "ok": false,
+   "what": "WASI, the official wasi-testsuite (out of distribution)",
+   "headline": [],
+   "tail": [
+    "  File \"/home/user/w2l-F/bench/wasi.py\", line 468, in one",
+    "    r = eval_module(m, outdir, a.timeout, a.lean_jobs, not a.no_lift)",
+    "  File \"/home/user/w2l-F/bench/wasi.py\", line 298, in eval_module",
+    "    rs, diffs = run_case(wasm, case, os.path.join(work, 'case_' + re.sub(r'\\W', '_', case.get('name', 'default'))))",
+    "                ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+    "  File \"/home/user/w2l-F/bench/wasi.py\", line 209, in run_case",
+    "    rs = {rt: fn(wasm, case, work, timeout) for rt, fn in RUNTIMES}",
+    "              ~~^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+    "  File \"/home/user/w2l-F/bench/wasi.py\", line 147, in run_node",
+    "    'files': read_dir(d), 'message': res.get('message', '')}",
+    "             ~~~~~~~~^^^",
+    "  File \"/home/user/w2l-F/bench/wasi.py\", line 86, in read_dir",
+    "    out[os.path.normpath(os.path.join(rel, f))] = open(os.path.join(base, f), 'rb').read().hex()",
+    "                                                  ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+    "FileNotFoundError: [Errno 2] No such file or directory: '/home/user/w2l-F/bench/results/c2-F2-wasi-ood/work/B_ood_rust__dangling_symlink/case_suite/node/dir/dangling_symlink_symlink.cleanup'"
+   ],
+   "commit": "1ec2143af68d6bfa8a63c27c255801755ee8fd77",
+   "dirty": false,
+   "finished": "2026-12-19 00:13:36",
+   "command": "python3 -u bench/wasi.py eval --dir bench/build/ood-wasi --name c2-F2-wasi-ood -j 2 --lean-jobs 1 --resume"
   }
  }
 }

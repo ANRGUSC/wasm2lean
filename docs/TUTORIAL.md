@@ -159,22 +159,34 @@ whether the two binaries behave the same:
 
 ```console
 $ wasm2lean equiv docs/tutorial/tut-O0.wasm docs/tutorial/tut.wasm
+docs/tutorial/tut-O0.wasm  against  docs/tutorial/tut.wasm
   NOT ATTEMPTED  fill                     first build: loop (looping)
   NOT ATTEMPTED  gcd                      first build: loop (looping)
   PROVED         midpoint                 2 hypotheses (hsp, hmem); axioms: Classical.choice, Quot.sound, propext (kernel only)
+      and on the whole state (memory outside the stack frames, globals): PROVED; axioms: Classical.choice, Quot.sound, propext (kernel only)
   PROVED         plain_div                2 hypotheses (hsp, hmem); axioms: Classical.choice, Quot.sound, propext (kernel only)
+      and on the whole state (memory outside the stack frames, globals): PROVED; axioms: Classical.choice, Quot.sound, propext (kernel only)
   PROVED         safe_div                 2 hypotheses (hsp, hmem); axioms: Classical.choice, Quot.sound, propext (kernel only)
+      and on the whole state (memory outside the stack frames, globals): PROVED; axioms: Classical.choice, Quot.sound, propext (kernel only)
   PROVED         sat_add                  2 hypotheses (hsp, hmem); axioms: Classical.choice, Quot.sound, propext (kernel only)
+      and on the whole state (memory outside the stack frames, globals): PROVED; axioms: Classical.choice, Quot.sound, propext (kernel only)
 6 exported functions in common: 4 proved equivalent, 0 not proved, 2 not attempted; without loops: 4 of 4 proved
-statement: for the same arguments, memory, host state and stack pointer, the two functions give the same
-  results, trap or exit code, and host trace (`FRes.obs`); the final memory and globals are not compared
+4 of them also on the whole state
+statement: for the same arguments, memory, host state, stack pointer and values of the globals that
+  correspond (the stack pointer, globals exported under one name, the others in order), the two functions
+  give the same results, trap or exit code, and host trace (`FRes.obs`); "on the whole state"
+  (`FRes.state`): also the same memory outside the stack frames and the same values of the globals that
+  correspond, after a return, a trap or an exit; on a trap or an exit the stack pointer is left out when a
+  build may set it (a build with a stack frame stops with it allocated)
 ```
 
 The unoptimised build keeps its variables in a stack frame in memory; the optimised one
 does not touch memory at all. The two hypotheses say the stack pointer leaves room for
 that frame (`hsp`) and lies inside the memory (`hmem`); under them the two builds return
-the same values and trap on the same inputs. The statement printed at the end is what was
-proved, with its limit: final memory is not compared.
+the same values and trap on the same inputs. The second line of each function is a
+stronger theorem: after the call, the memory outside the stack frame and the globals are
+the same too, so a caller cannot tell the two builds apart by anything it reads
+afterwards. The statement printed at the end is what was proved, with its limits.
 
 ## 6. Theorems of your own
 

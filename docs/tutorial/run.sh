@@ -59,6 +59,7 @@ expect $OUT/equiv.txt 'PROVED +plain_div'
 expect $OUT/equiv.txt 'PROVED +safe_div'
 expect $OUT/equiv.txt 'PROVED +sat_add'
 expect $OUT/equiv.txt 'without loops: 4 of 4 proved'
+expect $OUT/equiv.txt '^4 of them also on the whole state'
 
 echo "== 6. theorems of your own"
 $W2L lean $T/Properties.lean > $OUT/own.txt 2>&1; rc=$?

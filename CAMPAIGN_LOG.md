@@ -16,7 +16,7 @@ descriptions; the axis table is repeated in `bench/RESULTS.md`.
 | D | Memory (lemma library, frame contracts, stack-free summaries, typed views) | `campaign2/D-memory` (on top of C) | done, pull request open. Regression green (`c2-D-*`). Frame contracts 99.92% dev, 100% held-out, 98.83% third-party, 62% fuzz (imports). Summaries: dev 595/603 attempted, held-out first touch 78/85. Not done: summaries for loops, recursion, indirect calls, calls to imports; separation for addresses that depend on loaded values; `memory.copy`/`fill` rules in the summary simp set |
 | B | Floats (all f32/f64 instructions, conversions, NaN choice) | `campaign2/B-floats` (on top of D) | done, pull request open. Spec suite 27,177 pass / 0 fail in both interpreters (12,751 more than before floats). Floats track: dev 1049/1049, held-out first touch 266/266, out of distribution (10 published modules) 2,542 of 2,543 functions at first touch. Regression green (`c2-B-*`). Not done: nothing is proved about NaN payloads beyond what the oracle model says; the 4 `v128` functions and the externref table instructions stay without semantics |
 | F | Host and WASI preview 1 | | not started |
-| G | Several modules (linking) | | not started |
+| G | Several modules (linking) | `campaign2/G-linking` (on top of F) | pull request open. Linking semantics, link certificates, multi-module track (held-out first touch 73 / 73, dev 253 / 261), official suite on the linking semantics 27,590 / 0, trap state across instances corrected for issue #6 with 13 of 13 mutants killed. See "Workstream G" below for what is not done |
 | E | Push-button properties | | not started |
 | H | Rust track | | not started |
 | I | Use (CLI, tutorial, CI) | | not started |
@@ -400,6 +400,137 @@ Dead ends in D:
 - `attribute [local reducible] Tuple` is refused for imported definitions in Lean 4.37
   unless `allowUnsafeReducibility` is set; without it the call rules cannot match the
   product types that call sites write. It is set in the generated summary file only.
+
+## Workstream G: what was done
+
+### The linking semantics (`lean/Wasm2Lean/Link.lean`)
+
+A program is a list of modules, each registered under a name and instantiated in order.
+An import is bound to an export of an earlier instance with that module name (a
+function, the memory, a table or a global) or, when no instance has the name, to the
+outside. Nothing was added to the semantics of a single module: while instance `i` runs,
+everything that is not instance `i` is its host (`Link.host insts ext fuel i`), and the
+host state is the state of the whole program (`PState`: every memory, global and table
+at an address, the state of the outside, the trace). A call of an import bound to
+function `g` of instance `j` commits the caller's memory and globals to the program
+state, checks out what `j` sees, runs `invoke` on `j`'s module with `Link.host … j` as
+its host, writes the callee back and hands the caller its memory and globals again from
+the program state. `call_indirect` through a table that more than one instance can reach
+is the same step on the table entry (`Host.indirect`).
+
+Because an instance sees the others only through `Host`, and every theorem a module is
+lifted with is stated for every host, **a module is lifted once** and its equations hold
+in every program it is linked into. `Link.lean` is trusted for theorems about linked
+programs and for nothing else; `Semantics.lean` did not change in this workstream.
+
+### Traps roll nothing back (issue #6)
+
+The first version of `Link.lean` restored the caller from a copy made before the call
+and dropped the callee's store when the callee trapped (its header said so, lines 40-45
+of that version). Issue #6 asked for the WebAssembly behaviour: a trap stops execution
+and leaves every write in place. The correction, on top of F's (`Res.trap`, `FRes.trap`
+and the exits carry the store):
+
+- `back` writes the callee's store to the program state whether the callee returned,
+  trapped or exited. The caller then gets its own memory and globals **from the program
+  state**, never from a snapshot taken before the call, which could be older than what
+  the callee, or something the callee called, wrote into a shared memory or global.
+- `outside` (a call of the embedder) and both top-level paths (`callWith`, and the end
+  of `instantiate` for a start function) do the same, so the state a trapped call leaves
+  (`PRes.trap`) holds the latest writes of every instance that was running, at every
+  level of the call chain, and the next call into the program starts from it.
+- A start function that traps leaves what it wrote into an imported memory or global
+  with the owner; the instance that trapped is not registered, the owner survives.
+- An exit (`proc_exit` through any number of instances) keeps the store in the same way.
+  Which effects are observable after an exit and which after a trap is specified with
+  the WASI model in F's section; the linking layer treats the two alike.
+
+How it is tested (`bench/trap_store.py`, 27 cases, 163 steps; rerun as `c2-G3` on the commit with the final F merged in): each case is a script of
+calls on **live instances**; after a trap a reader export is invoked and must see the
+writes. Six runners execute every script: the direct-style interpreter and the
+reference definition for one instance, both again through the linking semantics, V8
+(`bench/live.py` keeps the instances alive through the JavaScript API) and wasmtime
+(through its Python embedding, `bench/live_wasmtime.py`, for the same reason). The cases
+of issue #6 are all there: the callee that stores 7, sets a global to 9 and executes
+`unreachable` (the next instruction of the caller does not run; the next invocation
+reads 7 and 9), shared memory, imported mutable globals, A → B → C with writes at every
+level, indirect calls across instances, re-entrancy (B calls back into A before it
+traps), overlapping writes (so that a restore from a stale snapshot shows as a wrong
+byte), a trapping start function inspected through the surviving owner, and WASI
+programs of several modules that exit or trap after writing.
+
+That the tests would notice a wrong semantics is measured, not assumed
+(`bench/trap_mutants.py`): 13 mutants of `Link.lean` and of the runners, each losing,
+rolling back or failing to write back state at a trap or an exit in one way (restore
+the caller from the snapshot, drop the callee's store on a trap, skip the commit in
+`outside`, keep the old state at the top level, and so on), are built in a copy of
+`lean/` and run against the same cases. All 13 are killed; the unmodified copy passes.
+
+### Link certificates (`wasm2lean link NAME=a.wasm NAME=b.wasm …`)
+
+Every module is lifted on its own, as `wasm2lean lift` does. The link file then states,
+for the kernel to decide: `linked` (`Link.link program = .ok layout`: what every import
+is bound to, the addresses, which instances keep a table of their own, as the linking
+semantics computes it from the module literals); one equation `iK.impF` per function
+import (inside the program, calling import `F` of instance `K` is `invoke` on the
+module of the instance it is bound to, so the equations of the two modules compose);
+and `iK.priv` for an instance whose table no other instance can reach (its host has no
+`indirect` hook, which is what its frame contracts ask for). The Python layout is
+untrusted: a wrong one is a rejected `linked`. Twelve negative controls say so: an
+import bound to the wrong function or the wrong instance, an outside import claimed
+inside and the reverse, a shared memory claimed own, a global at the wrong address, a
+shared table claimed private and the reverse, changed limits, and two programs that
+must not link at all (a function type and a memory limit that do not match).
+
+### The track and the numbers
+
+`bench/tracks/multi`: 43 programs of 2 to 4 modules, written before any of them ran on
+the linking semantics and split 34/9 by salted hash (one dev program ran once on the
+model while the C build recipe was tried; recorded in the track's `build.py`). Families:
+hand-written WAT (every kind of import, start functions, segments written into imported
+memories and tables, shared tables in both directions, re-entrancy, traps), C modules
+that share one memory and one function table, Rust `no_std` crates, and WASI commands
+made of several modules. An item is one case of one build of a program; it passes when
+every module is lifted completely, the modules and the link certificate are accepted by
+the kernel, and the model agrees with both Node and wasmtime.
+
+Numbers are in `bench/RESULTS.md`, section G. In short: held-out, first touch, 73 of 73;
+dev 253 of 261, the 8 failing items being two programs with a stated cause each
+(`bulk_shared` uses `memory.init`/`data.drop`, which have no semantics yet; in
+`global_chain` one instance imports the same global twice, which the layout merges and
+the lifted equations do not cover). The official suite's 34 files that link instances
+(`register`) pass on the linking semantics: 761 assertions, 0 failures, 27,590 over the
+whole suite in both interpreters. First touch (`c2-G-speclink-first`) was 27,543 passes
+and 6 failures, all six in the linking files (712 of 718 there); two fixes followed
+(the current size of a memory at link time, and taint along imports from an instance
+that did not instantiate).
+
+### Fuzzing linked programs (`bench/fuzz_link.py`)
+
+Every random module of the single-module fuzzer becomes the middle of a program of three
+modules: a support module that defines its imports, the random module unchanged, and a
+main module that imports every export and re-exports a wrapper. Every call then crosses
+two instance boundaries with random signatures, and the random module's memory, globals
+and table live in an instance that is not the one called. 3,942 items: the model agrees
+with both runtimes on 3,940. The two others are NaN bit patterns on which Node and
+wasmtime differ from each other; the model gives Node's in both. 2,852 items
+(72.35%) also have every module lifted and certified; the rest are programs whose random
+module uses `memory.init` or `data.drop`.
+
+### Not done in G
+
+- Component Model, WASI 0.2 and 0.3 (the stretch goal): nothing. The linking here is
+  core-module linking by name, what `wasm-ld`-style multi-module programs and the
+  JavaScript API do.
+- Tables are written by element segments at instantiation only: no `table.set`,
+  `table.grow` at run time, and `memory.init` / `data.drop` have no semantics.
+- An instance that imports the same global twice (two names for one address) is linked
+  and run, but its lifted equations are not connected to the program (`global_chain`).
+- Imports are matched against declared limits; the outside is one host (the WASI model
+  in the runner), a memory, table or global imported from the outside is fresh and zero.
+- Frame contracts apply inside a program to instances that keep a table of their own
+  (62 of 118 in the dev split); an instance whose table is shared can be re-entered
+  through it, and its contracts are stated for a host without that hook.
 
 ## Dead ends
 

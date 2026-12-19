@@ -1127,8 +1127,10 @@ class FuncLifter:
                          '%s host 0%s' % (F, ev), '.oof', 'kernel_rfl'))
         self.eqs.append(('%s.eq_succ' % F, self.ml.entry_params(self.fidx, fuel=True),
                          '%s host (fuel + 1)%s' % (F, ev), '%s host fuel%s%s' % (n0.name, ev, zeros),
-                         'kernel_exact (invoke_succ host fuel module %d %s ⟨mem, %s, w⟩ ⟨%d, %s, %s⟩ (by kernel_rfl) (by kernel_rfl))'
-                         % (self.fidx, args, glob, self.tidx, vt_list(self.decl_locals), self.body_name())))
+                         'kernel_exact (invoke_succ_at host fuel module %d %s ⟨mem, %s, w⟩ ⟨%d, %s, %s⟩ %d %d %s '
+                         '(by kernel_rfl) %s (by kernel_rfl) (by kernel_rfl))'
+                         % ((self.fidx, args, glob, self.tidx, vt_list(self.decl_locals), self.body_name())
+                            + self.ml.func_slot(self.fidx))))
         while self.work:
             self.lift_node(self.work.pop(0))
         self.stats['nodes'] = len(self.nodes)
@@ -1701,6 +1703,33 @@ class ModuleLifter:
                'table': list(tsup)}
         return mod, groups, fin, rep
 
+    def func_slot(self, fidx):
+        """where function `fidx` is found: (offset of its group in the list of defined functions,
+        position in the group, the suffix of the list that starts at the group, the lemma)"""
+        import bisect
+        d = fidx - self.m.n_imported_funcs
+        starts = getattr(self, '_gstarts', None)
+        if starts is None or len(starts) != len(self.fgroups):
+            starts = self._gstarts = [i0 for i0, _ in self.fgroups]
+        j = bisect.bisect_right(starts, d) - 1
+        i0 = self.fgroups[j][0]
+        return (i0, d - i0, 'funcs' if j == 0 else 'funcs.tl%d' % j, 'funcs.at%d' % j)
+
+    def func_slots(self):
+        """`funcs.atJ : module.funcs.drop n = funcs.tlJ` for every group, each from the one before"""
+        out = []
+        for j, (i0, i1) in enumerate(self.fgroups):
+            tl = 'funcs' if j == 0 else 'funcs.tl%d' % j
+            if j == 0:
+                out.append('theorem funcs.at0 : module.funcs.drop 0 = funcs := by kernel_rfl')
+            else:
+                p0, p1 = self.fgroups[j - 1]
+                prev = 'funcs' if j == 1 else 'funcs.tl%d' % (j - 1)
+                out.append('theorem funcs.at%d : module.funcs.drop %d = %s := by kernel_exact '
+                           '(@drop_append_step Func module.funcs funcs.l%d %s %d funcs.at%d %d (by kernel_rfl))'
+                           % (j, i0, tl, j - 1, tl, p0, j - 1, p1 - p0))
+        return out
+
     def module_part(self):
         """module literal and its decode certificate"""
         m = self.m
@@ -1732,6 +1761,7 @@ class ModuleLifter:
                    '    globals := globals, exports := exports, start := %s, elems := elems, datas := datas,\n'
                    '    dataCount := %s }\n' % ('none' if m.start is None else 'some %d' % m.start,
                                                'none' if m.data_count is None else 'some %d' % m.data_count))
+        out.extend(self.func_slots())
         # the sections, last to first
         out.append('def raw0 : Decode.Raw := {}')
         nraw = 0
@@ -1812,20 +1842,8 @@ class ModuleLifter:
         lifters = self.lifters = {}
         skipped = {}
         todo = []
-        for i in range(len(m.funcs)):
-            f = i + nimp
-            fl = FuncLifter(self, f)
-            if only is None or f in only:
-                try:
-                    fl.lift()
-                    todo.append(f)
-                except Unsupported as e:
-                    skipped[f] = str(e)
-                    fl = FuncLifter(self, f)     # code only
-            lifters[f] = fl
-        self.anyfl = next(iter(lifters.values())) if lifters else FuncLifter.__new__(FuncLifter)
-        # groups of functions (units of the function and code sections) and batches of
-        # groups (files, when the module is written as several files)
+        # groups of functions (units of the function and code sections); the equations of a
+        # function find it through its group (`func_slot`), so they are needed before lifting
         codes = m.layout['codes']
         self.code_spans = [(c['start'], c['end']) for c in codes]
         size = [c['end'] - c['start'] for c in codes]
@@ -1838,6 +1856,21 @@ class ModuleLifter:
                 j += 1
             self.fgroups.append((i, j))
             i = j
+        for i in range(len(m.funcs)):
+            f = i + nimp
+            fl = FuncLifter(self, f)
+            if only is None or f in only:
+                try:
+                    fl.lift()
+                    todo.append(f)
+                except Unsupported as e:
+                    skipped[f] = str(e)
+                    fl = FuncLifter(self, f)     # code only
+            lifters[f] = fl
+        self.anyfl = next(iter(lifters.values())) if lifters else FuncLifter.__new__(FuncLifter)
+        # batches of groups (files, when the module is written as several files)
+        codes = m.layout['codes']
+        size = [c['end'] - c['start'] for c in codes]
         self.batches = []
         cur, tot = [], 0
         for g, (i0, i1) in enumerate(self.fgroups):

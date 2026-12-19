@@ -44,6 +44,32 @@ theorem invoke_succ (host : Host σ) (fuel : Nat) (m : Module) (f : Nat) (args :
 theorem invoke_zero (host : Host σ) (m : Module) (f : Nat) (args : List Value) (st : Store σ) :
     invoke host 0 m f args st = .oof := rfl
 
+/-! ### finding a function in a long list
+
+`m.funcs[i]?` decided by evaluation walks `i` cells of the list, and every function of a
+module needs its own lookup: quadratic in the number of functions (about 0.1 ms a cell, so
+0.85 s for one lookup at index 7,600 of a module of a megabyte). The module file instead
+proves once, for every group of functions, which suffix of the list starts at the group
+(`funcs.atJ : module.funcs.drop n = funcs.tlJ`, each from the one before by
+`drop_append_step`), and a function's lookup only walks its own group. -/
+
+theorem drop_append_step {α : Type} {l a t : List α} {n : Nat} (h : l.drop n = a ++ t) (k : Nat)
+    (hk : a.length = k) : l.drop (n + k) = t := by
+  subst hk; rw [← List.drop_drop, h, List.drop_left]
+
+theorem getElem?_of_drop {α : Type} {l t : List α} {n : Nat} (h : l.drop n = t) (p : Nat) :
+    l[n + p]? = t[p]? := by
+  rw [← h, List.getElem?_drop]
+
+/-- `invoke_succ` with the function found through a suffix of the function list. -/
+theorem invoke_succ_at (host : Host σ) (fuel : Nat) (m : Module) (f : Nat) (args : List Value)
+    (st : Store σ) (fn : Func) (n p : Nat) (t : List Func) (hi : decide (f < m.nImportedFuncs) = false)
+    (hd : m.funcs.drop n = t) (hx : f - m.nImportedFuncs = n + p) (hf : t[p]? = some fn) :
+    invoke host (fuel + 1) m f args st =
+      execK fn.body (mkEnv m host fuel) ⟨[], args ++ fn.locals.map ValType.zero, st⟩
+        (finishK (m.nResults fn.type)) :=
+  invoke_succ host fuel m f args st fn hi (by rw [hx, getElem?_of_drop hd, hf])
+
 namespace Decode
 
 /-! ### taking and dropping byte ranges -/

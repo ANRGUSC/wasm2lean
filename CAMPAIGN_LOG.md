@@ -11,15 +11,15 @@ descriptions; the axis table is repeated in `bench/RESULTS.md`.
 
 | | Workstream | Branch | State |
 |---|---|---|---|
-| A | Conformance (spec suite, CPS = direct style) | `campaign2/A-conformance` | pull request open; validator for `assert_invalid` deferred (see Decisions) |
-| C | Scale (modular checking, byte-range decode certificate, parallel files, 1 MB) | `campaign2/C-scale` | certificate, checker and controls done; a 1,056,860-byte third-party module certified; large-modules track frozen and running; scaling report and pull request pending |
-| D | Memory (lemma library, frame contracts, stack-free summaries, typed views) | `campaign2/D-memory` (on top of C) | done, pull request open. Regression green (`c2-D-*`). Frame contracts 99.92% dev, 100% held-out, 98.83% third-party, 62% fuzz (imports). Summaries: dev 595/603 attempted, held-out first touch 78/85. Not done: summaries for loops, recursion, indirect calls, calls to imports; separation for addresses that depend on loaded values; `memory.copy`/`fill` rules in the summary simp set |
-| B | Floats (all f32/f64 instructions, conversions, NaN choice) | `campaign2/B-floats` (on top of D) | done, pull request open. Spec suite 27,177 pass / 0 fail in both interpreters (12,751 more than before floats). Floats track: dev 1049/1049, held-out first touch 266/266, out of distribution (10 published modules) 2,542 of 2,543 functions at first touch. Regression green (`c2-B-*`). Not done: nothing is proved about NaN payloads beyond what the oracle model says; the 4 `v128` functions and the externref table instructions stay without semantics |
-| F | Host and WASI preview 1 | | not started |
-| G | Several modules (linking) | | not started |
+| A | Conformance (spec suite, CPS = direct style) | `campaign2/A-conformance` | merged (pull request 2). Validator for `assert_invalid` deferred (see Decisions) |
+| C | Scale (modular checking, byte-range decode certificate, parallel files, 1 MB) | `campaign2/C-scale` | merged (pull request 3). A 1,056,860-byte third-party module certified. Follow-up owed on a new branch: the last 1 MB module of the large-modules dev split, its held-out split, the scaling report |
+| D | Memory (lemma library, frame contracts, stack-free summaries, typed views) | `campaign2/D-memory` | merged (pull request 4). Not done: summaries for loops, recursion, indirect calls, calls to imports; separation for addresses that depend on loaded values; `memory.copy`/`fill` rules in the summary simp set |
+| B | Floats (all f32/f64 instructions, conversions, NaN choice) | `campaign2/B-floats` | merged (pull request 5). Not done: nothing is proved about NaN payloads beyond what the oracle model says; the 4 `v128` functions and the externref table instructions stay without semantics |
+| F | Host and WASI preview 1 | `campaign2/F-wasi` | pull request open, with main's trap-state fix merged and extended (issue #6). Regression `c2-F2`: 18 steps, official suite 27,177 / 0 in both interpreters, WASI dev 292 / 292, held-out first touch 58 / 62, official WASI test suite first touch 72 / 72 certified and 40 / 72 agreeing. See "Workstream F" below for what is not done |
+| G | Several modules (linking) | `campaign2/G-linking` (on top of F) | linking semantics, link certificates, multi-module track, spec suite on the linking semantics; trap state across instances corrected for issue #6. Pull request follows F |
 | E | Push-button properties | | not started |
-| H | Rust track | | not started |
-| I | Use (CLI, tutorial, CI) | | not started |
+| H | Rust track | | not started (Rust programs are already part of the WASI and multi-module tracks) |
+| I | Use (CLI, tutorial, CI) | | not started (`wasm2lean lift`, `check`, `wasi-run`, `link` exist) |
 
 Order: A, then C and D, then B, F, G, then E, H, I. Branches are stacked (each one
 starts from the previous one) and each has its own pull request.
@@ -400,6 +400,282 @@ Dead ends in D:
 - `attribute [local reducible] Tuple` is refused for imported definitions in Lean 4.37
   unless `allowUnsafeReducibility` is set; without it the call rules cannot match the
   product types that call sites write. It is set in the generated summary file only.
+
+## Workstream F: what was done
+
+### The host interface (trusted change, "semantics v2")
+
+- `Store σ` is `mem`, `globals` and `world : World σ`; the world is the host state
+  `hs : σ` (any type) and the trace of calls made to the host, newest first. An
+  `Event` records the callee (import index, or table and entry for an indirect call that
+  leaves the instance), the arguments, the size of the memory at the call, and the
+  results (`none` when the call did not return). The trace is written by the semantics
+  only; a host cannot read or forge it.
+- `Host σ` is a record: `call f args mem globals hs : HRes σ` (an imported function sees
+  the memory and the globals of its caller and its own state, and returns all three),
+  `nan` (workstream B) and `indirect` (who owns the table; `none` for a module on its
+  own, used by linking).
+- A lifted function is now `fN host fuel mem w g… a…`, with `w : World σ`. Theorems are
+  stated for every `σ` and every host unless they name the WASI model.
+- Before and after: the regression of workstream B (`c2-B-*`, before) and the one of this
+  workstream (`c2-F-*`, after). The spec suite is unchanged at 27,177 pass, 0 fail in both
+  interpreters.
+
+### Traps and exits keep the store (issue #6, "semantics v3")
+
+Main fixed the campaign-1 semantics so that `Res.trap` and `FRes.trap` carry the store
+(`cd6f7ef`). This branch had diverged before that and had its own outcome types, which
+carried only the world. The merge keeps main's correction and extends it to everything
+this workstream added:
+
+| | carries |
+|---|---|
+| `Res.trap st`, `FRes.trap st` | the whole `Store σ`: memory, globals, host state, trace |
+| `Res.exit code st`, `FRes.exit code st` | the same, at the `proc_exit` |
+| `HRes.trap mem globals hs`, `HRes.exit code mem globals hs` | what the host hands back when it stops: the caller's memory and globals (a host may have written them before it stopped; in a linked program the host of an instance is the rest of the program) and its own state |
+
+`hostRes` builds the store of a trapped or exited host call from what the host returned
+and appends the call to the trace, so a trap inside an imported function is on the trace
+of the caller with `ret = none`.
+
+What is observable, and where (the answer to "which effects remain observable on WASI
+exit, separately from recoverable traps"):
+
+- **A trap is recoverable for the embedder.** The instance stays alive; the next
+  invocation starts from the store the trap left. So memory, globals, host state and
+  trace at the trap are all observable. `lean/Spec.lean` keeps the trapped instance's
+  store; `w2lwasi --then EXPORT` calls a reader on it.
+- **`proc_exit` ends a WASI command.** By the WASI application ABI the instance is not
+  entered again, so an embedder observes the exit code, the host state (standard output
+  and error, the files, the descriptors) and the trace. The semantics still carries the
+  memory and the globals at the exit (`FRes.exit code st`), because nothing in core
+  WebAssembly forbids calling another export afterwards, and both reference runtimes
+  allow it; `bench/trap_store.py` does exactly that and the three agree.
+- **A call of the model that does not return writes nothing.** `hcall` applies the
+  writes of a call only when the call returns. `hcall_contract` proves it: for `.exit`,
+  `fn = .procExit ∧ mem' = mem ∧ globals' = globals ∧ s' = s`; for `.trap` (only the
+  strict host traps), `strict = true ∧ mem' = mem ∧ globals' = globals ∧ s' = s`.
+  Everything the program did before the call is in `s` already (output written by an
+  earlier `fd_write` stays written).
+
+Which guarantee holds where:
+
+| statement | return | trap | exit |
+|---|---|---|---|
+| lifted equations (`fN.eq_*`, node and segment lemmas) | exact store | exact store | exact store |
+| frame contract (`Frame.FSat`, `RSat`) | relates the store before to the store after | to the store at the trap | to the store at the exit |
+| interface contract of a host (`Wasi.Contract`, `Wasi.Kept`) | required | required | required |
+| stack-free summary (`FRes.view`) | memory outside the dead frame, globals, world | **world only** | **world only** |
+
+The last row is deliberate: a summary removes the bytes of the stack frame the function
+used, and at a trap the frame is not dead (the stack pointer global was not restored),
+so there is no frame-free memory to state. The summaries say this in their docstring;
+a proof that needs the memory at a trap uses the equations, which have it.
+
+All of the following changed together in the merge commit `0b88f1f`: `Semantics.lean`,
+`Direct.lean` (the proof `invoke_eq` that the two interpreters agree went through with
+the new types), `Frame.lean` (the field `Policy.h_w`, which said "the world of a trap is
+related to the world before", is gone: the store of a trap satisfies the same relation
+as a returned store), `Summary.lean`, `Wasi.lean`, `WasiContract.lean`, the lifter
+(`trap_leaf` captures the store before the trapping instruction's own effect), the
+property generator, the controls, the showcase.
+
+Evidence that the correction is real and stays:
+
+- `bench/trap_store.py`: 16 scripts, 77 steps, on live instances. Every trap is followed
+  by a reader on the same instance. Covered: writes of a callee; three nested callees
+  with overlapping writes; trap after trap; a loop that traps after some iterations;
+  recursion; `call_indirect` with a wrong type, a null entry and an index out of bounds;
+  `memory.grow` before a trap; stores, `memory.fill` and `memory.copy` that are partly
+  out of bounds (nothing is written); an imported function that returns between the
+  writes and the trap; an imported function that traps itself; a start function that
+  traps; WASI programs that write output and are written to by the host
+  (`fd_write`, `args_sizes_get`) before a trap or `proc_exit`, also in a callee; readers
+  that trap again. The semantics in both interpreters, Node and wasmtime (its Python
+  embedding, which keeps an instance alive across a trap; the CLI cannot) agree on every
+  step, and every case states the values that must be read.
+- Negative controls (`bench/controls.py`, ids `trap-*`): seven wrong equations about the
+  store of a trap, each rejected by the kernel: memory rolled back, a global rolled
+  back, the callee's store dropped, the caller running on after a callee trapped, the
+  store of a division trap taken before the preceding store, the store dropped at a
+  host trap, the store dropped at a host exit.
+
+### What the correction did to the compiled interpreters, and the repair
+
+Found by the rerun the issue asks for, not by a wrong value: the WASI dev track came
+back with 290 of 292 items (`c2-F-wasi-dev`). The two others, `c_primes` and
+`c_random_clock` built with `zig cc -Os`, printed the right output on the model but
+needed more than the 120 s the track allows. Run alone they still did
+(`c2-F-wasi-dev-retry`): the sieve of 100,000 took 269 s in the `zig cc` build and 1.4 s
+in the wasi-sdk build of the same source.
+
+The cause is in the correction itself and is on `main` as well. Compiled Lean updates a
+byte array in place when nothing else refers to it and copies it otherwise. Since a trap
+carries the store, a store instruction reads
+
+    storeK op c.store.mem ea v (fun m => k (.ok …)) (k (.trap c.store)) (k .invalid)
+
+and the trap result, which refers to the memory, exists before the write. Every store
+therefore copies the whole memory. A module from wasi-sdk has two pages and nobody
+notices; `zig cc` gives a C program 257 pages (16.8 MB), where a store costs 1.45 ms. The
+compiled CPS definition is worse off: it also keeps the copies until the call returns
+(200,000 stores on **one** page run out of memory at 13 GB). Before the correction the
+same loop of 200,000 stores on 257 pages took 1.5 s.
+
+| 200,000 `i32.store8` in a loop, 257 pages | seconds |
+|---|---:|
+| before the correction (`campaign2/C-scale`, compiled CPS) | 1.5 (with 200,000 loads) |
+| after the correction, direct style (`001737b`) | 290 (1.45 ms per store; measured on 20,000) |
+| after the correction, compiled CPS | killed: out of memory |
+| direct style with the repair (`d0d3302`) | 0.3 |
+
+The repair leaves the trusted definitions as they are. `Direct.lean` gets `storeD`,
+`fillD`, `copyD`, `callD` and `hostCallD`, which take the configuration apart first and
+test the bounds before they write, and the theorems that they are the functions they
+replace (`storeD_eq`, `fillD_eq`, `copyD_eq`, `callD_eq`, `hostCallD_eq`). The direct
+`step` uses them; `plainStep_eq` and `invoke_eq`, which state that the direct-style
+interpreter computes what the CPS semantics computes, are proved against the unchanged
+semantics as before. Calls were part of it: the caller's stack and locals used to be read
+from the configuration inside the return continuation, which kept the caller's store
+referenced while the callee ran, so the first store of every callee copied the memory.
+
+Consequences, stated so that nobody reads more into a number than is there:
+
+- All runners now execute the direct-style interpreter by default, `w2lrun` (the
+  differential runner of the campaign-1 corpus) included; until this commit `w2lrun` ran
+  the compiled CPS definition. `--cps` selects the compiled reference definition in every
+  runner. The numbers of the corpus tracks from `c2-F2` on are produced by the
+  direct-style interpreter; by `invoke_eq` they are statements about `invoke`.
+- The compiled reference definition (`--cps`) still copies and keeps. It is used for
+  cross-checks on short runs: the official suite (`spec-cps`), the trap regression, and
+  2,000 iterations per case in `bench/inplace.py`. It is not fit for long runs. Making
+  it so needs either a `@[csimp]` replacement of `plainStep` inside the trusted file or
+  a different shape of the three memory instructions in the trusted definition; neither
+  was done here (see "Not done in F").
+- `memory.copy` still duplicates the memory once per instruction (`ByteArray.copySlice`
+  with the same array as source and destination), as it did before the correction.
+- A host call still copies the memory once when the host writes to it and the embedder
+  went through `callFn` of the trusted semantics rather than `callFnD`.
+
+`bench/inplace.py` (step `inplace` of `bench/regress.py`) keeps it that way: 200,000
+stores on 257 pages in a loop, in a callee, one store per call for 50,000 calls, 20,000
+`memory.fill`; each case is limited to 30 s and to four times the memory plus 200 MB of
+resident set, and on one page both interpreters must give the same answers and memory
+checksums.
+
+### The WASI preview 1 model (`lean/Wasm2Lean/Wasi.lean`)
+
+- State: file descriptors, files and directories (a tree below one preopened directory),
+  arguments, environment, standard input, standard output and error as byte lists, a
+  clock that advances by a fixed step per read, a linear congruential generator for
+  `random_get`, and a counter of calls that were given a pointer out of bounds.
+- 32 functions: `args_get`, `args_sizes_get`, `environ_get`, `environ_sizes_get`,
+  `clock_res_get`, `clock_time_get`, `fd_advise`, `fd_close`, `fd_datasync`,
+  `fd_fdstat_get`, `fd_fdstat_set_flags`, `fd_filestat_get`, `fd_filestat_set_size`,
+  `fd_pread`, `fd_prestat_get`, `fd_prestat_dir_name`, `fd_pwrite`, `fd_read`,
+  `fd_readdir`, `fd_seek`, `fd_sync`, `fd_tell`, `fd_write`, `path_create_directory`,
+  `path_filestat_get`, `path_open`, `path_remove_directory`, `path_rename`,
+  `path_unlink_file`, `proc_exit`, `random_get`, `sched_yield`. An import that is not
+  one of these has no semantics (`unsupported`), never a guessed one.
+- The memory contract of a call is data: `access fn args mem s : Option Access` lists the
+  ranges the call reads and the ranges it may write, computed from the arguments (and,
+  for vectored I/O, from the vectors in memory). `hcall` checks them before the call and
+  checks afterwards that every write the call made is inside a declared range.
+- Two modes, because the two reference runtimes differ on purpose: lenient (a refused
+  pointer or enumeration value returns an error number, as Node's `uvwasi` does) and
+  strict (it traps, as wasmtime does).
+- Theorems (kernel-checked, standard axioms):
+  `hcall_contract` (what every call keeps, above);
+  `host_contract` (the model satisfies `Wasi.Contract` in both modes);
+  `Contract.hostOK` (**a host that satisfies the interface contract keeps the frame
+  relations of the imports**, so the frame contract of every function holds for every
+  host satisfying the contract, not only for the model);
+  `hcall_strict_inBounds` (when a call of the strict model returns, every range of its
+  contract lies inside the caller's memory);
+  `hcall_lenient_fault` (the lenient model answers `EFAULT`, changes nothing and counts
+  the call).
+- `Wasi.lean` is trusted only for theorems that name the model. Theorems "for every host
+  satisfying the contracts" do not depend on it.
+
+### Running and comparing
+
+- `wasm2lean wasi-run prog.wasm [-- ARGS]` (and the binary `w2lwasi` behind it): runs a
+  command on the reference semantics and the model. Options for standard input,
+  environment, a preopened directory, the files left behind, `--strict`, `--calls` (host
+  calls per import and the number of pointers out of bounds), `--then EXPORT`.
+- `bench/wasi.py`: every program runs on the model, under Node's `node:wasi` and under
+  wasmtime 45 with the same arguments, environment, standard input and files; exit
+  status or trap, standard output, standard error and the files left behind are
+  compared. An item is a (module, case) pair and passes when the module is lifted
+  completely, kernel-certified with a clean audit, and the three runs agree.
+- The four programs on which Node and wasmtime disagree with each other
+  (`bench/tracks/wasi/divergent`) were taken out before the split was frozen; the model
+  is run both ways on them and each run is compared with the runtime of its kind.
+
+### The track
+
+60 programs written before any of the model existed and split 80/20 by salted hash
+before development (`0d400ab`): C (wasi-sdk 29 and `zig cc`), Rust (`wasm32-wasip1`,
+two profiles), Zig (two modes) and hand-written WAT; 108 modules, 88 dev and 20
+held-out. Out of distribution: the official `wasi-testsuite` of the WASI subgroup
+(`bench/wasi_fetch.py`, pinned commit; AssemblyScript, C and Rust programs that nobody
+here wrote or compiled).
+
+### The host-interaction report
+
+For every exported function the lifter reports which imports it may call and which it
+never calls. "Never calls" is a theorem: it is read off the import mask of the
+function's kernel-checked frame contract (`Eff.imp`), whose statement includes that
+every event the function adds to the trace is a call of an import in the mask.
+
+"Every pointer passed to the host is in bounds" has three forms. For one run: the
+runner reports the model's fault counter (`faults = 0`), and `hcall_lenient_fault` says
+the counter counts exactly the refused calls. For all runs of a function: it is the
+statement "the function does not trap at a host call under the strict model", by
+`hcall_strict_inBounds`; proving it for a given function is a `no-trap` proof and
+belongs to workstream E. For every host: not a statement about the program at all,
+since an arbitrary host need not look at its pointers.
+
+### Results after the correction (`c2-F2`)
+
+Table and per-step time and memory: `bench/RESULTS.md`, section F, and
+`bench/results/c2-F2-regression/REGRESSION.md`.
+
+- WASI dev 292 / 292 (first rerun 290: the store copy). Held-out, first touch: 58 / 62.
+  The four are `c_stat` printing `st_size` of a directory, which Node and wasmtime take
+  from the host file system (4096 here) and the model answers with 0. Decision: the model
+  is not changed to print this machine's number, and no later number is reported.
+- Official `wasi-testsuite`, first touch: 72 / 72 modules lifted and certified; the model
+  agrees with both runtimes on 40. 20 of the others import a function without a model,
+  12 are gaps of the model in directory descriptors, timestamps, rights and `O_APPEND`
+  (list in `bench/results/c2-F2-wasi-ood/summary.txt`). Nothing was changed afterwards.
+- One stack-free summary of the dev split (`c/utf8`, `wopt-O3`, function 2) was no longer
+  proved after the correction: the view tactic ran into `simp`'s default step limit,
+  because the trapping alternatives now contain the memory. The error is raised inside
+  `w2l_view`, not `w2l_sf` (the line number of the error points at the second theorem of
+  the function; easy to misread). Limit raised to 4,000,000 (`w2l_steps`); 595 / 603 as in
+  workstream D.
+- The harness (`bench/wasi.py`) crashed on a dangling symbolic link a suite program
+  leaves in its directory; links are now recorded by their target.
+- The machine restarted three times during the run; every step that was cut was resumed
+  with `--resume`.
+
+### Not done in F
+
+- 14 functions of preview 1 have no model: `fd_allocate`, `fd_fdstat_set_rights`,
+  `fd_filestat_set_times`, `fd_renumber`, `path_filestat_set_times`, `path_link`,
+  `path_readlink`, `path_symlink`, `poll_oneoff`, `proc_raise` and the four `sock_*`.
+  A program that imports one is lifted and certified, and runs until it calls it.
+- No symbolic links, no rights, one preopened directory, no timestamps.
+- The pointer-bounds statement is proved for the model's calls, not yet for whole
+  functions on all inputs (workstream E).
+- `wasmtime` rejects exit codes of 126 and above; the model follows Node there.
+- The official WASI test suite: 32 of 72 programs do not agree with both runtimes (20
+  for a missing function, 12 for gaps in directory descriptors, timestamps, rights and
+  `O_APPEND`; see the results above). Directory sizes are 0 in the model.
+- The compiled reference definition (`--cps` in the runners) copies the memory on every
+  store and keeps the copies since traps carry the store; only the direct-style
+  interpreter was repaired (see above). The same holds on `main`.
 
 ## Dead ends
 

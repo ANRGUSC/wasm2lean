@@ -49,10 +49,23 @@ CHUNK = 48           # instructions per code definition (code that is not lifted
 # leaves of a summary are rendered twice: against an abstract continuation (segment
 # lemma) and against the real nodes (node equation)
 TOK_O, TOK_I, TOK_U = '\x01O\x02', '\x01I\x02', '\x01U\x02'
-LEAF_RE = re.compile('\x01(\\d+|[OIU])\x02')
-ABS_FIXED = {'O': '(k .oof)', 'I': '(k .invalid)', 'U': '(k .unsupported)'}
-CONC_FIXED = {'O': '.oof', 'I': '.invalid', 'U': '.unsupported'}
+# what a call does with a callee that trapped or exited: functions of the store it left
+TOK_TF, TOK_XF = '\x01A\x02', '\x01B\x02'
+LEAF_RE = re.compile('\x01(\\d+|[OIUAB])\x02')
+ABS_FIXED = {'O': '(k .oof)', 'I': '(k .invalid)', 'U': '(k .unsupported)',
+             'A': '(fun st => k (.trap st))', 'B': '(fun x st => k (.exit x st))'}
+CONC_FIXED = {'O': '.oof', 'I': '.invalid', 'U': '.unsupported',
+              'A': '(fun st => .trap st)', 'B': '(fun x st => .exit x st)'}
 
+
+# The functions of WASI preview 1 that the model has (lean/Wasm2Lean/Wasi.lean, `Fn`), and those that
+# return nothing through memory (`Fn.writes = false`).  Untrusted: Lean checks `Wasi.importsOK`.
+WASI_FNS = frozenset("""args_get args_sizes_get environ_get environ_sizes_get clock_res_get clock_time_get fd_advise
+fd_close fd_datasync fd_fdstat_get fd_fdstat_set_flags fd_filestat_get fd_filestat_set_size fd_pread fd_prestat_get
+fd_prestat_dir_name fd_pwrite fd_read fd_readdir fd_seek fd_sync fd_tell fd_write path_create_directory
+path_filestat_get path_open path_remove_directory path_rename path_unlink_file proc_exit random_get sched_yield""".split())
+WASI_NOWRITE = frozenset("""fd_advise fd_close fd_datasync fd_fdstat_set_flags fd_filestat_set_size fd_sync
+path_create_directory path_remove_directory path_rename path_unlink_file proc_exit sched_yield""".split())
 
 class Unsupported(Exception):
     pass
@@ -128,14 +141,15 @@ class Segment:
 class St:
     """symbolic machine state"""
 
-    def __init__(self, stack, locals_, mem, globals_):
+    def __init__(self, stack, locals_, mem, globals_, w='w'):
         self.stack = stack        # list of (E, ty), bottom .. top
         self.locals = locals_     # list of E
         self.mem = mem            # str
         self.globals = globals_   # list of E
+        self.w = w                # str: the world (host state and trace of host calls)
 
     def copy(self):
-        return St(list(self.stack), list(self.locals), self.mem, list(self.globals))
+        return St(list(self.stack), list(self.locals), self.mem, list(self.globals), self.w)
 
     def maxsize(self):
         m = 1
@@ -532,14 +546,14 @@ class FuncLifter:
         return ''.join(' lf%d' % i for i in range(n))
 
     def state_params(self, stack_types, lo=0):
-        s = ' (mem : Mem)'
+        s = ' (mem : Mem) (w : World σ)'
         s += ''.join(' (g%d : %s)' % (i, LEAN_TY[t]) for i, t in enumerate(self.gtys))
         s += ''.join(' (l%d : %s)' % (i, LEAN_TY[t]) for i, t in enumerate(self.ltys))
         s += ''.join(' (s%d : %s)' % (i, LEAN_TY[t]) for i, t in enumerate(stack_types) if i >= lo)
         return s
 
     def state_vars(self, stack_types, lo=0):
-        s = ' mem'
+        s = ' mem w'
         s += ''.join(' g%d' % i for i in range(len(self.gtys)))
         s += ''.join(' l%d' % i for i in range(len(self.ltys)))
         s += ''.join(' s%d' % i for i in range(lo, len(stack_types)))
@@ -551,7 +565,7 @@ class FuncLifter:
                   [E('g%d' % i) for i in range(len(self.gtys))])
 
     def state_args(self, st, stack):
-        s = ' ' + st.mem
+        s = ' ' + st.mem + ' ' + st.w
         s += ''.join(' ' + e.s for e in st.globals)
         s += ''.join(' ' + e.s for e in st.locals)
         s += ''.join(' ' + e.s for e, _ in stack)
@@ -560,25 +574,26 @@ class FuncLifter:
     def vals(self, pairs):
         return '[' + ', '.join('.%s %s' % (t, e) for e, t in pairs) + ']'
 
-    def store_term(self, mem, globs):
-        return '⟨%s, %s⟩' % (mem, self.vals(list(zip(globs, self.gtys))))
+    def store_term(self, mem, globs, w):
+        return '⟨%s, %s, %s⟩' % (mem, self.vals(list(zip(globs, self.gtys))), w)
 
     def trap_leaf(self, st):
-        # Capture the store before constructing the success path, which mutates st.
-        term = '(.trap %s)' % self.store_term(st.mem, st.globals)
+        """a trap in state `st`: it carries the store of that state (memory, globals, world).
+        Call it before the instruction's own effect is applied to `st`."""
+        term = '(.trap %s)' % self.store_term(st.mem, st.globals, st.w)
         return self.leaf('(k %s)' % term, term)
 
     def cfg(self, st, stack):
         """configuration of one block level: `stack` is that level's operand stack, bottom first"""
         return '⟨%s, %s, %s⟩' % (self.vals(list(reversed(stack))), self.vals(list(zip(st.locals, self.ltys))),
-                                 self.store_term(st.mem, st.globals))
+                                 self.store_term(st.mem, st.globals, st.w))
 
     def config_vars(self, frame, stack_types):
         h = len(stack_types)
         stk = '[' + ', '.join('.%s s%d' % (stack_types[i], i) for i in reversed(range(frame.base, h))) + ']'
         loc = '[' + ', '.join('.%s l%d' % (t, i) for i, t in enumerate(self.ltys)) + ']'
         glb = '[' + ', '.join('.%s g%d' % (t, i) for i, t in enumerate(self.gtys)) + ']'
-        return '⟨%s, %s, ⟨mem, %s⟩⟩' % (stk, loc, glb)
+        return '⟨%s, %s, ⟨mem, %s, w⟩⟩' % (stk, loc, glb)
 
     def kapp(self, fr):
         """the continuation of level `fr` at a node of that level"""
@@ -659,7 +674,7 @@ class FuncLifter:
         below = '[' + ', '.join('.%s s%d' % (ch.slot_types[i], i) for i in reversed(range(fr.base, base))) + ']'
         kp = self.kapp(fr)
         kseq = '(seqK (fun c => execK %s %s c %s) %s)' % (rest, self.ENV, kp, kp)
-        params = '(host : Host) (fuel : Nat)' + self.lf_params(ch.nloops) + \
+        params = '{σ : Type} (host : Host σ) (fuel : Nat)' + self.lf_params(ch.nloops) + \
                  ''.join(' (s%d : %s)' % (i, LEAN_TY[t]) for i, t in enumerate(ch.slot_types))
         if kind == 'loop':
             ch.d = fr.nloops
@@ -668,17 +683,17 @@ class FuncLifter:
             if len(ins[2].instrs) > 0:
                 self.need.add((ins[2].id, 0))
             ch.lp = (bodyc, np_, nr, below, kseq)
-            self.kdefs.append('defnode %s %s : Res → FRes :=\n  loopStepK (loopK (fun c kk => execK %s %s c kk) %d %d %s %s lf%d) %d %d %s %s'
+            self.kdefs.append('defnode %s %s : Res σ → FRes σ :=\n  loopStepK (loopK (fun c kk => execK %s %s c kk) %d %d %s %s lf%d) %d %d %s %s'
                               % (ch.kname, params, bodyc, self.ENV, np_, nr, below, kseq, ch.d, np_, nr, below, kseq))
         else:
             # the continuation as a function of the parent continuation and of the code after the block
             ch.kaname = '%s.KA%d' % (self.F, n)
             slots = range(fr.base, base)
-            self.kdefs.append('defnode %s (host : Host) (fuel : Nat) (k : Res → FRes) (after : Instrs)%s : Res → FRes :=\n'
+            self.kdefs.append('defnode %s {σ : Type} (host : Host σ) (fuel : Nat) (k : Res σ → FRes σ) (after : Instrs)%s : Res σ → FRes σ :=\n'
                               '  blockK %d %s (seqK (fun c => execK after %s c k) k)'
                               % (ch.kaname, ''.join(' (s%d : %s)' % (i, LEAN_TY[ch.slot_types[i]]) for i in slots),
                                  nr, below, self.ENV))
-            self.kdefs.append('defnode %s %s : Res → FRes :=\n  %s host fuel %s %s%s'
+            self.kdefs.append('defnode %s %s : Res σ → FRes σ :=\n  %s host fuel %s %s%s'
                               % (ch.kname, params, ch.kaname, kp, rest, ''.join(' s%d' % i for i in slots)))
         self.frames[key] = ch
         return ch
@@ -693,7 +708,7 @@ class FuncLifter:
             self.work.append(nd)
             if pos < len(L.instrs):
                 self.need.add((L.id, pos))
-            self.ndefs.append('defnode %s (host : Host) (fuel : Nat)%s%s : FRes :=\n  execK %s %s %s %s'
+            self.ndefs.append('defnode %s {σ : Type} (host : Host σ) (fuel : Nat)%s%s : FRes σ :=\n  execK %s %s %s %s'
                               % (nd.name, self.lf_params(fr.nloops), self.state_params(stack_types),
                                  self.cname(L, pos), self.ENV, self.config_vars(fr, stack_types), self.kapp(fr)))
         return nd
@@ -709,7 +724,7 @@ class FuncLifter:
             fr.hdr = nd
             self.work.append(nd)
             bodyc, np_, nr, below, kseq = fr.lp
-            self.ndefs.append('defnode %s (host : Host) (fuel : Nat)%s%s : FRes :=\n  loopK (fun c kk => execK %s %s c kk) %d %d %s %s lf%d %s'
+            self.ndefs.append('defnode %s {σ : Type} (host : Host σ) (fuel : Nat)%s%s : FRes σ :=\n  loopK (fun c kk => execK %s %s c kk) %d %d %s %s lf%d %s'
                               % (nd.name, self.lf_params(fr.nloops), self.state_params(stack_types),
                                  bodyc, self.ENV, np_, nr, below, kseq, fr.d, self.config_vars(fr, stack_types)))
         return fr.hdr
@@ -723,7 +738,7 @@ class FuncLifter:
         return st.stack[len(st.stack) - n:] if n else []
 
     def ret(self, st):
-        return '.ok %s %s' % (self.vals(self.top(st, len(self.ft[1]))), self.store_term(st.mem, st.globals))
+        return '.ok %s %s' % (self.vals(self.top(st, len(self.ft[1]))), self.store_term(st.mem, st.globals, st.w))
 
     # ---------- leaves ----------
     def exec_abs(self, L, pos, st, fr, stack):
@@ -862,25 +877,26 @@ class FuncLifter:
                 n = len(ps)
                 args = S[len(S) - n:] if n else []
                 del S[len(S) - n:]
-                store = self.store_term(st.mem, st.globals)
+                store = self.store_term(st.mem, st.globals, st.w)
                 if op == 'call_indirect':
                     callee = 'callIndirectFn %s %d ⟨%s, %s⟩ %s %s %s' % (
                         self.ENV, ins[2], vt_list(ps), vt_list(rs), idx, self.vals(args), store)
                 elif ins[1] < self.m.n_imported_funcs:
-                    callee = 'host.call %d %s %s' % (ins[1], self.vals(args), store)
+                    callee = 'hostCall host %d %s %s' % (ins[1], self.vals(args), store)
                 else:
-                    callee = 'f%d host fuel %s%s%s' % (ins[1], st.mem, ''.join(' ' + g.s for g in st.globals),
+                    callee = 'f%d host fuel %s %s%s%s' % (ins[1], st.mem, st.w, ''.join(' ' + g.s for g in st.globals),
                                                         ''.join(' ' + e.s for e, _ in args))
-                r = ctx.name('r'); mv = ctx.name('mem'); gv = ctx.name('gs')
+                r = ctx.name('r'); mv = ctx.name('mem'); gv = ctx.name('gs'); wv = ctx.name('w')
                 for k, t in enumerate(rs):
                     if t not in NUMERIC: raise Unsupported('result type ' + t)
                     S.append((E(proj(r, k, len(rs))), t))
                 st.mem = mv
+                st.w = wv
                 st.globals = [E(proj(gv, k, len(self.gtys))) for k in range(len(self.gtys))]
                 rest = self.seq(L, pos + 1, st, fr, ctx)
-                return 'callRetK %s %s (%s) (fun (%s : %s) (%s : Mem) (%s : %s) => %s) %s %s %s %s' % (
-                    vt_list(rs), vt_list(self.gtys), callee, r, tuple_ty(rs), mv, gv, tuple_ty(self.gtys), rest,
-                    self.leaf('(fun st => k (.trap st))', '.trap'), TOK_O, TOK_I, TOK_U)
+                return 'callRetK %s %s (%s) (fun (%s : %s) (%s : Mem) (%s : %s) (%s : World σ) => %s) %s %s %s %s %s' % (
+                    vt_list(rs), vt_list(self.gtys), callee, r, tuple_ty(rs), mv, gv, tuple_ty(self.gtys), wv, rest,
+                    TOK_TF, TOK_XF, TOK_O, TOK_I, TOK_U)
             elif op == 'drop':
                 S.pop()
             elif op == 'select':
@@ -914,24 +930,24 @@ class FuncLifter:
                     return 'let %s := %s\n    %s' % (t, e, self.seq(L, pos + 1, st, fr, ctx))
                 st.globals[ins[1]] = e
             elif op == 'load':
-                trap = self.trap_leaf(st)
                 a, _ = S.pop()
                 fn, conv, ty = LOADS[ins[1]]
                 x = ctx.name('x')
                 S.append((E(conv % x if conv else x, 2 if conv else 1), ty))
                 cur = st.mem
+                tw = self.trap_leaf(st)
                 rest = self.seq(L, pos + 1, st, fr, ctx)
-                return 'optK (Mem.%s %s (BitVec.toNat %s + %d)) (fun %s => %s) %s' % (fn, cur, a, ins[3], x, rest, trap)
+                return 'optK (Mem.%s %s (BitVec.toNat %s + %d)) (fun %s => %s) %s' % (fn, cur, a, ins[3], x, rest, tw)
             elif op == 'store':
-                trap = self.trap_leaf(st)
                 v, _ = S.pop(); a, _ = S.pop()
                 fn, conv = STORES[ins[1]]
                 mv = ctx.name('mem')
                 old = st.mem
+                tw = self.trap_leaf(st)      # the store before the write
                 st.mem = mv
                 rest = self.seq(L, pos + 1, st, fr, ctx)
                 return 'optK (Mem.%s %s (BitVec.toNat %s + %d) %s) (fun %s => %s) %s' % (
-                    fn, old, a, ins[3], (conv % v) if conv else v, mv, rest, trap)
+                    fn, old, a, ins[3], (conv % v) if conv else v, mv, rest, tw)
             elif op == 'memory.size':
                 S.append((E('(BitVec.ofNat 32 (Mem.pages %s))' % st.mem, 2), 'i32'))
             elif op == 'memory.grow':
@@ -943,19 +959,21 @@ class FuncLifter:
                 rest = self.seq(L, pos + 1, st, fr, ctx)
                 return 'growK %s %s (fun %s %s => %s)' % (old, n, mv, p, rest)
             elif op == 'memory.copy':
-                trap = self.trap_leaf(st)
                 n, _ = S.pop(); s, _ = S.pop(); d, _ = S.pop()
-                mv = ctx.name('mem'); old = st.mem; st.mem = mv
+                mv = ctx.name('mem'); old = st.mem
+                tw = self.trap_leaf(st)      # the store before the write
+                st.mem = mv
                 rest = self.seq(L, pos + 1, st, fr, ctx)
                 return 'optK (Mem.copy %s (BitVec.toNat %s) (BitVec.toNat %s) (BitVec.toNat %s)) (fun %s => %s) %s' % (
-                    old, d, s, n, mv, rest, trap)
+                    old, d, s, n, mv, rest, tw)
             elif op == 'memory.fill':
-                trap = self.trap_leaf(st)
                 n, _ = S.pop(); v, _ = S.pop(); d, _ = S.pop()
-                mv = ctx.name('mem'); old = st.mem; st.mem = mv
+                mv = ctx.name('mem'); old = st.mem
+                tw = self.trap_leaf(st)      # the store before the write
+                st.mem = mv
                 rest = self.seq(L, pos + 1, st, fr, ctx)
                 return 'optK (Mem.fill %s (BitVec.toNat %s) %s (BitVec.toNat %s)) (fun %s => %s) %s' % (
-                    old, d, v, n, mv, rest, trap)
+                    old, d, v, n, mv, rest, tw)
             elif op in ('i32.const', 'i64.const', 'f32.const', 'f64.const'):
                 ty = op[:3]
                 S.append((lit(ty, ins[1]), ty))
@@ -974,7 +992,6 @@ class FuncLifter:
                 elif o in ('shl', 'shrS', 'shrU', 'rotl', 'rotr'):
                     S.append((E('(%s.%s %s %s)' % (ns, o, a, b), a.n + b.n + 1), ty))
                 else:
-                    trap = self.trap_leaf(st)
                     if o == 'divS':
                         r = E('(BitVec.sdiv %s %s)' % (a, b), a.n + b.n + 1)
                     elif o == 'divU':
@@ -984,11 +1001,12 @@ class FuncLifter:
                     else:
                         r = E('(%s %% %s)' % (a, b), a.n + b.n + 1)
                     S.append((r, ty))
+                    tw = self.trap_leaf(st)
                     rest = self.seq(L, pos + 1, st, fr, ctx)
                     if o == 'divS':
                         return 'bif %s.isZero %s then %s else (bif %s.divSOvf %s %s then %s else (%s))' % (
-                            ns, b, trap, ns, a, b, trap, rest)
-                    return 'bif %s.isZero %s then %s else (%s)' % (ns, b, trap, rest)
+                            ns, b, tw, ns, a, b, tw, rest)
+                    return 'bif %s.isZero %s then %s else (%s)' % (ns, b, tw, rest)
             elif op == 'ieqz':
                 w = 32 if ins[1] == 'w32' else 64
                 a, _ = S.pop()
@@ -1019,14 +1037,14 @@ class FuncLifter:
                     b, _ = S.pop(); a, _ = S.pop()
                     S.append((E('(%s.binop host.nan .%s %s %s)' % (FNS[fo[1]], fo[2], a, b), a.n + b.n + 1), fo[1]))
                 elif kind == 'trunc':
-                    trap = self.trap_leaf(st)
                     _, dst, src, sg = fo
                     a, _ = S.pop()
                     x = ctx.name('x')
                     S.append((E(x), dst))
+                    tw = self.trap_leaf(st)
                     rest = self.seq(L, pos + 1, st, fr, ctx)
                     return 'optK (%s.toI%s %s %s) (fun %s => %s) %s' % (
-                        FNS[src], dst[1:], 'true' if sg else 'false', a, x, rest, trap)
+                        FNS[src], dst[1:], 'true' if sg else 'false', a, x, rest, tw)
                 elif kind == 'truncSat':
                     _, dst, src, sg = fo
                     a, _ = S.pop()
@@ -1068,22 +1086,22 @@ class FuncLifter:
         hole_params = ''.join(' (%s : Instrs)' % h for _, h in holes)
         hole_consts = ''.join(' ' + self.cname(self.lists[c], p) for (c, p), _ in holes)
         ts = nd.stack_types
-        self.lemmas.append('theorem %s.seg (host : Host) (fuel : Nat) (k : Res → FRes)%s%s :\n    execK %s %s %s k =\n    %s := by kernel_rfl'
+        self.lemmas.append('theorem %s.seg {σ : Type} (host : Host σ) (fuel : Nat) (k : Res σ → FRes σ)%s%s :\n    execK %s %s %s k =\n    %s := by kernel_rfl'
                            % (nd.name, hole_params, self.state_params(ts, fr.base), gapp, self.ENV,
                               self.config_vars(fr, ts), self.render(body, 0)))
         conc = self.render(body, 1)
         inst = '%s.seg host fuel %s%s%s' % (nd.name, self.kapp(fr), hole_consts, self.state_vars(ts, fr.base))
         if nd.kind == 'plain':
-            params = '(host : Host) (fuel : Nat)' + self.lf_params(fr.nloops) + self.state_params(ts)
+            params = '{σ : Type} (host : Host σ) (fuel : Nat)' + self.lf_params(fr.nloops) + self.state_params(ts)
             lhs = '%s host fuel%s%s' % (nd.name, self.lf_args(fr.nloops), self.state_vars(ts))
             self.eqs.append((nd.name + '.eq', params, lhs, conc, 'kernel_exact (%s)' % inst))
         else:
             bodyc, np_, nr, below, kseq = fr.lp
             outer = self.lf_params(fr.d)
-            params0 = '(host : Host) (fuel : Nat)' + outer + self.state_params(ts)
+            params0 = '{σ : Type} (host : Host σ) (fuel : Nat)' + outer + self.state_params(ts)
             lhs0 = '%s host fuel%s 0%s' % (nd.name, self.lf_args(fr.d), self.state_vars(ts))
             self.eqs.append((nd.name + '.eq_zero', params0, lhs0, '.oof', 'kernel_rfl'))
-            params = '(host : Host) (fuel : Nat)' + self.lf_params(fr.nloops) + self.state_params(ts)
+            params = '{σ : Type} (host : Host σ) (fuel : Nat)' + self.lf_params(fr.nloops) + self.state_params(ts)
             lhs = '%s host fuel%s (lf%d + 1)%s' % (nd.name, self.lf_args(fr.d), fr.d, self.state_vars(ts))
             cfgv = self.config_vars(fr, ts)
             step = 'loopK_succ (fun c kk => execK %s %s c kk) %d %d %s %s lf%d %s' % (
@@ -1098,7 +1116,7 @@ class FuncLifter:
                 raise Unsupported('type ' + t)
         F = self.F
         top = Frame(kind='func', base=0, np=0, nr=len(self.ft[1]), kname='%s.K0' % F)
-        self.kdefs.append('defnode %s.K0 : Res → FRes := finishK %d' % (F, len(self.ft[1])))
+        self.kdefs.append('defnode %s.K0 {σ : Type} : Res σ → FRes σ := finishK %d' % (F, len(self.ft[1])))
         n0 = self.node_plain(self.root, 0, top, [])
         nargs = len(self.ft[0])
         ev = self.ml.entry_vars(self.fidx)
@@ -1109,7 +1127,7 @@ class FuncLifter:
                          '%s host 0%s' % (F, ev), '.oof', 'kernel_rfl'))
         self.eqs.append(('%s.eq_succ' % F, self.ml.entry_params(self.fidx, fuel=True),
                          '%s host (fuel + 1)%s' % (F, ev), '%s host fuel%s%s' % (n0.name, ev, zeros),
-                         'kernel_exact (invoke_succ host fuel module %d %s ⟨mem, %s⟩ ⟨%d, %s, %s⟩ (by kernel_rfl) (by kernel_rfl))'
+                         'kernel_exact (invoke_succ host fuel module %d %s ⟨mem, %s, w⟩ ⟨%d, %s, %s⟩ (by kernel_rfl) (by kernel_rfl))'
                          % (self.fidx, args, glob, self.tidx, vt_list(self.decl_locals), self.body_name())))
         while self.work:
             self.lift_node(self.work.pop(0))
@@ -1242,17 +1260,19 @@ class ModuleLifter:
                 raise Unsupported('global type ' + t)
         self.report = {}
         self.frame_tamper = None        # negative controls replace the computed effects
+        self.wasi_tamper = None
+        self.wasi_frames = True         # also analyse under the WASI interface contract
 
     def entry_params(self, f, fuel):
         ps, _ = self.m.func_type(f)
-        s = '(host : Host)' + (' (fuel : Nat)' if fuel else '') + ' (mem : Mem)'
+        s = '{σ : Type} (host : Host σ)' + (' (fuel : Nat)' if fuel else '') + ' (mem : Mem) (w : World σ)'
         s += ''.join(' (g%d : %s)' % (i, LEAN_TY[t]) for i, t in enumerate(self.gtys))
         s += ''.join(' (a%d : %s)' % (i, LEAN_TY[t]) for i, t in enumerate(ps))
         return s
 
     def entry_vars(self, f):
         ps, _ = self.m.func_type(f)
-        return ' mem' + ''.join(' g%d' % i for i in range(len(self.gtys))) + ''.join(' a%d' % i for i in range(len(ps)))
+        return ' mem w' + ''.join(' g%d' % i for i in range(len(self.gtys))) + ''.join(' a%d' % i for i in range(len(ps)))
 
     # ---------- module literal ----------
     def const_expr(self, instrs):
@@ -1456,15 +1476,31 @@ class ModuleLifter:
         return out
 
     # ---- frame analysis: an effect for every function, checked by Lean (Wasm2Lean.Frame)
-    def frame_effects(self):
-        """The effect (top, wr, gr, gs) of every function index, and of the table.
+    def wasi_imports(self):
+        """{function import index: name} for the imports that are functions of the WASI model"""
+        out, i = {}, 0
+        for mod, name, d in self.m.imports:
+            if d[0] != 'func':
+                continue
+            if bytes(mod) == b'wasi_snapshot_preview1' and bytes(name).decode('utf8', 'replace') in WASI_FNS:
+                out[i] = bytes(name).decode()
+            i += 1
+        return out
+
+    def frame_effects(self, wasi=False):
+        """The effect (top, wr, gr, gs, imp) of every function index, and of the table;
+        `imp` is the bit mask of the imports the function may call.
+
+        `wasi`: an import that is a function of WASI preview 1 is given the effect its
+        interface contract allows (memory writes only if the function returns something
+        through memory, no growth, no global) instead of "anything".
 
         Untrusted: Lean checks every body against the effect claimed here, so a wrong
         answer gives a rejected `fN.frame_ok`, never a wrong contract."""
         m = self.m
         nimp = m.n_imported_funcs
         n = nimp + len(m.funcs)
-        TOP, BOT = (True, False, False, 0), (False, False, False, 0)
+        BOT = (False, False, False, 0, 0)
         local = []
         for _, _, body in m.funcs:
             wr = gr = ind = False
@@ -1489,13 +1525,15 @@ class ModuleLifter:
                     elif op == 'call_indirect':
                         ind = True
             local.append((wr, gr, gs, sorted(calls), ind))
-        eff = [TOP] * nimp + [(False, l[0], l[1], l[2]) for l in local]
+        wi = self.wasi_imports() if wasi else {}
+        eff = [((False, wi[i] not in WASI_NOWRITE, False, 0, 1 << i) if i in wi else (True, False, False, 0, 1 << i))
+               for i in range(nimp)] + [(False, l[0], l[1], l[2], 0) for l in local]
         table = sorted(set(x for _, fs in m.elems for x in fs if x is not None and x < n))
 
         def join(a, b):
             if a[0] or b[0]:
-                return TOP
-            return (False, a[1] or b[1], a[2] or b[2], a[3] | b[3])
+                return (True, False, False, 0, a[4] | b[4])
+            return (False, a[1] or b[1], a[2] or b[2], a[3] | b[3], a[4] | b[4])
         tsup = BOT
         changed = True
         while changed:
@@ -1517,19 +1555,59 @@ class ModuleLifter:
         return eff, tsup
 
     def frame_parts(self):
-        """Lean text of the frame analysis: (module level, per group, closing part)"""
-        m = self.m
-        nimp = m.n_imported_funcs
-        n = nimp + len(m.funcs)
+        """Lean text of the frame analyses: (module level, per group, closing part).
+
+        Always: the analysis that assumes nothing about the imports (`frame`, for every host
+        whose table is private).  When the module imports functions of WASI preview 1: a
+        second one under their interface contract (`wasi.frame`, for every host that
+        satisfies `Wasi.Contract`)."""
         eff, tsup = self.frame_effects()
         if self.frame_tamper is not None:           # negative controls only
             eff, tsup = self.frame_tamper(eff, tsup)
-        BOT = (False, False, False, 0)
+        mod, groups, fin, self.frame_report = self.frame_emit(eff, tsup, False)
+        self.frame_report['host'] = self.host_report(eff)
+        if self.wasi_imports() and self.wasi_frames:
+            eff2, tsup2 = self.frame_effects(wasi=True)
+            if self.wasi_tamper is not None:        # negative controls only
+                eff2, tsup2 = self.wasi_tamper(eff2, tsup2)
+            m2, g2, f2, rep2 = self.frame_emit(eff2, tsup2, True)
+            mod = mod + m2
+            groups = [a + b for a, b in zip(groups, g2)]
+            fin = fin + f2
+            self.frame_report['wasi'] = rep2
+        return mod, groups, fin
+
+    def host_report(self, eff):
+        """what every exported function may ask of the host: read off the import masks"""
+        m = self.m
+        nimp = m.n_imported_funcs
+        names = []
+        for mod, name, d in m.imports:
+            if d[0] == 'func':
+                names.append('%s.%s' % (bytes(mod).decode('utf8', 'replace'), bytes(name).decode('utf8', 'replace')))
+        out = {}
+        for name, kind, idx in m.exports:
+            if kind != 0 or idx >= len(eff):
+                continue
+            mask = eff[idx][4]
+            out[bytes(name).decode('utf8', 'replace')] = {
+                'function': idx,
+                'may_call': [names[i] for i in range(nimp) if mask >> i & 1],
+                'never_calls': [names[i] for i in range(nimp) if not mask >> i & 1]}
+        return {'imports': names, 'exports': out}
+
+    def frame_emit(self, eff, tsup, wasi):
+        m = self.m
+        nimp = m.n_imported_funcs
+        n = nimp + len(m.funcs)
+        BOT = (False, False, False, 0, 0)
+        E, T, FR = ('wasi.effs', 'wasi.tsup', 'wasi') if wasi else ('effs', 'tsup', 'frame')
+        OK, FN, MAIN = ('wasi_ok', 'wasi_frame', 'wasi.frame') if wasi else ('frame_ok', 'frame', 'frame')
         names = {}
 
         def ename(e):
             if e not in names:
-                names[e] = 'effs.e%d' % len(names)
+                names[e] = '%s.e%d' % (E, len(names))
             return names[e]
         runs = []                                   # (first index, effect)
         for i, e in enumerate(eff + [BOT]):         # indices past the last function: nothing
@@ -1543,70 +1621,85 @@ class ModuleLifter:
             return '.node %d (%s) (%s)' % (runs[mid][0], tree(lo, mid), tree(mid, hi))
         body = tree(0, len(runs))
         tname = ename(tsup)
-        mod = ['/-! ### frame analysis: the effect of every function (checked below, see Wasm2Lean.Frame) -/']
-        for e, nm in sorted(names.items(), key=lambda kv: int(kv[1][6:])):
-            mod.append('def %s : Frame.Eff := ⟨%s, %s, %s, %d⟩' % (
-                nm, *('true' if x else 'false' for x in e[:3]), e[3]))
-        mod.append('def effs.tree : Frame.ETree := %s' % body)
-        mod.append('def effs (i : Nat) : Frame.Eff := effs.tree.get i')
-        mod.append('def tsup : Frame.Eff := %s' % tname)
-        mod.append('theorem frame.table : Frame.checkTable effs tsup elems = true := krfl%')
-        mod.append('theorem frame.imports : Frame.importsTop effs %d = true := krfl%%\n' % nimp)
+        if wasi:
+            mod = ['/-! ### frame analysis under the interface contract of WASI preview 1 (see Wasm2Lean.WasiContract) -/']
+        else:
+            mod = ['/-! ### frame analysis: the effect of every function (checked below, see Wasm2Lean.Frame) -/']
+        for e, nm in sorted(names.items(), key=lambda kv: int(kv[1][len(E) + 2:])):
+            mod.append('def %s : Frame.Eff := ⟨%s, %s, %s, %d, %d⟩' % (
+                nm, *('true' if x else 'false' for x in e[:3]), e[3], e[4]))
+        mod.append('def %s.tree : Frame.ETree := %s' % (E, body))
+        mod.append('def %s (i : Nat) : Frame.Eff := %s.tree.get i' % (E, E))
+        mod.append('def %s : Frame.Eff := %s' % (T, tname))
+        mod.append('theorem %s.table : Frame.checkTable %s %s elems = true := krfl%%' % (FR, E, T))
+        if wasi:
+            mod.append('theorem wasi.imports : Wasi.importsOK module wasi.effs %d = true := krfl%%\n' % nimp)
+            hyp = '(hc : Wasi.Contract module host)'
+            hostok = '(Wasi.Contract.hostOK hc wasi.effs (by kernel_exact wasi.imports))'
+        else:
+            mod.append('theorem frame.imports : Frame.importsTop effs %d = true := krfl%%\n' % nimp)
+            hyp = '(hp : host.indirect = none)'
+            hostok = '(Frame.hostOK_of_top module effs (by kernel_exact frame.imports) host hp)'
         groups = []
         for j, (i0, i1) in enumerate(self.fgroups):
             o = []
             fls = [self.lifters[i + nimp] for i in range(i0, i1)]
             for fl in fls:
-                o.append('theorem %s.frame_ok : Frame.checkFn effs tsup (effs %d) %s = true := krfl%%' % (
-                    fl.F, fl.fidx, fl.body_name()))
-            proof = '(Frame.CheckFrom.nil effs tsup %d)' % (nimp + i1)
+                o.append('theorem %s.%s : Frame.checkFn %s %s (%s %d) %s = true := krfl%%' % (
+                    fl.F, OK, E, T, E, fl.fidx, fl.body_name()))
+            proof = '(Frame.CheckFrom.nil %s %s %d)' % (E, T, nimp + i1)
             for fl in reversed(fls):
-                proof = '(Frame.CheckFrom.cons %d %s %s.frame_ok %s)' % (fl.tidx, vt_list(fl.decl_locals), fl.F, proof)
-            o.append('theorem frame.g%d : Frame.CheckFrom effs tsup %d funcs.l%d := by kernel_exact %s\n' % (
-                j, nimp + i0, j, proof))
+                proof = '(Frame.CheckFrom.cons %d %s %s.%s %s)' % (fl.tidx, vt_list(fl.decl_locals), fl.F, OK, proof)
+            o.append('theorem %s.g%d : Frame.CheckFrom %s %s %d funcs.l%d := by kernel_exact %s\n' % (
+                FR, j, E, T, nimp + i0, j, proof))
             groups.append(o)
         ng = len(self.fgroups)
-        fin = ['/-! ### frame contracts -/']
+        if wasi:
+            fin = ['/-! ### frame contracts for every host that satisfies the interface contract of WASI preview 1 -/']
+        else:
+            fin = ['/-! ### frame contracts -/']
         if ng == 0:
-            fin.append('theorem frame.funcs : Frame.CheckFrom effs tsup module.nImportedFuncs module.funcs := '
-                       'by kernel_exact (Frame.CheckFrom.nil effs tsup %d)' % nimp)
+            fin.append('theorem %s.funcs : Frame.CheckFrom %s %s module.nImportedFuncs module.funcs := '
+                       'by kernel_exact (Frame.CheckFrom.nil %s %s %d)' % (FR, E, T, E, T, nimp))
         for j in range(ng - 1, -1, -1):
             i0, i1 = self.fgroups[j]
-            nm = 'frame.funcs' if j == 0 else 'frame.t%d' % j
+            nm = '%s.funcs' % FR if j == 0 else '%s.t%d' % (FR, j)
             lst = 'funcs' if j == 0 else 'funcs.tl%d' % j
             start = 'module.nImportedFuncs' if j == 0 else '%d' % (nimp + i0)
             if j == ng - 1:
-                proof = 'frame.g%d' % j
+                proof = '%s.g%d' % (FR, j)
             else:
-                proof = '(Frame.CheckFrom.append funcs.l%d funcs.tl%d %d %d frame.g%d krfl%% frame.t%d)' % (
-                    j, j + 1, nimp + i0, nimp + i1, j, j + 1)
-            fin.append('theorem %s : Frame.CheckFrom effs tsup %s %s := by kernel_exact %s' % (
-                nm, start, 'module.funcs' if j == 0 else lst, proof))
+                proof = '(Frame.CheckFrom.append funcs.l%d funcs.tl%d %d %d %s.g%d krfl%% %s.t%d)' % (
+                    j, j + 1, nimp + i0, nimp + i1, FR, j, FR, j + 1)
+            fin.append('theorem %s : Frame.CheckFrom %s %s %s %s := by kernel_exact %s' % (
+                nm, E, T, start, 'module.funcs' if j == 0 else lst, proof))
         fin.append('/-- Every invocation, at every fuel, leaves a store related to the initial one by the frame\n'
                    '    relation of the function\'s effect. -/')
-        fin.append('theorem frame (host : Host) (fuel f : Nat) (args : List Value) (st : Store) :\n'
-                   '    Frame.FSat (effs f).R st (invoke host fuel module f args st) :=\n'
-                   '  Frame.sound module effs tsup frame.funcs frame.table host\n'
-                   '    (Frame.hostOK_of_top module effs (by kernel_exact frame.imports) host) fuel f args st')
+        fin.append('theorem %s {σ : Type} (host : Host σ) %s (fuel f : Nat) (args : List Value) (st : Store σ) :\n'
+                   '    Frame.FSat (%s f).R st (invoke host fuel module f args st) :=\n'
+                   '  Frame.sound module %s %s %s.funcs %s.table host\n'
+                   '    %s fuel f args st' % (MAIN, hyp, E, E, T, FR, FR, hostok))
         framed = sum(1 for e in eff[nimp:] if not e[0])
-        fin.append('theorem frame.count : Frame.countFramed effs %d = %d := krfl%%' % (n, framed))
+        # countFramed ranges over every function index: under the WASI contract the imports count too
+        fin.append('theorem %s.count : Frame.countFramed %s %d = %d := krfl%%' % (
+            FR, E, n, framed + sum(1 for e in eff[:nimp] if not e[0])))
         for i in range(nimp, n):
             e = eff[i]
-            fin.append('theorem f%d.frame (host : Host) (fuel : Nat) (args : List Value) (st : Store) :\n'
+            fin.append('theorem f%d.%s {σ : Type} (host : Host σ) %s (fuel : Nat) (args : List Value) (st : Store σ) :\n'
                        '    Frame.FSat (Frame.Eff.R %s) st (invoke host fuel module %d args st) :=\n'
-                       '  Frame.sound_at module effs tsup frame.funcs frame.table host\n'
-                       '    (Frame.hostOK_of_top module effs (by kernel_exact frame.imports) host) %d %s krfl%% fuel args st' % (
-                           i, ename(e), i, i, ename(e)))
+                       '  Frame.sound_at module %s %s %s.funcs %s.table host\n'
+                       '    %s %d %s krfl%% fuel args st' % (
+                           i, FN, hyp, ename(e), i, E, T, FR, FR, hostok, i, ename(e)))
         fin.append('')
         kinds = {}
         for e in eff[nimp:]:
             k = 'top' if e[0] else ('pure' if not (e[1] or e[2] or e[3]) else
                                     '+'.join(x for x, on in (('writes', e[1]), ('grows', e[2]), ('globals', e[3])) if on))
             kinds[k] = kinds.get(k, 0) + 1
-        self.frame_report = {'functions': n - nimp, 'framed': framed, 'kinds': kinds,
-                             'effects': {str(i): list(eff[i]) for i in range(nimp, n)},
-                             'table': list(tsup)}
-        return mod, groups, fin
+        rep = {'functions': n - nimp, 'framed': framed, 'kinds': kinds,
+               'effects': {str(i): list(eff[i]) for i in range(nimp, n)},
+               'table': list(tsup)}
+        return mod, groups, fin, rep
 
     def module_part(self):
         """module literal and its decode certificate"""
@@ -1699,7 +1792,7 @@ class ModuleLifter:
             nm = m.func_names.get(f)
             if nm:
                 out.append('/-- wasm function %d: `%s` -/' % (f, nm.replace('-/', '- /')))
-            out.append('def f%d %s : FRes :=\n  invoke host fuel module %d %s ⟨mem, %s⟩' % (
+            out.append('def f%d %s : FRes σ :=\n  invoke host fuel module %d %s ⟨mem, %s, w⟩' % (
                 f, self.entry_params(f, True), f,
                 '[' + ', '.join('.%s a%d' % (t, i) for i, t in enumerate(ps)) + ']',
                 '[' + ', '.join('.%s g%d' % (t, i) for i, t in enumerate(self.gtys)) + ']'))

@@ -169,7 +169,7 @@ def controls(src, data, ns):
     yield ('wrong-argument', 'a variable replaced by another one in one node equation', s3, ('reject', {nm}))
 
     def leaf(rhs):
-        return re.sub(r'\(\.trap ⟨[^⟩]*⟩\)', '.oof', rhs, count=1) if '(.trap ⟨' in rhs else None
+        return re.sub(r'\(\.trap ⟨[^⟩]*⟩\)', '.oof', rhs, count=1) if re.search(r'\(\.trap ⟨[^⟩]*⟩\)', rhs) else None
     s4, nm = mutate_theorem(src, leaf, 'eq')
     yield ('wrong-outcome', 'a `.trap` leaf replaced by `.oof` in one node equation', s4, ('reject', {nm}))
 
@@ -179,7 +179,8 @@ def controls(src, data, ns):
     s6, nm = mutate_theorem(src, value, 'seg')
     yield ('wrong-segment-value', 'a constant changed in one segment lemma (its node equation must fall with it)',
            s6, ('reject', {nm} | eqs_of(nm)) if nm else ('reject', None))
-    s7, nm = mutate_theorem(src, leaf, 'seg')
+    s7, nm = mutate_theorem(src, lambda rhs: re.sub(r'\(k \(\.trap ⟨[^⟩]*⟩\)\)', '(k .oof)', rhs, count=1)
+                            if re.search(r'\(k \(\.trap ⟨[^⟩]*⟩\)\)', rhs) else None, 'seg')
     yield ('wrong-segment-leaf', 'a segment lemma hands `.oof` instead of `.trap` to its continuation',
            s7, ('reject', {nm} | eqs_of(nm)) if nm else ('reject', None))
 
@@ -297,7 +298,7 @@ def frame_controls(data, hdata, ns):
             eff[f] = e
             return eff, tsup
         return t
-    BOT = (False, False, False, 0)
+    BOT = (False, False, False, 0, 0)
     src, ml = lift(data)
     yield ('frame-unmodified', 'module with stores, global writes, calls and an indirect call: frame contracts accepted',
            src, ('accept',))
@@ -308,7 +309,7 @@ def frame_controls(data, hdata, ns):
            lift(data, set_eff(w, BOT))[0], ('reject-incl', {'f%d.frame_ok' % w, 'decode_eq'}))
     e = effs[g]
     yield ('frame-global-dropped', 'a global that a function sets removed from its effect',
-           lift(data, set_eff(g, (False, e[1], e[2], 0)))[0], ('reject-incl', {'f%d.frame_ok' % g, 'decode_eq'}))
+           lift(data, set_eff(g, (False, e[1], e[2], 0, e[4])))[0], ('reject-incl', {'f%d.frame_ok' % g, 'decode_eq'}))
     yield ('frame-table-too-small', 'the effect of the function table claimed to be empty',
            lift(data, lambda eff, tsup: (eff, BOT))[0], ('reject-incl', {'frame.table', 'decode_eq'}))
     s2, nm = sub_first(src, r'^theorem frame\.count : Frame\.countFramed effs \d+ = (\d+)',
@@ -326,6 +327,177 @@ def frame_controls(data, hdata, ns):
     caller = min(int(k) for k, v in hml.frame_report['effects'].items() if v[0])
     yield ('frame-import-caller-claimed-pure', 'a function that calls an import claimed to change nothing',
            lift(hdata, set_eff(caller, BOT))[0], ('reject-incl', {'f%d.frame_ok' % caller, 'decode_eq'}))
+    # the set of imports a function may call (campaign 2, workstream F)
+    ce = tuple(hml.frame_report['effects'][str(caller)])
+    low = ce[4] & -ce[4]
+    yield ('frame-import-missing-from-mask', 'an import that a function calls left out of the set of imports it may call',
+           lift(hdata, set_eff(caller, ce[:4] + (ce[4] & ~low,)))[0], ('reject-incl', {'f%d.frame_ok' % caller, 'decode_eq'}))
+    yield ('frame-import-wrong-bit', 'import 0 claimed to be a call of import 1',
+           lift(hdata, set_eff(0, (True, False, False, 0, 2)))[0], ('reject-incl', {'frame.imports', 'decode_eq'}))
+
+
+# host calls: the world (host state and trace) that a call leaves, traps and exits
+HOST_CTL = '''(module
+  (import "env" "log" (func $log (param i32) (result i32)))
+  (import "env" "tick" (func $tick))
+  (memory 1)
+  (func (export "after") (param i32) (result i32)
+    (i32.load (call $log (local.get 0))))
+  (func (export "twice") (param i32) (result i32)
+    call $tick
+    (i32.div_u (i32.const 100) (call $log (local.get 0)))))
+'''
+
+
+def host_controls(ns):
+    """host calls: a lifter that loses a call from the trace, reports a trap in the wrong
+    world, or turns an exit of the callee into a trap must be rejected"""
+    wat = os.path.join(CTL, 'host-ctl.wat')
+    wasm = os.path.join(CTL, 'host-ctl.wasm')
+    open(wat, 'w').write(HOST_CTL)
+    subprocess.run(['node', os.path.join(ROOT, 'wat2wasm.js'), os.path.join(TOP, 'tools', 'node_modules', 'wabt'), wat, wasm],
+                   check=True, capture_output=True)
+    src = ModuleLifter(open(wasm, 'rb').read(), ns).lift()
+    yield ('host-unmodified', 'module that calls imports, then loads, divides', src, ('accept',))
+    for cid, desc, pat, fn in (
+            ('host-trap-in-old-world', 'a trap after a host call reported with the world before the call',
+             r'\(fun x\d+ => [^\n]*?\) \(\.trap ⟨mem\d*, \[\], (w\d+)⟩\)\) \(fun st => \.trap st\)',
+             lambda m: m.group(0)[:m.start(1) - m.start()] + 'w' + m.group(0)[m.end(1) - m.start():]),
+            ('host-call-not-in-trace', 'the code after a host call continues in the world before the call',
+             r'\.ok \[\.i32 x\d+\] ⟨mem\d+, \[\], (w\d+)⟩',
+             lambda m: m.group(0)[:m.start(1) - m.start()] + 'w' + m.group(0)[m.end(1) - m.start():]),
+            ('host-exit-as-trap', 'an exit of the callee turned into a trap',
+             r'\(fun x st => \.exit x st\)', lambda m: '(fun x st => .trap st)'),
+            ('host-wrong-import', 'a call of import 0 summarised as a call of import 1 (same arguments)',
+             r'hostCall host 0 ', lambda m: 'hostCall host 1 '),
+            ('host-trap-swallowed', 'a trap of the callee turned into a normal return',
+             r'\(fun st => \.trap st\)', lambda m: '(fun st => .ok [.i32 0#32] st)')):
+        s1, nm = sub_first(src, pat, fn)
+        yield (cid, desc, s1, ('reject-incl', {nm}))
+
+
+
+# the store of a trap: what a program wrote before it trapped is not rolled back
+TRAP_CTL = '''(module
+  (import "env" "poke" (func $poke (param i32) (result i32)))
+  (memory 1)
+  (global $g (mut i32) (i32.const 0))
+  (func $inner (param i32)
+    (i32.store (i32.const 0) (local.get 0))
+    (global.set $g (i32.const 9))
+    unreachable)
+  (func (export "fail") (param i32) (call $inner (local.get 0)) (global.set $g (i32.const 42)))
+  (func (export "div") (param i32 i32) (result i32)
+    (i32.store (i32.const 8) (local.get 0))
+    (global.set $g (local.get 1))
+    (i32.div_u (local.get 0) (local.get 1)))
+  (func (export "hostthen") (param i32) (result i32)
+    (i32.store (i32.const 16) (local.get 0))
+    (global.set $g (i32.const 5))
+    (i32.load (call $poke (local.get 0))))
+  (func (export "read") (result i32 i32)
+    (i32.load (i32.const 0)) (global.get $g)))
+'''
+
+
+def trap_controls(ns):
+    """the store of a trap: a lifter that rolls a write or a global back at a trap, drops
+    what a callee or the host wrote before it trapped, or lets the caller run on after a
+    callee's trap must be rejected"""
+    wat = os.path.join(CTL, 'trap-ctl.wat')
+    wasm = os.path.join(CTL, 'trap-ctl.wasm')
+    open(wat, 'w').write(TRAP_CTL)
+    subprocess.run(['node', os.path.join(ROOT, 'wat2wasm.js'), os.path.join(TOP, 'tools', 'node_modules', 'wabt'), wat, wasm],
+                   check=True, capture_output=True)
+    src = ModuleLifter(open(wasm, 'rb').read(), ns).lift()
+    yield ('trap-unmodified', 'module whose functions write memory and a global and then trap, '
+           'directly, in a callee and after a host call', src, ('accept',))
+    for cid, desc, pat, fn in (
+            ('trap-memory-rolled-back', 'the store of a trap reported with the memory before the write',
+             r'\(fun mem1 => \(\.trap ⟨(mem1), \[\.i32 9#32\], w⟩\)\)',
+             lambda m: m.group(0).replace('⟨mem1,', '⟨mem,')),
+            ('trap-global-rolled-back', 'the store of a trap reported with the global before the assignment',
+             r'\(fun mem1 => \(\.trap ⟨mem1, \[\.i32 (9#32)\], w⟩\)\)',
+             lambda m: m.group(0).replace('[.i32 9#32]', '[.i32 g0]')),
+            ('trap-callee-store-dropped', 'a trap of the callee reported with the store of the caller before the call',
+             r'\(fun \(r1 : Unit\)[^\n]*?\) \(fun st => \.trap st\)',
+             lambda m: m.group(0).replace('(fun st => .trap st)', '(fun st => .trap ⟨mem, [.i32 g0], w⟩)')),
+            ('trap-caller-runs-on', 'after a trap of the callee the next instruction of the caller is reported as executed',
+             r'\(fun \(r1 : Unit\)[^\n]*?\) \(fun st => \.trap st\)',
+             lambda m: m.group(0).replace('(fun st => .trap st)', '(fun st => .trap ⟨st.mem, [.i32 42#32], st.world⟩)')),
+            ('trap-division-store-early', 'a division trap reported with the store before the preceding write',
+             r'bif I32\.isZero l1 then \(\.trap ⟨mem1, \[\.i32 l1\], w⟩\)',
+             lambda m: 'bif I32.isZero l1 then (.trap ⟨mem, [.i32 g0], w⟩)'),
+            ('trap-host-store-dropped', 'a trap of an imported function reported with the store before the call '
+             '(what the host wrote and its trace entry lost)',
+             r'\(\.trap ⟨mem3, \[\.i32 gs4\.1\], w5⟩\)\) \(fun st => \.trap st\)',
+             lambda m: m.group(0).replace('(fun st => .trap st)', '(fun st => .trap ⟨mem1, [.i32 5#32], w⟩)')),
+            ('trap-exit-store-dropped', 'an exit of an imported function reported with the store before the call',
+             r'\(fun x st => \.exit x st\) \.oof \.invalid \.unsupported\) \(\.trap ⟨mem, \[\.i32 g0\], w⟩\)',
+             lambda m: m.group(0).replace('(fun x st => .exit x st)', '(fun x st => .exit x ⟨mem1, [.i32 5#32], w⟩)'))):
+        s1, nm = sub_first(src, pat, fn)
+        yield (cid, desc, s1, ('reject-incl', {nm}))
+
+
+# WASI: frame contracts under the interface contract of the standard
+WASI_CTL = '''(module
+  (import "wasi_snapshot_preview1" "fd_write" (func $fd_write (param i32 i32 i32 i32) (result i32)))
+  (import "wasi_snapshot_preview1" "fd_close" (func $fd_close (param i32) (result i32)))
+  (import "env" "log" (func $log (param i32)))
+  (memory (export "memory") 1)
+  (global $n (mut i32) (i32.const 0))
+  (func (export "say") (param i32) (result i32)
+    (i32.store (i32.const 0) (i32.const 16))
+    (i32.store (i32.const 4) (local.get 0))
+    (call $fd_write (i32.const 1) (i32.const 0) (i32.const 1) (i32.const 8)))
+  (func (export "shut") (param i32) (result i32)
+    (global.set $n (i32.add (global.get $n) (i32.const 1)))
+    (call $fd_close (local.get 0)))
+  (func (export "note") (param i32) (call $log (local.get 0))))
+'''
+
+
+def wasi_controls(ns):
+    """WASI: the effects assumed for the functions of the standard are checked against the
+    interface contract (`Wasi.importsOK`), and an import outside the standard gets none"""
+    wat = os.path.join(CTL, 'wasi-ctl.wat')
+    wasm = os.path.join(CTL, 'wasi-ctl.wasm')
+    open(wat, 'w').write(WASI_CTL)
+    subprocess.run(['node', os.path.join(ROOT, 'wat2wasm.js'), os.path.join(TOP, 'tools', 'node_modules', 'wabt'), wat, wasm],
+                   check=True, capture_output=True)
+    data = open(wasm, 'rb').read()
+
+    def lift(tamper=None):
+        ml = ModuleLifter(data, ns)
+        ml.wasi_tamper = tamper
+        return ml.lift(), ml
+
+    def set_eff(f, e):
+        def t(eff, tsup):
+            eff = list(eff)
+            eff[f] = e
+            return eff, tsup
+        return t
+    src, ml = lift()
+    we = {int(k): tuple(v) for k, v in ml.frame_report['wasi']['effects'].items()}
+    # imports 0 fd_write, 1 fd_close, 2 env.log; functions 3 say, 4 shut, 5 note
+    assert not we[3][0] and not we[4][0] and we[5][0], we
+    yield ('wasi-unmodified', 'module that calls fd_write, fd_close and an import outside the standard: '
+           'the callers of the first two get a frame contract, the caller of the third none', src, ('accept',))
+    yield ('wasi-writing-import-claimed-silent', 'fd_write (returns through memory) given the effect "no memory write"',
+           lift(set_eff(0, (False, False, False, 0, 1)))[0], ('reject-incl', {'wasi.imports'}))
+    yield ('wasi-unknown-import-given-contract', 'an import outside the standard given the effect of a function of the standard',
+           lift(set_eff(2, (False, False, False, 0, 4)))[0], ('reject-incl', {'wasi.imports'}))
+    yield ('wasi-import-wrong-bit', 'fd_close claimed to be a call of import 0',
+           lift(set_eff(1, (False, False, False, 0, 1)))[0], ('reject-incl', {'wasi.imports'}))
+    yield ('wasi-caller-claimed-silent', 'a function that calls fd_write claimed not to write memory',
+           lift(set_eff(3, (False, False, False, 0, 1)))[0], ('reject-incl', {'f3.wasi_ok'}))
+    yield ('wasi-global-dropped', 'the global a caller of fd_close sets removed from its effect',
+           lift(set_eff(4, (False, False, False, 0, 2)))[0], ('reject-incl', {'f4.wasi_ok'}))
+    s2, nm = sub_first(src, r'^theorem wasi\.count : Frame\.countFramed wasi\.effs \d+ = (\d+)',
+                       lambda m: m.group(0)[:m.start(1) - m.start()] + str(int(m.group(1)) + 1))
+    yield ('wasi-count-overstated', 'the number of functions with a frame contract under the WASI contract overstated by one',
+           s2, ('reject-incl', {'wasi.count'}))
 
 
 # float instructions: arithmetic, comparison, trapping and saturating truncation, conversions
@@ -360,7 +532,7 @@ def float_controls(ns):
             ('float-wrong-signedness', 'i32.trunc_f64_s summarised as the unsigned truncation',
              r'F64\.toI32 true', 'F64.toI32 false'),
             ('float-trap-dropped', 'the trap of i32.trunc_f64_s replaced by a result',
-             r'optK \(F64\.toI32 true l0\) \(fun x\d+ => ([^\n]*?)\) \(\.trap ⟨mem, \[\]⟩\) := by',
+             r'optK \(F64\.toI32 true l0\) \(fun x\d+ => ([^\n]*?)\) \(\.trap ⟨mem, \[\], w⟩\) := by',
              None),
             ('float-saturating-as-trapping-width', 'i64.trunc_sat_f32_u summarised with the wrong source width',
              r'F32\.toI64Sat false l0', 'F32.toI64Sat false (BitVec.setWidth 32 (F64.promote host.nan l0))'),
@@ -372,7 +544,7 @@ def float_controls(ns):
              r'\(F32\.demote host\.nan l1\)', '(BitVec.setWidth 32 l1)')):
         if repl is None:
             # keep the continuation, claim that a NaN or out-of-range operand gives 0
-            fn = lambda m: m.group(0).replace(') (.trap ⟨mem, []⟩) := by', ') (.ok [.i32 0#32] ⟨mem, []⟩) := by')
+            fn = lambda m: m.group(0).replace(') (.trap ⟨mem, [], w⟩) := by', ') (.ok [.i32 0#32] ⟨mem, [], w⟩) := by')
         else:
             fn = (lambda r: lambda m: r)(repl)
         s1, nm = sub_first(src, pat, fn)
@@ -428,6 +600,9 @@ def main():
     todo = list(controls(src, data, 'Ctl')) + list(composed_controls(data, 'Ctl')) + list(data_controls(dwasm, 'CtlD'))
     todo += list(frame_controls(open(a.frame_wasm, 'rb').read(), open(a.host_wasm, 'rb').read(), 'CtlF'))
     todo += list(float_controls('CtlFl'))
+    todo += list(host_controls('CtlH'))
+    todo += list(trap_controls('CtlT'))
+    todo += list(wasi_controls('CtlW'))
     for cid, desc, msrc, exp in todo:
         if a.only and not re.search(a.only, cid):
             continue

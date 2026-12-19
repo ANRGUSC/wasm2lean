@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""The full regression, one step after the other, with the time and the memory of every step.
+
+  python3 bench/regress.py --name PREFIX [--steps a,b,...] [--list]
+
+Each step is one of the runners of this directory under the run name PREFIX-STEP (its own
+results go to bench/results/PREFIX-STEP/ as always).  This script adds what the runners do
+not record: wall time, CPU time and the largest resident set of any single process of the
+step (Lean, the interpreters, Node, wasmtime), and collects one table:
+
+  bench/results/PREFIX-regression/regression.json     everything, including the tail of each log
+  bench/results/PREFIX-regression/REGRESSION.md       the table
+
+Steps run in the order given; a later invocation with other steps adds to the same table.
+A step fails when its runner exits with a status other than 0, or when its summary shows a
+number below 100% where the invariants of the campaign demand 100% (see `verdict`).
+
+Nothing is skipped silently: a step that cannot run (a tool is missing) is in the table as
+failed, with the reason in its log.
+"""
+import argparse, json, os, re, resource, subprocess, sys, time
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+TOP = os.path.dirname(ROOT)
+
+# step -> (command with {n} for the run name, what it is)
+STEPS = {
+    'controls':          ('python3 bench/controls.py --name {n}', 'negative controls and stress cases'),
+    'trap-store':        ('python3 bench/trap_store.py --name {n}', 'stores after traps and exits, live instances, against Node and wasmtime'),
+    'inplace':           ('python3 bench/inplace.py --name {n}', 'stores on a memory of 257 pages are written in place (time and memory)'),
+    'spec':              ('python3 bench/spec.py run --name {n}', 'official core suite, direct-style interpreter'),
+    'spec-cps':          ('python3 bench/spec.py run --cps --name {n}', 'official core suite, the semantics itself (CPS)'),
+    'dev':               ('python3 -u bench/run.py eval --split dev --name {n} -j 2', 'campaign-1 corpus, dev split'),
+    'heldout':           ('python3 -u bench/run.py eval --split heldout --name {n} -j 2', 'campaign-1 corpus, held-out split (regression set)'),
+    'fuzz':              ('python3 -u bench/run.py eval --split fuzz --name {n} -j 2', 'generated programs'),
+    'wild':              ('python3 -u bench/wild.py --name {n}', 'third-party binaries'),
+    'floats-dev':        ('python3 -u bench/run.py eval --split dev --track floats --name {n} -j 2', 'floats track, dev split'),
+    'floats-heldout':    ('python3 -u bench/run.py eval --split heldout --track floats --name {n} -j 2', 'floats track, held-out split (touched before)'),
+    'floats-ood':        ('python3 -u bench/wild.py --dir bench/build/ood-floats --prefix F_ --name {n}', 'floats, out of distribution (touched before)'),
+    'summaries-dev':     ('python3 -u bench/props_run.py --split dev --name {n}', 'stack-free summaries, dev split'),
+    'summaries-heldout': ('python3 -u bench/props_run.py --split heldout --name {n}', 'stack-free summaries, held-out split (touched before)'),
+    'large-dev':         ('python3 -u bench/run.py eval --split dev --track large --name {n} -j 1 --lean-jobs 3 --timeout 7000 --resume', 'large modules, dev split'),
+    'wasi-dev':          ('python3 -u bench/wasi.py eval --split dev --name {n} -j 2 --lean-jobs 1 --resume', 'WASI track, dev split'),
+    'wasi-heldout':      ('python3 -u bench/wasi.py eval --split heldout --name {n} -j 2 --lean-jobs 1 --resume', 'WASI track, held-out split'),
+    'wasi-ood':          ('python3 -u bench/wasi.py eval --dir bench/build/ood-wasi --name {n} -j 2 --lean-jobs 1 --resume', 'WASI, the official wasi-testsuite (out of distribution)'),
+    'wasi-divergent':    ('python3 -u bench/wasi.py divergent --name {n}', 'WASI programs on which the reference runtimes disagree'),
+}
+QUICK = ['controls', 'trap-store', 'inplace', 'spec', 'spec-cps', 'heldout', 'dev', 'fuzz', 'floats-dev', 'floats-heldout', 'wild',
+         'summaries-dev', 'summaries-heldout']
+
+HEAD = re.compile(r'ALL THREE|all as expected|agree and every|FAILED|^total|^all +\d|^TOTAL|pass.*fail.*skip|not as expected|functions fully|agree with both', re.M)
+
+
+def one(cmd, log):
+    """run cmd, tee to log, print a JSON line with time and memory"""
+    t0 = time.time()
+    with open(log, 'w') as f:
+        p = subprocess.Popen(cmd, shell=True, cwd=TOP, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
+        for line in p.stdout:
+            f.write(line)
+            f.flush()
+        rc = p.wait()
+    ru = resource.getrusage(resource.RUSAGE_CHILDREN)
+    print(json.dumps({'rc': rc, 'wall': round(time.time() - t0, 1), 'cpu': round(ru.ru_utime + ru.ru_stime, 1),
+                      'peak_rss_mb': round(ru.ru_maxrss / 1024.0, 1)}))
+
+
+def verdict(step, rc, text):
+    """a step is good when its runner says so and nothing that must be 100% is below it"""
+    if rc != 0:
+        return False
+    if step.startswith('spec'):
+        m = re.findall(r'pass\s+(\d+)\s+fail\s+(\d+)', text)
+        return bool(m) and int(m[-1][1]) == 0
+    m = re.search(r'ALL THREE\s+(\d+)\s+([\d.]+)%', text)
+    if m and step in ('dev', 'heldout', 'floats-dev', 'floats-heldout', 'wasi-dev', 'wasi-heldout'):
+        return m.group(2) == '100.00'
+    return True
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--name', default='regress-' + time.strftime('%Y%m%d-%H%M%S'))
+    ap.add_argument('--steps', default=','.join(QUICK))
+    ap.add_argument('--list', action='store_true')
+    ap.add_argument('--recheck', action='store_true', help='read the logs of the steps again and rewrite the table; runs nothing')
+    ap.add_argument('--one', nargs=2, metavar=('CMD', 'LOG'), help=argparse.SUPPRESS)
+    a = ap.parse_args()
+    if a.one:
+        return one(*a.one)
+    if a.list:
+        for k, (c, d) in STEPS.items():
+            print('%-18s %-70s %s' % (k, d, c.format(n=a.name + '-' + k)))
+        return
+    out = os.path.join(ROOT, 'results', a.name + '-regression')
+    os.makedirs(os.path.join(out, 'work'), exist_ok=True)
+    jf = os.path.join(out, 'regression.json')
+    doc = json.load(open(jf)) if os.path.exists(jf) else {'name': a.name, 'steps': {}}
+    rev = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=TOP, capture_output=True, text=True).stdout.strip()
+    dirty = bool(subprocess.run(['git', 'status', '--porcelain', '--untracked-files=no'], cwd=TOP, capture_output=True, text=True).stdout.strip())
+    bad = 0
+    todo = list(doc['steps']) if a.recheck else [s for s in a.steps.split(',') if s]
+    for step in todo:
+        if step not in STEPS:
+            sys.exit('no step %r; --list shows them' % step)
+        cmd = STEPS[step][0].format(n=a.name + '-' + step)
+        log = os.path.join(out, 'work', step + '.log')
+        if a.recheck:
+            old = doc['steps'][step]
+            m = {k: old[k] for k in ('rc', 'wall', 'cpu', 'peak_rss_mb')}
+            keep = {k: old[k] for k in ('commit', 'dirty', 'finished', 'command')}
+        else:
+            print('[%s] %s: %s' % (time.strftime('%H:%M:%S'), step, cmd), flush=True)
+            r = subprocess.run([sys.executable, os.path.abspath(__file__), '--one', cmd, log], capture_output=True, text=True)
+            try:
+                m = json.loads(r.stdout.strip().split('\n')[-1])
+            except Exception:
+                m = {'rc': -1, 'wall': 0, 'cpu': 0, 'peak_rss_mb': 0}
+            keep = dict(commit=rev, dirty=dirty, finished=time.strftime('%Y-%m-%d %H:%M:%S'), command=cmd)
+        text = open(log, errors='replace').read() if os.path.exists(log) else ''
+        heads = [l.strip() for l in text.split('\n') if HEAD.search(l)]
+        ok = verdict(step, m['rc'], text)
+        bad += not ok
+        doc['steps'][step] = dict(m, ok=ok, what=STEPS[step][1], headline=heads[-3:],
+                                  tail=[l for l in text.split('\n') if l.strip()][-15:], **keep)
+        print('    %s  %.0f s wall, %.0f s CPU, largest process %.0f MB  %s' % (
+            'ok  ' if ok else 'FAIL', m['wall'], m['cpu'], m['peak_rss_mb'], ' | '.join(heads[-2:])[:300]), flush=True)
+        json.dump(doc, open(jf, 'w'), indent=1)
+        L = ['# Regression `%s`' % a.name, '',
+             'One row per step of `bench/regress.py`.  Wall and CPU time are those of the whole step;',
+             '"largest process" is the largest resident set of any single process the step started.', '',
+             '| step | what | result | wall s | CPU s | largest process MB | commit |', '|---|---|---|---:|---:|---:|---|']
+        for k in STEPS:
+            s = doc['steps'].get(k)
+            if s:
+                L.append('| %s | %s | %s %s | %.0f | %.0f | %.0f | `%s`%s |' % (
+                    k, s['what'], 'ok:' if s['ok'] else '**FAILED:**', ' / '.join(s['headline'][-2:]).replace('|', '/')[:260] or '(see log)',
+                    s['wall'], s['cpu'], s['peak_rss_mb'], s['commit'][:7], ' (uncommitted changes)' if s['dirty'] else ''))
+        tw = sum(s['wall'] for s in doc['steps'].values())
+        L += ['', 'Steps: %d, failed: %d.  Total wall time %.0f s (%.1f h), total CPU time %.0f s, largest process over all steps %.0f MB.' % (
+            len(doc['steps']), sum(1 for s in doc['steps'].values() if not s['ok']), tw, tw / 3600.0,
+            sum(s['cpu'] for s in doc['steps'].values()), max(s['peak_rss_mb'] for s in doc['steps'].values()))]
+        open(os.path.join(out, 'REGRESSION.md'), 'w').write('\n'.join(L) + '\n')
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == '__main__':
+    main()

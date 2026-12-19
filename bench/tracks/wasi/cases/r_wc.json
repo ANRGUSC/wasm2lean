@@ -1,0 +1,17 @@
+[
+ {
+  "name": "empty"
+ },
+ {
+  "name": "text",
+  "stdin": "the quick brown fox jumps over the lazy dog\nThe dog barks; the fox runs away.\nA fox, a dog, and the moon.\n"
+ },
+ {
+  "name": "unicode",
+  "stdin": "naïve café\nπ ≈ 3.14159\n日本語 テキスト\n"
+ },
+ {
+  "name": "invalid-utf8",
+  "stdin_hex": "fffe410a"
+ }
+]

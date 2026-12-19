@@ -1,0 +1,17 @@
+[
+ {
+  "name": "default"
+ },
+ {
+  "name": "shallow",
+  "args": [
+   "10"
+  ]
+ },
+ {
+  "name": "deep",
+  "args": [
+   "5000"
+  ]
+ }
+]

@@ -10,3 +10,8 @@ bench/wild/*.wasm
 bench/results/*/*.lean.log
 bench/results/smoke*/
 bench/spec-suite/
+tools/wasi-sdk/
+tools/wasmtime/
+tools/wasmtime-py
+bench/results/tmp-*/
+bench/results/*/done/

@@ -1,0 +1,15 @@
+;; a message on standard error, then proc_exit(42); the code after it is never reached
+(module
+  (import "wasi_snapshot_preview1" "fd_write" (func $fd_write (param i32 i32 i32 i32) (result i32)))
+  (import "wasi_snapshot_preview1" "proc_exit" (func $proc_exit (param i32)))
+  (memory (export "memory") 1)
+  (data (i32.const 32) "leaving with 42\n")
+  (data (i32.const 64) "not reached\n")
+  (func $say (param $fd i32) (param $p i32) (param $n i32)
+    (i32.store (i32.const 0) (local.get $p))
+    (i32.store (i32.const 4) (local.get $n))
+    (drop (call $fd_write (local.get $fd) (i32.const 0) (i32.const 1) (i32.const 8))))
+  (func (export "_start")
+    (call $say (i32.const 2) (i32.const 32) (i32.const 16))
+    (call $proc_exit (i32.const 42))
+    (call $say (i32.const 1) (i32.const 64) (i32.const 12))))

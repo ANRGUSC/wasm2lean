@@ -1,0 +1,12 @@
+[
+ {
+  "name": "default"
+ },
+ {
+  "name": "with-files",
+  "files": {
+   "keep.txt": "k",
+   "also.txt": "a"
+  }
+ }
+]

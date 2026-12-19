@@ -1,0 +1,17 @@
+[
+ {
+  "name": "default"
+ },
+ {
+  "name": "small",
+  "args": [
+   "30"
+  ]
+ },
+ {
+  "name": "larger",
+  "args": [
+   "2000"
+  ]
+ }
+]

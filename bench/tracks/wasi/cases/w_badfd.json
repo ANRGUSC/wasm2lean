@@ -1,0 +1,9 @@
+[
+ {
+  "name": "default"
+ },
+ {
+  "name": "with-stdin",
+  "stdin": "some input\n"
+ }
+]

@@ -4,6 +4,7 @@
   Not part of any proof.
 -/
 import Wasm2Lean.Semantics
+import Wasm2Lean.Direct
 import Wasm2Lean.Decode
 namespace Wasm2Lean
 
@@ -20,7 +21,7 @@ def Module.memLimits (m : Module) : Limits :=
   | l :: _ => l
   | [] => ⟨0, some 0⟩
 
-def Module.initStore (m : Module) : Store :=
+def Module.initStore {σ : Type} (m : Module) (hs : σ) : Store σ :=
   let lim := m.memLimits
   let bytes0 := ByteArray.mk (Array.replicate (lim.min * Mem.pageSize) 0)
   let imported := m.importedGlobalTypes.map ValType.zero
@@ -31,7 +32,7 @@ def Module.initStore (m : Module) : Store :=
       let o := match constExpr globals off with | .i32 v => v.toNat | _ => 0
       (d.bytes.foldl (fun (acc : ByteArray × Nat) x => (acc.1.set! acc.2 (UInt8.ofNat x), acc.2 + 1)) (b, o)).1
     | _ => b) bytes0
-  ⟨⟨bytes, lim.max.getD 65536⟩, globals⟩
+  ⟨⟨bytes, lim.max.getD 65536⟩, globals, ⟨hs, []⟩⟩
 
 def fnv32 (b : ByteArray) : UInt32 :=
   b.foldl (fun h x => (h ^^^ x.toUInt32) * 16777619) 2166136261
@@ -105,19 +106,27 @@ def nanByName : String → Option NanChoice
   | "canonical" => some nanCanon
   | _ => none
 
-def trapHost (nan : NanChoice := nanX86) : Host := ⟨fun _ _ st => .trap st, nan⟩
+def trapHost (nan : NanChoice := nanX86) : Host Unit := ⟨fun _ _ mem globals hs => .trap mem globals hs, nan, none⟩
 
 /-- host whose imports do nothing and return zeros -/
-def zeroHost (m : Module) (nan : NanChoice := nanX86) : Host :=
-  ⟨fun f _ st =>
+def zeroHost (m : Module) (nan : NanChoice := nanX86) : Host Unit :=
+  ⟨fun f _ mem globals hs =>
     match m.funcType f with
-    | some ft => .ok (ft.results.map ValType.zero) st
-    | none => .invalid, nan⟩
+    | some ft => .ok (ft.results.map ValType.zero) mem globals hs
+    | none => .invalid, nan, none⟩
 
 def runFuel : Nat := 1000000000
 
+/-- Run an export: the direct-style interpreter, which is the reference semantics by
+    `invoke_eq` and writes the memory in place, or with `cps` the reference definition
+    `invoke` itself as the compiler translates it. -/
+def runInvoke {σ : Type} (cps : Bool) (host : Host σ) (m : Module) (f : Nat) (args : List Value)
+    (st : Store σ) : FRes σ :=
+  if cps then invoke host runFuel m f args st else invokeD host runFuel m f args st
+
 /-- one test vector `name|args|writes` → result line -/
-def runVector (host : Host) (m : Module) (st0 : Store) (line : String) : String :=
+def runVector {σ : Type} (host : Host σ) (m : Module) (st0 : Store σ) (line : String)
+    (cps : Bool := false) : String :=
   match line.splitOn "|" with
   | [name, args, writes] =>
     let nm := name.toUTF8.toList.map (·.toNat)
@@ -126,10 +135,11 @@ def runVector (host : Host) (m : Module) (st0 : Store) (line : String) : String 
     | some e =>
       let argv := (args.splitOn " ").filter (· ≠ "") |>.filterMap parseValue
       let bytes := ((writes.splitOn " ").filter (· ≠ "")).foldl applyWrite st0.mem.bytes
-      let st : Store := ⟨⟨bytes, st0.mem.maxPages⟩, st0.globals⟩
-      match invoke host runFuel m e.idx argv st with
+      let st : Store σ := ⟨⟨bytes, st0.mem.maxPages⟩, st0.globals, st0.world⟩
+      match runInvoke cps host m e.idx argv st with
       | .ok vs st' => "ok " ++ " ".intercalate (vs.map Value.show) ++ s!"|{fnv32 st'.mem.bytes}:{st'.mem.bytes.size}"
       | .trap _ => "trap"
+      | .exit c _ => s!"exit {c.toNat}"
       | .oof => "oof"
       | .invalid => "invalid"
       | .unsupported => "unsupported"

@@ -10,3 +10,11 @@
 2026-12-18 13:31:08 run=c2-D-summaries-heldout commit=667a66cc396944e4b6431751dd7d18adb7438621 dirty=no filter=None modules=85 kind=summaries
 2026-12-18 13:42:36 run=c2-B-heldout commit=282194068aa17e8cba6c74c9b509925224c5c8f6 dirty=no filter=None modules=85
 2026-12-18 14:46:43 run=c2-B-floats-heldout commit=5da2b43cc6903f472c63b64eb72b08491a5f8ea9 dirty=no filter=None modules=51 track=floats
+2026-12-18 18:00:00 run=c2-F-heldout commit=8e51e896f8bfe94272273733a1a9a062933bcf05 dirty=no filter=None modules=85
+2026-12-18 18:16:46 run=c2-F-floats-heldout commit=001737b5166daf986404ea1d7bbcebf163235da2 dirty=no filter=None modules=51 track=floats
+2026-12-18 18:39:01 run=c2-F-summaries-heldout commit=001737b5166daf986404ea1d7bbcebf163235da2 dirty=no filter=None modules=85 kind=summaries
+2026-12-18 20:21:27 run=c2-F2-heldout commit=d0d330235ed554a9111a367195452fdb12ea2cc6 dirty=no filter=None modules=85
+2026-12-18 20:38:08 run=c2-F2-floats-heldout commit=d0d330235ed554a9111a367195452fdb12ea2cc6 dirty=no filter=None modules=51 track=floats
+2026-12-18 20:59:49 run=c2-F2-summaries-heldout commit=d0d330235ed554a9111a367195452fdb12ea2cc6 dirty=no filter=None modules=85 kind=summaries
+2026-12-18 23:32:44 run=c2-F2-wasi-heldout commit=bf55f1e6ea50a23da3046bc71fc9e1c8f21685d5 dirty=no filter=None modules=20 track=wasi resume=yes
+2026-12-19 00:52:25 run=c2-F2-summaries-heldout commit=80bef6bf8937326bfb30a393ed0eb2762e9cac78 dirty=no filter=None modules=85 kind=summaries

@@ -1,0 +1,28 @@
+[
+ {
+  "name": "none"
+ },
+ {
+  "name": "one",
+  "args": [
+   "x"
+  ]
+ },
+ {
+  "name": "two",
+  "args": [
+   "x",
+   "y"
+  ]
+ },
+ {
+  "name": "five",
+  "args": [
+   "a",
+   "b",
+   "c",
+   "d",
+   "e"
+  ]
+ }
+]

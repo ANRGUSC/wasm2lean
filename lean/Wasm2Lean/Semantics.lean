@@ -21,38 +21,107 @@ import Wasm2Lean.Float
 import Wasm2Lean.Memory
 namespace Wasm2Lean
 
-structure Store where
+/-- Whom a call that leaves the instance goes to: imported function `f`, or (in a linked
+    program whose tables are managed by the embedder) element `i` of table `tb`. -/
+inductive Callee
+  | imp (f : Nat)
+  | tbl (tb : Nat) (i : BitVec 32)
+  deriving DecidableEq
+
+/-- One call that left the instance, as the semantics records it: the callee, the
+    arguments, the size of the memory at the call, and the results (`none` when the
+    call did not return). -/
+structure Event where
+  callee : Callee
+  args : List Value
+  pages : Nat
+  ret : Option (List Value)
+
+/-- What is outside the instance: the state of the host (any type `σ`) and the trace of
+    calls made to it, newest first.  The trace is written by the semantics only; the
+    host never sees it. -/
+structure World (σ : Type) where
+  hs : σ
+  trace : List Event
+
+structure Store (σ : Type) where
   mem : Mem
   globals : List Value
+  world : World σ
 
-structure Config where
+structure Config (σ : Type) where
   stack : List Value      -- head = top of the operand stack of the current block
   locals : List Value
-  store : Store
+  store : Store σ
 
-/-- Outcome of an instruction sequence. -/
-inductive Res
-  | ok (c : Config)
-  | br (l : Nat) (c : Config)
-  | ret (c : Config)
-  | trap (st : Store) | oof | invalid | unsupported
+/-- Outcome of an instruction sequence.
 
-/-- Outcome of a function invocation. -/
-inductive FRes
-  | ok (vals : List Value) (st : Store)
-  | trap (st : Store) | oof | invalid | unsupported
+    A trap and an exit (`proc_exit`) carry the **whole store** at the point where
+    execution stopped: the memory, the globals and the world.  Nothing a program wrote
+    before it trapped is lost, also when the write was made by a callee: an embedder that
+    invokes the same instance again sees it (WebAssembly does not roll a trap back). -/
+inductive Res (σ : Type)
+  | ok (c : Config σ)
+  | br (l : Nat) (c : Config σ)
+  | ret (c : Config σ)
+  | trap (st : Store σ)
+  | exit (code : BitVec 32) (st : Store σ)
+  | oof | invalid | unsupported
 
-/-- Host model: `call f args st` is imported function `f` applied to arguments in a
-    store; `nan` chooses the bits of NaN results (see `Wasm2Lean.Float`). -/
-structure Host where
-  call : Nat → List Value → Store → FRes
+/-- Outcome of a function invocation.  `trap st` and `exit code st`: the store when the
+    invocation stopped. -/
+inductive FRes (σ : Type)
+  | ok (vals : List Value) (st : Store σ)
+  | trap (st : Store σ)
+  | exit (code : BitVec 32) (st : Store σ)
+  | oof | invalid | unsupported
+
+/-- Outcome of a call of an imported function, as the host gives it.
+
+    A host call that traps or exits still returns the memory and the globals of the
+    caller: the host may have written them before it stopped (in a linked program the
+    "host" of an instance is the rest of the program, and a callee that traps after a
+    store into a shared memory has changed the caller's memory). -/
+inductive HRes (σ : Type)
+  | ok (vals : List Value) (mem : Mem) (globals : List Value) (hs : σ)
+  | trap (mem : Mem) (globals : List Value) (hs : σ)
+  | exit (code : BitVec 32) (mem : Mem) (globals : List Value) (hs : σ)
+  | oof | invalid | unsupported
+
+/-- Host model.  `call f args mem globals hs` is imported function `f` applied to
+    arguments, the memory and the globals of the calling instance, and the host state;
+    `nan` chooses the bits of NaN results (see `Wasm2Lean.Float`).
+
+    `indirect` says who owns the table of the instance.  `none`: the table is private,
+    its contents are the element segments of the module (a module on its own).
+    `some h`: the embedder manages the table, as in a linked program whose instances
+    share tables; `h tb ft i args mem globals hs` performs `call_indirect`. -/
+structure Host (σ : Type) where
+  call : Nat → List Value → Mem → List Value → σ → HRes σ
   nan : NanChoice
+  indirect : Option (Nat → FuncType → BitVec 32 → List Value → Mem → List Value → σ → HRes σ) := none
 
-structure Env where
+structure Env (σ : Type) where
   module : Module
-  call : Nat → List Value → Store → FRes
-  host : Host
+  call : Nat → List Value → Store σ → FRes σ
+  host : Host σ
   fuel : Nat
+
+/-- The host's answer to a call from store `st`, with the call appended to the trace. -/
+def hostRes {σ : Type} (r : HRes σ) (who : Callee) (args : List Value) (st : Store σ) : FRes σ :=
+  match r with
+  | .ok vals m g hs => .ok vals ⟨m, g, ⟨hs, ⟨who, args, st.mem.pages, some vals⟩ :: st.world.trace⟩⟩
+  | .trap m g hs => .trap ⟨m, g, ⟨hs, ⟨who, args, st.mem.pages, none⟩ :: st.world.trace⟩⟩
+  | .exit c m g hs => .exit c ⟨m, g, ⟨hs, ⟨who, args, st.mem.pages, none⟩ :: st.world.trace⟩⟩
+  | .oof => .oof
+  | .invalid => .invalid
+  | .unsupported => .unsupported
+
+/-- A call of import `f`. -/
+def hostCall {σ : Type} (h : Host σ) (f : Nat) (args : List Value) (st : Store σ) : FRes σ :=
+  hostRes (h.call f args st.mem st.globals st.world.hs) (.imp f) args st
+
+variable {σ : Type}
 
 def ValType.zero : ValType → Value
   | .i32 => .i32 0#32 | .i64 => .i64 0#64 | .f32 => .f32 0#32 | .f64 => .f64 0#64
@@ -98,27 +167,27 @@ def optK {α β : Type} (o : Option β) (f : β → α) (d : α) : α :=
   | none => d
 
 /-- Continue with `cont` after a fall-through, otherwise propagate. -/
-abbrev seqK {α : Type} (cont : Config → α) (k : Res → α) : Res → α
+abbrev seqK {α : Type} (cont : Config σ → α) (k : Res σ → α) : Res σ → α
   | .ok c => cont c
   | r => k r
 
 /-- Exit of a `block`/`if` with `n` results over the saved stack `below`. -/
-abbrev blockK {α : Type} (n : Nat) (below : List Value) (k : Res → α) : Res → α
+abbrev blockK {α : Type} (n : Nat) (below : List Value) (k : Res σ → α) : Res σ → α
   | .ok c => k (.ok ⟨c.stack.take n ++ below, c.locals, c.store⟩)
   | .br 0 c => k (.ok ⟨c.stack.take n ++ below, c.locals, c.store⟩)
   | .br (l+1) c => k (.br l c)
   | r => k r
 
 /-- Exit of one loop iteration: `br 0` re-enters via `again`. -/
-abbrev loopStepK {α : Type} (again : Config → α) (np nr : Nat) (below : List Value)
-    (k : Res → α) : Res → α
+abbrev loopStepK {α : Type} (again : Config σ → α) (np nr : Nat) (below : List Value)
+    (k : Res σ → α) : Res σ → α
   | .ok c => k (.ok ⟨c.stack.take nr ++ below, c.locals, c.store⟩)
   | .br 0 c => again ⟨c.stack.take np, c.locals, c.store⟩
   | .br (l+1) c => k (.br l c)
   | r => k r
 
-def loopK {α : Type} (body : Config → (Res → α) → α) (np nr : Nat) (below : List Value)
-    (k : Res → α) : Nat → Config → α
+def loopK {α : Type} (body : Config σ → (Res σ → α) → α) (np nr : Nat) (below : List Value)
+    (k : Res σ → α) : Nat → Config σ → α
   | 0, _ => k .oof
   | f+1, c => body c (loopStepK (loopK body np nr below k f) np nr below k)
 
@@ -254,22 +323,25 @@ def fopK {α : Type} (nan : NanChoice) : FOp → List Value → (List Value → 
     | .f32 a :: stk => ok (.f64 (F64.promote nan a) :: stk)
     | _ => invalid
 
-/-- Return from a call: results and globals are re-typed against the declared types. -/
-def callRetK {α : Type} (rts gts : List ValType) (r : FRes)
-    (ok : Tuple rts → Mem → Tuple gts → α) (trap : Store → α) (oof invalid unsupported : α) : α :=
+/-- Return from a call: results and globals are re-typed against the declared types.
+    A callee that trapped or exited hands its store on unchanged. -/
+def callRetK {α : Type} (rts gts : List ValType) (r : FRes σ)
+    (ok : Tuple rts → Mem → Tuple gts → World σ → α) (trap : Store σ → α)
+    (exit : BitVec 32 → Store σ → α) (oof invalid unsupported : α) : α :=
   match r with
   | .ok vs st =>
     match decodeTuple rts vs, decodeTuple gts st.globals with
-    | some a, some b => ok a st.mem b
+    | some a, some b => ok a st.mem b st.world
     | _, _ => invalid
   | .trap st => trap st
+  | .exit c st => exit c st
   | .oof => oof
   | .invalid => invalid
   | .unsupported => unsupported
 
 /-- Direct call: imports go to the host model, defined functions to `env.call`. -/
-def callFn (env : Env) (f : Nat) (args : List Value) (st : Store) : FRes :=
-  if f < env.module.nImportedFuncs then env.host.call f args st else env.call f args st
+def callFn (env : Env σ) (f : Nat) (args : List Value) (st : Store σ) : FRes σ :=
+  if f < env.module.nImportedFuncs then hostCall env.host f args st else env.call f args st
 
 /-- Function-table lookup for `call_indirect`: active element segments of table 0
     with constant `i32.const` offsets; later segments win. -/
@@ -296,26 +368,30 @@ def Module.staticTable (m : Module) : Bool :=
     | .active _ _ => false
     | _ => true)
 
-/-- `call_indirect` through table `tb`.  Only a statically known table 0 has a
-    semantics; anything else (other tables, imported tables, element segments at
-    non-constant offsets) is reported as `unsupported`, never guessed. -/
-def callIndirectFn (env : Env) (tb : Nat) (ft : FuncType) (i : BitVec 32) (args : List Value)
-    (st : Store) : FRes :=
-  if tb ≠ 0 ∨ env.module.staticTable = false then .unsupported else
-  match tableLookup env.module.elems i.toNat with
-  | none => .trap st
-  | some f =>
-    if env.module.funcType f = some ft then callFn env f args st else .trap st
+/-- `call_indirect` through table `tb`.  When the embedder manages the table, it performs
+    the call.  Otherwise only a statically known table 0 has a semantics; anything else
+    (other tables, imported tables, element segments at non-constant offsets) is
+    reported as `unsupported`, never guessed. -/
+def callIndirectFn (env : Env σ) (tb : Nat) (ft : FuncType) (i : BitVec 32) (args : List Value)
+    (st : Store σ) : FRes σ :=
+  match env.host.indirect with
+  | some h => hostRes (h tb ft i args st.mem st.globals st.world.hs) (.tbl tb i) args st
+  | none =>
+    if tb ≠ 0 ∨ env.module.staticTable = false then .unsupported else
+    match tableLookup env.module.elems i.toNat with
+    | none => .trap st
+    | some f =>
+      if env.module.funcType f = some ft then callFn env f args st else .trap st
 
 /-- Continuations of instruction sequences. -/
-abbrev Kont := Res → FRes
+abbrev Kont (σ : Type) := Res σ → FRes σ
 
 /-- One instruction that is not a structured control instruction.
 
     Shape matters for the kernel: the match on the instruction comes first and
     every alternative is a closed function of `(env, c, k)`, so unfolding one step
     never copies the whole interpreter. -/
-def plainStep : Instr → Env → Config → Kont → FRes
+def plainStep : Instr → Env σ → Config σ → Kont σ → FRes σ
   | .unreachable => fun _ c k => k (.trap c.store)
   | .nop => fun _ c k => k (.ok c)
   | .block _ _ => fun _ _ k => k .invalid
@@ -337,18 +413,18 @@ def plainStep : Instr → Env → Config → Kont → FRes
     | some ft =>
       callRetK ft.results env.module.globalTypes
         (callFn env f ((c.stack.take ft.params.length).reverse) c.store)
-        (fun rs m gs => k (.ok ⟨(encodeTuple ft.results rs).reverse ++ c.stack.drop ft.params.length,
-                                c.locals, ⟨m, encodeTuple env.module.globalTypes gs⟩⟩))
-        (fun st => k (.trap st)) (k .oof) (k .invalid) (k .unsupported)
+        (fun rs m gs w => k (.ok ⟨(encodeTuple ft.results rs).reverse ++ c.stack.drop ft.params.length,
+                                  c.locals, ⟨m, encodeTuple env.module.globalTypes gs, w⟩⟩))
+        (fun st => k (.trap st)) (fun x st => k (.exit x st)) (k .oof) (k .invalid) (k .unsupported)
     | none => k .invalid
   | .callIndirect ty tb => fun env c k =>
     match env.module.types[ty]?, c.stack with
     | some ft, .i32 i :: stk =>
       callRetK ft.results env.module.globalTypes
         (callIndirectFn env tb ft i ((stk.take ft.params.length).reverse) c.store)
-        (fun rs m gs => k (.ok ⟨(encodeTuple ft.results rs).reverse ++ stk.drop ft.params.length,
-                                c.locals, ⟨m, encodeTuple env.module.globalTypes gs⟩⟩))
-        (fun st => k (.trap st)) (k .oof) (k .invalid) (k .unsupported)
+        (fun rs m gs w => k (.ok ⟨(encodeTuple ft.results rs).reverse ++ stk.drop ft.params.length,
+                                  c.locals, ⟨m, encodeTuple env.module.globalTypes gs, w⟩⟩))
+        (fun st => k (.trap st)) (fun x st => k (.exit x st)) (k .oof) (k .invalid) (k .unsupported)
     | _, _ => k .invalid
   | .drop => fun _ c k =>
     match c.stack with
@@ -379,7 +455,7 @@ def plainStep : Instr → Env → Config → Kont → FRes
     | none => k .invalid
   | .globalSet i => fun _ c k =>
     match c.stack with
-    | v :: stk => k (.ok ⟨stk, c.locals, ⟨c.store.mem, c.store.globals.set i v⟩⟩)
+    | v :: stk => k (.ok ⟨stk, c.locals, ⟨c.store.mem, c.store.globals.set i v, c.store.world⟩⟩)
     | [] => k .invalid
   | .load op _ off => fun _ c k =>
     match c.stack with
@@ -390,26 +466,26 @@ def plainStep : Instr → Env → Config → Kont → FRes
     match c.stack with
     | v :: .i32 a :: stk =>
       storeK op c.store.mem (a.toNat + off) v
-        (fun m => k (.ok ⟨stk, c.locals, ⟨m, c.store.globals⟩⟩)) (k (.trap c.store)) (k .invalid)
+        (fun m => k (.ok ⟨stk, c.locals, ⟨m, c.store.globals, c.store.world⟩⟩)) (k (.trap c.store)) (k .invalid)
     | _ => k .invalid
   | .memorySize => fun _ c k =>
     k (.ok ⟨.i32 (BitVec.ofNat 32 c.store.mem.pages) :: c.stack, c.locals, c.store⟩)
   | .memoryGrow => fun _ c k =>
     match c.stack with
     | .i32 n :: stk =>
-      growK c.store.mem n (fun m r => k (.ok ⟨.i32 r :: stk, c.locals, ⟨m, c.store.globals⟩⟩))
+      growK c.store.mem n (fun m r => k (.ok ⟨.i32 r :: stk, c.locals, ⟨m, c.store.globals, c.store.world⟩⟩))
     | _ => k .invalid
   | .memoryCopy => fun _ c k =>
     match c.stack with
     | .i32 n :: .i32 s :: .i32 d :: stk =>
       optK (c.store.mem.copy d.toNat s.toNat n.toNat)
-        (fun m => k (.ok ⟨stk, c.locals, ⟨m, c.store.globals⟩⟩)) (k (.trap c.store))
+        (fun m => k (.ok ⟨stk, c.locals, ⟨m, c.store.globals, c.store.world⟩⟩)) (k (.trap c.store))
     | _ => k .invalid
   | .memoryFill => fun _ c k =>
     match c.stack with
     | .i32 n :: .i32 v :: .i32 d :: stk =>
       optK (c.store.mem.fill d.toNat v n.toNat)
-        (fun m => k (.ok ⟨stk, c.locals, ⟨m, c.store.globals⟩⟩)) (k (.trap c.store))
+        (fun m => k (.ok ⟨stk, c.locals, ⟨m, c.store.globals, c.store.world⟩⟩)) (k (.trap c.store))
     | _ => k .invalid
   | .i32Const v => fun _ c k => k (.ok ⟨.i32 v :: c.stack, c.locals, c.store⟩)
   | .i64Const v => fun _ c k => k (.ok ⟨.i64 v :: c.stack, c.locals, c.store⟩)
@@ -492,11 +568,11 @@ mutual
   /-- Run an instruction sequence.  The code is the first argument (the function is
       structurally recursive on it) and the answer type is fixed, so that the
       compiled definition is a closed term. -/
-  def execK : Instrs → Env → Config → Kont → FRes
+  def execK : Instrs → Env σ → Config σ → Kont σ → FRes σ
     | .nil => fun _ c k => k (.ok c)
     | .cons i is => fun env c k => execInstrK i env c (seqK (fun c' => execK is env c' k) k)
 
-  def execInstrK : Instr → Env → Config → Kont → FRes
+  def execInstrK : Instr → Env σ → Config σ → Kont σ → FRes σ
     | .block bt body => fun env c k =>
       execK body env ⟨c.stack.take (env.module.blockParams bt), c.locals, c.store⟩
         (blockK (env.module.blockResults bt) (c.stack.drop (env.module.blockParams bt)) k)
@@ -519,12 +595,13 @@ mutual
 end
 
 /-- Function exit: the top `n` operands are the results. -/
-def finishK (n : Nat) : Res → FRes
+def finishK (n : Nat) : Res σ → FRes σ
   | .ok c => .ok ((c.stack.take n).reverse) c.store
   | .ret c => .ok ((c.stack.take n).reverse) c.store
   | .br 0 c => .ok ((c.stack.take n).reverse) c.store
   | .br (_+1) _ => .invalid
   | .trap st => .trap st
+  | .exit x st => .exit x st
   | .oof => .oof
   | .invalid => .invalid
   | .unsupported => .unsupported
@@ -533,10 +610,10 @@ def Module.nResults (m : Module) (ty : Nat) : Nat :=
   match m.types[ty]? with | some ft => ft.results.length | none => 0
 
 /-- Invoke function `f` (function index space) on `args`. -/
-def invoke (host : Host) : Nat → Module → Nat → List Value → Store → FRes
+def invoke (host : Host σ) : Nat → Module → Nat → List Value → Store σ → FRes σ
   | 0, _, _, _, _ => .oof
   | fuel+1, m, f, args, st =>
-    if f < m.nImportedFuncs then host.call f args st
+    if f < m.nImportedFuncs then hostCall host f args st
     else
       match m.funcs[f - m.nImportedFuncs]? with
       | some fn =>
@@ -545,6 +622,6 @@ def invoke (host : Host) : Nat → Module → Nat → List Value → Store → F
       | none => .invalid
 
 /-- The environment a body of `m` runs in when its caller has `fuel+1`. -/
-def mkEnv (m : Module) (host : Host) (fuel : Nat) : Env := ⟨m, invoke host fuel m, host, fuel⟩
+def mkEnv (m : Module) (host : Host σ) (fuel : Nat) : Env σ := ⟨m, invoke host fuel m, host, fuel⟩
 
 end Wasm2Lean

@@ -1,0 +1,17 @@
+[
+ {
+  "name": "default"
+ },
+ {
+  "name": "with-input",
+  "files": {
+   "input.txt": "given\n"
+  }
+ },
+ {
+  "name": "existing-report",
+  "files": {
+   "report.txt": "old stuff that is long old stuff that is long old stuff that is long old stuff that is long old stuff that is long old stuff that is long old stuff that is long old stuff that is long old stuff that is long old stuff that is long "
+  }
+ }
+]

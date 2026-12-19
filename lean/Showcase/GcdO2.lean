@@ -112,7 +112,7 @@ theorem chain0 : Decode.sections 1000000 0 (file.sl 8 file.len []) raw0 = some r
 theorem decode_eq : decode bytes = some module := by kernel_exact (decode_of (F := file) krfl% krfl% chain0 zip krfl%)
 
 /-! ### frame analysis: the effect of every function (checked below, see Wasm2Lean.Frame) -/
-def effs.e0 : Frame.Eff := ⟨false, false, false, 0⟩
+def effs.e0 : Frame.Eff := ⟨false, false, false, 0, 0⟩
 def effs.tree : Frame.ETree := .leaf effs.e0
 def effs (i : Nat) : Frame.Eff := effs.tree.get i
 def tsup : Frame.Eff := effs.e0
@@ -120,168 +120,168 @@ theorem frame.table : Frame.checkTable effs tsup elems = true := krfl%
 theorem frame.imports : Frame.importsTop effs 0 = true := krfl%
 
 /-- wasm function 0: `gcd` -/
-def f0 (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) : FRes :=
-  invoke host fuel module 0 [.i32 a0, .i32 a1] ⟨mem, [.i32 g0, .i32 g1]⟩
+def f0 {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) : FRes σ :=
+  invoke host fuel module 0 [.i32 a0, .i32 a1] ⟨mem, [.i32 g0, .i32 g1], w⟩
 /-- wasm function 1: `gcd_rec` -/
-def f1 (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) : FRes :=
-  invoke host fuel module 1 [.i32 a0, .i32 a1] ⟨mem, [.i32 g0, .i32 g1]⟩
+def f1 {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) : FRes σ :=
+  invoke host fuel module 1 [.i32 a0, .i32 a1] ⟨mem, [.i32 g0, .i32 g1], w⟩
 /-- wasm function 2: `lcm` -/
-def f2 (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) : FRes :=
-  invoke host fuel module 2 [.i32 a0, .i32 a1] ⟨mem, [.i32 g0, .i32 g1]⟩
+def f2 {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) : FRes σ :=
+  invoke host fuel module 2 [.i32 a0, .i32 a1] ⟨mem, [.i32 g0, .i32 g1], w⟩
 
 /-! ### function 0 gcd -/
-defnode f0.K0 : Res → FRes := finishK 1
-defnode f0.KA1 (host : Host) (fuel : Nat) (k : Res → FRes) (after : Instrs) : Res → FRes :=
+defnode f0.K0 {σ : Type} : Res σ → FRes σ := finishK 1
+defnode f0.KA1 {σ : Type} (host : Host σ) (fuel : Nat) (k : Res σ → FRes σ) (after : Instrs) : Res σ → FRes σ :=
   blockK 0 [] (seqK (fun c => execK after (mkEnv module host fuel) c k) k)
-defnode f0.K1 (host : Host) (fuel : Nat) : Res → FRes :=
+defnode f0.K1 {σ : Type} (host : Host σ) (fuel : Nat) : Res σ → FRes σ :=
   f0.KA1 host fuel f0.K0 f0.c0_1
-defnode f0.K2 (host : Host) (fuel : Nat) (lf0 : Nat) : Res → FRes :=
+defnode f0.K2 {σ : Type} (host : Host σ) (fuel : Nat) (lf0 : Nat) : Res σ → FRes σ :=
   loopStepK (loopK (fun c kk => execK f0.c2 (mkEnv module host fuel) c kk) 0 0 [] (seqK (fun c => execK f0.c0_2 (mkEnv module host fuel) c f0.K0) f0.K0) lf0) 0 0 [] (seqK (fun c => execK f0.c0_2 (mkEnv module host fuel) c f0.K0) f0.K0)
-defnode f0.n0 (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) : FRes :=
-  execK f0.c0 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ f0.K0
-defnode f0.n1 (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) : FRes :=
-  execK f0.c0_1 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ f0.K0
-defnode f0.n2 (host : Host) (fuel : Nat) (lf0 : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) : FRes :=
-  loopK (fun c kk => execK f0.c2 (mkEnv module host fuel) c kk) 0 0 [] (seqK (fun c => execK f0.c0_2 (mkEnv module host fuel) c f0.K0) f0.K0) lf0 ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩
-defnode f0.n3 (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) : FRes :=
-  execK f0.c0_2 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ f0.K0
-theorem f0.n0.seg (host : Host) (fuel : Nat) (k : Res → FRes) (R1 : Instrs) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
-    execK (f0.g0 R1) (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ k =
-    bif I32.isZero l1 then (k (.ret ⟨[.i32 l0], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩)) else (execK R1 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ k) := by kernel_rfl
-theorem f0.n1.seg (host : Host) (fuel : Nat) (k : Res → FRes) (R1 : Instrs) (R2 : Instrs) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
-    execK (f0.g1 R1 R2) (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ k =
-    loopK (fun c kk => execK R1 (mkEnv module host fuel) c kk) 0 0 [] (seqK (fun c => execK R2 (mkEnv module host fuel) c k) k) fuel ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ := by kernel_rfl
-theorem f0.n2.seg (host : Host) (fuel : Nat) (k : Res → FRes) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
-    execK f0.g2 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ k =
-    bif I32.isZero l1 then (k (.trap ⟨mem, [.i32 g0, .i32 g1]⟩)) else (bif I32.isZero (l0 % l1) then (k (.ok ⟨[], [.i32 l1, .i32 (l0 % l1), .i32 l1], ⟨mem, [.i32 g0, .i32 g1]⟩⟩)) else (k (.br 0 ⟨[], [.i32 l1, .i32 (l0 % l1), .i32 l1], ⟨mem, [.i32 g0, .i32 g1]⟩⟩))) := by kernel_rfl
-theorem f0.n3.seg (host : Host) (fuel : Nat) (k : Res → FRes) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
-    execK f0.g3 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ k =
-    k (.ok ⟨[.i32 l2], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩) := by kernel_rfl
-theorem f0.eq_zero (host : Host) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) :
-    f0 host 0 mem g0 g1 a0 a1 =
+defnode f0.n0 {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) : FRes σ :=
+  execK f0.c0 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ f0.K0
+defnode f0.n1 {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) : FRes σ :=
+  execK f0.c0_1 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ f0.K0
+defnode f0.n2 {σ : Type} (host : Host σ) (fuel : Nat) (lf0 : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) : FRes σ :=
+  loopK (fun c kk => execK f0.c2 (mkEnv module host fuel) c kk) 0 0 [] (seqK (fun c => execK f0.c0_2 (mkEnv module host fuel) c f0.K0) f0.K0) lf0 ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩
+defnode f0.n3 {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) : FRes σ :=
+  execK f0.c0_2 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ f0.K0
+theorem f0.n0.seg {σ : Type} (host : Host σ) (fuel : Nat) (k : Res σ → FRes σ) (R1 : Instrs) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
+    execK (f0.g0 R1) (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ k =
+    bif I32.isZero l1 then (k (.ret ⟨[.i32 l0], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩)) else (execK R1 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ k) := by kernel_rfl
+theorem f0.n1.seg {σ : Type} (host : Host σ) (fuel : Nat) (k : Res σ → FRes σ) (R1 : Instrs) (R2 : Instrs) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
+    execK (f0.g1 R1 R2) (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ k =
+    loopK (fun c kk => execK R1 (mkEnv module host fuel) c kk) 0 0 [] (seqK (fun c => execK R2 (mkEnv module host fuel) c k) k) fuel ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ := by kernel_rfl
+theorem f0.n2.seg {σ : Type} (host : Host σ) (fuel : Nat) (k : Res σ → FRes σ) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
+    execK f0.g2 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ k =
+    bif I32.isZero l1 then (k (.trap ⟨mem, [.i32 g0, .i32 g1], w⟩)) else (bif I32.isZero (l0 % l1) then (k (.ok ⟨[], [.i32 l1, .i32 (l0 % l1), .i32 l1], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩)) else (k (.br 0 ⟨[], [.i32 l1, .i32 (l0 % l1), .i32 l1], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩))) := by kernel_rfl
+theorem f0.n3.seg {σ : Type} (host : Host σ) (fuel : Nat) (k : Res σ → FRes σ) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
+    execK f0.g3 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ k =
+    k (.ok ⟨[.i32 l2], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩) := by kernel_rfl
+theorem f0.eq_zero {σ : Type} (host : Host σ) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) :
+    f0 host 0 mem w g0 g1 a0 a1 =
     .oof := by kernel_rfl
-theorem f0.eq_succ (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) :
-    f0 host (fuel + 1) mem g0 g1 a0 a1 =
-    f0.n0 host fuel mem g0 g1 a0 a1 0#32 := by kernel_exact (invoke_succ host fuel module 0 [.i32 a0, .i32 a1] ⟨mem, [.i32 g0, .i32 g1]⟩ ⟨0, [.i32], f0.c0⟩ (by kernel_rfl) (by kernel_rfl))
-theorem f0.n0.eq (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
-    f0.n0 host fuel mem g0 g1 l0 l1 l2 =
-    bif I32.isZero l1 then (.ok [.i32 l0] ⟨mem, [.i32 g0, .i32 g1]⟩) else (f0.n1 host fuel mem g0 g1 l0 l1 l2) := by kernel_exact (f0.n0.seg host fuel f0.K0 f0.c0_1 mem g0 g1 l0 l1 l2)
-theorem f0.n1.eq (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
-    f0.n1 host fuel mem g0 g1 l0 l1 l2 =
-    f0.n2 host fuel fuel mem g0 g1 l0 l1 l2 := by kernel_exact (f0.n1.seg host fuel f0.K0 f0.c2 f0.c0_2 mem g0 g1 l0 l1 l2)
-theorem f0.n2.eq_zero (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
-    f0.n2 host fuel 0 mem g0 g1 l0 l1 l2 =
+theorem f0.eq_succ {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) :
+    f0 host (fuel + 1) mem w g0 g1 a0 a1 =
+    f0.n0 host fuel mem w g0 g1 a0 a1 0#32 := by kernel_exact (invoke_succ host fuel module 0 [.i32 a0, .i32 a1] ⟨mem, [.i32 g0, .i32 g1], w⟩ ⟨0, [.i32], f0.c0⟩ (by kernel_rfl) (by kernel_rfl))
+theorem f0.n0.eq {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
+    f0.n0 host fuel mem w g0 g1 l0 l1 l2 =
+    bif I32.isZero l1 then (.ok [.i32 l0] ⟨mem, [.i32 g0, .i32 g1], w⟩) else (f0.n1 host fuel mem w g0 g1 l0 l1 l2) := by kernel_exact (f0.n0.seg host fuel f0.K0 f0.c0_1 mem w g0 g1 l0 l1 l2)
+theorem f0.n1.eq {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
+    f0.n1 host fuel mem w g0 g1 l0 l1 l2 =
+    f0.n2 host fuel fuel mem w g0 g1 l0 l1 l2 := by kernel_exact (f0.n1.seg host fuel f0.K0 f0.c2 f0.c0_2 mem w g0 g1 l0 l1 l2)
+theorem f0.n2.eq_zero {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
+    f0.n2 host fuel 0 mem w g0 g1 l0 l1 l2 =
     .oof := by kernel_rfl
-theorem f0.n2.eq_succ (host : Host) (fuel : Nat) (lf0 : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
-    f0.n2 host fuel (lf0 + 1) mem g0 g1 l0 l1 l2 =
-    bif I32.isZero l1 then (.trap ⟨mem, [.i32 g0, .i32 g1]⟩) else (bif I32.isZero (l0 % l1) then (f0.n3 host fuel mem g0 g1 l1 (l0 % l1) l1) else (f0.n2 host fuel lf0 mem g0 g1 l1 (l0 % l1) l1)) := by kernel_trans (loopK_succ (fun c kk => execK f0.c2 (mkEnv module host fuel) c kk) 0 0 [] (seqK (fun c => execK f0.c0_2 (mkEnv module host fuel) c f0.K0) f0.K0) lf0 ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩) via (execK f0.c2 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ (f0.K2 host fuel lf0)) with (f0.n2.seg host fuel (f0.K2 host fuel lf0) mem g0 g1 l0 l1 l2)
-theorem f0.n3.eq (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
-    f0.n3 host fuel mem g0 g1 l0 l1 l2 =
-    .ok [.i32 l2] ⟨mem, [.i32 g0, .i32 g1]⟩ := by kernel_exact (f0.n3.seg host fuel f0.K0 mem g0 g1 l0 l1 l2)
+theorem f0.n2.eq_succ {σ : Type} (host : Host σ) (fuel : Nat) (lf0 : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
+    f0.n2 host fuel (lf0 + 1) mem w g0 g1 l0 l1 l2 =
+    bif I32.isZero l1 then (.trap ⟨mem, [.i32 g0, .i32 g1], w⟩) else (bif I32.isZero (l0 % l1) then (f0.n3 host fuel mem w g0 g1 l1 (l0 % l1) l1) else (f0.n2 host fuel lf0 mem w g0 g1 l1 (l0 % l1) l1)) := by kernel_trans (loopK_succ (fun c kk => execK f0.c2 (mkEnv module host fuel) c kk) 0 0 [] (seqK (fun c => execK f0.c0_2 (mkEnv module host fuel) c f0.K0) f0.K0) lf0 ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩) via (execK f0.c2 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ (f0.K2 host fuel lf0)) with (f0.n2.seg host fuel (f0.K2 host fuel lf0) mem w g0 g1 l0 l1 l2)
+theorem f0.n3.eq {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
+    f0.n3 host fuel mem w g0 g1 l0 l1 l2 =
+    .ok [.i32 l2] ⟨mem, [.i32 g0, .i32 g1], w⟩ := by kernel_exact (f0.n3.seg host fuel f0.K0 mem w g0 g1 l0 l1 l2)
 
 /-! ### function 1 gcd_rec -/
-defnode f1.K0 : Res → FRes := finishK 1
-defnode f1.KA1 (host : Host) (fuel : Nat) (k : Res → FRes) (after : Instrs) : Res → FRes :=
+defnode f1.K0 {σ : Type} : Res σ → FRes σ := finishK 1
+defnode f1.KA1 {σ : Type} (host : Host σ) (fuel : Nat) (k : Res σ → FRes σ) (after : Instrs) : Res σ → FRes σ :=
   blockK 0 [] (seqK (fun c => execK after (mkEnv module host fuel) c k) k)
-defnode f1.K1 (host : Host) (fuel : Nat) : Res → FRes :=
+defnode f1.K1 {σ : Type} (host : Host σ) (fuel : Nat) : Res σ → FRes σ :=
   f1.KA1 host fuel f1.K0 f1.c0_1
-defnode f1.K2 (host : Host) (fuel : Nat) (lf0 : Nat) : Res → FRes :=
+defnode f1.K2 {σ : Type} (host : Host σ) (fuel : Nat) (lf0 : Nat) : Res σ → FRes σ :=
   loopStepK (loopK (fun c kk => execK f1.c2 (mkEnv module host fuel) c kk) 0 0 [] (seqK (fun c => execK f1.c0_2 (mkEnv module host fuel) c f1.K0) f1.K0) lf0) 0 0 [] (seqK (fun c => execK f1.c0_2 (mkEnv module host fuel) c f1.K0) f1.K0)
-defnode f1.n0 (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) : FRes :=
-  execK f1.c0 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ f1.K0
-defnode f1.n1 (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) : FRes :=
-  execK f1.c0_1 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ f1.K0
-defnode f1.n2 (host : Host) (fuel : Nat) (lf0 : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) : FRes :=
-  loopK (fun c kk => execK f1.c2 (mkEnv module host fuel) c kk) 0 0 [] (seqK (fun c => execK f1.c0_2 (mkEnv module host fuel) c f1.K0) f1.K0) lf0 ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩
-defnode f1.n3 (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) : FRes :=
-  execK f1.c0_2 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ f1.K0
-theorem f1.n0.seg (host : Host) (fuel : Nat) (k : Res → FRes) (R1 : Instrs) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
-    execK (f1.g0 R1) (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ k =
-    bif I32.isZero l1 then (k (.ret ⟨[.i32 l0], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩)) else (execK R1 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ k) := by kernel_rfl
-theorem f1.n1.seg (host : Host) (fuel : Nat) (k : Res → FRes) (R1 : Instrs) (R2 : Instrs) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
-    execK (f1.g1 R1 R2) (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ k =
-    loopK (fun c kk => execK R1 (mkEnv module host fuel) c kk) 0 0 [] (seqK (fun c => execK R2 (mkEnv module host fuel) c k) k) fuel ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ := by kernel_rfl
-theorem f1.n2.seg (host : Host) (fuel : Nat) (k : Res → FRes) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
-    execK f1.g2 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ k =
-    bif I32.isZero l1 then (k (.trap ⟨mem, [.i32 g0, .i32 g1]⟩)) else (bif I32.isZero (l0 % l1) then (k (.ok ⟨[], [.i32 l1, .i32 (l0 % l1), .i32 l1], ⟨mem, [.i32 g0, .i32 g1]⟩⟩)) else (k (.br 0 ⟨[], [.i32 l1, .i32 (l0 % l1), .i32 l1], ⟨mem, [.i32 g0, .i32 g1]⟩⟩))) := by kernel_rfl
-theorem f1.n3.seg (host : Host) (fuel : Nat) (k : Res → FRes) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
-    execK f1.g3 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ k =
-    k (.ok ⟨[.i32 l2], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩) := by kernel_rfl
-theorem f1.eq_zero (host : Host) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) :
-    f1 host 0 mem g0 g1 a0 a1 =
+defnode f1.n0 {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) : FRes σ :=
+  execK f1.c0 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ f1.K0
+defnode f1.n1 {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) : FRes σ :=
+  execK f1.c0_1 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ f1.K0
+defnode f1.n2 {σ : Type} (host : Host σ) (fuel : Nat) (lf0 : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) : FRes σ :=
+  loopK (fun c kk => execK f1.c2 (mkEnv module host fuel) c kk) 0 0 [] (seqK (fun c => execK f1.c0_2 (mkEnv module host fuel) c f1.K0) f1.K0) lf0 ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩
+defnode f1.n3 {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) : FRes σ :=
+  execK f1.c0_2 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ f1.K0
+theorem f1.n0.seg {σ : Type} (host : Host σ) (fuel : Nat) (k : Res σ → FRes σ) (R1 : Instrs) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
+    execK (f1.g0 R1) (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ k =
+    bif I32.isZero l1 then (k (.ret ⟨[.i32 l0], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩)) else (execK R1 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ k) := by kernel_rfl
+theorem f1.n1.seg {σ : Type} (host : Host σ) (fuel : Nat) (k : Res σ → FRes σ) (R1 : Instrs) (R2 : Instrs) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
+    execK (f1.g1 R1 R2) (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ k =
+    loopK (fun c kk => execK R1 (mkEnv module host fuel) c kk) 0 0 [] (seqK (fun c => execK R2 (mkEnv module host fuel) c k) k) fuel ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ := by kernel_rfl
+theorem f1.n2.seg {σ : Type} (host : Host σ) (fuel : Nat) (k : Res σ → FRes σ) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
+    execK f1.g2 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ k =
+    bif I32.isZero l1 then (k (.trap ⟨mem, [.i32 g0, .i32 g1], w⟩)) else (bif I32.isZero (l0 % l1) then (k (.ok ⟨[], [.i32 l1, .i32 (l0 % l1), .i32 l1], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩)) else (k (.br 0 ⟨[], [.i32 l1, .i32 (l0 % l1), .i32 l1], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩))) := by kernel_rfl
+theorem f1.n3.seg {σ : Type} (host : Host σ) (fuel : Nat) (k : Res σ → FRes σ) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
+    execK f1.g3 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ k =
+    k (.ok ⟨[.i32 l2], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩) := by kernel_rfl
+theorem f1.eq_zero {σ : Type} (host : Host σ) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) :
+    f1 host 0 mem w g0 g1 a0 a1 =
     .oof := by kernel_rfl
-theorem f1.eq_succ (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) :
-    f1 host (fuel + 1) mem g0 g1 a0 a1 =
-    f1.n0 host fuel mem g0 g1 a0 a1 0#32 := by kernel_exact (invoke_succ host fuel module 1 [.i32 a0, .i32 a1] ⟨mem, [.i32 g0, .i32 g1]⟩ ⟨0, [.i32], f1.c0⟩ (by kernel_rfl) (by kernel_rfl))
-theorem f1.n0.eq (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
-    f1.n0 host fuel mem g0 g1 l0 l1 l2 =
-    bif I32.isZero l1 then (.ok [.i32 l0] ⟨mem, [.i32 g0, .i32 g1]⟩) else (f1.n1 host fuel mem g0 g1 l0 l1 l2) := by kernel_exact (f1.n0.seg host fuel f1.K0 f1.c0_1 mem g0 g1 l0 l1 l2)
-theorem f1.n1.eq (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
-    f1.n1 host fuel mem g0 g1 l0 l1 l2 =
-    f1.n2 host fuel fuel mem g0 g1 l0 l1 l2 := by kernel_exact (f1.n1.seg host fuel f1.K0 f1.c2 f1.c0_2 mem g0 g1 l0 l1 l2)
-theorem f1.n2.eq_zero (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
-    f1.n2 host fuel 0 mem g0 g1 l0 l1 l2 =
+theorem f1.eq_succ {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) :
+    f1 host (fuel + 1) mem w g0 g1 a0 a1 =
+    f1.n0 host fuel mem w g0 g1 a0 a1 0#32 := by kernel_exact (invoke_succ host fuel module 1 [.i32 a0, .i32 a1] ⟨mem, [.i32 g0, .i32 g1], w⟩ ⟨0, [.i32], f1.c0⟩ (by kernel_rfl) (by kernel_rfl))
+theorem f1.n0.eq {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
+    f1.n0 host fuel mem w g0 g1 l0 l1 l2 =
+    bif I32.isZero l1 then (.ok [.i32 l0] ⟨mem, [.i32 g0, .i32 g1], w⟩) else (f1.n1 host fuel mem w g0 g1 l0 l1 l2) := by kernel_exact (f1.n0.seg host fuel f1.K0 f1.c0_1 mem w g0 g1 l0 l1 l2)
+theorem f1.n1.eq {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
+    f1.n1 host fuel mem w g0 g1 l0 l1 l2 =
+    f1.n2 host fuel fuel mem w g0 g1 l0 l1 l2 := by kernel_exact (f1.n1.seg host fuel f1.K0 f1.c2 f1.c0_2 mem w g0 g1 l0 l1 l2)
+theorem f1.n2.eq_zero {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
+    f1.n2 host fuel 0 mem w g0 g1 l0 l1 l2 =
     .oof := by kernel_rfl
-theorem f1.n2.eq_succ (host : Host) (fuel : Nat) (lf0 : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
-    f1.n2 host fuel (lf0 + 1) mem g0 g1 l0 l1 l2 =
-    bif I32.isZero l1 then (.trap ⟨mem, [.i32 g0, .i32 g1]⟩) else (bif I32.isZero (l0 % l1) then (f1.n3 host fuel mem g0 g1 l1 (l0 % l1) l1) else (f1.n2 host fuel lf0 mem g0 g1 l1 (l0 % l1) l1)) := by kernel_trans (loopK_succ (fun c kk => execK f1.c2 (mkEnv module host fuel) c kk) 0 0 [] (seqK (fun c => execK f1.c0_2 (mkEnv module host fuel) c f1.K0) f1.K0) lf0 ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩) via (execK f1.c2 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ (f1.K2 host fuel lf0)) with (f1.n2.seg host fuel (f1.K2 host fuel lf0) mem g0 g1 l0 l1 l2)
-theorem f1.n3.eq (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
-    f1.n3 host fuel mem g0 g1 l0 l1 l2 =
-    .ok [.i32 l2] ⟨mem, [.i32 g0, .i32 g1]⟩ := by kernel_exact (f1.n3.seg host fuel f1.K0 mem g0 g1 l0 l1 l2)
+theorem f1.n2.eq_succ {σ : Type} (host : Host σ) (fuel : Nat) (lf0 : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
+    f1.n2 host fuel (lf0 + 1) mem w g0 g1 l0 l1 l2 =
+    bif I32.isZero l1 then (.trap ⟨mem, [.i32 g0, .i32 g1], w⟩) else (bif I32.isZero (l0 % l1) then (f1.n3 host fuel mem w g0 g1 l1 (l0 % l1) l1) else (f1.n2 host fuel lf0 mem w g0 g1 l1 (l0 % l1) l1)) := by kernel_trans (loopK_succ (fun c kk => execK f1.c2 (mkEnv module host fuel) c kk) 0 0 [] (seqK (fun c => execK f1.c0_2 (mkEnv module host fuel) c f1.K0) f1.K0) lf0 ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩) via (execK f1.c2 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ (f1.K2 host fuel lf0)) with (f1.n2.seg host fuel (f1.K2 host fuel lf0) mem w g0 g1 l0 l1 l2)
+theorem f1.n3.eq {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) :
+    f1.n3 host fuel mem w g0 g1 l0 l1 l2 =
+    .ok [.i32 l2] ⟨mem, [.i32 g0, .i32 g1], w⟩ := by kernel_exact (f1.n3.seg host fuel f1.K0 mem w g0 g1 l0 l1 l2)
 
 /-! ### function 2 lcm -/
-defnode f2.K0 : Res → FRes := finishK 1
-defnode f2.KA1 (host : Host) (fuel : Nat) (k : Res → FRes) (after : Instrs) : Res → FRes :=
+defnode f2.K0 {σ : Type} : Res σ → FRes σ := finishK 1
+defnode f2.KA1 {σ : Type} (host : Host σ) (fuel : Nat) (k : Res σ → FRes σ) (after : Instrs) : Res σ → FRes σ :=
   blockK 0 [] (seqK (fun c => execK after (mkEnv module host fuel) c k) k)
-defnode f2.K1 (host : Host) (fuel : Nat) : Res → FRes :=
+defnode f2.K1 {σ : Type} (host : Host σ) (fuel : Nat) : Res σ → FRes σ :=
   f2.KA1 host fuel f2.K0 f2.c0_1
-defnode f2.KA2 (host : Host) (fuel : Nat) (k : Res → FRes) (after : Instrs) : Res → FRes :=
+defnode f2.KA2 {σ : Type} (host : Host σ) (fuel : Nat) (k : Res σ → FRes σ) (after : Instrs) : Res σ → FRes σ :=
   blockK 0 [] (seqK (fun c => execK after (mkEnv module host fuel) c k) k)
-defnode f2.K2 (host : Host) (fuel : Nat) : Res → FRes :=
+defnode f2.K2 {σ : Type} (host : Host σ) (fuel : Nat) : Res σ → FRes σ :=
   f2.KA2 host fuel (f2.K1 host fuel) f2.c1_1
-defnode f2.K3 (host : Host) (fuel : Nat) (lf0 : Nat) : Res → FRes :=
+defnode f2.K3 {σ : Type} (host : Host σ) (fuel : Nat) (lf0 : Nat) : Res σ → FRes σ :=
   loopStepK (loopK (fun c kk => execK f2.c3 (mkEnv module host fuel) c kk) 0 0 [] (seqK (fun c => execK Instrs.nil (mkEnv module host fuel) c (f2.K2 host fuel)) (f2.K2 host fuel)) lf0) 0 0 [] (seqK (fun c => execK Instrs.nil (mkEnv module host fuel) c (f2.K2 host fuel)) (f2.K2 host fuel))
-defnode f2.n0 (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) : FRes :=
-  execK f2.c0 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l4], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ f2.K0
-defnode f2.n1 (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) : FRes :=
-  execK f2.c1_1 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l4], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ (f2.K1 host fuel)
-defnode f2.n2 (host : Host) (fuel : Nat) (lf0 : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) : FRes :=
-  loopK (fun c kk => execK f2.c3 (mkEnv module host fuel) c kk) 0 0 [] (seqK (fun c => execK Instrs.nil (mkEnv module host fuel) c (f2.K2 host fuel)) (f2.K2 host fuel)) lf0 ⟨[], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l4], ⟨mem, [.i32 g0, .i32 g1]⟩⟩
-defnode f2.n3 (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) : FRes :=
-  execK f2.c0_1 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l4], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ f2.K0
-theorem f2.n0.seg (host : Host) (fuel : Nat) (k : Res → FRes) (R1 : Instrs) (R2 : Instrs) (R3 : Instrs) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) :
-    execK (f2.g0 R1 R2 R3) (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l4], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ k =
-    bif I32.isZero (I32.ofBool (l1 == 0#32)) then (loopK (fun c kk => execK R3 (mkEnv module host fuel) c kk) 0 0 [] (seqK (fun c => execK Instrs.nil (mkEnv module host fuel) c (f2.KA2 host fuel (f2.KA1 host fuel k R2) R1)) (f2.KA2 host fuel (f2.KA1 host fuel k R2) R1)) fuel ⟨[], [.i32 l0, .i32 l1, .i32 l0, .i32 l1, .i32 l4], ⟨mem, [.i32 g0, .i32 g1]⟩⟩) else (execK R1 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l4], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ (f2.KA1 host fuel k R2)) := by kernel_rfl
-theorem f2.n1.seg (host : Host) (fuel : Nat) (k : Res → FRes) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) :
-    execK f2.g1 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l4], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ k =
-    bif I32.isZero l0 then (k (.ret ⟨[.i32 0#32], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l0], ⟨mem, [.i32 g0, .i32 g1]⟩⟩)) else (k (.br 0 ⟨[], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l0], ⟨mem, [.i32 g0, .i32 g1]⟩⟩)) := by kernel_rfl
-theorem f2.n2.seg (host : Host) (fuel : Nat) (k : Res → FRes) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) :
-    execK f2.g2 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l4], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ k =
-    bif I32.isZero l3 then (k (.trap ⟨mem, [.i32 g0, .i32 g1]⟩)) else (bif I32.isZero (l2 % l3) then (k (.br 2 ⟨[], [.i32 l0, .i32 l1, .i32 l3, .i32 (l2 % l3), .i32 l3], ⟨mem, [.i32 g0, .i32 g1]⟩⟩)) else (k (.br 0 ⟨[], [.i32 l0, .i32 l1, .i32 l3, .i32 (l2 % l3), .i32 l3], ⟨mem, [.i32 g0, .i32 g1]⟩⟩))) := by kernel_rfl
-theorem f2.n3.seg (host : Host) (fuel : Nat) (k : Res → FRes) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) :
-    execK f2.g3 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l4], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ k =
-    bif I32.isZero l4 then (k (.trap ⟨mem, [.i32 g0, .i32 g1]⟩)) else (k (.ok ⟨[.i32 ((l0 / l4) * l1)], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l4], ⟨mem, [.i32 g0, .i32 g1]⟩⟩)) := by kernel_rfl
-theorem f2.eq_zero (host : Host) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) :
-    f2 host 0 mem g0 g1 a0 a1 =
+defnode f2.n0 {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) : FRes σ :=
+  execK f2.c0 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l4], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ f2.K0
+defnode f2.n1 {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) : FRes σ :=
+  execK f2.c1_1 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l4], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ (f2.K1 host fuel)
+defnode f2.n2 {σ : Type} (host : Host σ) (fuel : Nat) (lf0 : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) : FRes σ :=
+  loopK (fun c kk => execK f2.c3 (mkEnv module host fuel) c kk) 0 0 [] (seqK (fun c => execK Instrs.nil (mkEnv module host fuel) c (f2.K2 host fuel)) (f2.K2 host fuel)) lf0 ⟨[], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l4], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩
+defnode f2.n3 {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) : FRes σ :=
+  execK f2.c0_1 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l4], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ f2.K0
+theorem f2.n0.seg {σ : Type} (host : Host σ) (fuel : Nat) (k : Res σ → FRes σ) (R1 : Instrs) (R2 : Instrs) (R3 : Instrs) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) :
+    execK (f2.g0 R1 R2 R3) (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l4], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ k =
+    bif I32.isZero (I32.ofBool (l1 == 0#32)) then (loopK (fun c kk => execK R3 (mkEnv module host fuel) c kk) 0 0 [] (seqK (fun c => execK Instrs.nil (mkEnv module host fuel) c (f2.KA2 host fuel (f2.KA1 host fuel k R2) R1)) (f2.KA2 host fuel (f2.KA1 host fuel k R2) R1)) fuel ⟨[], [.i32 l0, .i32 l1, .i32 l0, .i32 l1, .i32 l4], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩) else (execK R1 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l4], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ (f2.KA1 host fuel k R2)) := by kernel_rfl
+theorem f2.n1.seg {σ : Type} (host : Host σ) (fuel : Nat) (k : Res σ → FRes σ) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) :
+    execK f2.g1 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l4], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ k =
+    bif I32.isZero l0 then (k (.ret ⟨[.i32 0#32], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l0], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩)) else (k (.br 0 ⟨[], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l0], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩)) := by kernel_rfl
+theorem f2.n2.seg {σ : Type} (host : Host σ) (fuel : Nat) (k : Res σ → FRes σ) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) :
+    execK f2.g2 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l4], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ k =
+    bif I32.isZero l3 then (k (.trap ⟨mem, [.i32 g0, .i32 g1], w⟩)) else (bif I32.isZero (l2 % l3) then (k (.br 2 ⟨[], [.i32 l0, .i32 l1, .i32 l3, .i32 (l2 % l3), .i32 l3], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩)) else (k (.br 0 ⟨[], [.i32 l0, .i32 l1, .i32 l3, .i32 (l2 % l3), .i32 l3], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩))) := by kernel_rfl
+theorem f2.n3.seg {σ : Type} (host : Host σ) (fuel : Nat) (k : Res σ → FRes σ) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) :
+    execK f2.g3 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l4], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ k =
+    bif I32.isZero l4 then (k (.trap ⟨mem, [.i32 g0, .i32 g1], w⟩)) else (k (.ok ⟨[.i32 ((l0 / l4) * l1)], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l4], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩)) := by kernel_rfl
+theorem f2.eq_zero {σ : Type} (host : Host σ) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) :
+    f2 host 0 mem w g0 g1 a0 a1 =
     .oof := by kernel_rfl
-theorem f2.eq_succ (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) :
-    f2 host (fuel + 1) mem g0 g1 a0 a1 =
-    f2.n0 host fuel mem g0 g1 a0 a1 0#32 0#32 0#32 := by kernel_exact (invoke_succ host fuel module 2 [.i32 a0, .i32 a1] ⟨mem, [.i32 g0, .i32 g1]⟩ ⟨0, [.i32, .i32, .i32], f2.c0⟩ (by kernel_rfl) (by kernel_rfl))
-theorem f2.n0.eq (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) :
-    f2.n0 host fuel mem g0 g1 l0 l1 l2 l3 l4 =
-    bif I32.isZero (I32.ofBool (l1 == 0#32)) then (f2.n2 host fuel fuel mem g0 g1 l0 l1 l0 l1 l4) else (f2.n1 host fuel mem g0 g1 l0 l1 l2 l3 l4) := by kernel_exact (f2.n0.seg host fuel f2.K0 f2.c1_1 f2.c0_1 f2.c3 mem g0 g1 l0 l1 l2 l3 l4)
-theorem f2.n1.eq (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) :
-    f2.n1 host fuel mem g0 g1 l0 l1 l2 l3 l4 =
-    bif I32.isZero l0 then (.ok [.i32 0#32] ⟨mem, [.i32 g0, .i32 g1]⟩) else (f2.n3 host fuel mem g0 g1 l0 l1 l2 l3 l0) := by kernel_exact (f2.n1.seg host fuel (f2.K1 host fuel) mem g0 g1 l0 l1 l2 l3 l4)
-theorem f2.n2.eq_zero (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) :
-    f2.n2 host fuel 0 mem g0 g1 l0 l1 l2 l3 l4 =
+theorem f2.eq_succ {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (a0 : BitVec 32) (a1 : BitVec 32) :
+    f2 host (fuel + 1) mem w g0 g1 a0 a1 =
+    f2.n0 host fuel mem w g0 g1 a0 a1 0#32 0#32 0#32 := by kernel_exact (invoke_succ host fuel module 2 [.i32 a0, .i32 a1] ⟨mem, [.i32 g0, .i32 g1], w⟩ ⟨0, [.i32, .i32, .i32], f2.c0⟩ (by kernel_rfl) (by kernel_rfl))
+theorem f2.n0.eq {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) :
+    f2.n0 host fuel mem w g0 g1 l0 l1 l2 l3 l4 =
+    bif I32.isZero (I32.ofBool (l1 == 0#32)) then (f2.n2 host fuel fuel mem w g0 g1 l0 l1 l0 l1 l4) else (f2.n1 host fuel mem w g0 g1 l0 l1 l2 l3 l4) := by kernel_exact (f2.n0.seg host fuel f2.K0 f2.c1_1 f2.c0_1 f2.c3 mem w g0 g1 l0 l1 l2 l3 l4)
+theorem f2.n1.eq {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) :
+    f2.n1 host fuel mem w g0 g1 l0 l1 l2 l3 l4 =
+    bif I32.isZero l0 then (.ok [.i32 0#32] ⟨mem, [.i32 g0, .i32 g1], w⟩) else (f2.n3 host fuel mem w g0 g1 l0 l1 l2 l3 l0) := by kernel_exact (f2.n1.seg host fuel (f2.K1 host fuel) mem w g0 g1 l0 l1 l2 l3 l4)
+theorem f2.n2.eq_zero {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) :
+    f2.n2 host fuel 0 mem w g0 g1 l0 l1 l2 l3 l4 =
     .oof := by kernel_rfl
-theorem f2.n2.eq_succ (host : Host) (fuel : Nat) (lf0 : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) :
-    f2.n2 host fuel (lf0 + 1) mem g0 g1 l0 l1 l2 l3 l4 =
-    bif I32.isZero l3 then (.trap ⟨mem, [.i32 g0, .i32 g1]⟩) else (bif I32.isZero (l2 % l3) then (f2.n3 host fuel mem g0 g1 l0 l1 l3 (l2 % l3) l3) else (f2.n2 host fuel lf0 mem g0 g1 l0 l1 l3 (l2 % l3) l3)) := by kernel_trans (loopK_succ (fun c kk => execK f2.c3 (mkEnv module host fuel) c kk) 0 0 [] (seqK (fun c => execK Instrs.nil (mkEnv module host fuel) c (f2.K2 host fuel)) (f2.K2 host fuel)) lf0 ⟨[], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l4], ⟨mem, [.i32 g0, .i32 g1]⟩⟩) via (execK f2.c3 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l4], ⟨mem, [.i32 g0, .i32 g1]⟩⟩ (f2.K3 host fuel lf0)) with (f2.n2.seg host fuel (f2.K3 host fuel lf0) mem g0 g1 l0 l1 l2 l3 l4)
-theorem f2.n3.eq (host : Host) (fuel : Nat) (mem : Mem) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) :
-    f2.n3 host fuel mem g0 g1 l0 l1 l2 l3 l4 =
-    bif I32.isZero l4 then (.trap ⟨mem, [.i32 g0, .i32 g1]⟩) else (.ok [.i32 ((l0 / l4) * l1)] ⟨mem, [.i32 g0, .i32 g1]⟩) := by kernel_exact (f2.n3.seg host fuel f2.K0 mem g0 g1 l0 l1 l2 l3 l4)
+theorem f2.n2.eq_succ {σ : Type} (host : Host σ) (fuel : Nat) (lf0 : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) :
+    f2.n2 host fuel (lf0 + 1) mem w g0 g1 l0 l1 l2 l3 l4 =
+    bif I32.isZero l3 then (.trap ⟨mem, [.i32 g0, .i32 g1], w⟩) else (bif I32.isZero (l2 % l3) then (f2.n3 host fuel mem w g0 g1 l0 l1 l3 (l2 % l3) l3) else (f2.n2 host fuel lf0 mem w g0 g1 l0 l1 l3 (l2 % l3) l3)) := by kernel_trans (loopK_succ (fun c kk => execK f2.c3 (mkEnv module host fuel) c kk) 0 0 [] (seqK (fun c => execK Instrs.nil (mkEnv module host fuel) c (f2.K2 host fuel)) (f2.K2 host fuel)) lf0 ⟨[], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l4], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩) via (execK f2.c3 (mkEnv module host fuel) ⟨[], [.i32 l0, .i32 l1, .i32 l2, .i32 l3, .i32 l4], ⟨mem, [.i32 g0, .i32 g1], w⟩⟩ (f2.K3 host fuel lf0)) with (f2.n2.seg host fuel (f2.K3 host fuel lf0) mem w g0 g1 l0 l1 l2 l3 l4)
+theorem f2.n3.eq {σ : Type} (host : Host σ) (fuel : Nat) (mem : Mem) (w : World σ) (g0 : BitVec 32) (g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) :
+    f2.n3 host fuel mem w g0 g1 l0 l1 l2 l3 l4 =
+    bif I32.isZero l4 then (.trap ⟨mem, [.i32 g0, .i32 g1], w⟩) else (.ok [.i32 ((l0 / l4) * l1)] ⟨mem, [.i32 g0, .i32 g1], w⟩) := by kernel_exact (f2.n3.seg host fuel f2.K0 mem w g0 g1 l0 l1 l2 l3 l4)
 
 theorem f0.frame_ok : Frame.checkFn effs tsup (effs 0) f0.c0 = true := krfl%
 theorem f1.frame_ok : Frame.checkFn effs tsup (effs 1) f1.c0 = true := krfl%
@@ -292,23 +292,23 @@ theorem frame.g0 : Frame.CheckFrom effs tsup 0 funcs.l0 := by kernel_exact (Fram
 theorem frame.funcs : Frame.CheckFrom effs tsup module.nImportedFuncs module.funcs := by kernel_exact frame.g0
 /-- Every invocation, at every fuel, leaves a store related to the initial one by the frame
     relation of the function's effect. -/
-theorem frame (host : Host) (fuel f : Nat) (args : List Value) (st : Store) :
+theorem frame {σ : Type} (host : Host σ) (hp : host.indirect = none) (fuel f : Nat) (args : List Value) (st : Store σ) :
     Frame.FSat (effs f).R st (invoke host fuel module f args st) :=
   Frame.sound module effs tsup frame.funcs frame.table host
-    (Frame.hostOK_of_top module effs (by kernel_exact frame.imports) host) fuel f args st
+    (Frame.hostOK_of_top module effs (by kernel_exact frame.imports) host hp) fuel f args st
 theorem frame.count : Frame.countFramed effs 3 = 3 := krfl%
-theorem f0.frame (host : Host) (fuel : Nat) (args : List Value) (st : Store) :
+theorem f0.frame {σ : Type} (host : Host σ) (hp : host.indirect = none) (fuel : Nat) (args : List Value) (st : Store σ) :
     Frame.FSat (Frame.Eff.R effs.e0) st (invoke host fuel module 0 args st) :=
   Frame.sound_at module effs tsup frame.funcs frame.table host
-    (Frame.hostOK_of_top module effs (by kernel_exact frame.imports) host) 0 effs.e0 krfl% fuel args st
-theorem f1.frame (host : Host) (fuel : Nat) (args : List Value) (st : Store) :
+    (Frame.hostOK_of_top module effs (by kernel_exact frame.imports) host hp) 0 effs.e0 krfl% fuel args st
+theorem f1.frame {σ : Type} (host : Host σ) (hp : host.indirect = none) (fuel : Nat) (args : List Value) (st : Store σ) :
     Frame.FSat (Frame.Eff.R effs.e0) st (invoke host fuel module 1 args st) :=
   Frame.sound_at module effs tsup frame.funcs frame.table host
-    (Frame.hostOK_of_top module effs (by kernel_exact frame.imports) host) 1 effs.e0 krfl% fuel args st
-theorem f2.frame (host : Host) (fuel : Nat) (args : List Value) (st : Store) :
+    (Frame.hostOK_of_top module effs (by kernel_exact frame.imports) host hp) 1 effs.e0 krfl% fuel args st
+theorem f2.frame {σ : Type} (host : Host σ) (hp : host.indirect = none) (fuel : Nat) (args : List Value) (st : Store σ) :
     Frame.FSat (Frame.Eff.R effs.e0) st (invoke host fuel module 2 args st) :=
   Frame.sound_at module effs tsup frame.funcs frame.table host
-    (Frame.hostOK_of_top module effs (by kernel_exact frame.imports) host) 2 effs.e0 krfl% fuel args st
+    (Frame.hostOK_of_top module effs (by kernel_exact frame.imports) host hp) 2 effs.e0 krfl% fuel args st
 
 end
 end GcdO2

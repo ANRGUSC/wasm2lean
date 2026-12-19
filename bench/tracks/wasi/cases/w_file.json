@@ -1,0 +1,11 @@
+[
+ {
+  "name": "default"
+ },
+ {
+  "name": "existing",
+  "files": {
+   "made.txt": "this was here before and is longer\n"
+  }
+ }
+]

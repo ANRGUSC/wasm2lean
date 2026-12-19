@@ -1,0 +1,11 @@
+[
+ {
+  "name": "with-data",
+  "files": {
+   "data.txt": "twelve bytes"
+  }
+ },
+ {
+  "name": "without"
+ }
+]

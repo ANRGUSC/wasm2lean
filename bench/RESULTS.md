@@ -635,3 +635,176 @@ single-module runner, the same as before; skipped, reported separately: 38,352. 
 every module certificate, link certificate, frame contract and summary counted above
 depends only on `propext`, `Classical.choice`, `Quot.sound`. Nothing in this workstream
 uses `native_decide` or `bv_decide`.
+
+### E. Push-button properties: frame contract, trap-freedom, termination bound, equivalence of builds
+
+    wasm2lean prove no-trap|terminates|frame|all FUNC module.wasm
+    wasm2lean equiv a.wasm b.wasm [--func NAME]
+
+Both commands lift the module, have the kernel certify it, and then ask Lean for the
+property. The Python side writes only the left-hand sides; what a theorem says is
+computed by Lean (`w2l_summary`), and a property counts only when Lean added the theorem,
+printed its axioms, and they are the three standard ones, or those plus `bv_decide`'s
+native-evaluation axioms. A theorem that needed `bv_decide` is counted apart and never as
+kernel-only; one admitted after an error carries `sorryAx` and counts as not proved.
+Nothing in this workstream is trusted: the tactics, the simp sets and the lemmas are in
+`Props.lean` and `Summary.lean`, proved there. To read the statements one reads, besides
+the trusted semantics, `FRes.isTrap`, `FRes.isOof`, `FRes.obs` and `FRes.state` (with
+`FState`, `Value.pick`, `Mem.outside`), and `Mem.hasData` for an equivalence under a
+data-segment hypothesis.
+
+What is stated, for a function without loops whose callees have none (one finite tree):
+
+| theorem | statement |
+|---|---|
+| `fN.frame` | the frame contract of workstream D (checked with the module) |
+| `fN.trapsx` | `FRes.isTrap (fN host (fuel + D) mem w g… a…) = t`: the exact trap condition, `false` when it never traps |
+| `fN.oofx` | `FRes.isOof (fN host (fuel + D) …) = t`; `t = false` is the termination bound: `D` steps of fuel are enough, for every input |
+| `eqvK` | `FRes.obs (A.f host (fuel + D) …) = FRes.obs (B.g host (fuel' + D') …)`: the same results, trap or exit code and host trace, for the same arguments, memory, host state, stack pointer and values of the globals that correspond |
+| `eqsK` | the same with `FRes.state`: also the same memory outside the stack frames and the same values of the corresponding globals after a return, a trap or an exit |
+
+When a test is not `false`, the theorem still holds and the test is the residual goal (the
+exact condition under which the function traps); when an equivalence is not proved, the
+command prints the case that stayed open. For a function with a loop, the trap test of one
+iteration is taken as the candidate invariant and proved by induction on the fuel
+(`fN.never_traps.holds`, or `fN.loop_nt` under a computed condition).
+
+#### Dev split (`c2-E3-props-dev`, commit `577708e`)
+
+Push-button properties on the 355 modules (1,251 functions):
+
+| property | result | kernel only | with `bv_decide` |
+|---|---|---:|---:|
+| frame contract (`fN.frame`) | 1,250 of 1,251 functions (99.9%) | all | 0 |
+| loop-free functions attempted | 621 of 623 (not attempted: more than 64 paths 1, call to an import 1) | | |
+| summary (`fN.sx`) | 621 of 621 | | |
+| exact trap condition (`fN.trapsx`) | decided for 621 of 621: never traps 504, traps exactly when the stated test holds 117 | 496 of the 504 | 8 of the 504 |
+| termination bound (`fN.oofx = false`) | 621 of 621 | 621 | 0 |
+| trap-freedom of loops (not nested, no memory) | 104 in scope: 89 proved for all inputs, 3 under a computed condition, 12 not proved | 92 | 0 |
+
+Equivalence of builds: every function that two builds of one program export, compared across every pair of the program's builds (2,430 pairs of functions in 755 pairs of modules):
+
+| | pairs | proved equivalent (`FRes.obs`) | kernel only | with `bv_decide` | under a data-segment hypothesis | also on the whole state (`FRes.state`) |
+|---|---:|---:|---:|---:|---:|---:|
+| **loop-free in both builds** | 1,060 | **1,018 (96.0%)** | 732 | 286 | 24 (without: 994, 93.8%) | 761 (71.8%) |
+| with a loop in a build | 1,370 | 0 (not attempted: loop 1,220, recursion 111, calls a function without summary 39) | | | | |
+
+Loop-free pairs not proved: 41 attempted (an open case 27, Lean did not finish 14) and 1 not attempted (more than 64 paths 1). Of the 1,018, 2 read a global other than the stack pointer that the statement ties to the corresponding global of the other build, and 314 tie the stack pointers where only one build has a frame.
+
+Per pair of builds (loop-free pairs; `wopt-O3` is binaryen's `wasm-opt -O3` applied to the `clang-O0` build, so the row `clang-O0 / wopt-O3` is the optimiser's before and after):
+
+| builds compared | loop-free pairs | proved | not proved | also on the whole state |
+|---|---:|---:|---:|---:|
+| `asc-O0` / `asc-O3` | 17 | 13 | 4 | 13 |
+| `clang-O0` / `clang-O1` | 68 | 66 | 2 | 65 |
+| `clang-O0` / `clang-O2` | 68 | 66 | 2 | 65 |
+| `clang-O0` / `clang-Os-bulk` | 68 | 66 | 2 | 65 |
+| **`clang-O0` / `wopt-O3`** (before / after `wasm-opt`) | 68 | **65** | 3 | 16 |
+| `clang-O0` / `zigcc-O2` | 68 | 64 | 4 | 61 |
+| `clang-O1` / `clang-O2` | 69 | 69 | 0 | 69 |
+| `clang-O1` / `clang-Os-bulk` | 69 | 69 | 0 | 69 |
+| `clang-O1` / `wopt-O3` | 68 | 66 | 2 | 17 |
+| `clang-O1` / `zigcc-O2` | 69 | 65 | 4 | 63 |
+| `clang-O2` / `clang-Os-bulk` | 69 | 69 | 0 | 69 |
+| `clang-O2` / `wopt-O3` | 68 | 66 | 2 | 17 |
+| `clang-O2` / `zigcc-O2` | 69 | 65 | 4 | 63 |
+| `clang-Os-bulk` / `wopt-O3` | 68 | 66 | 2 | 17 |
+| `clang-Os-bulk` / `zigcc-O2` | 69 | 65 | 4 | 63 |
+| `wopt-O3` / `zigcc-O2` | 68 | 62 | 6 | 13 |
+| `zig-ReleaseFast` / `zig-ReleaseSmall` | 17 | 16 | 1 | 16 |
+
+The causes of the 42 dev pairs not proved, pair by pair, are in `CAMPAIGN_LOG.md`
+("Workstream E", "The numbers"). On the whole state the `wopt-O3` rows are low for a reason
+that is in the code, not in the tools: `wasm-opt` turned the stack pointer of the
+unoptimised build into a constant, and that build writes its frame at fixed addresses
+(17,400 and so on), memory the other builds do not touch. These pairs are equivalent on what
+a caller observes and not on the memory.
+
+#### Held-out split, first touch (`c2-E3-props-heldout`, commit `577708e`)
+
+Push-button properties on the 85 modules (235 functions):
+
+| property | result | kernel only | with `bv_decide` |
+|---|---|---:|---:|
+| frame contract (`fN.frame`) | 235 of 235 functions (100.0%) | all | 0 |
+| loop-free functions attempted | 85 of 85 | | |
+| summary (`fN.sx`) | 85 of 85 | | |
+| exact trap condition (`fN.trapsx`) | decided for 85 of 85: never traps 52, traps exactly when the stated test holds 33 | 52 of the 52 | 0 of the 52 |
+| termination bound (`fN.oofx = false`) | 85 of 85 | 85 | 0 |
+| trap-freedom of loops (not nested, no memory) | 15 in scope: 13 proved for all inputs, 0 under a computed condition, 2 not proved | 13 | 0 |
+
+Equivalence of builds: every function that two builds of one program export, compared across every pair of the program's builds (491 pairs of functions in 184 pairs of modules):
+
+| | pairs | proved equivalent (`FRes.obs`) | kernel only | with `bv_decide` | under a data-segment hypothesis | also on the whole state (`FRes.state`) |
+|---|---:|---:|---:|---:|---:|---:|
+| **loop-free in both builds** | 141 | **126 (89.4%)** | 114 | 12 | 0 (without: 126, 89.4%) | 96 (68.1%) |
+| with a loop in a build | 350 | 0 (not attempted: loop 333, calls a function without summary 17) | | | | |
+
+Loop-free pairs not proved: 15 attempted (an open case 15, Lean did not finish 0) and 0 not attempted. Of the 126, 0 read a global other than the stack pointer that the statement ties to the corresponding global of the other build, and 36 tie the stack pointers where only one build has a frame.
+
+Per pair of builds (loop-free pairs; `wopt-O3` is binaryen's `wasm-opt -O3` applied to the `clang-O0` build, so the row `clang-O0 / wopt-O3` is the optimiser's before and after):
+
+| builds compared | loop-free pairs | proved | not proved | also on the whole state |
+|---|---:|---:|---:|---:|
+| `asc-O0` / `asc-O3` | 4 | 4 | 0 | 4 |
+| `clang-O0` / `clang-O1` | 9 | 9 | 0 | 9 |
+| `clang-O0` / `clang-O2` | 9 | 9 | 0 | 9 |
+| `clang-O0` / `clang-Os-bulk` | 9 | 9 | 0 | 9 |
+| **`clang-O0` / `wopt-O3`** (before / after `wasm-opt`) | 9 | **6** | 3 | 0 |
+| `clang-O0` / `zigcc-O2` | 9 | 9 | 0 | 9 |
+| `clang-O1` / `clang-O2` | 9 | 9 | 0 | 9 |
+| `clang-O1` / `clang-Os-bulk` | 9 | 9 | 0 | 9 |
+| `clang-O1` / `wopt-O3` | 9 | 6 | 3 | 0 |
+| `clang-O1` / `zigcc-O2` | 9 | 9 | 0 | 9 |
+| `clang-O2` / `clang-Os-bulk` | 9 | 9 | 0 | 9 |
+| `clang-O2` / `wopt-O3` | 9 | 6 | 3 | 0 |
+| `clang-O2` / `zigcc-O2` | 9 | 9 | 0 | 9 |
+| `clang-Os-bulk` / `wopt-O3` | 9 | 6 | 3 | 0 |
+| `clang-Os-bulk` / `zigcc-O2` | 9 | 9 | 0 | 9 |
+| `wopt-O3` / `zigcc-O2` | 9 | 6 | 3 | 0 |
+| `zig-ReleaseFast` / `zig-ReleaseSmall` | 2 | 2 | 0 | 2 |
+
+The held-out split is **below the 95% target: 126 of 141 (89.4%)**, against 96.0% on dev.
+All 15 open pairs are the `wopt-O3` build against another build, in three functions that
+write or read through a pointer argument (`outparams` divmod and swap_if, `trap_paths`
+checked_index). The `wopt-O3` build keeps its frame at fixed addresses (17,392 to 17,404),
+and the open case Lean prints shows it reading a value back from that frame after a store
+through the pointer argument. With the pointer at that slot the two builds return different
+values, so these statements do not hold as written: what is missing is a separation
+hypothesis between pointer arguments and a fixed frame, which the tool generates for frames
+below the stack pointer but not for this one.
+Nothing was changed after this run; the touch is logged.
+
+#### What changed the numbers
+
+| run | commit | loop-free build pairs proved equivalent |
+|---|---|---|
+| `c2-E-dev-01`, first full run | `e07f9c5` | 913 of 1,060 (86.1%) |
+| `c2-E-props-dev`, handed-over code | `c92b04c` | 995 of 1,060 (93.9%); 971 without a data-segment hypothesis |
+| `c2-E2-props-dev` | `28477bc` | 1,018 of 1,060 (96.0%); 994 without a data-segment hypothesis; 761 also on the whole state |
+| `c2-E3-props-dev`, the final commit | `577708e` | 1,018 of 1,060 (96.0%); 994 without a data-segment hypothesis; 761 also on the whole state |
+
+From the first to the second: `br_table` tests as bit-vector comparisons, `x - x/y*y`
+normalised to `x % y`, reordered operations, separation on a constant address, data-segment
+hypotheses. From the second to the third: calls through a static table, address tests that
+differ in the order of an addition, and the corresponding globals tied in the statement.
+The last is a change of definition (more hypotheses, so a weaker statement); the pairs whose
+proof reads such a global are counted on their own line above.
+
+#### Regression of workstream E (`c2-E3`, commit `c3d109e`; the property runs recorded `577708e`, which adds only the campaign log)
+
+| step | result | wall s | CPU s | largest process MB |
+|---|---|---:|---:|---:|
+| `controls` | all negative controls rejected, all stress cases accepted | 333 | 376 | 1928 |
+| `inplace` | as expected: stores on 257 pages are written in place | 3 | 3 | 180 |
+| `trap-store` | 27 cases, 163 steps: six runners agree | 7 | 8 | 44 |
+| `spec` | 27,177 pass, 0 fail, 38,352 skipped | 13 | 25 | 522 |
+| `spec-cps` | 27,177 pass, 0 fail, 38,352 skipped (CPS) | 13 | 26 | 512 |
+| `dev` | 1,133 / 1,133 items | 345 | 828 | 2050 |
+| `heldout` | 228 / 228 items | 77 | 184 | 1882 |
+| `summaries-dev` | 595 proved of 603 attempted | 1418 | 2106 | 3410 |
+| `summaries-heldout` | 78 proved of 85 attempted | 244 | 465 | 1927 |
+| `props-dev` | frame contract 1250 / 1251; loop-free build pairs 1018 / 1060 (96.0%) | 7106 | 12451 | 7111 |
+| `props-heldout` | frame contract 235 / 235; loop-free build pairs 126 / 141 (89.4%) | 286 | 542 | 1751 |
+
+11 steps, none failed, 2.7 h wall, 4.7 h CPU on 4 cores; the largest single process used 7111 MB.

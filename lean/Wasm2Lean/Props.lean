@@ -349,10 +349,123 @@ elab "w2l_clear_sep" : tactic => withMainContext do
     if (← instantiateMVars d.type).isAppOfArity ``Or 2 then drop := drop.push d.fvarId
   replaceMainGoal [← g.tryClearMany drop]
 
+/-! ### data segments
+
+An optimising compiler turns a dense `switch` into a table in a data segment.  Two builds are
+then equal only where that table is still what the module put there.  The statement says so
+with `Mem.hasData`; reads at a known address are answered from it. -/
+
+/-- the `n` bytes of the number `v` (least significant first) are in the memory from address
+    `off` on: a data segment as the module initialises it, not overwritten since -/
+def Mem.hasData (m : Mem) (off n v : Nat) : Prop :=
+  ∀ i, i < n → (m.byte (off + i)).toNat = v / 256 ^ i % 256
+
+theorem Mem.hasData.readN {m : Mem} {off n v : Nat} (h : m.hasData off n v) (k a : Nat)
+    (h1 : off ≤ a) (h2 : a + k ≤ off + n) : m.readN a k = v / 256 ^ (a - off) % 256 ^ k := by
+  induction k generalizing a with
+  | zero => simp [Mem.readN, Mem.readLE, Nat.mod_one]
+  | succ k ih =>
+    have e := h (a - off) (by omega)
+    rw [show off + (a - off) = a by omega] at e
+    have r := ih (a + 1) (by omega) (by omega)
+    rw [show a + 1 - off = a - off + 1 by omega] at r
+    simp only [Mem.readN, Mem.readLE, Mem.byte] at *
+    rw [e, r, Nat.pow_succ, ← Nat.div_div_eq_div_mul, Nat.pow_succ, Nat.mul_comm (256 ^ k) 256, Nat.mod_mul]
+
+theorem Mem.hasData.read8 {m : Mem} {off n v : Nat} (h : m.hasData off n v) (a : Nat)
+    (hs : (decide (off ≤ a) && decide (a + 1 ≤ off + n)) = true) :
+    m.read8 a = BitVec.ofNat 8 (v / 256 ^ (a - off) % 256 ^ 1) := by
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hs
+  simp only [Mem.read8, h.readN 1 a hs.1 hs.2]
+theorem Mem.hasData.read16 {m : Mem} {off n v : Nat} (h : m.hasData off n v) (a : Nat)
+    (hs : (decide (off ≤ a) && decide (a + 2 ≤ off + n)) = true) :
+    m.read16 a = BitVec.ofNat 16 (v / 256 ^ (a - off) % 256 ^ 2) := by
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hs
+  simp only [Mem.read16, h.readN 2 a hs.1 hs.2]
+theorem Mem.hasData.read32 {m : Mem} {off n v : Nat} (h : m.hasData off n v) (a : Nat)
+    (hs : (decide (off ≤ a) && decide (a + 4 ≤ off + n)) = true) :
+    m.read32 a = BitVec.ofNat 32 (v / 256 ^ (a - off) % 256 ^ 4) := by
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hs
+  simp only [Mem.read32, h.readN 4 a hs.1 hs.2]
+theorem Mem.hasData.read64 {m : Mem} {off n v : Nat} (h : m.hasData off n v) (a : Nat)
+    (hs : (decide (off ≤ a) && decide (a + 8 ≤ off + n)) = true) :
+    m.read64 a = BitVec.ofNat 64 (v / 256 ^ (a - off) % 256 ^ 8) := by
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hs
+  simp only [Mem.read64, h.readN 8 a hs.1 hs.2]
+
+theorem I32.isIdx_true_iff (v : BitVec 32) (j : Nat) (h : j < 4294967296) :
+    (I32.isIdx v j = true) = (v = BitVec.ofNat 32 j) := by
+  rw [I32.isIdx_bv v j h]; simp only [beq_iff_eq]
+
+namespace PropsImpl
+open Lean Elab Tactic Meta
+/-- the hypotheses `Mem.hasData _ _ _` of the goal -/
+def dataHyps : TacticM (Array Ident) := withMainContext do
+  let mut out := #[]
+  for d in (← getLCtx) do
+    if d.isImplementationDetail then continue
+    if (← instantiateMVars d.type).isAppOfArity ``Mem.hasData 4 then out := out.push (mkIdent d.userName)
+  return out
+end PropsImpl
+
+/-- a comparison with a number, taken: the variable is that number -/
+theorem I32.isZero_ofBool_beq_false (v c : BitVec 32) :
+    (I32.isZero (I32.ofBool (v == c)) = false) = (v = c) := by
+  cases h : (v == c) <;> simp_all [I32.isZero_eq, I32.ofBool]
+theorem I32.isZero_ofBool_bne_true (v c : BitVec 32) :
+    (I32.isZero (I32.ofBool (v != c)) = true) = (v = c) := by
+  cases h : (v == c) <;> simp_all [I32.isZero_eq, I32.ofBool, bne]
+theorem I32.isZero_ofBool_isZero_false (v : BitVec 32) :
+    (I32.isZero (I32.ofBool (I32.isZero v)) = false) = (v = 0#32) := by
+  cases h : (v == 0#32) <;> simp_all [I32.isZero_eq, I32.ofBool]
+
+open Lean Elab Tactic Meta in
+/-- `decide`, on a goal without variables only (on `off ≤ a` with a symbolic address `decide`
+    would start evaluating the address) -/
+elab "w2l_closed_decide" : tactic => withMainContext do
+  let t ← instantiateMVars (← (← getMainGoal).getType)
+  if t.hasFVar || t.hasMVar then throwError "w2l_closed_decide: the goal has variables"
+  evalTactic (← `(tactic| decide))
+
+open Lean Elab Tactic Meta in
+/-- fails unless the statement has data segments -/
+elab "w2l_has_data" : tactic => do
+  if (← PropsImpl.dataHyps).isEmpty then throwError "no data segment among the hypotheses"
+
+open Lean Elab Tactic Meta in
+/-- Where the statement has data segments (`Mem.hasData`): a variable that a `br_table` case
+    pins to an index is replaced by it, bit-vector terms without variables are evaluated, and
+    reads at an address that is then a number are answered from the segments.  Does nothing
+    without such a hypothesis. -/
+elab "w2l_data" : tactic => do
+  let hs ← PropsImpl.dataHyps
+  if hs.isEmpty then return
+  evalTactic (← `(tactic|
+    (simp (config := { failIfUnchanged := false }) (disch := w2l_closed_decide) only [I32.isIdx_true_iff,
+       I32.isZero_ofBool_beq_false, I32.isZero_ofBool_bne_true, I32.isZero_ofBool_isZero_false] at *
+     all_goals (try subst_vars))))
+  let mut lemmas : Array (TSyntax ``Lean.Parser.Tactic.simpLemma) := #[]
+  for h in hs do
+    lemmas := lemmas.push (← `(Lean.Parser.Tactic.simpLemma| Mem.hasData.read8 $h))
+    lemmas := lemmas.push (← `(Lean.Parser.Tactic.simpLemma| Mem.hasData.read16 $h))
+    lemmas := lemmas.push (← `(Lean.Parser.Tactic.simpLemma| Mem.hasData.read32 $h))
+    lemmas := lemmas.push (← `(Lean.Parser.Tactic.simpLemma| Mem.hasData.read64 $h))
+  evalTactic (← `(tactic|
+    all_goals (simp (config := { failIfUnchanged := false }) (disch := w2l_closed_decide) only
+      [w2l_bv, $lemmas,*, Nat.reducePow, Nat.reduceDiv,
+       BitVec.reduceAdd, BitVec.reduceSub, BitVec.reduceMul, BitVec.reduceAnd, BitVec.reduceOr, BitVec.reduceXOr,
+       BitVec.reduceHShiftLeft, BitVec.reduceHShiftLeft', BitVec.reduceHShiftRight, BitVec.reduceHShiftRight',
+       BitVec.sshiftRight_eq', BitVec.reduceSShiftRight, BitVec.reduceMod, BitVec.reduceDiv,
+       BitVec.reduceToNat, BitVec.reduceOfNat, BitVec.reduceULT, BitVec.reduceULE, BitVec.reduceSLT, BitVec.reduceSLE,
+       BitVec.reduceEq, BitVec.reduceNe, BitVec.reduceBEq, BitVec.reduceSetWidth, BitVec.reduceSignExtend,
+       Nat.reduceAdd, Nat.reduceSub, Nat.reduceMul, Nat.reduceMod, Nat.reduceLeDiff, Nat.reduceLT,
+       Bool.cond_true, Bool.cond_false, ite_true, ite_false, Bool.not_true, Bool.not_false,
+       decide_true, decide_false, Bool.true_and, Bool.and_true, reduceCtorEq] at *)))
+
 /-- two leaves of observation trees are equal: the same term, or the hypotheses of the case
     contradict each other (numbers: `omega`; bit vectors: `bv_decide`), or the values are
     equal as bit vectors (`bv_decide`) -/
-macro "w2l_equiv_leaf" : tactic =>
+macro "w2l_equiv_leaf0" : tactic =>
   `(tactic| first
       | w2l_rfl_syn
       | contradiction
@@ -372,6 +485,17 @@ macro "w2l_equiv_leaf" : tactic =>
          w2l_clear_nat
          simp (config := { failIfUnchanged := false }) only [w2l_bv, I32.isIdx_bv', Nat.reduceLT, decide_true, Bool.true_and] at *
          bv_decide (config := { timeout := 20 })))
+
+/-- the same, with the data segments of the statement when it has any (see `w2l_data`) -/
+macro "w2l_equiv_leaf" : tactic =>
+  `(tactic| first
+      | w2l_rfl_syn
+      | contradiction
+      | (exfalso; w2l_clear_sep; omega)
+      | w2l_equiv_leaf0
+      | (w2l_has_data
+         w2l_data
+         all_goals w2l_equiv_leaf0))
 
 namespace PropsImpl
 open Lean Elab Tactic Meta

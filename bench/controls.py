@@ -651,6 +651,35 @@ PROVE_B = '''(module (memory 1)
   (func (export "twice") (param i32) (result i32) (i32.mul (local.get 0) (i32.const 3))))
 '''
 
+# data segments in an equivalence: `pick` reads a table in the first build and is a `br_table`
+# (`pick`, `pick2`) or a chain of comparisons (`pick3`) in the second; `pick2` returns 31 where
+# the table has 30.  PROVE_DC is PROVE_DB with a data segment that contradicts the table.
+PROVE_DA = r"""(module (memory 1)
+  (data (i32.const 64) "\0a\00\00\00\14\00\00\00\1e\00\00\00\28\00\00\00")
+  (func $t (param i32) (result i32)
+    (if (result i32) (i32.lt_u (local.get 0) (i32.const 4))
+      (then (i32.load (i32.add (i32.const 64) (i32.shl (local.get 0) (i32.const 2)))))
+      (else (i32.const 0))))
+  (func (export "pick") (param i32) (result i32) (call $t (local.get 0)))
+  (func (export "pick2") (param i32) (result i32) (call $t (local.get 0)))
+  (func (export "pick3") (param i32) (result i32) (call $t (local.get 0))))
+"""
+_PICK = """  (func (export "%s") (param i32) (result i32)
+    (block $d (block $3 (block $2 (block $1 (block $0
+      (br_table $0 $1 $2 $3 $d (local.get 0)))
+      (return (i32.const 10))) (return (i32.const 20))) (return (i32.const %d))) (return (i32.const 40)))
+    (i32.const 0))
+"""
+_PICK3 = """  (func (export "pick3") (param i32) (result i32)
+    (if (i32.eqz (local.get 0)) (then (return (i32.const 10))))
+    (if (i32.eq (local.get 0) (i32.const 1)) (then (return (i32.const 20))))
+    (if (i32.eq (local.get 0) (i32.const 2)) (then (return (i32.const 30))))
+    (if (i32.eq (local.get 0) (i32.const 3)) (then (return (i32.const 40))))
+    (i32.const 0))
+"""
+PROVE_DB = '(module (memory 1)\n' + _PICK % ('pick', 30) + _PICK % ('pick2', 31) + _PICK3 + ')\n'
+PROVE_DC = '(module (memory 1)\n  (data (i32.const 72) "\\ff")\n' + _PICK % ('pick', 30) + _PICK % ('pick2', 31) + _PICK3 + ')\n'
+
 STRESS = {
     'fib-unrolled-40': lambda: '(module (func (export "f") (param i32 i32) (result i32) (local i32)\n' +
     '  local.get 0 local.get 1 i32.add local.set 2 local.get 1 local.set 0 local.get 2 local.set 1\n' * 40 +
@@ -895,7 +924,8 @@ def main():
     if not a.only or any(re.search(a.only, k) for k in ('prove', 'equiv', 'loop')):
         from wasm2lean import prove
         pd = {}
-        for nm, text in (('prove-a', PROVE_A), ('prove-b', PROVE_B), ('prove-l', PROVE_L)):
+        for nm, text in (('prove-a', PROVE_A), ('prove-b', PROVE_B), ('prove-l', PROVE_L),
+                         ('prove-da', PROVE_DA), ('prove-db', PROVE_DB), ('prove-dc', PROVE_DC)):
             wat, wasm = os.path.join(CTL, nm + '.wat'), os.path.join(CTL, nm + '.wasm')
             open(wat, 'w').write(text)
             subprocess.run(['node', os.path.join(ROOT, 'wat2wasm.js'), os.path.join(TOP, 'tools', 'node_modules', 'wabt'), wat, wasm],
@@ -969,6 +999,28 @@ def main():
                          'expected': ', '.join('%s %s' % kv for kv in sorted(want.items())),
                          'observed': ', '.join('%s %s' % kv for kv in sorted(got.items())),
                          'ok': got == want and pairs[k_div][0] == 'div', 'seconds': round(time.time() - t0, 1)})
+        # data segments as hypotheses: offered only where the two builds do not contradict each other
+        rda = prove.run_module(ModuleLifter(pd['prove-da'], 'CtlPrDA'), gen, jobs=1)
+        for cid, desc, other, ns, want, offered in (
+                ('equiv-data', 'a table in a data segment against the same values in the code: proved under the '
+                 'hypothesis that the segment is in the memory; a wrong value (31 for 30) is not proved',
+                 'prove-db', 'CtlPrDB', {'pick': 'proved', 'pick2': 'residual', 'pick3': 'proved'}, True),
+                ('equiv-data-contradiction', 'the second build has a data segment that contradicts the table: no data '
+                 'hypothesis is offered (both together would be false and prove anything), nothing is proved',
+                 'prove-dc', 'CtlPrDC', {'pick': 'residual', 'pick2': 'residual', 'pick3': 'residual'}, False)):
+            t0 = time.time()
+            rdb = prove.run_module(ModuleLifter(pd[other], ns), gen, jobs=1)
+            dpairs = prove.match_exports(rda['prover'].m, rdb['prover'].m)
+            r = prove.run_equiv(rda, rdb, dpairs, gen, name='CtlPrEq_' + cid.replace('-', '_'))
+            got = {e['label']: e['status'] for e in r['pairs']}
+            used = {e['label']: bool(e.get('data')) for e in r['pairs'] if e['status'] == 'proved'}
+            has = bool(prove.data_hyps(rda['prover'], rdb['prover'])[0])
+            rows.append({'id': cid, 'kind': 'control', 'description': desc,
+                         'expected': ', '.join('%s %s' % kv for kv in sorted(want.items())) + '; data hypothesis %s' % ('offered and used' if offered else 'not offered'),
+                         'observed': ', '.join('%s %s' % kv for kv in sorted(got.items())) + '; data hypothesis %s' % (
+                             ('offered and used' if used and all(used.values()) else 'offered') if has else 'not offered'),
+                         'ok': got == want and has == offered and (not offered or (bool(used) and all(used.values()))),
+                         'seconds': round(time.time() - t0, 1)})
     for sid, gen in STRESS.items():
         if a.only and not re.search(a.only, sid):
             continue

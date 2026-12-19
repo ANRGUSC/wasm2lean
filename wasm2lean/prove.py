@@ -476,6 +476,62 @@ def match_exports(mA, mB):
     return [(n, ea[n], eb[n]) for n in sorted(ea) if n in eb]
 
 
+DATA_MAX = 65536          # bytes of one data segment offered as a hypothesis
+
+
+def const_segments(m, mem_min):
+    """[(address, bytes)] for the data segments of `m` whose place is a constant and inside the
+    memory as declared, or None when two of them overlap (then the later one wins at start-up
+    and the earlier one is not what the memory holds)"""
+    out = []
+    for mode, bs in m.datas:
+        if mode[0] != 'active' or mode[1] != 0 or not bs or len(bs) > DATA_MAX:
+            continue
+        off = mode[2]
+        if len(off) != 1 or off[0][0] != 'i32.const':
+            continue
+        a = off[0][1] & 0xFFFFFFFF
+        if a + len(bs) > mem_min:
+            continue
+        out.append((a, bs))
+    cells = {}
+    for a, bs in out:
+        for i in range(len(bs)):
+            if a + i in cells:
+                return None
+            cells[a + i] = bs[i]
+    return out
+
+
+def data_hyps(PA, PB):
+    """(Lean binders, {hypothesis name: (build, address, length)}): the data segments of the two
+    builds as hypotheses on the one memory both functions start from.  Offered only when the
+    segments of the two builds agree wherever they overlap: otherwise no memory satisfies both
+    and the statement would hold for no reason."""
+    mn = max(PA.mem_min(), PB.mem_min())
+    sa, sb = const_segments(PA.m, min(mn, PA.mem_min())), const_segments(PB.m, min(mn, PB.mem_min()))
+    if sa is None or sb is None:
+        return '', {}
+    cells = {}
+    for a, bs in sa:
+        for i, b in enumerate(bs):
+            cells[a + i] = b
+    for a, bs in sb:
+        for i, b in enumerate(bs):
+            if cells.get(a + i, b) != b:
+                return '', {}
+    binders, names, seen = '', {}, set()
+    for side, segs in (('first', sa), ('second', sb)):
+        for a, bs in segs:
+            if (a, bs) in seen:
+                continue
+            seen.add((a, bs))
+            nm = 'hdat%d' % len(names)
+            names[nm] = (side, a, len(bs))
+            binders += ' (%s : mem.hasData %d %d 0x%x)' % (nm, a, len(bs), int.from_bytes(bs, 'little'))
+    return binders, names
+
+
 def equiv_command(PA, PB, idx, label, fa, fb):
     """(Lean command, '') for one pair, or (None, reason not attempted)"""
     A, B = PA.ml, PB.ml
@@ -503,6 +559,7 @@ def equiv_command(PA, PB, idx, label, fa, fb):
     binders += ['(a%d : %s)' % (i, LEAN_TY[t]) for i, t in enumerate(ps)]
     args = ''.join(' a%d' % i for i in range(len(ps)))
     hyps, around = PA.frame_hyps(spv, max(ka, kb), max(PA.mem_min(), PB.mem_min()))
+    hyps += data_hyps(PA, PB)[0]
     la = '%s.%s host (fuel + %d) mem w%s%s' % (A.name, A.lifters[fa].F, da['D'], ''.join(' ' + v for v in ga), args)
     lb = '%s.%s host (fuel\' + %d) mem w%s%s' % (B.name, B.lifters[fb].F, db['D'], ''.join(' ' + v for v in gb), args)
     cmd = ('-- `%s`: function %d of the first build and function %d of the second\n' % (label.replace('\n', ' '), fa, fb) +
@@ -580,6 +637,8 @@ def run_equiv(repA, repB, pairs, outdir, timeout=1800, mutate=None, name=None):
                 else:
                     e.update(status='proved' if rhs == 'True' else 'residual', hyps=hyps, named=named, axioms=axioms,
                              kernel_only=set(axioms) <= STD, theorem='%s.%s' % (name, nm))
+                    dn = data_hyps(PA, PB)[1]
+                    e['data'] = [dn[h] for h in named if h in dn]
                     if rhs != 'True':
                         e['residual'] = rhs
                         if notes:
@@ -817,6 +876,9 @@ def main_equiv(argv):
                                                     '%d hypothes%s (%s)' % (nh, 'is' if nh == 1 else 'es', ', '.join(
                                                         e['named'] + (['%d of separation' % len(e['hyps'])] if e['hyps'] else []))),
                                                     say_axioms(e)))
+            for side, addr, ln in e.get('data', []):
+                print('      given that the %d bytes of the data segment at %d of the %s build are still in the memory'
+                      % (ln, addr, side))
         elif e['status'] == 'residual':
             if e.get('open_case'):
                 print('  NOT PROVED     %-24s %s' % (e['label'], e['open_case'][:3000].replace('\n', '\n      ')))

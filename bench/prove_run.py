@@ -188,6 +188,9 @@ def summarize(mods, pairs, label):
             c = count_verdicts(at)
             L.append('  %s in both builds: %d' % (kind, len(ks)) if kind == 'loop-free' else '  looping in a build: %d' % len(ks))
             L.append('      proved equivalent: %s  (kernel only %d, with bv_decide %d)' % (pct(c['proved'], len(ks)), c['kernel'], c['bv']))
+            nd = sum(1 for e in at if e['status'] == 'proved' and any(h.startswith('hdat') for h in e.get('named', [])))
+            L.append('          of these, under the hypothesis that a data segment of a build is still in the memory '
+                     '(a lookup table): %d; without any such hypothesis: %s' % (nd, pct(c['proved'] - nd, len(ks))))
             L.append('      attempted, not proved: %d  (a case left open %d, Lean did not finish %d)' % (
                 c['residual'] + c['failed'], c['residual'], c['failed']))
             why = {}

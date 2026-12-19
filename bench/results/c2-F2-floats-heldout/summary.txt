@@ -1,0 +1,22 @@
+== floats track, heldout split, run c2-F2-floats-heldout ==
+modules: 51/51 clean   programs: 13
+items (exported functions): 266
+  lifted completely       266  100.00%
+  kernel-certified        266  100.00%
+  agree with V8           266  100.00%
+  ALL THREE               266  100.00%
+  as   asc-O0               13/13  
+  as   asc-O3               13/13  
+  c    clang-O0             35/35  
+  c    clang-O2             35/35  
+  c    clang-O2-sat         35/35  
+  c    clang-Os             35/35  
+  c    wopt-O3              35/35  
+  c    zigcc-O2             35/35  
+  wat  wat                  22/22  
+  zig  zig-ReleaseFast       4/4   
+  zig  zig-ReleaseSmall      4/4   
+equations checked: 1119   wasm instructions lifted: 8279   vectors: 4256 (traps: 4)
+frame contracts (kernel-checked effect other than "anything"): 266 of 266 functions  100.00%   [pure 167, writes 91, writes+globals 8]
+time: lift 0.1s  lean 78.5s  difftest 4.5s
+wall time: 42s

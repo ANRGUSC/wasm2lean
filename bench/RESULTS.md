@@ -429,7 +429,7 @@ which the model and the two runtimes differ.
   1 agrees with Node and not with wasmtime (`fd_readdir` cookies);
   1 leaves a different file behind (`pwrite` on a descriptor opened with `O_APPEND`).
   Nothing was changed after this run. These are gaps of the model, listed under
-  "Not done"; none of them is a certified wrong statement, because certification is about
+  "Not done in F" in `CAMPAIGN_LOG.md`; none of them is a certified wrong statement, because certification is about
   the module and is complete on all 72.
 - By language on the suite: AssemblyScript 12 of 12, C 9 of 14, Rust 19 of 46.
 
@@ -470,7 +470,7 @@ needed more than the 120 s the track allows. The repair is in `Direct.lean`, out
 trusted definitions, with the equality proofs kept (`storeD_eq` and others, `invoke_eq`
 unchanged in statement); 200,000 stores on 257 pages take 0.3 s instead of 290 s. Step
 `inplace` keeps it so. The compiled reference definition (`--cps`) still copies and is
-used for short cross-checks only; see "Not done".
+used for short cross-checks only; see "Not done in F" in `CAMPAIGN_LOG.md`.
 
 #### Regression of workstream F after the correction (`c2-F2`, commit `d0d3302`)
 

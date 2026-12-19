@@ -651,6 +651,92 @@ PROVE_B = '''(module (memory 1)
   (func (export "twice") (param i32) (result i32) (i32.mul (local.get 0) (i32.const 3))))
 '''
 
+# data segments in an equivalence: `pick` reads a table in the first build and is a `br_table`
+# (`pick`, `pick2`) or a chain of comparisons (`pick3`) in the second; `pick2` returns 31 where
+# the table has 30.  PROVE_DC is PROVE_DB with a data segment that contradicts the table.
+PROVE_DA = r"""(module (memory 1)
+  (data (i32.const 64) "\0a\00\00\00\14\00\00\00\1e\00\00\00\28\00\00\00")
+  (func $t (param i32) (result i32)
+    (if (result i32) (i32.lt_u (local.get 0) (i32.const 4))
+      (then (i32.load (i32.add (i32.const 64) (i32.shl (local.get 0) (i32.const 2)))))
+      (else (i32.const 0))))
+  (func (export "pick") (param i32) (result i32) (call $t (local.get 0)))
+  (func (export "pick2") (param i32) (result i32) (call $t (local.get 0)))
+  (func (export "pick3") (param i32) (result i32) (call $t (local.get 0))))
+"""
+_PICK = """  (func (export "%s") (param i32) (result i32)
+    (block $d (block $3 (block $2 (block $1 (block $0
+      (br_table $0 $1 $2 $3 $d (local.get 0)))
+      (return (i32.const 10))) (return (i32.const 20))) (return (i32.const %d))) (return (i32.const 40)))
+    (i32.const 0))
+"""
+_PICK3 = """  (func (export "pick3") (param i32) (result i32)
+    (if (i32.eqz (local.get 0)) (then (return (i32.const 10))))
+    (if (i32.eq (local.get 0) (i32.const 1)) (then (return (i32.const 20))))
+    (if (i32.eq (local.get 0) (i32.const 2)) (then (return (i32.const 30))))
+    (if (i32.eq (local.get 0) (i32.const 3)) (then (return (i32.const 40))))
+    (i32.const 0))
+"""
+PROVE_DB = '(module (memory 1)\n' + _PICK % ('pick', 30) + _PICK % ('pick2', 31) + _PICK3 + ')\n'
+PROVE_DC = '(module (memory 1)\n  (data (i32.const 72) "\\ff")\n' + _PICK % ('pick', 30) + _PICK % ('pick2', 31) + _PICK3 + ')\n'
+
+# the whole state (`FRes.state`): every pair but `geth` returns the same and traps alike (equivalent
+# on the observations); `put2`, `setg2`, `setg3` and `trapw` leave another memory or global behind.
+# `getg` reads the corresponding global in both builds (proved: corresponding globals start
+# equal), `geth` another one (not proved)
+PROVE_SA = """(module (memory 1)
+  (global $g (mut i32) (i32.const 0))
+  (global $h (mut i32) (i32.const 0))
+  (func (export "put") (param i32 i32) (i32.store (local.get 0) (local.get 1)))
+  (func (export "put2") (param i32 i32) (i32.store (local.get 0) (local.get 1)))
+  (func (export "setg") (param i32) (result i32) (global.set $g (local.get 0)) (local.get 0))
+  (func (export "setg2") (param i32) (result i32) (global.set $g (local.get 0)) (local.get 0))
+  (func (export "setg3") (param i32) (result i32) (global.set $g (local.get 0)) (local.get 0))
+  (func (export "trapw") (param i32) (i32.store (i32.const 0) (local.get 0)) unreachable)
+  (func (export "getg") (result i32) (global.get $g))
+  (func (export "geth") (result i32) (global.get $h)))
+"""
+PROVE_SB = """(module (memory 1)
+  (global $g (mut i32) (i32.const 0))
+  (global $h (mut i32) (i32.const 0))
+  (func (export "put") (param i32 i32) (i32.store offset=0 (local.get 0) (i32.or (local.get 1) (i32.const 0))))
+  (func (export "put2") (param i32 i32) (i32.store (local.get 0) (i32.add (local.get 1) (i32.const 1))))
+  (func (export "setg") (param i32) (result i32) (global.set $g (i32.xor (local.get 0) (i32.const 0))) (global.get $g))
+  (func (export "setg2") (param i32) (result i32) (global.set $g (i32.add (local.get 0) (i32.const 1))) (local.get 0))
+  (func (export "setg3") (param i32) (result i32) (global.set $h (local.get 0)) (local.get 0))
+  (func (export "trapw") (param i32) unreachable)
+  (func (export "getg") (result i32) (global.get $g))
+  (func (export "geth") (result i32) (global.get $g)))
+"""
+
+# calls through a table: the second build has the same three functions, written differently, and
+# a fourth entry; `apply` differs at index 3 (a trap against x + 1), `apply_guarded` tests the
+# index first, `apply_one` calls entry 1 in the first build and entry 2 in the second
+PROVE_IA = """(module (memory 1)
+  (type $ii (func (param i32) (result i32)))
+  (table 3 funcref)
+  (elem (i32.const 0) $inc $dbl $neg)
+  (func $inc (type $ii) (i32.add (local.get 0) (i32.const 1)))
+  (func $dbl (type $ii) (i32.add (local.get 0) (local.get 0)))
+  (func $neg (type $ii) (i32.sub (i32.const 0) (local.get 0)))
+  (func (export "apply") (param i32 i32) (result i32) (call_indirect (type $ii) (local.get 1) (local.get 0)))
+  (func (export "apply_guarded") (param i32 i32) (result i32) (call_indirect (type $ii) (local.get 1) (local.get 0)))
+  (func (export "apply_one") (param i32) (result i32) (call_indirect (type $ii) (local.get 0) (i32.const 1))))
+"""
+PROVE_IB = """(module (memory 1)
+  (type $ii (func (param i32) (result i32)))
+  (table 4 funcref)
+  (elem (i32.const 0) $inc $dbl $neg $inc)
+  (func $inc (type $ii) (i32.sub (local.get 0) (i32.const -1)))
+  (func $dbl (type $ii) (i32.shl (local.get 0) (i32.const 1)))
+  (func $neg (type $ii) (i32.sub (i32.const 0) (local.get 0)))
+  (func (export "apply") (param i32 i32) (result i32) (call_indirect (type $ii) (local.get 1) (local.get 0)))
+  (func (export "apply_guarded") (param i32 i32) (result i32)
+    (if (result i32) (i32.lt_u (local.get 0) (i32.const 3))
+      (then (call_indirect (type $ii) (local.get 1) (local.get 0))) (else unreachable)))
+  (func (export "apply_one") (param i32) (result i32) (call_indirect (type $ii) (local.get 0) (i32.const 2))))
+"""
+
 STRESS = {
     'fib-unrolled-40': lambda: '(module (func (export "f") (param i32 i32) (result i32) (local i32)\n' +
     '  local.get 0 local.get 1 i32.add local.set 2 local.get 1 local.set 0 local.get 2 local.set 1\n' * 40 +
@@ -895,7 +981,9 @@ def main():
     if not a.only or any(re.search(a.only, k) for k in ('prove', 'equiv', 'loop')):
         from wasm2lean import prove
         pd = {}
-        for nm, text in (('prove-a', PROVE_A), ('prove-b', PROVE_B), ('prove-l', PROVE_L)):
+        for nm, text in (('prove-a', PROVE_A), ('prove-b', PROVE_B), ('prove-l', PROVE_L),
+                         ('prove-da', PROVE_DA), ('prove-db', PROVE_DB), ('prove-dc', PROVE_DC),
+                         ('prove-sa', PROVE_SA), ('prove-sb', PROVE_SB), ('prove-ia', PROVE_IA), ('prove-ib', PROVE_IB)):
             wat, wasm = os.path.join(CTL, nm + '.wat'), os.path.join(CTL, nm + '.wasm')
             open(wat, 'w').write(text)
             subprocess.run(['node', os.path.join(ROOT, 'wat2wasm.js'), os.path.join(TOP, 'tools', 'node_modules', 'wabt'), wat, wasm],
@@ -969,6 +1057,83 @@ def main():
                          'expected': ', '.join('%s %s' % kv for kv in sorted(want.items())),
                          'observed': ', '.join('%s %s' % kv for kv in sorted(got.items())),
                          'ok': got == want and pairs[k_div][0] == 'div', 'seconds': round(time.time() - t0, 1)})
+        # data segments as hypotheses: offered only where the two builds do not contradict each other
+        rda = prove.run_module(ModuleLifter(pd['prove-da'], 'CtlPrDA'), gen, jobs=1)
+        for cid, desc, other, ns, want, offered in (
+                ('equiv-data', 'a table in a data segment against the same values in the code: proved under the '
+                 'hypothesis that the segment is in the memory; a wrong value (31 for 30) is not proved',
+                 'prove-db', 'CtlPrDB', {'pick': 'proved', 'pick2': 'residual', 'pick3': 'proved'}, True),
+                ('equiv-data-contradiction', 'the second build has a data segment that contradicts the table: no data '
+                 'hypothesis is offered (both together would be false and prove anything), nothing is proved',
+                 'prove-dc', 'CtlPrDC', {'pick': 'residual', 'pick2': 'residual', 'pick3': 'residual'}, False)):
+            t0 = time.time()
+            rdb = prove.run_module(ModuleLifter(pd[other], ns), gen, jobs=1)
+            dpairs = prove.match_exports(rda['prover'].m, rdb['prover'].m)
+            r = prove.run_equiv(rda, rdb, dpairs, gen, name='CtlPrEq_' + cid.replace('-', '_'))
+            got = {e['label']: e['status'] for e in r['pairs']}
+            used = {e['label']: bool(e.get('data')) for e in r['pairs'] if e['status'] == 'proved'}
+            has = bool(prove.data_hyps(rda['prover'], rdb['prover'])[0])
+            rows.append({'id': cid, 'kind': 'control', 'description': desc,
+                         'expected': ', '.join('%s %s' % kv for kv in sorted(want.items())) + '; data hypothesis %s' % ('offered and used' if offered else 'not offered'),
+                         'observed': ', '.join('%s %s' % kv for kv in sorted(got.items())) + '; data hypothesis %s' % (
+                             ('offered and used' if used and all(used.values()) else 'offered') if has else 'not offered'),
+                         'ok': got == want and has == offered and (not offered or (bool(used) and all(used.values()))),
+                         'seconds': round(time.time() - t0, 1)})
+        # the whole state: proved where memory and globals agree too, not where only the observations do
+        rsa = prove.run_module(ModuleLifter(pd['prove-sa'], 'CtlStA'), gen, jobs=1)
+        rsb = prove.run_module(ModuleLifter(pd['prove-sb'], 'CtlStB'), gen, jobs=1)
+        spairs = prove.match_exports(rsa['prover'].m, rsb['prover'].m)
+        want_o = dict({k: 'proved' for k in ('put', 'put2', 'setg', 'setg2', 'setg3', 'trapw', 'getg')}, geth='residual')
+        want_s = {'put': 'proved', 'put2': 'residual', 'setg': 'proved', 'setg2': 'residual', 'setg3': 'residual',
+                  'trapw': 'residual', 'getg': 'proved', 'geth': 'residual'}
+        k_put2 = [p[0] for p in spairs].index('put2')
+        for cid, desc, mut, ws in (
+                ('equiv-state', 'whole state: a different value stored, a global set to another value or another '
+                 'global set, a write before a trap: equivalent on the observations, not on the whole state; '
+                 'a global read against the corresponding one proved, against another one not',
+                 None, want_s),
+                ('equiv-state-sorry-not-counted', 'the whole-state comparison of the two `put2` closed with `sorry`',
+                 lambda t: t.replace('w2l_eqs [CtlStA.f%d.sx, CtlStB.f%d.sx]' % (spairs[k_put2][1], spairs[k_put2][2]),
+                                     'exact Hold.of_eq (b := True) sorry', 1),
+                 dict(want_s, put2='failed'))):
+            t0 = time.time()
+            r = prove.run_equiv(rsa, rsb, spairs, gen, mutate=mut, name='CtlPrEq_' + cid.replace('-', '_'))
+            go = {e['label']: e['status'] for e in r['pairs']}
+            gs = {e['label']: e.get('state', {}).get('status', 'not attempted') for e in r['pairs']}
+            if mut:
+                assert 'exact Hold.of_eq (b := True) sorry' in open(os.path.join(gen, r['file'])).read(), 'the mutation did not apply'
+            rows.append({'id': cid, 'kind': 'control', 'description': desc,
+                         'expected': 'observations all proved but geth; state ' + ', '.join('%s %s' % kv for kv in sorted(ws.items())),
+                         'observed': 'observations %s; state ' % ('all proved but geth' if go == want_o else go) +
+                                     ', '.join('%s %s' % kv for kv in sorted(gs.items())),
+                         'ok': go == want_o and gs == ws, 'seconds': round(time.time() - t0, 1)})
+        # calls through a table: the table is read by evaluation in the kernel, its bound included
+        want_i = {'apply': 'residual', 'apply_guarded': 'proved', 'apply_one': 'residual'}
+        rib = prove.run_module(ModuleLifter(pd['prove-ib'], 'CtlInB'), gen, jobs=1)
+
+        def wrong_table(t):
+            m = re.search(r'(theorem ci\d+\.tab : ∀ k, lookupT module .*? k = )\[some (\d+), some (\d+)', t)
+            assert m, 'the mutation did not apply'
+            return t.replace(m.group(0), '%s[some %s, some %s' % (m.group(1), m.group(3), m.group(2)), 1)
+        for cid, desc, mut, want in (
+                ('equiv-indirect', 'calls through a table: the same entries written differently are proved; '
+                 'an index past the end of the shorter table and another entry are not', None, want_i),
+                ('equiv-indirect-wrong-table', 'the lemma that reads the table claims two entries swapped',
+                 wrong_table, {k: 'failed' for k in want_i})):
+            t0 = time.time()
+            ria = prove.run_module(ModuleLifter(pd['prove-ia'], 'CtlInA'), gen, jobs=1, mutate=mut)
+            ipairs = prove.match_exports(ria['prover'].m, rib['prover'].m)
+            r = prove.run_equiv(ria, rib, ipairs, gen, name='CtlPrEq_' + cid.replace('-', '_'))
+            got = {e['label']: e['status'] for e in r['pairs']}
+            gs = {e['label']: e.get('state', {}).get('status', 'not attempted') for e in r['pairs']}
+            summ = sorted(e['name'] for e in ria['functions'].values() if e.get('tree'))
+            rows.append({'id': cid, 'kind': 'control', 'description': desc,
+                         'expected': ', '.join('%s %s' % kv for kv in sorted(want.items())) + ' (also on the whole state)',
+                         'observed': ', '.join('%s %s' % kv for kv in sorted(got.items())) +
+                                     ('' if gs == got else '; state ' + ', '.join('%s %s' % kv for kv in sorted(gs.items()))) +
+                                     ('; summaries of the first build %s' % summ if mut else ''),
+                         'ok': got == want and gs == want and (not mut or not any(x.startswith('apply') for x in summ)),
+                         'seconds': round(time.time() - t0, 1)})
     for sid, gen in STRESS.items():
         if a.only and not re.search(a.only, sid):
             continue

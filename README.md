@@ -65,6 +65,12 @@ python3 bench/run.py eval --split dev        # lift + certify + audit + differen
 python3 bench/run.py eval --split heldout    # logged in bench/results/HELDOUT_TOUCHES.log
 python3 bench/spec.py fetch && python3 bench/spec.py run   # official core test suite
 python3 bench/controls.py                    # negative controls and stress cases
+python3 bench/trap_store.py                  # stores after traps, on live instances, against Node and wasmtime
+
+python3 -m wasm2lean wasi-run prog.wasm --calls -- arg1 arg2        # a WASI preview 1 program on the model
+sh tools/fetch_wasi_tools.sh                 # wasi-sdk, wasmtime (WASI track only)
+python3 bench/wasi.py eval --split dev       # WASI track: lift, certify, compare with Node and wasmtime
+python3 bench/regress.py --name myrun        # all of the above, with time and peak memory per step
 ```
 
 ## What a lifted module contains
@@ -76,17 +82,18 @@ def bytes  : List Nat := ...                         -- the file
 def module : Module   := ...                         -- its AST, written by the lifter
 theorem decode_eq : decode bytes = some module       -- kernel-checked
 
-def f0 (host) (fuel) (mem) (g0 g1 a0 a1 : BitVec 32) : FRes :=   -- function 0 is,
-  invoke host fuel module 0 [.i32 a0, .i32 a1] ⟨mem, [.i32 g0, .i32 g1]⟩  -- by definition, the semantics
+-- σ: the type of the host state, any.  host : Host σ, the imports.  w : World σ, the
+-- host state and the trace of calls made to the host so far.
+def f0 (host) (fuel) (mem) (w) (g0 g1 a0 a1 : BitVec 32) : FRes σ :=     -- function 0 is,
+  invoke host fuel module 0 [.i32 a0, .i32 a1] ⟨mem, [.i32 g0, .i32 g1], w⟩  -- by definition, the semantics
 
-theorem f0.eq_succ : f0 host (fuel + 1) mem g0 g1 a0 a1 =
-  bif I32.isZero a1 then .ok [.i32 a0] ⟨mem, [.i32 g0, .i32 g1]⟩
-  else f0.n1 host fuel mem g0 g1 a0 a1 0#32
-theorem f0.n2.eq_succ : f0.n2 host fuel (lf0 + 1) mem g0 g1 l0 l1 l2 =     -- the loop
-  bif I32.isZero l1 then .trap ⟨mem, [.i32 g0, .i32 g1]⟩
-  else bif I32.isZero (l0 % l1) then f0.n3 host fuel mem g0 g1 l1 (l0 % l1) l1
-       else f0.n2 host fuel lf0 mem g0 g1 l1 (l0 % l1) l1
-theorem f0.n3.eq : f0.n3 host fuel mem g0 g1 l0 l1 l2 = .ok [.i32 l2] ⟨mem, [.i32 g0, .i32 g1]⟩
+theorem f0.eq_succ : f0 host (fuel + 1) mem w g0 g1 a0 a1 =
+  f0.n0 host fuel mem w g0 g1 a0 a1 0#32
+theorem f0.n2.eq_succ : f0.n2 host fuel (lf0 + 1) mem w g0 g1 l0 l1 l2 =     -- the loop
+  bif I32.isZero l1 then .trap ⟨mem, [.i32 g0, .i32 g1], w⟩
+  else bif I32.isZero (l0 % l1) then f0.n3 host fuel mem w g0 g1 l1 (l0 % l1) l1
+       else f0.n2 host fuel lf0 mem w g0 g1 l1 (l0 % l1) l1
+theorem f0.n3.eq : f0.n3 host fuel mem w g0 g1 l0 l1 l2 = .ok [.i32 l2] ⟨mem, [.i32 g0, .i32 g1], w⟩
 ```
 
 No operand stack, no locals array. Join points are functions, loop headers are recursive
@@ -96,8 +103,13 @@ binders (`optK (Mem.load32 mem ea) (fun x => ...) (.trap st)`, `callRetK ...`).
 Traps and exits (`proc_exit`) carry the whole store at the point where execution
 stopped: memory, globals, and the world (host state and trace of host calls). Writes
 made before a trap remain visible to subsequent invocations, including writes made
-inside a callee or by an imported function. Run `python3 bench/trap_store.py` to check
-both interpreters. What holds where:
+inside a callee or by an imported function. `python3 bench/trap_store.py` checks this on
+live instances (every trap is followed by a reader on the same instance) in both
+interpreters and against Node and wasmtime. A trap is recoverable for the embedder, so
+all of the store is observable after it. `proc_exit` ends a WASI command: an embedder
+observes the exit code, the output, the files and the trace; the memory and the globals
+at the exit are carried too and can be read by calling another export, which both
+reference runtimes allow. What holds where:
 
 | Guarantee | Successful return | Trap | Exit |
 |---|---|---|---|
@@ -109,14 +121,15 @@ From these equations `lean/Showcase/Gcd.lean` proves
 
 ```lean
 theorem gcd_correct (hfuel : b.toNat + 1 < fuel) :
-  f0 host fuel mem g0 g1 a b =
-    .ok [.i32 (BitVec.ofNat 32 (Nat.gcd a.toNat b.toNat))] ⟨mem, [.i32 g0, .i32 g1]⟩
+  f0 host fuel mem w g0 g1 a b =
+    .ok [.i32 (BitVec.ofNat 32 (Nat.gcd a.toNat b.toNat))] ⟨mem, [.i32 g0, .i32 g1], w⟩
 ```
 
-that is: the compiled bytes compute the mathematical gcd, do not trap, and leave memory
-and globals untouched. `lean/Showcase/Arith.lean` proves bit-vector specifications and
-clang-versus-zig equivalence for loop-free functions with `bv_decide` (those proofs add
-`bv_decide`'s own checker axiom; the gcd proof and all lifting certificates do not).
+that is: the compiled bytes compute the mathematical gcd, do not trap, call nothing
+outside, and leave memory, globals and the world untouched, for every host.
+`lean/Showcase/Arith.lean` proves bit-vector specifications and clang-versus-zig
+equivalence for loop-free functions with `bv_decide` (those proofs add `bv_decide`'s own
+checker axiom; the gcd proof and all lifting certificates do not).
 
 ## What is trusted and what is checked
 
@@ -144,7 +157,44 @@ Trusted:
   Certificates are stated against the continuation-passing interpreter; the executables
   run a direct-style one that is proved equal to it (`Wasm2Lean.invoke_eq`).
 
+- For theorems that name the WASI model, and only for those: `lean/Wasm2Lean/Wasi.lean`
+  (32 functions of WASI preview 1 over an explicit state: descriptors, files,
+  directories, arguments, environment, standard streams, a clock, a pseudo-random
+  stream). It is tested against Node's `node:wasi` and wasmtime on the WASI track and on
+  the official `wasi-testsuite`. A theorem stated for every host, or for every host that
+  satisfies the interface contract (`Wasi.Contract`), does not depend on it.
+
 Not trusted: the Python lifter and its parser. A bug there produces a rejected file.
+
+## The host: imports, WASI, and what a program asks of it
+
+Every imported function is a field of `host : Host σ`. A call hands the host the
+arguments, the memory and the globals of the caller and the host's own state, and gets
+all of them back; the semantics appends the call to the trace of the world. Theorems
+come in three strengths:
+
+- **for every host**: the lifting equations, and everything proved from them without
+  assumptions on `host`;
+- **for every host that satisfies the interface contract** (`Wasi.Contract m host`: a
+  function of the standard leaves the globals and the size of the memory alone, and one
+  that returns nothing through memory changes no byte, whether it returns, traps or
+  exits): the frame contract of every function (`Wasi.Contract.hostOK`);
+- **against the model** (`Wasi.host m nan strict`): what a program prints, which files it
+  leaves, its exit code.
+
+Per exported function the lifter reports which imports it may call and which it never
+calls. "Never calls" is a theorem: it is the import mask of the function's
+kernel-checked frame contract, whose statement includes that every event the function
+adds to the trace is a call of an import in the mask.
+
+```
+$ python3 -m wasm2lean wasi-run bench/build/wasi/c/c_wc__wasisdk-O2.wasm --calls --stdin in.txt -- a bb
+      2       5      29
+wasm2lean: exit 0 (status 0), 4 host calls, 0 given a pointer out of bounds
+         2  wasi_snapshot_preview1.fd_read
+         1  wasi_snapshot_preview1.fd_fdstat_get
+         1  wasi_snapshot_preview1.fd_write
+```
 
 ## Design notes
 
@@ -199,8 +249,10 @@ every held-out run is appended to `bench/results/HELDOUT_TOUCHES.log`.
   `.unsupported` leaf and is reported as partial. Exceptions and GC are not decoded.
 - **Fuel.** Summaries are fuel-indexed. Termination and fuel-free statements are property
   proofs you write (see `gcd_correct`), not something the lifter produces.
-- **Host model.** Imports are an arbitrary `Host` function, universally quantified in
-  every theorem. There is no WASI model.
+- **Host model.** Imports are an arbitrary `Host σ`, universally quantified in every
+  lifting theorem. The WASI preview 1 model covers 32 functions; `poll_oneoff`, the
+  socket functions, symbolic and hard links, timestamps and rights have none, and a
+  program that calls one stops with `unsupported` there. One preopened directory.
 - **Custom sections** (names, debug info) are skipped by the decoder, so the
   certificate does not pin their bytes.
 - **Size.** The decode certificate costs the kernel roughly 0.1 MB of memory per byte.

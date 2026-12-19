@@ -11,15 +11,15 @@ descriptions; the axis table is repeated in `bench/RESULTS.md`.
 
 | | Workstream | Branch | State |
 |---|---|---|---|
-| A | Conformance (spec suite, CPS = direct style) | `campaign2/A-conformance` | pull request open; validator for `assert_invalid` deferred (see Decisions) |
-| C | Scale (modular checking, byte-range decode certificate, parallel files, 1 MB) | `campaign2/C-scale` | certificate, checker and controls done; a 1,056,860-byte third-party module certified; large-modules track frozen and running; scaling report and pull request pending |
-| D | Memory (lemma library, frame contracts, stack-free summaries, typed views) | `campaign2/D-memory` (on top of C) | done, pull request open. Regression green (`c2-D-*`). Frame contracts 99.92% dev, 100% held-out, 98.83% third-party, 62% fuzz (imports). Summaries: dev 595/603 attempted, held-out first touch 78/85. Not done: summaries for loops, recursion, indirect calls, calls to imports; separation for addresses that depend on loaded values; `memory.copy`/`fill` rules in the summary simp set |
-| B | Floats (all f32/f64 instructions, conversions, NaN choice) | `campaign2/B-floats` (on top of D) | done, pull request open. Spec suite 27,177 pass / 0 fail in both interpreters (12,751 more than before floats). Floats track: dev 1049/1049, held-out first touch 266/266, out of distribution (10 published modules) 2,542 of 2,543 functions at first touch. Regression green (`c2-B-*`). Not done: nothing is proved about NaN payloads beyond what the oracle model says; the 4 `v128` functions and the externref table instructions stay without semantics |
-| F | Host and WASI preview 1 | | not started |
-| G | Several modules (linking) | | not started |
-| E | Push-button properties | | not started |
-| H | Rust track | | not started |
-| I | Use (CLI, tutorial, CI) | | not started |
+| A | Conformance (spec suite, CPS = direct style) | `campaign2/A-conformance` | merged (pull request 2). Validator for `assert_invalid` deferred (see Decisions) |
+| C | Scale (modular checking, byte-range decode certificate, parallel files, 1 MB) | `campaign2/C-scale` | merged (pull request 3). A 1,056,860-byte third-party module certified. Follow-up owed on a new branch: the last 1 MB module of the large-modules dev split, its held-out split, the scaling report |
+| D | Memory (lemma library, frame contracts, stack-free summaries, typed views) | `campaign2/D-memory` | merged (pull request 4). Not done: summaries for loops, recursion, indirect calls, calls to imports; separation for addresses that depend on loaded values; `memory.copy`/`fill` rules in the summary simp set |
+| B | Floats (all f32/f64 instructions, conversions, NaN choice) | `campaign2/B-floats` | merged (pull request 5). Not done: nothing is proved about NaN payloads beyond what the oracle model says; the 4 `v128` functions and the externref table instructions stay without semantics |
+| F | Host and WASI preview 1 | `campaign2/F-wasi` | merged (pull request 7), with main's trap-state fix merged and extended (issue #6). Regression `c2-F2`: 18 steps, official suite 27,177 / 0 in both interpreters, WASI dev 292 / 292, held-out first touch 58 / 62, official WASI test suite first touch 72 / 72 certified and 40 / 72 agreeing. See "Workstream F" below for what is not done |
+| G | Several modules (linking) | `campaign2/G-linking` (on top of F) | merged (pull request 8). Linking semantics, link certificates, multi-module track (held-out first touch 73 / 73, dev 253 / 261), official suite on the linking semantics 27,590 / 0, trap state across instances corrected for issue #6 with 13 of 13 mutants killed. See "Workstream G" below for what is not done |
+| E | Push-button properties | `campaign2/E-properties` | pull request open. Dev: frame contract 1,250 / 1,251, exact trap condition and termination bound for 621 / 621 loop-free functions, 1,018 / 1,060 loop-free build pairs proved equivalent (96.0%; 994 without a data-segment hypothesis), 761 also on the whole state. See "Workstream E" below for what is not done |
+| H | Rust track | | not started (Rust programs are already part of the WASI and multi-module tracks) |
+| I | Use (CLI, tutorial, CI) | | not started (`wasm2lean lift`, `check`, `wasi-run`, `link` exist) |
 
 Order: A, then C and D, then B, F, G, then E, H, I. Branches are stacked (each one
 starts from the previous one) and each has its own pull request.
@@ -401,6 +401,609 @@ Dead ends in D:
   unless `allowUnsafeReducibility` is set; without it the call rules cannot match the
   product types that call sites write. It is set in the generated summary file only.
 
+## Workstream F: what was done
+
+### The host interface (trusted change, "semantics v2")
+
+- `Store σ` is `mem`, `globals` and `world : World σ`; the world is the host state
+  `hs : σ` (any type) and the trace of calls made to the host, newest first. An
+  `Event` records the callee (import index, or table and entry for an indirect call that
+  leaves the instance), the arguments, the size of the memory at the call, and the
+  results (`none` when the call did not return). The trace is written by the semantics
+  only; a host cannot read or forge it.
+- `Host σ` is a record: `call f args mem globals hs : HRes σ` (an imported function sees
+  the memory and the globals of its caller and its own state, and returns all three),
+  `nan` (workstream B) and `indirect` (who owns the table; `none` for a module on its
+  own, used by linking).
+- A lifted function is now `fN host fuel mem w g… a…`, with `w : World σ`. Theorems are
+  stated for every `σ` and every host unless they name the WASI model.
+- Before and after: the regression of workstream B (`c2-B-*`, before) and the one of this
+  workstream (`c2-F-*`, after). The spec suite is unchanged at 27,177 pass, 0 fail in both
+  interpreters.
+
+### Traps and exits keep the store (issue #6, "semantics v3")
+
+Main fixed the campaign-1 semantics so that `Res.trap` and `FRes.trap` carry the store
+(`cd6f7ef`). This branch had diverged before that and had its own outcome types, which
+carried only the world. The merge keeps main's correction and extends it to everything
+this workstream added:
+
+| | carries |
+|---|---|
+| `Res.trap st`, `FRes.trap st` | the whole `Store σ`: memory, globals, host state, trace |
+| `Res.exit code st`, `FRes.exit code st` | the same, at the `proc_exit` |
+| `HRes.trap mem globals hs`, `HRes.exit code mem globals hs` | what the host hands back when it stops: the caller's memory and globals (a host may have written them before it stopped; in a linked program the host of an instance is the rest of the program) and its own state |
+
+`hostRes` builds the store of a trapped or exited host call from what the host returned
+and appends the call to the trace, so a trap inside an imported function is on the trace
+of the caller with `ret = none`.
+
+What is observable, and where (the answer to "which effects remain observable on WASI
+exit, separately from recoverable traps"):
+
+- **A trap is recoverable for the embedder.** The instance stays alive; the next
+  invocation starts from the store the trap left. So memory, globals, host state and
+  trace at the trap are all observable. `lean/Spec.lean` keeps the trapped instance's
+  store; `w2lwasi --then EXPORT` calls a reader on it.
+- **`proc_exit` ends a WASI command.** By the WASI application ABI the instance is not
+  entered again, so an embedder observes the exit code, the host state (standard output
+  and error, the files, the descriptors) and the trace. The semantics still carries the
+  memory and the globals at the exit (`FRes.exit code st`), because nothing in core
+  WebAssembly forbids calling another export afterwards, and both reference runtimes
+  allow it; `bench/trap_store.py` does exactly that and the three agree.
+- **A call of the model that does not return writes nothing.** `hcall` applies the
+  writes of a call only when the call returns. `hcall_contract` proves it: for `.exit`,
+  `fn = .procExit ∧ mem' = mem ∧ globals' = globals ∧ s' = s`; for `.trap` (only the
+  strict host traps), `strict = true ∧ mem' = mem ∧ globals' = globals ∧ s' = s`.
+  Everything the program did before the call is in `s` already (output written by an
+  earlier `fd_write` stays written).
+
+Which guarantee holds where:
+
+| statement | return | trap | exit |
+|---|---|---|---|
+| lifted equations (`fN.eq_*`, node and segment lemmas) | exact store | exact store | exact store |
+| frame contract (`Frame.FSat`, `RSat`) | relates the store before to the store after | to the store at the trap | to the store at the exit |
+| interface contract of a host (`Wasi.Contract`, `Wasi.Kept`) | required | required | required |
+| stack-free summary (`FRes.view`) | memory outside the dead frame, globals, world | **world only** | **world only** |
+
+The last row is deliberate: a summary removes the bytes of the stack frame the function
+used, and at a trap the frame is not dead (the stack pointer global was not restored),
+so there is no frame-free memory to state. The summaries say this in their docstring;
+a proof that needs the memory at a trap uses the equations, which have it.
+
+All of the following changed together in the merge commit `0b88f1f`: `Semantics.lean`,
+`Direct.lean` (the proof `invoke_eq` that the two interpreters agree went through with
+the new types), `Frame.lean` (the field `Policy.h_w`, which said "the world of a trap is
+related to the world before", is gone: the store of a trap satisfies the same relation
+as a returned store), `Summary.lean`, `Wasi.lean`, `WasiContract.lean`, the lifter
+(`trap_leaf` captures the store before the trapping instruction's own effect), the
+property generator, the controls, the showcase.
+
+Evidence that the correction is real and stays:
+
+- `bench/trap_store.py`: 16 scripts, 77 steps, on live instances. Every trap is followed
+  by a reader on the same instance. Covered: writes of a callee; three nested callees
+  with overlapping writes; trap after trap; a loop that traps after some iterations;
+  recursion; `call_indirect` with a wrong type, a null entry and an index out of bounds;
+  `memory.grow` before a trap; stores, `memory.fill` and `memory.copy` that are partly
+  out of bounds (nothing is written); an imported function that returns between the
+  writes and the trap; an imported function that traps itself; a start function that
+  traps; WASI programs that write output and are written to by the host
+  (`fd_write`, `args_sizes_get`) before a trap or `proc_exit`, also in a callee; readers
+  that trap again. The semantics in both interpreters, Node and wasmtime (its Python
+  embedding, which keeps an instance alive across a trap; the CLI cannot) agree on every
+  step, and every case states the values that must be read.
+- Negative controls (`bench/controls.py`, ids `trap-*`): seven wrong equations about the
+  store of a trap, each rejected by the kernel: memory rolled back, a global rolled
+  back, the callee's store dropped, the caller running on after a callee trapped, the
+  store of a division trap taken before the preceding store, the store dropped at a
+  host trap, the store dropped at a host exit.
+
+### What the correction did to the compiled interpreters, and the repair
+
+Found by the rerun the issue asks for, not by a wrong value: the WASI dev track came
+back with 290 of 292 items (`c2-F-wasi-dev`). The two others, `c_primes` and
+`c_random_clock` built with `zig cc -Os`, printed the right output on the model but
+needed more than the 120 s the track allows. Run alone they still did
+(`c2-F-wasi-dev-retry`): the sieve of 100,000 took 269 s in the `zig cc` build and 1.4 s
+in the wasi-sdk build of the same source.
+
+The cause is in the correction itself and is on `main` as well. Compiled Lean updates a
+byte array in place when nothing else refers to it and copies it otherwise. Since a trap
+carries the store, a store instruction reads
+
+    storeK op c.store.mem ea v (fun m => k (.ok …)) (k (.trap c.store)) (k .invalid)
+
+and the trap result, which refers to the memory, exists before the write. Every store
+therefore copies the whole memory. A module from wasi-sdk has two pages and nobody
+notices; `zig cc` gives a C program 257 pages (16.8 MB), where a store costs 1.45 ms. The
+compiled CPS definition is worse off: it also keeps the copies until the call returns
+(200,000 stores on **one** page run out of memory at 13 GB). Before the correction the
+same loop of 200,000 stores on 257 pages took 1.5 s.
+
+| 200,000 `i32.store8` in a loop, 257 pages | seconds |
+|---|---:|
+| before the correction (`campaign2/C-scale`, compiled CPS) | 1.5 (with 200,000 loads) |
+| after the correction, direct style (`001737b`) | 290 (1.45 ms per store; measured on 20,000) |
+| after the correction, compiled CPS | killed: out of memory |
+| direct style with the repair (`d0d3302`) | 0.3 |
+
+The repair leaves the trusted definitions as they are. `Direct.lean` gets `storeD`,
+`fillD`, `copyD`, `callD` and `hostCallD`, which take the configuration apart first and
+test the bounds before they write, and the theorems that they are the functions they
+replace (`storeD_eq`, `fillD_eq`, `copyD_eq`, `callD_eq`, `hostCallD_eq`). The direct
+`step` uses them; `plainStep_eq` and `invoke_eq`, which state that the direct-style
+interpreter computes what the CPS semantics computes, are proved against the unchanged
+semantics as before. Calls were part of it: the caller's stack and locals used to be read
+from the configuration inside the return continuation, which kept the caller's store
+referenced while the callee ran, so the first store of every callee copied the memory.
+
+Consequences, stated so that nobody reads more into a number than is there:
+
+- All runners now execute the direct-style interpreter by default, `w2lrun` (the
+  differential runner of the campaign-1 corpus) included; until this commit `w2lrun` ran
+  the compiled CPS definition. `--cps` selects the compiled reference definition in every
+  runner. The numbers of the corpus tracks from `c2-F2` on are produced by the
+  direct-style interpreter; by `invoke_eq` they are statements about `invoke`.
+- The compiled reference definition (`--cps`) still copies and keeps. It is used for
+  cross-checks on short runs: the official suite (`spec-cps`), the trap regression, and
+  2,000 iterations per case in `bench/inplace.py`. It is not fit for long runs. Making
+  it so needs either a `@[csimp]` replacement of `plainStep` inside the trusted file or
+  a different shape of the three memory instructions in the trusted definition; neither
+  was done here (see "Not done in F").
+- `memory.copy` still duplicates the memory once per instruction (`ByteArray.copySlice`
+  with the same array as source and destination), as it did before the correction.
+- A host call still copies the memory once when the host writes to it and the embedder
+  went through `callFn` of the trusted semantics rather than `callFnD`.
+
+`bench/inplace.py` (step `inplace` of `bench/regress.py`) keeps it that way: 200,000
+stores on 257 pages in a loop, in a callee, one store per call for 50,000 calls, 20,000
+`memory.fill`; each case is limited to 30 s and to four times the memory plus 200 MB of
+resident set, and on one page both interpreters must give the same answers and memory
+checksums.
+
+### The WASI preview 1 model (`lean/Wasm2Lean/Wasi.lean`)
+
+- State: file descriptors, files and directories (a tree below one preopened directory),
+  arguments, environment, standard input, standard output and error as byte lists, a
+  clock that advances by a fixed step per read, a linear congruential generator for
+  `random_get`, and a counter of calls that were given a pointer out of bounds.
+- 32 functions: `args_get`, `args_sizes_get`, `environ_get`, `environ_sizes_get`,
+  `clock_res_get`, `clock_time_get`, `fd_advise`, `fd_close`, `fd_datasync`,
+  `fd_fdstat_get`, `fd_fdstat_set_flags`, `fd_filestat_get`, `fd_filestat_set_size`,
+  `fd_pread`, `fd_prestat_get`, `fd_prestat_dir_name`, `fd_pwrite`, `fd_read`,
+  `fd_readdir`, `fd_seek`, `fd_sync`, `fd_tell`, `fd_write`, `path_create_directory`,
+  `path_filestat_get`, `path_open`, `path_remove_directory`, `path_rename`,
+  `path_unlink_file`, `proc_exit`, `random_get`, `sched_yield`. An import that is not
+  one of these has no semantics (`unsupported`), never a guessed one.
+- The memory contract of a call is data: `access fn args mem s : Option Access` lists the
+  ranges the call reads and the ranges it may write, computed from the arguments (and,
+  for vectored I/O, from the vectors in memory). `hcall` checks them before the call and
+  checks afterwards that every write the call made is inside a declared range.
+- Two modes, because the two reference runtimes differ on purpose: lenient (a refused
+  pointer or enumeration value returns an error number, as Node's `uvwasi` does) and
+  strict (it traps, as wasmtime does).
+- Theorems (kernel-checked, standard axioms):
+  `hcall_contract` (what every call keeps, above);
+  `host_contract` (the model satisfies `Wasi.Contract` in both modes);
+  `Contract.hostOK` (**a host that satisfies the interface contract keeps the frame
+  relations of the imports**, so the frame contract of every function holds for every
+  host satisfying the contract, not only for the model);
+  `hcall_strict_inBounds` (when a call of the strict model returns, every range of its
+  contract lies inside the caller's memory);
+  `hcall_lenient_fault` (the lenient model answers `EFAULT`, changes nothing and counts
+  the call).
+- `Wasi.lean` is trusted only for theorems that name the model. Theorems "for every host
+  satisfying the contracts" do not depend on it.
+
+### Running and comparing
+
+- `wasm2lean wasi-run prog.wasm [-- ARGS]` (and the binary `w2lwasi` behind it): runs a
+  command on the reference semantics and the model. Options for standard input,
+  environment, a preopened directory, the files left behind, `--strict`, `--calls` (host
+  calls per import and the number of pointers out of bounds), `--then EXPORT`.
+- `bench/wasi.py`: every program runs on the model, under Node's `node:wasi` and under
+  wasmtime 45 with the same arguments, environment, standard input and files; exit
+  status or trap, standard output, standard error and the files left behind are
+  compared. An item is a (module, case) pair and passes when the module is lifted
+  completely, kernel-certified with a clean audit, and the three runs agree.
+- The four programs on which Node and wasmtime disagree with each other
+  (`bench/tracks/wasi/divergent`) were taken out before the split was frozen; the model
+  is run both ways on them and each run is compared with the runtime of its kind.
+
+### The track
+
+60 programs written before any of the model existed and split 80/20 by salted hash
+before development (`0d400ab`): C (wasi-sdk 29 and `zig cc`), Rust (`wasm32-wasip1`,
+two profiles), Zig (two modes) and hand-written WAT; 108 modules, 88 dev and 20
+held-out. Out of distribution: the official `wasi-testsuite` of the WASI subgroup
+(`bench/wasi_fetch.py`, pinned commit; AssemblyScript, C and Rust programs that nobody
+here wrote or compiled).
+
+### The host-interaction report
+
+For every exported function the lifter reports which imports it may call and which it
+never calls. "Never calls" is a theorem: it is read off the import mask of the
+function's kernel-checked frame contract (`Eff.imp`), whose statement includes that
+every event the function adds to the trace is a call of an import in the mask.
+
+"Every pointer passed to the host is in bounds" has three forms. For one run: the
+runner reports the model's fault counter (`faults = 0`), and `hcall_lenient_fault` says
+the counter counts exactly the refused calls. For all runs of a function: it is the
+statement "the function does not trap at a host call under the strict model", by
+`hcall_strict_inBounds`; proving it for a given function is a `no-trap` proof and
+belongs to workstream E. For every host: not a statement about the program at all,
+since an arbitrary host need not look at its pointers.
+
+### Results after the correction (`c2-F2`)
+
+Table and per-step time and memory: `bench/RESULTS.md`, section F, and
+`bench/results/c2-F2-regression/REGRESSION.md`.
+
+- WASI dev 292 / 292 (first rerun 290: the store copy). Held-out, first touch: 58 / 62.
+  The four are `c_stat` printing `st_size` of a directory, which Node and wasmtime take
+  from the host file system (4096 here) and the model answers with 0. Decision: the model
+  is not changed to print this machine's number, and no later number is reported.
+- Official `wasi-testsuite`, first touch: 72 / 72 modules lifted and certified; the model
+  agrees with both runtimes on 40. 20 of the others import a function without a model,
+  12 are gaps of the model in directory descriptors, timestamps, rights and `O_APPEND`
+  (list in `bench/results/c2-F2-wasi-ood/summary.txt`). Nothing was changed afterwards.
+- One stack-free summary of the dev split (`c/utf8`, `wopt-O3`, function 2) was no longer
+  proved after the correction: the view tactic ran into `simp`'s default step limit,
+  because the trapping alternatives now contain the memory. The error is raised inside
+  `w2l_view`, not `w2l_sf` (the line number of the error points at the second theorem of
+  the function; easy to misread). Limit raised to 4,000,000 (`w2l_steps`); 595 / 603 as in
+  workstream D.
+- The harness (`bench/wasi.py`) crashed on a dangling symbolic link a suite program
+  leaves in its directory; links are now recorded by their target.
+- The machine restarted three times during the run; every step that was cut was resumed
+  with `--resume`.
+
+### Not done in F
+
+- 14 functions of preview 1 have no model: `fd_allocate`, `fd_fdstat_set_rights`,
+  `fd_filestat_set_times`, `fd_renumber`, `path_filestat_set_times`, `path_link`,
+  `path_readlink`, `path_symlink`, `poll_oneoff`, `proc_raise` and the four `sock_*`.
+  A program that imports one is lifted and certified, and runs until it calls it.
+- No symbolic links, no rights, one preopened directory, no timestamps.
+- The pointer-bounds statement is proved for the model's calls, not yet for whole
+  functions on all inputs (workstream E).
+- `wasmtime` rejects exit codes of 126 and above; the model follows Node there.
+- The official WASI test suite: 32 of 72 programs do not agree with both runtimes (20
+  for a missing function, 12 for gaps in directory descriptors, timestamps, rights and
+  `O_APPEND`; see the results above). Directory sizes are 0 in the model.
+- The compiled reference definition (`--cps` in the runners) copies the memory on every
+  store and keeps the copies since traps carry the store; only the direct-style
+  interpreter was repaired (see above). The same holds on `main`.
+## Workstream G: what was done
+
+### The linking semantics (`lean/Wasm2Lean/Link.lean`)
+
+A program is a list of modules, each registered under a name and instantiated in order.
+An import is bound to an export of an earlier instance with that module name (a
+function, the memory, a table or a global) or, when no instance has the name, to the
+outside. Nothing was added to the semantics of a single module: while instance `i` runs,
+everything that is not instance `i` is its host (`Link.host insts ext fuel i`), and the
+host state is the state of the whole program (`PState`: every memory, global and table
+at an address, the state of the outside, the trace). A call of an import bound to
+function `g` of instance `j` commits the caller's memory and globals to the program
+state, checks out what `j` sees, runs `invoke` on `j`'s module with `Link.host … j` as
+its host, writes the callee back and hands the caller its memory and globals again from
+the program state. `call_indirect` through a table that more than one instance can reach
+is the same step on the table entry (`Host.indirect`).
+
+Because an instance sees the others only through `Host`, and every theorem a module is
+lifted with is stated for every host, **a module is lifted once** and its equations hold
+in every program it is linked into. `Link.lean` is trusted for theorems about linked
+programs and for nothing else; `Semantics.lean` did not change in this workstream.
+
+### Traps roll nothing back (issue #6)
+
+The first version of `Link.lean` restored the caller from a copy made before the call
+and dropped the callee's store when the callee trapped (its header said so, lines 40-45
+of that version). Issue #6 asked for the WebAssembly behaviour: a trap stops execution
+and leaves every write in place. The correction, on top of F's (`Res.trap`, `FRes.trap`
+and the exits carry the store):
+
+- `back` writes the callee's store to the program state whether the callee returned,
+  trapped or exited. The caller then gets its own memory and globals **from the program
+  state**, never from a snapshot taken before the call, which could be older than what
+  the callee, or something the callee called, wrote into a shared memory or global.
+- `outside` (a call of the embedder) and both top-level paths (`callWith`, and the end
+  of `instantiate` for a start function) do the same, so the state a trapped call leaves
+  (`PRes.trap`) holds the latest writes of every instance that was running, at every
+  level of the call chain, and the next call into the program starts from it.
+- A start function that traps leaves what it wrote into an imported memory or global
+  with the owner; the instance that trapped is not registered, the owner survives.
+- An exit (`proc_exit` through any number of instances) keeps the store in the same way.
+  Which effects are observable after an exit and which after a trap is specified with
+  the WASI model in F's section; the linking layer treats the two alike.
+
+How it is tested (`bench/trap_store.py`, 27 cases, 163 steps; rerun as `c2-G3` on the commit with the final F merged in): each case is a script of
+calls on **live instances**; after a trap a reader export is invoked and must see the
+writes. Six runners execute every script: the direct-style interpreter and the
+reference definition for one instance, both again through the linking semantics, V8
+(`bench/live.py` keeps the instances alive through the JavaScript API) and wasmtime
+(through its Python embedding, `bench/live_wasmtime.py`, for the same reason). The cases
+of issue #6 are all there: the callee that stores 7, sets a global to 9 and executes
+`unreachable` (the next instruction of the caller does not run; the next invocation
+reads 7 and 9), shared memory, imported mutable globals, A → B → C with writes at every
+level, indirect calls across instances, re-entrancy (B calls back into A before it
+traps), overlapping writes (so that a restore from a stale snapshot shows as a wrong
+byte), a trapping start function inspected through the surviving owner, and WASI
+programs of several modules that exit or trap after writing.
+
+That the tests would notice a wrong semantics is measured, not assumed
+(`bench/trap_mutants.py`): 13 mutants of `Link.lean` and of the runners, each losing,
+rolling back or failing to write back state at a trap or an exit in one way (restore
+the caller from the snapshot, drop the callee's store on a trap, skip the commit in
+`outside`, keep the old state at the top level, and so on), are built in a copy of
+`lean/` and run against the same cases. All 13 are killed; the unmodified copy passes.
+
+### Link certificates (`wasm2lean link NAME=a.wasm NAME=b.wasm …`)
+
+Every module is lifted on its own, as `wasm2lean lift` does. The link file then states,
+for the kernel to decide: `linked` (`Link.link program = .ok layout`: what every import
+is bound to, the addresses, which instances keep a table of their own, as the linking
+semantics computes it from the module literals); one equation `iK.impF` per function
+import (inside the program, calling import `F` of instance `K` is `invoke` on the
+module of the instance it is bound to, so the equations of the two modules compose);
+and `iK.priv` for an instance whose table no other instance can reach (its host has no
+`indirect` hook, which is what its frame contracts ask for). The Python layout is
+untrusted: a wrong one is a rejected `linked`. Twelve negative controls say so: an
+import bound to the wrong function or the wrong instance, an outside import claimed
+inside and the reverse, a shared memory claimed own, a global at the wrong address, a
+shared table claimed private and the reverse, changed limits, and two programs that
+must not link at all (a function type and a memory limit that do not match).
+
+### The track and the numbers
+
+`bench/tracks/multi`: 43 programs of 2 to 4 modules, written before any of them ran on
+the linking semantics and split 34/9 by salted hash (one dev program ran once on the
+model while the C build recipe was tried; recorded in the track's `build.py`). Families:
+hand-written WAT (every kind of import, start functions, segments written into imported
+memories and tables, shared tables in both directions, re-entrancy, traps), C modules
+that share one memory and one function table, Rust `no_std` crates, and WASI commands
+made of several modules. An item is one case of one build of a program; it passes when
+every module is lifted completely, the modules and the link certificate are accepted by
+the kernel, and the model agrees with both Node and wasmtime.
+
+Numbers are in `bench/RESULTS.md`, section G. In short: held-out, first touch, 73 of 73;
+dev 253 of 261, the 8 failing items being two programs with a stated cause each
+(`bulk_shared` uses `memory.init`/`data.drop`, which have no semantics yet; in
+`global_chain` one instance imports the same global twice, which the layout merges and
+the lifted equations do not cover). The official suite's 34 files that link instances
+(`register`) pass on the linking semantics: 761 assertions, 0 failures, 27,590 over the
+whole suite in both interpreters. First touch (`c2-G-speclink-first`) was 27,543 passes
+and 6 failures, all six in the linking files (712 of 718 there); two fixes followed
+(the current size of a memory at link time, and taint along imports from an instance
+that did not instantiate).
+
+### Fuzzing linked programs (`bench/fuzz_link.py`)
+
+Every random module of the single-module fuzzer becomes the middle of a program of three
+modules: a support module that defines its imports, the random module unchanged, and a
+main module that imports every export and re-exports a wrapper. Every call then crosses
+two instance boundaries with random signatures, and the random module's memory, globals
+and table live in an instance that is not the one called. 3,942 items: the model agrees
+with both runtimes on 3,940. The two others are NaN bit patterns on which Node and
+wasmtime differ from each other; the model gives Node's in both. 2,852 items
+(72.35%) also have every module lifted and certified; the rest are programs whose random
+module uses `memory.init` or `data.drop`.
+
+### Not done in G
+
+- Component Model, WASI 0.2 and 0.3 (the stretch goal): nothing. The linking here is
+  core-module linking by name, what `wasm-ld`-style multi-module programs and the
+  JavaScript API do.
+- Tables are written by element segments at instantiation only: no `table.set`,
+  `table.grow` at run time, and `memory.init` / `data.drop` have no semantics.
+- An instance that imports the same global twice (two names for one address) is linked
+  and run, but its lifted equations are not connected to the program (`global_chain`).
+- Imports are matched against declared limits; the outside is one host (the WASI model
+  in the runner), a memory, table or global imported from the outside is fresh and zero.
+- Frame contracts apply inside a program to instances that keep a table of their own
+  (62 of 118 in the dev split); an instance whose table is shared can be re-entered
+  through it, and its contracts are stated for a host without that hook.
+
+## Workstream E: what was done
+
+### The commands
+
+    wasm2lean prove no-trap|terminates|frame|all FUNC module.wasm     (FUNC,FUNC or --exports: a table)
+    wasm2lean equiv a.wasm b.wasm [--func NAME]
+
+Both lift the module, let Lean certify it, and then ask Lean for the property. The Python
+side (`wasm2lean/prove.py`, untrusted like the lifter) writes only the left-hand sides.
+What a theorem says is computed by Lean (`w2l_summary`), and a property counts only if
+Lean added the theorem and its axioms were printed and are the three standard ones, plus
+at most `bv_decide`'s. A theorem that needed `bv_decide` is reported with its axioms and
+counted apart, never as kernel-only. A proof that Lean admitted after an error carries
+`sorryAx` and is reported as not proved.
+
+For a function without loops whose callees have none, the node equations substitute into
+one finite tree, and Lean derives
+
+| theorem | statement |
+|---|---|
+| `fN.sx` | the function as one tree, frame traffic resolved |
+| `fN.trapsx` | `FRes.isTrap (fN …) = <test>`: the exact trap condition; `false` when it never traps |
+| `fN.oofx` | `FRes.isOof (fN …) = <test>`; `false`: the stated fuel is enough (the termination bound) |
+| `fN.obsx` | what a caller observes: results, trap or exit code, host trace |
+| `eqvK` | `(FRes.obs (A.f …) = FRes.obs (B.g …)) = True` for two builds, and `eqvK.holds` |
+| `fN.frame` | the frame contract of workstream D, proved with the module |
+
+When a test is not `false`, the equation still holds and the test is the residual goal:
+the exact condition under which the function traps, printed by the command. When an
+equivalence is not proved, the command prints the two trees and the case that stayed
+open.
+
+Equivalence is a case analysis directed by the two trees (a test both share is decided
+once), and at the leaves: the same term, contradicting hypotheses (`omega` for numbers),
+the same operations in another order (ordered commutativity rewriting), or equal bit vectors (`bv_decide`, 20 s).
+
+### Loops
+
+Scope of this version: loops that are not nested, in a function that does not use the
+memory, with loop-free callees. Lean computes the trap test of one iteration (`h.trap1`),
+takes it as the candidate invariant and proves by induction on the loop fuel that no trap
+follows where it is false (`fN.loop_nt`). When the test at entry is `false` the function
+never traps (`fN.never_traps.holds`). Verdicts: proved, proved under a computed condition
+(sufficient, not exact), not proved. Termination of loops is not attempted: the fuel
+bound is stated for loop-free functions only.
+
+The candidate is not always inductive. On the dev split 104 loops are in scope: 89 are
+proved for all inputs, 3 under a condition, and 12 are not proved (`factorial`, `primes`
+and `powmod` in optimised builds, where the trap test of iteration k+1 does not follow
+from that of iteration k; the solver returns the counterexample to the induction step).
+
+### What the first full run found, and the fixes (`c2-E-dev-01` to `c2-E-props-dev`)
+
+The first run over the whole dev split proved 913 of 1,060 loop-free pairs (86.1%).
+Causes of the open ones, by reading the open case Lean reports:
+
+- `br_table` tests (`I32.isIdx v j`, defined through `toNat`) were opaque to the solver:
+  now rewritten to `v == j` (`I32.isIdx_bv`). Sparse `switch` statements compiled to
+  comparisons in one build and to a table jump in another are proved.
+- `a % b` against `a - a / b * b` (clang with and without optimisation): SAT solving does
+  not get through a 32-bit division in 20 s. Two lemmas (`sub_udiv_mul`, `sub_mul_udiv`)
+  normalise the second form first.
+- `a * b + (a ^ b)` against `b * a + (b ^ a)` in 64 bits: closed by ordered commutativity
+  rewriting before the solver is tried (and so kernel-only).
+- A separation condition on a **constant** address was not recorded (the sum `1024 + 4`
+  had been evaluated to a literal before the failure was logged), so the properties of a
+  function that writes its frame and reads a static variable were not derived, and every
+  pair with that build failed with it. Fixed in `w2l_omega`.
+
+### After the handover (commit `2af2790` and later)
+
+The handed-over code (`c92b04c`) had no complete run. Its run (`c2-E-props-dev`, committed
+as the baseline): 995 of 1,060 loop-free pairs proved equivalent (93.9%), 24 of them under
+a data-segment hypothesis; 33 not attempted (32 of them because of an indirect call). Then:
+
+- **Calls through a table.** A `call_indirect` through table 0 is planned when the table
+  is static in the sense of the semantics (`Module.staticTable`: not imported, every
+  active segment for table 0 at a constant offset; checked by the kernel in each proof),
+  has at most 256 entries, no entry of the call's type is an import, and at most 16
+  functions can be reached. Per call type the prover writes two lemmas,
+  both proved in the file: `ciT.tab` reads the table by evaluation in the kernel
+  (`lookupT module FT k = [some 3, none, …].getD k none` for every `k`, from
+  `lookupT_table`, which checks the bound and each entry by `decide`), and `ciT` turns
+  `callIndirectFn` into a test of the index (`bif I32.isIdx i 0 then f3 … else … .trap`).
+  The equations of the lifter are unchanged: `callIndirectFn` is the trusted semantics,
+  and `callIndirectFn_lookupT` connects it to `lookupT` for a host that does not manage
+  the table (`host.indirect = none`, a hypothesis of every statement that needs it: a
+  linked program has other rules for its tables).
+- **Equivalence on the whole state.** `FRes.state lo hi gsel tsel r` keeps, besides the
+  observation, the memory outside the dead stack range `[lo, hi)` and the values of the
+  selected globals, after a return, a trap or an exit. `eqsK` states
+  `FRes.state … (A.f …) = FRes.state … (B.g …)`; it implies the equivalence on the
+  observations (`FRes.obs_eq_of_state`). The globals of the two builds are matched
+  (`prove.global_match`): the stack pointer, globals exported under one name, the others
+  in order when their number and types agree; a pair whose function sets a global
+  without counterpart is not attempted. On a trap or an exit the stack pointer is left
+  out when a build may set it: a build with a frame stops with the frame allocated.
+- **Corresponding globals start equal.** The statement on the observations tied only
+  the stack pointer of the two builds; it now ties every matched global the functions
+  read. This is a change of definition (it adds hypotheses), and the results count the
+  proved pairs that use it.
+- **Address tests in another order.** `1024 + x` and `x + 1024` in the bounds test of
+  two builds were two different tests to the case analysis; a leaf where they contradict
+  each other is now closed after commutativity rewriting (`w2l_contra_comm`).
+- **Two faults found by the full runs.** In the first dev run the comparisons of `funcptr`
+  against `wopt-O3` failed in Lean with an unknown identifier: when only the second build
+  has a frame and the stack pointer is read, tying the globals renamed its variable after
+  the separation hypotheses had named it. Fixed in `28477bc`; the run was stopped and its
+  pair phase run again. The
+  regression after it (`c2-E2`) found two of workstream D's stack-free summaries lost
+  (595 to 593 of 603; `memgrow` with `wopt-O3` went from 27 s to over 10 minutes). The cause
+  was in the handed-over code: the constants in addresses were evaluated
+  (`BitVec.reduceToNat`, `Nat.reduceAdd`) in the discharger that the summaries share. That
+  discharger is D's again; the properties use their own (`w2l_dischc`, `w2l_callc`). The
+  side condition `host.indirect = none` is closed by `w2l_hp`, which matches that shape
+  syntactically; `assumption` had unified every side condition with the context. The
+  whole regression was run again on the fixed commit (`c2-E3`).
+- **Negative controls** for each of these (`bench/controls.py --only equiv`):
+  `equiv-state` (a different value stored, a global set to another value, another global
+  set, a write before a trap: proved on the observations and not on the whole state; a
+  global read against the corresponding one proved, against another one not),
+  `equiv-state-sorry-not-counted`, `equiv-indirect` (the same entries written differently
+  are proved; an index past the end of the shorter table and another entry are not),
+  `equiv-indirect-wrong-table` (the table lemma claims two entries swapped: the kernel
+  rejects it, and nothing that depends on it is counted). The last one found two faults
+  in the harness, both fixed: an error in the table lemmas did not fail the functions
+  that call through the table (they were reported with a summary that rested on an
+  admitted lemma; the axiom check still refused their properties), and Lean writes no
+  `.olean` for a file with errors, so the comparison imported the one of an earlier run.
+  Stale `.olean` files are now removed before every compilation (`check.py`, `prove.py`).
+
+### The numbers (`c2-E2-props-dev`, commit `28477bc`; `bench/RESULTS.md`, section E)
+
+Dev split, 355 modules, 1,251 functions:
+
+- frame contract: 1,250 of 1,251 functions (the one left is the `wat` module whose function
+  reaches an import, about which nothing is assumed);
+- loop-free functions: 621 of 623 attempted (not attempted: more than 64 paths, a call to an
+  import). For all 621 the summary, the exact trap condition and the fuel bound are derived:
+  504 never trap (496 kernel only, 8 with `bv_decide`), for 117 the exact condition under
+  which they trap is stated; the fuel bound holds for all 621 (kernel only);
+- loops: 104 in scope, 89 proved never to trap, 3 under a computed condition, 12 not proved;
+- build pairs without loops: **1,018 of 1,060 proved equivalent (96.0%)**, 732 kernel only and
+  286 with `bv_decide`. 24 of them under a data-segment hypothesis, so 994 (93.8%) without
+  one. 2 read a global other than the stack pointer that the statement ties; the stack
+  pointers are tied, where only one build has a frame, in 314 (299 of these were proved in
+  the baseline run without that tie). On the whole state: 761 of 1,060 (71.8%);
+- build pairs with a loop in a build: 1,370, none attempted.
+
+Compared with the baseline (`c2-E-props-dev`): 23 more pairs proved, none lost. 20 are
+`funcptr` (calls through the table), 3 are `as_globals` (the tied globals).
+
+The 42 loop-free pairs not proved, by cause (from the open case Lean prints):
+
+| pairs | program, function | cause |
+|---|---|---|
+| 16 | `funcptr` apply, apply_twice (10) and `switch_dense` classify, opcode_len (6): `zigcc` against the others | a read at a computed index of a table in a data segment, at 1024 in one build and at 16384 in the other. Both segments are offered as hypotheses, but the value at a symbolic index needs a case split over the (bounded) index, which the tactics do not do; a version that did took 8.5 minutes for one pair and was dropped (see "Dead ends") |
+| 2 | `as_funcref` apply, twice | the function references are kept in memory at different addresses in the two builds (read at 96 in one), so the two functions read different cells: not equivalent as stated |
+| 5 | `hexenc` hex_decode_byte: `clang-O0` against the others | Lean does not finish (deep recursion in the kernel in the baseline; stopped for memory here, rerun below) |
+| 5 | `utf8` utf8_encode against `wopt-O3` | Lean does not finish (heartbeat limit in `whnf`) |
+| 5 | `memgrow` grow_and_touch against `wopt-O3` | Lean does not finish (heartbeat limit) |
+| 4 | `memgrow` grow_and_touch, `clang-O0` against the others | an open case: `(pages << 16) + 16` does not overflow, which the tactics do not derive |
+| 2 | `globals_state` bump, next_id: `wopt-O3` against `zigcc` | a static variable at 1024 in one build and 16384 in the other: not equivalent as stated |
+| 1 | `as_memory` peek16 | an open case on a sign extension of a 16-bit load; not analysed further |
+| 1 | `z_loops` sum_to, ReleaseFast against ReleaseSmall | `n(n-1)/2 + n` against `(n+1)n/2` in 64-bit multiplication: true, beyond the SAT solver in 20 s |
+| 1 | `as_switch` tokenKind | not attempted: more than 64 paths |
+
+On the whole state, 257 of the pairs proved on the observations are not proved: 245 of them
+are a `wopt-O3` build against another. `wasm-opt -O3` of the unoptimised build turned the
+stack pointer into a constant and leaves the frame's stores at fixed addresses (17,400 and
+so on): that build writes memory the other builds do not, so the pairs are equivalent on
+the observations only, as they should be. The other 12: `globals_state` bump and next_id,
+`zigcc` against clang (8; the static variable is at 16384 and at 1024, and the observations
+agree only under the data-segment hypothesis that it still has its initial value), and
+`utf8` utf8_encode, `clang-O0` against the others (4; an open case, not analysed further).
+
+### Not done in E
+
+- Equivalence of functions with loops: 1,370 dev build pairs have a loop in a build and none
+  is attempted. Termination bounds for loops; summaries and exact trap conditions for
+  functions with loops; loops that are nested or use the memory (331 + 86 loop functions of
+  the dev split are out of scope for that reason); recursion; calls to imports.
+- A relation between two memories: two builds that keep the same data at different
+  addresses (a static variable at 1024 and at 16384, a table of function pointers or a
+  lookup table in a data segment at different addresses) are compared over one memory, so
+  such pairs are proved only where the data segments, as hypotheses, decide every read.
+  A read at a symbolic index of such a segment is not decided (16 dev pairs).
+- Scratch memory: a build whose frame was turned into fixed addresses by `wasm-opt` is
+  equivalent on the observations only; a statement that leaves such an area out is not
+  written.
+- The open cases listed above: `hexenc` with the unoptimised build, `memgrow` (an
+  overflow fact about `pages << 16`), `utf8` and `memgrow` against `wopt-O3` (heartbeat
+  limit), `as_memory` peek16, `z_loops` sum_to (64-bit multiplication), `as_switch`
+  tokenKind (more than 64 paths).
+- Calls through a table that is imported, managed by the host (`host.indirect`), larger
+  than 256 entries, or can reach more than 16 functions or an import.
+
 ## Dead ends
 
 - **Decode certificate as nested byte-list functions with one flat `bytes_eq`** (commit
@@ -421,3 +1024,10 @@ Dead ends in D:
 - **Expecting downstream errors from a tampered leaf** in the negative controls. Because
   of the axiom fallback described above, only the tampered declaration itself errors;
   the controls now expect that error plus a tainted audit.
+- **Enumerating a bounded index to read a table in a data segment** (workstream E, not
+  committed). A tactic that found index terms in the addresses of reads, proved a bound
+  for them with `bv_decide` and split into one case per value, so that each read became a
+  constant address the data-segment hypothesis decides. It was meant for the `funcptr` and
+  `switch_dense` pairs whose tables are at different addresses; one pair took 8.5 minutes,
+  and errors inside the nested tactic blocks were turned into `sorry` rather than failures
+  (caught by counting error messages). Dropped before a full run; those 16 pairs stay open.

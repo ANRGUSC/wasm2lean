@@ -168,13 +168,41 @@ def leaves(fl):
     return go(fl.F + '.n0')
 
 
-class Props:
-    """plans and writes the summaries of a module's functions"""
+MAX_TABLE = 256          # entries of a table checked by evaluation for calls through it
+MAX_TARGETS = 16         # functions a call through the table may reach
 
-    def __init__(self, ml):
+
+def static_table(m):
+    """the entries of table 0 as a list (function index or None), when the table is known
+    statically (not imported, every active segment for table 0 at a constant offset; later
+    segments win, as in `tableLookupImpl`); None otherwise"""
+    if any(d[0] == 'table' for (_, _, d) in m.imports):
+        return None
+    tab = {}
+    for mode, fs in m.elems:
+        if mode[0] != 'active':
+            continue
+        off = mode[2]
+        if mode[1] != 0 or not (len(off) == 1 and off[0][0] == 'i32.const'):
+            return None
+        o = off[0][1] & 0xFFFFFFFF
+        for j, f in enumerate(fs):
+            tab[o + j] = f
+    n = max([k + 1 for k in tab] or [0])
+    return [tab.get(k) for k in range(n)]
+
+
+class Props:
+    """plans and writes the summaries of a module's functions.  `indirect`: plan calls through a
+    table that is known statically (for `wasm2lean.prove`, which writes the lemmas they need)"""
+
+    def __init__(self, ml, indirect=False):
         self.ml = ml
         self.m = ml.m
         self.sp = stack_pointer(self.m)
+        self.indirect = indirect
+        self.table = static_table(self.m) if indirect else None
+        self.ind_types = set()      # types of the calls through the table in planned functions
         self.info = {}
         self.callers = {}
         nimp = self.m.n_imported_funcs
@@ -208,11 +236,18 @@ class Props:
         if lv is None:
             d['why'] = 'loop'
             return d
-        callees = []
+        callees, ind = [], set()
         for ins in walk(body):
             if ins[0] == 'call_indirect':
-                d['why'] = 'indirect call'
-                return d
+                tg = self.targets(ins[1], ins[2])
+                if isinstance(tg, str):
+                    d['why'] = tg
+                    return d
+                ind.add(ins[1])
+                lv *= len(tg) + 1
+                for g in tg:
+                    if g not in callees:
+                        callees.append(g)
             if ins[0] == 'call':
                 if ins[1] < nimp:
                     d['why'] = 'call to an import'
@@ -231,10 +266,65 @@ class Props:
                 d['why'] = 'recursion' if dg['why'] in ('', 'recursion') else 'calls a function without summary'
                 return d
         d['callees'] = callees
+        d['ind'] = sorted(ind)
+        d['hp'] = bool(ind) or any(self.info[g].get('hp') for g in callees)
+        self.ind_types |= ind
         d['D'] = 1 + max([self.info[g]['D'] for g in callees] or [0])
         d['K'] = n + max([self.info[g]['K'] for g in callees] or [0])
         d['ok'] = True
         return d
+
+    def targets(self, ti, tb):
+        """the functions a `call_indirect` of type `ti` through table `tb` may reach, or the
+        reason it is not planned"""
+        if not self.indirect:
+            return 'indirect call'
+        if self.table is None or tb != 0:
+            return 'indirect call through a table that is not known statically'
+        if len(self.table) > MAX_TABLE:
+            return 'indirect call through a table of more than %d entries' % MAX_TABLE
+        ft = self.m.types[ti]
+        out = []
+        for f in self.table:
+            if f is not None and self.m.func_type(f) == ft and f not in out:
+                if f < self.m.n_imported_funcs:
+                    return 'indirect call that may reach an import'
+                out.append(f)
+        if len(out) > MAX_TARGETS:
+            return 'indirect call that may reach more than %d functions' % MAX_TARGETS
+        return out
+
+    def table_lemmas(self):
+        """Lean commands: per type of call through the table, the entries of that type
+        (`ciT.tab`, checked by evaluation) and the call as a test of the index (`ciT`)"""
+        ml, m = self.ml, self.m
+        out = []
+        gv = ['g%d' % i for i in range(len(ml.gtys))]
+        for ti in sorted(self.ind_types):
+            ps, rs = m.types[ti]
+            ft = '⟨[%s], [%s]⟩' % (', '.join('.' + t for t in ps), ', '.join('.' + t for t in rs))
+            T = [f if f is not None and m.func_type(f) == m.types[ti] else None for f in self.table]
+            lit = '[' + ', '.join('some %d' % f if f is not None else 'none' for f in T) + ']'
+            out.append('theorem ci%d.tab : ∀ k, lookupT module %s k = %s.getD k none :=\n'
+                       '  lookupT_table module _ _ (Nat.le_of_eq krfl%%) (of_decide_eq_true krfl%%)' % (ti, ft, lit))
+            av = ['a%d' % i for i in range(len(ps))]
+            binders = ' '.join('(%s : %s)' % (v, LEAN_TY[t]) for v, t in list(zip(gv, ml.gtys)) + list(zip(av, ps)))
+            store = '⟨mem, [%s], w⟩' % ', '.join('.%s %s' % (t, v) for v, t in zip(gv, ml.gtys))
+            args = '[%s]' % ', '.join('.%s %s' % (t, v) for v, t in zip(av, ps))
+            rhs = ''
+            for k, f in enumerate(T):
+                if f is not None:
+                    rhs += 'bif I32.isIdx i %d then %s host fuel mem w%s%s else\n    ' % (
+                        k, ml.lifters[f].F, ''.join(' ' + v for v in gv), ''.join(' ' + v for v in av))
+            rhs += '.trap %s' % store
+            cases = ''.join('\n  | %d => rfl' % k for k in range(len(T))) + '\n  | _ + %d => rfl' % len(T)
+            out.append('theorem ci%d {σ : Type} (host : Host σ) (fuel : Nat) (hp : host.indirect = none) (i : BitVec 32) '
+                       '(mem : Mem) (w : World σ) %s :\n'
+                       '    callIndirectFn (mkEnv module host fuel) 0 %s i %s %s =\n    %s := by\n'
+                       '  rw [callIndirectFn_lookupT _ hp krfl%%, show (mkEnv module host fuel).module = module from rfl, ci%d.tab]\n'
+                       '  simp only [I32.isIdx_eq]\n  generalize i.toNat = n\n  match n with%s' % (
+                           ti, binders, ft, args, store, rhs, ti, cases))
+        return out
 
     def order(self):
         """the functions with a summary, callees first"""

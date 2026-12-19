@@ -1,0 +1,222 @@
+{
+ "run": "c2-G3-trap-mutants",
+ "commit": "6a3201b3a8e4378d90939e5153ee809f7f85f9f1",
+ "mutants": 13,
+ "killed": 13,
+ "rows": [
+  {
+   "mutant": "none",
+   "what": "the semantics as it is",
+   "file": null,
+   "status": "passes",
+   "failed_cases": [],
+   "as_expected": true,
+   "seconds": 3.4,
+   "detail": "27 cases (11 of one instance, 6 of several, 5 WASI, 5 WASI of several), 163 steps: all of direct, cps, link, link-cps agree and every stated expectation holds"
+  },
+  {
+   "mutant": "link-callee-not-written-back",
+   "what": "a callee that trapped is not written back before the caller resumes (the state lost in issue #6)",
+   "file": "Wasm2Lean/Link.lean",
+   "status": "killed",
+   "failed_cases": [
+    "chain-three-levels-overlapping",
+    "indirect-and-reentrant",
+    "imported-host-function-traps-in-callee",
+    "wasi-two-instances-library-traps"
+   ],
+   "as_expected": true,
+   "seconds": 17.4,
+   "detail": "27 cases (11 of one instance, 6 of several, 5 WASI, 5 WASI of several), 163 steps: 4 FAILED"
+  },
+  {
+   "mutant": "link-exit-callee-not-written-back",
+   "what": "a callee that exited is not written back",
+   "file": "Wasm2Lean/Link.lean",
+   "status": "killed",
+   "failed_cases": [
+    "wasi-two-instances-library-exits"
+   ],
+   "as_expected": true,
+   "seconds": 6.4,
+   "detail": "27 cases (11 of one instance, 6 of several, 5 WASI, 5 WASI of several), 163 steps: 1 FAILED"
+  },
+  {
+   "mutant": "link-toplevel-rollback",
+   "what": "a call from outside that traps leaves the program state it started from",
+   "file": "Wasm2Lean/Link.lean",
+   "status": "killed",
+   "failed_cases": [
+    "callee-writes",
+    "three-levels-overlapping",
+    "trap-after-trap",
+    "loop-some-iterations",
+    "import-returns-then-trap",
+    "import-traps",
+    "call-indirect",
+    "grow-then-trap",
+    "recursion",
+    "shared-memory-and-global",
+    "chain-three-levels-overlapping",
+    "indirect-and-reentrant",
+    "start-function-traps-owner-survives",
+    "imported-host-function-traps-in-callee",
+    "wasi-two-instances-app-traps",
+    "wasi-two-instances-library-traps",
+    "wasi-two-instances-outside-refuses"
+   ],
+   "as_expected": true,
+   "seconds": 6.4,
+   "detail": "27 cases (11 of one instance, 6 of several, 5 WASI, 5 WASI of several), 163 steps: 17 FAILED"
+  },
+  {
+   "mutant": "link-toplevel-exit-rollback",
+   "what": "a call from outside that exits leaves the memories and globals it started from (the outside state is kept)",
+   "file": "Wasm2Lean/Link.lean",
+   "status": "killed",
+   "failed_cases": [
+    "wasi-two-instances-app-exits",
+    "wasi-two-instances-library-exits",
+    "wasi-two-instances-outside-refuses"
+   ],
+   "as_expected": true,
+   "seconds": 6.3,
+   "detail": "27 cases (11 of one instance, 6 of several, 5 WASI, 5 WASI of several), 163 steps: 3 FAILED"
+  },
+  {
+   "mutant": "link-stale-caller-snapshot",
+   "what": "after a callee trapped, the caller stops with the memory and globals it had before the call (an old copy over newer shared state)",
+   "file": "Wasm2Lean/Link.lean",
+   "status": "killed",
+   "failed_cases": [
+    "chain-three-levels-overlapping",
+    "imported-host-function-traps-in-callee",
+    "wasi-two-instances-library-traps"
+   ],
+   "as_expected": true,
+   "seconds": 6.5,
+   "detail": "27 cases (11 of one instance, 6 of several, 5 WASI, 5 WASI of several), 163 steps: 3 FAILED"
+  },
+  {
+   "mutant": "link-indirect-stale-caller-snapshot",
+   "what": "the same through a shared table: the caller of an indirect call that trapped keeps its old memory",
+   "file": "Wasm2Lean/Link.lean",
+   "status": "killed",
+   "failed_cases": [
+    "indirect-and-reentrant"
+   ],
+   "as_expected": true,
+   "seconds": 6.6,
+   "detail": "27 cases (11 of one instance, 6 of several, 5 WASI, 5 WASI of several), 163 steps: 1 FAILED"
+  },
+  {
+   "mutant": "link-outside-trap-drops-globals",
+   "what": "when the outside traps, the globals of the caller are replaced by their values of the program state (those of the last commit, older than the caller's)",
+   "file": "Wasm2Lean/Link.lean",
+   "status": "killed",
+   "failed_cases": [
+    "wasi-two-instances-outside-refuses"
+   ],
+   "as_expected": true,
+   "seconds": 6.4,
+   "detail": "27 cases (11 of one instance, 6 of several, 5 WASI, 5 WASI of several), 163 steps: 1 FAILED"
+  },
+  {
+   "mutant": "link-outside-exit-drops-globals",
+   "what": "the same when the outside exits (`proc_exit`): the globals the caller had set are not in the state of the exit",
+   "file": "Wasm2Lean/Link.lean",
+   "status": "killed",
+   "failed_cases": [
+    "wasi-two-instances-app-exits",
+    "wasi-two-instances-library-exits",
+    "wasi-two-instances-outside-refuses"
+   ],
+   "as_expected": true,
+   "seconds": 6.4,
+   "detail": "27 cases (11 of one instance, 6 of several, 5 WASI, 5 WASI of several), 163 steps: 3 FAILED"
+  },
+  {
+   "mutant": "link-outside-trap-drops-memory",
+   "what": "when the outside traps, the memory of the caller is lost",
+   "file": "Wasm2Lean/Link.lean",
+   "status": "killed",
+   "failed_cases": [
+    "wasi-two-instances-outside-refuses"
+   ],
+   "as_expected": true,
+   "seconds": 6.4,
+   "detail": "27 cases (11 of one instance, 6 of several, 5 WASI, 5 WASI of several), 163 steps: 1 FAILED"
+  },
+  {
+   "mutant": "runner-link-invoke-rollback",
+   "what": "the script runner of the linking semantics keeps the state from before an invocation that trapped (what it did before issue #6)",
+   "file": "Spec.lean",
+   "status": "killed",
+   "failed_cases": [
+    "callee-writes",
+    "three-levels-overlapping",
+    "trap-after-trap",
+    "loop-some-iterations",
+    "import-returns-then-trap",
+    "import-traps",
+    "call-indirect",
+    "grow-then-trap",
+    "recursion",
+    "shared-memory-and-global",
+    "chain-three-levels-overlapping",
+    "indirect-and-reentrant",
+    "imported-host-function-traps-in-callee"
+   ],
+   "as_expected": true,
+   "seconds": 7.1,
+   "detail": "27 cases (11 of one instance, 6 of several, 5 WASI, 5 WASI of several), 163 steps: 13 FAILED"
+  },
+  {
+   "mutant": "runner-link-instantiation-rollback",
+   "what": "an instantiation that trapped leaves the program state from before it",
+   "file": "Spec.lean",
+   "status": "killed",
+   "failed_cases": [
+    "start-function-traps-owner-survives",
+    "second-data-segment-does-not-fit"
+   ],
+   "as_expected": true,
+   "seconds": 5.4,
+   "detail": "27 cases (11 of one instance, 6 of several, 5 WASI, 5 WASI of several), 163 steps: 2 FAILED"
+  },
+  {
+   "mutant": "runner-instance-rollback",
+   "what": "the script runner of one module keeps the store from before an invocation that trapped",
+   "file": "Spec.lean",
+   "status": "killed",
+   "failed_cases": [
+    "callee-writes",
+    "three-levels-overlapping",
+    "trap-after-trap",
+    "loop-some-iterations",
+    "import-returns-then-trap",
+    "import-traps",
+    "call-indirect",
+    "grow-then-trap",
+    "recursion"
+   ],
+   "as_expected": true,
+   "seconds": 5.5,
+   "detail": "27 cases (11 of one instance, 6 of several, 5 WASI, 5 WASI of several), 163 steps: 9 FAILED"
+  },
+  {
+   "mutant": "wasi-reader-after-trap-on-initial-store",
+   "what": "the WASI runner calls the readers on the store of the program start instead of the one the trap left",
+   "file": "WasiMain.lean",
+   "status": "killed",
+   "failed_cases": [
+    "wasi-output-then-trap",
+    "wasi-host-write-then-callee-trap",
+    "wasi-readers-that-trap"
+   ],
+   "as_expected": true,
+   "seconds": 5.5,
+   "detail": "27 cases (11 of one instance, 6 of several, 5 WASI, 5 WASI of several), 163 steps: 3 FAILED"
+  }
+ ]
+}

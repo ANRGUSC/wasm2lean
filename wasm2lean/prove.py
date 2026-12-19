@@ -83,7 +83,7 @@ class Prover(Props):
     """the property commands of a module's functions"""
 
     def __init__(self, ml):
-        Props.__init__(self, ml)
+        Props.__init__(self, ml, indirect=True)
         self.loops = {}
         nimp = self.m.n_imported_funcs
         for f in range(nimp, nimp + len(self.m.funcs)):
@@ -279,7 +279,10 @@ class Prover(Props):
         params = ml.entry_params(f, fuel=True)
         lhs = '%s host (fuel + %d)%s' % (F, d['D'], ml.entry_vars(f))
         hyps, around = self.frame_hyps('g%d' % self.sp if self.sp is not None else None, d['K'])
+        if d.get('hp'):
+            hyps = ' (hp : host.indirect = none)' + hyps
         eqs = [F + '.eq_succ'] + [name for name, _, _, _, _ in fl.eqs if name.endswith('.eq') and '.n' in name]
+        eqs += ['ci%d' % ti for ti in d.get('ind', [])]
         eqs += ['↓f%d.callsx' % g for g in d['callees']]
         opt = 'set_option maxHeartbeats %d in\n' % HEARTBEATS
         out = [('sx', opt + 'w2l_summary %s.sx %s%s :\n    %s%s := by\n  w2l_sfx [%s]' % (
@@ -291,7 +294,7 @@ class Prover(Props):
             prod = lambda ts: ' × '.join([LEAN_TY[t] for t in ts] + ['Unit'])
             out.append(('callsx', opt + 'w2l_summary %s.callsx {α : Type} %s (k : %s → Mem → %s → World σ → α) '
                         '(t : Store σ → α) (x : BitVec 32 → Store σ → α) (o i u : α)%s :\n'
-                        '    callRetK %s %s (%s) k t x o i u%s := by\n  w2l_call [%s.sx]' % (
+                        '    callRetK %s %s (%s) k t x o i u%s := by\n  w2l_callc [%s.sx]' % (
                             F, params, prod(rs), prod(ml.gtys), hyps, rts, gts, lhs, around, F)))
         for kind, obs, tac in (('trapsx', 'FRes.isTrap', 'w2l_testx'), ('oofx', 'FRes.isOof', 'w2l_testx'),
                                ('obsx', 'FRes.obs', 'w2l_obsx')):
@@ -311,7 +314,11 @@ class Prover(Props):
         for f in funcs:
             if not self.info[f]['ok']:
                 skipped[f] = self.info[f]['why']
+        n0 = sum(x.count('\n') + 1 for x in lines)
+        lines += self.table_lemmas()
         n = sum(x.count('\n') + 1 for x in lines)
+        # the lemmas about the table: an error there fails every function that calls through it
+        self.tables_span = (n0 + 1, n)
         for f in self.order():
             if f not in funcs:
                 continue
@@ -438,6 +445,11 @@ def run_module(ml, outdir, jobs=1, timeout=1800, mutate=None, only=None, check=N
     os.makedirs(os.path.join(outdir, ml.name), exist_ok=True)
     with open(os.path.join(outdir, path), 'w') as fh:
         fh.write(text)
+    # Lean writes no .olean for a file with errors: one left by an earlier run must not be imported
+    # by the comparisons of builds instead
+    stale = os.path.join(outdir, path[:-5] + '.olean')
+    if os.path.exists(stale):
+        os.remove(stale)
     t0 = time.time()
     r = C.run_lean(['-o', path[:-5] + '.olean', path], outdir, C.LIB + os.pathsep + outdir, timeout)
     rep['wall'] = time.time() - t0
@@ -445,12 +457,15 @@ def run_module(ml, outdir, jobs=1, timeout=1800, mutate=None, only=None, check=N
     rep['timed_out'] = r['timed_out']
     bad = [int(x) for x in ERR.findall(r['out'])]
     res, ax, done = parse(r['out'])
+    ta, tb = P.tables_span
+    tbad = any(ta <= ln <= tb for ln in bad)
     for f, sp in spans.items():
         F = ml.lifters[f].F
 
-        def failed(kind):
+        def failed(kind, f=f, sp=sp, F=F):
             a, b = sp[kind]
-            return r['timed_out'] or any(a <= ln <= b for ln in bad) or ('%s.%s' % (F, kind)) not in done
+            return (r['timed_out'] or any(a <= ln <= b for ln in bad) or ('%s.%s' % (F, kind)) not in done
+                    or (tbad and bool(P.info.get(f, {}).get('hp'))))
         e = rep['functions'][f]
         if 'loop_nt' in sp:
             def lfailed(kind, sp=sp):
@@ -476,6 +491,62 @@ def match_exports(mA, mB):
     return [(n, ea[n], eb[n]) for n in sorted(ea) if n in eb]
 
 
+DATA_MAX = 65536          # bytes of one data segment offered as a hypothesis
+
+
+def const_segments(m, mem_min):
+    """[(address, bytes)] for the data segments of `m` whose place is a constant and inside the
+    memory as declared, or None when two of them overlap (then the later one wins at start-up
+    and the earlier one is not what the memory holds)"""
+    out = []
+    for mode, bs in m.datas:
+        if mode[0] != 'active' or mode[1] != 0 or not bs or len(bs) > DATA_MAX:
+            continue
+        off = mode[2]
+        if len(off) != 1 or off[0][0] != 'i32.const':
+            continue
+        a = off[0][1] & 0xFFFFFFFF
+        if a + len(bs) > mem_min:
+            continue
+        out.append((a, bs))
+    cells = {}
+    for a, bs in out:
+        for i in range(len(bs)):
+            if a + i in cells:
+                return None
+            cells[a + i] = bs[i]
+    return out
+
+
+def data_hyps(PA, PB):
+    """(Lean binders, {hypothesis name: (build, address, length)}): the data segments of the two
+    builds as hypotheses on the one memory both functions start from.  Offered only when the
+    segments of the two builds agree wherever they overlap: otherwise no memory satisfies both
+    and the statement would hold for no reason."""
+    mn = max(PA.mem_min(), PB.mem_min())
+    sa, sb = const_segments(PA.m, min(mn, PA.mem_min())), const_segments(PB.m, min(mn, PB.mem_min()))
+    if sa is None or sb is None:
+        return '', {}
+    cells = {}
+    for a, bs in sa:
+        for i, b in enumerate(bs):
+            cells[a + i] = b
+    for a, bs in sb:
+        for i, b in enumerate(bs):
+            if cells.get(a + i, b) != b:
+                return '', {}
+    binders, names, seen = '', {}, set()
+    for side, segs in (('first', sa), ('second', sb)):
+        for a, bs in segs:
+            if (a, bs) in seen:
+                continue
+            seen.add((a, bs))
+            nm = 'hdat%d' % len(names)
+            names[nm] = (side, a, len(bs))
+            binders += ' (%s : mem.hasData %d %d 0x%x)' % (nm, a, len(bs), int.from_bytes(bs, 'little'))
+    return binders, names
+
+
 def equiv_command(PA, PB, idx, label, fa, fb):
     """(Lean command, '') for one pair, or (None, reason not attempted)"""
     A, B = PA.ml, PB.ml
@@ -491,18 +562,30 @@ def equiv_command(PA, PB, idx, label, fa, fb):
     binders = ['{σ : Type} (host : Host σ) (fuel fuel\' : Nat) (mem : Mem) (w : World σ)']
     binders += ['(%s : %s)' % (v, LEAN_TY[t]) for v, t in zip(ga, A.gtys)]
     ka, kb = da['K'], db['K']
-    spv = None
     if ka > 0 and kb > 0:
         gb[PB.sp] = ga[PA.sp]            # both frames hang below the same stack pointer
-        spv = ga[PA.sp]
-    elif ka > 0:
-        spv = ga[PA.sp]
-    elif kb > 0:
-        spv = gb[PB.sp]
-    binders += ['(%s : %s)' % (v, LEAN_TY[t]) for i, (v, t) in enumerate(zip(gb, B.gtys)) if not (ka > 0 and kb > 0 and i == PB.sp)]
+    # the globals that correspond start equal (the stack pointer as above, the others as
+    # `global_match` pairs them); recorded, so that the results can say which proofs use it
+    gm, _ = global_match(PA, PB, fa, fb, sets=False)
+    tied = []
+    if gm:
+        ra, rb = global_sets(A.m, fa, 'global.get'), global_sets(B.m, fb, 'global.get')
+        for x, y in gm:
+            if gb[y] == ga[x] or (x not in ra and y not in rb):
+                continue
+            gb[y] = ga[x]
+            tied.append((x, y))
+    # the stack pointers, tied here when only one build has a frame, are reported apart
+    tied_sp = [(x, y) for x, y in tied if x == PA.sp and y == PB.sp]
+    tied = [t for t in tied if t not in tied_sp]
+    spv = ga[PA.sp] if ka > 0 else gb[PB.sp] if kb > 0 else None
+    binders += ['(%s : %s)' % (v, LEAN_TY[t]) for v, t in zip(gb, B.gtys) if v.startswith('h')]
     binders += ['(a%d : %s)' % (i, LEAN_TY[t]) for i, t in enumerate(ps)]
     args = ''.join(' a%d' % i for i in range(len(ps)))
     hyps, around = PA.frame_hyps(spv, max(ka, kb), max(PA.mem_min(), PB.mem_min()))
+    if da.get('hp') or db.get('hp'):
+        hyps = ' (hp : host.indirect = none)' + hyps
+    hyps += data_hyps(PA, PB)[0]
     la = '%s.%s host (fuel + %d) mem w%s%s' % (A.name, A.lifters[fa].F, da['D'], ''.join(' ' + v for v in ga), args)
     lb = '%s.%s host (fuel\' + %d) mem w%s%s' % (B.name, B.lifters[fb].F, db['D'], ''.join(' ' + v for v in gb), args)
     cmd = ('-- `%s`: function %d of the first build and function %d of the second\n' % (label.replace('\n', ' '), fa, fb) +
@@ -510,40 +593,164 @@ def equiv_command(PA, PB, idx, label, fa, fb):
            'w2l_summary eqv%d %s%s :\n    (FRes.obs (%s) = FRes.obs (%s))%s := by\n  w2l_eqx [%s.%s.obsx, %s.%s.obsx]\n'
            '#print axioms eqv%d' % (idx, ' '.join(binders), hyps, la, lb, around,
                                     A.name, A.lifters[fa].F, B.name, B.lifters[fb].F, idx))
+    if tied:
+        cmd = '-- globals that start equal besides the stack pointer (first build, second build): %s\n' % tied + cmd
+    if tied_sp:
+        cmd = '-- the stack pointers start equal, one build has no frame: %s\n' % tied_sp + cmd
     return cmd, ''
 
 
-def equiv_file(PA, PB, pairs, name):
+def global_sets(m, f, op='global.set'):
+    """the globals that function `f` or a function it reaches by direct calls (or through the
+    table) may set (`op` 'global.get': may read)"""
+    nimp = m.n_imported_funcs
+    seen, todo, out = set(), [f], set()
+    table = sorted(set(x for _, fs in m.elems for x in fs if x is not None))
+    while todo:
+        g = todo.pop()
+        if g in seen or g < nimp:
+            continue
+        seen.add(g)
+        for ins in walk(m.funcs[g - nimp][2]):
+            if ins[0] == op:
+                out.add(ins[1])
+            elif ins[0] == 'call':
+                todo.append(ins[1])
+            elif ins[0] == 'call_indirect':
+                todo += table
+    return out
+
+
+def global_match(PA, PB, fa, fb, sets=True):
+    """([(global of A, global of B)], note) the globals that correspond in the two builds: the
+    stack pointer, the globals exported under the same name, and the other globals in order when
+    the two builds have the same number of them, of the same types.  None (with the reason) when
+    a global that has no counterpart is set by the function (checked when `sets`)."""
+    A, B = PA.m, PB.m
+    ta, tb = A.global_types, B.global_types
+    pairs = []
+    if PA.sp is not None and PB.sp is not None:
+        pairs.append((PA.sp, PB.sp))
+    ea = {n: i for n, k, i in A.exports if k == 3}
+    eb = {n: i for n, k, i in B.exports if k == 3}
+    for n in sorted(ea):
+        if n in eb and ta[ea[n]] == tb[eb[n]] and all(ea[n] != x and eb[n] != y for x, y in pairs):
+            pairs.append((ea[n], eb[n]))
+    ra = [i for i in range(len(ta)) if all(i != x for x, _ in pairs) and i != PA.sp]
+    rb = [i for i in range(len(tb)) if all(i != y for _, y in pairs) and i != PB.sp]
+    if len(ra) == len(rb) and [ta[i] for i in ra] == [tb[i] for i in rb]:
+        pairs += list(zip(ra, rb))
+        ra, rb = [], []
+    sa, sb = (global_sets(A, fa), global_sets(B, fb)) if sets else (set(), set())
+    for side, rest, gs in (('first', ra, sa), ('second', rb, sb)):
+        for i in rest:
+            if i in gs:
+                return None, 'global %d of the %s build has no counterpart in the other and is set' % (i, side)
+    pairs.sort()
+    note = ''
+    if (PA.sp is None) != (PB.sp is None):
+        note = 'the stack pointer of the one build that has one is not compared'
+    return pairs, note
+
+
+def state_command(PA, PB, idx, label, fa, fb):
+    """(Lean command, '') for the equivalence of one pair on the whole state, or (None, reason not
+    attempted).  Stronger than `equiv_command`: the memory outside the dead stack frames and the
+    globals that correspond in the two builds (`global_match`) are compared too, after a return,
+    a trap and an exit (`FRes.state`).  The corresponding globals start from the same values."""
+    A, B = PA.ml, PB.ml
+    da, db = PA.info[fa], PB.info[fb]
+    if A.m.func_type(fa) != B.m.func_type(fb):
+        return None, 'the two functions have different types'
+    for side, P, f, d in (('first', PA, fa, da), ('second', PB, fb, db)):
+        if not d['ok']:
+            return None, '%s build: %s' % (side, d['why'])
+    gm, why = global_match(PA, PB, fa, fb)
+    if gm is None:
+        return None, why
+    ps, _ = A.m.func_type(fa)
+    ga = ['g%d' % i for i in range(len(A.gtys))]
+    gb = ['h%d' % i for i in range(len(B.gtys))]
+    for x, y in gm:
+        gb[y] = ga[x]
+    binders = ['{σ : Type} (host : Host σ) (fuel fuel\' : Nat) (mem : Mem) (w : World σ)']
+    binders += ['(%s : %s)' % (v, LEAN_TY[t]) for v, t in zip(ga, A.gtys)]
+    binders += ['(%s : %s)' % (v, LEAN_TY[t]) for v, t in zip(gb, B.gtys) if v.startswith('h')]
+    binders += ['(a%d : %s)' % (i, LEAN_TY[t]) for i, t in enumerate(ps)]
+    args = ''.join(' a%d' % i for i in range(len(ps)))
+    ka, kb = da['K'], db['K']
+    K = max(ka, kb)
+    spv = None
+    if K > 0:
+        spv = ga[PA.sp] if ka > 0 or PB.sp is None else gb[PB.sp]
+        if ka > 0 and kb > 0 and ga[PA.sp] != gb[PB.sp]:
+            return None, 'the stack pointers of the two builds do not correspond'
+    lo, hi = ('(%s.toNat - %d)' % (spv, K), '%s.toNat' % spv) if spv else ('0', '0')
+    hyps, around = PA.frame_hyps(spv, K, max(PA.mem_min(), PB.mem_min()))
+    if da.get('hp') or db.get('hp'):
+        hyps = ' (hp : host.indirect = none)' + hyps
+    hyps += data_hyps(PA, PB)[0]
+    la = '%s.%s host (fuel + %d) mem w%s%s' % (A.name, A.lifters[fa].F, da['D'], ''.join(' ' + v for v in ga), args)
+    lb = '%s.%s host (fuel\' + %d) mem w%s%s' % (B.name, B.lifters[fb].F, db['D'], ''.join(' ' + v for v in gb), args)
+    lst = lambda xs: '[' + ', '.join(str(x) for x in xs) + ']'
+    # on a trap or an exit a frame may be left allocated: the stack pointer is compared there
+    # only when neither build may set it
+    ssp = (PA.sp is not None and PA.sp in global_sets(A.m, fa)) or (PB.sp is not None and PB.sp in global_sets(B.m, fb))
+    tra = [x for x, y in gm if not (ssp and x == PA.sp)]
+    trb = [y for x, y in gm if not (ssp and y == PB.sp)]
+    sa = 'FRes.state %s %s %s %s' % (lo, hi, lst([x for x, _ in gm]), lst(tra))
+    sb = 'FRes.state %s %s %s %s' % (lo, hi, lst([y for _, y in gm]), lst(trb))
+    cmd = ('-- `%s`, the whole state; globals compared (first build, second build): %s%s\n' % (
+               label.replace('\n', ' '), gm, '; ' + why if why else '') +
+           'set_option maxHeartbeats %d in\n' % HEARTBEATS +
+           'w2l_summary eqs%d %s%s :\n    (%s (%s) = %s (%s))%s := by\n  w2l_eqs [%s.%s.sx, %s.%s.sx]\n'
+           '#print axioms eqs%d' % (idx, ' '.join(binders), hyps, sa, la, sb, lb, around,
+                                    A.name, A.lifters[fa].F, B.name, B.lifters[fb].F, idx))
+    return cmd, ''
+
+
+def equiv_file(PA, PB, pairs, name, state=True):
     """pairs: [(label, function of A, function of B)].
-    Returns (text, {index: (first line, last line)}, {index: reason not attempted})."""
+    Returns (text, {key: (first line, last line)}, {key: reason not attempted}); the key of the
+    equivalence of observations of pair i is i, that of the whole state ('state', i)."""
     A, B = PA.ml, PB.ml
     lines = ['import Wasm2Lean', 'import %s.Prove' % A.name, 'import %s.Prove' % B.name] + A.OPTIONS
     lines += ['namespace %s\n' % name]
     spans, skipped = {}, {}
     n = sum(x.count('\n') + 1 for x in lines)
+    tied = {}
     for idx, (label, fa, fb) in enumerate(pairs):
-        cmd, why = equiv_command(PA, PB, idx, label, fa, fb)
-        if cmd is None:
-            skipped[idx] = why
-            continue
-        k = cmd.count('\n') + 1
-        spans[idx] = (n + 1, n + k)
-        lines += [cmd, '']
-        n += k + 1
+        for key, mk in ((idx, equiv_command), (('state', idx), state_command if state else None)):
+            if mk is None:
+                continue
+            cmd, why = mk(PA, PB, idx, label, fa, fb)
+            if cmd is None:
+                skipped[key] = why
+                continue
+            m = re.search(r'^-- globals that start equal besides the stack pointer \(first build, second build\): (.*)$', cmd, re.M)
+            if m:
+                tied[key] = m.group(1)
+            k = cmd.count('\n') + 1
+            spans[key] = (n + 1, n + k)
+            lines += [cmd, '']
+            n += k + 1
     lines.append('end %s' % name)
+    equiv_file.tied = tied
     return '\n'.join(lines) + '\n', spans, skipped
 
 
-def run_equiv(repA, repB, pairs, outdir, timeout=1800, mutate=None, name=None):
+def run_equiv(repA, repB, pairs, outdir, timeout=1800, mutate=None, name=None, state=True):
     """repA, repB: results of `run_module` (their `Prove` files are compiled in `outdir`).
 
-    Returns dict(pairs=[{label, a, b, kind, status, ...}], wall, out).  status:
+    Returns dict(pairs=[{label, a, b, kind, status, ..., state}], wall, out).  status:
       'proved' (with hyps, axioms, kernel_only) | 'residual' (what is left of the statement) |
-      'failed' | 'not attempted' (with why)."""
+      'failed' | 'not attempted' (with why).  `status` is about the observations (`FRes.obs`);
+    `state` is the same kind of verdict about the whole state (`FRes.state`), when `state`."""
     PA, PB = repA['prover'], repB['prover']
     A, B = PA.ml, PB.ml
     name = name or 'Equiv_%s__%s' % (A.name, B.name)
-    text, spans, skipped = equiv_file(PA, PB, pairs, name)
+    text, spans, skipped = equiv_file(PA, PB, pairs, name, state=state)
+    tied = equiv_file.tied
     out = {'pairs': [], 'wall': 0.0, 'out': '', 'file': name + '.lean'}
     res, ax, done, bad, timed_out = {}, {}, {}, [], False
     usable = repA['certified'] and repB['certified']
@@ -559,31 +766,41 @@ def run_equiv(repA, repB, pairs, outdir, timeout=1800, mutate=None, name=None):
         timed_out = r['timed_out']
         bad = [int(x) for x in ERR.findall(r['out'])]
         res, ax, done = parse(r['out'])
+    def one(key, nm):
+        """the verdict on one statement of the file"""
+        e = {}
+        if key in skipped:
+            e.update(status='not attempted', why=skipped[key])
+            return e
+        a, b = spans[key]
+        if not usable or timed_out or any(a <= ln <= b for ln in bad) or nm not in done or nm not in res:
+            e['status'] = 'failed'
+            return e
+        rhs, hyps, named, notes = res[nm]
+        axioms = None
+        for k, v in ax.items():
+            if k.endswith('.' + nm):
+                axioms = v
+        if not axioms_ok(axioms):
+            e.update(status='failed', why='axioms not reported or not allowed: %s' % axioms, axioms=axioms)
+            return e
+        e.update(status='proved' if rhs == 'True' else 'residual', hyps=hyps, named=named, axioms=axioms,
+                 kernel_only=set(axioms) <= STD, theorem='%s.%s' % (name, nm))
+        dn = data_hyps(PA, PB)[1]
+        e['data'] = [dn[h] for h in named if h in dn]
+        if key in tied:
+            e['tied'] = tied[key]
+        if rhs != 'True':
+            e['residual'] = rhs
+            if notes:
+                e['open_case'] = notes[0]
+        return e
     for idx, (label, fa, fb) in enumerate(pairs):
         e = {'label': label, 'a': fa, 'b': fb,
              'kind': 'looping' if (PA.loops.get(fa) or PB.loops.get(fb)) else 'loop-free'}
-        if idx in skipped:
-            e.update(status='not attempted', why=skipped[idx])
-        else:
-            a, b = spans[idx]
-            nm = 'eqv%d' % idx
-            if not usable or timed_out or any(a <= ln <= b for ln in bad) or nm not in done or nm not in res:
-                e['status'] = 'failed'
-            else:
-                rhs, hyps, named, notes = res[nm]
-                axioms = None
-                for k, v in ax.items():
-                    if k.endswith('.' + nm):
-                        axioms = v
-                if not axioms_ok(axioms):
-                    e.update(status='failed', why='axioms not reported or not allowed: %s' % axioms, axioms=axioms)
-                else:
-                    e.update(status='proved' if rhs == 'True' else 'residual', hyps=hyps, named=named, axioms=axioms,
-                             kernel_only=set(axioms) <= STD, theorem='%s.%s' % (name, nm))
-                    if rhs != 'True':
-                        e['residual'] = rhs
-                        if notes:
-                            e['open_case'] = notes[0]
+        e.update(one(idx, 'eqv%d' % idx))
+        if state:
+            e['state'] = one(('state', idx), 'eqs%d' % idx)
         out['pairs'].append(e)
     return out
 
@@ -603,7 +820,10 @@ def find_function(m, key):
 
 
 def closure(m, root):
+    """the functions `root` may reach: by direct calls, and by calls through the table (all of
+    its entries)"""
     nimp = m.n_imported_funcs
+    table = sorted(set(x for _, fs in m.elems for x in fs if x is not None))
     seen, todo = set(), [root]
     while todo:
         g = todo.pop()
@@ -613,6 +833,8 @@ def closure(m, root):
         for ins in walk(m.funcs[g - nimp][2]):
             if ins[0] == 'call':
                 todo.append(ins[1])
+            elif ins[0] == 'call_indirect':
+                todo += table
     return seen
 
 
@@ -632,7 +854,8 @@ def say_hyps(v, spv, K, mn, indent='    '):
     """the hypotheses of a theorem, the named ones with what they mean"""
     named = {'hsp': ('%d ≤ %s.toNat' % (K, spv), 'the stack pointer leaves room for the %d-byte frame' % K),
              'hmem': ('%s.toNat ≤ mem.size' % spv, 'the stack pointer is inside the memory'),
-             'hmin': ('%d ≤ mem.size' % mn, 'the memory is at least as large as the module declares')}
+             'hmin': ('%d ≤ mem.size' % mn, 'the memory is at least as large as the module declares'),
+             'hp': ('host.indirect = none', 'the host does not manage the table: the module is not linked')}
     lines = ['%s%-28s (%s)' % ((indent,) + named[h]) for h in v.get('named', []) if h in named]
     lines += ['%s%s' % (indent, h) for h in v.get('hyps', [])]
     return lines
@@ -868,6 +1091,11 @@ def main_equiv(argv):
                                                     '%d hypothes%s (%s)' % (nh, 'is' if nh == 1 else 'es', ', '.join(
                                                         e['named'] + (['%d of separation' % len(e['hyps'])] if e['hyps'] else []))),
                                                     say_axioms(e)))
+            for side, addr, ln in e.get('data', []):
+                print('      given that the %d bytes of the data segment at %d of the %s build are still in the memory'
+                      % (ln, addr, side))
+            if e.get('tied'):
+                print('      given that these globals (first build, second build) start equal: %s' % e['tied'])
         elif e['status'] == 'residual':
             if e.get('open_case'):
                 print('  NOT PROVED     %-24s %s' % (e['label'], e['open_case'][:3000].replace('\n', '\n      ')))
@@ -878,12 +1106,29 @@ def main_equiv(argv):
             print('  NOT PROVED     %-24s Lean did not finish the comparison' % e['label'])
         else:
             print('  NOT ATTEMPTED  %-24s %s (%s)' % (e['label'], e['why'], e['kind']))
+        st = e.get('state')
+        if st and e['status'] != 'not attempted':
+            if st['status'] == 'proved':
+                print('      and on the whole state (memory outside the stack frames, globals): PROVED; %s' % say_axioms(st))
+            elif st['status'] == 'not attempted':
+                print('      on the whole state: not attempted (%s)' % st['why'])
+            elif st.get('open_case'):
+                print('      on the whole state: NOT PROVED, %s' % st['open_case'][:2000].replace('\n', '\n        '))
+            else:
+                print('      on the whole state: NOT PROVED (%s)' % ('Lean did not finish' if st['status'] == 'failed'
+                                                                      else 'residual of theorem %s' % st.get('theorem')))
     lf = [e for e in r['pairs'] if e['kind'] == 'loop-free']
     print('%d exported functions in common: %d proved equivalent, %d not proved, %d not attempted; '
           'without loops: %d of %d proved' % (len(r['pairs']), n['proved'], n['residual'] + n['failed'], n['not attempted'],
                                               sum(1 for e in lf if e['status'] == 'proved'), len(lf)))
-    print('statement: for the same arguments, memory, host state and stack pointer, the two functions give the same')
-    print('  results, trap or exit code, and host trace (`FRes.obs`); the final memory and globals are not compared')
+    ns = sum(1 for e in r['pairs'] if e.get('state', {}).get('status') == 'proved')
+    print('%d of them also on the whole state' % ns)
+    print('statement: for the same arguments, memory, host state, stack pointer and values of the globals that')
+    print('  correspond (the stack pointer, globals exported under one name, the others in order), the two functions')
+    print('  give the same results, trap or exit code, and host trace (`FRes.obs`); "on the whole state"')
+    print('  (`FRes.state`): also the same memory outside the stack frames and the same values of the globals that')
+    print('  correspond, after a return, a trap or an exit; on a trap or an exit the stack pointer is left out when a')
+    print('  build may set it (a build with a stack frame stops with it allocated)')
     print('Lean file: %s' % os.path.join(outdir, r['file']))
     if a.report:
         json.dump({'a': a.a, 'b': a.b, 'pairs': r['pairs']}, open(a.report, 'w'), indent=1)

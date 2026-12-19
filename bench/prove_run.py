@@ -14,7 +14,7 @@ apart from the functions without.
 
 Writes bench/results/<run>/{results.json,summary.txt}.
 """
-import argparse, json, os, re, subprocess, sys, time
+import argparse, json, os, pickle, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -45,6 +45,9 @@ def slim(v):
         out['why'] = v['why'][:400]
     if 'theorem' in v:
         out['theorem'] = v['theorem']
+    for k in ('tied', 'tied_sp'):
+        if v.get(k):
+            out[k] = v[k]
     return out
 
 
@@ -99,6 +102,8 @@ def eval_pair(prog, ma, mb, keep, timeout):
     for e in r['pairs']:
         d = slim(e)
         d.update(label=e['label'], kind=e['kind'])
+        if 'state' in e:
+            d['state'] = slim(e['state'])
         out['pairs'].append(d)
     errs = [ln for ln in r['out'].split('\n') if ': error' in ln]
     out['first_error'] = errs[0][:300] if errs else ''
@@ -188,6 +193,14 @@ def summarize(mods, pairs, label):
             c = count_verdicts(at)
             L.append('  %s in both builds: %d' % (kind, len(ks)) if kind == 'loop-free' else '  looping in a build: %d' % len(ks))
             L.append('      proved equivalent: %s  (kernel only %d, with bv_decide %d)' % (pct(c['proved'], len(ks)), c['kernel'], c['bv']))
+            nd = sum(1 for e in at if e['status'] == 'proved' and any(h.startswith('hdat') for h in e.get('named', [])))
+            L.append('          of these, under the hypothesis that a data segment of a build is still in the memory '
+                     '(a lookup table): %d; without any such hypothesis: %s' % (nd, pct(c['proved'] - nd, len(ks))))
+            nt = sum(1 for e in at if e['status'] == 'proved' and e.get('tied'))
+            L.append('          of these, read a global other than the stack pointer that the statement ties to the '
+                     'corresponding global of the other build (they start equal): %d' % nt)
+            ns = sum(1 for e in at if e['status'] == 'proved' and e.get('tied_sp'))
+            L.append('          of these, the stack pointers tied although only one build has a frame: %d' % ns)
             L.append('      attempted, not proved: %d  (a case left open %d, Lean did not finish %d)' % (
                 c['residual'] + c['failed'], c['residual'], c['failed']))
             why = {}
@@ -196,19 +209,36 @@ def summarize(mods, pairs, label):
                     w = re.sub(r'^(first|second) build: ', '', e.get('why', ''))
                     why[w] = why.get(w, 0) + 1
             L.append('      not attempted: %d%s' % (len(ks) - len(at), '  (' + ', '.join('%s %d' % kv for kv in sorted(why.items(), key=lambda kv: -kv[1])) + ')' if why else ''))
+            sk = [e['state'] for e in ks if 'state' in e]
+            if sk:
+                sa = [v for v in sk if v['status'] != 'not attempted']
+                cs = count_verdicts(sa)
+                nd = sum(1 for v in sa if v['status'] == 'proved' and any(h.startswith('hdat') for h in v.get('named', [])))
+                L.append('      proved equivalent on the whole state (FRes.state: also the memory outside the stack frames and '
+                         'the globals, after a return, a trap or an exit): %s  (kernel only %d, with bv_decide %d; under a '
+                         'data-segment hypothesis %d)' % (pct(cs['proved'], len(ks)), cs['kernel'], cs['bv'], nd))
+                sw = {}
+                for v in sk:
+                    if v['status'] == 'not attempted':
+                        w = re.sub(r'^(first|second) build: ', '', v.get('why', ''))
+                        sw[w] = sw.get(w, 0) + 1
+                L.append('          attempted, not proved: %d  (a case left open %d, Lean did not finish %d); not attempted: %d%s' % (
+                    cs['residual'] + cs['failed'], cs['residual'], cs['failed'], len(sk) - len(sa),
+                    '  (' + ', '.join('%s %d' % kv for kv in sorted(sw.items(), key=lambda kv: -kv[1])) + ')' if sw else ''))
         L.append('')
-        L.append('%-34s %6s %8s %8s %8s' % ('builds compared', 'pairs', 'no loop', 'proved', 'open'))
+        L.append('%-34s %6s %8s %8s %8s %8s' % ('builds compared', 'pairs', 'no loop', 'proved', 'open', 'state'))
         rows = {}
         for p, e in ps:
             key = '%s %s' % (p['family'], p['cfg'])
-            d = rows.setdefault(key, [0, 0, 0, 0])
+            d = rows.setdefault(key, [0, 0, 0, 0, 0])
             d[0] += 1
             if e['kind'] == 'loop-free':
                 d[1] += 1
                 d[2] += e['status'] == 'proved'
                 d[3] += e['status'] in ('residual', 'failed')
+                d[4] += e.get('state', {}).get('status') == 'proved'
         for key in sorted(rows):
-            L.append('%-34s %6d %8d %8d %8d' % ((key,) + tuple(rows[key])))
+            L.append('%-34s %6d %8d %8d %8d %8d' % ((key,) + tuple(rows[key])))
         L.append('')
     L.append('%-22s %7s %9s %9s %8s %8s %8s %8s' % ('build', 'modules', 'functions', 'loop-free', 'tried', 'no trap', 'can trap', 'fuel ok'))
     rows = {}
@@ -247,6 +277,8 @@ def main():
     ap.add_argument('-j', type=int, default=2)
     ap.add_argument('--timeout', type=int, default=900)
     ap.add_argument('--no-pairs', action='store_true')
+    ap.add_argument('--resummarize', action='store_true', help='write summary.txt again from results.json; runs nothing')
+    ap.add_argument('--resume', action='store_true', help='skip modules and pairs finished by an earlier, interrupted run of the same name')
     a = ap.parse_args()
     man = json.load(open(os.path.join(ROOT, 'tracks', a.track, 'manifest.json') if a.track else os.path.join(ROOT, 'manifest.json')))
     mods = [m for m in man['modules'] if m['split'] == a.split]
@@ -254,6 +286,15 @@ def main():
         mods = [m for m in mods if re.search(a.filter, m['id'])]
     name = a.name or ('prove-' + a.split + '-' + time.strftime('%Y%m%d-%H%M%S'))
     outdir = os.path.join(ROOT, 'results', name)
+    if a.resummarize:
+        doc = json.load(open(os.path.join(outdir, 'results.json')))
+        old = open(os.path.join(outdir, 'summary.txt')).read().rstrip('\n').split('\n')
+        text = summarize(doc['modules'], doc['pairs'], '%s split%s, run %s, commit %s' % (
+            doc['split'], ' of track ' + doc['track'] if doc.get('track') else '', name, doc['commit'][:7]))
+        text += '\n' + old[-1] if old[-1].startswith('wall time') else ''
+        open(os.path.join(outdir, 'summary.txt'), 'w').write(text + '\n')
+        print(text)
+        return
     os.makedirs(outdir, exist_ok=True)
     os.makedirs(GEN, exist_ok=True)
     rev = subprocess.run(['git', 'rev-parse', 'HEAD'], capture_output=True, text=True, cwd=TOP).stdout.strip()
@@ -267,8 +308,22 @@ def main():
     t0 = time.time()
     keep, done = {}, [0]
 
+    os.makedirs(os.path.join(outdir, 'done'), exist_ok=True)
+
+    def cached(key, fn):
+        f = os.path.join(outdir, 'done', re.sub(r'[^A-Za-z0-9]', '_', key) + '.pickle')
+        if a.resume and os.path.exists(f):
+            return pickle.load(open(f, 'rb')), True
+        r = fn()
+        pickle.dump(r, open(f + '.tmp', 'wb'))
+        os.replace(f + '.tmp', f)
+        return r, False
+
     def work(m):
-        r = eval_module(m, a.timeout, keep)
+        both, old = cached('m_' + m['id'], lambda: (lambda o: {'out': o, 'keep': keep.get(m['id'])})(eval_module(m, a.timeout, keep)))
+        r = both['out']
+        if old and both['keep'] is not None:
+            keep[m['id']] = both['keep']
         done[0] += 1
         bad = [f for f, d in r['functions'].items() if d['attempted'] and
                (not d['tree'] or d['no_trap']['status'] == 'failed' or d['terminates']['status'] == 'failed')]
@@ -297,7 +352,7 @@ def main():
         done[0] = 0
 
         def work2(t):
-            r = eval_pair(t[0], t[1], t[2], keep, a.timeout)
+            r, _ = cached('p_' + t[1]['id'] + '__' + t[2]['id'], lambda: eval_pair(t[0], t[1], t[2], keep, a.timeout))
             done[0] += 1
             bad = [e['label'] for e in r['pairs'] if e['status'] in ('residual', 'failed')]
             if r['error'] or bad:

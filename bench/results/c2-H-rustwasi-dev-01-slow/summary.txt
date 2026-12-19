@@ -1,0 +1,17 @@
+== rustwasi dev, run c2-H-rustwasi-dev-01-slow, commit 9b73c09 ==
+modules: 1   programs: 1   programs whose every run agrees with Node and wasmtime: 1
+items (module x case): 5
+  lifted completely            5  100.00%
+  kernel-certified             5  100.00%
+  agree with both runtimes     5  100.00%
+  ALL THREE                    5  100.00%
+  rust  rustc-O0                  5/5   
+functions: 379   equations checked: 2853   wasm instructions lifted: 29421
+frame contracts, nothing assumed about the imports (effect other than "anything"): 105 of 379 functions  27.70%
+frame contracts for every host that satisfies the WASI interface contract: 379 of 379 functions  100.00%   [pure 26, writes 67, writes+globals 6, writes+grows 1, writes+grows+globals 279]
+host-interaction report: 2 exported functions; of 12 (export, import) pairs, 0 are proved "never called"
+time: lean 178s (cpu 179s)   differential runs 181s
+outcomes on the model: exit 5
+host calls on the model: 30   calls that were given a pointer out of bounds: 0
+run limit: 900 s per run (the default is 120 s)
+wall time: 359s

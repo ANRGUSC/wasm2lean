@@ -1,0 +1,38 @@
+{
+ "name": "c2-E",
+ "steps": {
+  "props-dev": {
+   "rc": 0,
+   "wall": 3270.2,
+   "cpu": 6295.6,
+   "peak_rss_mb": 5873.5,
+   "ok": true,
+   "what": "push-button properties and build equivalence, dev split",
+   "headline": [
+    "frame contract (theorem fN.frame, checked with the module): 1250 of 1251 (99.9%)",
+    "proved equivalent: 995 of 1060 (93.9%)  (kernel only 715, with bv_decide 280)"
+   ],
+   "tail": [
+    "zig zig-ReleaseFast / zig-ReleaseSmall     29       17       16        1",
+    "build                  modules functions loop-free    tried  no trap can trap  fuel ok",
+    "as asc-O0                   10        37        23       20       17        3       20",
+    "as asc-O3                   10        36        22       20       17        3       20",
+    "c clang-O0                  49       182        85       83       71       12       83",
+    "c clang-O1                  49       171        80       78       66       12       78",
+    "c clang-O2                  49       171        79       77       65       12       77",
+    "c clang-Os-bulk             49       172        79       77       65       12       77",
+    "c wopt-O3                   49       179        83       81       70       11       81",
+    "c zigcc-O2                  49       171        79       77       65       12       77",
+    "wat wat                     21        73        59       56       36       20       56",
+    "zig zig-ReleaseFast         10        29        17       17       16        1       17",
+    "zig zig-ReleaseSmall        10        30        17       17       16        1       17",
+    "all                        355      1251       623      603      504       99      603",
+    "wall time: 3270s (modules 889s, pairs 2380s)"
+   ],
+   "commit": "c92b04c7a92cf7749bd6123beacb2a9dc4b6b494",
+   "dirty": false,
+   "finished": "2026-12-19 06:53:12",
+   "command": "python3 -u bench/prove_run.py --split dev --name c2-E-props-dev -j 2 --resume"
+  }
+ }
+}

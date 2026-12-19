@@ -1,0 +1,70 @@
+push-button properties: dev split, run c2-E-dev-01, commit e07f9c5
+
+modules: 355 (355 certified)   functions: 1251
+frame contract (theorem fN.frame, checked with the module): 1250 of 1251 (99.9%)
+
+loop-free functions: 623   attempted: 603
+  not attempted: indirect call 18, more than 64 paths 1, call to an import 1
+  summary derived (fN.sx): 603 of 603 (100.0%)
+  trap condition (fN.trapsx): decided for 601 of 603 (99.7%)
+      proved `false` for all inputs: 502  (kernel only 494, with bv_decide 8)
+      exact condition derived (the function can trap): 99
+      Lean did not derive it: 2
+  fuel bound (fN.oofx): decided for 601 of 603 (99.7%)
+      proved `false` for all inputs: 601  (kernel only 601, with bv_decide 0)
+      exact condition derived (the bound is not enough): 0
+      Lean did not derive it: 2
+  of the attempted, with a stack frame (hypotheses on the stack pointer): 111
+
+looping functions: 628   attempted: 0
+  not attempted: loop 549, recursion 64, calls a function without summary 15
+  with a loop of their own: 549   trap-freedom attempted (loops not nested, no memory access): 104
+      proved for all inputs (fN.never_traps.holds): 89 of 104 (85.6%)  (kernel only 89, with bv_decide 0)
+      proved where a computed test is false (fN.loop_nt; the test is sufficient, not exact): 3  (kernel only 3)
+      not proved (the trap test of one iteration is not an invariant, or Lean did not finish): 12
+      loops not attempted: loop in a function that uses the memory 331, nested loops 86, calls a function with a loop 14, recursion 12, indirect call 2
+  summary, exact trap condition, fuel bound: not attempted for a function with a loop
+
+build pairs (one function exported by two builds of one program): 2430 in 755 pairs of modules
+  loop-free in both builds: 1060
+      proved equivalent: 913 of 1060 (86.1%)  (kernel only 629, with bv_decide 284)
+      attempted, not proved: 114  (a case left open 82, Lean did not finish 32)
+      not attempted: 33  (indirect call 32, more than 64 paths 1)
+  looping in a build: 1370
+      proved equivalent: 0 of 1370 (0.0%)  (kernel only 0, with bv_decide 0)
+      attempted, not proved: 0  (a case left open 0, Lean did not finish 0)
+      not attempted: 1370  (loop 1220, recursion 111, calls a function without summary 39)
+
+builds compared                     pairs  no loop   proved     open
+as asc-O0 / asc-O3                     31       17        9        5
+c clang-O0 / clang-O1                 158       68       56       10
+c clang-O0 / clang-O2                 158       68       56       10
+c clang-O0 / clang-Os-bulk            158       68       56       10
+c clang-O0 / wopt-O3                  158       68       60        6
+c clang-O0 / zigcc-O2                 158       68       56       10
+c clang-O1 / clang-O2                 158       69       67        0
+c clang-O1 / clang-Os-bulk            158       69       65        2
+c clang-O1 / wopt-O3                  158       68       55       11
+c clang-O1 / zigcc-O2                 158       69       63        4
+c clang-O2 / clang-Os-bulk            158       69       65        2
+c clang-O2 / wopt-O3                  158       68       55       11
+c clang-O2 / zigcc-O2                 158       69       63        4
+c clang-Os-bulk / wopt-O3             158       68       55       11
+c clang-Os-bulk / zigcc-O2            158       69       61        6
+c wopt-O3 / zigcc-O2                  158       68       55       11
+zig zig-ReleaseFast / zig-ReleaseSmall     29       17       16        1
+
+build                  modules functions loop-free    tried  no trap can trap  fuel ok
+as asc-O0                   10        37        23       20       17        3       20
+as asc-O3                   10        36        22       20       17        3       20
+c clang-O0                  49       182        85       83       70       12       82
+c clang-O1                  49       171        80       78       66       12       78
+c clang-O2                  49       171        79       77       65       12       77
+c clang-Os-bulk             49       172        79       77       65       12       77
+c wopt-O3                   49       179        83       81       69       11       80
+c zigcc-O2                  49       171        79       77       65       12       77
+wat wat                     21        73        59       56       36       20       56
+zig zig-ReleaseFast         10        29        17       17       16        1       17
+zig zig-ReleaseSmall        10        30        17       17       16        1       17
+all                        355      1251       623      603      502       99      601
+wall time: 2548s (modules 870s, pairs 1679s)

@@ -1,0 +1,13 @@
+== rust track, dev split, run h-try1 ==
+modules: 2/2 clean   programs: 2
+items (exported functions): 13
+  lifted completely        13  100.00%
+  kernel-certified         13  100.00%
+  agree with V8            13  100.00%
+  ALL THREE                13  100.00%
+  nostd rustc-O1              7/7   
+  std  rustc-O1              6/6   
+equations checked: 585   wasm instructions lifted: 6443   vectors: 208 (traps: 2)
+frame contracts (kernel-checked effect other than "anything"): 74 of 74 functions  100.00%   [pure 14, writes 11, writes+grows 1, writes+grows+globals 48]
+time: lift 0.1s  lean 29.4s  difftest 0.4s
+wall time: 30s

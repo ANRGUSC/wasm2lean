@@ -1,0 +1,168 @@
+{
+ "commit": "9b73c09",
+ "results": [
+  {
+   "id": "rustwasi/w_alloc_stress/rustc-O0",
+   "split": "dev",
+   "family": "rust",
+   "cfg": "rustc-O0",
+   "prog": "w_alloc_stress",
+   "bytes": 88430,
+   "items": {
+    "default": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 6,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 4
+     }
+    },
+    "short": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 6,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 4
+     }
+    },
+    "long": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 6,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 4
+     }
+    },
+    "zero": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 6,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 4
+     }
+    },
+    "bad-number": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 6,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 4
+     }
+    }
+   },
+   "errors": [],
+   "functions": 379,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 2853,
+   "instrs": 29421,
+   "t_lift": 0.32102203369140625,
+   "t_lean": 177.5782356262207,
+   "cpu_lean": 179.027165,
+   "rss_mb": 2669.38671875,
+   "files": 11,
+   "lean_bytes": 7896089,
+   "frame_functions": 379,
+   "frame_framed": 105,
+   "frame_kinds": {
+    "pure": 24,
+    "top": 274,
+    "writes": 63,
+    "writes+globals": 1,
+    "writes+grows+globals": 16,
+    "writes+grows": 1
+   },
+   "wasi_functions": 379,
+   "wasi_framed": 379,
+   "wasi_kinds": {
+    "pure": 26,
+    "writes+grows+globals": 279,
+    "writes": 67,
+    "writes+globals": 6,
+    "writes+grows": 1
+   },
+   "host": {
+    "imports": [
+     "wasi_snapshot_preview1.args_sizes_get",
+     "wasi_snapshot_preview1.args_get",
+     "wasi_snapshot_preview1.environ_get",
+     "wasi_snapshot_preview1.environ_sizes_get",
+     "wasi_snapshot_preview1.fd_write",
+     "wasi_snapshot_preview1.proc_exit"
+    ],
+    "exports": {
+     "_start": {
+      "function": 7,
+      "may_call": [
+       "wasi_snapshot_preview1.args_sizes_get",
+       "wasi_snapshot_preview1.args_get",
+       "wasi_snapshot_preview1.environ_get",
+       "wasi_snapshot_preview1.environ_sizes_get",
+       "wasi_snapshot_preview1.fd_write",
+       "wasi_snapshot_preview1.proc_exit"
+      ],
+      "never_calls": []
+     },
+     "__main_void": {
+      "function": 168,
+      "may_call": [
+       "wasi_snapshot_preview1.args_sizes_get",
+       "wasi_snapshot_preview1.args_get",
+       "wasi_snapshot_preview1.environ_get",
+       "wasi_snapshot_preview1.environ_sizes_get",
+       "wasi_snapshot_preview1.fd_write",
+       "wasi_snapshot_preview1.proc_exit"
+      ],
+      "never_calls": []
+     }
+    }
+   },
+   "t_diff": 181.0949890613556
+  }
+ ]
+}

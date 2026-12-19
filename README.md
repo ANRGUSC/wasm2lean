@@ -143,6 +143,16 @@ Checked by the Lean kernel, per module:
 - `#w2l_audit`: the axioms of all theorems in the file. The benchmark requires
   `propext`, `Classical.choice`, `Quot.sound` only.
 
+Checked a second time, by a type checker that shares no code with Lean's:
+`bench/nanoda.py` exports the whole environment of a certificate (lean4export) and
+hands it to [nanoda](https://github.com/ammkrn/nanoda_lib), a Lean 4 type checker
+written in Rust, with only those three axioms permitted. It accepted the tutorial
+module and two large-track modules (64 KB: 204,199 declarations; 256 KB: 247,230,
+every certificate theorem among them), and refused both negative controls, a false
+claim closed by `sorry` and one closed by `native_decide`
+([results](bench/results/c2-C3-nanoda-large/nanoda.json)). With it, trusting a
+certificate no longer means trusting the Lean kernel in particular.
+
 Trusted:
 
 - The Lean kernel.

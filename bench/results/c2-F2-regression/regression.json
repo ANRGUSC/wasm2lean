@@ -98,9 +98,9 @@
   },
   "controls": {
    "rc": 0,
-   "wall": 190.8,
-   "cpu": 221.9,
-   "peak_rss_mb": 1917.7,
+   "wall": 180.8,
+   "cpu": 203.9,
+   "peak_rss_mb": 1920.0,
    "ok": true,
    "what": "negative controls and stress cases",
    "headline": [
@@ -110,22 +110,22 @@
     "ok   control  wasi-caller-claimed-silent   expected: reject-incl ['f3.wasi_ok']                   observed: reject ['f3.wasi_ok'], decode_eq tainted     1.1s",
     "ok   control  wasi-global-dropped          expected: reject-incl ['f4.wasi_ok']                   observed: reject ['f4.wasi_ok'], decode_eq tainted     1.1s",
     "ok   control  wasi-count-overstated        expected: reject-incl ['wasi.count']                   observed: reject ['wasi.count'], decode_eq tainted     1.1s",
-    "ok   control  split-unmodified             expected: accept                                       observed: accept (5 files)                             3.6s",
-    "ok   control  split-code-bit-flip          expected: reject                                       observed: reject ['f1.code']                           1.3s",
-    "ok   control  summary-unmodified           expected: all summaries proved                         observed: 2 of 2 proved                                5.5s",
-    "ok   control  summary-frame-too-small      expected: no summary proved                            observed: 0 of 2 proved                                33.9s",
-    "ok   control  summary-frame-misplaced      expected: no summary proved                            observed: 0 of 2 proved                                6.7s",
+    "ok   control  split-unmodified             expected: accept                                       observed: accept (5 files)                             3.7s",
+    "ok   control  split-code-bit-flip          expected: reject                                       observed: reject ['f1.code']                           1.2s",
+    "ok   control  summary-unmodified           expected: all summaries proved                         observed: 2 of 2 proved                                4.3s",
+    "ok   control  summary-frame-too-small      expected: no summary proved                            observed: 0 of 2 proved                                32.7s",
+    "ok   control  summary-frame-misplaced      expected: no summary proved                            observed: 0 of 2 proved                                6.9s",
     "ok   control  summary-no-separation        expected: no summary proved                            observed: 0 of 2 proved                                4.5s",
-    "ok   control  summary-escaping-local       expected: no summary proved                            observed: 0 of 1 proved                                0.7s",
+    "ok   control  summary-escaping-local       expected: no summary proved                            observed: 0 of 1 proved                                0.8s",
     "ok   stress   fib-unrolled-40              expected: certified within 120 s                       observed: certified                                    1.3s",
-    "ok   stress   br_if-on-x-minus-1           expected: certified within 120 s                       observed: certified                                    1.0s",
+    "ok   stress   br_if-on-x-minus-1           expected: certified within 120 s                       observed: certified                                    0.9s",
     "ok   stress   i64-br_if-on-x-minus-1       expected: certified within 120 s                       observed: certified                                    1.0s",
-    "ok   stress   diamonds-30                  expected: certified within 120 s                       observed: certified                                    1.7s",
+    "ok   stress   diamonds-30                  expected: certified within 120 s                       observed: certified                                    1.9s",
     "controls and stress cases: all as expected"
    ],
-   "commit": "d0d330235ed554a9111a367195452fdb12ea2cc6",
+   "commit": "80bef6bf8937326bfb30a393ed0eb2762e9cac78",
    "dirty": false,
-   "finished": "2026-12-18 20:21:27",
+   "finished": "2026-12-19 00:58:55",
    "command": "python3 bench/controls.py --name c2-F2-controls"
   },
   "heldout": {
@@ -320,13 +320,13 @@
   },
   "summaries-dev": {
    "rc": 0,
-   "wall": 900.4,
-   "cpu": 1715.0,
-   "peak_rss_mb": 3030.1,
+   "wall": 896.6,
+   "cpu": 1741.0,
+   "peak_rss_mb": 3369.4,
    "ok": true,
    "what": "stack-free summaries, dev split",
    "headline": [
-    "all                    355      1251      594      43        9  110/265   call to an import 1, calls a function without summary 15, indirect call 18, loop 549, more than 64 paths 1, recursion 64"
+    "all                    355      1251      595      43        8  110/265   call to an import 1, calls a function without summary 15, indirect call 18, loop 549, more than 64 paths 1, recursion 64"
    ],
    "tail": [
     "build              modules functions  summary  of it:      not   frame>0  not attempted",
@@ -337,24 +337,24 @@
     "c clang-O1              49       171       78       7        0    0/3     calls a function without summary 2, indirect call 2, loop 83, recursion 6",
     "c clang-O2              49       171       77       7        0    0/3     calls a function without summary 1, indirect call 2, loop 85, recursion 6",
     "c clang-Os-bulk         49       172       77       7        0    0/2     calls a function without summary 2, indirect call 2, loop 85, recursion 6",
-    "c wopt-O3               49       179       79       4        2   27/72    calls a function without summary 4, indirect call 2, loop 77, recursion 15",
+    "c wopt-O3               49       179       80       4        1   27/72    calls a function without summary 4, indirect call 2, loop 77, recursion 15",
     "c zigcc-O2              49       171       77       7        0    0/3     calls a function without summary 1, indirect call 2, loop 85, recursion 6",
     "wat wat                 21        73       55       1        1    0/0     call to an import 1, indirect call 2, loop 10, recursion 4",
     "zig zig-ReleaseFast      10        29       17       1        0    1/1     loop 12",
     "zig zig-ReleaseSmall      10        30       17       1        0    1/1     calls a function without summary 1, loop 12",
-    "all                    355      1251      594      43        9  110/265   call to an import 1, calls a function without summary 15, indirect call 18, loop 549, more than 64 paths 1, recursion 64",
-    "wall time: 900s"
+    "all                    355      1251      595      43        8  110/265   call to an import 1, calls a function without summary 15, indirect call 18, loop 549, more than 64 paths 1, recursion 64",
+    "wall time: 897s"
    ],
-   "commit": "d0d330235ed554a9111a367195452fdb12ea2cc6",
-   "dirty": true,
-   "finished": "2026-12-18 20:59:49",
+   "commit": "80bef6bf8937326bfb30a393ed0eb2762e9cac78",
+   "dirty": false,
+   "finished": "2026-12-19 00:52:25",
    "command": "python3 -u bench/props_run.py --split dev --name c2-F2-summaries-dev"
   },
   "summaries-heldout": {
    "rc": 0,
-   "wall": 222.2,
-   "cpu": 406.8,
-   "peak_rss_mb": 1900.7,
+   "wall": 209.3,
+   "cpu": 405.0,
+   "peak_rss_mb": 1906.2,
    "ok": true,
    "what": "stack-free summaries, held-out split (touched before)",
    "headline": [
@@ -375,11 +375,11 @@
     "zig zig-ReleaseFast       2         4        2       2        0    0/0     loop 2",
     "zig zig-ReleaseSmall       2         4        2       2        0    0/0     loop 2",
     "all                     85       235       78      21        7   10/50    calls a function without summary 5, loop 145",
-    "wall time: 222s"
+    "wall time: 209s"
    ],
-   "commit": "d0d330235ed554a9111a367195452fdb12ea2cc6",
-   "dirty": true,
-   "finished": "2026-12-18 21:03:31",
+   "commit": "80bef6bf8937326bfb30a393ed0eb2762e9cac78",
+   "dirty": false,
+   "finished": "2026-12-19 00:55:55",
    "command": "python3 -u bench/props_run.py --split heldout --name c2-F2-summaries-heldout"
   },
   "wasi-divergent": {
@@ -468,33 +468,36 @@
    "command": "python3 -u bench/wasi.py eval --split heldout --name c2-F2-wasi-heldout -j 2 --lean-jobs 1 --resume"
   },
   "wasi-ood": {
-   "rc": 1,
-   "wall": 411.3,
-   "cpu": 603.8,
-   "peak_rss_mb": 3005.2,
-   "ok": false,
+   "rc": 0,
+   "wall": 3710.4,
+   "cpu": 7200.5,
+   "peak_rss_mb": 3300.4,
+   "ok": true,
    "what": "WASI, the official wasi-testsuite (out of distribution)",
-   "headline": [],
-   "tail": [
-    "  File \"/home/user/w2l-F/bench/wasi.py\", line 468, in one",
-    "    r = eval_module(m, outdir, a.timeout, a.lean_jobs, not a.no_lift)",
-    "  File \"/home/user/w2l-F/bench/wasi.py\", line 298, in eval_module",
-    "    rs, diffs = run_case(wasm, case, os.path.join(work, 'case_' + re.sub(r'\\W', '_', case.get('name', 'default'))))",
-    "                ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
-    "  File \"/home/user/w2l-F/bench/wasi.py\", line 209, in run_case",
-    "    rs = {rt: fn(wasm, case, work, timeout) for rt, fn in RUNTIMES}",
-    "              ~~^^^^^^^^^^^^^^^^^^^^^^^^^^^",
-    "  File \"/home/user/w2l-F/bench/wasi.py\", line 147, in run_node",
-    "    'files': read_dir(d), 'message': res.get('message', '')}",
-    "             ~~~~~~~~^^^",
-    "  File \"/home/user/w2l-F/bench/wasi.py\", line 86, in read_dir",
-    "    out[os.path.normpath(os.path.join(rel, f))] = open(os.path.join(base, f), 'rb').read().hex()",
-    "                                                  ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
-    "FileNotFoundError: [Errno 2] No such file or directory: '/home/user/w2l-F/bench/results/c2-F2-wasi-ood/work/B_ood_rust__dangling_symlink/case_suite/node/dir/dangling_symlink_symlink.cleanup'"
+   "headline": [
+    "agree with both runtimes    40  55.56%",
+    "ALL THREE                   40  55.56%"
    ],
-   "commit": "1ec2143af68d6bfa8a63c27c255801755ee8fd77",
+   "tail": [
+    "  FAIL ood/rust__readlink [suite] model: unsupported w2lwasi: unsupported",
+    "w2lwasi: imports without a model: [wasi_snapshot_preview1.path_symlink, wasi_snapshot_preview1.path_readlink]; node: status trap, model unsupported; wasmtime: status exit, model unsupported",
+    "  FAIL ood/rust__renumber [suite] model: unsupported w2lwasi: unsupported",
+    "w2lwasi: imports without a model: [wasi_snapshot_preview1.fd_renumber]; node: status exit, model unsupported; wasmtime: status exit, model unsupported",
+    "  FAIL ood/rust__stdio [suite] model: unsupported w2lwasi: unsupported",
+    "w2lwasi: imports without a model: [wasi_snapshot_preview1.fd_renumber]; node: status exit, model unsupported; wasmtime: status exit, model unsupported",
+    "  FAIL ood/rust__symlink_create [suite] model: unsupported w2lwasi: unsupported",
+    "w2lwasi: imports without a model: [wasi_snapshot_preview1.path_symlink]; node: status exit, model unsupported; wasmtime: status exit, model unsupported",
+    "  FAIL ood/rust__symlink_filestat [suite] model: unsupported w2lwasi: unsupported",
+    "w2lwasi: imports without a model: [wasi_snapshot_preview1.path_symlink, wasi_snapshot_preview1.path_filestat_set_times]; node: status trap, model unsupported; wasmtime: status exit, model unsupported",
+    "  FAIL ood/rust__symlink_loop [suite] model: unsupported w2lwasi: unsupported",
+    "w2lwasi: imports without a model: [wasi_snapshot_preview1.path_symlink]; node: status exit, model unsupported; wasmtime: status exit, model unsupported",
+    "  FAIL ood/rust__truncation_rights [suite] node: stderr differs (283 bytes, model 287); wasmtime: status exit, model trap",
+    "  FAIL ood/rust__unlink_file_trailing_slashes [suite] node: status exit, model trap; wasmtime: status exit, model trap",
+    "wall time: 3710s"
+   ],
+   "commit": "80bef6bf8937326bfb30a393ed0eb2762e9cac78",
    "dirty": false,
-   "finished": "2026-12-19 00:13:36",
+   "finished": "2026-12-19 02:00:46",
    "command": "python3 -u bench/wasi.py eval --dir bench/build/ood-wasi --name c2-F2-wasi-ood -j 2 --lean-jobs 1 --resume"
   },
   "floats-ood": {

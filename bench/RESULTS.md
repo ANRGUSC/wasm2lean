@@ -364,3 +364,163 @@ What this does not show: the NaN oracle model is checked against one implementat
 (V8 on x86-64) and the suite's `nan:canonical` / `nan:arithmetic` patterns. Float
 *proofs* (for example error bounds) are not attempted; the lifted equations state what
 the compiled code computes, bit for bit, and nothing more.
+
+### F. Host and WASI: a host interface, a WASI preview 1 model, traps that keep the store
+
+Trusted definitions changed in this workstream, in two steps, each with the regression
+before and after (details in `CAMPAIGN_LOG.md`, "Workstream F"):
+
+1. **The host interface** ("semantics v2"): an import is a function of the host that
+   reads and writes the caller's memory and globals and may return, trap or exit;
+   `proc_exit` is an outcome of its own (`Res.exit`, `FRes.exit`).
+   `lean/Wasm2Lean/Wasi.lean` is new: a model of 32 functions of WASI preview 1. It is
+   trusted only for theorems that name the model.
+2. **Traps and exits carry the whole store** ("semantics v3", issue #6): main's
+   correction `cd6f7ef` merged in and extended to host calls and exits. A callee that
+   stores 7 at address 0, sets a global to 9 and traps leaves 7 and 9 for the next
+   invocation on the same instance.
+
+Track `wasi`: 60 programs (C with wasi-sdk 29 and `zig cc`, Rust `wasm32-wasip1` in two
+profiles, Zig in two modes, hand-written WAT) written before the model existed and
+split 80/20 by the salted hash before development. An item is a (module, case) pair: a
+build of a program with arguments, environment, standard input and files. It passes
+when the module is lifted completely, kernel-certified with a clean audit, and the
+model, Node's `node:wasi` and wasmtime 45 agree on exit status or trap, standard output,
+standard error and the files left behind.
+
+| Set | Modules | Items | Lifted | Certified | Agree with Node and wasmtime | All three | Functions | Instructions |
+|---|---|---|---|---|---|---|---|---|
+| dev, first rerun after the correction (`c2-F-wasi-dev`, `001737b`) | 88 | 292 | 292 | 292 | 290 | 99.32% | 9,251 | 1,234,780 |
+| dev (`c2-F2-wasi-dev`, `d0d3302`) | 88 | 292 | 292 | 292 | 292 | **100%** | 9,251 | 1,234,780 |
+| **held-out, first touch** (`c2-F2-wasi-heldout`, `bf55f1e`) | 20 | 62 | 62 | 62 | 58 | **93.55%** | 1,960 | 245,011 |
+| out of distribution, first touch: the official `wasi-testsuite` (`c2-F2-wasi-ood`, `80bef6b`) | 72 | 72 | 72 | 72 | 40 | **55.56%** | 17,200 | 1,439,428 |
+
+Every module of the track is lifted completely and certified; a failing item is a run on
+which the model and the two runtimes differ.
+
+- **Dev.** The first rerun after the correction had 290 of 292: two `zig cc` builds were
+  right and too slow (the store copy described below). After the repair 292 of 292;
+  107,037 equations checked, 3,982 host calls on the model, none with a pointer out of
+  bounds; Lean 7,021 s.
+- **Held-out, first touch: 58 of 62.** The four failures are one program, `c_stat`, in
+  its two builds and two cases, and one line of its output: it prints `st_size` of the
+  directory `.`. Node and wasmtime pass the host file system's number through (4096 on
+  this machine's ext4); the model's directories have size 0. The number is a property of
+  the machine the reference runtimes ran on, not of WASI, so the model was not changed
+  to print 4096 and there is no later number. A program that prints it is not
+  reproducible across hosts; a fairer track would not contain it, and it stays in as
+  written.
+- **Out of distribution, first touch: 40 of 72.** The official test suite of the WASI
+  subgroup (`WebAssembly/wasi-testsuite`, pinned commit `de056c6`, the 72 preview 1
+  programs in AssemblyScript, C and Rust; nobody here wrote or compiled them). All 72
+  modules are lifted completely and certified (17,200 functions, 136,814 equations,
+  1,439,428 instructions, Lean 9,151 s). On behaviour the model agrees with both runtimes
+  on 40. The suite is hard on the runtimes too: Node and wasmtime agree with each other
+  on 59 of the 72, and the expectation each test states for itself is met by wasmtime on
+  71, by Node on 59 and by the model on 41. The 32 that do not agree:
+  20 import a function the model does not have (`path_symlink` 8, `fd_allocate` 3,
+  `fd_renumber` 3, `fd_fdstat_set_rights`, `fd_filestat_set_times`, `path_link`,
+  `path_readlink`, `poll_oneoff`, `sock_shutdown` 2), and the run stops as `unsupported`,
+  never with a guessed answer;
+  6 fail an assertion on the model that both runtimes pass (directory descriptors:
+  `fdopendir`, seeking in a directory, `st_dev`/`st_ino`, opening the preopened directory
+  itself, trailing slashes);
+  4 fail on the model and on Node alike and pass on wasmtime (timestamps and rights);
+  1 agrees with Node and not with wasmtime (`fd_readdir` cookies);
+  1 leaves a different file behind (`pwrite` on a descriptor opened with `O_APPEND`).
+  Nothing was changed after this run. These are gaps of the model, listed under
+  "Not done in F" in `CAMPAIGN_LOG.md`; none of them is a certified wrong statement, because certification is about
+  the module and is complete on all 72.
+- By language on the suite: AssemblyScript 12 of 12, C 9 of 14, Rust 19 of 46.
+
+Frame contracts on the dev split: with nothing assumed about the imports, 3,071 of 9,251
+functions (33.2%) have an effect other than "anything", because most functions of a
+program with a C library reach an import. For every host that satisfies the WASI
+interface contract (`Wasi.Contract`; the model is proved to satisfy it): 9,251 of 9,251.
+The second number is conditional on that contract and is reported as such.
+
+On the three programs where Node and wasmtime disagree with each other (a pointer out of
+bounds, a bad clock id, a grow past the limit), the lenient model agrees with Node and
+the strict model with wasmtime (`c2-F2-wasi-divergent`).
+
+#### The trap-state correction (issue #6)
+
+`bench/trap_store.py` (step `trap-store`): 16 scripts, 77 steps on live instances; every
+trap or exit is followed by a reader on the same instance, and every case states the
+values that must be read. Both interpreters, Node and wasmtime (through its Python
+embedding, which keeps an instance alive across a trap) agree on every step. Beyond
+main's cases it covers imported functions that return between the writes and the trap,
+an imported function that traps itself, WASI programs that write output and are written
+to by the host before a trap or a `proc_exit` (also in a callee), three nested callees
+with overlapping writes, trap after trap, readers that trap again, and a start function
+that traps. Seven negative controls (`trap-*`) state a wrong store at a trap (memory
+rolled back, a global rolled back, the callee's store dropped, the caller running on,
+the store dropped at a host trap or exit); the kernel rejects each.
+
+Which guarantees hold only for successful returns: the stack-free summaries state memory
+and globals for a return and only the host state for a trap or an exit; the lifted
+equations and the frame contracts hold for all three outcomes (table in
+`CAMPAIGN_LOG.md`).
+
+The rerun the issue asks for found a cost of the correction that no value shows. Since
+a trap result refers to the store, compiled code copied the whole memory at every store
+instruction; on `main` as well. The first rerun (`c2-F-*`, commit `001737b`) had WASI dev
+at 290 of 292: two `zig cc` builds with a memory of 257 pages gave the right output and
+needed more than the 120 s the track allows. The repair is in `Direct.lean`, outside the
+trusted definitions, with the equality proofs kept (`storeD_eq` and others, `invoke_eq`
+unchanged in statement); 200,000 stores on 257 pages take 0.3 s instead of 290 s. Step
+`inplace` keeps it so. The compiled reference definition (`--cps`) still copies and is
+used for short cross-checks only; see "Not done in F" in `CAMPAIGN_LOG.md`.
+
+#### Regression of workstream F after the correction (`c2-F2`, commit `d0d3302`)
+
+All numbers are from the direct-style interpreter (proved equal to the semantics by
+`invoke_eq`) unless the row says CPS. "Largest process" is the largest resident set of
+any single process the step started.
+
+| Step | Result | Wall s | CPU s | Largest process MB |
+|---|---|---:|---:|---:|
+| `inplace` | as expected: 200,000 stores, calls, fills on 257 pages within time and memory limits | 3 | 3 | 180 |
+| `trap-store` | 16 cases, 77 steps: direct, CPS, Node, wasmtime agree; every stated value read | 4 | 4 | 44 |
+| `spec` | 27,177 pass, 0 fail, 38,352 skipped | 11 | 25 | 522 |
+| `spec-cps` | 27,177 pass, 0 fail, 38,352 skipped (CPS) | 12 | 27 | 520 |
+| `controls` | all negative controls rejected, all stress cases accepted | 181 | 204 | 1920 |
+| `dev` | 1,133 / 1,133 items | 255 | 679 | 2027 |
+| `heldout` | 228 / 228 items | 61 | 163 | 1860 |
+| `fuzz` | 1,348 / 1,348 exported functions | 487 | 1299 | 2414 |
+| `wild` | 423 / 427 functions (the same 4 `v128` functions) | 328 | 429 | 3758 |
+| `floats-dev` | 1,049 / 1,049 items | 197 | 439 | 2331 |
+| `floats-heldout` | 266 / 266 items | 42 | 97 | 1834 |
+| `floats-ood` | 2,542 / 2,543 functions of 10 third-party modules, as in workstream B | 1257 | 2486 | 3660 |
+| `summaries-dev` | 595 proved of 603 attempted, as in workstream D (after the step limit, see below) | 897 | 1741 | 3369 |
+| `summaries-heldout` | 78 proved of 85 attempted, as in workstream D | 209 | 405 | 1906 |
+| `wasi-divergent` | 3 programs, each agrees with the runtime of its kind | 0 | 0 | 43 |
+| `wasi-dev` | 292 / 292 items | 3265 | 6187 | 4044 |
+| `wasi-heldout` | 58 / 62 items (first touch) | 600 | 1178 | 3716 |
+| `wasi-ood` | 72 / 72 modules certified; 40 / 72 agree with both runtimes (first touch) | 3710 | 7200 | 3300 |
+
+18 steps, 3.2 h wall, 6.3 h CPU on 4 cores; the largest single process used 4044 MB.
+
+Commits: the steps ran at `d0d3302` except `wasi-heldout` (`bf55f1e`), `floats-ood`
+(`1ec2143`), and `summaries-dev`, `summaries-heldout`, `controls`, `wasi-ood` (`80bef6b`).
+Between `d0d3302` and `80bef6b` two source files changed: the benchmark harness records a
+symbolic link that a program leaves behind by its target (a test of the WASI suite leaves
+a dangling one, which stopped the run), and the summary tactics got a step limit of
+4,000,000. The second is a consequence of the correction: since a trap carries the store,
+every trapping alternative of a summary contains the memory at that point, and one
+summary of the dev split (`c/utf8`, `wopt-O3`) ran into `simp`'s default limit of 100,000
+steps. The runs at `d0d3302` had 594 proved and 9 not proved; with the limit raised it
+is 595 and 8 again, as before the correction. Certificates do not use these tactics.
+The run was interrupted three times by restarts of the machine and resumed
+(`--resume` skips modules that are finished); times are sums over the pieces.
+
+The official suite: 27,177 commands pass and 0 fail in each interpreter, the same 27,177
+as before the correction. Skipped, reported separately: 38,352 (the reasons are those of
+section A after floats: SIMD, `dep`, no validator, memory64, text format, multi-memory,
+GC and the other proposals outside the claimed feature set).
+
+Axioms: every certificate, frame contract and summary counted above depends only on
+`propext`, `Classical.choice`, `Quot.sound` (`#w2l_audit` per module; a module with
+anything else is not counted as certified). The proof that the two interpreters agree
+(`invoke_eq`, with the new `*D_eq` lemmas) uses the same three. Nothing in this
+workstream uses `native_decide` or `bv_decide`.

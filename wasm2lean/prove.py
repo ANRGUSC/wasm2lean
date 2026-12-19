@@ -562,14 +562,8 @@ def equiv_command(PA, PB, idx, label, fa, fb):
     binders = ['{σ : Type} (host : Host σ) (fuel fuel\' : Nat) (mem : Mem) (w : World σ)']
     binders += ['(%s : %s)' % (v, LEAN_TY[t]) for v, t in zip(ga, A.gtys)]
     ka, kb = da['K'], db['K']
-    spv = None
     if ka > 0 and kb > 0:
         gb[PB.sp] = ga[PA.sp]            # both frames hang below the same stack pointer
-        spv = ga[PA.sp]
-    elif ka > 0:
-        spv = ga[PA.sp]
-    elif kb > 0:
-        spv = gb[PB.sp]
     # the globals that correspond start equal (the stack pointer as above, the others as
     # `global_match` pairs them); recorded, so that the results can say which proofs use it
     gm, _ = global_match(PA, PB, fa, fb, sets=False)
@@ -581,6 +575,7 @@ def equiv_command(PA, PB, idx, label, fa, fb):
                 continue
             gb[y] = ga[x]
             tied.append((x, y))
+    spv = ga[PA.sp] if ka > 0 else gb[PB.sp] if kb > 0 else None
     binders += ['(%s : %s)' % (v, LEAN_TY[t]) for v, t in zip(gb, B.gtys) if v.startswith('h')]
     binders += ['(a%d : %s)' % (i, LEAN_TY[t]) for i, t in enumerate(ps)]
     args = ''.join(' a%d' % i for i in range(len(ps)))

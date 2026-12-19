@@ -613,6 +613,9 @@ elab "w2l_omega" : tactic => withMainContext do
         if lhs.isAppOfArity ``HAdd.hAdd 6 && lhs.getArg! 4 == e then
           if let some w := (lhs.getArg! 5).nat? then
             SummaryImpl.sepLog.modify (·.push (e, w))
+        else if let (some n, some m) := (lhs.nat?, e.nat?) then
+          -- a constant address: `m + w` has been evaluated to the literal `n`
+          if m < n then SummaryImpl.sepLog.modify (·.push (e, n - m))
     throw ex
 
 /-- side conditions of the rules: bounds and disjointness, linear in the addresses -/

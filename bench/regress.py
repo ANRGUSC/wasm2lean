@@ -42,6 +42,8 @@ STEPS = {
     'floats-ood':        ('python3 -u bench/wild.py --dir bench/build/ood-floats --prefix F_ --name {n}', 'floats, out of distribution (touched before)'),
     'summaries-dev':     ('python3 -u bench/props_run.py --split dev --name {n}', 'stack-free summaries, dev split'),
     'summaries-heldout': ('python3 -u bench/props_run.py --split heldout --name {n}', 'stack-free summaries, held-out split (touched before)'),
+    'props-dev':         ('python3 -u bench/prove_run.py --split dev --name {n} -j 2 --resume', 'push-button properties and build equivalence, dev split'),
+    'props-heldout':     ('python3 -u bench/prove_run.py --split heldout --name {n} -j 2 --resume', 'push-button properties and build equivalence, held-out split'),
     'large-dev':         ('python3 -u bench/run.py eval --split dev --track large --name {n} -j 1 --lean-jobs 3 --timeout 7000 --resume', 'large modules, dev split'),
     'wasi-dev':          ('python3 -u bench/wasi.py eval --split dev --name {n} -j 2 --lean-jobs 1 --resume', 'WASI track, dev split'),
     'wasi-heldout':      ('python3 -u bench/wasi.py eval --split heldout --name {n} -j 2 --lean-jobs 1 --resume', 'WASI track, held-out split'),
@@ -58,7 +60,7 @@ LINK = ['trap-mutants', 'spec-link', 'spec-link-cps', 'multi-heldout', 'multi-de
 QUICK = ['controls', 'trap-store', 'inplace', 'spec', 'spec-cps', 'heldout', 'dev', 'fuzz', 'floats-dev', 'floats-heldout', 'wild',
          'summaries-dev', 'summaries-heldout']
 
-HEAD = re.compile(r'ALL THREE|all as expected|agree and every|FAILED|^total|^all +\d|^TOTAL|pass.*fail.*skip|not as expected|functions fully|agree with both|mutants, \d+ killed', re.M)
+HEAD = re.compile(r'ALL THREE|all as expected|agree and every|FAILED|^total|^all +\d|^TOTAL|pass.*fail.*skip|not as expected|functions fully|agree with both|mutants, \d+ killed|proved equivalent: \d+ of \d+ \(\d|trap condition \(fN.trapsx\)', re.M)
 
 
 def one(cmd, log):

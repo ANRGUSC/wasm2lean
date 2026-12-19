@@ -187,6 +187,40 @@ attribute [w2l_bv] I32.isZero_eq I64.isZero_eq I32.divSOvf_eq I64.divSOvf_eq
   I64.shl I64.shrU I64.shrS I64.rotl I64.rotr I64.ext8s I64.ext16s I64.ext32s
   I32.clz I32.ctz I32.popcnt I64.clz I64.ctz I64.popcnt
 
+/-- a `br_table` test as a bit-vector comparison -/
+theorem I32.isIdx_bv (v : BitVec 32) (j : Nat) (h : j < 4294967296) : I32.isIdx v j = (v == BitVec.ofNat 32 j) := by
+  rw [I32.isIdx_eq, Bool.eq_iff_iff]
+  simp only [beq_iff_eq]
+  constructor
+  · intro e; apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_ofNat, e]; omega
+  · intro e; rw [e, BitVec.toNat_ofNat]; omega
+
+/-- the remainder as compilers write it when they have the quotient already (`x - x / y * y`);
+    SAT solving does not get through a division on its own in useful time -/
+theorem I32.sub_udiv_mul (x y : BitVec 32) : x - x / y * y = x % y := by
+  apply BitVec.eq_of_toNat_eq
+  have h1 : y.toNat * (x.toNat / y.toNat) + x.toNat % y.toNat = x.toNat := Nat.div_add_mod _ _
+  have := x.isLt
+  simp only [BitVec.toNat_sub, BitVec.toNat_mul, BitVec.toNat_udiv, BitVec.toNat_umod]
+  rw [Nat.mul_comm (x.toNat / y.toNat) y.toNat]
+  generalize y.toNat * (x.toNat / y.toNat) = d at *
+  rw [Nat.mod_eq_of_lt (a := d) (by omega)]
+  omega
+theorem I32.sub_mul_udiv (x y : BitVec 32) : x - y * (x / y) = x % y := by
+  rw [BitVec.mul_comm, I32.sub_udiv_mul]
+theorem I64.sub_udiv_mul (x y : BitVec 64) : x - x / y * y = x % y := by
+  apply BitVec.eq_of_toNat_eq
+  have h1 : y.toNat * (x.toNat / y.toNat) + x.toNat % y.toNat = x.toNat := Nat.div_add_mod _ _
+  have := x.isLt
+  simp only [BitVec.toNat_sub, BitVec.toNat_mul, BitVec.toNat_udiv, BitVec.toNat_umod]
+  rw [Nat.mul_comm (x.toNat / y.toNat) y.toNat]
+  generalize y.toNat * (x.toNat / y.toNat) = d at *
+  rw [Nat.mod_eq_of_lt (a := d) (by omega)]
+  omega
+theorem I64.sub_mul_udiv (x y : BitVec 64) : x - y * (x / y) = x % y := by
+  rw [BitVec.mul_comm, I64.sub_udiv_mul]
+attribute [w2l_bv] I32.sub_udiv_mul I32.sub_mul_udiv I64.sub_udiv_mul I64.sub_mul_udiv
+
 /-! ### tactics -/
 
 /-- substitute the node equations `eqs` (and the trees of callees) into each other;
@@ -317,11 +351,13 @@ macro "w2l_equiv_leaf" : tactic =>
            List.cons.injEq, Value.i32.injEq, Value.i64.injEq, Value.f32.injEq, Value.f64.injEq,
            and_true, true_and, reduceCtorEq] at *
          w2l_clear_nat
-         simp (config := { failIfUnchanged := false }) only [w2l_bv] at *
-         bv_decide (config := { timeout := 20 }))
+         simp (config := { failIfUnchanged := false }) (disch := decide) only [w2l_bv, I32.isIdx_bv] at *
+         first
+           | ac_rfl      -- the same operations in another order: no SAT solving, no extra axiom
+           | bv_decide (config := { timeout := 20 }))
       | (exfalso
          w2l_clear_nat
-         simp (config := { failIfUnchanged := false }) only [w2l_bv] at *
+         simp (config := { failIfUnchanged := false }) (disch := decide) only [w2l_bv, I32.isIdx_bv] at *
          bv_decide (config := { timeout := 20 })))
 
 namespace PropsImpl
@@ -393,7 +429,7 @@ def loopLeaf (lemmas : Array Term) (defs : Array Ident) (g : MVarId) : TacticM U
       | (exfalso; w2l_clear_sep; omega)
       | (exfalso
          w2l_clear_nat
-         simp (config := { failIfUnchanged := false }) only [w2l_bv] at *
+         simp (config := { failIfUnchanged := false }) (disch := decide) only [w2l_bv, I32.isIdx_bv] at *
          bv_decide (config := { timeout := 20 }))))
   else
     let some h := trapHead? a | throwError "w2l_loop_cases: a leaf that is neither a literal nor a loop"
@@ -413,7 +449,7 @@ def loopLeaf (lemmas : Array Term) (defs : Array Ident) (g : MVarId) : TacticM U
             | rfl
             | assumption
             | (w2l_clear_nat
-               simp (config := { failIfUnchanged := false }) only [w2l_bv] at *
+               simp (config := { failIfUnchanged := false }) (disch := decide) only [w2l_bv, I32.isIdx_bv] at *
                bv_decide (config := { timeout := 20 }))))
       setGoals []
       return

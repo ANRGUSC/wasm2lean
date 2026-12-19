@@ -83,7 +83,11 @@ def read_dir(d):
         for x in dirs:
             out[os.path.normpath(os.path.join(rel, x)) + '/'] = ''
         for f in files:
-            out[os.path.normpath(os.path.join(rel, f))] = open(os.path.join(base, f), 'rb').read().hex()
+            q = os.path.join(base, f)
+            if os.path.islink(q):       # a link a program left behind, possibly dangling: its target, not contents
+                out[os.path.normpath(os.path.join(rel, f)) + '@'] = os.readlink(q).encode().hex()
+            else:
+                out[os.path.normpath(os.path.join(rel, f))] = open(q, 'rb').read().hex()
     return dict(sorted(out.items()))
 
 

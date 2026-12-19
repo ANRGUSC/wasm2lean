@@ -1,0 +1,304 @@
+{
+ "name": "c2-G3",
+ "steps": {
+  "inplace": {
+   "rc": 0,
+   "wall": 3.4,
+   "cpu": 2.8,
+   "peak_rss_mb": 180.2,
+   "ok": true,
+   "what": "stores on a memory of 257 pages are written in place (time and memory)",
+   "headline": [
+    "in-place writes on a memory of 257 pages: all as expected"
+   ],
+   "tail": [
+    "direct style on 257 pages: answer, seconds, peak resident MB;  cps*: resident MB of the compiled",
+    "reference definition for 2000 iterations on one page",
+    "case                 n  answer (257 pages)      seconds   peak MB   cps* MB   verdict",
+    "fill            200000  ok i32:117835012           0.26       155       179   ok",
+    "fill_callee     200000  ok i32:117835012           0.26       155       179   ok",
+    "call_each        50000  ok i32:147459              0.19       155       180   ok",
+    "mfill            20000  ok i32:185207048           0.11       155       179   ok",
+    "mcopy              200  ok i32:67372036            0.36       155        27   ok",
+    "trap_after        1000  trap                       0.09       155        94   ok",
+    "in-place writes on a memory of 257 pages: all as expected"
+   ],
+   "commit": "6a3201b3a8e4378d90939e5153ee809f7f85f9f1",
+   "dirty": false,
+   "finished": "2026-12-19 02:03:55",
+   "command": "python3 bench/inplace.py --name c2-G3-inplace"
+  },
+  "trap-store": {
+   "rc": 0,
+   "wall": 9.5,
+   "cpu": 7.4,
+   "peak_rss_mb": 43.6,
+   "ok": true,
+   "what": "stores after traps and exits, live instances, against Node and wasmtime",
+   "headline": [
+    "27 cases (11 of one instance, 6 of several, 5 WASI, 5 WASI of several), 163 steps: all of direct, cps, link, link-cps, node, wasmtime agree and every stated expectation holds"
+   ],
+   "tail": [
+    "ok   indirect-and-reentrant             ok | ok i32:5 i32:99 i32:0 i32:1 | ok i32:2 | trap | ok i32:6 i32:1 i32:0 i32:2 | ok i32:4 | trap | ok i32:77 i32:1 i32:0 i32:3 | ok i32:5 | trap | ok i32:1 i32:1 i32:0 i32:3 | trap | ok i32:1 i32:1 i32:8 i32:3 | trap | ok i32:1 i32:1 i32:8 i32:3 | ok i32:5",
+    "ok   start-function-traps-owner-survives ok i32:7 i32:42 i32:9 | ok i32:9 | ok i32:123 | noinstance",
+    "ok   second-data-segment-does-not-fit   ok i32:5 i32:0 i32:0 | ok i32:0",
+    "ok   imported-host-function-traps-in-callee trap | ok i32:7 i32:4 i32:9",
+    "ok   wasi-two-instances-app-exits       exit 3, output 'lib\\napp\\nlib\\n', then ok i32:2 i32:0 i32:11 i32:4 | ok | ok i32:2 i32:0 i32:12 i32:4",
+    "ok   wasi-two-instances-app-traps       trap, output 'lib\\napp\\nlib\\n', then ok i32:2 i32:0 i32:11 i32:4 | ok | ok i32:2 i32:0 i32:12 i32:4",
+    "ok   wasi-two-instances-library-exits   exit 4, output 'lib\\napp\\nlib\\n', then ok i32:2 i32:5 i32:111 i32:4 | ok | ok i32:2 i32:5 i32:112 i32:4",
+    "ok   wasi-two-instances-library-traps   trap, output 'lib\\napp\\nlib\\n', then ok i32:2 i32:5 i32:111 i32:4 | ok | ok i32:2 i32:5 i32:112 i32:4",
+    "ok   wasi-two-instances-outside-refuses exit 7, output 'lib\\nlib\\n', then ok i32:2 i32:0 i32:11 i32:4 | ok | ok i32:2 i32:0 i32:12 i32:4",
+    "ok   wasi-output-then-trap              trap, output 'before\\n', then ok i32:7 i32:0 i32:9 i32:7",
+    "ok   wasi-output-then-exit              exit 5, output 'before\\n', then ok i32:11 i32:0 i32:3 i32:7",
+    "ok   wasi-exit-in-callee                exit 2, output 'before\\n', then ok i32:1 i32:2 i32:8 i32:7",
+    "ok   wasi-host-write-then-callee-trap   trap, output 'before\\n', then ok i32:3 i32:10 i32:0 i32:7",
+    "ok   wasi-readers-that-trap             trap, output 'before\\nbefore\\n', then trap | ok i32:1 i32:10 i32:1 i32:7 | trap | ok i32:1 i32:20 i32:2 i32:7",
+    "27 cases (11 of one instance, 6 of several, 5 WASI, 5 WASI of several), 163 steps: all of direct, cps, link, link-cps, node, wasmtime agree and every stated expectation holds"
+   ],
+   "commit": "6a3201b3a8e4378d90939e5153ee809f7f85f9f1",
+   "dirty": false,
+   "finished": "2026-12-19 02:04:04",
+   "command": "python3 bench/trap_store.py --name c2-G3-trap-store"
+  },
+  "spec": {
+   "rc": 0,
+   "wall": 16.1,
+   "cpu": 23.8,
+   "peak_rss_mb": 502.3,
+   "ok": true,
+   "what": "official core suite, direct-style interpreter",
+   "headline": [
+    "files 260  commands 65529  pass 27177  fail 0  skip 38352   (16s)"
+   ],
+   "tail": [
+    "files 260  commands 65529  pass 27177  fail 0  skip 38352   (16s)"
+   ],
+   "commit": "6a3201b3a8e4378d90939e5153ee809f7f85f9f1",
+   "dirty": false,
+   "finished": "2026-12-19 02:04:21",
+   "command": "python3 bench/spec.py run --name c2-G3-spec"
+  },
+  "spec-cps": {
+   "rc": 0,
+   "wall": 15.3,
+   "cpu": 25.4,
+   "peak_rss_mb": 512.2,
+   "ok": true,
+   "what": "official core suite, the semantics itself (CPS)",
+   "headline": [
+    "files 260  commands 65529  pass 27177  fail 0  skip 38352   (15s)"
+   ],
+   "tail": [
+    "files 260  commands 65529  pass 27177  fail 0  skip 38352   (15s)"
+   ],
+   "commit": "6a3201b3a8e4378d90939e5153ee809f7f85f9f1",
+   "dirty": false,
+   "finished": "2026-12-19 02:04:36",
+   "command": "python3 bench/spec.py run --cps --name c2-G3-spec-cps"
+  },
+  "controls": {
+   "rc": 0,
+   "wall": 231.5,
+   "cpu": 260.9,
+   "peak_rss_mb": 1918.5,
+   "ok": true,
+   "what": "negative controls and stress cases",
+   "headline": [
+    "controls and stress cases: all as expected"
+   ],
+   "tail": [
+    "ok   control  link-own-table-claimed-shared expected: reject ['linked']                            observed: reject ['linked']                            3.8s",
+    "ok   control  link-memory-limits           expected: reject ['linked']                            observed: reject ['linked']                            3.9s",
+    "ok   control  link-type-mismatch           expected: reject ['linked']                            observed: reject ['linked']                            3.9s",
+    "ok   control  link-limits-mismatch         expected: reject ['linked']                            observed: reject ['linked']                            4.0s",
+    "ok   control  link-mutability-mismatch     expected: reject ['linked']                            observed: reject ['linked']                            3.9s",
+    "ok   control  summary-unmodified           expected: all summaries proved                         observed: 2 of 2 proved                                4.7s",
+    "ok   control  summary-frame-too-small      expected: no summary proved                            observed: 0 of 2 proved                                32.4s",
+    "ok   control  summary-frame-misplaced      expected: no summary proved                            observed: 0 of 2 proved                                6.6s",
+    "ok   control  summary-no-separation        expected: no summary proved                            observed: 0 of 2 proved                                4.5s",
+    "ok   control  summary-escaping-local       expected: no summary proved                            observed: 0 of 1 proved                                0.8s",
+    "ok   stress   fib-unrolled-40              expected: certified within 120 s                       observed: certified                                    1.3s",
+    "ok   stress   br_if-on-x-minus-1           expected: certified within 120 s                       observed: certified                                    1.0s",
+    "ok   stress   i64-br_if-on-x-minus-1       expected: certified within 120 s                       observed: certified                                    1.0s",
+    "ok   stress   diamonds-30                  expected: certified within 120 s                       observed: certified                                    1.8s",
+    "controls and stress cases: all as expected"
+   ],
+   "commit": "6a3201b3a8e4378d90939e5153ee809f7f85f9f1",
+   "dirty": false,
+   "finished": "2026-12-19 02:08:27",
+   "command": "python3 bench/controls.py --name c2-G3-controls"
+  },
+  "trap-mutants": {
+   "rc": 0,
+   "wall": 98.9,
+   "cpu": 108.4,
+   "peak_rss_mb": 543.1,
+   "ok": true,
+   "what": "wrong semantics of traps, each to be caught by the trap regression",
+   "headline": [
+    "ok   none                                     passes         27 cases (11 of one instance, 6 of several, 5 WASI, 5 WASI of several), 163 steps: all of direct, cps, link, link-cps agree and every stated expectation holds",
+    "13 mutants, 13 killed by bench/trap_store.py; the unmodified copy passes  (96 s)"
+   ],
+   "tail": [
+    "ok   none                                     passes         27 cases (11 of one instance, 6 of several, 5 WASI, 5 WASI of several), 163 steps: all of direct, cps, link, link-cps agree and every stated expectation holds",
+    "ok   link-callee-not-written-back             killed         chain-three-levels-overlapping, indirect-and-reentrant, imported-host-function-traps-in-callee, wasi-two-instances-library-traps",
+    "ok   link-exit-callee-not-written-back        killed         wasi-two-instances-library-exits",
+    "ok   link-toplevel-rollback                   killed         callee-writes, three-levels-overlapping, trap-after-trap, loop-some-iterations, import-returns-then-trap, import-traps, call-indirect, grow-then-trap, recursion, shared-memory-and-global, chain-three-levels-overlapping, indirect-and-reentrant, start-function-traps-owner-survives, imported-host-function-traps-in-callee, wasi-two-instances-app-traps, wasi-two-instances-library-traps, wasi-two-instances-outside-refuses",
+    "ok   link-toplevel-exit-rollback              killed         wasi-two-instances-app-exits, wasi-two-instances-library-exits, wasi-two-instances-outside-refuses",
+    "ok   link-stale-caller-snapshot               killed         chain-three-levels-overlapping, imported-host-function-traps-in-callee, wasi-two-instances-library-traps",
+    "ok   link-indirect-stale-caller-snapshot      killed         indirect-and-reentrant",
+    "ok   link-outside-trap-drops-globals          killed         wasi-two-instances-outside-refuses",
+    "ok   link-outside-exit-drops-globals          killed         wasi-two-instances-app-exits, wasi-two-instances-library-exits, wasi-two-instances-outside-refuses",
+    "ok   link-outside-trap-drops-memory           killed         wasi-two-instances-outside-refuses",
+    "ok   runner-link-invoke-rollback              killed         callee-writes, three-levels-overlapping, trap-after-trap, loop-some-iterations, import-returns-then-trap, import-traps, call-indirect, grow-then-trap, recursion, shared-memory-and-global, chain-three-levels-overlapping, indirect-and-reentrant, imported-host-function-traps-in-callee",
+    "ok   runner-link-instantiation-rollback       killed         start-function-traps-owner-survives, second-data-segment-does-not-fit",
+    "ok   runner-instance-rollback                 killed         callee-writes, three-levels-overlapping, trap-after-trap, loop-some-iterations, import-returns-then-trap, import-traps, call-indirect, grow-then-trap, recursion",
+    "ok   wasi-reader-after-trap-on-initial-store  killed         wasi-output-then-trap, wasi-host-write-then-callee-trap, wasi-readers-that-trap",
+    "13 mutants, 13 killed by bench/trap_store.py; the unmodified copy passes  (96 s)"
+   ],
+   "commit": "6a3201b3a8e4378d90939e5153ee809f7f85f9f1",
+   "dirty": false,
+   "finished": "2026-12-19 02:10:06",
+   "command": "python3 bench/trap_mutants.py --name c2-G3-trap-mutants"
+  },
+  "spec-link": {
+   "rc": 0,
+   "wall": 15.3,
+   "cpu": 25.9,
+   "peak_rss_mb": 675.2,
+   "ok": true,
+   "what": "official core suite on the linking semantics, direct-style interpreter",
+   "headline": [
+    "files 260  commands 65529  pass 27590  fail 0  skip 37939   (15s)",
+    "files that link instances 34  commands 6720  pass 761  fail 0  skip 5959"
+   ],
+   "tail": [
+    "files 260  commands 65529  pass 27590  fail 0  skip 37939   (15s)",
+    "files that link instances 34  commands 6720  pass 761  fail 0  skip 5959"
+   ],
+   "commit": "6a3201b3a8e4378d90939e5153ee809f7f85f9f1",
+   "dirty": false,
+   "finished": "2026-12-19 02:10:22",
+   "command": "python3 bench/spec.py run --link --name c2-G3-spec-link"
+  },
+  "spec-link-cps": {
+   "rc": 0,
+   "wall": 15.5,
+   "cpu": 26.7,
+   "peak_rss_mb": 718.2,
+   "ok": true,
+   "what": "official core suite on the linking semantics, CPS",
+   "headline": [
+    "files 260  commands 65529  pass 27590  fail 0  skip 37939   (15s)",
+    "files that link instances 34  commands 6720  pass 761  fail 0  skip 5959"
+   ],
+   "tail": [
+    "files 260  commands 65529  pass 27590  fail 0  skip 37939   (15s)",
+    "files that link instances 34  commands 6720  pass 761  fail 0  skip 5959"
+   ],
+   "commit": "6a3201b3a8e4378d90939e5153ee809f7f85f9f1",
+   "dirty": false,
+   "finished": "2026-12-19 02:10:37",
+   "command": "python3 bench/spec.py run --link --cps --name c2-G3-spec-link-cps"
+  },
+  "multi-heldout": {
+   "rc": 0,
+   "wall": 90.4,
+   "cpu": 177.7,
+   "peak_rss_mb": 3832.1,
+   "ok": true,
+   "what": "programs of several modules, held-out split (touched before)",
+   "headline": [
+    "agree with both runtimes                            73  100.00%",
+    "ALL THREE                                           73  100.00%"
+   ],
+   "tail": [
+    "  ALL THREE                                           73  100.00%",
+    "  c     O2       11/11  ",
+    "  c     Os       11/11  ",
+    "  rust  O2        9/9   ",
+    "  rust  Os        9/9   ",
+    "  wasi  O2        4/4   ",
+    "  wasi  Os        4/4   ",
+    "  wat   wat      25/25  ",
+    "link certificates accepted by the kernel: 13 of 13 builds   (link theorems: 81)",
+    "modules certified: 34 of 34   functions: 196   equations checked: 2308",
+    "function imports: 48, of which 32 are bound to another instance (one link equation each) and 16 go outside",
+    "instances that keep a table of their own (frame contracts apply inside the program): 20 of 34",
+    "time: lean 175s (link files 11s)   differential runs 4s",
+    "outcomes on the model: exit 8, ok 58, trap 7",
+    "wall time: 90s"
+   ],
+   "commit": "6a3201b3a8e4378d90939e5153ee809f7f85f9f1",
+   "dirty": false,
+   "finished": "2026-12-19 02:12:08",
+   "command": "python3 -u bench/link.py eval --split heldout --name c2-G3-multi-heldout -j 2"
+  },
+  "multi-dev": {
+   "rc": 0,
+   "wall": 315.6,
+   "cpu": 622.1,
+   "peak_rss_mb": 4133.8,
+   "ok": true,
+   "what": "programs of several modules, dev split",
+   "headline": [
+    "agree with both runtimes                           257  98.47%",
+    "ALL THREE                                          253  96.93%"
+   ],
+   "tail": [
+    "  wasi  wat       6/6   ",
+    "  wat   wat     107/115 ",
+    "link certificates accepted by the kernel: 45 of 45 builds   (link theorems: 249)",
+    "modules certified: 117 of 118   functions: 910   equations checked: 8483",
+    "function imports: 142, of which 104 are bound to another instance (one link equation each) and 38 go outside",
+    "instances that keep a table of their own (frame contracts apply inside the program): 62 of 118",
+    "time: lean 618s (link files 36s)   differential runs 11s",
+    "outcomes on the model: error 4, exit 22, ok 202, trap 33",
+    "  FAIL multi/bulk_shared/wat [run_0] model {\"kind\": \"error\", \"message\": \"unsupported  rc=2\"}, node {\"kind\": \"ok\", \"vals\": [\"i32:44880522\"]}, wasmtime {\"kind\": \"ok\", \"vals\": [\"i32:44880522\"]}",
+    "  FAIL multi/bulk_shared/wat [run_5] model {\"kind\": \"error\", \"message\": \"unsupported  rc=2\"}, node {\"kind\": \"ok\", \"vals\": [\"i32:2486952588\"]}, wasmtime {\"kind\": \"ok\", \"vals\": [\"i32:2486952588\"]}",
+    "  FAIL multi/bulk_shared/wat [run_15] model {\"kind\": \"error\", \"message\": \"unsupported  rc=2\"}, node {\"kind\": \"ok\", \"vals\": [\"i32:3929622403\"]}, wasmtime {\"kind\": \"ok\", \"vals\": [\"i32:3929622403\"]}",
+    "  FAIL multi/bulk_shared/wat [run_40] model {\"kind\": \"error\", \"message\": \"unsupported  rc=2\"}, node {\"kind\": \"ok\", \"vals\": [\"i32:3929622403\"]}, wasmtime {\"kind\": \"ok\", \"vals\": [\"i32:3929622403\"]}",
+    "  ERROR multi/bulk_shared/wat lift: main partial 1 skipped 0",
+    "  ERROR multi/global_chain/wat instance(s) [3] run a module with aliased globals merged: the lifted equations do not apply",
+    "wall time: 315s"
+   ],
+   "commit": "6a3201b3a8e4378d90939e5153ee809f7f85f9f1",
+   "dirty": false,
+   "finished": "2026-12-19 02:17:23",
+   "command": "python3 -u bench/link.py eval --split dev --name c2-G3-multi-dev -j 2"
+  },
+  "fuzz-link": {
+   "rc": 0,
+   "wall": 1091.1,
+   "cpu": 2463.1,
+   "peak_rss_mb": 2496.2,
+   "ok": true,
+   "what": "generated programs of several modules",
+   "headline": [
+    "agree with both runtimes                          3940  99.95%",
+    "ALL THREE                                         2852  72.35%"
+   ],
+   "tail": [
+    "  ERROR fuzzlink/fuzz0258/ttf lift: a partial 1 skipped 0",
+    "  ERROR fuzzlink/fuzz0261/ttf lift: a partial 1 skipped 0",
+    "  ERROR fuzzlink/fuzz0263/ttf lift: a partial 1 skipped 0",
+    "  ERROR fuzzlink/fuzz0267/ttf lift: a partial 1 skipped 0",
+    "  ERROR fuzzlink/fuzz0268/ttf lift: a partial 1 skipped 0",
+    "  ERROR fuzzlink/fuzz0271/ttf lift: a partial 1 skipped 0",
+    "  ERROR fuzzlink/fuzz0278/ttf lift: a partial 1 skipped 0",
+    "  ERROR fuzzlink/fuzz0279/ttf lift: a partial 1 skipped 0",
+    "  ERROR fuzzlink/fuzz0280/ttf lift: a partial 1 skipped 0",
+    "  ERROR fuzzlink/fuzz0288/ttf lift: a partial 1 skipped 0",
+    "  ERROR fuzzlink/fuzz0290/ttf lift: a partial 1 skipped 0",
+    "  ERROR fuzzlink/fuzz0291/ttf lift: a partial 1 skipped 0",
+    "  ERROR fuzzlink/fuzz0296/ttf lift: a partial 1 skipped 0",
+    "  ERROR fuzzlink/fuzz0298/ttf lift: a partial 1 skipped 0",
+    "wall time: 1091s"
+   ],
+   "commit": "6a3201b3a8e4378d90939e5153ee809f7f85f9f1",
+   "dirty": false,
+   "finished": "2026-12-19 02:35:34",
+   "command": "python3 -u bench/link.py eval --manifest bench/fuzz_link_manifest.json --name c2-G3-fuzz-link -j 2"
+  }
+ }
+}

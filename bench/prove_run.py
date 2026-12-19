@@ -99,6 +99,8 @@ def eval_pair(prog, ma, mb, keep, timeout):
     for e in r['pairs']:
         d = slim(e)
         d.update(label=e['label'], kind=e['kind'])
+        if 'state' in e:
+            d['state'] = slim(e['state'])
         out['pairs'].append(d)
     errs = [ln for ln in r['out'].split('\n') if ': error' in ln]
     out['first_error'] = errs[0][:300] if errs else ''
@@ -199,19 +201,36 @@ def summarize(mods, pairs, label):
                     w = re.sub(r'^(first|second) build: ', '', e.get('why', ''))
                     why[w] = why.get(w, 0) + 1
             L.append('      not attempted: %d%s' % (len(ks) - len(at), '  (' + ', '.join('%s %d' % kv for kv in sorted(why.items(), key=lambda kv: -kv[1])) + ')' if why else ''))
+            sk = [e['state'] for e in ks if 'state' in e]
+            if sk:
+                sa = [v for v in sk if v['status'] != 'not attempted']
+                cs = count_verdicts(sa)
+                nd = sum(1 for v in sa if v['status'] == 'proved' and any(h.startswith('hdat') for h in v.get('named', [])))
+                L.append('      proved equivalent on the whole state (FRes.state: also the memory outside the stack frames and '
+                         'the globals, after a return, a trap or an exit): %s  (kernel only %d, with bv_decide %d; under a '
+                         'data-segment hypothesis %d)' % (pct(cs['proved'], len(ks)), cs['kernel'], cs['bv'], nd))
+                sw = {}
+                for v in sk:
+                    if v['status'] == 'not attempted':
+                        w = re.sub(r'^(first|second) build: ', '', v.get('why', ''))
+                        sw[w] = sw.get(w, 0) + 1
+                L.append('          attempted, not proved: %d  (a case left open %d, Lean did not finish %d); not attempted: %d%s' % (
+                    cs['residual'] + cs['failed'], cs['residual'], cs['failed'], len(sk) - len(sa),
+                    '  (' + ', '.join('%s %d' % kv for kv in sorted(sw.items(), key=lambda kv: -kv[1])) + ')' if sw else ''))
         L.append('')
-        L.append('%-34s %6s %8s %8s %8s' % ('builds compared', 'pairs', 'no loop', 'proved', 'open'))
+        L.append('%-34s %6s %8s %8s %8s %8s' % ('builds compared', 'pairs', 'no loop', 'proved', 'open', 'state'))
         rows = {}
         for p, e in ps:
             key = '%s %s' % (p['family'], p['cfg'])
-            d = rows.setdefault(key, [0, 0, 0, 0])
+            d = rows.setdefault(key, [0, 0, 0, 0, 0])
             d[0] += 1
             if e['kind'] == 'loop-free':
                 d[1] += 1
                 d[2] += e['status'] == 'proved'
                 d[3] += e['status'] in ('residual', 'failed')
+                d[4] += e.get('state', {}).get('status') == 'proved'
         for key in sorted(rows):
-            L.append('%-34s %6d %8d %8d %8d' % ((key,) + tuple(rows[key])))
+            L.append('%-34s %6d %8d %8d %8d %8d' % ((key,) + tuple(rows[key])))
         L.append('')
     L.append('%-22s %7s %9s %9s %8s %8s %8s %8s' % ('build', 'modules', 'functions', 'loop-free', 'tried', 'no trap', 'can trap', 'fuel ok'))
     rows = {}

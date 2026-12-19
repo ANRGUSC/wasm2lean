@@ -618,9 +618,11 @@ elab "w2l_omega" : tactic => withMainContext do
           if m < n then SummaryImpl.sepLog.modify (·.push (e, n - m))
     throw ex
 
-/-- side conditions of the rules: bounds and disjointness, linear in the addresses -/
+/-- side conditions of the rules: bounds and disjointness, linear in the addresses; a
+    hypothesis of the statement (`host.indirect = none` for a call through the table) -/
 macro "w2l_disch" : tactic =>
   `(tactic| first
+      | assumption
       | w2l_wf
       | ((try simp (disch := omega) only [toNat_sub_add_lit, toNat_sub_lit, Nat.add_zero, BitVec.reduceToNat, Nat.reduceAdd,
                 Mem.size_write8, Mem.size_write16, Mem.size_write32, Mem.size_write64,

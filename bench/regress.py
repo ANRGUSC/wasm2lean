@@ -131,6 +131,11 @@ def main():
             keep = dict(commit=rev, dirty=dirty, finished=time.strftime('%Y-%m-%d %H:%M:%S'), command=cmd)
         text = open(log, errors='replace').read() if os.path.exists(log) else ''
         heads = [l.strip() for l in text.split('\n') if HEAD.search(l)]
+        if step.startswith('props'):
+            # the first "proved equivalent" line is the loop-free one; the whole-state line follows it
+            pick = [re.search(r'^\s*frame contract.*$', text, re.M), re.search(r'^\s*proved equivalent: \d+ of .*$', text, re.M),
+                    re.search(r'^\s*proved equivalent on the whole state.*$', text, re.M)]
+            heads = [x.group(0).strip() for x in pick if x] or heads
         ok = verdict(step, m['rc'], text)
         bad += not ok
         doc['steps'][step] = dict(m, ok=ok, what=STEPS[step][1], headline=heads[-3:],
@@ -146,7 +151,7 @@ def main():
             s = doc['steps'].get(k)
             if s:
                 L.append('| %s | %s | %s %s | %.0f | %.0f | %.0f | `%s`%s |' % (
-                    k, s['what'], 'ok:' if s['ok'] else '**FAILED:**', ' / '.join(s['headline'][-2:]).replace('|', '/')[:260] or '(see log)',
+                    k, s['what'], 'ok:' if s['ok'] else '**FAILED:**', ' / '.join(s['headline'][-3:]).replace('|', '/')[:400] or '(see log)',
                     s['wall'], s['cpu'], s['peak_rss_mb'], s['commit'][:7], ' (uncommitted changes)' if s['dirty'] else ''))
         tw = sum(s['wall'] for s in doc['steps'].values())
         L += ['', 'Steps: %d, failed: %d.  Total wall time %.0f s (%.1f h), total CPU time %.0f s, largest process over all steps %.0f MB.' % (

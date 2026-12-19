@@ -69,6 +69,53 @@ def FView.isOof : FView σ → Bool
   | .oof => true
   | _ => false
 
+/-- What a caller sees of an outcome when it also looks at the store: the kind of outcome,
+    the results or the exit code, the memory outside the range `[lo, hi)` (the dead stack
+    frames below the stack pointer), the globals and the world.  Unlike `FRes.view` the
+    memory and the globals are kept on a trap and an exit too: a trap leaves the store as it
+    is and the embedder can read it.
+
+    Two builds of one program need not have the same globals (an optimiser removes a stack
+    pointer that no function uses), so the globals compared are chosen by position: `gsel`
+    after a return, `tsel` after a trap or an exit.  The command that states an equivalence
+    picks the globals that correspond in the two builds (the same export, or the stack
+    pointer) and says which; `tsel` leaves out the stack pointer, because a build that keeps
+    a stack frame stops with the frame still allocated and one that keeps none does not. -/
+inductive FState (σ : Type)
+  | ok (vals : List Value) (mem : MemView) (globals : List Value) (world : World σ)
+  | trap (mem : MemView) (globals : List Value) (world : World σ)
+  | exit (code : BitVec 32) (mem : MemView) (globals : List Value) (world : World σ)
+  | oof | invalid | unsupported
+
+/-- the globals at positions `sel` (a position that does not exist reads as `.i32 0`; the
+    commands only name positions that exist) -/
+def Value.pick (sel : List Nat) (gs : List Value) : List Value := sel.map fun i => gs.getD i (.i32 0)
+
+def FRes.state (lo hi : Nat) (gsel tsel : List Nat) : FRes σ → FState σ
+  | .ok vs st => .ok vs (st.mem.outside lo hi) (Value.pick gsel st.globals) st.world
+  | .trap st => .trap (st.mem.outside lo hi) (Value.pick tsel st.globals) st.world
+  | .exit c st => .exit c (st.mem.outside lo hi) (Value.pick tsel st.globals) st.world
+  | .oof => .oof
+  | .invalid => .invalid
+  | .unsupported => .unsupported
+
+/-- what a caller sees without the store (`FRes.obs`) is a function of the state -/
+def FState.obs : FState σ → FObs σ
+  | .ok vs _ _ w => .ok vs w
+  | .trap _ _ w => .trap w
+  | .exit c _ _ w => .exit c w
+  | .oof => .oof
+  | .invalid => .invalid
+  | .unsupported => .unsupported
+
+theorem FRes.obs_state (lo hi : Nat) (gsel tsel : List Nat) (r : FRes σ) : (r.state lo hi gsel tsel).obs = r.obs := by
+  cases r <;> rfl
+
+/-- equal states give equal observations: an equivalence of states is also one of `FRes.obs` -/
+theorem FRes.obs_eq_of_state {lo hi : Nat} {gs ts gs' ts' : List Nat} {a b : FRes σ}
+    (h : a.state lo hi gs ts = b.state lo hi gs' ts') : a.obs = b.obs := by
+  rw [← FRes.obs_state lo hi gs ts a, ← FRes.obs_state lo hi gs' ts' b, h]
+
 theorem FRes.obs_view (lo hi : Nat) (r : FRes σ) : (r.view lo hi).obs = r.obs := by cases r <;> rfl
 theorem FRes.isTrap_view (lo hi : Nat) (r : FRes σ) : (r.view lo hi).isTrap = r.isTrap := by cases r <;> rfl
 theorem FRes.isOof_view (lo hi : Nat) (r : FRes σ) : (r.view lo hi).isOof = r.isOof := by cases r <;> rfl
@@ -179,6 +226,135 @@ attribute [w2l_obs] Bool.or_false Bool.false_or Bool.or_true Bool.true_or Bool.a
 @[w2l_obs] theorem optK_false_true (o : Option β) : optK o (fun _ => false) true = o.isNone := by cases o <;> rfl
 
 end rules
+
+/-! ### pushing the state to the leaves -/
+
+@[w2l_view] theorem FRes.state_ok (lo hi : Nat) (gsel tsel : List Nat) (vs : List Value) (m : Mem) (gs : List Value) (w : World σ) :
+    FRes.state lo hi gsel tsel (.ok vs ⟨m, gs, w⟩) = .ok vs (m.outside lo hi) (Value.pick gsel gs) w := rfl
+@[w2l_view] theorem FRes.state_trap (lo hi : Nat) (gsel tsel : List Nat) (m : Mem) (gs : List Value) (w : World σ) :
+    FRes.state lo hi gsel tsel (.trap ⟨m, gs, w⟩) = .trap (m.outside lo hi) (Value.pick tsel gs) w := rfl
+@[w2l_view] theorem FRes.state_exit (lo hi : Nat) (gsel tsel : List Nat) (c : BitVec 32) (m : Mem) (gs : List Value) (w : World σ) :
+    FRes.state lo hi gsel tsel (.exit c ⟨m, gs, w⟩) = .exit c (m.outside lo hi) (Value.pick tsel gs) w := rfl
+@[w2l_view] theorem FRes.state_oof (lo hi : Nat) (gsel tsel : List Nat) : FRes.state lo hi gsel tsel (.oof : FRes σ) = .oof := rfl
+@[w2l_view] theorem FRes.state_invalid (lo hi : Nat) (gsel tsel : List Nat) :
+    FRes.state lo hi gsel tsel (.invalid : FRes σ) = .invalid := rfl
+@[w2l_view] theorem FRes.state_unsupported (lo hi : Nat) (gsel tsel : List Nat) :
+    FRes.state lo hi gsel tsel (.unsupported : FRes σ) = .unsupported := rfl
+@[w2l_view] theorem FRes.state_cond (lo hi : Nat) (gsel tsel : List Nat) (c : Bool) (a b : FRes σ) :
+    FRes.state lo hi gsel tsel (bif c then a else b) = bif c then FRes.state lo hi gsel tsel a else FRes.state lo hi gsel tsel b := by
+  cases c <;> rfl
+@[w2l_view] theorem FRes.state_ite (lo hi : Nat) (gsel tsel : List Nat) (c : Prop) [Decidable c] (a b : FRes σ) :
+    FRes.state lo hi gsel tsel (if c then a else b) = if c then FRes.state lo hi gsel tsel a else FRes.state lo hi gsel tsel b := by
+  by_cases h : c <;> simp [h]
+@[w2l_view] theorem FRes.state_optK {β : Type} (lo hi : Nat) (gsel tsel : List Nat) (o : Option β) (f : β → FRes σ) (d : FRes σ) :
+    FRes.state lo hi gsel tsel (optK o f d) = optK o (fun v => FRes.state lo hi gsel tsel (f v)) (FRes.state lo hi gsel tsel d) := by
+  cases o <;> rfl
+@[w2l_view] theorem Value.pick_nil (gs : List Value) : Value.pick [] gs = [] := rfl
+@[w2l_view] theorem Value.pick_cons (i : Nat) (sel : List Nat) (gs : List Value) :
+    Value.pick (i :: sel) gs = gs.getD i (.i32 0) :: Value.pick sel gs := rfl
+attribute [w2l_view] List.getD_cons_zero List.getD_cons_succ
+
+/-! ### equal views of memory, piece by piece -/
+
+theorem MemView.write8_congr {m m' : MemView} {a a' : Nat} {v v' : BitVec 8}
+    (hm : m = m') (ha : a = a') (hv : v = v') : m.write8 a v = m'.write8 a' v' := by subst hm ha hv; rfl
+theorem MemView.write16_congr {m m' : MemView} {a a' : Nat} {v v' : BitVec 16}
+    (hm : m = m') (ha : a = a') (hv : v = v') : m.write16 a v = m'.write16 a' v' := by subst hm ha hv; rfl
+theorem MemView.write32_congr {m m' : MemView} {a a' : Nat} {v v' : BitVec 32}
+    (hm : m = m') (ha : a = a') (hv : v = v') : m.write32 a v = m'.write32 a' v' := by subst hm ha hv; rfl
+theorem MemView.write64_congr {m m' : MemView} {a a' : Nat} {v v' : BitVec 64}
+    (hm : m = m') (ha : a = a') (hv : v = v') : m.write64 a v = m'.write64 a' v' := by subst hm ha hv; rfl
+theorem MemView.grown_congr {m m' : MemView} {n n' : Nat} (hm : m = m') (hn : n = n') : m.grown n = m'.grown n' := by
+  subst hm hn; rfl
+
+/-! ### calls through a table that is known statically
+
+A `call_indirect` through table 0 of a module whose table is static (`Module.staticTable`) and
+whose host does not manage tables (`host.indirect = none`, the case of a module on its own)
+calls the function the table holds at the index, when its type is the type of the call, and
+traps otherwise.  The commands state, per module and per type of call, a lemma that turns
+the call into a test of the index against the entries of that type, each a direct call
+(`fN …`), so that the summaries of the callees apply. -/
+
+/-- the function that a call of type `ft` through entry `k` of table 0 reaches (`none`: the
+    call traps) -/
+def lookupT (m : Module) (ft : FuncType) (k : Nat) : Option Nat :=
+  match tableLookupImpl m.elems k with
+  | some f => if m.funcType f = some ft then some f else none
+  | none => none
+
+theorem callIndirectFn_lookupT (env : Env σ) (hp : env.host.indirect = none)
+    (hs : env.module.staticTable = true) (ft : FuncType) (i : BitVec 32) (args : List Value) (st : Store σ) :
+    callIndirectFn env 0 ft i args st =
+      match lookupT env.module ft i.toNat with
+      | some f => callFn env f args st
+      | none => .trap st := by
+  unfold callIndirectFn lookupT
+  rw [hp]
+  simp only [ne_eq, not_true_eq_false, hs, Bool.true_eq_false, or_self, ite_false, tableLookup_eq]
+  cases tableLookupImpl env.module.elems i.toNat with
+  | none => rfl
+  | some f => by_cases h : env.module.funcType f = some ft <;> simp [h]
+
+/-- one past the last entry that an active element segment of table 0 at a constant offset fills -/
+def tableBoundStep (b : Nat) (e : Elem) : Nat :=
+  match e.mode with
+  | .active 0 (.cons (.i32Const off) .nil) => max b (off.toNat + e.funcs.length)
+  | _ => b
+
+def tableBound (elems : List Elem) : Nat := elems.foldl tableBoundStep 0
+
+theorem tableBound_le_foldl (es : List Elem) (b : Nat) : b ≤ es.foldl tableBoundStep b := by
+  induction es generalizing b with
+  | nil => exact Nat.le_refl _
+  | cons e es ih =>
+    simp only [List.foldl]
+    refine Nat.le_trans ?_ (ih _)
+    unfold tableBoundStep
+    split <;> omega
+
+theorem tableLookupImpl_foldl_none (n : Nat) (es : List Elem) (b : Nat) (acc : Option Nat)
+    (h : es.foldl tableBoundStep b ≤ n) :
+    es.foldl (fun acc e =>
+      match e.mode with
+      | .active 0 (.cons (.i32Const off) .nil) =>
+        if off.toNat ≤ n ∧ n < off.toNat + e.funcs.length then
+          (match e.funcs[n - off.toNat]? with | some (some f) => some f | _ => none)
+        else acc
+      | _ => acc) acc = acc := by
+  induction es generalizing b acc with
+  | nil => rfl
+  | cons e es ih =>
+    simp only [List.foldl] at h ⊢
+    have hb := Nat.le_trans (tableBound_le_foldl es _) h
+    rw [ih _ _ h]
+    unfold tableBoundStep at hb
+    split
+    · next off heq =>
+      rw [heq] at hb
+      simp only at hb
+      rw [if_neg (by omega)]
+    · rfl
+
+/-- beyond the bound no entry is filled -/
+theorem tableLookupImpl_none (elems : List Elem) (n : Nat) (h : tableBound elems ≤ n) :
+    tableLookupImpl elems n = none :=
+  tableLookupImpl_foldl_none n elems 0 none h
+
+theorem lookupT_none (m : Module) (ft : FuncType) (n : Nat) (h : tableBound m.elems ≤ n) :
+    lookupT m ft n = none := by
+  unfold lookupT; rw [tableLookupImpl_none _ _ h]
+
+/-- the entries of table 0 for calls of type `ft` are the list `T` (all of them: beyond `T`,
+    none), from a check of the first `T.length` entries by evaluation -/
+theorem lookupT_table (m : Module) (ft : FuncType) (T : List (Option Nat))
+    (hb : tableBound m.elems ≤ T.length)
+    (hc : ∀ k, k < T.length → lookupT m ft k = T.getD k none) (k : Nat) :
+    lookupT m ft k = T.getD k none := by
+  by_cases hk : k < T.length
+  · exact hc k hk
+  · rw [lookupT_none m ft k (by omega)]
+    simp [List.getD, List.getElem?_eq_none (show T.length ≤ k by omega)]
 
 /-! ### the integer primitives as bit-vector operations (for `bv_decide`) -/
 
@@ -462,6 +638,15 @@ elab "w2l_data" : tactic => do
        Bool.cond_true, Bool.cond_false, ite_true, ite_false, Bool.not_true, Bool.not_false,
        decide_true, decide_false, Bool.true_and, Bool.and_true, reduceCtorEq] at *)))
 
+/-- the hypotheses of the case contradict each other once sums and products are written in one
+    order: the two builds computed one address as `1024 + x` and as `x + 1024`, and the case
+    analysis took the two bounds tests as different tests -/
+macro "w2l_contra_comm" : tactic =>
+  `(tactic| (exfalso
+             w2l_clear_sep
+             simp (config := { failIfUnchanged := false }) only [BitVec.add_comm, BitVec.mul_comm] at *
+             first | contradiction | omega))
+
 /-- two leaves of observation trees are equal: the same term, or the hypotheses of the case
     contradict each other (numbers: `omega`; bit vectors: `bv_decide`), or the values are
     equal as bit vectors (`bv_decide`) -/
@@ -470,6 +655,7 @@ macro "w2l_equiv_leaf0" : tactic =>
       | w2l_rfl_syn
       | contradiction
       | (exfalso; w2l_clear_sep; omega)
+      | w2l_contra_comm
       | (simp (config := { failIfUnchanged := false }) only [FObs.ok.injEq, FObs.trap.injEq, FObs.exit.injEq,
            List.cons.injEq, Value.i32.injEq, Value.i64.injEq, Value.f32.injEq, Value.f64.injEq,
            and_true, true_and, reduceCtorEq] at *
@@ -496,6 +682,85 @@ macro "w2l_equiv_leaf" : tactic =>
       | (w2l_has_data
          w2l_data
          all_goals w2l_equiv_leaf0))
+
+/-- an equation between two parts of two states (results, memory, globals, world) -/
+syntax "w2l_part_eq" : tactic
+
+namespace PropsImpl
+open Lean Elab Tactic Meta
+/-- the congruence rule for two views of memory built by the same operation -/
+def mvCongr : List (Name × Name) :=
+  [(`Wasm2Lean.MemView.write8, ``MemView.write8_congr), (`Wasm2Lean.MemView.write16, ``MemView.write16_congr),
+   (`Wasm2Lean.MemView.write32, ``MemView.write32_congr), (`Wasm2Lean.MemView.write64, ``MemView.write64_congr),
+   (`Wasm2Lean.MemView.grown, ``MemView.grown_congr)]
+end PropsImpl
+
+open Lean Elab Tactic Meta in
+/-- an equation between two views of memory: the same writes, piece by piece (the same
+    address as numbers, the same value as bit vectors), on the same view.  Fails at once when
+    the two sides are not built by the same operation (no unfolding). -/
+partial def PropsImpl.mvEq (g : MVarId) : TacticM Unit := g.withContext do
+  let t ← instantiateMVars (← g.getType)
+  let some (_, a, b) := t.eq? | throwError "w2l_mv_eq: not an equation"
+  if a == b then
+    g.assign (← mkEqRefl a)
+    return
+  let (some fa, some fb) := (a.getAppFn.constName?, b.getAppFn.constName?) | throwError "w2l_mv_eq: not two operations"
+  unless fa == fb do throwError "w2l_mv_eq: different operations {fa}, {fb}"
+  let some (_, rule) := PropsImpl.mvCongr.find? (·.1 == fa) | throwError "w2l_mv_eq: not a write: {fa}"
+  let subs ← g.apply (← mkConstWithFreshMVarLevels rule)
+  match subs with
+  | m :: rest =>
+    PropsImpl.mvEq m
+    for r in rest do
+      setGoals [r]
+      evalTactic (← `(tactic| w2l_part_eq))
+      unless (← getGoals).isEmpty do throwError "w2l_mv_eq: a part is left"
+  | [] => pure ()
+
+open Lean Elab Tactic Meta in
+elab "w2l_mv_eq" : tactic => do
+  PropsImpl.mvEq (← getMainGoal)
+  setGoals []
+
+macro_rules
+  | `(tactic| w2l_part_eq) =>
+    `(tactic| first
+      | w2l_rfl_syn
+      | w2l_mv_eq
+      | omega
+      | (w2l_clear_nat
+         simp (config := { failIfUnchanged := false }) only [w2l_bv, I32.isIdx_bv', Nat.reduceLT, decide_true, Bool.true_and] at *
+         all_goals (first
+           | with_reducible rfl
+           | (simp (config := { failIfUnchanged := false }) only [BitVec.mul_comm, BitVec.add_comm, BitVec.xor_comm] at *
+              all_goals (first | with_reducible rfl | bv_decide (config := { timeout := 20 }))))))
+
+/-- two leaves of state trees are equal: the same term, contradicting hypotheses, or the same
+    constructor with equal parts (`w2l_part_eq`) -/
+macro "w2l_state_leaf0" : tactic =>
+  `(tactic| first
+      | w2l_rfl_syn
+      | contradiction
+      | (exfalso; w2l_clear_sep; omega)
+      | w2l_contra_comm
+      | (simp (config := { failIfUnchanged := false }) only [FState.ok.injEq, FState.trap.injEq, FState.exit.injEq,
+           List.cons.injEq, Value.i32.injEq, Value.i64.injEq, Value.f32.injEq, Value.f64.injEq,
+           and_true, true_and, reduceCtorEq]
+         repeat (refine And.intro ?_ ?_)
+         all_goals w2l_part_eq)
+      | (exfalso
+         w2l_clear_nat
+         simp (config := { failIfUnchanged := false }) only [w2l_bv, I32.isIdx_bv', Nat.reduceLT, decide_true, Bool.true_and] at *
+         bv_decide (config := { timeout := 20 })))
+
+/-- the same, with the data segments of the statement when it has any (see `w2l_data`) -/
+macro "w2l_state_leaf" : tactic =>
+  `(tactic| first
+      | w2l_state_leaf0
+      | (w2l_has_data
+         w2l_data
+         all_goals w2l_state_leaf0))
 
 namespace PropsImpl
 open Lean Elab Tactic Meta
@@ -606,6 +871,15 @@ elab "w2l_equiv_cases" : tactic => do
     evalTactic (← `(tactic| w2l_equiv_leaf))
   setGoals []
 
+open Lean Elab Tactic in
+/-- Two state trees are equal: as `w2l_equiv_cases`, with `w2l_state_leaf` at the leaves -/
+elab "w2l_state_cases" : tactic => do
+  let budget ← IO.mkRef 2048
+  PropsImpl.treeCases (← getMainGoal) 0 budget fun g => do
+    setGoals [g]
+    evalTactic (← `(tactic| w2l_state_leaf))
+  setGoals []
+
 /-- A trap test `tree = false` of a function with loops, the observation already pushed to the
     leaves (`w2l_trap_tree`): case analysis on the tests, then each leaf by
     `PropsImpl.loopLeaf`.  `lemmas`: the facts about loop headers; `defs`: the definitions of
@@ -653,5 +927,22 @@ macro_rules
   | `(tactic| w2l_eqx [$eqs,*]) =>
     `(tactic| (simp (config := { contextual := true, failIfUnchanged := false }) (disch := w2l_disch) only [$eqs,*, ↓reduceIte]
                w2l_hold_true))
+
+/-- Close `Hold (a = b) ?r` for two state trees, as `w2l_hold_true` -/
+macro "w2l_hold_state" : tactic =>
+  `(tactic| first
+      | w2l_hold_lit
+      | (refine Hold.of_eq (b := True) (eq_true ?_)
+         first | w2l_rfl_syn | w2l_state_cases)
+      | exact Hold.intro _)
+
+/-- equality of two states (`FRes.state lo hi gsel tsel`), each function rewritten by its tree in `eqs`
+    (the frame-resolved trees `f.sx`); the view drops the writes into the dead range -/
+syntax "w2l_eqs " "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic
+macro_rules
+  | `(tactic| w2l_eqs [$eqs,*]) =>
+    `(tactic| (simp (config := { contextual := true, failIfUnchanged := false, maxSteps := w2l_steps }) (disch := w2l_disch) only
+                 [$eqs,*, w2l_view, ↓reduceIte]
+               w2l_hold_state))
 
 end Wasm2Lean

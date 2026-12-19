@@ -48,6 +48,8 @@ def main():
     ap.add_argument('-j', type=int, default=3, help='Lean processes in parallel (modules written as several files)')
     ap.add_argument('--dir', default=os.path.join(ROOT, 'wild'), help='directory of .wasm files (default bench/wild)')
     ap.add_argument('--prefix', default='W_', help='namespace prefix of the generated Lean')
+    ap.add_argument('--resume', action='store_true', help='keep the modules already in the run\'s wild.json, do the rest')
+    ap.add_argument('--by-size', action='store_true', help='smallest module first (default: by name)')
     g = ap.add_mutually_exclusive_group()
     g.add_argument('--split', dest='split', action='store_true', default=None, help='always write several files')
     g.add_argument('--single', dest='split', action='store_false', help='always write one file')
@@ -58,8 +60,17 @@ def main():
     files = sorted(f for f in os.listdir(a.dir) if f.endswith('.wasm'))
     if a.filter:
         files = [f for f in files if re.search(a.filter, f)]
+    if a.by_size:
+        files.sort(key=lambda f: os.path.getsize(os.path.join(a.dir, f)))
     rows = []
+    wj = os.path.join(outdir, 'wild.json')
+    if a.resume and os.path.exists(wj):
+        rows = json.load(open(wj))
+    done = set(r['module'] for r in rows)
     for f in files:
+        if f in done:
+            print('%-40s (kept from the earlier run)' % f, flush=True)
+            continue
         ns = a.prefix + re.sub(r'[^A-Za-z0-9]', '_', f[:-5])
         data = open(os.path.join(a.dir, f), 'rb').read()
         row = {'module': f, 'bytes': len(data)}

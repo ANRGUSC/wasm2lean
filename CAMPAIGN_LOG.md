@@ -15,9 +15,9 @@ descriptions; the axis table is repeated in `bench/RESULTS.md`.
 | C | Scale (modular checking, byte-range decode certificate, parallel files, 1 MB) | `campaign2/C-scale` | merged (pull request 3). A 1,056,860-byte third-party module certified. Follow-up owed on a new branch: the last 1 MB module of the large-modules dev split, its held-out split, the scaling report |
 | D | Memory (lemma library, frame contracts, stack-free summaries, typed views) | `campaign2/D-memory` | merged (pull request 4). Not done: summaries for loops, recursion, indirect calls, calls to imports; separation for addresses that depend on loaded values; `memory.copy`/`fill` rules in the summary simp set |
 | B | Floats (all f32/f64 instructions, conversions, NaN choice) | `campaign2/B-floats` | merged (pull request 5). Not done: nothing is proved about NaN payloads beyond what the oracle model says; the 4 `v128` functions and the externref table instructions stay without semantics |
-| F | Host and WASI preview 1 | `campaign2/F-wasi` | pull request open, with main's trap-state fix merged and extended (issue #6). Regression `c2-F2`: 18 steps, official suite 27,177 / 0 in both interpreters, WASI dev 292 / 292, held-out first touch 58 / 62, official WASI test suite first touch 72 / 72 certified and 40 / 72 agreeing. See "Workstream F" below for what is not done |
-| G | Several modules (linking) | `campaign2/G-linking` (on top of F) | pull request open. Linking semantics, link certificates, multi-module track (held-out first touch 73 / 73, dev 253 / 261), official suite on the linking semantics 27,590 / 0, trap state across instances corrected for issue #6 with 13 of 13 mutants killed. See "Workstream G" below for what is not done |
-| E | Push-button properties | | not started |
+| F | Host and WASI preview 1 | `campaign2/F-wasi` | merged (pull request 7), with main's trap-state fix merged and extended (issue #6). Regression `c2-F2`: 18 steps, official suite 27,177 / 0 in both interpreters, WASI dev 292 / 292, held-out first touch 58 / 62, official WASI test suite first touch 72 / 72 certified and 40 / 72 agreeing. See "Workstream F" below for what is not done |
+| G | Several modules (linking) | `campaign2/G-linking` (on top of F) | merged (pull request 8). Linking semantics, link certificates, multi-module track (held-out first touch 73 / 73, dev 253 / 261), official suite on the linking semantics 27,590 / 0, trap state across instances corrected for issue #6 with 13 of 13 mutants killed. See "Workstream G" below for what is not done |
+| E | Push-button properties | `campaign2/E-properties` | pull request open. Dev: frame contract 1,250 / 1,251, exact trap condition and termination bound for 621 / 621 loop-free functions, 1,018 / 1,060 loop-free build pairs proved equivalent (96.0%; 994 without a data-segment hypothesis), 761 also on the whole state. See "Workstream E" below for what is not done |
 | H | Rust track | | not started (Rust programs are already part of the WASI and multi-module tracks) |
 | I | Use (CLI, tutorial, CI) | | not started (`wasm2lean lift`, `check`, `wasi-run`, `link` exist) |
 
@@ -807,6 +807,203 @@ module uses `memory.init` or `data.drop`.
   (62 of 118 in the dev split); an instance whose table is shared can be re-entered
   through it, and its contracts are stated for a host without that hook.
 
+## Workstream E: what was done
+
+### The commands
+
+    wasm2lean prove no-trap|terminates|frame|all FUNC module.wasm     (FUNC,FUNC or --exports: a table)
+    wasm2lean equiv a.wasm b.wasm [--func NAME]
+
+Both lift the module, let Lean certify it, and then ask Lean for the property. The Python
+side (`wasm2lean/prove.py`, untrusted like the lifter) writes only the left-hand sides.
+What a theorem says is computed by Lean (`w2l_summary`), and a property counts only if
+Lean added the theorem and its axioms were printed and are the three standard ones, plus
+at most `bv_decide`'s. A theorem that needed `bv_decide` is reported with its axioms and
+counted apart, never as kernel-only. A proof that Lean admitted after an error carries
+`sorryAx` and is reported as not proved.
+
+For a function without loops whose callees have none, the node equations substitute into
+one finite tree, and Lean derives
+
+| theorem | statement |
+|---|---|
+| `fN.sx` | the function as one tree, frame traffic resolved |
+| `fN.trapsx` | `FRes.isTrap (fN …) = <test>`: the exact trap condition; `false` when it never traps |
+| `fN.oofx` | `FRes.isOof (fN …) = <test>`; `false`: the stated fuel is enough (the termination bound) |
+| `fN.obsx` | what a caller observes: results, trap or exit code, host trace |
+| `eqvK` | `(FRes.obs (A.f …) = FRes.obs (B.g …)) = True` for two builds, and `eqvK.holds` |
+| `fN.frame` | the frame contract of workstream D, proved with the module |
+
+When a test is not `false`, the equation still holds and the test is the residual goal:
+the exact condition under which the function traps, printed by the command. When an
+equivalence is not proved, the command prints the two trees and the case that stayed
+open.
+
+Equivalence is a case analysis directed by the two trees (a test both share is decided
+once), and at the leaves: the same term, contradicting hypotheses (`omega` for numbers),
+the same operations in another order (ordered commutativity rewriting), or equal bit vectors (`bv_decide`, 20 s).
+
+### Loops
+
+Scope of this version: loops that are not nested, in a function that does not use the
+memory, with loop-free callees. Lean computes the trap test of one iteration (`h.trap1`),
+takes it as the candidate invariant and proves by induction on the loop fuel that no trap
+follows where it is false (`fN.loop_nt`). When the test at entry is `false` the function
+never traps (`fN.never_traps.holds`). Verdicts: proved, proved under a computed condition
+(sufficient, not exact), not proved. Termination of loops is not attempted: the fuel
+bound is stated for loop-free functions only.
+
+The candidate is not always inductive. On the dev split 104 loops are in scope: 89 are
+proved for all inputs, 3 under a condition, and 12 are not proved (`factorial`, `primes`
+and `powmod` in optimised builds, where the trap test of iteration k+1 does not follow
+from that of iteration k; the solver returns the counterexample to the induction step).
+
+### What the first full run found, and the fixes (`c2-E-dev-01` to `c2-E-props-dev`)
+
+The first run over the whole dev split proved 913 of 1,060 loop-free pairs (86.1%).
+Causes of the open ones, by reading the open case Lean reports:
+
+- `br_table` tests (`I32.isIdx v j`, defined through `toNat`) were opaque to the solver:
+  now rewritten to `v == j` (`I32.isIdx_bv`). Sparse `switch` statements compiled to
+  comparisons in one build and to a table jump in another are proved.
+- `a % b` against `a - a / b * b` (clang with and without optimisation): SAT solving does
+  not get through a 32-bit division in 20 s. Two lemmas (`sub_udiv_mul`, `sub_mul_udiv`)
+  normalise the second form first.
+- `a * b + (a ^ b)` against `b * a + (b ^ a)` in 64 bits: closed by ordered commutativity
+  rewriting before the solver is tried (and so kernel-only).
+- A separation condition on a **constant** address was not recorded (the sum `1024 + 4`
+  had been evaluated to a literal before the failure was logged), so the properties of a
+  function that writes its frame and reads a static variable were not derived, and every
+  pair with that build failed with it. Fixed in `w2l_omega`.
+
+### After the handover (commit `2af2790` and later)
+
+The handed-over code (`c92b04c`) had no complete run. Its run (`c2-E-props-dev`, committed
+as the baseline): 995 of 1,060 loop-free pairs proved equivalent (93.9%), 24 of them under
+a data-segment hypothesis; 33 not attempted (32 of them because of an indirect call). Then:
+
+- **Calls through a table.** A `call_indirect` through table 0 is planned when the table
+  is static in the sense of the semantics (`Module.staticTable`: not imported, every
+  active segment for table 0 at a constant offset; checked by the kernel in each proof),
+  has at most 256 entries, no entry of the call's type is an import, and at most 16
+  functions can be reached. Per call type the prover writes two lemmas,
+  both proved in the file: `ciT.tab` reads the table by evaluation in the kernel
+  (`lookupT module FT k = [some 3, none, …].getD k none` for every `k`, from
+  `lookupT_table`, which checks the bound and each entry by `decide`), and `ciT` turns
+  `callIndirectFn` into a test of the index (`bif I32.isIdx i 0 then f3 … else … .trap`).
+  The equations of the lifter are unchanged: `callIndirectFn` is the trusted semantics,
+  and `callIndirectFn_lookupT` connects it to `lookupT` for a host that does not manage
+  the table (`host.indirect = none`, a hypothesis of every statement that needs it: a
+  linked program has other rules for its tables).
+- **Equivalence on the whole state.** `FRes.state lo hi gsel tsel r` keeps, besides the
+  observation, the memory outside the dead stack range `[lo, hi)` and the values of the
+  selected globals, after a return, a trap or an exit. `eqsK` states
+  `FRes.state … (A.f …) = FRes.state … (B.g …)`; it implies the equivalence on the
+  observations (`FRes.obs_eq_of_state`). The globals of the two builds are matched
+  (`prove.global_match`): the stack pointer, globals exported under one name, the others
+  in order when their number and types agree; a pair whose function sets a global
+  without counterpart is not attempted. On a trap or an exit the stack pointer is left
+  out when a build may set it: a build with a frame stops with the frame allocated.
+- **Corresponding globals start equal.** The statement on the observations tied only
+  the stack pointer of the two builds; it now ties every matched global the functions
+  read. This is a change of definition (it adds hypotheses), and the results count the
+  proved pairs that use it.
+- **Address tests in another order.** `1024 + x` and `x + 1024` in the bounds test of
+  two builds were two different tests to the case analysis; a leaf where they contradict
+  each other is now closed after commutativity rewriting (`w2l_contra_comm`).
+- **Two faults found by the full runs.** In the first dev run the comparisons of `funcptr`
+  against `wopt-O3` failed in Lean with an unknown identifier: when only the second build
+  has a frame and the stack pointer is read, tying the globals renamed its variable after
+  the separation hypotheses had named it. Fixed in `28477bc`; the run was stopped and its
+  pair phase run again. The
+  regression after it (`c2-E2`) found two of workstream D's stack-free summaries lost
+  (595 to 593 of 603; `memgrow` with `wopt-O3` went from 27 s to over 10 minutes). The cause
+  was in the handed-over code: the constants in addresses were evaluated
+  (`BitVec.reduceToNat`, `Nat.reduceAdd`) in the discharger that the summaries share. That
+  discharger is D's again; the properties use their own (`w2l_dischc`, `w2l_callc`). The
+  side condition `host.indirect = none` is closed by `w2l_hp`, which matches that shape
+  syntactically; `assumption` had unified every side condition with the context. The
+  whole regression was run again on the fixed commit (`c2-E3`).
+- **Negative controls** for each of these (`bench/controls.py --only equiv`):
+  `equiv-state` (a different value stored, a global set to another value, another global
+  set, a write before a trap: proved on the observations and not on the whole state; a
+  global read against the corresponding one proved, against another one not),
+  `equiv-state-sorry-not-counted`, `equiv-indirect` (the same entries written differently
+  are proved; an index past the end of the shorter table and another entry are not),
+  `equiv-indirect-wrong-table` (the table lemma claims two entries swapped: the kernel
+  rejects it, and nothing that depends on it is counted). The last one found two faults
+  in the harness, both fixed: an error in the table lemmas did not fail the functions
+  that call through the table (they were reported with a summary that rested on an
+  admitted lemma; the axiom check still refused their properties), and Lean writes no
+  `.olean` for a file with errors, so the comparison imported the one of an earlier run.
+  Stale `.olean` files are now removed before every compilation (`check.py`, `prove.py`).
+
+### The numbers (`c2-E2-props-dev`, commit `28477bc`; `bench/RESULTS.md`, section E)
+
+Dev split, 355 modules, 1,251 functions:
+
+- frame contract: 1,250 of 1,251 functions (the one left is the `wat` module whose function
+  reaches an import, about which nothing is assumed);
+- loop-free functions: 621 of 623 attempted (not attempted: more than 64 paths, a call to an
+  import). For all 621 the summary, the exact trap condition and the fuel bound are derived:
+  504 never trap (496 kernel only, 8 with `bv_decide`), for 117 the exact condition under
+  which they trap is stated; the fuel bound holds for all 621 (kernel only);
+- loops: 104 in scope, 89 proved never to trap, 3 under a computed condition, 12 not proved;
+- build pairs without loops: **1,018 of 1,060 proved equivalent (96.0%)**, 732 kernel only and
+  286 with `bv_decide`. 24 of them under a data-segment hypothesis, so 994 (93.8%) without
+  one. 2 read a global other than the stack pointer that the statement ties; the stack
+  pointers are tied, where only one build has a frame, in 314 (299 of these were proved in
+  the baseline run without that tie). On the whole state: 761 of 1,060 (71.8%);
+- build pairs with a loop in a build: 1,370, none attempted.
+
+Compared with the baseline (`c2-E-props-dev`): 23 more pairs proved, none lost. 20 are
+`funcptr` (calls through the table), 3 are `as_globals` (the tied globals).
+
+The 42 loop-free pairs not proved, by cause (from the open case Lean prints):
+
+| pairs | program, function | cause |
+|---|---|---|
+| 16 | `funcptr` apply, apply_twice (10) and `switch_dense` classify, opcode_len (6): `zigcc` against the others | a read at a computed index of a table in a data segment, at 1024 in one build and at 16384 in the other. Both segments are offered as hypotheses, but the value at a symbolic index needs a case split over the (bounded) index, which the tactics do not do; a version that did took 8.5 minutes for one pair and was dropped (see "Dead ends") |
+| 2 | `as_funcref` apply, twice | the function references are kept in memory at different addresses in the two builds (read at 96 in one), so the two functions read different cells: not equivalent as stated |
+| 5 | `hexenc` hex_decode_byte: `clang-O0` against the others | Lean does not finish (deep recursion in the kernel in the baseline; stopped for memory here, rerun below) |
+| 5 | `utf8` utf8_encode against `wopt-O3` | Lean does not finish (heartbeat limit in `whnf`) |
+| 5 | `memgrow` grow_and_touch against `wopt-O3` | Lean does not finish (heartbeat limit) |
+| 4 | `memgrow` grow_and_touch, `clang-O0` against the others | an open case: `(pages << 16) + 16` does not overflow, which the tactics do not derive |
+| 2 | `globals_state` bump, next_id: `wopt-O3` against `zigcc` | a static variable at 1024 in one build and 16384 in the other: not equivalent as stated |
+| 1 | `as_memory` peek16 | an open case on a sign extension of a 16-bit load; not analysed further |
+| 1 | `z_loops` sum_to, ReleaseFast against ReleaseSmall | `n(n-1)/2 + n` against `(n+1)n/2` in 64-bit multiplication: true, beyond the SAT solver in 20 s |
+| 1 | `as_switch` tokenKind | not attempted: more than 64 paths |
+
+On the whole state, 257 of the pairs proved on the observations are not proved: 245 of them
+are a `wopt-O3` build against another. `wasm-opt -O3` of the unoptimised build turned the
+stack pointer into a constant and leaves the frame's stores at fixed addresses (17,400 and
+so on): that build writes memory the other builds do not, so the pairs are equivalent on
+the observations only, as they should be. The other 12: `globals_state` bump and next_id,
+`zigcc` against clang (8; the static variable is at 16384 and at 1024, and the observations
+agree only under the data-segment hypothesis that it still has its initial value), and
+`utf8` utf8_encode, `clang-O0` against the others (4; an open case, not analysed further).
+
+### Not done in E
+
+- Equivalence of functions with loops: 1,370 dev build pairs have a loop in a build and none
+  is attempted. Termination bounds for loops; summaries and exact trap conditions for
+  functions with loops; loops that are nested or use the memory (331 + 86 loop functions of
+  the dev split are out of scope for that reason); recursion; calls to imports.
+- A relation between two memories: two builds that keep the same data at different
+  addresses (a static variable at 1024 and at 16384, a table of function pointers or a
+  lookup table in a data segment at different addresses) are compared over one memory, so
+  such pairs are proved only where the data segments, as hypotheses, decide every read.
+  A read at a symbolic index of such a segment is not decided (16 dev pairs).
+- Scratch memory: a build whose frame was turned into fixed addresses by `wasm-opt` is
+  equivalent on the observations only; a statement that leaves such an area out is not
+  written.
+- The open cases listed above: `hexenc` with the unoptimised build, `memgrow` (an
+  overflow fact about `pages << 16`), `utf8` and `memgrow` against `wopt-O3` (heartbeat
+  limit), `as_memory` peek16, `z_loops` sum_to (64-bit multiplication), `as_switch`
+  tokenKind (more than 64 paths).
+- Calls through a table that is imported, managed by the host (`host.indirect`), larger
+  than 256 entries, or can reach more than 16 functions or an import.
+
 ## Dead ends
 
 - **Decode certificate as nested byte-list functions with one flat `bytes_eq`** (commit
@@ -827,3 +1024,10 @@ module uses `memory.init` or `data.drop`.
 - **Expecting downstream errors from a tampered leaf** in the negative controls. Because
   of the axiom fallback described above, only the tampered declaration itself errors;
   the controls now expect that error plus a tainted audit.
+- **Enumerating a bounded index to read a table in a data segment** (workstream E, not
+  committed). A tactic that found index terms in the addresses of reads, proved a bound
+  for them with `bv_decide` and split into one case per value, so that each read became a
+  constant address the data-segment hypothesis decides. It was meant for the `funcptr` and
+  `switch_dense` pairs whose tables are at different addresses; one pair took 8.5 minutes,
+  and errors inside the nested tactic blocks were turned into `sorry` rather than failures
+  (caught by counting error messages). Dropped before a full run; those 16 pairs stay open.

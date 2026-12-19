@@ -14,7 +14,7 @@ apart from the functions without.
 
 Writes bench/results/<run>/{results.json,summary.txt}.
 """
-import argparse, json, os, re, subprocess, sys, time
+import argparse, json, os, pickle, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -247,6 +247,7 @@ def main():
     ap.add_argument('-j', type=int, default=2)
     ap.add_argument('--timeout', type=int, default=900)
     ap.add_argument('--no-pairs', action='store_true')
+    ap.add_argument('--resume', action='store_true', help='skip modules and pairs finished by an earlier, interrupted run of the same name')
     a = ap.parse_args()
     man = json.load(open(os.path.join(ROOT, 'tracks', a.track, 'manifest.json') if a.track else os.path.join(ROOT, 'manifest.json')))
     mods = [m for m in man['modules'] if m['split'] == a.split]
@@ -267,8 +268,22 @@ def main():
     t0 = time.time()
     keep, done = {}, [0]
 
+    os.makedirs(os.path.join(outdir, 'done'), exist_ok=True)
+
+    def cached(key, fn):
+        f = os.path.join(outdir, 'done', re.sub(r'[^A-Za-z0-9]', '_', key) + '.pickle')
+        if a.resume and os.path.exists(f):
+            return pickle.load(open(f, 'rb')), True
+        r = fn()
+        pickle.dump(r, open(f + '.tmp', 'wb'))
+        os.replace(f + '.tmp', f)
+        return r, False
+
     def work(m):
-        r = eval_module(m, a.timeout, keep)
+        both, old = cached('m_' + m['id'], lambda: (lambda o: {'out': o, 'keep': keep.get(m['id'])})(eval_module(m, a.timeout, keep)))
+        r = both['out']
+        if old and both['keep'] is not None:
+            keep[m['id']] = both['keep']
         done[0] += 1
         bad = [f for f, d in r['functions'].items() if d['attempted'] and
                (not d['tree'] or d['no_trap']['status'] == 'failed' or d['terminates']['status'] == 'failed')]
@@ -297,7 +312,7 @@ def main():
         done[0] = 0
 
         def work2(t):
-            r = eval_pair(t[0], t[1], t[2], keep, a.timeout)
+            r, _ = cached('p_' + t[1]['id'] + '__' + t[2]['id'], lambda: eval_pair(t[0], t[1], t[2], keep, a.timeout))
             done[0] += 1
             bad = [e['label'] for e in r['pairs'] if e['status'] in ('residual', 'failed')]
             if r['error'] or bad:

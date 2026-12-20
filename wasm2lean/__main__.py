@@ -37,7 +37,7 @@ export on the store the program left, also after a trap or an exit), --report FI
 
 `python3 -m wasm2lean module.wasm -o Module.lean` (no subcommand) is `lift`.
 """
-import sys, json, argparse, os, re
+import sys, json, argparse, os, re, hashlib
 from .lift import ModuleLifter
 
 
@@ -77,6 +77,8 @@ def common(ap):
     g.add_argument('--strip-custom', action='store_true', help='certify the module without its custom sections')
     g.add_argument('--keep-custom', action='store_true', help='certify the file byte for byte, whatever its size')
     ap.add_argument('--report', help='write a JSON report here')
+    ap.add_argument('--expect-input-sha256', metavar='HEX',
+                    help='refuse a different raw input before checking or generating proofs')
     s = ap.add_mutually_exclusive_group()
     s.add_argument('--split', dest='split', action='store_true', default=None,
                    help='write several files (default for modules over 32 KB)')
@@ -87,6 +89,18 @@ def load(a):
     if not os.path.isfile(a.wasm):
         sys.exit('wasm2lean: no such file: %s' % a.wasm)
     data = open(a.wasm, 'rb').read()
+    if a.expect_input_sha256:
+        expected = a.expect_input_sha256.lower()
+        if not re.fullmatch(r'[0-9a-f]{64}', expected):
+            sys.exit('wasm2lean: expected 64 hexadecimal digits for --expect-input-sha256')
+        actual = hashlib.sha256(data).hexdigest()
+        if actual != expected:
+            # Never leave a successful report at the requested path for a mismatched input.
+            if a.report:
+                with open(a.report, 'w', encoding='utf-8') as out:
+                    json.dump({'check': {'certified': False, 'status': 'input-mismatch'},
+                               'input_sha256': actual, 'expected_input_sha256': expected}, out, indent=1)
+            sys.exit('wasm2lean: input SHA-256 mismatch; no certificate was checked')
     name = a.name or re.sub(r'[^A-Za-z0-9_]', '_', a.wasm.split('/')[-1].rsplit('.', 1)[0])
     if not name or os.path.basename(name) != name:
         sys.exit('wasm2lean: expected a namespace, not a path')
@@ -117,7 +131,14 @@ def load(a):
 
 def summary(ml, a):
     if a.report:
-        json.dump(ml.report, open(a.report, 'w'), indent=1)
+        ml.report['input_identity'] = {
+            'raw_sha256': hashlib.sha256(ml.orig).hexdigest(),
+            'certified_bytes_sha256': hashlib.sha256(ml.data).hexdigest(),
+            'raw_bytes': len(ml.orig), 'certified_bytes': len(ml.data),
+            'stripped_custom_sections': ml.stripped,
+        }
+        with open(a.report, 'w', encoding='utf-8') as out:
+            json.dump(ml.report, out, indent=1)
     rep = ml.report
     partial = [k for k, v in rep['functions'].items() if v['partial']]
     print('namespace %s: %d functions lifted (%d reach an instruction without semantics), %d skipped, %d equations'
@@ -347,6 +368,8 @@ def version():
     from . import __version__
     top = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     try:
+        if not os.path.exists(os.path.join(top, '.git')):
+            return 'wasm2lean ' + __version__
         rev = subprocess.run(['git', '-C', top, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True, timeout=10).stdout.strip()
     except Exception:
         rev = ''

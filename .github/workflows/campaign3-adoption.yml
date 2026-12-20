@@ -83,7 +83,18 @@ jobs:
         run: |
           cd "$ADOPTION_WORK"
           unset PYTHONPATH
-          "$ADOPTION_CLI" check "$ADOPTION_WASM" --func _start --keep-custom -d cert -j 2 --timeout 2700 --report lift.json
+          digest="$(cut -d ' ' -f 1 wasm.sha256)"
+          "$ADOPTION_CLI" check "$ADOPTION_WASM" --expect-input-sha256 "$digest" --func _start --keep-custom -d cert -j 2 --timeout 2700 --report lift.json
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          Path('changed.wasm').write_bytes(Path(os.environ['ADOPTION_WASM']).read_bytes() + b'\x00\x02\x01X')
+          PY
+          if "$ADOPTION_CLI" check changed.wasm --expect-input-sha256 "$digest" --func _start --report changed-input.json; then
+            echo 'The original recorded digest accepted different module bytes.' >&2
+            exit 1
+          fi
+          python3 -c 'import json; assert json.load(open("changed-input.json"))["certified"] is False'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

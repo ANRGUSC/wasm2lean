@@ -2,6 +2,8 @@
 name: Campaign 3 WASI evidence
 on:
   workflow_dispatch:
+  pull_request:
+    paths: ['.github/workflows/campaign3-wasi.yml', 'lean/Wasm2Lean/Wasi*.lean', 'lean/WasiMain.lean', 'lean/LinkMain.lean']
   push:
     branches: ['campaign3/wasi-fidelity']
     paths: ['.github/workflows/campaign3-wasi.yml', 'lean/Wasm2Lean/Wasi*.lean', 'lean/WasiMain.lean', 'lean/LinkMain.lean']
@@ -9,6 +11,7 @@ permissions:
   contents: read
 jobs:
   regression:
+    if: github.event_name != 'pull_request' || github.head_ref == 'campaign3/wasi-fidelity'
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     strategy:

@@ -57,10 +57,11 @@ jobs:
           mkdir -p "$work"
           echo "ADOPTION_WORK=$work" >> "$GITHUB_ENV"
           echo "ADOPTION_CLI=$envdir/bin/wasm2lean" >> "$GITHUB_ENV"
+          echo "WASM2LEAN_LEAN_DIR=$work/runtime" >> "$GITHUB_ENV"
           echo "XDG_CACHE_HOME=$RUNNER_TEMP/wasm2lean-cache" >> "$GITHUB_ENV"
           cd "$work"
           unset PYTHONPATH
-          XDG_CACHE_HOME="$RUNNER_TEMP/wasm2lean-cache" "$envdir/bin/wasm2lean" setup
+          XDG_CACHE_HOME="$RUNNER_TEMP/wasm2lean-cache" WASM2LEAN_LEAN_DIR="$work/runtime" "$envdir/bin/wasm2lean" setup
       - name: Record target identity and runtime smoke tests (not proofs)
         run: |
           cd "$ADOPTION_WORK"
@@ -95,6 +96,14 @@ jobs:
             exit 1
           fi
           python3 -c 'import json; assert json.load(open("changed-input.json"))["check"] == {"certified": False, "status": "input-mismatch"}'
+      - name: Replay accepted lifting certificates independently (not functional equivalence)
+        run: |
+          LEAN_BIN="$(cd "$WASM2LEAN_LEAN_DIR" && dirname "$(elan which lean)")"
+          export LEAN_BIN
+          name="c3-adoption-${GITHUB_RUN_ID}"
+          python3 bench/nanoda.py Coreutils --build-dir "$ADOPTION_WORK/cert" \
+            --library-dir "$WASM2LEAN_LEAN_DIR/.lake/build/lib/lean" --threads 2 --name "$name"
+          cp "bench/results/$name/nanoda.json" "$ADOPTION_WORK/independent-lift.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

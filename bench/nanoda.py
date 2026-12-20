@@ -4,7 +4,7 @@
   python3 bench/nanoda.py NAMESPACE [NAMESPACE ...] [--name RUN] [--threads N]
 
 NAMESPACE is a module already checked by Lean (`wasm2lean check`, `bench/run.py`): its root
-file lean/Generated/NAMESPACE.olean must exist.  For each, `leanexport` (lean4export) writes
+file lean/Generated/NAMESPACE.olean must exist (or use --build-dir and --library-dir).  For each, `leanexport` (lean4export) writes
 the whole environment of the root file (Lean's own library, the Wasm2Lean definitions and
 every declaration of the module) and `nanoda_bin`, a type checker for Lean 4 written
 independently of Lean's kernel, checks every declaration of it again.  Only `propext`,
@@ -96,15 +96,23 @@ def refused_as_expected(row):
 
 
 def main():
+    global GEN, LIB
     ap = argparse.ArgumentParser()
     ap.add_argument('modules', nargs='+')
     ap.add_argument('--controls', action='store_true', help='MODULES is one checked module; check the two controls on it')
     ap.add_argument('--name', default='nanoda-' + time.strftime('%Y%m%d-%H%M%S'))
     ap.add_argument('--threads', type=int, default=1)
+    ap.add_argument('--build-dir', default=GEN, help='directory of the certificate .olean files')
+    ap.add_argument('--library-dir', default=LIB, help='Lean project library directory containing Wasm2Lean.olean')
     a = ap.parse_args()
+    GEN, LIB = os.path.abspath(a.build_dir), os.path.abspath(a.library_dir)
+    if not os.path.isdir(GEN) or not os.path.isdir(LIB):
+        ap.error('the requested certificate and Lean library directories must exist')
     if a.controls and len(a.modules) != 1:
         ap.error('--controls takes one base module')
     for ns in a.modules:
+        if not all(part.isidentifier() for part in ns.split('.')):
+            ap.error('not a valid dotted module name: %s' % ns)
         if not os.path.isfile(os.path.join(GEN, ns.replace('.', os.sep) + '.olean')):
             ap.error('missing compiled module %s. Run wasm2lean check first.' % ns)
     out = os.path.join(ROOT, 'results', a.name)

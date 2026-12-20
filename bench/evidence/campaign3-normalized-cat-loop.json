@@ -78,5 +78,15 @@
       "output": "Checked 216988 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"
     }
   ],
-  "independent_replay_scope": "Separate from newly added drains_to_exact_eof and observed_eof, whose independent run is still in progress."
+  "independent_replay_scope": "Complete exact-byte loop-to-EOF theorem and observed EOF for the recorded canonical module; separately listed prior smaller proof clusters.",
+  "independent_replay_complete_loop": {
+    "module": "CatByteProgress",
+    "export_bytes": 917519217,
+    "t_export": 61.2,
+    "t_check": 275.3,
+    "rc": 0,
+    "ok": true,
+    "declarations": 216995,
+    "output": "Checked 216995 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"
+  }
 }

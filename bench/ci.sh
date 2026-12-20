@@ -37,6 +37,7 @@ step "2  lean library and runners"
 
 step "3  regression subset"
 python3 bench/test_cli.py || fail=1
+python3 bench/test_wasi_metadata.py || fail=1
 python3 bench/ci_build.py || fail=1          # the five corpus binaries the controls mutate
 python3 bench/spec.py fetch || fail=1
 python3 bench/regress.py --name ci --steps inplace,trap-store,spec,spec-cps,controls || fail=1

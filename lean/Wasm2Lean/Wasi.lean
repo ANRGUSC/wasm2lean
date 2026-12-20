@@ -99,6 +99,9 @@ structure State where
   files : List File
   /-- the directories below the preopened one -/
   dirs : List Path
+  /-- Host-observed directory sizes at the snapshot boundary, including `[]` for
+      the preopen. No POSIX filesystem allocation rule is assumed. -/
+  directorySizes : List (Path × Nat) := []
   /-- the descriptor table: `fds[n]` is descriptor `n` -/
   fds : List (Option Fd)
   /-- name of the preopened directory (descriptor 3) -/
@@ -114,8 +117,10 @@ structure State where
 /-- The initial state: descriptors 0, 1, 2 are the standard streams and 3 is the
     preopened directory. -/
 def State.init (args env : List (List UInt8)) (stdin : List UInt8) (files : List File) (dirs : List Path := [])
-    (preopen : List UInt8 := [47]) (clock : Nat := 1700000000000000000) (rng : Nat := 0x9E3779B97F4A7C15) : State :=
+    (preopen : List UInt8 := [47]) (clock : Nat := 1700000000000000000) (rng : Nat := 0x9E3779B97F4A7C15)
+    (directorySizes : List (Path × Nat) := []) : State :=
   { args := args, env := env, stdin := stdin, stdout := [], stderr := [], files := files, dirs := dirs,
+    directorySizes := directorySizes,
     fds := [some ⟨.stdin, 0, false, false⟩, some ⟨.stdout, 0, false, false⟩, some ⟨.stderr, 0, false, false⟩,
             some ⟨.dir [], 0, false, true⟩],
     preopen := preopen, clock := clock, rng := rng, faults := 0 }
@@ -355,6 +360,16 @@ def fdFdstatSetFlags (s : State) (fd flags : Nat) : Out :=
   | some d => ⟨ESUCCESS, [], setFd s fd (some { d with append := flags % 2 = 1 }), false⟩
   | none => fail s EBADF
 
+/-- The synthetic filesystem uses zero for a directory without host metadata.
+    A provided size is a snapshot, not a claim about the backing filesystem's
+    allocation algorithm. -/
+def dirSize (s : State) (p : Path) : Nat :=
+  ((s.directorySizes.find? (fun e => e.1 == p)).map Prod.snd).getD 0
+
+/-- Drop snapshot sizes for directories whose membership changed. -/
+def forgetDirSizes (s : State) (ps : List Path) : State :=
+  { s with directorySizes := s.directorySizes.filter (fun e => !(ps.contains e.1)) }
+
 /-- a `filestat` record (64 bytes): device and inode 0, one link, times 0 -/
 def filestat (ft size : Nat) : List UInt8 :=
   le 8 0 ++ le 8 0 ++ le 8 ft ++ le 8 1 ++ le 8 size ++ le 8 0 ++ le 8 0 ++ le 8 0
@@ -366,6 +381,7 @@ def fdFilestatGet (s : State) (fd p : Nat) : Out :=
     match s.files[i]? with
     | some f => ⟨ESUCCESS, [(p, filestat 4 f.data.length)], s, false⟩
     | none => fail s EBADF
+  | some ⟨.dir q, _, _, _⟩ => ⟨ESUCCESS, [(p, filestat 3 (dirSize s q))], s, false⟩
   | some d => ⟨ESUCCESS, [(p, filestat (filetype d.kind) 0)], s, false⟩
   | none => fail s EBADF
 
@@ -419,7 +435,7 @@ def pathOpen (m : Mem) (s : State) (dirfd path n oflags fdflags p : Nat) : Out :
     | .none =>
       if ¬ creat ∨ wantDir ∨ ¬ isDir s q.dropLast then fail s ENOENT else
       let i := s.files.length
-      let s0 := { s with files := s.files ++ [⟨q, [], true⟩] }
+      let s0 := forgetDirSizes { s with files := s.files ++ [⟨q, [], true⟩] } [q.dropLast]
       let (fd, s1) := allocFd s0 ⟨.file i, 0, app, false⟩
       ⟨ESUCCESS, [(p, le 4 fd)], s1, false⟩
 
@@ -429,7 +445,7 @@ def pathFilestatGet (m : Mem) (s : State) (dirfd path n p : Nat) : Out :=
   | .error e => fail s e
   | .ok q =>
     match lookup s q with
-    | .dir => ⟨ESUCCESS, [(p, filestat 3 0)], s, false⟩
+    | .dir => ⟨ESUCCESS, [(p, filestat 3 (dirSize s q))], s, false⟩
     | .file i => ⟨ESUCCESS, [(p, filestat 4 ((s.files.getD i ⟨[], [], false⟩).data.length))], s, false⟩
     | .none => fail s ENOENT
 
@@ -439,7 +455,9 @@ def pathUnlinkFile (m : Mem) (s : State) (dirfd path n : Nat) : Out :=
   | .error e => fail s e
   | .ok q =>
     match lookup s q with
-    | .file i => ⟨ESUCCESS, [], { s with files := s.files.set i { (s.files.getD i ⟨[], [], false⟩) with live := false } }, false⟩
+    | .file i =>
+      let st := { s with files := s.files.set i { (s.files.getD i ⟨[], [], false⟩) with live := false } }
+      ⟨ESUCCESS, [], forgetDirSizes st [q.dropLast], false⟩
     | .dir => fail s EISDIR
     | .none => fail s ENOENT
 
@@ -449,7 +467,9 @@ def pathCreateDirectory (m : Mem) (s : State) (dirfd path n : Nat) : Out :=
   | .error e => fail s e
   | .ok q =>
     match lookup s q with
-    | .none => if isDir s q.dropLast then ⟨ESUCCESS, [], { s with dirs := s.dirs ++ [q] }, false⟩ else fail s ENOENT
+    | .none => if isDir s q.dropLast then
+        ⟨ESUCCESS, [], forgetDirSizes { s with dirs := s.dirs ++ [q] } [q, q.dropLast], false⟩
+      else fail s ENOENT
     | _ => fail s EEXIST
 
 /-- `path_remove_directory(fd, path, path_len)` -/
@@ -461,13 +481,15 @@ def pathRemoveDirectory (m : Mem) (s : State) (dirfd path n : Nat) : Out :=
     | .dir =>
       if q = [] then fail s EINVAL else
       if nonEmpty s q then fail s ENOTEMPTY else
-      ⟨ESUCCESS, [], { s with dirs := s.dirs.filter fun d => !(d == q) }, false⟩
+      ⟨ESUCCESS, [], forgetDirSizes { s with dirs := s.dirs.filter fun d => !(d == q) } [q, q.dropLast], false⟩
     | .file _ => fail s ENOTDIR
     | .none => fail s ENOENT
 
 /-- everything named below `old` is named below `new` -/
 def moveTree (s : State) (old new : Path) : State :=
   { s with dirs := s.dirs.map (rebase old new),
+           directorySizes := (s.directorySizes.filter (fun e => e.1 != new)).map
+             (fun e => (rebase old new e.1, e.2)),
            files := s.files.map (fun f => if f.live then { f with path := rebase old new f.path } else f),
            fds := s.fds.map (fun d => match d with
              | some ⟨.dir p, a, b, c⟩ => some ⟨.dir (rebase old new p), a, b, c⟩
@@ -487,10 +509,12 @@ def pathRename (m : Mem) (s : State) (ofd opath on nfd npath nn : Nat) : Out :=
       | .file j =>
         if i = j then ⟨ESUCCESS, [], s, false⟩ else
         let fs := s.files.set j { (s.files.getD j ⟨[], [], false⟩) with live := false }
-        ⟨ESUCCESS, [], { s with files := fs.set i { (fs.getD i ⟨[], [], false⟩) with path := q } }, false⟩
+        ⟨ESUCCESS, [], forgetDirSizes
+          { s with files := fs.set i { (fs.getD i ⟨[], [], false⟩) with path := q } } [p.dropLast, q.dropLast], false⟩
       | .none =>
         if ¬ isDir s q.dropLast then fail s ENOENT else
-        ⟨ESUCCESS, [], { s with files := s.files.set i { (s.files.getD i ⟨[], [], false⟩) with path := q } }, false⟩
+        ⟨ESUCCESS, [], forgetDirSizes
+          { s with files := s.files.set i { (s.files.getD i ⟨[], [], false⟩) with path := q } } [p.dropLast, q.dropLast], false⟩
     | .dir =>
       if p = [] ∨ q = [] ∨ below p q then fail s EINVAL else
       match lookup s q with
@@ -498,9 +522,11 @@ def pathRename (m : Mem) (s : State) (ofd opath on nfd npath nn : Nat) : Out :=
       | .dir =>
         if p = q then ⟨ESUCCESS, [], s, false⟩ else
         if nonEmpty s q then fail s ENOTEMPTY else
-        ⟨ESUCCESS, [], moveTree { s with dirs := s.dirs.filter fun d => !(d == q) } p q, false⟩
+        ⟨ESUCCESS, [], forgetDirSizes
+          (moveTree { s with dirs := s.dirs.filter fun d => !(d == q) } p q) [p.dropLast, q.dropLast], false⟩
       | .none =>
-        if ¬ isDir s q.dropLast then fail s ENOENT else ⟨ESUCCESS, [], moveTree s p q, false⟩
+        if ¬ isDir s q.dropLast then fail s ENOENT else
+        ⟨ESUCCESS, [], forgetDirSizes (moveTree s p q) [p.dropLast, q.dropLast], false⟩
 
 /-- the entries of directory `d`: (name, file type), directories first, each kind in
     the order of creation -/

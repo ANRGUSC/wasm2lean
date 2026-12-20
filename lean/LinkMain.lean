@@ -31,7 +31,7 @@
                       "then": [...]} to FILE
 -/
 import Wasm2Lean.Run
-import Wasm2Lean.Wasi
+import Wasm2Lean.WasiSnapshot
 import Wasm2Lean.LinkRun
 open Wasm2Lean
 
@@ -84,21 +84,6 @@ partial def parseL (o : LOpts) : List String → Except String LOpts
 def bytesOfS (s : String) : List UInt8 := s.toUTF8.toList
 def natsOf (s : String) : List Nat := s.toUTF8.toList.map (·.toNat)
 def strOfN (l : List Nat) : String := String.fromUTF8! (ByteArray.mk (l.map UInt8.ofNat).toArray)
-
-partial def loadTreeL (d : System.FilePath) (pre : Wasi.Path) : IO (List Wasi.File × List Wasi.Path) := do
-  let ents ← System.FilePath.readDir d
-  let ents := ents.qsort (fun a b => a.fileName < b.fileName)
-  let mut fs : List Wasi.File := []
-  let mut ds : List Wasi.Path := []
-  for e in ents do
-    let p := pre ++ [bytesOfS e.fileName]
-    if (← e.path.isDir) then
-      let (f2, d2) ← loadTreeL e.path p
-      ds := ds ++ [p] ++ d2
-      fs := fs ++ f2
-    else
-      fs := fs ++ [⟨p, (← IO.FS.readBinFile e.path).toList, true⟩]
-  pure (fs, ds)
 
 def pathStrL (root : System.FilePath) (p : Wasi.Path) : System.FilePath :=
   p.foldl (fun acc c => acc / String.fromUTF8! (ByteArray.mk c.toArray)) root
@@ -193,10 +178,11 @@ def main (argv : List String) : IO UInt32 := do
   let stdin ← match o.stdin with
     | some f => do pure (← IO.FS.readBinFile f).toList
     | none => pure []
-  let (files, dirs) ← match o.dir with
-    | some d => loadTreeL d []
-    | none => pure ([], [])
-  let hs0 := Wasi.State.init ((o.argv0 :: o.args).map bytesOfS) (o.env.map bytesOfS) stdin files dirs
+  let snap ← match o.dir with
+    | some d => Wasi.loadSnapshot d
+    | none => pure ({} : Wasi.Snapshot)
+  let hs0 := Wasi.State.init ((o.argv0 :: o.args).map bytesOfS) (o.env.map bytesOfS) stdin snap.files snap.dirs
+    (directorySizes := snap.directorySizes)
   let ext : Nat → Host Wasi.State := fun i =>
     match layout.insts[i]? with
     | some it => Wasi.host it.mod o.nan o.strict

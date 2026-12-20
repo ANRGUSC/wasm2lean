@@ -29,7 +29,7 @@
   differential testing against production runtimes.
 -/
 import Wasm2Lean.Run
-import Wasm2Lean.Wasi
+import Wasm2Lean.WasiSnapshot
 import Wasm2Lean.Direct
 open Wasm2Lean
 
@@ -94,22 +94,6 @@ def countCalls (m : Module) (trace : List Event) : List (String × Nat) :=
     let c : Nat := counts.getD f 0
     if c > 0 then some (importName m f, c) else none
 
-/-- the files and directories below `d`, as the model names them -/
-partial def loadTree (d : System.FilePath) (pre : Wasi.Path) : IO (List Wasi.File × List Wasi.Path) := do
-  let ents ← System.FilePath.readDir d
-  let ents := ents.qsort (fun a b => a.fileName < b.fileName)
-  let mut fs : List Wasi.File := []
-  let mut ds : List Wasi.Path := []
-  for e in ents do
-    let p := pre ++ [bytesOf e.fileName]
-    if (← e.path.isDir) then
-      let (f2, d2) ← loadTree e.path p
-      ds := ds ++ [p] ++ d2
-      fs := fs ++ f2
-    else
-      fs := fs ++ [⟨p, (← IO.FS.readBinFile e.path).toList, true⟩]
-  pure (fs, ds)
-
 def pathStr (root : System.FilePath) (p : Wasi.Path) : System.FilePath :=
   p.foldl (fun acc c => acc / String.fromUTF8! (ByteArray.mk c.toArray)) root
 
@@ -127,11 +111,12 @@ def main (argv : List String) : IO UInt32 := do
       let stdin ← match o.stdin with
         | some f => do pure (← IO.FS.readBinFile f).toList
         | none => pure []
-      let (files, dirs) ← match o.dir with
-        | some d => loadTree d []
-        | none => pure ([], [])
+      let snap ← match o.dir with
+        | some d => Wasi.loadSnapshot d
+        | none => pure ({} : Wasi.Snapshot)
       let argv0 := o.argv0.getD ((System.FilePath.mk wasm).fileName.getD wasm)
-      let hs := Wasi.State.init ((argv0 :: args).map bytesOf) (o.env.map bytesOf) stdin files dirs (bytesOf o.preopen)
+      let hs := Wasi.State.init ((argv0 :: args).map bytesOf) (o.env.map bytesOf) stdin snap.files snap.dirs (bytesOf o.preopen)
+        (directorySizes := snap.directorySizes)
       let host := Wasi.host m o.nan o.strict
       let st0 : Store Wasi.State := m.initStore hs
       let unknown := (List.range m.nImportedFuncs).filter (fun f => (Wasi.fnOf m f).isNone) |>.map (importName m)

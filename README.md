@@ -88,6 +88,17 @@ python3 bench/regress.py --list              # all regression steps and their in
 python3 bench/campaign_totals.py             # recompute the table from the recorded data
 ```
 
+### WASI directory-size assumptions
+
+With `wasi-run --dir DIR`, the runner copies files and records the host-reported
+sizes of the initial directories, including the preopen. Both path and
+descriptor stat see that snapshot value; regular file size still comes from
+modeled contents. An abstract host without snapshot metadata uses zero, as do
+newly created directories and directories whose membership changes. This does
+not model a real filesystem's later allocation decisions, timestamps, rights,
+or link metadata. A reproducible concrete claim must record the initial
+directory sizes rather than assuming they agree across filesystems.
+
 ## What a lifted module contains
 
 For `unsigned gcd(unsigned a, unsigned b)` compiled by `clang -O2`:

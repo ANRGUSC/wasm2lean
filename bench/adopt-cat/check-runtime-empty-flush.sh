@@ -11,7 +11,7 @@ digest=316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0
 "$cli" check "$wasm" --expect-input-sha256 "$digest" --keep-custom -n Coreutils \
   --func 53 --no-callees --ready-schedule -j 1 \
   -d "$out" --timeout 1500 --report "$out/empty-flush-lift.json"
-(cd "$top/lean" && lake build Wasm2Lean)
+(cd "$top/lean" && lake build Showcase.WasiFrameWrites)
 export LEAN_PATH="$out:$top/lean/.lake/build/lib/lean"
 lean -j 1 "$here/CatRuntimeEmptyFlush.lean" > "$out/empty-flush-axioms.log"
 cat "$out/empty-flush-axioms.log"

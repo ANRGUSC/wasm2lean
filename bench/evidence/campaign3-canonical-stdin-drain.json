@@ -10,9 +10,12 @@
     778
   ],
   "proofs": [
-    "CatStdinDrain.state_words_after_write",
-    "CatStdinDrain.next_ready",
-    "CatStdinDrain.drains_to_actual_outer_eof"
+    "next_ready",
+    "quiet_frame_byte_after_read",
+    "quiet_frame_byte_after_write",
+    "drains_to_actual_outer_eof",
+    "outer_done_to_cleanup",
+    "drains_to_cleanup"
   ],
   "allowed_axioms": [
     "Classical.choice",
@@ -20,11 +23,17 @@
     "propext"
   ],
   "max_read_chunk_bytes": 65536,
-  "proves": "finite input drives exact default-branch n175 to n108 with empty stdin and stdout appended byte-for-byte, given a ready header, regular stdin/stdout descriptors, explicit fixed stack layout and loop budget greater than ceil(input bytes / 65536)",
-  "does_not_prove": [
-    "reachability of ready header from initial machine",
-    "outer cleanup or normal return",
-    "stdout error or short-write response beyond modeled stdout",
-    "independent replay of new theorem"
+  "proves": "finite input is copied byte-for-byte by exact default n175 through n108; if no outer inputs remain and the original buffered flag is zero, the checked result reaches n130 with the flag preserved and stdout exact",
+  "premises": [
+    "ready fixed header",
+    "modeled successful stdin/stdout descriptors",
+    "fuel budget greater than ceil(input bytes / 65536)",
+    "cleanup continuation requires no remaining input and zero buffered flag"
+  ],
+  "open": [
+    "prove startup establishes ready header and outer premises",
+    "run cleanup and top-level normal return",
+    "stdout short write/error beyond modeled stdout",
+    "independent replay of new composition"
   ]
 }

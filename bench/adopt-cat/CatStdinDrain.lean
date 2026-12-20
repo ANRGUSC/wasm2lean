@@ -57,6 +57,35 @@ theorem next_ready (m : Mem) (s : State) (ready : Ready m) : Ready (writeMem m s
   · rw [state_words_after_write _ _ _ (by decide)]
     exact cache_zero_word _ 1623784 4 (by simp [size_writeBytes]; exact ready.fit) (by decide)
 
+/-- The Rust stdin helper and host read leave the applet's smaller
+    stack-frame fields in this range untouched, including the buffered flag. -/
+theorem quiet_frame_byte_after_read (m : Mem) (s : State) (a : Nat)
+    (lower : 982368 ≤ a) (upper : a < 982528) :
+    (unlockedMem m s).load8 a = m.load8 a := by
+  have d : (s.stdin.take 65536).length ≤ 65536 := by
+    simpa only [List.length_take] using Nat.min_le_left 65536 s.stdin.length
+  dsimp only [unlockedMem, recordMem, readMem, copiedIn, readIov, putIov, preparedRead,
+    BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod]
+  rw [load8_after_away _ _ _ _ (by try simp only [le, List.length_range, List.length_map, List.length_cons, List.length_nil, List.length_replicate, BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod]; omega),
+      load8_after_away _ _ _ _ (by try simp only [le, List.length_range, List.length_map, List.length_cons, List.length_nil, List.length_replicate, BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod]; omega),
+      load8_after_away _ _ _ _ (by try simp only [le, List.length_range, List.length_map, List.length_cons, List.length_nil, List.length_replicate, BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod]; omega),
+      load8_after_away _ _ _ _ (by try simp only [le, List.length_range, List.length_map, List.length_cons, List.length_nil, List.length_replicate, BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod]; omega),
+      load8_after_away _ _ _ _ (by try simp only [le, List.length_range, List.length_map, List.length_cons, List.length_nil, List.length_replicate, BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod]; omega),
+      load8_after_away _ _ _ _ (by try simp only [le, List.length_range, List.length_map, List.length_cons, List.length_nil, List.length_replicate, BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod]; omega),
+      load8_after_away _ _ _ _ (by try simp only [le, List.length_range, List.length_map, List.length_cons, List.length_nil, List.length_replicate, BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod]; omega),
+      load8_after_away _ _ _ _ (by try simp only [le, List.length_range, List.length_map, List.length_cons, List.length_nil, List.length_replicate, BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod]; omega),
+      load8_after_away _ _ _ _ (by try simp only [le, List.length_range, List.length_map, List.length_cons, List.length_nil, List.length_replicate, BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod]; omega),
+      load8_after_away _ _ _ _ (by try simp only [le, List.length_range, List.length_map, List.length_cons, List.length_nil, List.length_replicate, BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod]; omega)]
+
+theorem quiet_frame_byte_after_write (m : Mem) (s : State) (a : Nat)
+    (lower : 982368 ≤ a) (upper : a < 982528) :
+    (writeMem m s).load8 a = m.load8 a := by
+  dsimp only [writeMem, outputIov, putIov, BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod]
+  rw [load8_after_away _ _ _ _ (Or.inr (by simp [le]; omega)),
+    load8_after_away _ _ _ _ (Or.inr (by simp [le]; omega)),
+    load8_after_away _ _ _ _ (Or.inr (by simp [le]; omega))]
+  exact quiet_frame_byte_after_read m s a lower upper
+
 #print axioms next_ready
 /-- A finite input reaches the actual outer loop with exactly the original
     byte sequence appended to stdout. Proof starts at the explicit checked
@@ -71,17 +100,17 @@ theorem drains_to_actual_outer_eof
     (ready : Ready m)
     (adequate : (s.stdin.length + 65535) / 65536 < budget) :
     ∃ mf tf finalPtr,
-      Coreutils.f17.n175 (Wasi.host Coreutils.module nan strict) (fuel+3) lf0 budget
+      (Coreutils.f17.n175 (Wasi.host Coreutils.module nan strict) (fuel+3) lf0 budget
         m ⟨s, trace⟩ 982368#32 g1 l0 982368#32 l2 l3 l4 l5 l6 l7 l8 l9 l10 l11 l12 l13 l14 l15 l16 l17 l18 l19 l20 l21 l22 l23 l24 l25 l26 l27 l28 l29 l30 l31 l32 l33 l34 l35 l36 l37 =
       Coreutils.f17.n108 (Wasi.host Coreutils.module nan strict) (fuel+3) lf0
-        mf ⟨{s with stdin := [], stdout := s.stdout ++ s.stdin}, tf⟩ 982368#32 g1 4294967295#32 982368#32 l2 l3 finalPtr l5 0#32 l7 l8 l9 l10 l11 l12 l13 l14 l15 l16 l17 l18 l19 l20 l21 l22 l23 l24 l25 l26 l27 l28 l29 l30 l31 l32 l33 l34 l35 l36 l37 := by
+        mf ⟨{s with stdin := [], stdout := s.stdout ++ s.stdin}, tf⟩ 982368#32 g1 4294967295#32 982368#32 l2 l3 finalPtr l5 0#32 l7 l8 l9 l10 l11 l12 l13 l14 l15 l16 l17 l18 l19 l20 l21 l22 l23 l24 l25 l26 l27 l28 l29 l30 l31 l32 l33 l34 l35 l36 l37) ∧ mf.load8 982477 = m.load8 982477 := by
   induction budget generalizing m s trace l0 l4 l6 with
   | zero => omega
   | succ budget ih =>
     by_cases empty : s.stdin = []
     · have edge := actual_eof strict nan fuel lf0 budget m s trace g1 ip ia ib
         l0 l2 l3 l4 l5 l6 l7 l8 l9 l10 l11 l12 l13 l14 l15 l16 l17 l18 l19 l20 l21 l22 l23 l24 l25 l26 l27 l28 l29 l30 l31 l32 l33 l34 l35 l36 l37 ready.fit ready.unlocked ready.cap ready.cursor ready.ending input empty
-      refine ⟨unlockedMem m s, readTrace m trace, l4, ?_⟩
+      refine ⟨unlockedMem m s, readTrace m trace, l4, ?_, quiet_frame_byte_after_read m s 982477 (by decide) (by decide)⟩
       have eq : readState s = {s with stdin := [], stdout := s.stdout ++ s.stdin} := by
         cases s
         simp_all only [readState, List.drop_nil, List.append_nil]
@@ -94,14 +123,55 @@ theorem drains_to_actual_outer_eof
       have smaller : (sn.stdin.length + 65535) / 65536 < budget := by
         simp only [sn, afterCopy, List.length_drop]
         omega
-      obtain ⟨mf, tf, finalPtr, end'⟩ := ih (writeMem m s) sn (writeTrace m s trace)
+      obtain ⟨mf, tf, finalPtr, end', flag⟩ := ih (writeMem m s) sn (writeTrace m s trace)
         (copyOutputCount s) (982688#32 + copyOutputCount s) 0#32 input output
         (next_ready m s ready) smaller
-      refine ⟨mf, tf, finalPtr, ?_⟩
+      refine ⟨mf, tf, finalPtr, ?_, flag.trans (quiet_frame_byte_after_write m s 982477 (by decide) (by decide))⟩
       have same : {sn with stdin := [], stdout := sn.stdout ++ sn.stdin} =
           {s with stdin := [], stdout := s.stdout ++ s.stdin} := by
         simp only [sn, afterCopy, transcript_step]
       rwa [same] at end'
 
+#print axioms quiet_frame_byte_after_read
+#print axioms quiet_frame_byte_after_write
 #print axioms drains_to_actual_outer_eof
+
+theorem outer_done_to_cleanup {σ : Type} (host : Host σ) (fuel lf0 : Nat)
+    (mem : Mem) (w : World σ) (g0 g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) (l5 : BitVec 32) (l6 : BitVec 32) (l7 : BitVec 32) (l8 : BitVec 32) (l9 : BitVec 32) (l11 : BitVec 64) (l12 : BitVec 32) (l13 : BitVec 32) (l14 : BitVec 32) (l15 : BitVec 32) (l16 : BitVec 64) (l17 : BitVec 32) (l18 : BitVec 32) (l19 : BitVec 32) (l20 : BitVec 64) (l21 : BitVec 64) (l22 : BitVec 64) (l23 : BitVec 64) (l24 : BitVec 64) (l25 : BitVec 32) (l26 : BitVec 32) (l27 : BitVec 32) (l28 : BitVec 64) (l29 : BitVec 32) (l30 : BitVec 64) (l31 : BitVec 32) (l32 : BitVec 32) (l33 : BitVec 32) (l34 : BitVec 32) (l35 : BitVec 64) (l36 : BitVec 32) (l37 : BitVec 64) (l10 : BitVec 32)
+    (noPending : l8 = l2) (finished : l3 = 0#32)
+    (noBuffered : mem.load8 (l1.toNat+109) = some 0#8) :
+    Coreutils.f17.n108 host (fuel+1) (lf0+1) mem w g0 g1 l0 l1 l2 l3 l4 l5 l6 l7 l8 l9 l10 l11 l12 l13 l14 l15 l16 l17 l18 l19 l20 l21 l22 l23 l24 l25 l26 l27 l28 l29 l30 l31 l32 l33 l34 l35 l36 l37 =
+    Coreutils.f17.n130 host (fuel+1) mem w g0 g1 l0 l1 l2 l3 l4 l5 l8 l7 l8 l9 l10 l11 l12 l13 l14 l15 l16 l17 l18 l19 l20 l21 l22 l23 l24 l25 l26 l27 l28 l29 l30 l31 l32 l33 l34 l35 l36 l37 := by
+  rw [Coreutils.f17.n108.eq_succ, finished, noPending]
+  simp only [Coreutils.f17.n111.eq, Coreutils.f17.n114.eq_succ, Coreutils.f17.n119.eq,
+    beq_self_eq_true, I32.ofBool, I32.isZero_eq, BitVec.reduceBEq, sealv_eq,
+    Bool.cond_false, Bool.cond_true, noBuffered, optK, BitVec.setWidth_zero]
+#print axioms outer_done_to_cleanup
+theorem drains_to_cleanup
+    (strict : Bool) (nan : NanChoice) (fuel lf0 budget : Nat)
+    (m : Mem) (s : State) (trace : List Event) (g1 : BitVec 32)
+    (l0 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) (l5 : BitVec 32) (l6 : BitVec 32) (l7 : BitVec 32) (l8 : BitVec 32) (l9 : BitVec 32) (l10 : BitVec 32) (l11 : BitVec 64) (l12 : BitVec 32) (l13 : BitVec 32) (l14 : BitVec 32) (l15 : BitVec 32) (l16 : BitVec 64) (l17 : BitVec 32) (l18 : BitVec 32) (l19 : BitVec 32) (l20 : BitVec 64) (l21 : BitVec 64) (l22 : BitVec 64) (l23 : BitVec 64) (l24 : BitVec 64) (l25 : BitVec 32) (l26 : BitVec 32) (l27 : BitVec 32) (l28 : BitVec 64) (l29 : BitVec 32) (l30 : BitVec 64) (l31 : BitVec 32) (l32 : BitVec 32) (l33 : BitVec 32) (l34 : BitVec 32) (l35 : BitVec 64) (l36 : BitVec 32) (l37 : BitVec 64)
+    (ip op : Nat) (ia ib oa ob : Bool)
+    (input : getFd s 0 = some ⟨.stdin, ip, ia, ib⟩)
+    (output : getFd s 1 = some ⟨.stdout, op, oa, ob⟩)
+    (ready : Ready m)
+    (adequate : (s.stdin.length + 65535) / 65536 < budget)
+    (pendingDone : l8 = l2) (remainingZero : l3 = 0#32)
+    (quiet : m.load8 982477 = some 0#8) :
+    ∃ mf tf finalPtr,
+      Coreutils.f17.n175 (Wasi.host Coreutils.module nan strict) (fuel+3) (lf0+1) budget
+        m ⟨s, trace⟩ 982368#32 g1 l0 982368#32 l2 l3 l4 l5 l6 l7 l8 l9 l10 l11 l12 l13 l14 l15 l16 l17 l18 l19 l20 l21 l22 l23 l24 l25 l26 l27 l28 l29 l30 l31 l32 l33 l34 l35 l36 l37 =
+      Coreutils.f17.n130 (Wasi.host Coreutils.module nan strict) (fuel+3)
+        mf ⟨{s with stdin := [], stdout := s.stdout ++ s.stdin}, tf⟩ 982368#32 g1 4294967295#32 982368#32 l2 l3 finalPtr l5 l8 l7 l8 l9 l10 l11 l12 l13 l14 l15 l16 l17 l18 l19 l20 l21 l22 l23 l24 l25 l26 l27 l28 l29 l30 l31 l32 l33 l34 l35 l36 l37 := by
+  obtain ⟨mf, tf, finalPtr, drained, flag⟩ :=
+    drains_to_actual_outer_eof strict nan fuel (lf0+1) budget m s trace g1
+      l0 l2 l3 l4 l5 l6 l7 l8 l9 l10 l11 l12 l13 l14 l15 l16 l17 l18 l19 l20 l21 l22 l23 l24 l25 l26 l27 l28 l29 l30 l31 l32 l33 l34 l35 l36 l37 ip op ia ib oa ob input output ready adequate
+  have noBuffered : mf.load8 ((982368#32).toNat+109) = some 0#8 := flag.trans quiet
+  refine ⟨mf, tf, finalPtr, drained.trans ?_⟩
+  exact outer_done_to_cleanup (Wasi.host Coreutils.module nan strict) (fuel+2) lf0 mf
+    ⟨{s with stdin := [], stdout := s.stdout ++ s.stdin}, tf⟩ 982368#32 g1
+    4294967295#32 982368#32 l2 l3 finalPtr l5 0#32 l7 l8 l9 l11 l12 l13 l14 l15 l16 l17 l18 l19 l20 l21 l22 l23 l24 l25 l26 l27 l28 l29 l30 l31 l32 l33 l34 l35 l36 l37 l10
+    pendingDone remainingZero noBuffered
+
+#print axioms drains_to_cleanup
 end CatStdinDrain

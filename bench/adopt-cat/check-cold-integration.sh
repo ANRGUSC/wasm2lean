@@ -16,7 +16,8 @@ cd "$top/lean"
 lake build Showcase.InitialDataBounds Showcase.WasiFrameWrites Showcase.WasiCatArguments
 export LEAN_PATH="$out:$top/lean/.lake/build/lib/lean"
 for mod in CatInitialMachine CatStartupPrefix CatMainEntryByte CatThreadBootstrap CatMainFirstStep \
-           CatArgvFirstStep CatFirstAllocation CatArgvColdIntegration; do
+           CatArgvFirstStep CatFirstAllocation CatArgvColdIntegration CatArgvWarmIntegration CatArgvBridge \
+           CatArgvActualWriteback CatArgvDirectFirst CatArgvExactInitialCalls; do
   lean -j 1 -o "$out/$mod.olean" "$here/$mod.lean" > "$out/$mod-axioms.log"
   cat "$out/$mod-axioms.log"
 done
@@ -31,4 +32,8 @@ for name in ("ready_malloc_size", "ready_malloc_heap_word", "real_arg_allocation
     line = re.search(r"^'CatArgvColdIntegration\." + name + r"' depends on axioms: \[([^\]]+)\]$", log, re.M)
     if not line or not set(map(str.strip, line[1].split(","))) <= allowed:
         raise SystemExit("integrated canonical allocation proof gate failed: " + name)
+continuation = (d / "CatArgvExactInitialCalls-axioms.log").read_text()
+m = re.search(r"^'CatArgvExactInitialCalls\.thunk_reads_frozen_argv' depends on axioms: \[([^\]]+)\]$", continuation, re.M)
+if not m or not set(map(str.strip, m[1].split(","))) <= {"Classical.choice", "Quot.sound", "propext"}:
+    raise SystemExit("canonical startup argv continuation kernel-only gate failed")
 PY

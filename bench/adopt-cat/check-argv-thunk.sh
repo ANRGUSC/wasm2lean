@@ -17,6 +17,7 @@ export LEAN_PATH="$out:$top/lean/.lake/build/lib/lean"
   lean -j 1 "$here/CatArgvFirstStep.lean"
   lean -j 1 "$here/CatArgvDirectFirst.lean"
   lean -j 1 "$here/CatArgvCleanup.lean"
+  lean -j 1 "$here/CatArgvReturnTail.lean"
 } > "$out/argv-thunk-axioms.log"
 cat "$out/argv-thunk-axioms.log"
 python3 - "$out/argv-thunk-axioms.log" <<'PY'
@@ -31,7 +32,9 @@ for name in ("reaches_vector_allocation", "argument_size_writes_preserve_heap_wo
         raise SystemExit("argv thunk kernel-only gate failed")
 checks = {"CatArgvDirectFirst": ("allocator_return_continues", "second_return_and_argument_bytes"),
           "CatArgvCleanup": ("releases_temporary_argv", "live_string_selects_return_vector",
-                             "return_vector_requests_48")}
+                             "return_vector_requests_48"),
+          "CatArgvReturnTail": ("return_allocation_success", "one_item_return_stores",
+                               "drops_prior_vec_and_returns")}
 for module, names in checks.items():
     for name in names:
         match = re.search(r"^\x27" + module + r"\." + name + r"\x27 depends on axioms: \[([^\]]+)\]$", log, re.M)

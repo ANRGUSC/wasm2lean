@@ -2,22 +2,19 @@
 name: Large module checks
 on:
   workflow_dispatch:
-  push:
-    branches: [campaign2/I-use]
-    paths: [.github/workflows/scale.yml]
 permissions:
   contents: read
 
 jobs:
   certify:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[run scale]')
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     strategy:
       fail-fast: false
       matrix:
-        module: [large_1m_b, tree_sitter, harfbuzz, quickjs, rollup, harfbuzz_subset, sql_js, sqlite3, brotli_wasm, resvg]
+        module: [large_064k_a, large_064k_b, large_128k_a, large_128k_b, large_256k_a, large_512k_a, large_1m_a, large_1m_b, tree_sitter, harfbuzz, quickjs, rollup, harfbuzz_subset, sql_js, sqlite3, brotli_wasm, resvg]
     env:
+      RUN: scale-${{ github.run_id }}
       MODULE: ${{ matrix.module }}
     steps:
       - uses: actions/checkout@v4
@@ -34,28 +31,28 @@ jobs:
           cd lean
           lake build Wasm2Lean w2lrun
           echo "LEAN_BIN=$(dirname "$(elan which lean)")" >> "$GITHUB_ENV"
-      - name: Resume the eight generated modules
-        if: matrix.module == 'large_1m_b'
+      - name: Check one generated development module
+        if: startsWith(matrix.module, 'large_')
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q clang-18 lld-18
           export PATH="/usr/lib/llvm-18/bin:$PATH"
           clang --version
-          python3 bench/tracks/large/build.py large_1m_b
-          python3 -u bench/run.py eval --split dev --track large --name c2-C3-large-dev -j 1 --lean-jobs 1 --timeout 12000 --resume
+          python3 bench/tracks/large/build.py "$MODULE"
+          python3 -u bench/run.py eval --split dev --track large --name "$RUN" --filter "^large/$MODULE/" -j 1 --lean-jobs 1 --timeout 12000
       - name: Check one pinned third-party module
-        if: matrix.module != 'large_1m_b'
+        if: "${{ !startsWith(matrix.module, 'large_') }}"
         run: |
           python3 -I bench/fetch_npm.py bench/tracks/large/ood.json "$RUNNER_TEMP/ood"
-          printf '%s run=c2-C2-large-ood commit=%s dirty=no module=%s kind=ood\n' "$(date -u '+%F %T')" "$GITHUB_SHA" "$MODULE" | tee touch.log
-          python3 -u bench/wild.py --dir "$RUNNER_TEMP/ood" --name c2-C2-large-ood --prefix O_ --by-size --resume -j 1 --timeout 30000 --filter "^$MODULE[.]wasm$"
+          printf '%s run=%s commit=%s dirty=no module=%s kind=ood\n' "$(date -u '+%F %T')" "$RUN" "$GITHUB_SHA" "$MODULE" | tee touch.log
+          python3 -u bench/wild.py --dir "$RUNNER_TEMP/ood" --name "$RUN" --prefix O_ --by-size -j 1 --timeout 30000 --filter "^$MODULE[.]wasm$"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: scale-${{ matrix.module }}
           path: |
-            bench/results/c2-C3-large-dev/results.json
-            bench/results/c2-C3-large-dev/summary.txt
-            bench/results/c2-C2-large-ood/wild.json
+            bench/results/scale-${{ github.run_id }}/results.json
+            bench/results/scale-${{ github.run_id }}/summary.txt
+            bench/results/scale-${{ github.run_id }}/wild.json
             touch.log
           if-no-files-found: error

@@ -12,11 +12,12 @@ process, against the number of instructions (log scale).  No plotting library: t
 written by hand.
 """
 import argparse, glob, json, math, os, sys
+from html import escape
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
 SURFACE, INK, INK2, GRID = '#ffffff', '#191919', '#666666', '#e5e5e5'
-SERIES = ['#257de0', '#f47230', '#00b894']   # categorical slots 1 to 3 (validated default palette)
+SERIES = ['#697586', '#0060ab', '#a54810']
 
 
 def split_label(arg, default):
@@ -48,6 +49,9 @@ def load_wild(arg):
     d = os.path.join(ROOT, 'results', run)
     out = []
     for r in json.load(open(os.path.join(d, 'wild.json'))):
+        if not r.get('instrs') or not r.get('audit_ok') or r.get('certified') != r['funcs']:
+            print(f"{r['module']}: incomplete certification, excluded from timing plot", file=sys.stderr)
+            continue
         out.append(dict(name=os.path.basename(r['module']).replace('.wasm', ''), split='third party', bytes=r['bytes'],
                         functions=r['funcs'], instrs=r['instrs'], items=r['funcs'], passed=r.get('certified', 0),
                         wall=r['t_lean'], cpu=r['cpu_lean'], mb=r['rss_mb'], files=r.get('files'),
@@ -79,22 +83,25 @@ def svg(rows, path):
         if r['kind'] not in kinds:
             kinds.append(r['kind'])
     xs = [r['instrs'] for r in rows]
-    lo, hi = 10 ** math.floor(math.log10(min(xs))), 10 ** math.ceil(math.log10(max(xs)))
+    lo, hi = min(xs) / 1.18, max(xs) * 1.18
+    if len(kinds) > len(SERIES):
+        raise ValueError('up to three series per chart')
     out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" '
            'font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12">' % (W, H, W, H),
+           '<title>Lean checking time and peak memory by Wasm instruction count</title>',
            '<rect width="%d" height="%d" fill="%s"/>' % (W, H, SURFACE),
            '<text x="24" y="28" font-size="15" fill="%s">Checking cost against module size (large-modules track)</text>' % INK]
     # legend, one row above the panels
     lx = 24
     for i, k in enumerate(kinds if len(kinds) > 1 else []):
         out.append('<circle cx="%d" cy="50" r="5" fill="%s"/>' % (lx + 5, SERIES[i]))
-        out.append('<text x="%d" y="54" fill="%s">%s</text>' % (lx + 15, INK2, k))
+        out.append('<text x="%d" y="54" fill="%s">%s</text>' % (lx + 15, INK2, escape(k)))
         lx += 30 + 7 * len(k)
     pw, ph, top = 400, 270, 110
     for p, (title, f) in enumerate(panels):
         x0 = 70 + p * (pw + 100)
         ys = [f(r) for r in rows]
-        ymax = max(ys) * 1.15
+        ymax = max(ys) * 1.15 or 1
         step = 10 ** math.floor(math.log10(ymax / 2)) if ymax > 0 else 1
         while ymax / step > 6:
             step *= 2
@@ -106,12 +113,14 @@ def svg(rows, path):
             out.append('<line x1="%d" x2="%d" y1="%.1f" y2="%.1f" stroke="%s" stroke-width="1"/>' % (x0, x0 + pw, Y(t), Y(t), GRID))
             out.append('<text x="%d" y="%.1f" text-anchor="end" fill="%s">%s</text>' % (x0 - 6, Y(t) + 4, INK2, ('%g' % t)))
             t += step
-        d = lo
-        while d <= hi:
+        # For two decades of inputs, include 20k and 50k as well as 100k.
+        factors = (1, 2, 5) if hi / lo < 1000 else (1,)
+        ticks = [m * 10**p for p in range(math.floor(math.log10(lo)), math.ceil(math.log10(hi)) + 1)
+                 for m in factors if lo <= m * 10**p <= hi]
+        for d in ticks or [xs[0]]:
             out.append('<line x1="%.1f" x2="%.1f" y1="%d" y2="%d" stroke="%s" stroke-width="1"/>' % (X(d), X(d), top + ph, top + ph + 4, INK2))
             out.append('<text x="%.1f" y="%d" text-anchor="middle" fill="%s">%s</text>' % (
                 X(d), top + ph + 18, INK2, '{:,}'.format(int(d))))
-            d *= 10
         out.append('<text x="%d" y="%d" text-anchor="middle" fill="%s">Wasm instructions in the module (log scale)</text>' % (
             x0 + pw / 2, top + ph + 38, INK2))
         for i, k in enumerate(kinds):
@@ -121,9 +130,10 @@ def svg(rows, path):
                     SERIES[i], ' '.join('%.1f,%.1f' % (X(a), Y(b)) for a, b, _ in pts)))
             for a, b, nm in pts:
                 out.append('<circle cx="%.1f" cy="%.1f" r="5" fill="%s" stroke="%s" stroke-width="2"><title>%s: %s instructions, %.2f</title></circle>' % (
-                    X(a), Y(b), SERIES[i], SURFACE, nm, '{:,}'.format(a), b))
+                    X(a), Y(b), SERIES[i], SURFACE, escape(nm), '{:,}'.format(a), b))
     out.append('</svg>')
-    open(path, 'w').write('\n'.join(out) + '\n')
+    with open(path, 'w') as dest:
+        dest.write('\n'.join(out) + '\n')
 
 
 def main():

@@ -1,12 +1,45 @@
 """Regression gates must catch missing, shortened and contradictory reports."""
+import json
 from pathlib import Path
+import subprocess
+import sys
+import tempfile
 import unittest
-from regress import verdict
+from xml.etree import ElementTree
+from regress import STEPS, verdict
+from scaling import svg
 
 RESULTS = Path(__file__).resolve().parent / 'results'
 
 
 class RegressionGates(unittest.TestCase):
+    def test_last_lifter_error_survives_resume(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            cmd = [sys.executable, RESULTS.parent / 'wild.py', '--name', root / 'run', '--dir', root]
+            self.assertEqual(subprocess.run(cmd, capture_output=True).returncode, 2)
+            (root / 'broken.wasm').write_bytes(b'invalid')
+            for args in ([], ['--resume']):
+                p = subprocess.run(cmd + args, capture_output=True)
+                self.assertEqual(p.returncode, 1, p.stderr)
+                rows = json.loads((root / 'run/wild.json').read_text())
+                self.assertEqual(len(rows), 1)
+                self.assertIn('error', rows[0])
+                self.assertEqual(rows[0]['certified'], 0)
+
+    def test_plot_one_point_and_escape_names(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'one.svg'
+            svg([dict(name='x&y', kind='<a>', instrs=1000, cpu=0, mb=0, line=False)], path)
+            root = ElementTree.parse(path)
+            self.assertIn('x&y', ''.join(root.getroot().itertext()))
+
+    def test_every_step_needs_a_report(self):
+        for step in STEPS:
+            self.assertFalse(verdict(step, 0, 'done'), step)
+        self.assertFalse(verdict('controls', 0, 'controls and stress cases: all as expected'))
+        self.assertFalse(verdict('trap-mutants', 0, '1 mutant, 1 killed by bench/trap_store.py'))
+
     def test_spec_link_needs_both_totals(self):
         all_rows = 'files 260  commands 65529  pass 27590  fail 0  skip 37939\n'
         subset = 'files that link instances 34  commands 6720  pass 761  fail 0  skip 5959\n'

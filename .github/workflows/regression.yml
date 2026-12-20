@@ -2,13 +2,10 @@
 name: Full regression
 on:
   workflow_dispatch:
-  push:
-    branches: [campaign2/I-use]
 permissions:
   contents: read
 jobs:
   regression:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[run regression]')
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     strategy:
@@ -18,7 +15,7 @@ jobs:
     env:
       GROUP: ${{ matrix.group }}
       RUSTUP_TOOLCHAIN: 1.97.0
-      RUN: c2-I
+      RUN: full-${{ github.run_id }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -76,10 +73,10 @@ jobs:
         with:
           name: regression-${{ matrix.group }}
           path: |
-            bench/results/c2-I-*/*.json
-            bench/results/c2-I-*/*.txt
-            bench/results/c2-I-*/*.md
-            bench/results/c2-I-regression/work/*.log
+            bench/results/full-${{ github.run_id }}-*/*.json
+            bench/results/full-${{ github.run_id }}-*/*.txt
+            bench/results/full-${{ github.run_id }}-*/*.md
+            bench/results/full-${{ github.run_id }}-regression/work/*.log
             touch.log
             manifest.diff
           if-no-files-found: error

@@ -40,6 +40,14 @@ def unsupported_ops(m):
     return c
 
 
+def save_rows(path, rows):
+    # A crash during the next write should not lose an earlier first touch.
+    with open(path + '.tmp', 'w') as f:
+        json.dump(rows, f, indent=1)
+        f.write('\n')
+    os.replace(path + '.tmp', path)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--filter', default=None)
@@ -60,6 +68,8 @@ def main():
     files = sorted(f for f in os.listdir(a.dir) if f.endswith('.wasm'))
     if a.filter:
         files = [f for f in files if re.search(a.filter, f)]
+    if not files:
+        ap.error('no .wasm files selected')
     if a.by_size:
         files.sort(key=lambda f: os.path.getsize(os.path.join(a.dir, f)))
     rows = []
@@ -80,6 +90,7 @@ def main():
         except Exception as e:      # noqa
             row.update(error='lifter: %s: %s' % (type(e).__name__, str(e)[:200]), funcs=0, lifted=0, certified=0)
             rows.append(row)
+            save_rows(wj, rows)
             print('%-40s LIFTER ERROR %s' % (f, row['error']), flush=True)
             continue
         rep = ml.report
@@ -116,13 +127,15 @@ def main():
         print('%-40s %6dB funcs=%-4d lifted=%-4d certified=%-4d eqs=%-5d files=%-3d lean=%.0fs cpu=%.0fs rss=%.0fMB %s' % (
             f, len(data), nfun, len(lifted), len(certified), rep['equations'], row['files'], row['t_lean'], row['cpu_lean'], row['rss_mb'],
             row.get('lean_error', '')[:120]), flush=True)
-        json.dump(rows, open(os.path.join(outdir, 'wild.json'), 'w'), indent=1)
+        save_rows(wj, rows)
     F = sum(r['funcs'] for r in rows); L = sum(r['lifted'] for r in rows); C = sum(r['certified'] for r in rows)
     print('\nmodules %d   functions %d   lifted %d (%.1f%%)   certified %d (%.1f%%)' % (
         len(rows), F, L, 100.0 * L / max(F, 1), C, 100.0 * C / max(F, 1)))
     ff = sum(r.get('frame_functions', 0) for r in rows); fd = sum(r.get('frame_framed', 0) for r in rows)
     if ff:
         print('frame contracts (kernel-checked effect other than "anything"): %d of %d functions  %.2f%%' % (fd, ff, 100.0 * fd / ff))
+    if any(r.get('error') for r in rows):
+        sys.exit(1)
 
 
 if __name__ == '__main__':

@@ -99,6 +99,19 @@ def verdict(step, rc, text):
     """Reject absent totals, smaller runs and regressions against recorded results."""
     if rc != 0 or not text.strip():
         return False
+    if step == 'controls':
+        return (len(re.findall(r'^ok +control ', text, re.M)) >= 110
+                and len(re.findall(r'^ok +stress ', text, re.M)) >= 4
+                and 'controls and stress cases: all as expected' in text)
+    if step == 'trap-store':
+        return bool(re.search(r'^27 cases .*163 steps: all of direct, cps, link, link-cps, node, wasmtime '
+                              r'agree and every stated expectation holds', text, re.M))
+    if step == 'trap-mutants':
+        return '13 mutants, 13 killed by bench/trap_store.py' in text and 'the unmodified copy passes' in text
+    if step == 'inplace':
+        return 'in-place writes on a memory of 257 pages, growth by 4096 pages: all as expected' in text
+    if step == 'wasi-divergent':
+        return '3 programs, 0 disagreements with the runtime of the same kind' in text
     if step.startswith('spec'):
         # The linked subset is printed last. Its zero failures cannot excuse
         # failures in the full set of scripts.
@@ -142,7 +155,7 @@ def verdict(step, rc, text):
             if not m or int(m[2]) != count or not floor <= int(m[1]) <= count:
                 return False
         return not re.search(r'^ERROR ', text, re.M)
-    return True
+    return False
 
 
 def main():

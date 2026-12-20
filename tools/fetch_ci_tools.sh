@@ -6,8 +6,8 @@
 #
 #   DEST/wasm-tools/wasm-tools   wasm-tools 1.264.0: bench/spec.py turns the .wast files of the
 #                                official suite into binaries with it ($WASM_TOOLS)
-#   DEST/wasmtime/wasmtime       wasmtime 45.0.0: the second reference runtime of
-#                                bench/trap_store.py ($WASMTIME); Node is the first
+#   DEST/wasmtime/wasmtime       wasmtime 45.0.0, the command line runtime
+#   DEST/wasmtime-py             wasmtime 51.0.0, keeping instances live across calls
 set -eu
 DEST=${1:-$(dirname "$0")}
 ARCH=$(uname -m)
@@ -33,6 +33,9 @@ if [ ! -x "$DEST/wasmtime/wasmtime" ]; then
   mkdir -p "$DEST/wasmtime"
   tar -xJf "$T/wt.tar.xz" -C "$DEST/wasmtime" --strip-components=1
   rm -rf "$T"
+fi
+if [ ! -d "$DEST/wasmtime-py/wasmtime" ]; then
+  python3 -m pip install --quiet --target "$DEST/wasmtime-py" wasmtime==51.0.0
 fi
 "$DEST/wasm-tools/wasm-tools" --version
 "$DEST/wasmtime/wasmtime" --version

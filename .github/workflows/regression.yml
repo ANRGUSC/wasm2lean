@@ -60,7 +60,6 @@ jobs:
           esac
       - name: Check regression
         run: |
-          if [[ $GROUP == core ]]; then python3 -m pip install --target tools/wasmtime-py wasmtime==51.0.0; fi
           python3 bench/test_regress.py
           bash bench/regression_group.sh "$GROUP" "$RUN"
       - name: Record generated manifests and new held-out events

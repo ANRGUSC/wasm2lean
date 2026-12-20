@@ -49,7 +49,7 @@ def load_wild(arg):
     d = os.path.join(ROOT, 'results', run)
     out = []
     for r in json.load(open(os.path.join(d, 'wild.json'))):
-        if not r.get('instrs') or not r.get('audit_ok') or r.get('certified') != r['funcs']:
+        if not r.get('instrs') or not r.get('audit_ok') or not r.get('decode_ok') or r.get('lean_error'):
             print(f"{r['module']}: incomplete certification, excluded from timing plot", file=sys.stderr)
             continue
         out.append(dict(name=os.path.basename(r['module']).replace('.wasm', ''), split='third party', bytes=r['bytes'],
@@ -97,6 +97,10 @@ def svg(rows, path):
         out.append('<circle cx="%d" cy="50" r="5" fill="%s"/>' % (lx + 5, SERIES[i]))
         out.append('<text x="%d" y="54" fill="%s">%s</text>' % (lx + 15, INK2, escape(k)))
         lx += 30 + 7 * len(k)
+    if any(r.get('passed') != r.get('items') for r in rows):
+        out.append('<circle cx="%d" cy="50" r="5" fill="%s" stroke="%s" stroke-width="2"/>' %
+                   (lx + 5, SURFACE, INK2))
+        out.append('<text x="%d" y="54" fill="%s">Partial coverage</text>' % (lx + 15, INK2))
     pw, ph, top = 400, 270, 110
     for p, (title, f) in enumerate(panels):
         x0 = 70 + p * (pw + 100)
@@ -124,13 +128,15 @@ def svg(rows, path):
         out.append('<text x="%d" y="%d" text-anchor="middle" fill="%s">Wasm instructions in the module (log scale)</text>' % (
             x0 + pw / 2, top + ph + 38, INK2))
         for i, k in enumerate(kinds):
-            pts = sorted((r['instrs'], f(r), r['name']) for r in rows if r['kind'] == k)
+            pts = sorted((r['instrs'], f(r), r['name'], r.get('passed') == r.get('items'))
+                         for r in rows if r['kind'] == k)
             if len(pts) > 1 and all(r['line'] for r in rows if r['kind'] == k):
                 out.append('<polyline fill="none" stroke="%s" stroke-width="2" points="%s"/>' % (
-                    SERIES[i], ' '.join('%.1f,%.1f' % (X(a), Y(b)) for a, b, _ in pts)))
-            for a, b, nm in pts:
+                    SERIES[i], ' '.join('%.1f,%.1f' % (X(a), Y(b)) for a, b, _, _ in pts)))
+            for a, b, nm, complete in pts:
+                fill, stroke = (SERIES[i], SURFACE) if complete else (SURFACE, SERIES[i])
                 out.append('<circle cx="%.1f" cy="%.1f" r="5" fill="%s" stroke="%s" stroke-width="2"><title>%s: %s instructions, %.2f</title></circle>' % (
-                    X(a), Y(b), SERIES[i], SURFACE, escape(nm), '{:,}'.format(a), b))
+                    X(a), Y(b), fill, stroke, escape(nm), '{:,}'.format(a), b))
     out.append('</svg>')
     with open(path, 'w') as dest:
         dest.write('\n'.join(out) + '\n')

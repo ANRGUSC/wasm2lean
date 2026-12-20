@@ -5,7 +5,8 @@
 #   sh bench/ci.sh
 #
 # Needs: Lean through elan, Node 22 with `npm ci` done in tools/, clang with the wasm32 target
-# and wasm-ld, wasm-tools and wasmtime (sh tools/fetch_ci_tools.sh, or $WASM_TOOLS / $WASMTIME).
+# and wasm-ld, wasm-tools and both wasmtime runtimes (sh tools/fetch_ci_tools.sh,
+# or $WASM_TOOLS / $WASMTIME / $WASMTIME_PY).
 #
 #   1  the Python sources compile
 #   2  the Lean library and the four runners build (trusted definitions, tactics, proofs

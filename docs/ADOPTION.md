@@ -107,9 +107,9 @@ reachability certificate:
 clean/bin/wasm2lean lean /absolute/path/to/wasm2lean/bench/adopt-cat/CatWrappers.lean -d cert
 ```
 
-## Exact guest-loop progress
+## Exact guest-loop progress: direct-descriptor branch
 
-On the canonical normalized digest, `check-loop.sh` certifies the exact compiled guest function 17 and its four POSIX/WASI boundary functions (5/5 selected, 377 equations, 9,617 audited theorems). The checked loop equations distinguish a zero read (EOF continuation), a successful full write (returns to the read header), and a positive short write (advances the pointer, reduces remaining count, and retries). The short-write result is conditional on the actual call returning a positive short count; the standard modeled stdout always returns the entire requested count.
+This section proves the exact direct-descriptor loop `f17.n238`, not the default no-options stdin loop. On the canonical normalized digest, `check-loop.sh` certifies the exact compiled guest function 17 and its four POSIX/WASI boundary functions (5/5 selected, 377 equations, 9,617 audited theorems). The checked loop equations distinguish a zero read (EOF continuation), a successful full write (returns to the read header), and a positive short write (advances the pointer, reduces remaining count, and retries). The short-write result is conditional on the actual call returning a positive short count; the standard modeled stdout always returns the entire requested count.
 
 The stronger `CatByteProgress.positive_progress` theorem removes the assumed successful read/write results for the modeled full-write case: at the exact compiled read-loop header, with in-bounds nonaliasing descriptor/count locations and descriptors 0 and 1 mapped to stdin and stdout, any nonempty input causes a real modeled WASI read and write. The next at most 65,536 bytes are appended byte-for-byte, consumed from stdin, and the exact header is re-entered with one less loop-fuel unit. The theorem accounts for the two host events and the final memory. The existing byte binding and negative controls apply to the canonical build independently of the other exact binaries.
 
@@ -128,6 +128,12 @@ The acceptance gate still requires proving entry from actual `_start`, establish
 ## Typed startup dispatch
 
 The exact compiled startup trampoline at function 97 resolves table slot 31 to coreutils main (99), and the typed applet table resolves slot 96 to cat (17). Lean checks both table signatures and the trampoline's actual propagation of a typed main result. Other checked compositions cover the one-time restart guard, normal root return under explicit constructor/main/destructor results, locale sentinel and selector fetch, `cat` argument-frame allocation/stores and dispatch, and the prepared main return. The unchanged normalized guest also passed empty, 13-byte, and 65,792-byte no-options smoke inputs separately; these are tests, not proofs. This establishes the direct typed targets, not that no-options argv chooses slot 96 or that startup establishes all loop-header invariants. `sh bench/adopt-cat/check-entry.sh "$module" entry-cert` replays the canonical four-function intake.
+
+## Observed default no-options route
+
+The checked `Showcase.WasiCatArguments` model establishes descriptors 0–3, successful in-bounds argument counts (`argc = 1`, four bytes including NUL), the exact `cat\0` bytes and pointer, and empty-environment behavior for arbitrary stdin. This does not yet prove the guest startup consumes these results correctly.
+
+A diagnostic run of the canonical bytes with `argv = ["cat"]`, empty environment and modeled standard descriptors followed `_start` → `__main_void` → trampoline → coreutils main → `f17`. Its reads call Rust's `Stdin::read` helper (47), which delegates to POSIX 767. Its writes use 768 directly, and this run never calls `fd_close`. Comparing the unique 65,536-byte f47 call with the selected lift identifies `f17.n175` as the distinct candidate for the default branch. See the [pinned observation](../bench/evidence/campaign3-canonical-default-route.json). This is a concrete trace, not a proof that every admissible no-options execution follows it. The verified `n238` copy and post-EOF close theorems are not evidence that the default guest makes a close call.
 
 ## Functional proof gate (open)
 

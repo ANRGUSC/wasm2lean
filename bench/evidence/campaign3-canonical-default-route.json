@@ -1,0 +1,122 @@
+{
+  "raw_sha256": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+  "input": {
+    "argv": [
+      "cat"
+    ],
+    "env": [],
+    "preopen": "/",
+    "stdin": [
+      97,
+      10,
+      98,
+      10
+    ]
+  },
+  "evidence_kind": "diagnostic concrete trace only, not a formal reachability proof",
+  "initial_globals": [
+    1048576,
+    0
+  ],
+  "initial_pages": 25,
+  "trace_excerpt": [
+    {
+      "f": 17,
+      "path": [
+        16,
+        126,
+        97,
+        99,
+        17
+      ],
+      "args": [
+        1048512
+      ],
+      "globals": [
+        1048384,
+        0
+      ]
+    },
+    {
+      "f": 767,
+      "path": [
+        16,
+        126,
+        97,
+        99,
+        17,
+        47,
+        767
+      ],
+      "args": [
+        0,
+        982688,
+        65536
+      ],
+      "globals": [
+        982352,
+        0
+      ]
+    },
+    {
+      "f": 768,
+      "path": [
+        16,
+        126,
+        97,
+        99,
+        17,
+        768
+      ],
+      "args": [
+        1,
+        982688,
+        4
+      ],
+      "globals": [
+        982368,
+        0
+      ]
+    },
+    {
+      "f": 767,
+      "path": [
+        16,
+        126,
+        97,
+        99,
+        17,
+        47,
+        767
+      ],
+      "args": [
+        0,
+        982688,
+        65536
+      ],
+      "globals": [
+        982352,
+        0
+      ]
+    }
+  ],
+  "import_order": [
+    0,
+    1,
+    4,
+    6,
+    6,
+    9,
+    10,
+    9
+  ],
+  "fd_close_events": 0,
+  "stdout": [
+    97,
+    10,
+    98,
+    10
+  ],
+  "normal_return": true,
+  "interpretation": "Observed default f17 path uses Rust Read::read f47 and n175 loop. Previous kernel/independently replayed n238 direct-descriptor loop and post-EOF close are distinct and must not be counted as verification of this startup case."
+}

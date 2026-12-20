@@ -107,6 +107,22 @@ reachability certificate:
 clean/bin/wasm2lean lean /absolute/path/to/wasm2lean/bench/adopt-cat/CatWrappers.lean -d cert
 ```
 
+## Exact guest-loop progress
+
+On the canonical normalized digest, `check-loop.sh` certifies the exact compiled guest function 17 and its four POSIX/WASI boundary functions (5/5 selected, 377 equations, 9,617 audited theorems). The checked loop equations distinguish a zero read (EOF continuation), a successful full write (returns to the read header), and a positive short write (advances the pointer, reduces remaining count, and retries). The short-write result is conditional on the actual call returning a positive short count; the standard modeled stdout always returns the entire requested count.
+
+The stronger `CatByteProgress.positive_progress` theorem removes the assumed successful read/write results for the modeled full-write case: at the exact compiled read-loop header, with in-bounds nonaliasing descriptor/count locations and descriptors 0 and 1 mapped to stdin and stdout, any nonempty input causes a real modeled WASI read and write. The next at most 65,536 bytes are appended byte-for-byte, consumed from stdin, and the exact header is re-entered with one less loop-fuel unit. The theorem accounts for the two host events and the final memory. The existing byte binding and negative controls apply to the canonical build independently of the other exact binaries.
+
+```sh
+# The module here is the normalized build from build-normalized.sh.
+WASM2LEAN_CLI=/absolute/path/to/clean/bin/wasm2lean \
+  sh bench/adopt-cat/check-loop.sh "$module" loop-cert
+# The repository checkout and pinned Lean are required for the host-memory lemmas.
+sh bench/adopt-cat/check-byte-progress.sh loop-cert
+```
+
+The acceptance gate still requires proving entry from actual `_start`, preservation of the needed memory invariants through the full application, and normal completion through the EOF continuation. The selected-scope lift does not certify every call reachable from f17.
+
 ## Functional proof gate (open)
 
 Prove byte-for-byte preservation and normal completion for default `cat`

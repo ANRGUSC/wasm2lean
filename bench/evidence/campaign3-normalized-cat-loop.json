@@ -1,0 +1,57 @@
+{
+  "input": {
+    "raw_sha256": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+    "certified_bytes_sha256": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+    "raw_bytes": 1218610,
+    "certified_bytes": 1218610,
+    "stripped_custom_sections": false
+  },
+  "equations": 377,
+  "files": 57,
+  "audit": {
+    "theorems": 9617,
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "decode_axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "scope": [
+    17,
+    767,
+    768,
+    777,
+    778
+  ],
+  "wall_s": 215.07699990272522,
+  "cpu_s": 405.13073,
+  "largest_process_mb": 2536.67578125,
+  "kernel_replay": [
+    "'CatWrappers.import_read' depends on axioms: [propext, Classical.choice]",
+    "'CatWrappers.import_write' depends on axioms: [propext, Classical.choice]",
+    "'CatWrappers.read_normal' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'CatWrappers.write_normal' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'CatWrappers.read_trap' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'CatWrappers.write_trap' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'CatWrappers.read_cannot_preserve_trace' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'CatPosix.read_transfer' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'CatPosix.write_transfer' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'CatLoop.whole_write_iteration' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'CatLoop.eof_branch' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'CatLoop.short_write_retry' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'CatWasiLoop.whole_write_iteration_wasi' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'CatByteProgress.positive_progress' depends on axioms: [propext, Classical.choice, Quot.sound]"
+  ],
+  "whole_guest_functional_proof": "open: prove _start-to-header, full loop plus normal EOF continuation",
+  "base_checkout": "8051d8ddd1eb2456ec7adbd8e45dcc0253849cf4",
+  "changed_valid_custom_section": {
+    "certified": false,
+    "status": "input-mismatch",
+    "sha256": "75ee735fc3828c5182f5b2d4838cba03797288640ba82da406282005cf4086d2"
+  }
+}

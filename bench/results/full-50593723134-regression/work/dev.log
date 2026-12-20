@@ -1,0 +1,39 @@
+[20/355] ... 15s
+[40/355] ... 29s
+[60/355] ... 44s
+[80/355] ... 58s
+[100/355] ... 74s
+[120/355] ... 89s
+[140/355] ... 103s
+[160/355] ... 120s
+[180/355] ... 136s
+[200/355] ... 154s
+[220/355] ... 168s
+[240/355] ... 187s
+[260/355] ... 205s
+[280/355] ... 220s
+[300/355] ... 236s
+[320/355] ... 248s
+[340/355] ... 259s
+== dev split, run full-50593723134-dev ==
+modules: 355/355 clean   programs: 90
+items (exported functions): 1133
+  lifted completely      1133  100.00%
+  kernel-certified       1133  100.00%
+  agree with V8          1133  100.00%
+  ALL THREE              1133  100.00%
+  as   asc-O0               31/31  
+  as   asc-O3               31/31  
+  c    clang-O0            158/158 
+  c    clang-O1            158/158 
+  c    clang-O2            158/158 
+  c    clang-Os-bulk       158/158 
+  c    wopt-O3             158/158 
+  c    zigcc-O2            158/158 
+  wat  wat                  65/65  
+  zig  zig-ReleaseFast      29/29  
+  zig  zig-ReleaseSmall     29/29  
+equations checked: 7741   wasm instructions lifted: 56798   vectors: 18128 (traps: 114)
+frame contracts (kernel-checked effect other than "anything"): 1250 of 1251 functions  99.92%   [globals 8, grows 6, pure 748, top 1, writes 404, writes+globals 75, writes+grows 9]
+time: lift 1.5s  lean 501.8s  difftest 30.9s
+wall time: 268s

@@ -12,14 +12,14 @@ descriptions; the axis table is repeated in `bench/RESULTS.md`.
 | | Workstream | Branch | State |
 |---|---|---|---|
 | A | Conformance (spec suite, CPS = direct style) | `campaign2/A-conformance` | merged (pull request 2). Validator for `assert_invalid` deferred (see Decisions) |
-| C | Scale (modular checking, byte-range decode certificate, parallel files, 1 MB) | `campaign2/C-scale` | merged (pull request 3). A 1,056,860-byte third-party module certified. Follow-up owed on a new branch: the last 1 MB module of the large-modules dev split, its held-out split, the scaling report |
+| C | Scale (modular checking, byte-range decode certificate, parallel files, 1 MB) | `campaign2/C-scale` | [PR #3](https://github.com/ANRGUSC/wasm2lean/pull/3) merged. The follow-up in I certifies all 18,945 generated exports and 13,537 / 13,548 third-party functions. See the scaling figure in section C. |
 | D | Memory (lemma library, frame contracts, stack-free summaries, typed views) | `campaign2/D-memory` | merged (pull request 4). Not done: summaries for loops, recursion, indirect calls, calls to imports; separation for addresses that depend on loaded values; `memory.copy`/`fill` rules in the summary simp set |
 | B | Floats (all f32/f64 instructions, conversions, NaN choice) | `campaign2/B-floats` | merged (pull request 5). Not done: nothing is proved about NaN payloads beyond what the oracle model says; the 4 `v128` functions and the externref table instructions stay without semantics |
 | F | Host and WASI preview 1 | `campaign2/F-wasi` | merged (pull request 7), with main's trap-state fix merged and extended (issue #6). Regression `c2-F2`: 18 steps, official suite 27,177 / 0 in both interpreters, WASI dev 292 / 292, held-out first touch 58 / 62, official WASI test suite first touch 72 / 72 certified and 40 / 72 agreeing. See "Workstream F" below for what is not done |
 | G | Several modules (linking) | `campaign2/G-linking` (on top of F) | merged (pull request 8). Linking semantics, link certificates, multi-module track (held-out first touch 73 / 73, dev 253 / 261), official suite on the linking semantics 27,590 / 0, trap state across instances corrected for issue #6 with 13 of 13 mutants killed. See "Workstream G" below for what is not done |
-| E | Push-button properties | `campaign2/E-properties` | pull request 9 open. Dev: frame contract 1,250 / 1,251, exact trap condition and termination bound for 621 / 621 loop-free functions, 1,018 / 1,060 loop-free build pairs proved equivalent (96.0%; 994 without a data-segment hypothesis), 761 also on the whole state. Held-out first touch: frame contract 235 / 235, 85 / 85 loop-free functions, 126 / 141 build pairs (89.4%, below the target; the 15 open pairs are the `wasm-opt` build with a fixed frame that a pointer argument can alias). See "Workstream E" below for what is not done |
-| H | Rust (`wasm32-unknown-unknown`, `wasm32-wasip1`, allocator and panic paths) | `campaign2/H-rust` (on top of E) | pull request open. `rust` track dev 995 / 995, held-out first touch 230 / 230; `rustwasi` dev 407 / 408 (one run limit), held-out first touch 105 / 105; 11 third-party Rust binaries 3,205 / 3,205 functions certified. Push-button properties on the Rust track: see "Workstream H" below |
-| I | Use (CLI, tutorial, CI) | | not started (`wasm2lean lift`, `check`, `wasi-run`, `link` exist) |
+| E | Push-button properties | `campaign2/E-properties` | pull request 9 open. Dev: frame contract 1,250 / 1,251, exact trap condition and termination bound for 621 / 621 attempted loop-free functions (623 eligible by loop status), 1,018 / 1,060 loop-free build pairs proved equivalent (96.0%; 994 without a data-segment hypothesis), 761 also on the whole state. Held-out first touch: frame contract 235 / 235, 85 / 85 loop-free functions, 126 / 141 build pairs (89.4%, below the target; the 15 open pairs are the `wasm-opt` build with a fixed frame that a pointer argument can alias). See "Workstream E" below for what is not done |
+| H | Rust (`wasm32-unknown-unknown`, `wasm32-wasip1`, allocator and panic paths) | `campaign2/H-rust` (on top of E) | [PR #10](https://github.com/ANRGUSC/wasm2lean/pull/10). `rust` track dev 995 / 995, held-out first touch 230 / 230; `rustwasi` dev 407 / 408 (one run limit), held-out first touch 105 / 105; 11 third-party Rust binaries 3,205 / 3,205 functions certified. Push-button properties on the Rust track: see "Workstream H" below |
+| I | Use (CLI, tutorial, CI) | `campaign2/I-use` (on top of H) | Stable CLI, tutorial tested in CI, independent replay through 1.28 MB and the C follow-up. The full regression uses 31 steps after merging H. |
 
 Order: A, then C and D, then B, F, G, then E, H, I. Branches are stacked (each one
 starts from the previous one) and each has its own pull request.
@@ -1153,6 +1153,185 @@ controls covering invalid proof metadata, missing shards and reused results.
 - The Rust allocator may reuse the area at `__heap_base` where the harness
   initialized input buffers. Both executions start with those bytes.
 - One unoptimized Rust WASI case required more than the 120 s limit.
+
+## Workstream I: what was done
+
+### The command line
+
+`wasm2lean` (`python3 -m wasm2lean`, or the `wasm2lean` command after `pip install -e .`;
+`pyproject.toml`): `lift`, `check`, `link`, `wasi-run`, `prove`, `equiv`, `lean`,
+`--version`. Every command exits with 0 when what was asked for holds, 1 when it does not
+(the output says what and why), 2 for a usage error; `wasi-run` returns the program's
+exit status.
+
+- `prove no-trap|terminates|frame|all` takes one function, several (`FUNC,FUNC`) or
+  `--exports`, and ends with a table. Every answer is a sentence that names the theorem,
+  says for what it holds, and gives its axioms; "not proved" and "not attempted" are
+  different answers, and a theorem that needed `bv_decide` says so.
+- `equiv` prints one line per exported function, a second line for the whole-state
+  theorem, and at the end the statement in words with its limits.
+- `lean FILE` checks a file of the user's own theorems and reports the axioms
+  of declarations named by `#print axioms`. It also fails on Lean warnings
+  about admitted declarations, even without an explicit axiom print.
+- `check` requires full coverage in the requested scope. Its JSON report
+  records the scope, partial functions and audit. A successful check writes
+  an importable root even for a single-file module. Reusing a directory
+  after a failed check cannot leave the earlier root available. External
+  output directories use the same pinned Lean toolchain as the project.
+
+### Tutorial
+
+`docs/TUTORIAL.md`: from a C file of six functions to kernel-checked theorems about the
+binary: certify, one property, every property of every export, two builds equivalent,
+theorems of one's own (`docs/tutorial/Properties.lean`). `docs/tutorial/run.sh` replays
+every command and checks that the output says what the tutorial says; it runs in CI, so
+the tutorial cannot drift from the tools. Step 5 was updated when workstream E added the
+whole-state equivalence.
+
+### CI
+
+`bench/ci.sh` is the fast subset of the regression, and `.github/workflows/ci.yml` runs it
+on every push and pull request: the Python sources compile, the Lean library and the four
+runners build, the in-place memory test, the trap-state tests against Node and wasmtime,
+the official core suite in both interpreters, every negative control and stress case,
+and the tutorial. Measured on GitHub: 5 min 47 s with a warm build cache (commit
+`e610168`, E and H merged in). `wasm-tools` and `wasmtime` are release binaries fetched
+at CI time by `tools/fetch_ci_tools.sh`, never committed; clang and lld come from the
+runner's packages, wabt and binaryen from npm. The manual workflows cover the
+full regression, Rust properties, large binaries and independent checking.
+
+The regression checks now reject missing counts, shortened denominators and
+a passing linked subset printed after a failing full suite. Enforcing six
+live runners caught a missing Wasmtime Python binding in the fast workflow.
+The CLI test also found that elan could lose the toolchain selection outside
+the project directory. Both fixes passed the complete fast suite in
+[CI](https://github.com/ANRGUSC/wasm2lean/actions/runs/50581080358).
+
+### Integration regression
+
+The [preliminary run](bench/results/c2-I-regression/REGRESSION.md) on
+`ad05520`, [Rust evidence merge](bench/results/full-50584470611-regression/REGRESSION.md)
+on `a0bc07b` and [final H merge](bench/results/full-50593723134-regression/REGRESSION.md)
+on `72bc76b` each exercised all 31 steps. Each run used 17 isolated jobs
+with the same step commands, logged every held-out repeat and passed 30 steps.
+The strict held-out
+WASI step still requires 62 / 62. It reported 58 / 62, with the same four
+`c_stat` directory-size disagreements as in F. The official WASI suite again
+certified all 72 and matched both reference runtimes on 40.
+
+After verifying the artifact digests, we recomputed each verdict from the
+logs. The [final comparison](bench/results/full-50593723134-regression/comparison.txt)
+also checked 62,064 individual verdicts over 20,688 items against the frozen
+runs. The first and last checks had no changes. The second gained one runtime
+agreement on the `long` case of `w_alloc_stress` at `rustc-O0` under the same
+120-second limit. No other verdict changed. The original denominator and
+first-touch figures stand. All three runs retain their step logs. The
+last two include per-item JSON. See [section I](bench/RESULTS.md#regression-and-ci)
+for the manifest differences, timing and replay commands.
+
+H commit `16ce96b` separates the hypotheses and results of the observation
+and state proofs. We compared the two post-merge property reports by build
+IDs and export name. All 2,430 development and 491 held-out pairs retained
+their proof statuses, axiom sets, theorem names, named hypotheses and counts
+of separation hypotheses. The whole-state reports now identify the paired
+globals for 1,032 development and 137 held-out comparisons. The two negative
+tests exercise one-sided successes in both directions.
+
+The tutorial now checks the exit status for both a comparison with two
+unattempted loops and a comparison restricted to two proved exports.
+We also installed the editable CLI in a new environment and replayed
+the certification, property and theorem commands outside the checkout.
+
+### Independent proof checks
+
+At `d0fb589`, Lean checked the tutorial and the 1,276,455-byte development
+module `large_1m_a`. The latter has 7,742 functions and 54,036 equations.
+Its hash matches a separate build. In [the independent run](https://github.com/ANRGUSC/wasm2lean/actions/runs/50579155360),
+nanoda rechecked 189,912 declarations for the tutorial and 476,639 for
+the larger environment. Both returned 0, with a pretty-printer warning
+about displaying axioms and no type-checking errors. Earlier independent
+runs on 64 KB and 256 KB modules are in `c2-C3-nanoda-large`.
+
+Both negative controls now require an explicit diagnostic naming the
+unpermitted dependency in the injected declaration. Both were rejected
+as expected. Timeout, signal, export error and unrelated failure do not
+satisfy these controls. See `bench/results/c2-I-nanoda-*` for the reports.
+All checks use the same definitions of Wasm.
+
+### Not done in I
+
+- No package on PyPI or published Lean build cache. Run `lake build` in `lean/`.
+- The Python modules have no stable library API.
+- Routine CI covers the fast subset. The long regression remains opt-in.
+
+## C follow-up: the large-modules track, its held-out split, scaling
+
+**Dev split, the last modules** (`c2-C2-large-dev`, commit `c92b04c`, one Lean process at a
+time): all 8 modules, 15,586 of 15,586 items lifted, certified and agreeing with V8,
+including the two modules of 1.28 and 1.29 MB (514,004 and 519,087 instructions, 5,407 and
+5,330 items, 80 minutes each, 5.0 GB per process at most).
+
+**Held-out split, first touch** (`c2-C2-large-heldout`, same commit, logged): 2 of 2
+modules, 3,359 of 3,359 items.
+
+**Why the cost per instruction doubled at 1 MB.** Lean CPU time per instruction went from
+4.7 ms (64 KB) to 9.3 ms (1.28 MB). Per file: the decode files (`C<k>`) take 15 to 16 s
+at every size; the equation files (`F<k>`) took 27 s at 64 KB, 48 s at 512 KB and 80 s at
+1 MB for files of about the same size. Measured on `large_1m_a`: 20 evaluations of
+`module.funcs[i]?` take 0.9 s at `i = 10` (mostly loading the module), 8.6 s at
+`i = 3,800` and 17.8 s at `i = 7,600`, so one lookup costs about 0.1 ms per cell walked
+through the chain of groups `funcs.l0 ++ funcs.tl1 ++ …`. Every function's entry equation
+(`invoke_succ`) did one such lookup at its own index: quadratic in the number of
+functions, by that rate about 3,300 s of the 4,800 s of `large_1m_a` (an estimate from the
+rate, not a separate measurement).
+The fix (commit `3e62107`): the module file proves for every group
+`funcs.atJ : module.funcs.drop n = funcs.tlJ` from the one before (`drop_append_step`,
+one evaluation of a group's length), and `invoke_succ_at` finds a function inside its
+own group (`getElem?_of_drop`), so a lookup walks at most one group. One equation file of
+`large_1m_a`: 92 s before, 42 s after. Nothing trusted changes.
+
+**Rerun with the fix (`c2-C3-large-dev`).** All eight modules again pass
+15,586 / 15,586 items. The exported item sets, vectors, trap counts, equation
+counts, byte sizes and instruction counts are unchanged. There is one extra
+lookup lemma per group (up to 32 functions and 8,192 bytes of code). A local
+rebuild reproduced each group count, including 243 for each 1 MB module.
+
+The single-process rerun of `large_1m_a` took 2,865 s of Lean wall time,
+down from 4,798 s. The last module, `large_1m_b`, was checked on an Ubuntu
+24.04 GitHub runner at `128831e` with the other seven rows resumed from
+their committed checkpoints. All 5,330 exports passed in 1,819 s of Lean
+wall time. The 2,406 s wall time in the summary covers only the resumed
+invocation, including differential testing. The per-module times cover
+the entire track. The two machines differ, so the last row alone does
+not isolate the speedup from the lookup change.
+
+**One function too large for one file** (commit `4a7532f`). The first attempt at the
+out-of-distribution set stopped inside `tree_sitter` (212 KB of wasm): Lean ran out of memory
+on `F9.lean`, which holds one function, the lexer (2,088 node functions, 766 segment lemmas,
+857 equations; 9.8 MB of Lean). Files are cut by bytes of wasm code per batch of functions, and
+one function is never cut. Compiled in pieces: the node functions alone take 12 s and 2.2 GB;
+400 segment lemmas 26 s and 2.6 GB; the same 400 lemmas in the file of the node functions 40 s
+and 3.4 GB; the whole file grows by about 45 MB a second and passes 6 GB after 90 s (stopped
+there; the first attempt reached 10.9 GB). Lean keeps 3 to 5 MB per equation of such a function
+until the end of the file. A batch whose Lean text exceeds 3 MB is now written as `F<k>` (node
+functions and frame contracts) and `F<k>_<j>` (segment lemmas and equations, at most 2 MB
+each, importing the earlier files whose lemmas their proofs name). The lexer: six files, 94 s in
+all, 2.6 GB at most. Modules without such a function are written exactly as before (the large
+dev and held-out modules, the corpus, the tracks). Negative controls `split-eqs-unmodified`
+and `split-eqs-wrong-value` (`c2-C4-split-controls`): the equations of a small module forced
+into files of their own are accepted, a constant changed in a segment lemma in such a file is
+rejected at that lemma. `tree_sitter` was used to find this, so its number below is not a first
+touch (recorded in `HELDOUT_TOUCHES.log`).
+
+
+**Third-party results.** At `128831e` the nine modules produced kernel
+certificates for 13,537 / 13,548 functions. All remaining gaps were in
+Rollup (six externref signatures, five partial functions). The seven new
+modules account for 12,311 of 12,322. The repeats are Brotli and Tree-sitter.
+The 2.48 MB resvg binary certified all 1,433 functions. The single-process
+timings, peak RSS and series labels are in section C of `bench/RESULTS.md`.
+The plot separates the final generated measurement taken on another runner
+and marks partial coverage explicitly.
 
 ## Dead ends
 

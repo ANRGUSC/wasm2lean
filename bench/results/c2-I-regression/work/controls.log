@@ -1,0 +1,115 @@
+ok   control  unmodified                   expected: accept                                       observed: accept                                       0.9s
+ok   control  code-bit-flip                expected: reject-incl ['decode_eq']                    observed: reject ['f1.code'], decode_eq tainted        0.9s
+ok   control  wrong-value                  expected: reject ['f2.n0.eq']                          observed: reject ['f2.n0.eq']                          0.9s
+ok   control  wrong-argument               expected: reject ['f0.n0.eq']                          observed: reject ['f0.n0.eq']                          0.9s
+ok   control  wrong-outcome                expected: reject ['f0.n2.eq_succ']                     observed: reject ['f0.n2.eq_succ']                     0.9s
+ok   control  wrong-segment-value          expected: reject ['f2.n0.eq', 'f2.n0.seg']             observed: reject ['f2.n0.eq', 'f2.n0.seg']             0.9s
+ok   control  wrong-segment-leaf           expected: reject ['f0.n2.eq_succ', 'f0.n2.seg']        observed: reject ['f0.n2.eq_succ', 'f0.n2.seg']        0.9s
+ok   control  wrong-jump                   expected: reject ['f0.n0.eq']                          observed: reject ['f0.n0.eq']                          0.9s
+ok   control  wrong-instance-code          expected: reject ['f0.n1.eq']                          observed: reject ['f0.n1.eq']                          0.9s
+ok   control  wrong-instance-continuation  expected: reject ['f0.n2.eq_succ']                     observed: reject ['f0.n2.eq_succ']                     0.9s
+ok   control  custom-payload-bit-flip      expected: accept                                       observed: accept                                       0.9s
+ok   control  duplicate-section            expected: reject-incl ['decode_eq']                    observed: reject ['chain8'], decode_eq tainted         0.9s
+ok   control  duplicate-section-none       expected: accept                                       observed: accept                                       0.6s
+ok   control  leb-unused-bits              expected: accept                                       observed: accept                                       0.5s
+ok   control  leb-unused-bits-some         expected: reject ['claim']                             observed: reject ['claim']                             0.5s
+ok   control  leb-padded                   expected: accept                                       observed: accept                                       0.9s
+ok   control  wrong-code-literal           expected: reject                                       observed: reject ['f0.code', 'f0.n0.seg']              0.9s
+ok   control  wrong-range                  expected: reject-incl ['decode_eq', 'f0.code']         observed: reject ['f0.code', 'sec10.g0'], decode_eq ta 0.9s
+ok   control  wrong-section-size           expected: reject-incl ['chain5', 'decode_eq']          observed: reject ['chain5'], decode_eq tainted         0.9s
+ok   control  wrong-file-length            expected: reject-incl ['decode_eq']                    observed: reject ['chain8'], decode_eq tainted         0.9s
+ok   control  wrong-file-block             expected: reject-incl ['decode_eq']                    observed: reject ['decode_eq'], decode_eq tainted      0.9s
+ok   control  composed-unmodified          expected: accept                                       observed: accept                                       1.0s
+ok   control  composed-wrong-fuel          expected: reject-incl ['decode_eq', 'f0.p2']           observed: reject ['f0.p0_1', 'f0.p2'], decode_eq taint 1.0s
+ok   control  composed-wrong-instruction   expected: reject-incl ['decode_eq', 'f0.q0']           observed: reject ['f0.p0', 'f0.q0'], decode_eq tainted 1.0s
+ok   control  composed-wrong-split         expected: reject-incl ['decode_eq', 'f0.q1']           observed: reject ['f0.p0_1', 'f0.q1'], decode_eq taint 1.0s
+ok   control  composed-wrong-count         expected: reject-incl ['decode_eq', 'sec10.g0']        observed: reject ['sec10.g0', 'sec10.t0'], decode_eq t 1.0s
+ok   control  data-unmodified              expected: accept                                       observed: accept                                       0.9s
+ok   control  wrong-data-range             expected: reject-incl ['decode_eq']                    observed: reject ['sec11.r'], decode_eq tainted        0.9s
+ok   control  data-composed-unmodified     expected: accept                                       observed: accept                                       0.9s
+ok   control  data-wrong-length            expected: reject-incl ['d0.r', 'decode_eq']            observed: reject ['d0.r'], decode_eq tainted           0.9s
+ok   control  frame-unmodified             expected: accept                                       observed: accept                                       1.7s
+ok   control  frame-write-claimed-pure     expected: reject-incl ['decode_eq', 'f0.frame_ok']     observed: reject ['f0.frame_ok'], decode_eq tainted    1.9s
+ok   control  frame-global-dropped         expected: reject-incl ['decode_eq', 'f0.frame_ok']     observed: reject ['f0.frame_ok'], decode_eq tainted    1.9s
+ok   control  frame-table-too-small        expected: reject-incl ['decode_eq', 'frame.table']     observed: reject ['frame.table'], decode_eq tainted    1.9s
+ok   control  frame-count-overstated       expected: reject-incl ['decode_eq', 'frame.count']     observed: reject ['frame.count'], decode_eq tainted    1.9s
+ok   control  frame-wrong-index            expected: reject-incl ['decode_eq', 'f0.frame_ok']     observed: reject ['f0.frame_ok', 'frame.g0'], decode_e 1.9s
+ok   control  frame-host-unmodified        expected: accept                                       observed: accept                                       0.8s
+ok   control  frame-import-claimed-pure    expected: reject-incl ['decode_eq', 'frame.imports']   observed: reject ['frame.imports'], decode_eq tainted  0.8s
+ok   control  frame-import-caller-claimed-pure expected: reject-incl ['decode_eq', 'f2.frame_ok']     observed: reject ['f2.frame_ok'], decode_eq tainted    0.8s
+ok   control  frame-import-missing-from-mask expected: reject-incl ['decode_eq', 'f2.frame_ok']     observed: reject ['f2.frame_ok'], decode_eq tainted    0.8s
+ok   control  frame-import-wrong-bit       expected: reject-incl ['decode_eq', 'frame.imports']   observed: reject ['frame.imports'], decode_eq tainted  0.8s
+ok   control  float-unmodified             expected: accept                                       observed: accept                                       0.8s
+ok   control  float-wrong-operation        expected: reject-incl ['f0.n0.seg']                    observed: reject ['f0.n0.eq', 'f0.n0.seg'], decode_eq  0.9s
+ok   control  float-swapped-operands       expected: reject-incl ['f0.n0.seg']                    observed: reject ['f0.n0.eq', 'f0.n0.seg'], decode_eq  0.9s
+ok   control  float-wrong-comparison       expected: reject-incl ['f1.n0.seg']                    observed: reject ['f1.n0.eq', 'f1.n0.seg'], decode_eq  0.9s
+ok   control  float-wrong-signedness       expected: reject-incl ['f2.n0.seg']                    observed: reject ['f2.n0.eq', 'f2.n0.seg'], decode_eq  0.9s
+ok   control  float-trap-dropped           expected: reject-incl ['f2.n0.eq']                     observed: reject ['f2.n0.eq'], decode_eq tainted       0.9s
+ok   control  float-saturating-as-trapping-width expected: reject-incl ['f3.n0.seg']                    observed: reject ['f3.n0.eq', 'f3.n0.seg'], decode_eq  0.9s
+ok   control  float-wrong-conversion       expected: reject-incl ['f4.n0.seg']                    observed: reject ['f4.n0.eq', 'f4.n0.seg'], decode_eq  0.9s
+ok   control  float-nan-fixed              expected: reject-incl ['f5.n0.seg']                    observed: reject ['f5.n0.eq', 'f5.n0.seg'], decode_eq  0.9s
+ok   control  float-demote-dropped         expected: reject-incl ['f5.n0.seg']                    observed: reject ['f5.n0.eq', 'f5.n0.seg'], decode_eq  0.9s
+ok   control  host-unmodified              expected: accept                                       observed: accept                                       0.8s
+ok   control  host-trap-in-old-world       expected: reject-incl ['f2.n0.eq']                     observed: reject ['f2.n0.eq'], decode_eq tainted       0.8s
+ok   control  host-call-not-in-trace       expected: reject-incl ['f2.n0.eq']                     observed: reject ['f2.n0.eq'], decode_eq tainted       0.8s
+ok   control  host-exit-as-trap            expected: reject-incl ['f2.n0.eq']                     observed: reject ['f2.n0.eq'], decode_eq tainted       0.8s
+ok   control  host-wrong-import            expected: reject-incl ['f2.n0.seg']                    observed: reject ['f2.n0.eq', 'f2.n0.seg'], decode_eq  0.8s
+ok   control  host-trap-swallowed          expected: reject-incl ['f2.n0.eq']                     observed: reject ['f2.n0.eq'], decode_eq tainted       0.8s
+ok   control  trap-unmodified              expected: accept                                       observed: accept                                       0.8s
+ok   control  trap-memory-rolled-back      expected: reject-incl ['f1.n0.eq']                     observed: reject ['f1.n0.eq'], decode_eq tainted       0.8s
+ok   control  trap-global-rolled-back      expected: reject-incl ['f1.n0.eq']                     observed: reject ['f1.n0.eq'], decode_eq tainted       0.8s
+ok   control  trap-callee-store-dropped    expected: reject-incl ['f2.n0.eq']                     observed: reject ['f2.n0.eq'], decode_eq tainted       0.8s
+ok   control  trap-caller-runs-on          expected: reject-incl ['f2.n0.eq']                     observed: reject ['f2.n0.eq'], decode_eq tainted       0.8s
+ok   control  trap-division-store-early    expected: reject-incl ['f3.n0.eq']                     observed: reject ['f3.n0.eq'], decode_eq tainted       0.8s
+ok   control  trap-host-store-dropped      expected: reject-incl ['f4.n0.eq']                     observed: reject ['f4.n0.eq'], decode_eq tainted       0.8s
+ok   control  trap-exit-store-dropped      expected: reject-incl ['f4.n0.eq']                     observed: reject ['f4.n0.eq'], decode_eq tainted       0.8s
+ok   control  wasi-unmodified              expected: accept                                       observed: accept                                       0.9s
+ok   control  wasi-writing-import-claimed-silent expected: reject-incl ['wasi.imports']                 observed: reject ['wasi.imports'], decode_eq tainted   0.9s
+ok   control  wasi-unknown-import-given-contract expected: reject-incl ['wasi.imports']                 observed: reject ['wasi.imports'], decode_eq tainted   0.8s
+ok   control  wasi-import-wrong-bit        expected: reject-incl ['wasi.imports']                 observed: reject ['f4.wasi_ok', 'wasi.imports'], decod 0.8s
+ok   control  wasi-caller-claimed-silent   expected: reject-incl ['f3.wasi_ok']                   observed: reject ['f3.wasi_ok'], decode_eq tainted     0.8s
+ok   control  wasi-global-dropped          expected: reject-incl ['f4.wasi_ok']                   observed: reject ['f4.wasi_ok'], decode_eq tainted     0.9s
+ok   control  wasi-count-overstated        expected: reject-incl ['wasi.count']                   observed: reject ['wasi.count'], decode_eq tainted     0.9s
+ok   control  split-unmodified             expected: accept                                       observed: accept (5 files)                             2.8s
+ok   control  split-code-bit-flip          expected: reject                                       observed: reject ['f1.code']                           0.9s
+ok   control  split-eqs-unmodified         expected: accept                                       observed: accept (8 files, 3 of equations)             4.0s
+ok   control  split-eqs-wrong-value        expected: reject [f2.n0.seg]                           observed: reject ['None', 'f2.n0.eq', 'f2.n0.seg']     3.3s
+ok   control  link-unmodified              expected: accept                                       observed: accept                                       2.8s
+ok   control  link-wrong-function          expected: reject ['linked']                            observed: reject ['linked']                            2.9s
+ok   control  link-wrong-instance          expected: reject ['linked']                            observed: reject ['linked']                            2.9s
+ok   control  link-outside-claimed-inside  expected: reject ['linked']                            observed: reject ['linked']                            2.8s
+ok   control  link-inside-claimed-outside  expected: reject ['linked']                            observed: reject ['linked']                            2.8s
+ok   control  link-memory-not-shared       expected: reject ['linked']                            observed: reject ['linked']                            2.8s
+ok   control  link-global-wrong-address    expected: reject ['linked']                            observed: reject ['linked']                            2.8s
+ok   control  link-shared-table-claimed-own expected: reject ['linked']                            observed: reject ['linked']                            2.8s
+ok   control  link-own-table-claimed-shared expected: reject ['linked']                            observed: reject ['linked']                            2.9s
+ok   control  link-memory-limits           expected: reject ['linked']                            observed: reject ['linked']                            2.8s
+ok   control  link-type-mismatch           expected: reject ['linked']                            observed: reject ['linked']                            2.8s
+ok   control  link-limits-mismatch         expected: reject ['linked']                            observed: reject ['linked']                            2.9s
+ok   control  link-mutability-mismatch     expected: reject ['linked']                            observed: reject ['linked']                            2.9s
+ok   control  summary-unmodified           expected: all summaries proved                         observed: 2 of 2 proved                                3.2s
+ok   control  summary-frame-too-small      expected: no summary proved                            observed: 0 of 2 proved                                22.9s
+ok   control  summary-frame-misplaced      expected: no summary proved                            observed: 0 of 2 proved                                4.6s
+ok   control  summary-no-separation        expected: no summary proved                            observed: 0 of 2 proved                                3.3s
+ok   control  summary-escaping-local       expected: no summary proved                            observed: 0 of 1 proved                                0.5s
+ok   control  prove-tainted-certificate    expected: Lean elaborates, audit rejects, no propertie observed: rejected as expected                         2.5s
+ok   control  prove-trap-conditions        expected: div residual, inc proved, peek residual, saf observed: div residual, inc proved, peek residual, saf 3.1s
+ok   control  prove-sorry-not-counted      expected: div failed, inc proved, peek residual, safe_ observed: div failed, inc proved, peek residual, safe_ 3.2s
+ok   control  prove-axiom-not-counted      expected: div failed, inc proved, peek residual, safe_ observed: div failed, inc proved, peek residual, safe_ 3.2s
+ok   control  loop-verdicts                expected: bad failed, collatz proved, div_acc conditio observed: bad failed, collatz proved, div_acc conditio 4.5s
+ok   control  loop-sorry-not-counted       expected: bad failed, collatz proved, div_acc conditio observed: bad failed, collatz proved, div_acc conditio 4.6s
+ok   control  loop-axiom-not-counted       expected: bad failed, collatz proved, div_acc conditio observed: bad failed, collatz proved, div_acc conditio 4.6s
+ok   control  equiv-retry-isolation        expected: drop f0 only, preserve the four other verdic observed: {'div': 'failed', 'inc': 'proved', 'peek': ' 4.4s
+ok   control  equiv-verdicts               expected: div residual, inc proved, peek proved, safe_ observed: div residual, inc proved, peek proved, safe_ 0.7s
+ok   control  equiv-sorry-not-counted      expected: div failed, inc proved, peek proved, safe_di observed: div failed, inc proved, peek proved, safe_di 0.6s
+ok   control  equiv-data                   expected: pick proved, pick2 residual, pick3 proved; d observed: pick proved, pick2 residual, pick3 proved; d 5.8s
+ok   control  equiv-data-contradiction     expected: pick residual, pick2 residual, pick3 residua observed: pick residual, pick2 residual, pick3 residua 4.5s
+ok   control  equiv-state                  expected: observations all proved but geth; state getg observed: observations all proved but geth; state getg 0.8s
+ok   control  equiv-state-sorry-not-counted expected: observations all proved but geth; state getg observed: observations all proved but geth; state getg 0.7s
+ok   control  equiv-indirect               expected: apply residual, apply_guarded proved, apply_ observed: apply residual, apply_guarded proved, apply_ 4.5s
+ok   control  equiv-indirect-wrong-table   expected: apply failed, apply_guarded failed, apply_on observed: apply failed, apply_guarded failed, apply_on 3.4s
+ok   stress   fib-unrolled-40              expected: certified within 120 s                       observed: certified                                    1.0s
+ok   stress   br_if-on-x-minus-1           expected: certified within 120 s                       observed: certified                                    0.7s
+ok   stress   i64-br_if-on-x-minus-1       expected: certified within 120 s                       observed: certified                                    0.8s
+ok   stress   diamonds-30                  expected: certified within 120 s                       observed: certified                                    1.3s
+controls and stress cases: all as expected

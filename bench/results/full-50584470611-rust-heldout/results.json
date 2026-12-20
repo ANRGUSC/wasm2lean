@@ -1,0 +1,3286 @@
+{
+ "run": "full-50584470611-rust-heldout",
+ "split": "heldout",
+ "track": "rust",
+ "results": [
+  {
+   "id": "rust/n_arith/rustc-O0",
+   "split": "heldout",
+   "family": "nostd",
+   "cfg": "rustc-O0",
+   "prog": "n_arith",
+   "bytes": 3674,
+   "items": {
+    "add_checked": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 16,
+     "traps": 0
+    },
+    "mul_wrapping": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "div_or_trap": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 6,
+     "vectors": 16,
+     "traps": 1
+    },
+    "rem_euclid32": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 7,
+     "vectors": 16,
+     "traps": 0
+    },
+    "sat_sub": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "shift_mix": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 7,
+     "vectors": 16,
+     "traps": 0
+    },
+    "abs_diff64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 16,
+     "traps": 0
+    },
+    "add_plain": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 5,
+     "vectors": 16,
+     "traps": 3
+    }
+   },
+   "errors": [],
+   "t_lift": 0.006216526031494141,
+   "lean_bytes": 152435,
+   "equations": 89,
+   "stripped_custom": false,
+   "functions": 23,
+   "instrs": 450,
+   "t_lean": 2.1469666957855225,
+   "cpu_lean": 3.489554,
+   "rss_mb": 1872.1953125,
+   "files": 1,
+   "theorems": 235,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 23,
+   "frame_framed": 23,
+   "frame_kinds": {
+    "writes": 5,
+    "pure": 3,
+    "writes+globals": 15
+   },
+   "t_diff": 0.15781450271606445
+  },
+  {
+   "id": "rust/n_arith/rustc-O1",
+   "split": "heldout",
+   "family": "nostd",
+   "cfg": "rustc-O1",
+   "prog": "n_arith",
+   "bytes": 1695,
+   "items": {
+    "add_checked": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "mul_wrapping": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "div_or_trap": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 5,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rem_euclid32": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 5,
+     "vectors": 16,
+     "traps": 0
+    },
+    "sat_sub": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "shift_mix": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "abs_diff64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "add_plain": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.008074522018432617,
+   "lean_bytes": 71060,
+   "equations": 47,
+   "stripped_custom": false,
+   "functions": 14,
+   "instrs": 159,
+   "t_lean": 1.4848780632019043,
+   "cpu_lean": 2.1140309999999998,
+   "rss_mb": 1816.78125,
+   "files": 1,
+   "theorems": 139,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 14,
+   "frame_framed": 14,
+   "frame_kinds": {
+    "pure": 7,
+    "writes+globals": 7
+   },
+   "t_diff": 0.14090585708618164
+  },
+  {
+   "id": "rust/n_arith/rustc-O3",
+   "split": "heldout",
+   "family": "nostd",
+   "cfg": "rustc-O3",
+   "prog": "n_arith",
+   "bytes": 1695,
+   "items": {
+    "add_checked": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "mul_wrapping": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "div_or_trap": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 5,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rem_euclid32": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 5,
+     "vectors": 16,
+     "traps": 0
+    },
+    "sat_sub": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "shift_mix": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "abs_diff64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "add_plain": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.003471851348876953,
+   "lean_bytes": 71060,
+   "equations": 47,
+   "stripped_custom": false,
+   "functions": 14,
+   "instrs": 159,
+   "t_lean": 1.3358979225158691,
+   "cpu_lean": 2.016446,
+   "rss_mb": 1849.5,
+   "files": 1,
+   "theorems": 139,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 14,
+   "frame_framed": 14,
+   "frame_kinds": {
+    "pure": 7,
+    "writes+globals": 7
+   },
+   "t_diff": 0.15762639045715332
+  },
+  {
+   "id": "rust/n_arith/rustc-Os-lto",
+   "split": "heldout",
+   "family": "nostd",
+   "cfg": "rustc-Os-lto",
+   "prog": "n_arith",
+   "bytes": 941,
+   "items": {
+    "add_checked": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "mul_wrapping": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "div_or_trap": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 3,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rem_euclid32": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 3,
+     "vectors": 16,
+     "traps": 0
+    },
+    "sat_sub": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "shift_mix": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "abs_diff64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "add_plain": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0029420852661132812,
+   "lean_bytes": 49563,
+   "equations": 34,
+   "stripped_custom": false,
+   "functions": 10,
+   "instrs": 104,
+   "t_lean": 1.1246192455291748,
+   "cpu_lean": 1.570119,
+   "rss_mb": 1833.76171875,
+   "files": 1,
+   "theorems": 105,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 10,
+   "frame_framed": 10,
+   "frame_kinds": {
+    "pure": 10
+   },
+   "t_diff": 0.13290190696716309
+  },
+  {
+   "id": "rust/n_arith/wopt-O3",
+   "split": "heldout",
+   "family": "nostd",
+   "cfg": "wopt-O3",
+   "prog": "n_arith",
+   "bytes": 1847,
+   "items": {
+    "add_checked": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "mul_wrapping": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "div_or_trap": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 16,
+     "traps": 1
+    },
+    "rem_euclid32": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 16,
+     "traps": 0
+    },
+    "sat_sub": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "shift_mix": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "abs_diff64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "add_plain": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 16,
+     "traps": 3
+    }
+   },
+   "errors": [],
+   "t_lift": 0.004080533981323242,
+   "lean_bytes": 86116,
+   "equations": 45,
+   "stripped_custom": false,
+   "functions": 9,
+   "instrs": 286,
+   "t_lean": 1.414224624633789,
+   "cpu_lean": 2.285484,
+   "rss_mb": 1859.71875,
+   "files": 1,
+   "theorems": 132,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 9,
+   "frame_framed": 9,
+   "frame_kinds": {
+    "writes": 3,
+    "writes+globals": 5,
+    "pure": 1
+   },
+   "t_diff": 0.13156509399414062
+  },
+  {
+   "id": "rust/n_checksum/rustc-O0",
+   "split": "heldout",
+   "family": "nostd",
+   "cfg": "rustc-O0",
+   "prog": "n_checksum",
+   "bytes": 12280,
+   "items": {
+    "crc32": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 16,
+     "vectors": 16,
+     "traps": 0
+    },
+    "adler32": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 12,
+     "vectors": 16,
+     "traps": 0
+    },
+    "fnv1a64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 15,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rolling": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 15,
+     "vectors": 16,
+     "traps": 0
+    },
+    "fletcher16": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 12,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.027874231338500977,
+   "lean_bytes": 703496,
+   "equations": 276,
+   "stripped_custom": false,
+   "functions": 39,
+   "instrs": 2870,
+   "t_lean": 11.084547996520996,
+   "cpu_lean": 11.202316,
+   "rss_mb": 2226.73046875,
+   "files": 1,
+   "theorems": 615,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 39,
+   "frame_framed": 39,
+   "frame_kinds": {
+    "writes+globals": 30,
+    "pure": 4,
+    "writes": 5
+   },
+   "t_diff": 0.1862621307373047
+  },
+  {
+   "id": "rust/n_checksum/rustc-O1",
+   "split": "heldout",
+   "family": "nostd",
+   "cfg": "rustc-O1",
+   "prog": "n_checksum",
+   "bytes": 2478,
+   "items": {
+    "crc32": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "adler32": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "fnv1a64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rolling": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "fletcher16": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0040547847747802734,
+   "lean_bytes": 109418,
+   "equations": 48,
+   "stripped_custom": false,
+   "functions": 5,
+   "instrs": 457,
+   "t_lean": 1.5222203731536865,
+   "cpu_lean": 2.588631,
+   "rss_mb": 1871.94140625,
+   "files": 1,
+   "theorems": 127,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 5,
+   "frame_framed": 5,
+   "frame_kinds": {
+    "pure": 5
+   },
+   "t_diff": 0.10838985443115234
+  },
+  {
+   "id": "rust/n_checksum/rustc-O3",
+   "split": "heldout",
+   "family": "nostd",
+   "cfg": "rustc-O3",
+   "prog": "n_checksum",
+   "bytes": 2762,
+   "items": {
+    "crc32": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "adler32": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "fnv1a64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rolling": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "fletcher16": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.005568981170654297,
+   "lean_bytes": 111112,
+   "equations": 45,
+   "stripped_custom": false,
+   "functions": 5,
+   "instrs": 638,
+   "t_lean": 1.7153148651123047,
+   "cpu_lean": 2.853548,
+   "rss_mb": 1883.125,
+   "files": 1,
+   "theorems": 121,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 5,
+   "frame_framed": 5,
+   "frame_kinds": {
+    "pure": 5
+   },
+   "t_diff": 0.0914456844329834
+  },
+  {
+   "id": "rust/n_checksum/rustc-Os-lto",
+   "split": "heldout",
+   "family": "nostd",
+   "cfg": "rustc-Os-lto",
+   "prog": "n_checksum",
+   "bytes": 857,
+   "items": {
+    "crc32": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "adler32": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "fnv1a64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rolling": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "fletcher16": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0024340152740478516,
+   "lean_bytes": 60866,
+   "equations": 36,
+   "stripped_custom": false,
+   "functions": 5,
+   "instrs": 179,
+   "t_lean": 1.1121788024902344,
+   "cpu_lean": 1.729681,
+   "rss_mb": 1843.62109375,
+   "files": 1,
+   "theorems": 98,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 5,
+   "frame_framed": 5,
+   "frame_kinds": {
+    "pure": 5
+   },
+   "t_diff": 0.10773658752441406
+  },
+  {
+   "id": "rust/n_checksum/wopt-O3",
+   "split": "heldout",
+   "family": "nostd",
+   "cfg": "wopt-O3",
+   "prog": "n_checksum",
+   "bytes": 5112,
+   "items": {
+    "crc32": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 5,
+     "vectors": 16,
+     "traps": 0
+    },
+    "adler32": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 6,
+     "vectors": 16,
+     "traps": 0
+    },
+    "fnv1a64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 4,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rolling": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 6,
+     "vectors": 16,
+     "traps": 0
+    },
+    "fletcher16": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 6,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.011383295059204102,
+   "lean_bytes": 261874,
+   "equations": 99,
+   "stripped_custom": false,
+   "functions": 12,
+   "instrs": 1212,
+   "t_lean": 3.072385787963867,
+   "cpu_lean": 5.613556,
+   "rss_mb": 1979.9765625,
+   "files": 1,
+   "theorems": 238,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 12,
+   "frame_framed": 12,
+   "frame_kinds": {
+    "writes+globals": 11,
+    "writes": 1
+   },
+   "t_diff": 0.13846206665039062
+  },
+  {
+   "id": "rust/n_gcd/rustc-O0",
+   "split": "heldout",
+   "family": "nostd",
+   "cfg": "rustc-O0",
+   "prog": "n_gcd",
+   "bytes": 3214,
+   "items": {
+    "gcd": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 5,
+     "vectors": 16,
+     "traps": 0
+    },
+    "gcd64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 6,
+     "vectors": 16,
+     "traps": 0
+    },
+    "lcm": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 8,
+     "vectors": 16,
+     "traps": 0
+    },
+    "powmod": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 7,
+     "vectors": 16,
+     "traps": 0
+    },
+    "is_prime": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 7,
+     "vectors": 16,
+     "traps": 0
+    },
+    "isqrt": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 6,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.008232593536376953,
+   "lean_bytes": 235110,
+   "equations": 101,
+   "stripped_custom": false,
+   "functions": 15,
+   "instrs": 707,
+   "t_lean": 2.56137752532959,
+   "cpu_lean": 4.449783,
+   "rss_mb": 1953.12109375,
+   "files": 1,
+   "theorems": 244,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 15,
+   "frame_framed": 15,
+   "frame_kinds": {
+    "pure": 2,
+    "writes+globals": 12,
+    "writes": 1
+   },
+   "t_diff": 0.1252138614654541
+  },
+  {
+   "id": "rust/n_gcd/rustc-O1",
+   "split": "heldout",
+   "family": "nostd",
+   "cfg": "rustc-O1",
+   "prog": "n_gcd",
+   "bytes": 1679,
+   "items": {
+    "gcd": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "gcd64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 16,
+     "traps": 0
+    },
+    "lcm": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "powmod": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 4,
+     "vectors": 16,
+     "traps": 0
+    },
+    "is_prime": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 4,
+     "vectors": 16,
+     "traps": 0
+    },
+    "isqrt": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 4,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.004196882247924805,
+   "lean_bytes": 112017,
+   "equations": 65,
+   "stripped_custom": false,
+   "functions": 11,
+   "instrs": 309,
+   "t_lean": 1.7213737964630127,
+   "cpu_lean": 2.651437,
+   "rss_mb": 1875.5625,
+   "files": 1,
+   "theorems": 166,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 11,
+   "frame_framed": 11,
+   "frame_kinds": {
+    "pure": 5,
+    "writes+globals": 6
+   },
+   "t_diff": 0.10134124755859375
+  },
+  {
+   "id": "rust/n_gcd/rustc-O3",
+   "split": "heldout",
+   "family": "nostd",
+   "cfg": "rustc-O3",
+   "prog": "n_gcd",
+   "bytes": 1499,
+   "items": {
+    "gcd": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "gcd64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "lcm": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "powmod": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 4,
+     "vectors": 16,
+     "traps": 0
+    },
+    "is_prime": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 4,
+     "vectors": 16,
+     "traps": 0
+    },
+    "isqrt": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 4,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.004027843475341797,
+   "lean_bytes": 96955,
+   "equations": 58,
+   "stripped_custom": false,
+   "functions": 10,
+   "instrs": 246,
+   "t_lean": 1.5944342613220215,
+   "cpu_lean": 2.417644,
+   "rss_mb": 1865.6328125,
+   "files": 1,
+   "theorems": 151,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 10,
+   "frame_framed": 10,
+   "frame_kinds": {
+    "pure": 4,
+    "writes+globals": 6
+   },
+   "t_diff": 0.1023092269897461
+  },
+  {
+   "id": "rust/n_gcd/rustc-Os-lto",
+   "split": "heldout",
+   "family": "nostd",
+   "cfg": "rustc-Os-lto",
+   "prog": "n_gcd",
+   "bytes": 1008,
+   "items": {
+    "gcd": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "gcd64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "lcm": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "powmod": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 3,
+     "vectors": 16,
+     "traps": 0
+    },
+    "is_prime": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 3,
+     "vectors": 16,
+     "traps": 0
+    },
+    "isqrt": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 3,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.004525661468505859,
+   "lean_bytes": 83709,
+   "equations": 52,
+   "stripped_custom": false,
+   "functions": 8,
+   "instrs": 194,
+   "t_lean": 1.449855089187622,
+   "cpu_lean": 2.095837,
+   "rss_mb": 1858.01171875,
+   "files": 1,
+   "theorems": 133,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 8,
+   "frame_framed": 8,
+   "frame_kinds": {
+    "pure": 8
+   },
+   "t_diff": 0.13078761100769043
+  },
+  {
+   "id": "rust/n_gcd/wopt-O3",
+   "split": "heldout",
+   "family": "nostd",
+   "cfg": "wopt-O3",
+   "prog": "n_gcd",
+   "bytes": 2038,
+   "items": {
+    "gcd": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 3,
+     "vectors": 16,
+     "traps": 0
+    },
+    "gcd64": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 4,
+     "vectors": 16,
+     "traps": 0
+    },
+    "lcm": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 6,
+     "vectors": 16,
+     "traps": 0
+    },
+    "powmod": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 5,
+     "vectors": 16,
+     "traps": 0
+    },
+    "is_prime": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 5,
+     "vectors": 16,
+     "traps": 0
+    },
+    "isqrt": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 4,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0075571537017822266,
+   "lean_bytes": 182230,
+   "equations": 94,
+   "stripped_custom": false,
+   "functions": 13,
+   "instrs": 554,
+   "t_lean": 2.3619518280029297,
+   "cpu_lean": 3.925122,
+   "rss_mb": 1923.15625,
+   "files": 1,
+   "theorems": 227,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 13,
+   "frame_framed": 13,
+   "frame_kinds": {
+    "writes+globals": 12,
+    "writes": 1
+   },
+   "t_diff": 0.11684250831604004
+  },
+  {
+   "id": "rust/n_traits/rustc-O0",
+   "split": "heldout",
+   "family": "nostd",
+   "cfg": "rustc-O0",
+   "prog": "n_traits",
+   "bytes": 8245,
+   "items": {
+    "dispatch": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 21,
+     "vectors": 16,
+     "traps": 0
+    },
+    "chain": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 21,
+     "vectors": 16,
+     "traps": 0
+    },
+    "closures": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 5,
+     "vectors": 16,
+     "traps": 0
+    },
+    "generic_max": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 12,
+     "vectors": 16,
+     "traps": 6
+    },
+    "fn_pointer": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 21,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.02435445785522461,
+   "lean_bytes": 513867,
+   "equations": 227,
+   "stripped_custom": false,
+   "functions": 37,
+   "instrs": 2108,
+   "t_lean": 8.75808310508728,
+   "cpu_lean": 8.862492,
+   "rss_mb": 2116.1953125,
+   "files": 1,
+   "theorems": 521,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 37,
+   "frame_framed": 37,
+   "frame_kinds": {
+    "writes+globals": 20,
+    "pure": 11,
+    "globals": 1,
+    "writes": 5
+   },
+   "t_diff": 0.1347646713256836
+  },
+  {
+   "id": "rust/n_traits/rustc-O1",
+   "split": "heldout",
+   "family": "nostd",
+   "cfg": "rustc-O1",
+   "prog": "n_traits",
+   "bytes": 4908,
+   "items": {
+    "dispatch": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 17,
+     "vectors": 16,
+     "traps": 0
+    },
+    "chain": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 17,
+     "vectors": 16,
+     "traps": 0
+    },
+    "closures": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "generic_max": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "fn_pointer": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 17,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.011034250259399414,
+   "lean_bytes": 318556,
+   "equations": 136,
+   "stripped_custom": false,
+   "functions": 21,
+   "instrs": 1325,
+   "t_lean": 3.35461688041687,
+   "cpu_lean": 6.632051,
+   "rss_mb": 2008.546875,
+   "files": 1,
+   "theorems": 312,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 21,
+   "frame_framed": 21,
+   "frame_kinds": {
+    "pure": 10,
+    "writes+globals": 11
+   },
+   "t_diff": 0.0980832576751709
+  },
+  {
+   "id": "rust/n_traits/rustc-O3",
+   "split": "heldout",
+   "family": "nostd",
+   "cfg": "rustc-O3",
+   "prog": "n_traits",
+   "bytes": 4908,
+   "items": {
+    "dispatch": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 17,
+     "vectors": 16,
+     "traps": 0
+    },
+    "chain": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 17,
+     "vectors": 16,
+     "traps": 0
+    },
+    "closures": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "generic_max": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "fn_pointer": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 17,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.011195659637451172,
+   "lean_bytes": 318556,
+   "equations": 136,
+   "stripped_custom": false,
+   "functions": 21,
+   "instrs": 1325,
+   "t_lean": 3.372915506362915,
+   "cpu_lean": 6.234069,
+   "rss_mb": 2011.94140625,
+   "files": 1,
+   "theorems": 312,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 21,
+   "frame_framed": 21,
+   "frame_kinds": {
+    "pure": 10,
+    "writes+globals": 11
+   },
+   "t_diff": 0.10207319259643555
+  },
+  {
+   "id": "rust/n_traits/rustc-Os-lto",
+   "split": "heldout",
+   "family": "nostd",
+   "cfg": "rustc-Os-lto",
+   "prog": "n_traits",
+   "bytes": 1679,
+   "items": {
+    "dispatch": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 9,
+     "vectors": 16,
+     "traps": 0
+    },
+    "chain": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 9,
+     "vectors": 16,
+     "traps": 0
+    },
+    "closures": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "generic_max": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "fn_pointer": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 9,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.0037813186645507812,
+   "lean_bytes": 77011,
+   "equations": 46,
+   "stripped_custom": false,
+   "functions": 13,
+   "instrs": 210,
+   "t_lean": 1.3385818004608154,
+   "cpu_lean": 2.101705,
+   "rss_mb": 1854.47265625,
+   "files": 1,
+   "theorems": 136,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 13,
+   "frame_framed": 13,
+   "frame_kinds": {
+    "pure": 11,
+    "writes+globals": 1,
+    "writes": 1
+   },
+   "t_diff": 0.1123347282409668
+  },
+  {
+   "id": "rust/n_traits/wopt-O3",
+   "split": "heldout",
+   "family": "nostd",
+   "cfg": "wopt-O3",
+   "prog": "n_traits",
+   "bytes": 4752,
+   "items": {
+    "dispatch": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 14,
+     "vectors": 16,
+     "traps": 0
+    },
+    "chain": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 14,
+     "vectors": 16,
+     "traps": 0
+    },
+    "closures": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "generic_max": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 3,
+     "vectors": 16,
+     "traps": 6
+    },
+    "fn_pointer": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 13,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.02012181282043457,
+   "lean_bytes": 453949,
+   "equations": 162,
+   "stripped_custom": false,
+   "functions": 19,
+   "instrs": 1786,
+   "t_lean": 4.41415548324585,
+   "cpu_lean": 8.361431,
+   "rss_mb": 2100.1015625,
+   "files": 1,
+   "theorems": 368,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 19,
+   "frame_framed": 19,
+   "frame_kinds": {
+    "writes": 2,
+    "pure": 6,
+    "writes+globals": 11
+   },
+   "t_diff": 0.10197997093200684
+  },
+  {
+   "id": "rust/s_dyn/rustc-O0",
+   "split": "heldout",
+   "family": "std",
+   "cfg": "rustc-O0",
+   "prog": "s_dyn",
+   "bytes": 85385,
+   "items": {
+    "total_area": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 166,
+     "vectors": 16,
+     "traps": 0
+    },
+    "count_sides": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 166,
+     "vectors": 16,
+     "traps": 0
+    },
+    "pipeline": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 132,
+     "vectors": 16,
+     "traps": 0
+    },
+    "downcast": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 121,
+     "vectors": 16,
+     "traps": 0
+    },
+    "fn_mut_counter": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 112,
+     "vectors": 16,
+     "traps": 0
+    },
+    "sort_by_area": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 210,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.2252182960510254,
+   "lean_bytes": 4595990,
+   "equations": 1623,
+   "stripped_custom": false,
+   "functions": 264,
+   "instrs": 17234,
+   "t_lean": 61.59696102142334,
+   "cpu_lean": 62.536455,
+   "rss_mb": 2765.35546875,
+   "files": 7,
+   "theorems": 3605,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 264,
+   "frame_framed": 264,
+   "frame_kinds": {
+    "writes+grows+globals": 200,
+    "writes": 38,
+    "pure": 17,
+    "writes+globals": 8,
+    "writes+grows": 1
+   },
+   "t_diff": 0.31673240661621094
+  },
+  {
+   "id": "rust/s_dyn/rustc-O1",
+   "split": "heldout",
+   "family": "std",
+   "cfg": "rustc-O1",
+   "prog": "s_dyn",
+   "bytes": 36832,
+   "items": {
+    "total_area": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 78,
+     "vectors": 16,
+     "traps": 0
+    },
+    "count_sides": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 78,
+     "vectors": 16,
+     "traps": 0
+    },
+    "pipeline": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 79,
+     "vectors": 16,
+     "traps": 0
+    },
+    "downcast": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 77,
+     "vectors": 16,
+     "traps": 0
+    },
+    "fn_mut_counter": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 16,
+     "traps": 0
+    },
+    "sort_by_area": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 89,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.09332585334777832,
+   "lean_bytes": 2723014,
+   "equations": 908,
+   "stripped_custom": false,
+   "functions": 96,
+   "instrs": 11150,
+   "t_lean": 36.95850896835327,
+   "cpu_lean": 37.54967499999999,
+   "rss_mb": 2509.71875,
+   "files": 7,
+   "theorems": 1993,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 96,
+   "frame_framed": 96,
+   "frame_kinds": {
+    "writes+grows+globals": 61,
+    "pure": 19,
+    "writes": 15,
+    "writes+grows": 1
+   },
+   "t_diff": 0.17173433303833008
+  },
+  {
+   "id": "rust/s_dyn/rustc-O3",
+   "split": "heldout",
+   "family": "std",
+   "cfg": "rustc-O3",
+   "prog": "s_dyn",
+   "bytes": 37698,
+   "items": {
+    "total_area": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 77,
+     "vectors": 16,
+     "traps": 0
+    },
+    "count_sides": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 77,
+     "vectors": 16,
+     "traps": 0
+    },
+    "pipeline": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 78,
+     "vectors": 16,
+     "traps": 0
+    },
+    "downcast": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 76,
+     "vectors": 16,
+     "traps": 0
+    },
+    "fn_mut_counter": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 16,
+     "traps": 0
+    },
+    "sort_by_area": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 87,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.08893322944641113,
+   "lean_bytes": 2735563,
+   "equations": 880,
+   "stripped_custom": false,
+   "functions": 94,
+   "instrs": 11569,
+   "t_lean": 36.87481164932251,
+   "cpu_lean": 37.444285,
+   "rss_mb": 2434.1328125,
+   "files": 7,
+   "theorems": 1935,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 94,
+   "frame_framed": 94,
+   "frame_kinds": {
+    "writes+grows+globals": 60,
+    "pure": 18,
+    "writes": 15,
+    "writes+grows": 1
+   },
+   "t_diff": 0.17876958847045898
+  },
+  {
+   "id": "rust/s_dyn/rustc-Os-lto",
+   "split": "heldout",
+   "family": "std",
+   "cfg": "rustc-Os-lto",
+   "prog": "s_dyn",
+   "bytes": 30805,
+   "items": {
+    "total_area": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 61,
+     "vectors": 16,
+     "traps": 0
+    },
+    "count_sides": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 61,
+     "vectors": 16,
+     "traps": 0
+    },
+    "pipeline": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 61,
+     "vectors": 16,
+     "traps": 0
+    },
+    "downcast": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 59,
+     "vectors": 16,
+     "traps": 0
+    },
+    "fn_mut_counter": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "sort_by_area": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 72,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.07418966293334961,
+   "lean_bytes": 2153460,
+   "equations": 742,
+   "stripped_custom": false,
+   "functions": 79,
+   "instrs": 8781,
+   "t_lean": 26.922815322875977,
+   "cpu_lean": 27.384777,
+   "rss_mb": 3114.7109375,
+   "files": 1,
+   "theorems": 1638,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 79,
+   "frame_framed": 79,
+   "frame_kinds": {
+    "writes+grows+globals": 47,
+    "writes+grows": 2,
+    "pure": 13,
+    "writes": 17
+   },
+   "t_diff": 0.16054844856262207
+  },
+  {
+   "id": "rust/s_dyn/wopt-O3",
+   "split": "heldout",
+   "family": "std",
+   "cfg": "wopt-O3",
+   "prog": "s_dyn",
+   "bytes": 39940,
+   "items": {
+    "total_area": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 80,
+     "vectors": 16,
+     "traps": 0
+    },
+    "count_sides": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 80,
+     "vectors": 16,
+     "traps": 0
+    },
+    "pipeline": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 77,
+     "vectors": 16,
+     "traps": 0
+    },
+    "downcast": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 72,
+     "vectors": 16,
+     "traps": 0
+    },
+    "fn_mut_counter": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 68,
+     "vectors": 16,
+     "traps": 0
+    },
+    "sort_by_area": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 97,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.15345144271850586,
+   "lean_bytes": 3148515,
+   "equations": 1029,
+   "stripped_custom": false,
+   "functions": 104,
+   "instrs": 13887,
+   "t_lean": 43.360740184783936,
+   "cpu_lean": 44.08485299999999,
+   "rss_mb": 2472.83984375,
+   "files": 7,
+   "theorems": 2274,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 104,
+   "frame_framed": 104,
+   "frame_kinds": {
+    "writes+grows+globals": 79,
+    "writes": 16,
+    "pure": 5,
+    "writes+globals": 4
+   },
+   "t_diff": 0.2707655429840088
+  },
+  {
+   "id": "rust/s_num/rustc-O0",
+   "split": "heldout",
+   "family": "std",
+   "cfg": "rustc-O0",
+   "prog": "s_num",
+   "bytes": 69446,
+   "items": {
+    "mean_var": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 139,
+     "vectors": 16,
+     "traps": 0
+    },
+    "norm": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 133,
+     "vectors": 16,
+     "traps": 0
+    },
+    "solve2": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 123,
+     "vectors": 16,
+     "traps": 0
+    },
+    "gauss3": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 181,
+     "vectors": 16,
+     "traps": 0
+    },
+    "powi_sum": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 79,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rounding": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 7,
+     "vectors": 16,
+     "traps": 0
+    },
+    "minmax": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 134,
+     "vectors": 16,
+     "traps": 0
+    },
+    "f32_mix": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 6,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.11098647117614746,
+   "lean_bytes": 3381947,
+   "equations": 1358,
+   "stripped_custom": false,
+   "functions": 255,
+   "instrs": 12961,
+   "t_lean": 47.058571100234985,
+   "cpu_lean": 47.787354,
+   "rss_mb": 2680.7265625,
+   "files": 7,
+   "theorems": 3074,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 255,
+   "frame_framed": 255,
+   "frame_kinds": {
+    "writes+grows+globals": 165,
+    "writes": 53,
+    "pure": 22,
+    "writes+globals": 14,
+    "writes+grows": 1
+   },
+   "t_diff": 0.27229857444763184
+  },
+  {
+   "id": "rust/s_num/rustc-O1",
+   "split": "heldout",
+   "family": "std",
+   "cfg": "rustc-O1",
+   "prog": "s_num",
+   "bytes": 27567,
+   "items": {
+    "mean_var": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 60,
+     "vectors": 16,
+     "traps": 0
+    },
+    "norm": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 60,
+     "vectors": 16,
+     "traps": 0
+    },
+    "solve2": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 60,
+     "vectors": 16,
+     "traps": 0
+    },
+    "gauss3": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 61,
+     "vectors": 16,
+     "traps": 0
+    },
+    "powi_sum": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rounding": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 16,
+     "traps": 0
+    },
+    "minmax": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 60,
+     "vectors": 16,
+     "traps": 0
+    },
+    "f32_mix": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.09721755981445312,
+   "lean_bytes": 2044740,
+   "equations": 722,
+   "stripped_custom": false,
+   "functions": 71,
+   "instrs": 8943,
+   "t_lean": 25.980572938919067,
+   "cpu_lean": 26.429969,
+   "rss_mb": 3044.765625,
+   "files": 1,
+   "theorems": 1609,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 71,
+   "frame_framed": 71,
+   "frame_kinds": {
+    "pure": 11,
+    "writes+grows+globals": 48,
+    "writes": 11,
+    "writes+grows": 1
+   },
+   "t_diff": 0.17869806289672852
+  },
+  {
+   "id": "rust/s_num/rustc-O3",
+   "split": "heldout",
+   "family": "std",
+   "cfg": "rustc-O3",
+   "prog": "s_num",
+   "bytes": 27043,
+   "items": {
+    "mean_var": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 60,
+     "vectors": 16,
+     "traps": 0
+    },
+    "norm": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 60,
+     "vectors": 16,
+     "traps": 0
+    },
+    "solve2": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 16,
+     "traps": 0
+    },
+    "gauss3": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 61,
+     "vectors": 16,
+     "traps": 0
+    },
+    "powi_sum": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rounding": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 16,
+     "traps": 0
+    },
+    "minmax": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 60,
+     "vectors": 16,
+     "traps": 0
+    },
+    "f32_mix": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.06958317756652832,
+   "lean_bytes": 1948617,
+   "equations": 685,
+   "stripped_custom": false,
+   "functions": 71,
+   "instrs": 8664,
+   "t_lean": 25.070618629455566,
+   "cpu_lean": 25.484187000000002,
+   "rss_mb": 2984.06640625,
+   "files": 1,
+   "theorems": 1510,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 71,
+   "frame_framed": 71,
+   "frame_kinds": {
+    "pure": 12,
+    "writes+grows+globals": 47,
+    "writes": 11,
+    "writes+grows": 1
+   },
+   "t_diff": 0.18785357475280762
+  },
+  {
+   "id": "rust/s_num/rustc-Os-lto",
+   "split": "heldout",
+   "family": "std",
+   "cfg": "rustc-Os-lto",
+   "prog": "s_num",
+   "bytes": 22017,
+   "items": {
+    "mean_var": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 43,
+     "vectors": 16,
+     "traps": 0
+    },
+    "norm": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 43,
+     "vectors": 16,
+     "traps": 0
+    },
+    "solve2": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 44,
+     "vectors": 16,
+     "traps": 0
+    },
+    "gauss3": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 45,
+     "vectors": 16,
+     "traps": 0
+    },
+    "powi_sum": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rounding": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 16,
+     "traps": 0
+    },
+    "minmax": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 43,
+     "vectors": 16,
+     "traps": 0
+    },
+    "f32_mix": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 2,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.055043935775756836,
+   "lean_bytes": 1554249,
+   "equations": 570,
+   "stripped_custom": false,
+   "functions": 55,
+   "instrs": 6691,
+   "t_lean": 19.947012662887573,
+   "cpu_lean": 20.3035,
+   "rss_mb": 2748.16015625,
+   "files": 1,
+   "theorems": 1254,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 55,
+   "frame_framed": 55,
+   "frame_kinds": {
+    "writes+grows+globals": 33,
+    "writes+grows": 2,
+    "pure": 7,
+    "writes": 13
+   },
+   "t_diff": 0.19962596893310547
+  },
+  {
+   "id": "rust/s_num/wopt-O3",
+   "split": "heldout",
+   "family": "std",
+   "cfg": "wopt-O3",
+   "prog": "s_num",
+   "bytes": 30663,
+   "items": {
+    "mean_var": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 55,
+     "vectors": 16,
+     "traps": 0
+    },
+    "norm": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 54,
+     "vectors": 16,
+     "traps": 0
+    },
+    "solve2": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 54,
+     "vectors": 16,
+     "traps": 0
+    },
+    "gauss3": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 59,
+     "vectors": 16,
+     "traps": 0
+    },
+    "powi_sum": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 37,
+     "vectors": 16,
+     "traps": 0
+    },
+    "rounding": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    },
+    "minmax": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 54,
+     "vectors": 16,
+     "traps": 0
+    },
+    "f32_mix": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 1,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.11722636222839355,
+   "lean_bytes": 2306460,
+   "equations": 738,
+   "stripped_custom": false,
+   "functions": 69,
+   "instrs": 10758,
+   "t_lean": 30.600634574890137,
+   "cpu_lean": 31.103887999999998,
+   "rss_mb": 3216.265625,
+   "files": 1,
+   "theorems": 1652,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 69,
+   "frame_framed": 69,
+   "frame_kinds": {
+    "writes": 11,
+    "writes+grows+globals": 53,
+    "writes+globals": 4,
+    "pure": 1
+   },
+   "t_diff": 0.23375868797302246
+  },
+  {
+   "id": "rust/s_string/rustc-O0",
+   "split": "heldout",
+   "family": "std",
+   "cfg": "rustc-O0",
+   "prog": "s_string",
+   "bytes": 115254,
+   "items": {
+    "concat_hash": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 128,
+     "vectors": 16,
+     "traps": 0
+    },
+    "char_count": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 89,
+     "vectors": 16,
+     "traps": 0
+    },
+    "repeat_len": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 125,
+     "vectors": 16,
+     "traps": 0
+    },
+    "find_sub": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 138,
+     "vectors": 16,
+     "traps": 0
+    },
+    "split_join": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 216,
+     "vectors": 16,
+     "traps": 0
+    },
+    "reverse_chars": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 138,
+     "vectors": 16,
+     "traps": 0
+    },
+    "slice_boundary": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 92,
+     "vectors": 16,
+     "traps": 10
+    },
+    "trim_cmp": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 152,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.27463555335998535,
+   "lean_bytes": 8222567,
+   "equations": 2364,
+   "stripped_custom": false,
+   "functions": 296,
+   "instrs": 27261,
+   "t_lean": 96.28844785690308,
+   "cpu_lean": 97.899119,
+   "rss_mb": 3042.05078125,
+   "files": 9,
+   "theorems": 5176,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 296,
+   "frame_framed": 296,
+   "frame_kinds": {
+    "writes+grows+globals": 216,
+    "writes+globals": 15,
+    "writes": 48,
+    "pure": 16,
+    "writes+grows": 1
+   },
+   "t_diff": 0.22420001029968262
+  },
+  {
+   "id": "rust/s_string/rustc-O1",
+   "split": "heldout",
+   "family": "std",
+   "cfg": "rustc-O1",
+   "prog": "s_string",
+   "bytes": 65917,
+   "items": {
+    "concat_hash": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 82,
+     "vectors": 16,
+     "traps": 0
+    },
+    "char_count": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 3,
+     "vectors": 16,
+     "traps": 0
+    },
+    "repeat_len": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 80,
+     "vectors": 16,
+     "traps": 0
+    },
+    "find_sub": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 85,
+     "vectors": 16,
+     "traps": 0
+    },
+    "split_join": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 89,
+     "vectors": 16,
+     "traps": 0
+    },
+    "reverse_chars": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 80,
+     "vectors": 16,
+     "traps": 0
+    },
+    "slice_boundary": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 79,
+     "vectors": 16,
+     "traps": 5
+    },
+    "trim_cmp": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 91,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.163604736328125,
+   "lean_bytes": 4687893,
+   "equations": 1482,
+   "stripped_custom": false,
+   "functions": 112,
+   "instrs": 20050,
+   "t_lean": 59.81601095199585,
+   "cpu_lean": 60.793651999999994,
+   "rss_mb": 2662.078125,
+   "files": 7,
+   "theorems": 3208,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 112,
+   "frame_framed": 112,
+   "frame_kinds": {
+    "writes+grows+globals": 86,
+    "writes+globals": 3,
+    "pure": 10,
+    "writes": 12,
+    "writes+grows": 1
+   },
+   "t_diff": 0.1719646453857422
+  },
+  {
+   "id": "rust/s_string/rustc-O3",
+   "split": "heldout",
+   "family": "std",
+   "cfg": "rustc-O3",
+   "prog": "s_string",
+   "bytes": 62094,
+   "items": {
+    "concat_hash": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 82,
+     "vectors": 16,
+     "traps": 0
+    },
+    "char_count": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 3,
+     "vectors": 16,
+     "traps": 0
+    },
+    "repeat_len": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 80,
+     "vectors": 16,
+     "traps": 0
+    },
+    "find_sub": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 85,
+     "vectors": 16,
+     "traps": 0
+    },
+    "split_join": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 88,
+     "vectors": 16,
+     "traps": 0
+    },
+    "reverse_chars": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 80,
+     "vectors": 16,
+     "traps": 0
+    },
+    "slice_boundary": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 79,
+     "vectors": 16,
+     "traps": 5
+    },
+    "trim_cmp": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 91,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.14999794960021973,
+   "lean_bytes": 4301087,
+   "equations": 1395,
+   "stripped_custom": false,
+   "functions": 111,
+   "instrs": 18423,
+   "t_lean": 54.709816694259644,
+   "cpu_lean": 55.602902,
+   "rss_mb": 2657.13671875,
+   "files": 7,
+   "theorems": 2995,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 111,
+   "frame_framed": 111,
+   "frame_kinds": {
+    "writes+grows+globals": 85,
+    "writes+globals": 3,
+    "pure": 10,
+    "writes": 12,
+    "writes+grows": 1
+   },
+   "t_diff": 0.14945411682128906
+  },
+  {
+   "id": "rust/s_string/rustc-Os-lto",
+   "split": "heldout",
+   "family": "std",
+   "cfg": "rustc-Os-lto",
+   "prog": "s_string",
+   "bytes": 54398,
+   "items": {
+    "concat_hash": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 63,
+     "vectors": 16,
+     "traps": 0
+    },
+    "char_count": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 3,
+     "vectors": 16,
+     "traps": 0
+    },
+    "repeat_len": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 63,
+     "vectors": 16,
+     "traps": 0
+    },
+    "find_sub": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 68,
+     "vectors": 16,
+     "traps": 0
+    },
+    "split_join": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 70,
+     "vectors": 16,
+     "traps": 0
+    },
+    "reverse_chars": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 62,
+     "vectors": 16,
+     "traps": 0
+    },
+    "slice_boundary": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 62,
+     "vectors": 16,
+     "traps": 8
+    },
+    "trim_cmp": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 72,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.16432428359985352,
+   "lean_bytes": 3976188,
+   "equations": 1230,
+   "stripped_custom": false,
+   "functions": 86,
+   "instrs": 16043,
+   "t_lean": 48.32026958465576,
+   "cpu_lean": 49.146303,
+   "rss_mb": 2527.1953125,
+   "files": 7,
+   "theorems": 2704,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 86,
+   "frame_framed": 86,
+   "frame_kinds": {
+    "writes+grows+globals": 62,
+    "writes": 15,
+    "writes+grows": 2,
+    "writes+globals": 1,
+    "pure": 6
+   },
+   "t_diff": 0.1544513702392578
+  },
+  {
+   "id": "rust/s_string/wopt-O3",
+   "split": "heldout",
+   "family": "std",
+   "cfg": "wopt-O3",
+   "prog": "s_string",
+   "bytes": 67292,
+   "items": {
+    "concat_hash": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 73,
+     "vectors": 16,
+     "traps": 0
+    },
+    "char_count": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 54,
+     "vectors": 16,
+     "traps": 0
+    },
+    "repeat_len": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 72,
+     "vectors": 16,
+     "traps": 0
+    },
+    "find_sub": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 78,
+     "vectors": 16,
+     "traps": 0
+    },
+    "split_join": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 92,
+     "vectors": 16,
+     "traps": 0
+    },
+    "reverse_chars": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 73,
+     "vectors": 16,
+     "traps": 0
+    },
+    "slice_boundary": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 57,
+     "vectors": 16,
+     "traps": 9
+    },
+    "trim_cmp": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "funcs": 84,
+     "vectors": 16,
+     "traps": 0
+    }
+   },
+   "errors": [],
+   "t_lift": 0.18964433670043945,
+   "lean_bytes": 5621496,
+   "equations": 1638,
+   "stripped_custom": false,
+   "functions": 112,
+   "instrs": 22580,
+   "t_lean": 67.29913568496704,
+   "cpu_lean": 68.460903,
+   "rss_mb": 2700.6171875,
+   "files": 9,
+   "theorems": 3600,
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "decode_cert": "kernel",
+   "frame_functions": 112,
+   "frame_framed": 112,
+   "frame_kinds": {
+    "writes+grows+globals": 89,
+    "writes": 13,
+    "writes+globals": 5,
+    "pure": 5
+   },
+   "t_diff": 0.1742715835571289
+  }
+ ]
+}

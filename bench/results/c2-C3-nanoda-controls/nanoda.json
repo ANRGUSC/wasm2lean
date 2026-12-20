@@ -1,0 +1,22 @@
+[
+ {
+  "module": "NanodaCtlSorry",
+  "export_bytes": 862151365,
+  "t_export": 56.5,
+  "t_check": 63.8,
+  "rc": 101,
+  "ok": false,
+  "declarations": null,
+  "output": "\nthread 'thread_0' (32555) panicked at src/tc.rs:235:17:\ninfer_const: declaration NanodaCtlSorry.false_claim depends on sorryAx which was not found in the environment\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+ },
+ {
+  "module": "NanodaCtlNative",
+  "export_bytes": 862177193,
+  "t_export": 57.1,
+  "t_check": 120.3,
+  "rc": 101,
+  "ok": false,
+  "declarations": null,
+  "output": "\nthread 'thread_0' (2224) panicked at src/tc.rs:235:17:\ninfer_const: declaration NanodaCtlNative.claim depends on NanodaCtlNative.claim._native.native_decide.ax_1_1 which was not found in the environment\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+ }
+]

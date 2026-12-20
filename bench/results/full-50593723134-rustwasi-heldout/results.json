@@ -1,0 +1,2855 @@
+{
+ "commit": "72bc76b",
+ "results": [
+  {
+   "id": "rustwasi/w_graph/rustc-O0",
+   "split": "heldout",
+   "family": "rust",
+   "cfg": "rustc-O0",
+   "prog": "w_graph",
+   "bytes": 123433,
+   "items": {
+    "small": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 8,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 6
+     }
+    },
+    "empty": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 2,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.fd_read": 1,
+      "wasi_snapshot_preview1.fd_write": 1
+     }
+    },
+    "islands": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 9,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 7
+     }
+    },
+    "big": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 63,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 61
+     }
+    },
+    "bad-weight": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 3,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 9,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.fd_read": 1,
+      "wasi_snapshot_preview1.fd_write": 7,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "bad-line": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "trap",
+     "code": 134,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 4,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.environ_sizes_get": 1,
+      "wasi_snapshot_preview1.fd_read": 1,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    },
+    "overflow": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 7,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 5
+     }
+    }
+   },
+   "errors": [],
+   "functions": 572,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 3790,
+   "instrs": 40841,
+   "t_lift": 0.7660329341888428,
+   "t_lean": 186.4972927570343,
+   "cpu_lean": 189.25386400000002,
+   "rss_mb": 2766.34375,
+   "files": 13,
+   "lean_bytes": 10595281,
+   "frame_functions": 572,
+   "frame_framed": 155,
+   "frame_kinds": {
+    "pure": 34,
+    "top": 417,
+    "writes": 87,
+    "writes+globals": 17,
+    "writes+grows+globals": 16,
+    "writes+grows": 1
+   },
+   "wasi_functions": 572,
+   "wasi_framed": 572,
+   "wasi_kinds": {
+    "pure": 38,
+    "writes+grows+globals": 420,
+    "writes": 91,
+    "writes+globals": 22,
+    "writes+grows": 1
+   },
+   "host": {
+    "imports": [
+     "wasi_snapshot_preview1.environ_get",
+     "wasi_snapshot_preview1.environ_sizes_get",
+     "wasi_snapshot_preview1.fd_read",
+     "wasi_snapshot_preview1.fd_write",
+     "wasi_snapshot_preview1.proc_exit"
+    ],
+    "exports": {
+     "_start": {
+      "function": 6,
+      "may_call": [
+       "wasi_snapshot_preview1.environ_get",
+       "wasi_snapshot_preview1.environ_sizes_get",
+       "wasi_snapshot_preview1.fd_read",
+       "wasi_snapshot_preview1.fd_write",
+       "wasi_snapshot_preview1.proc_exit"
+      ],
+      "never_calls": []
+     },
+     "__main_void": {
+      "function": 243,
+      "may_call": [
+       "wasi_snapshot_preview1.environ_get",
+       "wasi_snapshot_preview1.environ_sizes_get",
+       "wasi_snapshot_preview1.fd_read",
+       "wasi_snapshot_preview1.fd_write",
+       "wasi_snapshot_preview1.proc_exit"
+      ],
+      "never_calls": []
+     }
+    }
+   },
+   "t_diff": 1.516831636428833
+  },
+  {
+   "id": "rustwasi/w_graph/rustc-O2",
+   "split": "heldout",
+   "family": "rust",
+   "cfg": "rustc-O2",
+   "prog": "w_graph",
+   "bytes": 77065,
+   "items": {
+    "small": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 8,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 6
+     }
+    },
+    "empty": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 2,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.fd_read": 1,
+      "wasi_snapshot_preview1.fd_write": 1
+     }
+    },
+    "islands": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 9,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 7
+     }
+    },
+    "big": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 63,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 61
+     }
+    },
+    "bad-weight": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 3,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 9,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.fd_read": 1,
+      "wasi_snapshot_preview1.fd_write": 7,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "bad-line": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "trap",
+     "code": 134,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 4,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.environ_sizes_get": 1,
+      "wasi_snapshot_preview1.fd_read": 1,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    },
+    "overflow": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 7,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 5
+     }
+    }
+   },
+   "errors": [],
+   "functions": 250,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 2434,
+   "instrs": 26502,
+   "t_lift": 0.6249451637268066,
+   "t_lean": 112.32429504394531,
+   "cpu_lean": 114.131124,
+   "rss_mb": 2683.79296875,
+   "files": 9,
+   "lean_bytes": 6931046,
+   "frame_functions": 250,
+   "frame_framed": 65,
+   "frame_kinds": {
+    "pure": 20,
+    "top": 185,
+    "writes+grows+globals": 15,
+    "writes": 29,
+    "writes+grows": 1
+   },
+   "wasi_functions": 250,
+   "wasi_framed": 250,
+   "wasi_kinds": {
+    "pure": 24,
+    "writes+grows+globals": 187,
+    "writes": 33,
+    "writes+globals": 5,
+    "writes+grows": 1
+   },
+   "host": {
+    "imports": [
+     "wasi_snapshot_preview1.environ_get",
+     "wasi_snapshot_preview1.environ_sizes_get",
+     "wasi_snapshot_preview1.fd_read",
+     "wasi_snapshot_preview1.fd_write",
+     "wasi_snapshot_preview1.proc_exit"
+    ],
+    "exports": {
+     "_start": {
+      "function": 6,
+      "may_call": [
+       "wasi_snapshot_preview1.environ_get",
+       "wasi_snapshot_preview1.environ_sizes_get",
+       "wasi_snapshot_preview1.fd_read",
+       "wasi_snapshot_preview1.fd_write",
+       "wasi_snapshot_preview1.proc_exit"
+      ],
+      "never_calls": []
+     },
+     "__main_void": {
+      "function": 24,
+      "may_call": [
+       "wasi_snapshot_preview1.environ_get",
+       "wasi_snapshot_preview1.environ_sizes_get",
+       "wasi_snapshot_preview1.fd_read",
+       "wasi_snapshot_preview1.fd_write",
+       "wasi_snapshot_preview1.proc_exit"
+      ],
+      "never_calls": []
+     }
+    }
+   },
+   "t_diff": 0.9627330303192139
+  },
+  {
+   "id": "rustwasi/w_graph/rustc-Oz-lto",
+   "split": "heldout",
+   "family": "rust",
+   "cfg": "rustc-Oz-lto",
+   "prog": "w_graph",
+   "bytes": 67282,
+   "items": {
+    "small": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 8,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 6
+     }
+    },
+    "empty": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 2,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.fd_read": 1,
+      "wasi_snapshot_preview1.fd_write": 1
+     }
+    },
+    "islands": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 9,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 7
+     }
+    },
+    "big": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 63,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 61
+     }
+    },
+    "bad-weight": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 3,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 9,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.fd_read": 1,
+      "wasi_snapshot_preview1.fd_write": 7,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "bad-line": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "trap",
+     "code": 134,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 4,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.environ_sizes_get": 1,
+      "wasi_snapshot_preview1.fd_read": 1,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    },
+    "overflow": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 7,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 5
+     }
+    }
+   },
+   "errors": [],
+   "functions": 202,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 2016,
+   "instrs": 22242,
+   "t_lift": 0.22854042053222656,
+   "t_lean": 93.46263146400452,
+   "cpu_lean": 94.944407,
+   "rss_mb": 2635.296875,
+   "files": 9,
+   "lean_bytes": 5823062,
+   "frame_functions": 202,
+   "frame_framed": 59,
+   "frame_kinds": {
+    "pure": 16,
+    "top": 143,
+    "writes": 29,
+    "writes+grows+globals": 13,
+    "writes+grows": 1
+   },
+   "wasi_functions": 202,
+   "wasi_framed": 202,
+   "wasi_kinds": {
+    "pure": 20,
+    "writes+grows+globals": 146,
+    "writes": 33,
+    "writes+globals": 2,
+    "writes+grows": 1
+   },
+   "host": {
+    "imports": [
+     "wasi_snapshot_preview1.environ_get",
+     "wasi_snapshot_preview1.environ_sizes_get",
+     "wasi_snapshot_preview1.fd_read",
+     "wasi_snapshot_preview1.fd_write",
+     "wasi_snapshot_preview1.proc_exit"
+    ],
+    "exports": {
+     "_start": {
+      "function": 6,
+      "may_call": [
+       "wasi_snapshot_preview1.environ_get",
+       "wasi_snapshot_preview1.environ_sizes_get",
+       "wasi_snapshot_preview1.fd_read",
+       "wasi_snapshot_preview1.fd_write",
+       "wasi_snapshot_preview1.proc_exit"
+      ],
+      "never_calls": []
+     },
+     "__main_void": {
+      "function": 68,
+      "may_call": [
+       "wasi_snapshot_preview1.environ_get",
+       "wasi_snapshot_preview1.environ_sizes_get",
+       "wasi_snapshot_preview1.fd_read",
+       "wasi_snapshot_preview1.fd_write",
+       "wasi_snapshot_preview1.proc_exit"
+      ],
+      "never_calls": []
+     }
+    }
+   },
+   "t_diff": 0.9361820220947266
+  },
+  {
+   "id": "rustwasi/w_interp/rustc-O0",
+   "split": "heldout",
+   "family": "rust",
+   "cfg": "rustc-O0",
+   "prog": "w_interp",
+   "bytes": 147971,
+   "items": {
+    "count": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 16,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 11
+     }
+    },
+    "factorial": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 7,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    },
+    "calls": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 8,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 3
+     }
+    },
+    "empty": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 5,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 1,
+      "wasi_snapshot_preview1.fd_write": 1
+     }
+    },
+    "leftover": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 6,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 1
+     }
+    },
+    "underflow": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 3,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 12,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 6,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "overflow": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 3,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 12,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 6,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "bad-label": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 3,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 14,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 8,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "bad-cell": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 3,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 12,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 6,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "unknown": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 2,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 8,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 2,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "missing-arg": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 2,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 8,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 2,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "bad-number": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 2,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 8,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 2,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "div-zero": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "trap",
+     "code": 134,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 8,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.environ_sizes_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    },
+    "over-empty": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "trap",
+     "code": 134,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 8,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.environ_sizes_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    },
+    "steps": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 3,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 9,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 3,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "fib-loop": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 7,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    }
+   },
+   "errors": [],
+   "functions": 651,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 4441,
+   "instrs": 48844,
+   "t_lift": 0.6021137237548828,
+   "t_lean": 231.77864956855774,
+   "cpu_lean": 235.087714,
+   "rss_mb": 2923.57421875,
+   "files": 15,
+   "lean_bytes": 13926352,
+   "frame_functions": 651,
+   "frame_framed": 189,
+   "frame_kinds": {
+    "pure": 31,
+    "top": 462,
+    "writes": 114,
+    "writes+globals": 27,
+    "writes+grows+globals": 16,
+    "writes+grows": 1
+   },
+   "wasi_functions": 651,
+   "wasi_framed": 651,
+   "wasi_kinds": {
+    "pure": 35,
+    "writes+grows+globals": 462,
+    "writes": 120,
+    "writes+globals": 33,
+    "writes+grows": 1
+   },
+   "host": {
+    "imports": [
+     "wasi_snapshot_preview1.random_get",
+     "wasi_snapshot_preview1.args_sizes_get",
+     "wasi_snapshot_preview1.args_get",
+     "wasi_snapshot_preview1.environ_get",
+     "wasi_snapshot_preview1.environ_sizes_get",
+     "wasi_snapshot_preview1.fd_read",
+     "wasi_snapshot_preview1.fd_write",
+     "wasi_snapshot_preview1.proc_exit"
+    ],
+    "exports": {
+     "_start": {
+      "function": 9,
+      "may_call": [
+       "wasi_snapshot_preview1.random_get",
+       "wasi_snapshot_preview1.args_sizes_get",
+       "wasi_snapshot_preview1.args_get",
+       "wasi_snapshot_preview1.environ_get",
+       "wasi_snapshot_preview1.environ_sizes_get",
+       "wasi_snapshot_preview1.fd_read",
+       "wasi_snapshot_preview1.fd_write",
+       "wasi_snapshot_preview1.proc_exit"
+      ],
+      "never_calls": []
+     },
+     "__main_void": {
+      "function": 268,
+      "may_call": [
+       "wasi_snapshot_preview1.random_get",
+       "wasi_snapshot_preview1.args_sizes_get",
+       "wasi_snapshot_preview1.args_get",
+       "wasi_snapshot_preview1.environ_get",
+       "wasi_snapshot_preview1.environ_sizes_get",
+       "wasi_snapshot_preview1.fd_read",
+       "wasi_snapshot_preview1.fd_write",
+       "wasi_snapshot_preview1.proc_exit"
+      ],
+      "never_calls": []
+     }
+    }
+   },
+   "t_diff": 2.4966561794281006
+  },
+  {
+   "id": "rustwasi/w_interp/rustc-O2",
+   "split": "heldout",
+   "family": "rust",
+   "cfg": "rustc-O2",
+   "prog": "w_interp",
+   "bytes": 93419,
+   "items": {
+    "count": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 16,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 11
+     }
+    },
+    "factorial": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 7,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    },
+    "calls": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 8,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 3
+     }
+    },
+    "empty": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 5,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 1,
+      "wasi_snapshot_preview1.fd_write": 1
+     }
+    },
+    "leftover": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 6,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 1
+     }
+    },
+    "underflow": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 3,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 12,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 6,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "overflow": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 3,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 12,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 6,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "bad-label": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 3,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 14,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 8,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "bad-cell": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 3,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 12,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 6,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "unknown": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 2,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 8,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 2,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "missing-arg": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 2,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 8,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 2,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "bad-number": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 2,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 8,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 2,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "div-zero": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "trap",
+     "code": 134,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 8,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.environ_sizes_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    },
+    "over-empty": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "trap",
+     "code": 134,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 8,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.environ_sizes_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    },
+    "steps": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 3,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 9,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 3,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "fib-loop": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 7,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    }
+   },
+   "errors": [],
+   "functions": 307,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 2881,
+   "instrs": 31667,
+   "t_lift": 0.33771324157714844,
+   "t_lean": 135.54474353790283,
+   "cpu_lean": 137.61953599999998,
+   "rss_mb": 2723.078125,
+   "files": 11,
+   "lean_bytes": 8230816,
+   "frame_functions": 307,
+   "frame_framed": 79,
+   "frame_kinds": {
+    "pure": 20,
+    "top": 228,
+    "writes": 40,
+    "writes+globals": 1,
+    "writes+grows+globals": 17,
+    "writes+grows": 1
+   },
+   "wasi_functions": 307,
+   "wasi_framed": 307,
+   "wasi_kinds": {
+    "pure": 24,
+    "writes+grows+globals": 229,
+    "writes": 46,
+    "writes+globals": 7,
+    "writes+grows": 1
+   },
+   "host": {
+    "imports": [
+     "wasi_snapshot_preview1.random_get",
+     "wasi_snapshot_preview1.args_sizes_get",
+     "wasi_snapshot_preview1.args_get",
+     "wasi_snapshot_preview1.environ_get",
+     "wasi_snapshot_preview1.environ_sizes_get",
+     "wasi_snapshot_preview1.fd_read",
+     "wasi_snapshot_preview1.fd_write",
+     "wasi_snapshot_preview1.proc_exit"
+    ],
+    "exports": {
+     "_start": {
+      "function": 9,
+      "may_call": [
+       "wasi_snapshot_preview1.random_get",
+       "wasi_snapshot_preview1.args_sizes_get",
+       "wasi_snapshot_preview1.args_get",
+       "wasi_snapshot_preview1.environ_get",
+       "wasi_snapshot_preview1.environ_sizes_get",
+       "wasi_snapshot_preview1.fd_read",
+       "wasi_snapshot_preview1.fd_write",
+       "wasi_snapshot_preview1.proc_exit"
+      ],
+      "never_calls": []
+     },
+     "__main_void": {
+      "function": 43,
+      "may_call": [
+       "wasi_snapshot_preview1.random_get",
+       "wasi_snapshot_preview1.args_sizes_get",
+       "wasi_snapshot_preview1.args_get",
+       "wasi_snapshot_preview1.environ_get",
+       "wasi_snapshot_preview1.environ_sizes_get",
+       "wasi_snapshot_preview1.fd_read",
+       "wasi_snapshot_preview1.fd_write",
+       "wasi_snapshot_preview1.proc_exit"
+      ],
+      "never_calls": []
+     }
+    }
+   },
+   "t_diff": 1.9529004096984863
+  },
+  {
+   "id": "rustwasi/w_interp/rustc-Oz-lto",
+   "split": "heldout",
+   "family": "rust",
+   "cfg": "rustc-Oz-lto",
+   "prog": "w_interp",
+   "bytes": 81177,
+   "items": {
+    "count": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 16,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 11
+     }
+    },
+    "factorial": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 7,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    },
+    "calls": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 8,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 3
+     }
+    },
+    "empty": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 5,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 1,
+      "wasi_snapshot_preview1.fd_write": 1
+     }
+    },
+    "leftover": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 6,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 1
+     }
+    },
+    "underflow": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 3,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 12,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 6,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "overflow": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 3,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 12,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 6,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "bad-label": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 3,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 14,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 8,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "bad-cell": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 3,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 12,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 6,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "unknown": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 2,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 8,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 2,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "missing-arg": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 2,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 8,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 2,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "bad-number": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 2,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 8,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 2,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "div-zero": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "trap",
+     "code": 134,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 8,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.environ_sizes_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    },
+    "over-empty": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "trap",
+     "code": 134,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 8,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.environ_sizes_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    },
+    "steps": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 3,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 9,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 3,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "fib-loop": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 7,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.random_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_read": 2,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    }
+   },
+   "errors": [],
+   "functions": 236,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 2366,
+   "instrs": 26493,
+   "t_lift": 0.288372278213501,
+   "t_lean": 110.52073073387146,
+   "cpu_lean": 112.154351,
+   "rss_mb": 2676.01953125,
+   "files": 9,
+   "lean_bytes": 6946254,
+   "frame_functions": 236,
+   "frame_framed": 78,
+   "frame_kinds": {
+    "pure": 23,
+    "top": 158,
+    "writes": 34,
+    "writes+grows+globals": 15,
+    "writes+globals": 5,
+    "writes+grows": 1
+   },
+   "wasi_functions": 236,
+   "wasi_framed": 236,
+   "wasi_kinds": {
+    "pure": 27,
+    "writes+grows+globals": 162,
+    "writes": 39,
+    "writes+globals": 7,
+    "writes+grows": 1
+   },
+   "host": {
+    "imports": [
+     "wasi_snapshot_preview1.args_sizes_get",
+     "wasi_snapshot_preview1.random_get",
+     "wasi_snapshot_preview1.args_get",
+     "wasi_snapshot_preview1.environ_get",
+     "wasi_snapshot_preview1.environ_sizes_get",
+     "wasi_snapshot_preview1.fd_read",
+     "wasi_snapshot_preview1.fd_write",
+     "wasi_snapshot_preview1.proc_exit"
+    ],
+    "exports": {
+     "_start": {
+      "function": 9,
+      "may_call": [
+       "wasi_snapshot_preview1.args_sizes_get",
+       "wasi_snapshot_preview1.random_get",
+       "wasi_snapshot_preview1.args_get",
+       "wasi_snapshot_preview1.environ_get",
+       "wasi_snapshot_preview1.environ_sizes_get",
+       "wasi_snapshot_preview1.fd_read",
+       "wasi_snapshot_preview1.fd_write",
+       "wasi_snapshot_preview1.proc_exit"
+      ],
+      "never_calls": []
+     },
+     "__main_void": {
+      "function": 94,
+      "may_call": [
+       "wasi_snapshot_preview1.args_sizes_get",
+       "wasi_snapshot_preview1.random_get",
+       "wasi_snapshot_preview1.args_get",
+       "wasi_snapshot_preview1.environ_get",
+       "wasi_snapshot_preview1.environ_sizes_get",
+       "wasi_snapshot_preview1.fd_read",
+       "wasi_snapshot_preview1.fd_write",
+       "wasi_snapshot_preview1.proc_exit"
+      ],
+      "never_calls": []
+     }
+    }
+   },
+   "t_diff": 2.0244293212890625
+  },
+  {
+   "id": "rustwasi/w_panic_hook/rustc-O0",
+   "split": "heldout",
+   "family": "rust",
+   "cfg": "rustc-O0",
+   "prog": "w_panic_hook",
+   "bytes": 83977,
+   "items": {
+    "no-panic": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 4,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    },
+    "report-negative": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "trap",
+     "code": 134,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 4,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    },
+    "report-index": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "trap",
+     "code": 134,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 4,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    },
+    "exit-negative": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 3,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 5,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 2,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "exit-ok": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 4,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    },
+    "default-negative": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "trap",
+     "code": 134,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 6,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.environ_sizes_get": 1,
+      "wasi_snapshot_preview1.fd_write": 3
+     }
+    },
+    "take-index": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "trap",
+     "code": 134,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 7,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.environ_sizes_get": 1,
+      "wasi_snapshot_preview1.fd_write": 4
+     }
+    }
+   },
+   "errors": [],
+   "functions": 382,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 2727,
+   "instrs": 27537,
+   "t_lift": 0.4027438163757324,
+   "t_lean": 119.59409236907959,
+   "cpu_lean": 121.48809599999998,
+   "rss_mb": 2728.45703125,
+   "files": 9,
+   "lean_bytes": 7391067,
+   "frame_functions": 382,
+   "frame_framed": 112,
+   "frame_kinds": {
+    "pure": 24,
+    "top": 270,
+    "writes": 63,
+    "writes+globals": 8,
+    "writes+grows+globals": 16,
+    "writes+grows": 1
+   },
+   "wasi_functions": 382,
+   "wasi_framed": 382,
+   "wasi_kinds": {
+    "pure": 28,
+    "writes+grows+globals": 273,
+    "writes": 67,
+    "writes+globals": 13,
+    "writes+grows": 1
+   },
+   "host": {
+    "imports": [
+     "wasi_snapshot_preview1.args_sizes_get",
+     "wasi_snapshot_preview1.args_get",
+     "wasi_snapshot_preview1.environ_get",
+     "wasi_snapshot_preview1.environ_sizes_get",
+     "wasi_snapshot_preview1.fd_write",
+     "wasi_snapshot_preview1.proc_exit"
+    ],
+    "exports": {
+     "_start": {
+      "function": 7,
+      "may_call": [
+       "wasi_snapshot_preview1.args_sizes_get",
+       "wasi_snapshot_preview1.args_get",
+       "wasi_snapshot_preview1.environ_get",
+       "wasi_snapshot_preview1.environ_sizes_get",
+       "wasi_snapshot_preview1.fd_write",
+       "wasi_snapshot_preview1.proc_exit"
+      ],
+      "never_calls": []
+     },
+     "__main_void": {
+      "function": 160,
+      "may_call": [
+       "wasi_snapshot_preview1.args_sizes_get",
+       "wasi_snapshot_preview1.args_get",
+       "wasi_snapshot_preview1.environ_get",
+       "wasi_snapshot_preview1.environ_sizes_get",
+       "wasi_snapshot_preview1.fd_write",
+       "wasi_snapshot_preview1.proc_exit"
+      ],
+      "never_calls": []
+     }
+    }
+   },
+   "t_diff": 0.805945634841919
+  },
+  {
+   "id": "rustwasi/w_panic_hook/rustc-O2",
+   "split": "heldout",
+   "family": "rust",
+   "cfg": "rustc-O2",
+   "prog": "w_panic_hook",
+   "bytes": 65391,
+   "items": {
+    "no-panic": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 4,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    },
+    "report-negative": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "trap",
+     "code": 134,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 4,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    },
+    "report-index": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "trap",
+     "code": 134,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 4,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    },
+    "exit-negative": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 3,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 5,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 2,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "exit-ok": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 4,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    },
+    "default-negative": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "trap",
+     "code": 134,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 6,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.environ_sizes_get": 1,
+      "wasi_snapshot_preview1.fd_write": 3
+     }
+    },
+    "take-index": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "trap",
+     "code": 134,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 7,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.environ_sizes_get": 1,
+      "wasi_snapshot_preview1.fd_write": 4
+     }
+    }
+   },
+   "errors": [],
+   "functions": 229,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 2112,
+   "instrs": 22399,
+   "t_lift": 0.31705164909362793,
+   "t_lean": 93.07772541046143,
+   "cpu_lean": 94.573788,
+   "rss_mb": 2667.828125,
+   "files": 9,
+   "lean_bytes": 5643561,
+   "frame_functions": 229,
+   "frame_framed": 64,
+   "frame_kinds": {
+    "pure": 19,
+    "top": 165,
+    "writes+grows+globals": 15,
+    "writes": 29,
+    "writes+grows": 1
+   },
+   "wasi_functions": 229,
+   "wasi_framed": 229,
+   "wasi_kinds": {
+    "pure": 23,
+    "writes+grows+globals": 167,
+    "writes": 33,
+    "writes+globals": 5,
+    "writes+grows": 1
+   },
+   "host": {
+    "imports": [
+     "wasi_snapshot_preview1.args_sizes_get",
+     "wasi_snapshot_preview1.args_get",
+     "wasi_snapshot_preview1.environ_get",
+     "wasi_snapshot_preview1.environ_sizes_get",
+     "wasi_snapshot_preview1.fd_write",
+     "wasi_snapshot_preview1.proc_exit"
+    ],
+    "exports": {
+     "_start": {
+      "function": 7,
+      "may_call": [
+       "wasi_snapshot_preview1.args_sizes_get",
+       "wasi_snapshot_preview1.args_get",
+       "wasi_snapshot_preview1.environ_get",
+       "wasi_snapshot_preview1.environ_sizes_get",
+       "wasi_snapshot_preview1.fd_write",
+       "wasi_snapshot_preview1.proc_exit"
+      ],
+      "never_calls": []
+     },
+     "__main_void": {
+      "function": 18,
+      "may_call": [
+       "wasi_snapshot_preview1.args_sizes_get",
+       "wasi_snapshot_preview1.args_get",
+       "wasi_snapshot_preview1.environ_get",
+       "wasi_snapshot_preview1.environ_sizes_get",
+       "wasi_snapshot_preview1.fd_write",
+       "wasi_snapshot_preview1.proc_exit"
+      ],
+      "never_calls": []
+     }
+    }
+   },
+   "t_diff": 0.8065259456634521
+  },
+  {
+   "id": "rustwasi/w_panic_hook/rustc-Oz-lto",
+   "split": "heldout",
+   "family": "rust",
+   "cfg": "rustc-Oz-lto",
+   "prog": "w_panic_hook",
+   "bytes": 55136,
+   "items": {
+    "no-panic": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 4,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    },
+    "report-negative": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "trap",
+     "code": 134,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 4,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    },
+    "report-index": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "trap",
+     "code": 134,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 4,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    },
+    "exit-negative": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 3,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 5,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 2,
+      "wasi_snapshot_preview1.proc_exit": 1
+     }
+    },
+    "exit-ok": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 4,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 2
+     }
+    },
+    "default-negative": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "trap",
+     "code": 134,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 6,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.environ_sizes_get": 1,
+      "wasi_snapshot_preview1.fd_write": 3
+     }
+    },
+    "take-index": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "trap",
+     "code": 134,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 7,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.environ_sizes_get": 1,
+      "wasi_snapshot_preview1.fd_write": 4
+     }
+    }
+   },
+   "errors": [],
+   "functions": 166,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 1695,
+   "instrs": 18426,
+   "t_lift": 0.19832801818847656,
+   "t_lean": 78.3106541633606,
+   "cpu_lean": 79.542689,
+   "rss_mb": 2675.4609375,
+   "files": 7,
+   "lean_bytes": 4734257,
+   "frame_functions": 166,
+   "frame_framed": 52,
+   "frame_kinds": {
+    "pure": 19,
+    "top": 114,
+    "writes": 20,
+    "writes+grows+globals": 12,
+    "writes+grows": 1
+   },
+   "wasi_functions": 166,
+   "wasi_framed": 166,
+   "wasi_kinds": {
+    "pure": 23,
+    "writes+grows+globals": 117,
+    "writes": 24,
+    "writes+globals": 1,
+    "writes+grows": 1
+   },
+   "host": {
+    "imports": [
+     "wasi_snapshot_preview1.args_sizes_get",
+     "wasi_snapshot_preview1.args_get",
+     "wasi_snapshot_preview1.environ_get",
+     "wasi_snapshot_preview1.environ_sizes_get",
+     "wasi_snapshot_preview1.fd_write",
+     "wasi_snapshot_preview1.proc_exit"
+    ],
+    "exports": {
+     "_start": {
+      "function": 7,
+      "may_call": [
+       "wasi_snapshot_preview1.args_sizes_get",
+       "wasi_snapshot_preview1.args_get",
+       "wasi_snapshot_preview1.environ_get",
+       "wasi_snapshot_preview1.environ_sizes_get",
+       "wasi_snapshot_preview1.fd_write",
+       "wasi_snapshot_preview1.proc_exit"
+      ],
+      "never_calls": []
+     },
+     "__main_void": {
+      "function": 40,
+      "may_call": [
+       "wasi_snapshot_preview1.args_sizes_get",
+       "wasi_snapshot_preview1.args_get",
+       "wasi_snapshot_preview1.environ_get",
+       "wasi_snapshot_preview1.environ_sizes_get",
+       "wasi_snapshot_preview1.fd_write",
+       "wasi_snapshot_preview1.proc_exit"
+      ],
+      "never_calls": []
+     }
+    }
+   },
+   "t_diff": 0.7881743907928467
+  },
+  {
+   "id": "rustwasi/w_rc_graph/rustc-O0",
+   "split": "heldout",
+   "family": "rust",
+   "cfg": "rustc-O0",
+   "prog": "w_rc_graph",
+   "bytes": 93265,
+   "items": {
+    "plain": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 15,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 13
+     }
+    },
+    "double": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "trap",
+     "code": 134,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 15,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.environ_sizes_get": 1,
+      "wasi_snapshot_preview1.fd_write": 12
+     }
+    },
+    "try": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 16,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 14
+     }
+    },
+    "unwrap": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "trap",
+     "code": 134,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 15,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.environ_sizes_get": 1,
+      "wasi_snapshot_preview1.fd_write": 12
+     }
+    },
+    "cycle": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 16,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 14
+     }
+    }
+   },
+   "errors": [],
+   "functions": 508,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 3178,
+   "instrs": 30859,
+   "t_lift": 0.3646864891052246,
+   "t_lean": 143.449049949646,
+   "cpu_lean": 145.68020800000002,
+   "rss_mb": 2764.8984375,
+   "files": 11,
+   "lean_bytes": 8110250,
+   "frame_functions": 508,
+   "frame_framed": 155,
+   "frame_kinds": {
+    "pure": 45,
+    "top": 353,
+    "writes": 90,
+    "writes+globals": 3,
+    "writes+grows+globals": 16,
+    "writes+grows": 1
+   },
+   "wasi_functions": 508,
+   "wasi_framed": 508,
+   "wasi_kinds": {
+    "pure": 47,
+    "writes+grows+globals": 358,
+    "writes": 94,
+    "writes+globals": 8,
+    "writes+grows": 1
+   },
+   "host": {
+    "imports": [
+     "wasi_snapshot_preview1.args_sizes_get",
+     "wasi_snapshot_preview1.args_get",
+     "wasi_snapshot_preview1.environ_get",
+     "wasi_snapshot_preview1.environ_sizes_get",
+     "wasi_snapshot_preview1.fd_write",
+     "wasi_snapshot_preview1.proc_exit"
+    ],
+    "exports": {
+     "_start": {
+      "function": 7,
+      "may_call": [
+       "wasi_snapshot_preview1.args_sizes_get",
+       "wasi_snapshot_preview1.args_get",
+       "wasi_snapshot_preview1.environ_get",
+       "wasi_snapshot_preview1.environ_sizes_get",
+       "wasi_snapshot_preview1.fd_write",
+       "wasi_snapshot_preview1.proc_exit"
+      ],
+      "never_calls": []
+     },
+     "__main_void": {
+      "function": 293,
+      "may_call": [
+       "wasi_snapshot_preview1.args_sizes_get",
+       "wasi_snapshot_preview1.args_get",
+       "wasi_snapshot_preview1.environ_get",
+       "wasi_snapshot_preview1.environ_sizes_get",
+       "wasi_snapshot_preview1.fd_write",
+       "wasi_snapshot_preview1.proc_exit"
+      ],
+      "never_calls": []
+     }
+    }
+   },
+   "t_diff": 0.6841855049133301
+  },
+  {
+   "id": "rustwasi/w_rc_graph/rustc-O2",
+   "split": "heldout",
+   "family": "rust",
+   "cfg": "rustc-O2",
+   "prog": "w_rc_graph",
+   "bytes": 69613,
+   "items": {
+    "plain": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 15,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 13
+     }
+    },
+    "double": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "trap",
+     "code": 134,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 15,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.environ_sizes_get": 1,
+      "wasi_snapshot_preview1.fd_write": 12
+     }
+    },
+    "try": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 16,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 14
+     }
+    },
+    "unwrap": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "trap",
+     "code": 134,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 15,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.environ_sizes_get": 1,
+      "wasi_snapshot_preview1.fd_write": 12
+     }
+    },
+    "cycle": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 16,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 14
+     }
+    }
+   },
+   "errors": [],
+   "functions": 233,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 2192,
+   "instrs": 23946,
+   "t_lift": 0.3050403594970703,
+   "t_lean": 101.1829400062561,
+   "cpu_lean": 102.758083,
+   "rss_mb": 2596.2734375,
+   "files": 9,
+   "lean_bytes": 6119311,
+   "frame_functions": 233,
+   "frame_framed": 63,
+   "frame_kinds": {
+    "pure": 18,
+    "top": 170,
+    "writes+grows+globals": 15,
+    "writes": 29,
+    "writes+grows": 1
+   },
+   "wasi_functions": 233,
+   "wasi_framed": 233,
+   "wasi_kinds": {
+    "pure": 20,
+    "writes+grows+globals": 174,
+    "writes": 33,
+    "writes+globals": 5,
+    "writes+grows": 1
+   },
+   "host": {
+    "imports": [
+     "wasi_snapshot_preview1.args_sizes_get",
+     "wasi_snapshot_preview1.args_get",
+     "wasi_snapshot_preview1.environ_get",
+     "wasi_snapshot_preview1.environ_sizes_get",
+     "wasi_snapshot_preview1.fd_write",
+     "wasi_snapshot_preview1.proc_exit"
+    ],
+    "exports": {
+     "_start": {
+      "function": 7,
+      "may_call": [
+       "wasi_snapshot_preview1.args_sizes_get",
+       "wasi_snapshot_preview1.args_get",
+       "wasi_snapshot_preview1.environ_get",
+       "wasi_snapshot_preview1.environ_sizes_get",
+       "wasi_snapshot_preview1.fd_write",
+       "wasi_snapshot_preview1.proc_exit"
+      ],
+      "never_calls": []
+     },
+     "__main_void": {
+      "function": 27,
+      "may_call": [
+       "wasi_snapshot_preview1.args_sizes_get",
+       "wasi_snapshot_preview1.args_get",
+       "wasi_snapshot_preview1.environ_get",
+       "wasi_snapshot_preview1.environ_sizes_get",
+       "wasi_snapshot_preview1.fd_write",
+       "wasi_snapshot_preview1.proc_exit"
+      ],
+      "never_calls": []
+     }
+    }
+   },
+   "t_diff": 0.6562433242797852
+  },
+  {
+   "id": "rustwasi/w_rc_graph/rustc-Oz-lto",
+   "split": "heldout",
+   "family": "rust",
+   "cfg": "rustc-Oz-lto",
+   "prog": "w_rc_graph",
+   "bytes": 59763,
+   "items": {
+    "plain": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 15,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 13
+     }
+    },
+    "double": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "trap",
+     "code": 134,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 15,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.environ_sizes_get": 1,
+      "wasi_snapshot_preview1.fd_write": 12
+     }
+    },
+    "try": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 16,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 14
+     }
+    },
+    "unwrap": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "trap",
+     "code": 134,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 15,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.environ_sizes_get": 1,
+      "wasi_snapshot_preview1.fd_write": 12
+     }
+    },
+    "cycle": {
+     "lift": true,
+     "cert": true,
+     "diff": true,
+     "status": "exit",
+     "code": 0,
+     "refs_agree": true,
+     "model_node": true,
+     "model_wasmtime": true,
+     "host_calls": 16,
+     "faults": 0,
+     "calls": {
+      "wasi_snapshot_preview1.args_sizes_get": 1,
+      "wasi_snapshot_preview1.args_get": 1,
+      "wasi_snapshot_preview1.fd_write": 14
+     }
+    }
+   },
+   "errors": [],
+   "functions": 186,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 1818,
+   "instrs": 20022,
+   "t_lift": 0.21804308891296387,
+   "t_lean": 83.23925566673279,
+   "cpu_lean": 84.438875,
+   "rss_mb": 2629.83203125,
+   "files": 9,
+   "lean_bytes": 5137574,
+   "frame_functions": 186,
+   "frame_framed": 53,
+   "frame_kinds": {
+    "pure": 17,
+    "top": 133,
+    "writes": 22,
+    "writes+grows+globals": 13,
+    "writes+grows": 1
+   },
+   "wasi_functions": 186,
+   "wasi_framed": 186,
+   "wasi_kinds": {
+    "pure": 19,
+    "writes+grows+globals": 139,
+    "writes": 26,
+    "writes+globals": 1,
+    "writes+grows": 1
+   },
+   "host": {
+    "imports": [
+     "wasi_snapshot_preview1.args_sizes_get",
+     "wasi_snapshot_preview1.args_get",
+     "wasi_snapshot_preview1.environ_get",
+     "wasi_snapshot_preview1.environ_sizes_get",
+     "wasi_snapshot_preview1.fd_write",
+     "wasi_snapshot_preview1.proc_exit"
+    ],
+    "exports": {
+     "_start": {
+      "function": 7,
+      "may_call": [
+       "wasi_snapshot_preview1.args_sizes_get",
+       "wasi_snapshot_preview1.args_get",
+       "wasi_snapshot_preview1.environ_get",
+       "wasi_snapshot_preview1.environ_sizes_get",
+       "wasi_snapshot_preview1.fd_write",
+       "wasi_snapshot_preview1.proc_exit"
+      ],
+      "never_calls": []
+     },
+     "__main_void": {
+      "function": 65,
+      "may_call": [
+       "wasi_snapshot_preview1.args_sizes_get",
+       "wasi_snapshot_preview1.args_get",
+       "wasi_snapshot_preview1.environ_get",
+       "wasi_snapshot_preview1.environ_sizes_get",
+       "wasi_snapshot_preview1.fd_write",
+       "wasi_snapshot_preview1.proc_exit"
+      ],
+      "never_calls": []
+     }
+    }
+   },
+   "t_diff": 0.48408079147338867
+  }
+ ]
+}

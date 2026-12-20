@@ -1,0 +1,30 @@
+[1/12] ok   rustwasi/w_graph/rustc-O0  
+[2/12] ok   rustwasi/w_graph/rustc-O2  
+[3/12] ok   rustwasi/w_graph/rustc-Oz-lto  
+[4/12] ok   rustwasi/w_interp/rustc-O0  
+[5/12] ok   rustwasi/w_interp/rustc-O2  
+[6/12] ok   rustwasi/w_interp/rustc-Oz-lto  
+[7/12] ok   rustwasi/w_panic_hook/rustc-O0  
+[8/12] ok   rustwasi/w_panic_hook/rustc-O2  
+[9/12] ok   rustwasi/w_panic_hook/rustc-Oz-lto  
+[10/12] ok   rustwasi/w_rc_graph/rustc-O0  
+[11/12] ok   rustwasi/w_rc_graph/rustc-O2  
+[12/12] ok   rustwasi/w_rc_graph/rustc-Oz-lto  
+== rustwasi heldout, run c2-I-rustwasi-heldout, commit ad05520 ==
+modules: 12   programs: 4   programs whose every run agrees with Node and wasmtime: 4
+items (module x case): 105
+  lifted completely          105  100.00%
+  kernel-certified           105  100.00%
+  agree with both runtimes   105  100.00%
+  ALL THREE                  105  100.00%
+  rust  rustc-O0                 35/35  
+  rust  rustc-O2                 35/35  
+  rust  rustc-Oz-lto             35/35  
+functions: 3922   equations checked: 31650   wasm instructions lifted: 339778
+frame contracts, nothing assumed about the imports (effect other than "anything"): 1124 of 3922 functions  28.66%
+frame contracts for every host that satisfies the WASI interface contract: 3922 of 3922 functions  100.00%   [pure 328, writes 639, writes+globals 109, writes+grows 12, writes+grows+globals 2834]
+host-interaction report: 24 exported functions; of 150 (export, import) pairs, 0 are proved "never called"
+time: lean 1881s (cpu 1909s)   differential runs 17s
+outcomes on the model: exit 78, trap 27
+host calls on the model: 1083   calls that were given a pointer out of bounds: 0
+wall time: 988s

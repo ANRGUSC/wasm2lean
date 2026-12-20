@@ -1,0 +1,22 @@
+[
+ {
+  "module": "B_large_large_064k_a_clang_O2",
+  "export_bytes": 892788275,
+  "t_export": 54.3,
+  "t_check": 191.8,
+  "rc": 0,
+  "ok": true,
+  "declarations": 204199,
+  "output": "Checked 204199 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"
+ },
+ {
+  "module": "B_large_large_256k_a_clang_O2",
+  "export_bytes": 982046009,
+  "t_export": 56.0,
+  "t_check": 390.1,
+  "rc": 0,
+  "ok": true,
+  "declarations": 247230,
+  "output": "Checked 247230 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"
+ }
+]

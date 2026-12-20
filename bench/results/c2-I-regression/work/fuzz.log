@@ -1,0 +1,27 @@
+[20/300] ... 24s
+[40/300] ... 48s
+[60/300] ... 71s
+[80/300] ... 97s
+[100/300] ... 124s
+[120/300] ... 148s
+[140/300] ... 169s
+[160/300] ... 195s
+[180/300] ... 223s
+[200/300] ... 253s
+[220/300] ... 280s
+[240/300] ... 307s
+[260/300] ... 326s
+[280/300] ... 350s
+[300/300] ... 376s
+== fuzz split, run c2-I-fuzz ==
+modules: 300/300 clean   programs: 300
+items (exported functions): 1348
+  lifted completely      1348  100.00%
+  kernel-certified       1348  100.00%
+  agree with V8          1348  100.00%
+  ALL THREE              1348  100.00%
+  fuzz ttf                1348/1348
+equations checked: 14781   wasm instructions lifted: 67201   vectors: 7920 (traps: 1863)
+frame contracts (kernel-checked effect other than "anything"): 1176 of 1894 functions  62.09%   [globals 1083, top 718, writes+globals 93]
+time: lift 2.7s  lean 725.4s  difftest 21.8s
+wall time: 376s

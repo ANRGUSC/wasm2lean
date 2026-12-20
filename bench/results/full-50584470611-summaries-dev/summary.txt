@@ -1,0 +1,17 @@
+stack-free summaries: dev split, run full-50584470611-summaries-dev
+
+build              modules functions  summary  of it:      not   frame>0  not attempted
+                                       proved    sep.   proved    proved
+as asc-O0               10        37       17       0        3    0/0     indirect call 2, loop 11, more than 64 paths 1, recursion 3
+as asc-O3               10        36       17       0        3    0/0     indirect call 2, loop 11, recursion 3
+c clang-O0              49       182       83       8        0   81/180   calls a function without summary 4, indirect call 2, loop 78, recursion 15
+c clang-O1              49       171       78       7        0    0/3     calls a function without summary 2, indirect call 2, loop 83, recursion 6
+c clang-O2              49       171       77       7        0    0/3     calls a function without summary 1, indirect call 2, loop 85, recursion 6
+c clang-Os-bulk         49       172       77       7        0    0/2     calls a function without summary 2, indirect call 2, loop 85, recursion 6
+c wopt-O3               49       179       80       4        1   27/72    calls a function without summary 4, indirect call 2, loop 77, recursion 15
+c zigcc-O2              49       171       77       7        0    0/3     calls a function without summary 1, indirect call 2, loop 85, recursion 6
+wat wat                 21        73       55       1        1    0/0     call to an import 1, indirect call 2, loop 10, recursion 4
+zig zig-ReleaseFast      10        29       17       1        0    1/1     loop 12
+zig zig-ReleaseSmall      10        30       17       1        0    1/1     calls a function without summary 1, loop 12
+all                    355      1251      595      43        8  110/265   call to an import 1, calls a function without summary 15, indirect call 18, loop 549, more than 64 paths 1, recursion 64
+wall time: 792s

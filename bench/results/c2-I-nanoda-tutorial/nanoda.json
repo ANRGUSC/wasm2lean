@@ -1,0 +1,12 @@
+[
+ {
+  "module": "Tut",
+  "export_bytes": 862176150,
+  "t_export": 33.0,
+  "t_check": 39.3,
+  "rc": 0,
+  "ok": true,
+  "declarations": 189912,
+  "output": "Checked 189912 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"
+ }
+]

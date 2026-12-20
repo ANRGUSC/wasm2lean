@@ -28,7 +28,17 @@ sys.path.insert(0, TOP)
 LEAN_DIR = os.path.join(TOP, 'lean')
 MODEL = os.path.join(LEAN_DIR, '.lake', 'build', 'bin', 'w2lwasi')
 NODE_RUNNER = os.path.join(ROOT, 'wasi_node.mjs')
-WASMTIME = os.environ.get('WASMTIME', shutil.which('wasmtime') or '/home/user/dl/wasmtime/wasmtime')
+def _find_wasmtime():
+    # $WASMTIME, then tools/wasmtime (tools/fetch_wasi_tools.sh puts it there), then the PATH
+    cands = [os.environ.get('WASMTIME'), os.path.join(os.path.dirname(ROOT), 'tools', 'wasmtime', 'wasmtime'),
+             shutil.which('wasmtime'), '/home/user/dl/wasmtime/wasmtime']
+    for c in cands:
+        if c and os.path.exists(c):
+            return c
+    return 'wasmtime'
+
+
+WASMTIME = _find_wasmtime()
 GEN = os.path.join(LEAN_DIR, 'Generated')
 ARGV0 = 'prog'
 

@@ -1,0 +1,4 @@
+d_badptr           node: exit 0   model: exit 0   agree    wasmtime: trap 134 model --strict: trap 134 agree 
+d_clock_badid      node: exit 0   model: exit 0   agree    wasmtime: trap 134 model --strict: trap 134 agree 
+d_grow_oob         node: exit 42  model: exit 42  agree    wasmtime: trap 134 model --strict: trap 134 agree 
+3 programs, 0 disagreements with the runtime of the same kind

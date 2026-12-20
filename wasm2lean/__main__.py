@@ -8,12 +8,20 @@
   wasm2lean wasi-run prog.wasm [-- ARGS...]         run a WASI preview 1 program on the reference
                                                     semantics and the WASI model
   wasm2lean prove no-trap|terminates|frame|all FUNC module.wasm
-                                                    derive a property of one function, checked by Lean
+                                                    derive a property of a function, checked by Lean
+                                                    (FUNC,FUNC,... or --exports: several, with a table)
   wasm2lean equiv a.wasm b.wasm [--func NAME]       prove two builds equivalent, function by function
+  wasm2lean lean  MyTheorems.lean                   check a Lean file of your own against the lifted
+                                                    modules and say which axioms each theorem uses
+  wasm2lean --version
+
+Exit status of every command: 0 when all that was asked for holds (certified, proved, agreed),
+1 when something does not (the output says what and why), 2 for a usage error.  `wasi-run` is the
+exception: its exit status is the program's.
 
 `lift` only writes Lean text.  `check` also runs Lean on it and reports whether the
 decode certificate and every equation were accepted by the kernel and which axioms
-they use; its exit status is 0 only for a fully certified module.
+they use. A skipped or partial function in the requested set makes the check fail.
 
 Common options: -n NAMESPACE, --func NAME_OR_INDEX (repeatable), --no-callees,
 --strip-custom | --keep-custom, --report report.json.
@@ -75,8 +83,12 @@ def common(ap):
 
 
 def load(a):
+    if not os.path.isfile(a.wasm):
+        sys.exit('wasm2lean: no such file: %s' % a.wasm)
     data = open(a.wasm, 'rb').read()
     name = a.name or re.sub(r'[^A-Za-z0-9_]', '_', a.wasm.split('/')[-1].rsplit('.', 1)[0])
+    if not name or os.path.basename(name) != name:
+        sys.exit('wasm2lean: expected a namespace, not a path')
     if not name[0].isalpha():
         name = 'M_' + name
     name = name[0].upper() + name[1:]
@@ -95,6 +107,9 @@ def load(a):
                 roots.add(int(f))
             else:
                 sys.exit('wasm2lean: no function named %r (exports: %s)' % (f, ', '.join(sorted(byname))))
+        for f in roots:
+            if not m.n_imported_funcs <= f < m.n_imported_funcs + len(m.funcs):
+                sys.exit('wasm2lean: function %d is an import or does not exist' % f)
         only = roots if a.no_callees else callees(m, roots)
     return ml, only
 
@@ -145,26 +160,46 @@ def cmd_check(argv):
     ml, only = load(a)
     out = a.dir or os.path.join(C.LEAN_DIR, 'Generated')
     out = os.path.abspath(out)
-    ck = C.check(ml, out, jobs=a.jobs, timeout=a.timeout or None, split=a.split, only=only)
+    # Retain an importable root even for a small, single-file module.
+    # A failed earlier split level must not leave an old root available for import.
+    root = os.path.join(out, ml.name + '.olean')
+    if os.path.isfile(root):
+        os.remove(root)
+    ck = C.check(ml, out, jobs=a.jobs, timeout=a.timeout or None, split=a.split, only=only, olean=True)
+    partial = [k for k, info in ml.report['functions'].items() if info['partial']]
+    complete = not partial and not ml.report['skipped']
+    ok = ck['ok'] and complete
+    if not ok and os.path.isfile(root):
+        os.remove(root)
+    ml.report['check'] = dict(certified=ok, audit=ck['audit'], partial=partial,
+                              timed_out=ck['timed_out'], errors=ck['bad'],
+                              scope='module' if only is None else sorted(only))
     summary(ml, a)
-    bad_funcs, decode_ok, other = C.classify(ck['bad'])
+    _, decode_ok, other = C.classify(ck['bad'])
     au = ck['audit']
     print('%d Lean files (%d bytes) in %s' % (len(ck['files']), ck['lean_bytes'], out))
     print('checked in %.1f s (%.1f CPU-seconds, largest process %.0f MB)' % (ck['wall'], ck['cpu'], ck['rss_mb']))
-    print('decode certificate: %s' % ('accepted by the kernel' if decode_ok and not ck['timed_out'] else 'NOT accepted'))
+    print('decode certificate: %s' % ('accepted by the kernel' if decode_ok and not other and au
+                                      and not ck['timed_out'] else 'NOT confirmed'))
     nf = len(ml.report['functions'])
-    print('equations: %d of %d functions fully accepted' % (nf - len(bad_funcs), nf))
+    if ck['ok']:
+        print('equations: %d of %d functions fully accepted' % (nf - len(partial), nf + len(ml.report['skipped'])))
+    else:
+        print('equations: certification incomplete')
     if au:
         print('audit: %d theorems; axioms of the equations: %s; of the decode certificate: %s' % (
             au['theorems'], ', '.join(sorted(au['axioms'])) or 'none', ', '.join(sorted(au['decode_axioms'])) or 'none'))
     else:
         print('audit: missing')
-    ok = ck['ok'] and not ck['bad'] and C.audit_clean(au)
+    if not complete:
+        print('coverage: partial or skipped function in the requested set')
     if not ok:
         for line in ck['out'].split('\n'):
             if 'error' in line:
                 print('  ' + line[:300])
                 break
+    if only is not None:
+        print('scope: selected functions only (%d)' % len(only))
     print('RESULT: %s' % ('certified' if ok else 'NOT certified'))
     sys.exit(0 if ok else 1)
 
@@ -256,16 +291,77 @@ def cmd_equiv(argv):
     return prove.main_equiv(argv)
 
 
+def cmd_lean(argv):
+    """run Lean on a file of the user's own theorems about a lifted module"""
+    import re
+    from . import check as C
+    ap = argparse.ArgumentParser(prog='wasm2lean lean',
+                                 description='Check a Lean file of your own against the library and the lifted modules; '
+                                             'every `#print axioms` in it is classified',
+                                 epilog='exit status: 0 when Lean reports no error and no theorem rests on `sorry`, 1 otherwise')
+    ap.add_argument('file')
+    ap.add_argument('-d', '--dir', default=os.path.join(C.LEAN_DIR, 'Generated'),
+                    help='where the lifted modules are (default: lean/Generated)')
+    ap.add_argument('--timeout', type=int, default=0, help='seconds (default: none)')
+    a = ap.parse_args(argv)
+    if not os.path.exists(a.file):
+        ap.error('no such file: %s' % a.file)
+    if not os.path.isdir(C.LIB):
+        sys.exit('wasm2lean: the library is not built; run `lake build` in %s' % C.LEAN_DIR)
+    # run inside lean/: elan picks the toolchain of lean/lean-toolchain there
+    r = C.run_lean([os.path.abspath(a.file)], C.LEAN_DIR, C.LIB + os.pathsep + os.path.abspath(a.dir), timeout=a.timeout or None)
+    out = r['out']
+    DEP = r"^'(.+)' depends on axioms: \[([^\]]*)\]"
+    NODEP = r"^'(.+)' does not depend on any axioms"
+    shown = re.sub('(?:%s|%s)\n?' % (DEP, NODEP), '', out, flags=re.M)
+    if shown.strip():
+        print(shown.rstrip())
+    bad = r['rc'] != 0 or r['timed_out'] or ': error' in out or 'declaration uses `sorry`' in out
+    for name, axs in re.findall(DEP, out, flags=re.M):
+        ax = [x.strip() for x in axs.replace('\n', ' ').split(',') if x.strip()]
+        extra = [x for x in ax if x not in C.STD_AXIOMS]
+        if 'sorryAx' in ax:
+            bad = True
+            print('%s: NOT PROVED (rests on `sorry`)' % name)
+        elif not extra:
+            print('%s: proved, kernel only (axioms: %s)' % (name, ', '.join(ax)))
+        elif all('._native.' in x for x in extra):
+            print('%s: proved, NOT kernel only (%d native-evaluation axiom%s of `bv_decide` or `native_decide`)' % (
+                name, len(extra), '' if len(extra) == 1 else 's'))
+        else:
+            print('%s: proved from further axioms: %s' % (name, ', '.join(extra)))
+    for name in re.findall(NODEP, out, flags=re.M):
+        print('%s: proved, kernel only (no axioms)' % name)
+    if r['timed_out']:
+        print('wasm2lean: Lean was stopped after %d s' % a.timeout)
+    sys.exit(1 if bad else 0)
+
+
+def version():
+    """the version of the package, and the commit when run from a checkout"""
+    import subprocess
+    from . import __version__
+    top = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    try:
+        rev = subprocess.run(['git', '-C', top, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True, timeout=10).stdout.strip()
+    except Exception:
+        rev = ''
+    return 'wasm2lean %s%s' % (__version__, ' (%s)' % rev if rev else '')
+
+
 COMMANDS = {'lift': cmd_lift, 'check': cmd_check, 'link': cmd_link, 'wasi-run': cmd_wasi_run,
-            'prove': cmd_prove, 'equiv': cmd_equiv}
+            'prove': cmd_prove, 'equiv': cmd_equiv, 'lean': cmd_lean}
 
 
 def main():
     argv = sys.argv[1:]
     if argv and argv[0] in COMMANDS:
         return COMMANDS[argv[0]](argv[1:])
-    if not argv or argv[0] in ('-h', '--help'):
+    if not argv or argv[0] in ('-h', '--help', 'help'):
         print(__doc__)
+        return
+    if argv[0] in ('--version', 'version'):
+        print(version())
         return
     return cmd_lift(argv)
 

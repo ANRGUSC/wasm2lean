@@ -1,0 +1,58 @@
+# Expensive experiment. Run explicitly, never on ordinary pushes or PRs.
+name: Large module checks
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  certify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [large_064k_a, large_064k_b, large_128k_a, large_128k_b, large_256k_a, large_512k_a, large_1m_a, large_1m_b, tree_sitter, harfbuzz, quickjs, rollup, harfbuzz_subset, sql_js, sqlite3, brotli_wasm, resvg]
+    env:
+      RUN: scale-${{ github.run_id }}
+      MODULE: ${{ matrix.module }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+      - name: Build pinned Lean and the reference runner
+        run: |
+          curl -fsSL --retry 5 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          cd lean
+          lake build Wasm2Lean w2lrun
+          echo "LEAN_BIN=$(dirname "$(elan which lean)")" >> "$GITHUB_ENV"
+      - name: Check one generated development module
+        if: startsWith(matrix.module, 'large_')
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q clang-18 lld-18
+          export PATH="/usr/lib/llvm-18/bin:$PATH"
+          clang --version
+          python3 bench/tracks/large/build.py "$MODULE"
+          python3 -u bench/run.py eval --split dev --track large --name "$RUN" --filter "^large/$MODULE/" -j 1 --lean-jobs 1 --timeout 12000
+      - name: Check one pinned third-party module
+        if: "${{ !startsWith(matrix.module, 'large_') }}"
+        run: |
+          python3 -I bench/fetch_npm.py bench/tracks/large/ood.json "$RUNNER_TEMP/ood"
+          printf '%s run=%s commit=%s dirty=no module=%s kind=ood\n' "$(date -u '+%F %T')" "$RUN" "$GITHUB_SHA" "$MODULE" | tee touch.log
+          python3 -u bench/wild.py --dir "$RUNNER_TEMP/ood" --name "$RUN" --prefix O_ --by-size -j 1 --timeout 30000 --filter "^$MODULE[.]wasm$"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scale-${{ matrix.module }}
+          path: |
+            bench/results/scale-${{ github.run_id }}/results.json
+            bench/results/scale-${{ github.run_id }}/summary.txt
+            bench/results/scale-${{ github.run_id }}/wild.json
+            touch.log
+          if-no-files-found: error

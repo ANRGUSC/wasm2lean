@@ -1,0 +1,98 @@
+[20/85] ... 29s
+[40/85] ... 62s
+[60/85] ... 95s
+[79/85] as/as_primes/asc-O0  not derived: ['loop 0']   E_as_as_primes_asc_O0/Prove.lean:30:6: error: The prover found a counterexample, consider the following assignment:
+[80/85] as/as_primes/asc-O3  not derived: ['loop 1']   E_as_as_primes_asc_O3/Prove.lean:30:6: error: The prover found a counterexample, consider the following assignment:
+[pair 50/184] ... 2s
+[pair 99/184] c/outparams/clang-O0 / c/outparams/wopt-O3  not proved: ['divmod', 'swap_if']   
+[pair 100/184] ... 14s
+[pair 102/184] c/outparams/clang-O1 / c/outparams/wopt-O3  not proved: ['divmod', 'swap_if']   
+[pair 104/184] c/outparams/clang-O2 / c/outparams/wopt-O3  not proved: ['divmod', 'swap_if']   
+[pair 106/184] c/outparams/clang-Os-bulk / c/outparams/wopt-O3  not proved: ['divmod', 'swap_if']   
+[pair 150/184] ... 21s
+[pair 154/184] c/outparams/wopt-O3 / c/outparams/zigcc-O2  not proved: ['divmod', 'swap_if']   
+[pair 156/184] c/trap_paths/clang-O0 / c/trap_paths/wopt-O3  not proved: ['checked_index']   
+[pair 160/184] c/trap_paths/clang-O1 / c/trap_paths/wopt-O3  not proved: ['checked_index']   
+[pair 163/184] c/trap_paths/clang-O2 / c/trap_paths/wopt-O3  not proved: ['checked_index']   
+[pair 166/184] c/trap_paths/clang-Os-bulk / c/trap_paths/wopt-O3  not proved: ['checked_index']   
+[pair 167/184] c/trap_paths/wopt-O3 / c/trap_paths/zigcc-O2  not proved: ['checked_index']   
+push-button properties: heldout split, run c2-I-props-heldout, commit ad05520
+
+modules: 85 (85 certified)   functions: 235
+frame contract (theorem fN.frame, checked with the module): 235 of 235 (100.0%)
+modules whose property file had an error, compiled again without the functions that failed and their callers (for the comparisons of builds): 2, of which with an .olean: 2, functions left out: 2
+
+loop-free functions: 85   attempted: 85
+  summary derived (fN.sx): 85 of 85 (100.0%)
+  trap condition (fN.trapsx): decided for 85 of 85 (100.0%)
+      proved `false` for all inputs: 52  (kernel only 52, with bv_decide 0)
+      exact condition derived (the function can trap): 33
+      Lean did not derive it: 0
+  fuel bound (fN.oofx): decided for 85 of 85 (100.0%)
+      proved `false` for all inputs: 85  (kernel only 85, with bv_decide 0)
+      exact condition derived (the bound is not enough): 0
+      Lean did not derive it: 0
+  of the attempted, with a stack frame (hypotheses on the stack pointer): 14
+
+looping functions: 150   attempted: 0
+  not attempted: loop 145, calls a function without summary 5
+  with a loop of their own: 145   trap-freedom attempted (loops not nested, no memory access): 15
+      proved for all inputs (fN.never_traps.holds): 13 of 15 (86.7%)  (kernel only 13, with bv_decide 0)
+      proved where a computed test is false (fN.loop_nt; the test is sufficient, not exact): 0  (kernel only 0)
+      not proved (the trap test of one iteration is not an invariant, or Lean did not finish): 2
+      loops not attempted: loop in a function that uses the memory 112, nested loops 13, calls a function with a loop 5
+  summary, exact trap condition, fuel bound: not attempted for a function with a loop
+
+build pairs (one function exported by two builds of one program): 491 in 184 pairs of modules
+  loop-free in both builds: 141
+      proved equivalent: 126 of 141 (89.4%)  (kernel only 114, with bv_decide 12)
+          of these, under the hypothesis that a data segment of a build is still in the memory (a lookup table): 0; without any such hypothesis: 126 of 141 (89.4%)
+          of these, read a global other than the stack pointer that the statement ties to the corresponding global of the other build (they start equal): 0
+          of these, the stack pointers tied although only one build has a frame: 36
+      attempted, not proved: 15  (a case left open 15, Lean did not finish 0)
+      not attempted: 0
+      proved equivalent on the whole state (FRes.state: also the memory outside the stack frames and the globals, after a return, a trap or an exit): 96 of 141 (68.1%)  (kernel only 88, with bv_decide 8; under a data-segment hypothesis 0)
+          attempted, not proved: 45  (a case left open 45, Lean did not finish 0); not attempted: 0
+  looping in a build: 350
+      proved equivalent: 0 of 350 (0.0%)  (kernel only 0, with bv_decide 0)
+          of these, under the hypothesis that a data segment of a build is still in the memory (a lookup table): 0; without any such hypothesis: 0 of 350 (0.0%)
+          of these, read a global other than the stack pointer that the statement ties to the corresponding global of the other build (they start equal): 0
+          of these, the stack pointers tied although only one build has a frame: 0
+      attempted, not proved: 0  (a case left open 0, Lean did not finish 0)
+      not attempted: 350  (loop 333, calls a function without summary 17)
+      proved equivalent on the whole state (FRes.state: also the memory outside the stack frames and the globals, after a return, a trap or an exit): 0 of 350 (0.0%)  (kernel only 0, with bv_decide 0; under a data-segment hypothesis 0)
+          attempted, not proved: 0  (a case left open 0, Lean did not finish 0); not attempted: 350  (loop 333, calls a function without summary 17)
+
+builds compared                     pairs  no loop   proved     open    state
+as asc-O0 / asc-O3                      7        4        4        0        4
+c clang-O0 / clang-O1                  32        9        9        0        9
+c clang-O0 / clang-O2                  32        9        9        0        9
+c clang-O0 / clang-Os-bulk             32        9        9        0        9
+c clang-O0 / wopt-O3                   32        9        6        3        0
+c clang-O0 / zigcc-O2                  32        9        9        0        9
+c clang-O1 / clang-O2                  32        9        9        0        9
+c clang-O1 / clang-Os-bulk             32        9        9        0        9
+c clang-O1 / wopt-O3                   32        9        6        3        0
+c clang-O1 / zigcc-O2                  32        9        9        0        9
+c clang-O2 / clang-Os-bulk             32        9        9        0        9
+c clang-O2 / wopt-O3                   32        9        6        3        0
+c clang-O2 / zigcc-O2                  32        9        9        0        9
+c clang-Os-bulk / wopt-O3              32        9        6        3        0
+c clang-Os-bulk / zigcc-O2             32        9        9        0        9
+c wopt-O3 / zigcc-O2                   32        9        6        3        0
+zig zig-ReleaseFast / zig-ReleaseSmall      4        2        2        0        2
+
+build                  modules functions loop-free    tried  no trap can trap  fuel ok
+as asc-O0                    2         7         4        4        4        0        4
+as asc-O3                    2         7         4        4        4        0        4
+c clang-O0                  12        37        13       13        6        7       13
+c clang-O1                  12        32         9        9        5        4        9
+c clang-O2                  12        32         9        9        5        4        9
+c clang-Os-bulk             12        32         9        9        5        4        9
+c wopt-O3                   12        34        11       11        5        6       11
+c zigcc-O2                  12        32        10       10        6        4       10
+wat wat                      5        14        12       12       12        0       12
+zig zig-ReleaseFast          2         4         2        2        0        2        2
+zig zig-ReleaseSmall         2         4         2        2        0        2        2
+all                         85       235        85       85       52       33       85
+wall time: 164s (modules 133s, pairs 31s)

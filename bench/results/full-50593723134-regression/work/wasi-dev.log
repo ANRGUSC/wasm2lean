@@ -1,0 +1,110 @@
+[1/88] ok   wasi/c_args_sum/wasisdk-O2  
+[2/88] ok   wasi/c_args_sum/zigcc-Os  
+[3/88] ok   wasi/c_base64/wasisdk-O2  
+[4/88] ok   wasi/c_base64/zigcc-Os  
+[5/88] ok   wasi/c_bits/wasisdk-O2  
+[6/88] ok   wasi/c_bits/zigcc-Os  
+[7/88] ok   wasi/c_calc/wasisdk-O2  
+[8/88] ok   wasi/c_calc/zigcc-Os  
+[9/88] ok   wasi/c_cat/wasisdk-O2  
+[10/88] ok   wasi/c_cat/zigcc-Os  
+[11/88] ok   wasi/c_copy/wasisdk-O2  
+[12/88] ok   wasi/c_copy/zigcc-Os  
+[13/88] ok   wasi/c_dirs/wasisdk-O2  
+[14/88] ok   wasi/c_dirs/zigcc-Os  
+[15/88] ok   wasi/c_env/wasisdk-O2  
+[16/88] ok   wasi/c_env/zigcc-Os  
+[17/88] ok   wasi/c_exitcodes/wasisdk-O2  
+[18/88] ok   wasi/c_exitcodes/zigcc-Os  
+[19/88] ok   wasi/c_filewrite/wasisdk-O2  
+[20/88] ok   wasi/c_filewrite/zigcc-Os  
+[21/88] ok   wasi/c_float_fmt/wasisdk-O2  
+[22/88] ok   wasi/c_float_fmt/zigcc-Os  
+[23/88] ok   wasi/c_pread/wasisdk-O2  
+[24/88] ok   wasi/c_pread/zigcc-Os  
+[25/88] ok   wasi/c_primes/wasisdk-O2  
+[26/88] ok   wasi/c_primes/zigcc-Os  
+[27/88] ok   wasi/c_random_clock/wasisdk-O2  
+[28/88] ok   wasi/c_random_clock/zigcc-Os  
+[29/88] ok   wasi/c_recurse/wasisdk-O2  
+[30/88] ok   wasi/c_recurse/zigcc-Os  
+[31/88] ok   wasi/c_seek/wasisdk-O2  
+[32/88] ok   wasi/c_seek/zigcc-Os  
+[33/88] ok   wasi/c_sort/wasisdk-O2  
+[34/88] ok   wasi/c_sort/zigcc-Os  
+[35/88] ok   wasi/c_stderr/wasisdk-O2  
+[36/88] ok   wasi/c_stderr/zigcc-Os  
+[37/88] ok   wasi/c_strings/wasisdk-O2  
+[38/88] ok   wasi/c_strings/zigcc-Os  
+[39/88] ok   wasi/c_tee/wasisdk-O2  
+[40/88] ok   wasi/c_tee/zigcc-Os  
+[41/88] ok   wasi/c_wc/wasisdk-O2  
+[42/88] ok   wasi/c_wc/zigcc-Os  
+[43/88] ok   wasi/c_wordfreq/wasisdk-O2  
+[44/88] ok   wasi/c_wordfreq/zigcc-Os  
+[45/88] ok   wasi/r_bytes/rustc-O3  
+[46/88] ok   wasi/r_bytes/rustc-Os-lto  
+[47/88] ok   wasi/r_collections/rustc-O3  
+[48/88] ok   wasi/r_collections/rustc-Os-lto  
+[49/88] ok   wasi/r_dirs/rustc-O3  
+[50/88] ok   wasi/r_dirs/rustc-Os-lto  
+[51/88] ok   wasi/r_env/rustc-O3  
+[52/88] ok   wasi/r_env/rustc-Os-lto  
+[53/88] ok   wasi/r_file/rustc-O3  
+[54/88] ok   wasi/r_file/rustc-Os-lto  
+[55/88] ok   wasi/r_fmt/rustc-O3  
+[56/88] ok   wasi/r_fmt/rustc-Os-lto  
+[57/88] ok   wasi/r_hello/rustc-O3  
+[58/88] ok   wasi/r_hello/rustc-Os-lto  
+[59/88] ok   wasi/r_iter/rustc-O3  
+[60/88] ok   wasi/r_iter/rustc-Os-lto  
+[61/88] ok   wasi/r_panic/rustc-O3  
+[62/88] ok   wasi/r_panic/rustc-Os-lto  
+[63/88] ok   wasi/r_parse/rustc-O3  
+[64/88] ok   wasi/r_parse/rustc-Os-lto  
+[65/88] ok   wasi/r_seek/rustc-O3  
+[66/88] ok   wasi/r_seek/rustc-Os-lto  
+[67/88] ok   wasi/r_sort/rustc-O3  
+[68/88] ok   wasi/r_sort/rustc-Os-lto  
+[69/88] ok   wasi/r_wc/rustc-O3  
+[70/88] ok   wasi/r_wc/rustc-Os-lto  
+[71/88] ok   wasi/z_fib/zig-ReleaseSmall  
+[72/88] ok   wasi/z_fib/zig-ReleaseSafe  
+[73/88] ok   wasi/z_file/zig-ReleaseSmall  
+[74/88] ok   wasi/z_file/zig-ReleaseSafe  
+[75/88] ok   wasi/z_hello/zig-ReleaseSmall  
+[76/88] ok   wasi/z_hello/zig-ReleaseSafe  
+[77/88] ok   wasi/z_sum/zig-ReleaseSmall  
+[78/88] ok   wasi/z_sum/zig-ReleaseSafe  
+[79/88] ok   wasi/w_args/wat  
+[80/88] ok   wasi/w_badfd/wat  
+[81/88] ok   wasi/w_cat/wat  
+[82/88] ok   wasi/w_env_count/wat  
+[83/88] ok   wasi/w_exit/wat  
+[84/88] ok   wasi/w_file/wat  
+[85/88] ok   wasi/w_hello/wat  
+[86/88] ok   wasi/w_indirect/wat  
+[87/88] ok   wasi/w_seek/wat  
+[88/88] ok   wasi/w_trap/wat  
+== wasi dev, run full-50593723134-wasi-dev, commit 72bc76b ==
+modules: 88   programs: 49   programs whose every run agrees with Node and wasmtime: 49
+items (module x case): 292
+  lifted completely          292  100.00%
+  kernel-certified           292  100.00%
+  agree with both runtimes   292  100.00%
+  ALL THREE                  292  100.00%
+  c     wasisdk-O2               77/77  
+  c     zigcc-Os                 77/77  
+  rust  rustc-O3                 42/42  
+  rust  rustc-Os-lto             42/42  
+  wat   wat                      26/26  
+  zig   zig-ReleaseSafe          14/14  
+  zig   zig-ReleaseSmall         14/14  
+functions: 9251   equations checked: 107037   wasm instructions lifted: 1234780
+frame contracts, nothing assumed about the imports (effect other than "anything"): 3071 of 9251 functions  33.20%
+frame contracts for every host that satisfies the WASI interface contract: 9251 of 9251 functions  100.00%   [pure 1345, writes 1601, writes+globals 1240, writes+grows 142, writes+grows+globals 4923]
+host-interaction report: 114 exported functions; of 830 (export, import) pairs, 0 are proved "never called"
+time: lean 4982s (cpu 5071s)   differential runs 45s
+outcomes on the model: exit 282, trap 10
+host calls on the model: 3982   calls that were given a pointer out of bounds: 0
+wall time: 2562s

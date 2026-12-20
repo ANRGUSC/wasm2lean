@@ -1,0 +1,55 @@
+[
+ {
+  "id": "unmodified",
+  "kind": "control",
+  "expected": "accept",
+  "observed": "accept",
+  "ok": true,
+  "seconds": 1.5
+ },
+ {
+  "id": "composed-wrong-split",
+  "kind": "control",
+  "description": "the end of a leaf range moved by one byte",
+  "expected": "reject-incl ['decode_eq', 'f0.q1']",
+  "observed": "reject ['f0.p0_1', 'f0.q1'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.8
+ },
+ {
+  "id": "split-unmodified",
+  "kind": "control",
+  "description": "the module as several files (file literal, code, module, equations, audit)",
+  "expected": "accept",
+  "observed": "accept (5 files)",
+  "ok": true,
+  "seconds": 4.0
+ },
+ {
+  "id": "split-code-bit-flip",
+  "kind": "control",
+  "description": "several files, one bit flipped in the file literal",
+  "expected": "reject",
+  "observed": "reject ['f1.code']",
+  "ok": true,
+  "seconds": 1.2
+ },
+ {
+  "id": "split-eqs-unmodified",
+  "kind": "control",
+  "description": "equations in files of their own, apart from the node functions (forced small)",
+  "expected": "accept",
+  "observed": "accept (8 files, 3 of equations)",
+  "ok": true,
+  "seconds": 5.4
+ },
+ {
+  "id": "split-eqs-wrong-value",
+  "kind": "control",
+  "description": "a constant changed in a segment lemma in a file of equations",
+  "expected": "reject [f2.n0.seg]",
+  "observed": "reject ['None', 'f2.n0.eq', 'f2.n0.seg']",
+  "ok": true,
+  "seconds": 4.4
+ }
+]

@@ -1,0 +1,81 @@
+push-button properties: dev split, run full-50593723134-props-dev, commit 72bc76b
+
+modules: 355 (355 certified)   functions: 1251
+frame contract (theorem fN.frame, checked with the module): 1250 of 1251 (99.9%)
+modules whose property file had an error, compiled again without the functions that failed and their callers (for the comparisons of builds): 15, of which with an .olean: 15, functions left out: 15
+
+loop-free functions: 623   attempted: 621
+  not attempted: more than 64 paths 1, call to an import 1
+  summary derived (fN.sx): 621 of 621 (100.0%)
+  trap condition (fN.trapsx): decided for 621 of 621 (100.0%)
+      proved `false` for all inputs: 504  (kernel only 496, with bv_decide 8)
+      exact condition derived (the function can trap): 117
+      Lean did not derive it: 0
+  fuel bound (fN.oofx): decided for 621 of 621 (100.0%)
+      proved `false` for all inputs: 621  (kernel only 621, with bv_decide 0)
+      exact condition derived (the bound is not enough): 0
+      Lean did not derive it: 0
+  of the attempted, with a stack frame (hypotheses on the stack pointer): 115
+
+looping functions: 628   attempted: 0
+  not attempted: loop 549, recursion 64, calls a function without summary 15
+  with a loop of their own: 549   trap-freedom attempted (loops not nested, no memory access): 104
+      proved for all inputs (fN.never_traps.holds): 89 of 104 (85.6%)  (kernel only 89, with bv_decide 0)
+      proved where a computed test is false (fN.loop_nt; the test is sufficient, not exact): 3  (kernel only 3)
+      not proved (the trap test of one iteration is not an invariant, or Lean did not finish): 12
+      loops not attempted: loop in a function that uses the memory 331, nested loops 86, calls a function with a loop 14, recursion 12, indirect call 2
+  summary, exact trap condition, fuel bound: not attempted for a function with a loop
+
+build pairs (one function exported by two builds of one program): 2430 in 755 pairs of modules
+  loop-free in both builds: 1060
+      proved equivalent: 1018 of 1060 (96.0%)  (kernel only 732, with bv_decide 286)
+          of these, under the hypothesis that a data segment of a build is still in the memory (a lookup table): 24; without any such hypothesis: 994 of 1060 (93.8%)
+          of these, read a global other than the stack pointer that the statement ties to the corresponding global of the other build (they start equal): 2
+          of these, the stack pointers tied although only one build has a frame: 314
+      attempted, not proved: 41  (a case left open 27, Lean did not finish 14)
+      not attempted: 1  (more than 64 paths 1)
+      proved equivalent on the whole state (FRes.state: also the memory outside the stack frames and the globals, after a return, a trap or an exit): 761 of 1060 (71.8%)  (kernel only 584, with bv_decide 177; under a data-segment hypothesis 8)
+          attempted, not proved: 298  (a case left open 284, Lean did not finish 14); not attempted: 1  (more than 64 paths 1)
+  looping in a build: 1370
+      proved equivalent: 0 of 1370 (0.0%)  (kernel only 0, with bv_decide 0)
+          of these, under the hypothesis that a data segment of a build is still in the memory (a lookup table): 0; without any such hypothesis: 0 of 1370 (0.0%)
+          of these, read a global other than the stack pointer that the statement ties to the corresponding global of the other build (they start equal): 0
+          of these, the stack pointers tied although only one build has a frame: 0
+      attempted, not proved: 0  (a case left open 0, Lean did not finish 0)
+      not attempted: 1370  (loop 1220, recursion 111, calls a function without summary 39)
+      proved equivalent on the whole state (FRes.state: also the memory outside the stack frames and the globals, after a return, a trap or an exit): 0 of 1370 (0.0%)  (kernel only 0, with bv_decide 0; under a data-segment hypothesis 0)
+          attempted, not proved: 0  (a case left open 0, Lean did not finish 0); not attempted: 1370  (loop 1220, recursion 111, calls a function without summary 39)
+
+builds compared                     pairs  no loop   proved     open    state
+as asc-O0 / asc-O3                     31       17       13        3       13
+c clang-O0 / clang-O1                 158       68       66        2       65
+c clang-O0 / clang-O2                 158       68       66        2       65
+c clang-O0 / clang-Os-bulk            158       68       66        2       65
+c clang-O0 / wopt-O3                  158       68       65        3       16
+c clang-O0 / zigcc-O2                 158       68       64        4       61
+c clang-O1 / clang-O2                 158       69       69        0       69
+c clang-O1 / clang-Os-bulk            158       69       69        0       69
+c clang-O1 / wopt-O3                  158       68       66        2       17
+c clang-O1 / zigcc-O2                 158       69       65        4       63
+c clang-O2 / clang-Os-bulk            158       69       69        0       69
+c clang-O2 / wopt-O3                  158       68       66        2       17
+c clang-O2 / zigcc-O2                 158       69       65        4       63
+c clang-Os-bulk / wopt-O3             158       68       66        2       17
+c clang-Os-bulk / zigcc-O2            158       69       65        4       63
+c wopt-O3 / zigcc-O2                  158       68       62        6       13
+zig zig-ReleaseFast / zig-ReleaseSmall     29       17       16        1       16
+
+build                  modules functions loop-free    tried  no trap can trap  fuel ok
+as asc-O0                   10        37        23       22       17        5       22
+as asc-O3                   10        36        22       22       17        5       22
+c clang-O0                  49       182        85       85       71       14       85
+c clang-O1                  49       171        80       80       66       14       80
+c clang-O2                  49       171        79       79       65       14       79
+c clang-Os-bulk             49       172        79       79       65       14       79
+c wopt-O3                   49       179        83       83       70       13       83
+c zigcc-O2                  49       171        79       79       65       14       79
+wat wat                     21        73        59       58       36       22       58
+zig zig-ReleaseFast         10        29        17       17       16        1       17
+zig zig-ReleaseSmall        10        30        17       17       16        1       17
+all                        355      1251       623      621      504      117      621
+wall time: 4230s (modules 619s, pairs 3611s)

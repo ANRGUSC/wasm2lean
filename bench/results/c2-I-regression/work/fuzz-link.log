@@ -1,0 +1,377 @@
+[1/292] ok   fuzzlink/fuzz0000/ttf  
+[2/292] ok   fuzzlink/fuzz0001/ttf  
+[3/292] ok   fuzzlink/fuzz0003/ttf  
+[4/292] ok   fuzzlink/fuzz0004/ttf  
+[5/292] FAIL fuzzlink/fuzz0005/ttf  lift: a partial 1 skipped 0
+[6/292] FAIL fuzzlink/fuzz0006/ttf  lift: a partial 1 skipped 0
+[7/292] FAIL fuzzlink/fuzz0007/ttf  lift: a partial 1 skipped 0; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "trap", "message": "memory access out of bounds"}, wasmtime {"kind": "trap"}; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "trap", "message": "memory access out of bounds"}, 
+[8/292] ok   fuzzlink/fuzz0008/ttf  
+[9/292] ok   fuzzlink/fuzz0009/ttf  
+[10/292] ok   fuzzlink/fuzz0010/ttf  
+[11/292] FAIL fuzzlink/fuzz0011/ttf  lift: a partial 1 skipped 0
+[12/292] ok   fuzzlink/fuzz0012/ttf  
+[13/292] ok   fuzzlink/fuzz0013/ttf  
+[14/292] ok   fuzzlink/fuzz0014/ttf  
+[15/292] ok   fuzzlink/fuzz0015/ttf  
+[16/292] FAIL fuzzlink/fuzz0016/ttf  lift: a partial 1 skipped 0; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "trap", "message": "unreachable"}, wasmtime {"kind": "trap"}; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "trap", "message": "unreachable"}, wasmtime {"kind": "trap"}; model
+[17/292] FAIL fuzzlink/fuzz0017/ttf  lift: a partial 1 skipped 0
+[18/292] ok   fuzzlink/fuzz0018/ttf  
+[19/292] ok   fuzzlink/fuzz0019/ttf  
+[20/292] ok   fuzzlink/fuzz0020/ttf  
+[21/292] ok   fuzzlink/fuzz0021/ttf  
+[22/292] FAIL fuzzlink/fuzz0022/ttf  lift: a partial 1 skipped 0
+[23/292] ok   fuzzlink/fuzz0023/ttf  
+[24/292] ok   fuzzlink/fuzz0024/ttf  
+[25/292] ok   fuzzlink/fuzz0025/ttf  
+[26/292] FAIL fuzzlink/fuzz0026/ttf  lift: a partial 1 skipped 0
+[27/292] FAIL fuzzlink/fuzz0027/ttf  lift: a partial 1 skipped 0
+[28/292] ok   fuzzlink/fuzz0028/ttf  
+[29/292] FAIL fuzzlink/fuzz0029/ttf  lift: a partial 1 skipped 0; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "ok", "vals": ["i64:0"]}, wasmtime {"kind": "ok", "vals": ["i64:0"]}; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "ok", "vals": ["i64:0"]}, wasmtime {"kind": "ok", "vals": [
+[30/292] FAIL fuzzlink/fuzz0030/ttf  lift: a partial 1 skipped 0
+[31/292] ok   fuzzlink/fuzz0031/ttf  
+[32/292] FAIL fuzzlink/fuzz0033/ttf  lift: a partial 1 skipped 0
+[33/292] ok   fuzzlink/fuzz0034/ttf  
+[34/292] ok   fuzzlink/fuzz0035/ttf  
+[35/292] FAIL fuzzlink/fuzz0036/ttf  lift: a partial 1 skipped 0; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "trap", "message": "memory access out of bounds"}, wasmtime {"kind": "trap"}
+[36/292] ok   fuzzlink/fuzz0037/ttf  
+[37/292] FAIL fuzzlink/fuzz0038/ttf  lift: a partial 1 skipped 0
+[38/292] FAIL fuzzlink/fuzz0039/ttf  lift: a partial 1 skipped 0; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "ok", "vals": []}, wasmtime {"kind": "ok", "vals": []}; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "ok", "vals": []}, wasmtime {"kind": "ok", "vals": []}; model {"kind": "e
+[39/292] ok   fuzzlink/fuzz0040/ttf  
+[40/292] ok   fuzzlink/fuzz0041/ttf  
+[41/292] FAIL fuzzlink/fuzz0042/ttf  lift: a partial 1 skipped 0; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "trap", "message": "unreachable"}, wasmtime {"kind": "trap"}; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "trap", "message": "unreachable"}, wasmtime {"kind": "trap"}; model
+[42/292] ok   fuzzlink/fuzz0044/ttf  
+[43/292] ok   fuzzlink/fuzz0045/ttf  
+[44/292] ok   fuzzlink/fuzz0046/ttf  
+[45/292] ok   fuzzlink/fuzz0047/ttf  
+[46/292] ok   fuzzlink/fuzz0048/ttf  
+[47/292] ok   fuzzlink/fuzz0049/ttf  
+[48/292] ok   fuzzlink/fuzz0050/ttf  
+[49/292] ok   fuzzlink/fuzz0051/ttf  
+[50/292] ok   fuzzlink/fuzz0052/ttf  
+[51/292] ok   fuzzlink/fuzz0053/ttf  
+[52/292] ok   fuzzlink/fuzz0054/ttf  
+[53/292] ok   fuzzlink/fuzz0055/ttf  
+[54/292] ok   fuzzlink/fuzz0056/ttf  
+[55/292] ok   fuzzlink/fuzz0057/ttf  
+[56/292] ok   fuzzlink/fuzz0058/ttf  
+[57/292] ok   fuzzlink/fuzz0059/ttf  
+[58/292] ok   fuzzlink/fuzz0060/ttf  
+[59/292] ok   fuzzlink/fuzz0061/ttf  
+[60/292] ok   fuzzlink/fuzz0062/ttf  
+[61/292] ok   fuzzlink/fuzz0063/ttf  
+[62/292] ok   fuzzlink/fuzz0064/ttf  
+[63/292] ok   fuzzlink/fuzz0065/ttf  
+[64/292] ok   fuzzlink/fuzz0066/ttf  
+[65/292] ok   fuzzlink/fuzz0067/ttf  
+[66/292] ok   fuzzlink/fuzz0068/ttf  
+[67/292] ok   fuzzlink/fuzz0069/ttf  
+[68/292] ok   fuzzlink/fuzz0070/ttf  
+[69/292] ok   fuzzlink/fuzz0071/ttf  
+[70/292] ok   fuzzlink/fuzz0072/ttf  
+[71/292] ok   fuzzlink/fuzz0073/ttf  
+[72/292] FAIL fuzzlink/fuzz0074/ttf  lift: a partial 1 skipped 0
+[73/292] ok   fuzzlink/fuzz0075/ttf  
+[74/292] ok   fuzzlink/fuzz0076/ttf  
+[75/292] ok   fuzzlink/fuzz0077/ttf  
+[76/292] ok   fuzzlink/fuzz0078/ttf  
+[77/292] FAIL fuzzlink/fuzz0079/ttf  lift: a partial 1 skipped 0
+[78/292] ok   fuzzlink/fuzz0080/ttf  
+[79/292] ok   fuzzlink/fuzz0081/ttf  
+[80/292] ok   fuzzlink/fuzz0082/ttf  
+[81/292] FAIL fuzzlink/fuzz0083/ttf  lift: a partial 1 skipped 0; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "trap", "message": "memory access out of bounds"}, wasmtime {"kind": "trap"}; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "trap", "message": "memory access out of bounds"}, 
+[82/292] ok   fuzzlink/fuzz0084/ttf  
+[83/292] ok   fuzzlink/fuzz0085/ttf  
+[84/292] ok   fuzzlink/fuzz0086/ttf  
+[85/292] ok   fuzzlink/fuzz0087/ttf  
+[86/292] ok   fuzzlink/fuzz0088/ttf  
+[87/292] ok   fuzzlink/fuzz0089/ttf  
+[88/292] FAIL fuzzlink/fuzz0090/ttf  lift: a partial 1 skipped 0
+[89/292] ok   fuzzlink/fuzz0091/ttf  
+[90/292] ok   fuzzlink/fuzz0092/ttf  
+[91/292] ok   fuzzlink/fuzz0093/ttf  
+[92/292] ok   fuzzlink/fuzz0094/ttf  
+[93/292] ok   fuzzlink/fuzz0095/ttf  
+[94/292] FAIL fuzzlink/fuzz0096/ttf  lift: a partial 1 skipped 0
+[95/292] ok   fuzzlink/fuzz0097/ttf  
+[96/292] ok   fuzzlink/fuzz0098/ttf  
+[97/292] FAIL fuzzlink/fuzz0099/ttf  lift: a partial 2 skipped 0
+[98/292] ok   fuzzlink/fuzz0100/ttf  
+[99/292] ok   fuzzlink/fuzz0101/ttf  
+[100/292] ok   fuzzlink/fuzz0102/ttf  
+[101/292] ok   fuzzlink/fuzz0103/ttf  
+[102/292] ok   fuzzlink/fuzz0104/ttf  
+[103/292] ok   fuzzlink/fuzz0105/ttf  
+[104/292] ok   fuzzlink/fuzz0106/ttf  
+[105/292] ok   fuzzlink/fuzz0107/ttf  
+[106/292] ok   fuzzlink/fuzz0108/ttf  
+[107/292] ok   fuzzlink/fuzz0109/ttf  
+[108/292] ok   fuzzlink/fuzz0110/ttf  
+[109/292] ok   fuzzlink/fuzz0111/ttf  
+[110/292] ok   fuzzlink/fuzz0112/ttf  
+[111/292] ok   fuzzlink/fuzz0113/ttf  
+[112/292] ok   fuzzlink/fuzz0114/ttf  
+[113/292] ok   fuzzlink/fuzz0115/ttf  
+[114/292] ok   fuzzlink/fuzz0116/ttf  
+[115/292] ok   fuzzlink/fuzz0117/ttf  
+[116/292] FAIL fuzzlink/fuzz0118/ttf  lift: a partial 2 skipped 0
+[117/292] ok   fuzzlink/fuzz0119/ttf  
+[118/292] FAIL fuzzlink/fuzz0120/ttf  lift: a partial 1 skipped 0
+[119/292] ok   fuzzlink/fuzz0121/ttf  
+[120/292] ok   fuzzlink/fuzz0122/ttf  
+[121/292] ok   fuzzlink/fuzz0123/ttf  
+[122/292] ok   fuzzlink/fuzz0124/ttf  
+[123/292] ok   fuzzlink/fuzz0125/ttf  
+[124/292] FAIL fuzzlink/fuzz0126/ttf  lift: a partial 1 skipped 0
+[125/292] ok   fuzzlink/fuzz0128/ttf  
+[126/292] ok   fuzzlink/fuzz0129/ttf  
+[127/292] ok   fuzzlink/fuzz0130/ttf  
+[128/292] ok   fuzzlink/fuzz0131/ttf  
+[129/292] ok   fuzzlink/fuzz0132/ttf  
+[130/292] ok   fuzzlink/fuzz0133/ttf  
+[131/292] ok   fuzzlink/fuzz0134/ttf  
+[132/292] FAIL fuzzlink/fuzz0135/ttf  lift: a partial 1 skipped 0
+[133/292] ok   fuzzlink/fuzz0136/ttf  
+[134/292] ok   fuzzlink/fuzz0137/ttf  
+[135/292] ok   fuzzlink/fuzz0138/ttf  
+[136/292] ok   fuzzlink/fuzz0140/ttf  
+[137/292] ok   fuzzlink/fuzz0141/ttf  
+[138/292] ok   fuzzlink/fuzz0142/ttf  
+[139/292] ok   fuzzlink/fuzz0143/ttf  
+[140/292] ok   fuzzlink/fuzz0144/ttf  
+[141/292] ok   fuzzlink/fuzz0145/ttf  
+[142/292] ok   fuzzlink/fuzz0146/ttf  
+[143/292] FAIL fuzzlink/fuzz0147/ttf  lift: a partial 1 skipped 0; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "trap", "message": "memory access out of bounds"}, wasmtime {"kind": "trap"}; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "trap", "message": "memory access out of bounds"}, 
+[144/292] ok   fuzzlink/fuzz0148/ttf  
+[145/292] ok   fuzzlink/fuzz0149/ttf  
+[146/292] ok   fuzzlink/fuzz0150/ttf  
+[147/292] ok   fuzzlink/fuzz0151/ttf  
+[148/292] ok   fuzzlink/fuzz0152/ttf  
+[149/292] ok   fuzzlink/fuzz0153/ttf  
+[150/292] FAIL fuzzlink/fuzz0154/ttf  lift: a partial 1 skipped 0
+[151/292] ok   fuzzlink/fuzz0155/ttf  
+[152/292] ok   fuzzlink/fuzz0156/ttf  
+[153/292] ok   fuzzlink/fuzz0157/ttf  
+[154/292] ok   fuzzlink/fuzz0158/ttf  
+[155/292] ok   fuzzlink/fuzz0159/ttf  
+[156/292] FAIL fuzzlink/fuzz0160/ttf  lift: a partial 1 skipped 0
+[157/292] ok   fuzzlink/fuzz0161/ttf  
+[158/292] ok   fuzzlink/fuzz0162/ttf  
+[159/292] ok   fuzzlink/fuzz0163/ttf  
+[160/292] FAIL fuzzlink/fuzz0164/ttf  lift: a partial 1 skipped 0
+[161/292] ok   fuzzlink/fuzz0166/ttf  
+[162/292] ok   fuzzlink/fuzz0167/ttf  
+[163/292] ok   fuzzlink/fuzz0168/ttf  
+[164/292] ok   fuzzlink/fuzz0169/ttf  
+[165/292] ok   fuzzlink/fuzz0170/ttf  
+[166/292] ok   fuzzlink/fuzz0171/ttf  
+[167/292] ok   fuzzlink/fuzz0172/ttf  
+[168/292] ok   fuzzlink/fuzz0173/ttf  
+[169/292] ok   fuzzlink/fuzz0174/ttf  
+[170/292] ok   fuzzlink/fuzz0175/ttf  
+[171/292] ok   fuzzlink/fuzz0176/ttf  
+[172/292] ok   fuzzlink/fuzz0177/ttf  
+[173/292] ok   fuzzlink/fuzz0178/ttf  
+[174/292] ok   fuzzlink/fuzz0179/ttf  
+[175/292] FAIL fuzzlink/fuzz0180/ttf  lift: a partial 1 skipped 0
+[176/292] ok   fuzzlink/fuzz0181/ttf  
+[177/292] ok   fuzzlink/fuzz0182/ttf  
+[178/292] ok   fuzzlink/fuzz0183/ttf  
+[179/292] ok   fuzzlink/fuzz0184/ttf  
+[180/292] ok   fuzzlink/fuzz0185/ttf  
+[181/292] ok   fuzzlink/fuzz0186/ttf  
+[182/292] ok   fuzzlink/fuzz0187/ttf  
+[183/292] ok   fuzzlink/fuzz0188/ttf  
+[184/292] ok   fuzzlink/fuzz0189/ttf  
+[185/292] ok   fuzzlink/fuzz0190/ttf  
+[186/292] FAIL fuzzlink/fuzz0191/ttf  lift: a partial 1 skipped 0
+[187/292] FAIL fuzzlink/fuzz0192/ttf  lift: a partial 1 skipped 0
+[188/292] FAIL fuzzlink/fuzz0193/ttf  lift: a partial 1 skipped 0
+[189/292] FAIL fuzzlink/fuzz0194/ttf  lift: a partial 1 skipped 0; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "trap", "message": "unreachable"}, wasmtime {"kind": "trap"}; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "trap", "message": "unreachable"}, wasmtime {"kind": "trap"}; model
+[190/292] FAIL fuzzlink/fuzz0195/ttf  lift: a partial 2 skipped 0; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "trap", "message": "float unrepresentable in integer range"}, wasmtime {"kind": "trap"}; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "trap", "message": "float unrepresentabl
+[191/292] ok   fuzzlink/fuzz0196/ttf  
+[192/292] FAIL fuzzlink/fuzz0197/ttf  lift: a partial 2 skipped 0
+[193/292] ok   fuzzlink/fuzz0198/ttf  
+[194/292] FAIL fuzzlink/fuzz0199/ttf  lift: a partial 1 skipped 0
+[195/292] ok   fuzzlink/fuzz0200/ttf  
+[196/292] FAIL fuzzlink/fuzz0201/ttf  lift: a partial 1 skipped 0
+[197/292] ok   fuzzlink/fuzz0202/ttf  
+[198/292] ok   fuzzlink/fuzz0203/ttf  
+[199/292] ok   fuzzlink/fuzz0204/ttf  
+[200/292] FAIL fuzzlink/fuzz0205/ttf  lift: a partial 1 skipped 0
+[201/292] ok   fuzzlink/fuzz0206/ttf  
+[202/292] FAIL fuzzlink/fuzz0207/ttf  lift: a partial 1 skipped 0
+[203/292] ok   fuzzlink/fuzz0208/ttf  
+[204/292] ok   fuzzlink/fuzz0209/ttf  
+[205/292] ok   fuzzlink/fuzz0210/ttf  
+[206/292] ok   fuzzlink/fuzz0211/ttf  
+[207/292] FAIL fuzzlink/fuzz0212/ttf  lift: a partial 1 skipped 0
+[208/292] ok   fuzzlink/fuzz0213/ttf  
+[209/292] FAIL fuzzlink/fuzz0214/ttf  lift: a partial 1 skipped 0
+[210/292] ok   fuzzlink/fuzz0215/ttf  
+[211/292] ok   fuzzlink/fuzz0216/ttf  
+[212/292] ok   fuzzlink/fuzz0217/ttf  
+[213/292] ok   fuzzlink/fuzz0218/ttf  
+[214/292] ok   fuzzlink/fuzz0219/ttf  
+[215/292] ok   fuzzlink/fuzz0220/ttf  
+[216/292] ok   fuzzlink/fuzz0221/ttf  
+[217/292] ok   fuzzlink/fuzz0222/ttf  
+[218/292] ok   fuzzlink/fuzz0223/ttf  
+[219/292] ok   fuzzlink/fuzz0224/ttf  
+[220/292] ok   fuzzlink/fuzz0225/ttf  
+[221/292] FAIL fuzzlink/fuzz0226/ttf  lift: a partial 1 skipped 0
+[222/292] ok   fuzzlink/fuzz0227/ttf  
+[223/292] FAIL fuzzlink/fuzz0228/ttf  lift: a partial 1 skipped 0; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "trap", "message": "float unrepresentable in integer range"}, wasmtime {"kind": "trap"}; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "trap", "message": "float unrepresentabl
+[224/292] FAIL fuzzlink/fuzz0229/ttf  lift: a partial 1 skipped 0
+[225/292] ok   fuzzlink/fuzz0230/ttf  
+[226/292] ok   fuzzlink/fuzz0231/ttf  
+[227/292] ok   fuzzlink/fuzz0232/ttf  
+[228/292] ok   fuzzlink/fuzz0233/ttf  
+[229/292] ok   fuzzlink/fuzz0234/ttf  
+[230/292] FAIL fuzzlink/fuzz0235/ttf  model {"kind": "ok", "vals": ["i64:18444492273895866368"]}, node {"kind": "ok", "vals": ["i64:18444492273895866368"]}, wasmtime {"kind": "ok", "vals": ["i64:9221120237041090560"]}
+[231/292] ok   fuzzlink/fuzz0236/ttf  
+[232/292] ok   fuzzlink/fuzz0237/ttf  
+[233/292] FAIL fuzzlink/fuzz0238/ttf  lift: a partial 1 skipped 0; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "ok", "vals": []}, wasmtime {"kind": "ok", "vals": []}; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "ok", "vals": []}, wasmtime {"kind": "ok", "vals": []}; model {"kind": "e
+[234/292] ok   fuzzlink/fuzz0239/ttf  
+[235/292] ok   fuzzlink/fuzz0240/ttf  
+[236/292] ok   fuzzlink/fuzz0241/ttf  
+[237/292] FAIL fuzzlink/fuzz0242/ttf  lift: a partial 1 skipped 0
+[238/292] ok   fuzzlink/fuzz0243/ttf  
+[239/292] ok   fuzzlink/fuzz0244/ttf  
+[240/292] ok   fuzzlink/fuzz0245/ttf  
+[241/292] ok   fuzzlink/fuzz0246/ttf  
+[242/292] ok   fuzzlink/fuzz0247/ttf  
+[243/292] ok   fuzzlink/fuzz0248/ttf  
+[244/292] ok   fuzzlink/fuzz0249/ttf  
+[245/292] FAIL fuzzlink/fuzz0250/ttf  lift: a partial 1 skipped 0; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "ok", "vals": []}, wasmtime {"kind": "ok", "vals": []}; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "ok", "vals": []}, wasmtime {"kind": "ok", "vals": []}; model {"kind": "e
+[246/292] FAIL fuzzlink/fuzz0251/ttf  lift: a partial 1 skipped 0
+[247/292] ok   fuzzlink/fuzz0252/ttf  
+[248/292] FAIL fuzzlink/fuzz0253/ttf  lift: a partial 1 skipped 0; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "trap", "message": "float unrepresentable in integer range"}, wasmtime {"kind": "trap"}; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "trap", "message": "float unrepresentabl
+[249/292] ok   fuzzlink/fuzz0254/ttf  
+[250/292] ok   fuzzlink/fuzz0255/ttf  
+[251/292] FAIL fuzzlink/fuzz0256/ttf  lift: a partial 1 skipped 0
+[252/292] ok   fuzzlink/fuzz0257/ttf  
+[253/292] FAIL fuzzlink/fuzz0258/ttf  lift: a partial 1 skipped 0
+[254/292] ok   fuzzlink/fuzz0260/ttf  
+[255/292] FAIL fuzzlink/fuzz0261/ttf  lift: a partial 1 skipped 0
+[256/292] ok   fuzzlink/fuzz0262/ttf  
+[257/292] FAIL fuzzlink/fuzz0263/ttf  lift: a partial 1 skipped 0
+[258/292] ok   fuzzlink/fuzz0264/ttf  
+[259/292] ok   fuzzlink/fuzz0265/ttf  
+[260/292] ok   fuzzlink/fuzz0266/ttf  
+[261/292] FAIL fuzzlink/fuzz0267/ttf  lift: a partial 1 skipped 0
+[262/292] FAIL fuzzlink/fuzz0268/ttf  lift: a partial 1 skipped 0; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "trap", "message": "memory access out of bounds"}, wasmtime {"kind": "trap"}; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "trap", "message": "memory access out of bounds"}, 
+[263/292] ok   fuzzlink/fuzz0269/ttf  
+[264/292] ok   fuzzlink/fuzz0270/ttf  
+[265/292] FAIL fuzzlink/fuzz0271/ttf  lift: a partial 1 skipped 0; model {"kind": "ok", "vals": ["i64:18444492273895866368"]}, node {"kind": "ok", "vals": ["i64:18444492273895866368"]}, wasmtime {"kind": "ok", "vals": ["i64:18446744073172680704"]}; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "trap", "message":
+[266/292] ok   fuzzlink/fuzz0272/ttf  
+[267/292] ok   fuzzlink/fuzz0273/ttf  
+[268/292] ok   fuzzlink/fuzz0274/ttf  
+[269/292] ok   fuzzlink/fuzz0275/ttf  
+[270/292] ok   fuzzlink/fuzz0276/ttf  
+[271/292] ok   fuzzlink/fuzz0277/ttf  
+[272/292] FAIL fuzzlink/fuzz0278/ttf  lift: a partial 1 skipped 0
+[273/292] FAIL fuzzlink/fuzz0279/ttf  lift: a partial 1 skipped 0
+[274/292] FAIL fuzzlink/fuzz0280/ttf  lift: a partial 1 skipped 0
+[275/292] ok   fuzzlink/fuzz0281/ttf  
+[276/292] ok   fuzzlink/fuzz0283/ttf  
+[277/292] ok   fuzzlink/fuzz0284/ttf  
+[278/292] ok   fuzzlink/fuzz0285/ttf  
+[279/292] ok   fuzzlink/fuzz0286/ttf  
+[280/292] ok   fuzzlink/fuzz0287/ttf  
+[281/292] FAIL fuzzlink/fuzz0288/ttf  lift: a partial 1 skipped 0
+[282/292] ok   fuzzlink/fuzz0289/ttf  
+[283/292] FAIL fuzzlink/fuzz0290/ttf  lift: a partial 1 skipped 0; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "ok", "vals": ["i32:3309983236"]}, wasmtime {"kind": "ok", "vals": ["i32:3309983236"]}; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "ok", "vals": ["i32:3309983236"]}, wasmti
+[284/292] FAIL fuzzlink/fuzz0291/ttf  lift: a partial 1 skipped 0; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "trap", "message": "memory access out of bounds"}, wasmtime {"kind": "trap"}; model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "trap", "message": "memory access out of bounds"}, 
+[285/292] ok   fuzzlink/fuzz0292/ttf  
+[286/292] ok   fuzzlink/fuzz0293/ttf  
+[287/292] ok   fuzzlink/fuzz0294/ttf  
+[288/292] ok   fuzzlink/fuzz0295/ttf  
+[289/292] FAIL fuzzlink/fuzz0296/ttf  lift: a partial 1 skipped 0
+[290/292] ok   fuzzlink/fuzz0297/ttf  
+[291/292] FAIL fuzzlink/fuzz0298/ttf  lift: a partial 1 skipped 0
+[292/292] ok   fuzzlink/fuzz0299/ttf  
+== multi fuzz-link, run c2-I-fuzz-link, commit ad05520 ==
+builds: 292   programs: 292   modules: 876   programs whose every run agrees with Node and wasmtime: 273
+items (build x case): 3942
+  every module lifted completely                    2853  72.37%
+  modules and link certificate kernel-certified     2853  72.37%
+  agree with both runtimes                          3940  99.95%
+    the two runtimes agree with each other on 3940; the model agrees with Node on 3942, with wasmtime on 3940
+  ALL THREE                                         2852  72.35%
+  fuzz  ttf    2852/3942
+link certificates accepted by the kernel: 292 of 292 builds   (link theorems: 3898)
+modules certified: 810 of 876   functions: 4597   equations checked: 23042
+function imports: 2730, of which 2730 are bound to another instance (one link equation each) and 0 go outside
+instances that keep a table of their own (frame contracts apply inside the program): 876 of 876
+time: lean 1496s (link files 231s)   differential runs 122s
+runs skipped because the model reached an instruction without semantics: 87
+outcomes on the model: ok 2981, trap 961
+  FAIL fuzzlink/fuzz0235/ttf [func#1] model {"kind": "ok", "vals": ["i64:18444492273895866368"]}, node {"kind": "ok", "vals": ["i64:18444492273895866368"]}, wasmtime {"kind": "ok", "vals": ["i64:9221120237041090560"]}
+  FAIL fuzzlink/fuzz0271/ttf [func#0] model {"kind": "ok", "vals": ["i64:18444492273895866368"]}, node {"kind": "ok", "vals": ["i64:18444492273895866368"]}, wasmtime {"kind": "ok", "vals": ["i64:18446744073172680704"]}
+  ERROR fuzzlink/fuzz0005/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0006/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0007/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0011/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0016/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0017/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0022/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0026/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0027/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0029/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0030/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0033/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0036/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0038/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0039/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0042/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0074/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0079/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0083/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0090/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0096/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0099/ttf lift: a partial 2 skipped 0
+  ERROR fuzzlink/fuzz0118/ttf lift: a partial 2 skipped 0
+  ERROR fuzzlink/fuzz0120/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0126/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0135/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0147/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0154/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0160/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0164/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0180/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0191/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0192/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0193/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0194/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0195/ttf lift: a partial 2 skipped 0
+  ERROR fuzzlink/fuzz0197/ttf lift: a partial 2 skipped 0
+  ERROR fuzzlink/fuzz0199/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0201/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0205/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0207/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0212/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0214/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0226/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0228/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0229/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0238/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0242/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0250/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0251/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0253/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0256/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0258/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0261/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0263/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0267/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0268/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0271/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0278/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0279/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0280/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0288/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0290/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0291/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0296/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0298/ttf lift: a partial 1 skipped 0
+wall time: 810s

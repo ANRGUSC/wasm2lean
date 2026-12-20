@@ -1,0 +1,30 @@
+cjs_module_lexer__lexer_0.wasm            22369B funcs=49   lifted=49   certified=49   eqs=497   files=1   lean=33s cpu=34s rss=2952MB 
+es_module_lexer__lexer_0.wasm             30420B funcs=86   lifted=82   certified=82   eqs=1117  files=1   lean=59s cpu=60s rss=3836MB 
+es_module_lexer__lexer_minimal_0.wasm     11404B funcs=49   lifted=49   certified=49   eqs=508   files=1   lean=24s cpu=24s rss=2649MB 
+hash_wasm__adler32_umd_min_0.wasm          1757B funcs=6    lifted=6    certified=6    eqs=53    files=1   lean=2s cpu=4s rss=1909MB 
+hash_wasm__argon2_umd_min_0.wasm           7148B funcs=5    lifted=5    certified=5    eqs=66    files=1   lean=5s cpu=10s rss=2077MB 
+hash_wasm__argon2_umd_min_1.wasm           7449B funcs=9    lifted=9    certified=9    eqs=73    files=1   lean=8s cpu=12s rss=2046MB 
+hash_wasm__bcrypt_umd_min_0.wasm          16165B funcs=4    lifted=4    certified=4    eqs=64    files=1   lean=14s cpu=14s rss=2150MB 
+hash_wasm__blake2s_umd_min_0.wasm          6731B funcs=8    lifted=8    certified=8    eqs=81    files=1   lean=7s cpu=11s rss=2054MB 
+hash_wasm__blake3_umd_min_0.wasm          11564B funcs=13   lifted=13   certified=13   eqs=167   files=1   lean=17s cpu=18s rss=2306MB 
+hash_wasm__crc32_umd_min_0.wasm            1183B funcs=7    lifted=7    certified=7    eqs=39    files=1   lean=2s cpu=3s rss=1862MB 
+hash_wasm__crc64_umd_min_0.wasm            1182B funcs=6    lifted=6    certified=6    eqs=35    files=1   lean=2s cpu=3s rss=1862MB 
+hash_wasm__index_esm_10.wasm               4041B funcs=7    lifted=7    certified=7    eqs=72    files=1   lean=4s cpu=7s rss=1990MB 
+hash_wasm__index_esm_11.wasm               9560B funcs=7    lifted=7    certified=7    eqs=78    files=1   lean=12s cpu=12s rss=2082MB 
+hash_wasm__index_esm_12.wasm              13746B funcs=7    lifted=7    certified=7    eqs=88    files=1   lean=16s cpu=16s rss=2185MB 
+hash_wasm__index_esm_13.wasm               2262B funcs=6    lifted=6    certified=6    eqs=69    files=1   lean=3s cpu=5s rss=1921MB 
+hash_wasm__index_esm_14.wasm               2386B funcs=6    lifted=6    certified=6    eqs=60    files=1   lean=2s cpu=5s rss=1926MB 
+hash_wasm__index_esm_15.wasm               8908B funcs=13   lifted=13   certified=13   eqs=149   files=1   lean=12s cpu=12s rss=2175MB 
+hash_wasm__index_esm_16.wasm              10322B funcs=12   lifted=12   certified=12   eqs=150   files=1   lean=13s cpu=13s rss=2190MB 
+hash_wasm__index_esm_17.wasm               7070B funcs=8    lifted=8    certified=8    eqs=74    files=1   lean=6s cpu=10s rss=2038MB 
+hash_wasm__index_esm_18.wasm               5156B funcs=5    lifted=5    certified=5    eqs=70    files=1   lean=5s cpu=10s rss=2072MB 
+hash_wasm__index_esm_20.wasm               5695B funcs=8    lifted=8    certified=8    eqs=51    files=1   lean=3s cpu=6s rss=1942MB 
+hash_wasm__index_esm_7.wasm                3130B funcs=7    lifted=7    certified=7    eqs=78    files=1   lean=3s cpu=6s rss=1951MB 
+hash_wasm__index_esm_8.wasm                3798B funcs=7    lifted=7    certified=7    eqs=80    files=1   lean=4s cpu=7s rss=1998MB 
+hash_wasm__index_esm_9.wasm                5367B funcs=8    lifted=8    certified=8    eqs=56    files=1   lean=5s cpu=9s rss=2027MB 
+hash_wasm__sm3.wasm                        3891B funcs=7    lifted=7    certified=7    eqs=102   files=1   lean=4s cpu=8s rss=2001MB 
+source_map__mappings.wasm                 48526B funcs=67   lifted=67   certified=67   eqs=1206  files=11  lean=70s cpu=112s rss=2499MB 
+xxhash_wasm__xxhash.wasm                   3105B funcs=10   lifted=10   certified=10   eqs=71    files=1   lean=3s cpu=5s rss=1927MB 
+
+modules 27   functions 427   lifted 423 (99.1%)   certified 423 (99.1%)
+frame contracts (kernel-checked effect other than "anything"): 422 of 427 functions  98.83%

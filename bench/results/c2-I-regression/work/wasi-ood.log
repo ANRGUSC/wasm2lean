@@ -1,0 +1,164 @@
+[1/72] ok   ood/as__args_get-multiple-arguments  
+[2/72] ok   ood/as__args_sizes_get-multiple-arguments  
+[3/72] ok   ood/as__args_sizes_get-no-arguments  
+[4/72] ok   ood/as__environ_get-multiple-variables  
+[5/72] ok   ood/as__environ_sizes_get-multiple-variables  
+[6/72] ok   ood/as__environ_sizes_get-no-variables  
+[7/72] ok   ood/as__fd_write-to-invalid-fd  
+[8/72] ok   ood/as__fd_write-to-stdout  
+[9/72] ok   ood/as__proc_exit-failure  
+[10/72] ok   ood/as__proc_exit-success  
+[11/72] ok   ood/as__random_get-non-zero-length  
+[12/72] ok   ood/as__random_get-zero-length  
+[13/72] ok   ood/c__clock_getres-monotonic  
+[14/72] ok   ood/c__clock_getres-realtime  
+[15/72] ok   ood/c__clock_gettime-monotonic  
+[16/72] ok   ood/c__clock_gettime-realtime  
+[17/72] FAIL ood/c__fdopendir-with-access  node: status exit, model trap; wasmtime: status exit, model trap
+[18/72] ok   ood/c__fopen-with-access  
+[19/72] ok   ood/c__fopen-with-no-access  
+[20/72] ok   ood/c__lseek  
+[21/72] ok   ood/c__pread-with-access  
+[22/72] ok   ood/c__pwrite-with-access  
+[23/72] FAIL ood/c__pwrite-with-append  node: files differ (['file', 'fopendir.dir/', 'fopendir.dir/file-0', 'fopendir.dir/file-1', 'lseek.txt', 'pread.txt', 'pwrite.cleanup', 'writeable/'], model ['file', 'fopendir.dir/', 'fopendir.dir/file-0', 'fopendir.dir/file-1', 'lseek.txt', 'pread.txt', 'pwrite.cleanup', 'writeable/']); wasmtime: f
+[24/72] FAIL ood/c__sock_shutdown-invalid_fd  model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.sock_shutdown]; node: status trap, model unsupported; wasmtime: status trap, model unsupported
+[25/72] FAIL ood/c__sock_shutdown-not_sock  model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.sock_shutdown]; node: status trap, model unsupported; wasmtime: status exit, model unsupported
+[26/72] FAIL ood/c__stat-dev-ino  node: status exit, model trap; wasmtime: status exit, model trap
+[27/72] ok   ood/rust__big_random_buf  
+[28/72] ok   ood/rust__clock_time_get  
+[29/72] ok   ood/rust__close_preopen  
+[30/72] ok   ood/rust__dangling_fd  
+[31/72] FAIL ood/rust__dangling_symlink  model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.path_symlink]; node: status trap, model unsupported; wasmtime: status exit, model unsupported
+[32/72] FAIL ood/rust__dir_fd_op_failures  model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.fd_allocate]; node: status trap, model unsupported; wasmtime: status exit, model unsupported
+[33/72] FAIL ood/rust__directory_seek  node: status exit, model trap; wasmtime: status exit, model trap
+[34/72] FAIL ood/rust__fd_advise  model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.fd_allocate]; node: status exit, model unsupported; wasmtime: status exit, model unsupported
+[35/72] FAIL ood/rust__fd_fdstat_set_rights  model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.fd_fdstat_set_rights]; node: status exit, model unsupported; wasmtime: status exit, model unsupported
+[36/72] FAIL ood/rust__fd_filestat_set  node: stderr differs (276 bytes, model 202); wasmtime: status exit, model trap
+[37/72] ok   ood/rust__fd_flags_set  
+[38/72] FAIL ood/rust__fd_readdir  wasmtime: status exit, model trap
+[39/72] FAIL ood/rust__file_allocate  model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.fd_allocate]; node: status exit, model unsupported; wasmtime: status exit, model unsupported
+[40/72] ok   ood/rust__file_pread_pwrite  
+[41/72] ok   ood/rust__file_seek_tell  
+[42/72] ok   ood/rust__file_truncation  
+[43/72] ok   ood/rust__file_unbuffered_write  
+[44/72] FAIL ood/rust__fstflags_validate  model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.fd_filestat_set_times]; node: status exit, model unsupported; wasmtime: status exit, model unsupported
+[45/72] FAIL ood/rust__interesting_paths  node: stderr differs (208 bytes, model 210); wasmtime: status exit, model trap
+[46/72] ok   ood/rust__isatty  
+[47/72] FAIL ood/rust__nofollow_errors  model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.path_symlink]; node: status trap, model unsupported; wasmtime: status exit, model unsupported
+[48/72] FAIL ood/rust__overwrite_preopen  model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.fd_renumber]; node: status exit, model unsupported; wasmtime: status exit, model unsupported
+[49/72] FAIL ood/rust__path_exists  model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.path_symlink]; node: status exit, model unsupported; wasmtime: status exit, model unsupported
+[50/72] FAIL ood/rust__path_filestat  node: stderr differs (278 bytes, model 277); wasmtime: status exit, model trap
+[51/72] FAIL ood/rust__path_link  model: unsupported supported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.path_symlink, wasi_snapshot_preview1.fd_fdstat_set_rights, wasi_snapshot_preview1.path_link]; node: status exit, model unsupported; wasmtime: status exit, model unsupported
+[52/72] ok   ood/rust__path_open_create_existing  
+[53/72] ok   ood/rust__path_open_dirfd_not_dir  
+[54/72] ok   ood/rust__path_open_missing  
+[55/72] ok   ood/rust__path_open_nonblock  
+[56/72] FAIL ood/rust__path_open_preopen  node: status exit, model trap; wasmtime: status exit, model trap
+[57/72] FAIL ood/rust__path_open_read_write  node: status exit, model trap; wasmtime: status exit, model trap
+[58/72] ok   ood/rust__path_rename  
+[59/72] ok   ood/rust__path_rename_dir_trailing_slashes  
+[60/72] FAIL ood/rust__path_symlink_trailing_slashes  model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.path_symlink]; node: status exit, model unsupported; wasmtime: status exit, model unsupported
+[61/72] FAIL ood/rust__poll_oneoff_stdio  model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.poll_oneoff]; node: status trap, model unsupported; wasmtime: status exit, model unsupported
+[62/72] FAIL ood/rust__readlink  model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.path_symlink, wasi_snapshot_preview1.path_readlink]; node: status trap, model unsupported; wasmtime: status exit, model unsupported
+[63/72] ok   ood/rust__remove_directory_trailing_slashes  
+[64/72] ok   ood/rust__remove_nonempty_directory  
+[65/72] FAIL ood/rust__renumber  model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.fd_renumber]; node: status exit, model unsupported; wasmtime: status exit, model unsupported
+[66/72] ok   ood/rust__sched_yield  
+[67/72] FAIL ood/rust__stdio  model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.fd_renumber]; node: status exit, model unsupported; wasmtime: status exit, model unsupported
+[68/72] FAIL ood/rust__symlink_create  model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.path_symlink]; node: status exit, model unsupported; wasmtime: status exit, model unsupported
+[69/72] FAIL ood/rust__symlink_filestat  model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.path_symlink, wasi_snapshot_preview1.path_filestat_set_times]; node: status trap, model unsupported; wasmtime: status exit, model unsupported
+[70/72] FAIL ood/rust__symlink_loop  model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.path_symlink]; node: status exit, model unsupported; wasmtime: status exit, model unsupported
+[71/72] FAIL ood/rust__truncation_rights  node: stderr differs (283 bytes, model 287); wasmtime: status exit, model trap
+[72/72] FAIL ood/rust__unlink_file_trailing_slashes  node: status exit, model trap; wasmtime: status exit, model trap
+== bench/build/ood-wasi ood, run c2-I-wasi-ood, commit ad05520 ==
+modules: 72   programs: 72   programs whose every run agrees with Node and wasmtime: 40
+items (module x case): 72
+  lifted completely           72  100.00%
+  kernel-certified            72  100.00%
+  agree with both runtimes    40  55.56%
+    the two runtimes agree with each other on 59; the model agrees with Node on 41, with wasmtime on 40
+  the expectation the test states for itself (exit code, output) is met by: model 41, node 59, wasmtime 71  of 72
+  ALL THREE                   40  55.56%
+  as    as-published             12/12  
+  c     as-published              9/14  
+  rust  as-published             19/46  
+functions: 17200   equations checked: 136814   wasm instructions lifted: 1439428
+frame contracts, nothing assumed about the imports (effect other than "anything"): 5652 of 17200 functions  32.86%
+frame contracts for every host that satisfies the WASI interface contract: 12612 of 17200 functions  73.33%   [globals 2, pure 2505, top 4588, writes 2617, writes+globals 1071, writes+grows 54, writes+grows+globals 6363]
+host-interaction report: 118 exported functions; of 1270 (export, import) pairs, 0 are proved "never called"
+time: lean 7937s (cpu 8133s)   differential runs 13s
+outcomes on the model: exit 41, trap 11, unsupported 20
+host calls on the model: 480   calls that were given a pointer out of bounds: 0
+  FAIL ood/c__fdopendir-with-access [suite] node: status exit, model trap; wasmtime: status exit, model trap
+  FAIL ood/c__pwrite-with-append [suite] node: files differ (['file', 'fopendir.dir/', 'fopendir.dir/file-0', 'fopendir.dir/file-1', 'lseek.txt', 'pread.txt', 'pwrite.cleanup', 'writeable/'], model ['file', 'fopendir.dir/', 'fopendir.dir/file-0', 'fopendir.dir/file-1', 'lseek.txt', 'pread.txt', 'pwrite.cleanup', 'writeable/']); wasmtime: files differ (['file', 'fopendir.dir/', 'fopendir.dir/file-0', 'fopendir.dir/file-1', 'lseek.txt', 'p
+  FAIL ood/c__sock_shutdown-invalid_fd [suite] model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.sock_shutdown]; node: status trap, model unsupported; wasmtime: status trap, model unsupported
+  FAIL ood/c__sock_shutdown-not_sock [suite] model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.sock_shutdown]; node: status trap, model unsupported; wasmtime: status exit, model unsupported
+  FAIL ood/c__stat-dev-ino [suite] node: status exit, model trap; wasmtime: status exit, model trap
+  FAIL ood/rust__dangling_symlink [suite] model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.path_symlink]; node: status trap, model unsupported; wasmtime: status exit, model unsupported
+  FAIL ood/rust__dir_fd_op_failures [suite] model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.fd_allocate]; node: status trap, model unsupported; wasmtime: status exit, model unsupported
+  FAIL ood/rust__directory_seek [suite] node: status exit, model trap; wasmtime: status exit, model trap
+  FAIL ood/rust__fd_advise [suite] model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.fd_allocate]; node: status exit, model unsupported; wasmtime: status exit, model unsupported
+  FAIL ood/rust__fd_fdstat_set_rights [suite] model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.fd_fdstat_set_rights]; node: status exit, model unsupported; wasmtime: status exit, model unsupported
+  FAIL ood/rust__fd_filestat_set [suite] node: stderr differs (276 bytes, model 202); wasmtime: status exit, model trap
+  FAIL ood/rust__fd_readdir [suite] wasmtime: status exit, model trap
+  FAIL ood/rust__file_allocate [suite] model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.fd_allocate]; node: status exit, model unsupported; wasmtime: status exit, model unsupported
+  FAIL ood/rust__fstflags_validate [suite] model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.fd_filestat_set_times]; node: status exit, model unsupported; wasmtime: status exit, model unsupported
+  FAIL ood/rust__interesting_paths [suite] node: stderr differs (208 bytes, model 210); wasmtime: status exit, model trap
+  FAIL ood/rust__nofollow_errors [suite] model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.path_symlink]; node: status trap, model unsupported; wasmtime: status exit, model unsupported
+  FAIL ood/rust__overwrite_preopen [suite] model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.fd_renumber]; node: status exit, model unsupported; wasmtime: status exit, model unsupported
+  FAIL ood/rust__path_exists [suite] model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.path_symlink]; node: status exit, model unsupported; wasmtime: status exit, model unsupported
+  FAIL ood/rust__path_filestat [suite] node: stderr differs (278 bytes, model 277); wasmtime: status exit, model trap
+  FAIL ood/rust__path_link [suite] model: unsupported supported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.path_symlink, wasi_snapshot_preview1.fd_fdstat_set_rights, wasi_snapshot_preview1.path_link]; node: status exit, model unsupported; wasmtime: status exit, model unsupported
+  FAIL ood/rust__path_open_preopen [suite] node: status exit, model trap; wasmtime: status exit, model trap
+  FAIL ood/rust__path_open_read_write [suite] node: status exit, model trap; wasmtime: status exit, model trap
+  FAIL ood/rust__path_symlink_trailing_slashes [suite] model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.path_symlink]; node: status exit, model unsupported; wasmtime: status exit, model unsupported
+  FAIL ood/rust__poll_oneoff_stdio [suite] model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.poll_oneoff]; node: status trap, model unsupported; wasmtime: status exit, model unsupported
+  FAIL ood/rust__readlink [suite] model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.path_symlink, wasi_snapshot_preview1.path_readlink]; node: status trap, model unsupported; wasmtime: status exit, model unsupported
+  FAIL ood/rust__renumber [suite] model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.fd_renumber]; node: status exit, model unsupported; wasmtime: status exit, model unsupported
+  FAIL ood/rust__stdio [suite] model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.fd_renumber]; node: status exit, model unsupported; wasmtime: status exit, model unsupported
+  FAIL ood/rust__symlink_create [suite] model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.path_symlink]; node: status exit, model unsupported; wasmtime: status exit, model unsupported
+  FAIL ood/rust__symlink_filestat [suite] model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.path_symlink, wasi_snapshot_preview1.path_filestat_set_times]; node: status trap, model unsupported; wasmtime: status exit, model unsupported
+  FAIL ood/rust__symlink_loop [suite] model: unsupported w2lwasi: unsupported
+w2lwasi: imports without a model: [wasi_snapshot_preview1.path_symlink]; node: status exit, model unsupported; wasmtime: status exit, model unsupported
+  FAIL ood/rust__truncation_rights [suite] node: stderr differs (283 bytes, model 287); wasmtime: status exit, model trap
+  FAIL ood/rust__unlink_file_trailing_slashes [suite] node: status exit, model trap; wasmtime: status exit, model trap
+wall time: 4037s

@@ -1,0 +1,50 @@
+#!/bin/sh
+# The fast subset of the regression: what CI runs on every push (.github/workflows/ci.yml),
+# and what to run by hand before pushing.  About ten minutes on four cores once Lean is built.
+#
+#   sh bench/ci.sh
+#
+# Needs: Lean through elan, Node 22 with `npm ci` done in tools/, clang with the wasm32 target
+# and wasm-ld, wasm-tools and both wasmtime runtimes (sh tools/fetch_ci_tools.sh,
+# or $WASM_TOOLS / $WASMTIME / $WASMTIME_PY).
+#
+#   1  the Python sources compile
+#   2  the Lean library and the four runners build (trusted definitions, tactics, proofs
+#      that the direct-style interpreter equals the reference definition)
+#   3  the in-place memory test, the trap-state tests of issue #6 (stores survive traps and
+#      exits; direct style, continuation-passing style, Node, wasmtime), the official core
+#      test suite in both interpreters, and all negative controls and stress cases
+#   4  the tutorial, replayed: docs/TUTORIAL.md is checked against what the tools print
+#
+# Not here, because they take hours: the benchmark tracks.  `python3 bench/regress.py --list`
+# names every step of the full regression.
+set -u
+cd "$(dirname "$0")/.." || exit 2
+TOOLS=$(pwd)/tools
+[ -x "$TOOLS/wasm-tools/wasm-tools" ] && : "${WASM_TOOLS:=$TOOLS/wasm-tools/wasm-tools}" && export WASM_TOOLS
+[ -x "$TOOLS/wasmtime/wasmtime" ] && : "${WASMTIME:=$TOOLS/wasmtime/wasmtime}" && export WASMTIME
+fail=0
+step() { echo; echo "=== $1"; }
+
+step "1  python sources"
+python3 -m compileall -q wasm2lean bench || fail=1
+python3 bench/test_regress.py || fail=1
+python3 bench/test_rust_report.py || fail=1
+python3 -m unittest bench.test_equiv_report || fail=1
+
+step "2  lean library and runners"
+(cd lean && lake build Wasm2Lean w2lrun w2lspec w2lwasi w2llink) || { echo "the Lean build failed"; exit 1; }
+
+step "3  regression subset"
+python3 bench/test_cli.py || fail=1
+python3 bench/ci_build.py || fail=1          # the five corpus binaries the controls mutate
+python3 bench/spec.py fetch || fail=1
+python3 bench/regress.py --name ci --steps inplace,trap-store,spec,spec-cps,controls || fail=1
+
+step "4  tutorial"
+sh docs/tutorial/run.sh > /tmp/w2l-tutorial.log 2>&1 || { fail=1; cat /tmp/w2l-tutorial.log; }
+tail -1 /tmp/w2l-tutorial.log
+
+echo
+if [ $fail -eq 0 ]; then echo "ci: all steps passed"; else echo "ci: FAILED"; fi
+exit $fail

@@ -1,0 +1,26 @@
+[20/85] ... 16s
+[40/85] ... 30s
+[60/85] ... 47s
+[80/85] ... 61s
+== heldout split, run full-50593723134-heldout ==
+modules: 85/85 clean   programs: 21
+items (exported functions): 228
+  lifted completely       228  100.00%
+  kernel-certified        228  100.00%
+  agree with V8           228  100.00%
+  ALL THREE               228  100.00%
+  as   asc-O0                7/7   
+  as   asc-O3                7/7   
+  c    clang-O0             32/32  
+  c    clang-O1             32/32  
+  c    clang-O2             32/32  
+  c    clang-Os-bulk        32/32  
+  c    wopt-O3              32/32  
+  c    zigcc-O2             32/32  
+  wat  wat                  14/14  
+  zig  zig-ReleaseFast       4/4   
+  zig  zig-ReleaseSmall      4/4   
+equations checked: 1621   wasm instructions lifted: 14706   vectors: 3648 (traps: 64)
+frame contracts (kernel-checked effect other than "anything"): 235 of 235 functions  100.00%   [globals 3, pure 103, writes 117, writes+globals 12]
+time: lift 0.3s  lean 118.9s  difftest 6.3s
+wall time: 63s

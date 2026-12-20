@@ -1,0 +1,7 @@
+namespace B_large_large_1m_a_clang_O2: 7742 functions lifted (0 reach an instruction without semantics), 0 skipped, 54036 equations
+99 Lean files (112770249 bytes) in /home/runner/work/wasm2lean/wasm2lean/lean/Generated
+checked in 1144.9 s (2144.9 CPU-seconds, largest process 5136 MB)
+decode certificate: accepted by the kernel
+equations: 7742 of 7742 functions fully accepted
+audit: 116439 theorems; axioms of the equations: Classical.choice, Quot.sound, propext; of the decode certificate: Classical.choice, Quot.sound, propext
+RESULT: certified

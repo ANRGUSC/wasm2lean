@@ -36,6 +36,11 @@ def _unlimited_stack():
 def run_lean(args, cwd, lean_path, timeout=None):
     """run `lean args`; returns dict(rc, out, wall, cpu, rss_mb, timed_out)"""
     env = dict(os.environ, LEAN_PATH=lean_path)
+    # With an external --dir, elan cannot find lean/lean-toolchain from cwd.
+    # Respect explicit toolchain overrides, even outside the project.
+    if not env.get('LEAN_BIN') and not env.get('ELAN_TOOLCHAIN'):
+        with open(os.path.join(LEAN_DIR, 'lean-toolchain')) as pin:
+            env['ELAN_TOOLCHAIN'] = pin.read().strip()
     t0 = time.time()
     p = subprocess.Popen([lean_exe()] + list(args), cwd=cwd, env=env, stdout=subprocess.PIPE,
                          stderr=subprocess.STDOUT, preexec_fn=_unlimited_stack)

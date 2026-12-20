@@ -194,6 +194,12 @@ GROUP_BYTES = _tune('GROUP_BYTES', 512)
 FUNC_GROUP = _tune('FUNC_GROUP', 32)       # functions per group of the function / code sections (kept aligned)
 GROUP_CODE = _tune('GROUP_CODE', 8192)     # ... and at most about this many bytes of code
 BATCH_CODE = _tune('BATCH_CODE', 24576)    # bytes of code per file when a module is written as several files
+# A batch is one function or more; one function can be far larger than BATCH_CODE (tree-sitter's
+# lexer: 9.8 MB of Lean).  Lean keeps 3 to 5 MB per equation of such a function until the end of
+# the file, so its equations go to files of their own, at most EQ_FILE_BYTES each, when the node
+# functions and equations of a batch exceed FN_FILE_BYTES.
+FN_FILE_BYTES = _tune('FN_FILE_BYTES', 3 << 20)
+EQ_FILE_BYTES = _tune('EQ_FILE_BYTES', 2 << 20)
 BLOCK = 256                                # bytes per numeric literal of the file
 SUBTREE = 16                               # blocks per named subtree of the file
 SEQUENTIAL_THRESHOLD = 8192                # above this a file is checked one declaration at a time
@@ -1127,8 +1133,10 @@ class FuncLifter:
                          '%s host 0%s' % (F, ev), '.oof', 'kernel_rfl'))
         self.eqs.append(('%s.eq_succ' % F, self.ml.entry_params(self.fidx, fuel=True),
                          '%s host (fuel + 1)%s' % (F, ev), '%s host fuel%s%s' % (n0.name, ev, zeros),
-                         'kernel_exact (invoke_succ host fuel module %d %s ⟨mem, %s, w⟩ ⟨%d, %s, %s⟩ (by kernel_rfl) (by kernel_rfl))'
-                         % (self.fidx, args, glob, self.tidx, vt_list(self.decl_locals), self.body_name())))
+                         'kernel_exact (invoke_succ_at host fuel module %d %s ⟨mem, %s, w⟩ ⟨%d, %s, %s⟩ %d %d %s '
+                         '(by kernel_rfl) %s (by kernel_rfl) (by kernel_rfl))'
+                         % ((self.fidx, args, glob, self.tidx, vt_list(self.decl_locals), self.body_name())
+                            + self.ml.func_slot(self.fidx))))
         while self.work:
             self.lift_node(self.work.pop(0))
         self.stats['nodes'] = len(self.nodes)
@@ -1701,6 +1709,33 @@ class ModuleLifter:
                'table': list(tsup)}
         return mod, groups, fin, rep
 
+    def func_slot(self, fidx):
+        """where function `fidx` is found: (offset of its group in the list of defined functions,
+        position in the group, the suffix of the list that starts at the group, the lemma)"""
+        import bisect
+        d = fidx - self.m.n_imported_funcs
+        starts = getattr(self, '_gstarts', None)
+        if starts is None or len(starts) != len(self.fgroups):
+            starts = self._gstarts = [i0 for i0, _ in self.fgroups]
+        j = bisect.bisect_right(starts, d) - 1
+        i0 = self.fgroups[j][0]
+        return (i0, d - i0, 'funcs' if j == 0 else 'funcs.tl%d' % j, 'funcs.at%d' % j)
+
+    def func_slots(self):
+        """`funcs.atJ : module.funcs.drop n = funcs.tlJ` for every group, each from the one before"""
+        out = []
+        for j, (i0, i1) in enumerate(self.fgroups):
+            tl = 'funcs' if j == 0 else 'funcs.tl%d' % j
+            if j == 0:
+                out.append('theorem funcs.at0 : module.funcs.drop 0 = funcs := by kernel_rfl')
+            else:
+                p0, p1 = self.fgroups[j - 1]
+                prev = 'funcs' if j == 1 else 'funcs.tl%d' % (j - 1)
+                out.append('theorem funcs.at%d : module.funcs.drop %d = %s := by kernel_exact '
+                           '(@drop_append_step Func module.funcs funcs.l%d %s %d funcs.at%d %d (by kernel_rfl))'
+                           % (j, i0, tl, j - 1, tl, p0, j - 1, p1 - p0))
+        return out
+
     def module_part(self):
         """module literal and its decode certificate"""
         m = self.m
@@ -1732,6 +1767,7 @@ class ModuleLifter:
                    '    globals := globals, exports := exports, start := %s, elems := elems, datas := datas,\n'
                    '    dataCount := %s }\n' % ('none' if m.start is None else 'some %d' % m.start,
                                                'none' if m.data_count is None else 'some %d' % m.data_count))
+        out.extend(self.func_slots())
         # the sections, last to first
         out.append('def raw0 : Decode.Raw := {}')
         nraw = 0
@@ -1812,20 +1848,8 @@ class ModuleLifter:
         lifters = self.lifters = {}
         skipped = {}
         todo = []
-        for i in range(len(m.funcs)):
-            f = i + nimp
-            fl = FuncLifter(self, f)
-            if only is None or f in only:
-                try:
-                    fl.lift()
-                    todo.append(f)
-                except Unsupported as e:
-                    skipped[f] = str(e)
-                    fl = FuncLifter(self, f)     # code only
-            lifters[f] = fl
-        self.anyfl = next(iter(lifters.values())) if lifters else FuncLifter.__new__(FuncLifter)
-        # groups of functions (units of the function and code sections) and batches of
-        # groups (files, when the module is written as several files)
+        # groups of functions (units of the function and code sections); the equations of a
+        # function find it through its group (`func_slot`), so they are needed before lifting
         codes = m.layout['codes']
         self.code_spans = [(c['start'], c['end']) for c in codes]
         size = [c['end'] - c['start'] for c in codes]
@@ -1838,6 +1862,21 @@ class ModuleLifter:
                 j += 1
             self.fgroups.append((i, j))
             i = j
+        for i in range(len(m.funcs)):
+            f = i + nimp
+            fl = FuncLifter(self, f)
+            if only is None or f in only:
+                try:
+                    fl.lift()
+                    todo.append(f)
+                except Unsupported as e:
+                    skipped[f] = str(e)
+                    fl = FuncLifter(self, f)     # code only
+            lifters[f] = fl
+        self.anyfl = next(iter(lifters.values())) if lifters else FuncLifter.__new__(FuncLifter)
+        # batches of groups (files, when the module is written as several files)
+        codes = m.layout['codes']
+        size = [c['end'] - c['start'] for c in codes]
         self.batches = []
         cur, tot = [], 0
         for g, (i0, i1) in enumerate(self.fgroups):
@@ -1853,19 +1892,24 @@ class ModuleLifter:
         for f, fl in lifters.items():
             code[f] = ['/-! ### function %d %s: code and its decoding -/' % (f, m.func_names.get(f, ''))] \
                 + fl.code_defs() + fl.decode_defs() + ['']
-        fn = {}
+        fn, fsplit = {}, {}
         neq = 0
         for f in todo:
             fl = lifters[f]
             o = ['/-! ### function %d %s -/' % (f, m.func_names.get(f, ''))]
             o.extend(fl.kdefs)
             o.extend(fl.ndefs)
+            defs = list(o)
             o.extend(fl.lemmas)
+            ths = [(re.match(r'theorem ([\w.]+)', t).group(1), t) for t in fl.lemmas]      # segment lemmas
             for nm, params, lhs, rhs, proof in fl.eqs:
-                o.append('theorem %s %s :\n    %s =\n    %s := by %s' % (nm, params, lhs, rhs, proof))
+                t = 'theorem %s %s :\n    %s =\n    %s := by %s' % (nm, params, lhs, rhs, proof)
+                o.append(t)
+                ths.append((nm, t))
                 neq += 1
             o.append('')
             fn[f] = o
+            fsplit[f] = (defs + [''], ths)
         self.parts = dict(
             banner=['/- generated by wasm2lean — do not edit',
                     '   source file : %d bytes, sha256 %s' % (len(self.orig), hashlib.sha256(self.orig).hexdigest()),
@@ -1873,7 +1917,7 @@ class ModuleLifter:
                         len(self.data), hashlib.sha256(self.data).hexdigest(),
                         '  (source file with custom sections removed)' if self.stripped else '  (the source file)')],
             blob=self.blob_part(), code=code, group=[self.group_part(g) for g in range(len(self.fgroups))],
-            module=self.module_part(), entries=self.entries(), fn=fn)
+            module=self.module_part(), entries=self.entries(), fn=fn, fsplit=fsplit)
         fmod, fgroups, ffin = self.frame_parts()
         self.parts.update(frame_mod=fmod, frame_group=fgroups, frame_fin=ffin)
         self.report = {
@@ -1911,6 +1955,45 @@ class ModuleLifter:
             for i in range(i0, i1):
                 out.extend(self.parts['fn'].get(i + nimp, []))
             out.extend(self.parts['frame_group'][g])
+        return out
+
+    def batch_split(self, k):
+        """batch `k` as (node functions, lemmas and frame contracts; [(name, text)] of its equations)"""
+        nimp = self.m.n_imported_funcs
+        defs, ths = [], []
+        for g in self.batches[k]:
+            i0, i1 = self.fgroups[g]
+            for i in range(i0, i1):
+                d, t = self.parts['fsplit'].get(i + nimp, ([], []))
+                defs.extend(d)
+                ths.extend(t)
+            defs.extend(self.parts['frame_group'][g])
+        return defs, ths
+
+    def eq_chunks(self, ths):
+        """the equations of a batch in files of at most EQ_FILE_BYTES, in order: [(theorems, set of
+        earlier chunks whose equations the proofs use)].  The proof of a node's equation names its
+        segment lemma (`fN.nK.seg`), which may sit in an earlier chunk."""
+        chunks, cur, size = [], [], 0
+        for nm, t in ths:
+            if cur and size + len(t) > EQ_FILE_BYTES:
+                chunks.append(cur)
+                cur, size = [], 0
+            cur.append((nm, t))
+            size += len(t) + 1
+        if cur:
+            chunks.append(cur)
+        where = {nm: j for j, ch in enumerate(chunks) for nm, _ in ch}
+        out = []
+        for j, ch in enumerate(chunks):
+            deps = set()
+            for _, t in ch:
+                for tok in re.findall(r'[A-Za-z_][\w.]*', t):
+                    d = where.get(tok)
+                    if d is not None and d != j:
+                        deps.add(d)
+            assert all(d < j for d in deps), 'an equation uses a later one'
+            out.append(([t for _, t in ch], deps))
         return out
 
     def lift(self, only=None):
@@ -1970,13 +2053,29 @@ class ModuleLifter:
         levels.append([emit('Module', ['Blob'] + cmods, P['module'] + P['frame_mod'] + P['entries'])])
         fmods = []
         level = []
+        deeper = {}                 # depth -> files of equations of one batch (`eq_chunks`)
         for k in range(len(self.batches)):
             body = self.batch_fn(k)
-            if body:
+            if not body:
+                continue
+            if sum(len(x) + 1 for x in body) <= FN_FILE_BYTES:
                 level.append(emit('F%d' % k, ['Module'], body))
                 fmods.append('F%d' % k)
+                continue
+            defs, ths = self.batch_split(k)
+            level.append(emit('F%d' % k, ['Module'], defs))
+            fmods.append('F%d' % k)
+            depth = {}
+            for j, (texts, deps) in enumerate(self.eq_chunks(ths)):
+                depth[j] = 1 + max([depth[d] for d in deps], default=0)
+                mod = 'F%d_%d' % (k, j)
+                deeper.setdefault(depth[j], []).append(
+                    emit(mod, ['F%d' % k] + ['F%d_%d' % (k, d) for d in sorted(deps)], texts + ['']))
+                fmods.append(mod)
         if level:
             levels.append(level)
+        for d in sorted(deeper):
+            levels.append(deeper[d])
         root = list(P['banner']) + ['import Wasm2Lean', 'import %s.Module' % name] + ['import %s.%s' % (name, f) for f in fmods]
         root += self.OPTIONS + ['set_option Elab.async false', 'namespace %s\n' % name, self.NONCOMP]
         root += P['frame_fin'] + ['end', 'end %s' % name, '#w2l_audit %s' % name]

@@ -1,0 +1,17 @@
+stack-free summaries: heldout split, run full-50593723134-summaries-heldout
+
+build              modules functions  summary  of it:      not   frame>0  not attempted
+                                       proved    sep.   proved    proved
+as asc-O0                2         7        4       0        0    0/0     loop 3
+as asc-O3                2         7        4       0        0    0/0     loop 3
+c clang-O0              12        37       11       5        2   10/36    calls a function without summary 3, loop 21
+c clang-O1              12        32        9       3        0    0/0     loop 23
+c clang-O2              12        32        9       3        0    0/0     loop 23
+c clang-Os-bulk         12        32        9       3        0    0/0     loop 23
+c wopt-O3               12        34        9       0        2    0/14    calls a function without summary 2, loop 21
+c zigcc-O2              12        32       10       3        0    0/0     loop 22
+wat wat                  5        14        9       0        3    0/0     loop 2
+zig zig-ReleaseFast       2         4        2       2        0    0/0     loop 2
+zig zig-ReleaseSmall       2         4        2       2        0    0/0     loop 2
+all                     85       235       78      21        7   10/50    calls a function without summary 5, loop 145
+wall time: 185s

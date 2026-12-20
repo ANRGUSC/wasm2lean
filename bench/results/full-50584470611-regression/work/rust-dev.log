@@ -1,0 +1,28 @@
+[20/145] ... 49s
+[40/145] ... 87s
+[60/145] ... 122s
+[80/145] ... 186s
+[100/145] ... 587s
+[120/145] ... 1319s
+[140/145] ... 1811s
+== rust track, dev split, run full-50584470611-rust-dev ==
+modules: 145/145 clean   programs: 29
+items (exported functions): 995
+  lifted completely       995  100.00%
+  kernel-certified        995  100.00%
+  agree with V8           995  100.00%
+  ALL THREE               995  100.00%
+  nostd rustc-O0            106/106 
+  nostd rustc-O1            106/106 
+  nostd rustc-O3            106/106 
+  nostd rustc-Os-lto        106/106 
+  nostd wopt-O3             106/106 
+  std  rustc-O0             93/93  
+  std  rustc-O1             93/93  
+  std  rustc-O3             93/93  
+  std  rustc-Os-lto         93/93  
+  std  wopt-O3              93/93  
+equations checked: 95234   wasm instructions lifted: 1166578   vectors: 15920 (traps: 728)
+frame contracts (kernel-checked effect other than "anything"): 10841 of 10841 functions  100.00%   [pure 876, writes 1706, writes+globals 1174, writes+grows 73, writes+grows+globals 7012]
+time: lift 10.5s  lean 3689.6s  difftest 126.5s
+wall time: 1941s

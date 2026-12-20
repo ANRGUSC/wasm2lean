@@ -931,6 +931,43 @@ def main():
             rows.append({'id': cid, 'kind': 'control', 'description': desc, 'expected': 'accept' if want else 'reject',
                          'observed': 'accept (%d files)' % len(ck['files']) if good else 'reject %s' % sorted(set(map(str, ck['bad'])))[:3],
                          'ok': good == want, 'seconds': round(ck['wall'], 1)})
+    # --- equations of a batch in files of their own (a function too large for one file)
+    if not a.only or re.search(a.only, 'split'):
+        def seg_value(files):
+            """a constant changed in the first segment lemma of a file of equations"""
+            def value(rhs):
+                m = re.search(r'\b(\d+)#(32|64)\b', rhs)
+                return rhs[:m.start()] + '%d#%s' % (int(m.group(1)) + 1, m.group(2)) + rhs[m.end():] if m else None
+            for path in sorted(files, key=lambda p: [int(x) if x.isdigit() else x for x in re.split(r'(\d+)', p)]):
+                if re.search(r'/F\d+_\d+\.lean$', path):
+                    new, nm = mutate_theorem(files[path], value, 'seg')
+                    if new:
+                        files[path] = new
+                        seg_value.name = nm
+                        return
+        seg_value.name = None
+        old = (LIFT.FN_FILE_BYTES, LIFT.EQ_FILE_BYTES)
+        try:
+            LIFT.FN_FILE_BYTES, LIFT.EQ_FILE_BYTES = 20000, 8000
+            for cid, desc, mut, want in (
+                    ('split-eqs-unmodified', 'equations in files of their own, apart from the node functions (forced small)',
+                     None, True),
+                    ('split-eqs-wrong-value', 'a constant changed in a segment lemma in a file of equations', seg_value, False)):
+                ck = check.check(ModuleLifter(data, 'CtlQ'), os.path.join(R.GEN, 'split_' + cid.replace('-', '_')), jobs=2,
+                                 split=True, mutate=mut, keep_going=True)
+                good = ck['ok'] and check.audit_clean(ck['audit'])
+                eqf = sum(1 for p, _ in ck['files'] if re.search(r'/F\d+_\d+\.lean$', p))
+                if want:
+                    ok = good and eqf > 0
+                else:
+                    ok = (not good) and seg_value.name is not None and seg_value.name in ck['bad']
+                rows.append({'id': cid, 'kind': 'control', 'description': desc,
+                             'expected': 'accept' if want else 'reject [%s]' % seg_value.name,
+                             'observed': ('accept (%d files, %d of equations)' % (len(ck['files']), eqf)) if good
+                             else 'reject %s' % sorted(set(map(str, ck['bad'])))[:3],
+                             'ok': ok, 'seconds': round(ck['wall'], 1)})
+        finally:
+            LIFT.FN_FILE_BYTES, LIFT.EQ_FILE_BYTES = old
     # --- link certificates: several modules as one program
     if not a.only or re.search(a.only, 'link'):
         from wasm2lean import link as WL

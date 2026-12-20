@@ -1,0 +1,29 @@
+== multi dev, run full-50593723134-multi-dev, commit 72bc76b ==
+builds: 45   programs: 34   modules: 118   programs whose every run agrees with Node and wasmtime: 33
+items (build x case): 261
+  every module lifted completely                     256  98.08%
+  modules and link certificate kernel-certified      253  96.93%
+  agree with both runtimes                           257  98.47%
+    the two runtimes agree with each other on 261; the model agrees with Node on 257, with wasmtime on 257
+  ALL THREE                                          253  96.93%
+  c     O2       42/42  
+  c     Os       42/42  
+  rust  O2       20/20  
+  rust  Os       20/20  
+  wasi  O2        8/8   
+  wasi  Os        8/8   
+  wasi  wat       6/6   
+  wat   wat     107/115 
+link certificates accepted by the kernel: 45 of 45 builds   (link theorems: 249)
+modules certified: 117 of 118   functions: 910   equations checked: 8483
+function imports: 142, of which 104 are bound to another instance (one link equation each) and 38 go outside
+instances that keep a table of their own (frame contracts apply inside the program): 62 of 118
+time: lean 412s (link files 27s)   differential runs 9s
+outcomes on the model: error 4, exit 22, ok 202, trap 33
+  FAIL multi/bulk_shared/wat [run_0] model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "ok", "vals": ["i32:44880522"]}, wasmtime {"kind": "ok", "vals": ["i32:44880522"]}
+  FAIL multi/bulk_shared/wat [run_5] model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "ok", "vals": ["i32:2486952588"]}, wasmtime {"kind": "ok", "vals": ["i32:2486952588"]}
+  FAIL multi/bulk_shared/wat [run_15] model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "ok", "vals": ["i32:3929622403"]}, wasmtime {"kind": "ok", "vals": ["i32:3929622403"]}
+  FAIL multi/bulk_shared/wat [run_40] model {"kind": "error", "message": "unsupported  rc=2"}, node {"kind": "ok", "vals": ["i32:3929622403"]}, wasmtime {"kind": "ok", "vals": ["i32:3929622403"]}
+  ERROR multi/bulk_shared/wat lift: main partial 1 skipped 0
+  ERROR multi/global_chain/wat instance(s) [3] run a module with aliased globals merged: the lifted equations do not apply
+wall time: 211s

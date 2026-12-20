@@ -1,48 +1,77 @@
 # wasm2lean
 
-Lift an independently compiled WebAssembly module to Lean 4: a functional summary of
-each function over typed bit-vectors, plus kernel-checked certificates that the summary
-is the meaning of those exact bytes. In the spirit of RV2Lean, for Wasm.
+wasm2lean turns a compiled WebAssembly file into Lean 4 equations over typed
+bit-vectors. The Lean kernel checks that the bytes decode to the stated module
+and that the equations describe its execution under the project's Wasm semantics.
+The Python lifter produces proposed proofs. You can inspect the generated Lean,
+ask for properties of exports, or compare two builds of the same source.
 
-```
-module.wasm ──► wasm2lean (Python, untrusted) ──► Module.lean ──► Lean kernel
-                                                    │
-     bytes literal ── decode_eq ── module literal ──┤   every statement in the file
-     node functions := reference semantics          │   is checked by the kernel;
-     one tail-form equation per program point ──────┘   nothing is assumed
-```
+Start with the [six-function tutorial](docs/TUTORIAL.md). It proves that a
+guarded division never traps, gives the exact trap condition for ordinary
+division, and compares two optimization levels.
 
-Property proofs (correctness, memory frames, cross-compiler equivalence) are a separate,
-later step that uses the equations as rewrite rules. `lean/Showcase/` has examples.
+## Campaign 2 results
 
-## Results in one table
+**24,034 of 24,047 benchmark items** passed all three checks. These are complete
+lifting, certificate acceptance with only the standard axioms, and agreement
+with the reference runtimes on the test cases. The ten generated large modules
+contribute 18,945 exports. The remaining tracks account for **5,089 of 5,102**.
 
-An *item* is one exported function. It passes when (1) it and everything it can call are
-lifted completely, (2) the decode certificate and all their equations are accepted by the
-kernel with no axioms beyond Lean's standard three, and (3) the reference semantics
-agrees with V8 on 16 generated vectors (results, traps, final memory hash).
+| Track | Dev | Held-out on first evaluation |
+|---|---:|---:|
+| Original corpus | 1,133 / 1,133 | 228 / 228 |
+| Floating point | 1,049 / 1,049 | 266 / 266 |
+| WASI preview 1 | 292 / 292 | 58 / 62 |
+| Linked programs | 253 / 261 | 73 / 73 |
+| Rust | 995 / 995 | 230 / 230 |
+| Rust with WASI | 407 / 408 | 105 / 105 |
+| Generated large modules | 15,586 / 15,586 | 3,359 / 3,359 |
 
-| Set | Modules | Items | All three | Equations | Wasm instrs |
-|---|---|---|---|---|---|
-| Dev 80% (90 programs) | 355 | 1133 | **1133 (100%)** | 6475 | 56,578 |
-| Held-out 20% (21 programs), first touch | 85 | 228 | **228 (100%)** | 1438 | 14,631 |
-| Fuzz (binaryen `--translate-to-fuzz`) | 300 | 761 | 761 (100%) | 10,283 | 52,887 |
+Outside these benchmarks, the [large third-party set](bench/RESULTS.md#c-scale-and-large-modules)
+has 13,537 of 13,548 functions certified, including every function of the
+2.48 MB resvg binary. Of these, 12,311 of 12,322 are from the seven modules
+first evaluated in this run. No runtime comparison is claimed for this set.
 
-On 27 third-party binaries from npm packages (427 functions, C and Rust), 274 functions
-(64%) were certified at first touch and 423 (99.1%) after two fixes prompted by that
-set. Details and every caveat about these numbers are in
-[bench/RESULTS.md](bench/RESULTS.md).
+Items are exports or execution cases, depending on the track. Equivalence of
+builds is a separate theorem. On the original corpus, the prover established
+observational equivalence for 1,018 of 1,060 loop-free development pairs
+(732 kernel only and 286 using `bv_decide`) and 126 of 141 on the first held-out
+run. On the separate Rust track, the corresponding counts were 299 of 536
+and 82 of 141. Some proofs require a data segment to remain in memory. See
+[benchmark results](bench/RESULTS.md#campaign-2) for exact hypotheses, open
+cases, the large-module scaling measurements and third-party results.
 
 ## Quick start
 
-```sh
-export PATH=/path/to/lean-4.37.1/bin:$PATH
-(cd lean && lake build)                      # library, runner, showcase proofs
-(cd tools && npm install)                    # wabt, binaryen, assemblyscript (benchmark only)
+New here? [docs/TUTORIAL.md](docs/TUTORIAL.md) goes from one C file to theorems about
+its compiled binary in about ten minutes; `sh docs/tutorial/run.sh` replays it.
 
-python3 -m wasm2lean foo.wasm -o lean/Generated/Foo.lean -n Foo     # whole module
-python3 -m wasm2lean foo.wasm -o lean/Generated/Foo.lean --func gcd # selected code
-(cd lean && lake env lean Generated/Foo.lean)                       # check certificates
+```sh
+(cd lean && lake build Wasm2Lean w2lrun w2lspec w2lwasi w2llink)
+pip install -e .                             # optional: the `wasm2lean` command (= python3 -m wasm2lean)
+
+wasm2lean check foo.wasm                     # lift, let the Lean kernel check every certificate
+wasm2lean prove all --exports foo.wasm       # trap-freedom, frame, termination per export, as a table
+wasm2lean equiv foo-O0.wasm foo-O2.wasm      # prove two builds equivalent, function by function
+wasm2lean lean MyTheorems.lean               # check your own theorems, report the axioms each uses
+wasm2lean wasi-run prog.wasm -- arg1 arg2    # run a WASI preview 1 program on the model
+wasm2lean link A=a.wasm B=b.wasm             # several modules as one certified program
+wasm2lean --help                             # every command; exit status 0 holds, 1 does not, 2 usage
+```
+
+By default, `check` certifies the exact file. `--func NAME` limits the request to
+that function and its callees. Add `--no-callees` to restrict it further.
+`--report report.json` records the scope, skipped and partial functions, and
+the audit. A partial or skipped function in scope makes the command fail.
+
+Every push runs the fast subset in CI (`sh bench/ci.sh`, about 6 minutes with a warm build cache): library build,
+official spec suite in both interpreters, trap-state regression, negative controls and
+stress cases, and the tutorial.
+
+To run the main benchmarks, install the compilers listed in [the log](CAMPAIGN_LOG.md) first.
+
+```sh
+(cd tools && npm ci)                         # wabt, binaryen, assemblyscript (benchmark only)
 
 python3 bench/build.py                       # compile the corpus (clang, zig, asc, wabt)
 python3 bench/run.py eval --split dev        # lift + certify + audit + differential test
@@ -53,8 +82,10 @@ python3 bench/trap_store.py                  # stores after traps, on live insta
 
 python3 -m wasm2lean wasi-run prog.wasm --calls -- arg1 arg2        # a WASI preview 1 program on the model
 sh tools/fetch_wasi_tools.sh                 # wasi-sdk, wasmtime (WASI track only)
+python3 bench/tracks/wasi/build.py
 python3 bench/wasi.py eval --split dev       # WASI track: lift, certify, compare with Node and wasmtime
-python3 bench/regress.py --name myrun        # all of the above, with time and peak memory per step
+python3 bench/regress.py --list              # all regression steps and their individual commands
+python3 bench/campaign_totals.py             # recompute the table from the recorded data
 ```
 
 ## What a lifted module contains
@@ -117,38 +148,41 @@ checker axiom; the gcd proof and all lifting certificates do not).
 
 ## What is trusted and what is checked
 
-Checked by the Lean kernel, per module:
+The kernel checks `decode bytes = some module` and the equations at Wasm
+program points. The functions on the left of those equations are defined by
+invoking the reference interpreter. `kernel_rfl` supplies definitional
+equalities, and large certificates also compose proved lemmas for byte ranges,
+lookups and instruction segments. The `#w2l_audit` command checks the generated
+namespace, including unused axioms. The allowed axioms for decoding and lifting
+are `propext`, `Classical.choice` and `Quot.sound`.
 
-- `decode bytes = some module`: the AST the equations talk about is what Lean's own
-  decoder reads from the bytes.
-- Every equation. Node functions are *defined* as the reference semantics run from a
-  program point; each equation is closed by `kernel_rfl`, which hands `Eq.refl` straight
-  to the kernel. The elaborator's unifier is never asked.
-- `#w2l_audit`: the axioms of all theorems in the file. The benchmark requires
-  `propext`, `Classical.choice`, `Quot.sound` only.
+The statement depends on these definitions and assumptions.
 
-Trusted:
+- [Semantics](lean/Wasm2Lean/Semantics.lean), [decoding](lean/Wasm2Lean/Decode.lean),
+  [memory](lean/Wasm2Lean/Memory.lean), [numeric operations](lean/Wasm2Lean/Numeric.lean),
+  [floating point](lean/Wasm2Lean/Float.lean) and [basic types](lean/Wasm2Lean/Basic.lean)
+  specify Wasm here. NaN choices left open by Wasm are a host parameter. The
+  direct interpreter is proved equal to the continuation-passing interpreter
+  (`Wasm2Lean.invoke_eq`). The official suite and V8 comparisons test fidelity
+  to Wasm. Equivalence to the official specification remains unproved.
+- A linked-program theorem also uses [linking](lean/Wasm2Lean/Link.lean).
+  Statements about the concrete [WASI model](lean/Wasm2Lean/Wasi.lean) use
+  that model. A theorem over arbitrary hosts only makes its explicit host
+  assumptions. Check the hypotheses on memory, globals, stack and fuel.
+- Property proofs using `bv_decide` or `native_decide` rely on native
+  evaluation. We report those separately. Admitted theorems do not count.
+  The Python parser, lifter and benchmark harness do not add proof rules.
+  Inspect theorem statements and input bytes when applying a result to a file.
 
-- The Lean kernel.
-- The definitions that say what Wasm means: `lean/Wasm2Lean/{Basic,Numeric,Float,Memory,Semantics,Decode}.lean`
-  (about 2,120 lines; `Float.lean` is IEEE 754 arithmetic by exact result and rounding,
-  with the NaN bits the specification leaves open chosen by an oracle that every theorem
-  quantifies over). This is a new definitional interpreter, not the official spec and
-  not yet connected to lean-wasm or Talos. It is tested against V8 on 50,736 vectors
-  (floats compared bit for bit) with zero disagreements, and against the official core
-  test suite: 27,177 commands pass, none fail, and every skipped command has a recorded
-  reason ([per-file table](bench/results/c2-B-spec/SPEC_TABLE.md), `bench/spec.py`).
-  Certificates are stated against the continuation-passing interpreter; the executables
-  run a direct-style one that is proved equal to it (`Wasm2Lean.invoke_eq`).
-
-- For theorems that name the WASI model, and only for those: `lean/Wasm2Lean/Wasi.lean`
-  (32 functions of WASI preview 1 over an explicit state: descriptors, files,
-  directories, arguments, environment, standard streams, a clock, a pseudo-random
-  stream). It is tested against Node's `node:wasi` and wasmtime on the WASI track and on
-  the official `wasi-testsuite`. A theorem stated for every host, or for every host that
-  satisfies the interface contract (`Wasi.Contract`), does not depend on it.
-
-Not trusted: the Python lifter and its parser. A bug there produces a rejected file.
+For a second type check, run `python3 bench/nanoda.py Tut` after the tutorial
+with `leanexport` and `nanoda_bin` on the path. This exports the compiled Lean
+environment to [nanoda](https://github.com/ammkrn/nanoda_lib). It checks the
+declarations independently against the same definitions. It accepted the
+tutorial and three generated modules of 64 KB, 256 KB and
+[1.28 MB](bench/results/c2-I-nanoda-1m/nanoda.json). It rejected both
+[negative controls](bench/results/c2-C3-nanoda-controls/nanoda.json).
+See [the independent checks](bench/RESULTS.md#independent-checking) for scope
+and limitations.
 
 ## The host: imports, WASI, and what a program asks of it
 
@@ -187,8 +221,8 @@ concrete kernel behaviour.
 
 1. **Continuation-passing reference semantics, structurally recursive on syntax.**
    Running it on concrete code with a symbolic state unfolds definitionally into a
-   tail-form program. No per-program proof search, no induction, no `simp`: every
-   certificate is a definitional equality.
+   tail-form program. This lets the kernel check local instruction equations
+   by definitional equality.
 2. **Typed state.** Locals, globals and stack slots are typed bit-vector variables. The
    only place typing would be lost is a call return, so `callRetK` re-types results and
    globals against the declared types (a no-op on valid modules).
@@ -231,21 +265,22 @@ every held-out run is appended to `bench/results/HELDOUT_TOUCHES.log`.
   threads, tail calls, reference-type table instructions and `memory.init`/`data.drop`
   are decoded but have no semantics: a function that can reach one gets an
   `.unsupported` leaf and is reported as partial. Exceptions and GC are not decoded.
-- **Fuel.** Summaries are fuel-indexed. Termination and fuel-free statements are property
-  proofs you write (see `gcd_correct`), not something the lifter produces.
+- **Fuel.** Summaries are fuel-indexed. The prover derives bounds for eligible
+  loop-free functions. A termination argument for a loop still requires a
+  separate proof (see `gcd_correct`).
 - **Host model.** Imports are an arbitrary `Host σ`, universally quantified in every
   lifting theorem. The WASI preview 1 model covers 32 functions; `poll_oneoff`, the
   socket functions, symbolic and hard links, timestamps and rights have none, and a
   program that calls one stops with `unsupported` there. One preopened directory.
-- **Custom sections** (names, debug info) are skipped by the decoder, so the
-  certificate does not pin their bytes.
-- **Size.** The decode certificate costs the kernel roughly 0.1 MB of memory per byte.
-  Files over 32 KB are certified without their custom sections (stated in the file
-  header); over 64 KB of remaining bytes the decode certificate falls back to
-  `native_decide` and the audit reports the two compiler-trust axioms.
-- **`call_indirect`** keeps the table lookup symbolic (`callIndirectFn`).
-- **Rust** is not in the corpus: this machine had no `wasm32` target. Rust output appears
-  only among the third-party binaries.
+- **Custom sections.** The byte literal includes names and debug information
+  by default. With `--strip-custom`, the certificate applies to the stripped file.
+- **Size.** Modules over 32 KiB are split into Lean files by default. Giant
+  equation batches can split again. Kernel checking remains mandatory at
+  every size. Peak memory and time still depend on the program.
+- **Indirect calls.** The lifted code keeps the table lookup symbolic.
+  Automatic property proofs have additional table and target-count limits.
+- **Rust.** The Rust tracks exercise `wasm32-unknown-unknown` and `wasm32-wasip1`.
+  Unwinding, custom allocation failure handlers and WASI components remain open.
 
 ## Layout
 

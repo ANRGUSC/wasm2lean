@@ -15,7 +15,9 @@ import subprocess
 import tempfile
 
 STANDARD = {"propext", "Classical.choice", "Quot.sound"}
-BINDER = re.compile(r"\(((?:a|l)\d+|sp\d+|g\d+) : ([^()]+)\)")
+OPERAND = r"(?:a|l|s|sp|g)\d+"
+BINDER = re.compile(r"\((" + OPERAND + r") : ([^()]+)\)")
+OPERAND_REF = re.compile(r"\b" + OPERAND + r"\b")
 HEADER = re.compile(r"^theorem (f\d+(?:\.n\d+)?\.(?:eq|eq_zero|eq_succ)) ([^\n]*) :\n(.*?)\s*:= by ",
                     re.M | re.S)
 
@@ -49,7 +51,7 @@ def shape(source, function):
         actual = set(re.findall(r"\(([A-Za-z0-9_]+) : ", sig))
         if not actual <= expected or "(mem : Mem)" not in sig or "(w : World σ)" not in sig:
             raise ValueError("unrecognized equation parameters")
-    returns = Counter(re.findall(r"\b(?:a|l|sp|g)\d+\b", eqs[header + ".eq_succ"][1]))
+    returns = Counter(OPERAND_REF.findall(eqs[header + ".eq_succ"][1]))
     return eqs, header, params, entry, returns
 
 
@@ -108,12 +110,11 @@ def align(lshape, rshape, limit):
     # Contents of a split loop body may appear in successor node equations,
     # not in the header itself. The original small exhaustive ranking is
     # kept unchanged; the larger heuristic also looks at those node uses.
-    refs = r"\b(?:a|l|sp|g)\d+\b"
     if n > 6:
         if le:
-            lc = Counter(x for _, eq in le.values() for x in re.findall(refs, eq))
+            lc = Counter(x for _, eq in le.values() for x in OPERAND_REF.findall(eq))
         if re_:
-            rc = Counter(x for _, eq in re_.values() for x in re.findall(refs, eq))
+            rc = Counter(x for _, eq in re_.values() for x in OPERAND_REF.findall(eq))
 
     def score(p):
         return (sum(abs(lc[lp[j][0]] - rc[rp[i][0]]) for i, j in enumerate(p)),

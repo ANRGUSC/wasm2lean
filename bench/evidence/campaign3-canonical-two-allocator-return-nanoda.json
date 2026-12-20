@@ -1,0 +1,12 @@
+[
+ {
+  "module": "CatFirstAllocation",
+  "export_bytes": 907090308,
+  "t_export": 55.8,
+  "t_check": 509.3,
+  "rc": 0,
+  "ok": true,
+  "declarations": 215607,
+  "output": "Checked 215607 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"
+ }
+]

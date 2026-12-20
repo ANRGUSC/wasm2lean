@@ -332,7 +332,7 @@ theorem tableLookupImpl_foldl_none (n : Nat) (es : List Elem) (b : Nat) (acc : O
     · next off heq =>
       rw [heq] at hb
       simp only at hb
-      rw [if_neg (by omega)]
+      rw [ite_eq_right (by omega)]
     · rfl
 
 /-- beyond the bound no entry is filled -/
@@ -935,10 +935,10 @@ macro "w2l_hold_state" : tactic =>
          first | w2l_rfl_syn | w2l_state_cases)
       | exact Hold.intro _)
 
+open Lean Meta Elab Command in
 /-- Project a checked whole-state equality to an observation equality. The
     generated theorem quantifies exactly the source theorem's binders, including
     all retained assumptions. A residual state proof produces no projection. -/
-open Lean Meta Elab Command in
 elab "w2l_project_obs " source:ident " as " target:ident : command => do
   let ns ← getCurrNamespace
   let holds := ns ++ source.getId ++ `holds

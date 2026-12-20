@@ -17,14 +17,13 @@ theorem body_ok (a b : Nat × Nat) (h : invariant a b) :
     StepRel invariant Eq (stepA a) (stepB b) := by
   obtain ⟨hn, ha⟩ := h
   by_cases h0 : b.1 = 0
-  · simp only [stepA, stepB, hn, h0, if_true]
+  · simp only [stepA, stepB, hn, h0, ite_true]
     exact .done ha
-  · simp only [stepA, stepB, hn, h0, if_false]
+  · simp only [stepA, stepB, hn, h0, ite_false]
     apply StepRel.next
     constructor
-    · simp [hn]
-    · simp only [Prod.snd]
-      omega
+    · simp
+    · omega
 
 theorem results (fuel n : Nat) :
     ResultRel Eq (run stepA fuel (n, 0)) (run stepB fuel (n, 0)) :=

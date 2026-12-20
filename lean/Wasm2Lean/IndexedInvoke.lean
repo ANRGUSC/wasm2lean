@@ -49,7 +49,7 @@ theorem invokeIndexed_eq (host : Host σ) (m : Module) (idx : InvokeIndex m) :
       funext fun f' => funext fun args' => funext fun st' =>
         invokeIndexed_eq host m idx fuel f' args' st'
     simp only [invokeIndexed, invokeD, idx.imports_eq, idx.defs_eq,
-      List.getElem?_toArray, InvokeIndex.nResults_eq, ih]
+      List.getElem?_toArray, InvokeIndex.nResults_eq, ih] <;> rfl
 
 theorem invokeIndexed_cps (host : Host σ) (m : Module) (idx : InvokeIndex m) (fuel f : Nat)
     (args : List Value) (st : Store σ) :

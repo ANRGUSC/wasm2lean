@@ -1116,18 +1116,43 @@ functions and their transitive callers solely to produce an importable file.
 The original verdicts stand. Controls exercise an unused extra axiom and a
 deliberately broken summary alongside unaffected comparisons.
 
+### Rust property results and rechecks
+
+[Section H](bench/RESULTS.md#h-rust-wasm32-unknown-unknown-and-wasm32-wasip1-allocator-and-panic-paths)
+reports the complete dev run (`eaa95b6`) and the first held-out evaluation
+(`49384e7`). Every binary digest matched the independent build. The 145 dev
+and 35 held-out modules yielded 10,841 and 2,179 frame contracts. The prover
+derived 2,396 / 2,772 attempted dev summaries and 600 / 606 held-out. It
+proved observational equivalence on 299 / 536 and 82 / 141 loop-free pairs.
+Whole-state proofs cover 299 and 88. The six additional proofs concern
+`s_num` and were obtained by the distinct whole-state tactic.
+
+The dev watchdog stopped four property files and five build comparisons.
+One additional property file timed out. No held-out process was stopped.
+On six separate dev-only probes, neither raising memory to 11,000,000 kB
+for the four property files nor doubling the step limit on two O0 examples
+improved the summary, trap or bound counts. The controls and regression
+remained at the original limits. All 13 steps in `c2-H3` passed.
+
+For a new run, use the Rust properties workflow with either split. Extract
+each artifact into its own directory, collect with `python3 bench/rust_shards.py
+collect SPLIT DIR --name rust-SPLIT-RUN_ID`, and run `python3 bench/rust_report.py
+SPLIT --name rust-SPLIT-RUN_ID`. Run `python3 bench/test_rust_report.py` for
+controls covering invalid proof metadata, missing shards and reused results.
+
 ### Not done in H
 
-- The allocation-failure handler path (`handle_alloc_error` with a custom handler) and
-  unwinding (`panic=unwind` does not exist on these targets) are not covered.
-- Rust's allocator on `wasm32-unknown-unknown` may hand out the area at `__heap_base`
-  where the test harness writes its input buffers. The behaviour is deterministic and the
-  same in V8 and the model, so the comparison is sound; the programs' own heap use is
-  simply exercised with those bytes present.
-- No Rust program is proved correct against a specification here; the push-button
-  properties of workstream E on the Rust tracks are reported in `bench/RESULTS.md`
-  if they were run, and listed under "Not done" otherwise.
-- Component-model Rust (`wasm32-wasip2`) is outside the semantics.
+- The benchmarks do not establish adherence to a Rust source specification.
+  The proof commands cover the compiled Wasm on the plain Rust track.
+  The Rust WASI track has lifting, frame and runtime checks only.
+- No equivalence proof was attempted for 1,454 dev or 319 held-out pairs
+  in the looping category. The remaining loop-free gaps and their causes
+  are in section H of `bench/RESULTS.md`.
+- Custom allocation failure handlers, unwinding and `wasm32-wasip2` are
+  outside the scope of these tests.
+- The Rust allocator may reuse the area at `__heap_base` where the harness
+  initialized input buffers. Both executions start with those bytes.
+- One unoptimized Rust WASI case required more than the 120 s limit.
 
 ## Workstream I: what was done
 

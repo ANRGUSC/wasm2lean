@@ -1203,12 +1203,20 @@ one evaluation of a group's length), and `invoke_succ_at` finds a function insid
 own group (`getElem?_of_drop`), so a lookup walks at most one group. One equation file of
 `large_1m_a`: 92 s before, 42 s after. Nothing trusted changes.
 
-**Rerun with the fix (`c2-C3-large-dev`, in progress when this was written).** Same items,
-same verdicts so far: `large_512k_a` 2,137 / 2,137, Lean 1,257 → 1,063 CPU s (6.46 → 5.46 ms
-per instruction); `large_1m_a` 5,407 / 5,407, Lean 4,798 s → 2,865 s wall (9.35 → about 5.6 ms
-per instruction); the 64 KB to 256 KB modules unchanged within noise. `large_1m_b` was being
-rerun. The lifter of commit `4a7532f` writes these modules byte for byte as the run did
-(checked for `large_1m_a` and `large_512k_a`).
+**Rerun with the fix (`c2-C3-large-dev`).** All eight modules again pass
+15,586 / 15,586 items. The exported item sets, vectors, trap counts, equation
+counts, byte sizes and instruction counts are unchanged. There is one extra
+lookup lemma per group (up to 32 functions and 8,192 bytes of code). A local
+rebuild reproduced each group count, including 243 for each 1 MB module.
+
+The single-process rerun of `large_1m_a` took 2,865 s of Lean wall time,
+down from 4,798 s. The last module, `large_1m_b`, was checked on an Ubuntu
+24.04 GitHub runner at `128831e` with the other seven rows resumed from
+their committed checkpoints. All 5,330 exports passed in 1,819 s of Lean
+wall time. The 2,406 s wall time in the summary covers only the resumed
+invocation, including differential testing. The per-module times cover
+the entire track. The two machines differ, so the last row alone does
+not isolate the speedup from the lookup change.
 
 **One function too large for one file** (commit `4a7532f`). The first attempt at the
 out-of-distribution set stopped inside `tree_sitter` (212 KB of wasm): Lean ran out of memory

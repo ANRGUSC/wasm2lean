@@ -17,6 +17,7 @@
       --fuel N          bound on calls and loop iterations (default 10^11)
       --strict          a call with a pointer out of bounds, or a value outside an enumeration,
                         traps (as wasmtime does) instead of returning an error number (as Node does)
+      --indexed         use the proved equivalent indexed direct runner for profiling
       --cps             run the continuation-passing semantics itself instead of the direct-style
                         interpreter that is proved equal to it (`invoke_eq`); slow, deep native stack
       --nan x86|arm|canonical
@@ -31,6 +32,7 @@
 import Wasm2Lean.Run
 import Wasm2Lean.WasiSnapshot
 import Wasm2Lean.Direct
+import Wasm2Lean.IndexedInvoke
 open Wasm2Lean
 
 structure Opts where
@@ -44,6 +46,7 @@ structure Opts where
   thens : List String := []
   fuel : Nat := 100000000000
   cps : Bool := false
+  indexed : Bool := false
   strict : Bool := false
   nan : NanChoice := nanX86
   rest : List String := []
@@ -58,6 +61,7 @@ partial def parseOpts (o : Opts) : List String → Except String Opts
   | "--report" :: f :: r => parseOpts { o with report := some f } r
   | "--then" :: e :: r => parseOpts { o with thens := o.thens ++ [e] } r
   | "--cps" :: r => parseOpts { o with cps := true } r
+  | "--indexed" :: r => parseOpts { o with indexed := true } r
   | "--strict" :: r => parseOpts { o with strict := true } r
   | "--fuel" :: n :: r =>
     match n.toNat? with
@@ -101,6 +105,9 @@ def main (argv : List String) : IO UInt32 := do
   match parseOpts {} argv with
   | .error e => IO.eprintln e; return 2
   | .ok o =>
+  if o.cps && o.indexed then
+    IO.eprintln "w2lwasi: choose at most one of --cps and --indexed"
+    return 2
   match o.rest with
   | [] => IO.eprintln "usage: w2lwasi [options] prog.wasm [args...]"; return 2
   | wasm :: args =>
@@ -121,8 +128,10 @@ def main (argv : List String) : IO UInt32 := do
       let st0 : Store Wasi.State := m.initStore hs
       let unknown := (List.range m.nImportedFuncs).filter (fun f => (Wasi.fnOf m f).isNone) |>.map (importName m)
       -- the start function, then `_start`
-      let run : Nat → List Value → Store Wasi.State → FRes Wasi.State := fun f as st =>
-        if o.cps then invoke host o.fuel m f as st else invokeD host o.fuel m f as st
+      let run : Nat → List Value → Store Wasi.State → FRes Wasi.State :=
+        if o.cps then invoke host o.fuel m
+        else if o.indexed then invokeIndexed host m (InvokeIndex.build m) o.fuel
+        else invokeD host o.fuel m
       let r0 : FRes Wasi.State := match m.start with
         | none => .ok [] st0
         | some f => run f [] st0

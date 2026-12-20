@@ -117,11 +117,12 @@ def setup(work, rt, case):
     return w, d
 
 
-def run_model(wasm, case, work, timeout, strict=False):
-    w, d = setup(work, 'model-strict' if strict else 'model', case)
+def run_model(wasm, case, work, timeout, strict=False, indexed=False):
+    mode = 'model-indexed' if indexed else 'model'
+    w, d = setup(work, mode + ('-strict' if strict else ''), case)
     o = os.path.join(w, 'out')
     cmd = [MODEL, '--stdin', os.path.join(w, 'stdin'), '--dir', d, '--out-dir', o, '--argv0', ARGV0,
-           '--report', os.path.join(w, 'report.json')] + (['--strict'] if strict else [])
+           '--report', os.path.join(w, 'report.json')] + (['--strict'] if strict else []) + (['--indexed'] if indexed else [])
     for k, v in (case.get('env') or {}).items():
         cmd += ['--env', '%s=%s' % (k, v)]
     cmd += ['--', wasm] + list(case.get('args') or [])

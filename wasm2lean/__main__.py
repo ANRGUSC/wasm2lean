@@ -229,7 +229,10 @@ def cmd_wasi_run(argv):
     ap.add_argument('--argv0', default=None)
     ap.add_argument('--strict', action='store_true',
                     help='a pointer out of bounds or a value outside an enumeration traps (wasmtime) instead of returning an error number (Node)')
-    ap.add_argument('--cps', action='store_true', help='run the continuation-passing semantics itself (slow)')
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument('--cps', action='store_true', help='run the continuation-passing semantics itself (slow)')
+    mode.add_argument('--indexed', action='store_true',
+                      help='use the proved equivalent indexed direct runner for profiling')
     ap.add_argument('--fuel', type=int, default=None, help='bound on calls and loop iterations')
     ap.add_argument('--then', action='append', default=[], metavar='EXPORT',
                     help='afterwards call this export on the store that was left, also after a trap or an exit; repeatable')
@@ -256,7 +259,7 @@ def cmd_wasi_run(argv):
         cmd += ['--env', kv]
     for e in a.then:
         cmd += ['--then', e]
-    cmd += (['--strict'] if a.strict else []) + (['--cps'] if a.cps else []) + ['--', a.wasm] + prog_args
+    cmd += (['--strict'] if a.strict else []) + (['--cps'] if a.cps else []) + (['--indexed'] if a.indexed else []) + ['--', a.wasm] + prog_args
 
     def big_stack():        # the native stack of the interpreter is as deep as the Wasm call stack
         try:

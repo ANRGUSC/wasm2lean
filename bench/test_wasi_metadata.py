@@ -55,7 +55,7 @@ class WasiMetadata(unittest.TestCase):
             if size == 0:
                 self.skipTest('host returns zero for directory size; no negative control')
             args = [sys.executable, '-m', 'wasm2lean', 'wasi-run', module, '--dir', guest]
-            for mode in ([], ['--cps']):
+            for mode in ([], ['--cps'], ['--indexed']):
                 with self.subTest(mode=mode or 'direct'):
                     run = subprocess.run(args + mode, cwd=ROOT, capture_output=True, timeout=60)
                     self.assertEqual(run.returncode, 0, run.stderr.decode())

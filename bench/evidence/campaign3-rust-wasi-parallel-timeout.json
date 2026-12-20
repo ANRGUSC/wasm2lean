@@ -1,0 +1,43 @@
+{
+  "failure": "w_alloc_stress/rustc-O0 long exceeded 120 seconds in full parallel direct and indexed jobs despite six separately gated direct/indexed isolated runs passing",
+  "frozen_wasm_sha256": "3f2383ea99d844f206ad1c4aea8e7cc13245361fa04f5160abc644187092a11c",
+  "direct_protected": {
+    "sha": "d19b20502cde14eb29cc1008b9188304e16c5f9c",
+    "run": 50653432345,
+    "dev": [
+      407,
+      408
+    ],
+    "heldout": [
+      105,
+      105
+    ]
+  },
+  "indexed_parallel_protected": {
+    "sha": "41349a6c4e77178699031f2cc79b776171bfeb93",
+    "run": 50658686194,
+    "dev": [
+      407,
+      408
+    ],
+    "heldout": [
+      105,
+      105
+    ],
+    "dev_kernel_certified": [
+      408,
+      408
+    ],
+    "strict_status": "failed dev"
+  },
+  "rerun": {
+    "matrix": [
+      "dev",
+      "heldout"
+    ],
+    "parallel_modules": 1,
+    "seconds_per_case": 120,
+    "changes": "disable concurrent module runs; frozen module and case identities and strict acceptance guard unmodified",
+    "status": "pending; no comparison result claimed"
+  }
+}

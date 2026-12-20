@@ -40,10 +40,10 @@ jobs:
           sh tools/fetch_ci_tools.sh
           rustup toolchain install 1.97.0 --profile minimal --target wasm32-wasip1
           python3 bench/tracks/rustwasi/build.py
-      - name: Evaluate every case at the original 120-second cap
+      - name: Evaluate every original case in isolation at the unchanged 120-second cap
         run: |
           python3 -u bench/wasi.py eval --track rustwasi --split "$SPLIT" \
-            --indexed --run-timeout 120 --resume --name "$RUN" -j 2 --lean-jobs 1
+            --indexed --run-timeout 120 --resume --name "$RUN" -j 1 --lean-jobs 1
       - name: Require the full original module and case identities and every verdict
         if: always()
         run: |

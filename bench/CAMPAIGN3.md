@@ -27,3 +27,9 @@ To audit a complete rerun against the frozen denominators, use
 `python3 bench/campaign3_compare.py COHORT NEW_REPORT.json`. It rejects a
 missing or extra item and classifies closed, conditional and native-backed
 proof claims separately; an absent frame or memory proof is not inferred.
+
+## Development probe outcomes
+
+- **Unoptimized Rust WASI allocator:** [six interleaved trials](evidence/campaign3-local-indexed-wasi.json) on the same pinned Rust 1.97.0 module and the original 120 s limit. Three direct and three indexed runs timed out; Node 24.24.0 and Wasmtime 45.0.0 agreed. The probe does not distinguish which runtime path is faster because neither completed within the limit. This development machine was also running other proof jobs. No change to the frozen result and no promotion of the indexed runner.
+- **Rust `s_num`:** [six conditional observation proofs](evidence/campaign3-local-conditional-rust.json) were derived from the accepted whole-state proofs, each still requiring equal corresponding initial globals. All five modules in the repeated slice were certified, and the identities of all ten module pairs and their 80 exports matched the frozen report. Zero of the six improved the original unconditional scope. The artifact's `candidate` is the local Git base; the working tree contained the Campaign 3 proof generator and uses Lean 4.37.1. Hosted runs use committed revisions.
+- **Independent replay:** Nanoda accepted the WASI stream and relational loop library showcases (65,385 and 65,243 declarations respectively, including dependencies), without typechecker errors. The checker reported an axiom pretty-printer warning; Lean audits are attached to the showcase declarations. These are library checks, not comparisons on the frozen binaries.

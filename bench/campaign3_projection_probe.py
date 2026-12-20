@@ -23,16 +23,25 @@ def main():
     if len(target) != 6:
         raise SystemExit('unexpected state-only comparator count')
     out = []
+    fields = ('hyps', 'named', 'data', 'tied', 'tied_sp')
+
+    def evidence(verdict):
+        return dict(status=verdict['status'], derivation=verdict.get('derivation'),
+                    theorem=verdict.get('theorem'), axioms=verdict.get('axioms'),
+                    extra_assumptions={k: verdict[k] for k in fields if verdict.get(k)})
+
     for key in sorted(target):
         v = after[key]
-        out.append(dict(a=key[0], b=key[1], export=key[2], status=v['status'],
-                        derivation=v.get('derivation'), theorem=v.get('theorem'),
-                        axioms=v.get('axioms'), extra_assumptions={k: v[k] for k in
-                            ('hyps', 'named', 'data', 'tied', 'tied_sp') if v.get(k)}))
+        row = dict(a=key[0], b=key[1], export=key[2], **evidence(v))
+        if 'projection' in v:
+            row['conditional_projection'] = evidence(v['projection'])
+        out.append(row)
     closed = sum(x['status'] == 'proved' and not x['extra_assumptions'] for x in out)
+    conditional = sum(x.get('conditional_projection', {}).get('status') == 'proved' for x in out)
     print(json.dumps({'candidate': after_doc['commit'], 'slice': 's_num repeated held-out cases',
                       'baseline_proved_on_slice_targets': 0, 'targets': len(target),
-                      'proved_without_added_assumptions': closed, 'rows': out}, indent=2))
+                      'proved_without_added_assumptions': closed,
+                      'proved_only_with_added_assumptions': conditional, 'rows': out}, indent=2))
     sys.exit(0 if closed == len(target) else 1)
 
 

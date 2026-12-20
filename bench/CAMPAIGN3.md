@@ -6,15 +6,15 @@ resource bounds remain unchanged. New runs are repeats, not new first touches.
 
 | Track | Frozen target | Current evidence |
 |---|---|---|
-| WASI held-out | 62 cases with complete lift, certificate, and runtime agreement | Campaign 2 first touch: 58/62. [Campaign 3 rerun](https://github.com/ANRGUSC/wasm2lean/actions/runs/50645400959): 62/62 at c26893e (all c_stat differences closed on that run). |
-| WASI developer | 292 preview-1 cases | Campaign 2: 292/292; candidate repeat pending |
-| Rust WASI development / held-out | 408 / 105 | Campaign 2: 407/408 in the final run; one unoptimized allocator long case timed out at 120 s; 105/105 held-out. [Campaign 3 Rust-WASI rerun](https://github.com/ANRGUSC/wasm2lean/actions/runs/50645400959/job/156274746747): 105/105 at c26893e. |
-| Full regression | 31 steps | Campaign 2: 30/31 final; no claim yet for Campaign 3 |
-| Loop-containing build pairs | Original 1370 dev / 350 held-out; Rust 1454 dev / 319 held-out (3493 total) | Two [manually proved original-development pairs](loop-frozen/) with complete equality under independent sufficient fuel; automated and held-out coverage open |
+| WASI held-out | 62 cases with complete lift, certificate, and runtime agreement | 62/62 in [protected exact run](https://github.com/ANRGUSC/wasm2lean/actions/runs/50653432345) at `d19b205`, versus Campaign 2 first-touch 58/62. The four identified c_stat discrepancies are closed for these fixtures. |
+| WASI developer | 292 preview-1 cases | 292/292 in [protected exact run](https://github.com/ANRGUSC/wasm2lean/actions/runs/50653432345); its OOD set is separately 42/72, not broad WASI compatibility. |
+| Rust WASI development / held-out | 408 / 105 | Protected direct: 407/408 and 105/105. [Indexed parallel](https://github.com/ANRGUSC/wasm2lean/actions/runs/50658686194): same counts; `w_alloc_stress/rustc-O0` long timed out at the original 120 s in both runs. [Indexed serial retry](https://github.com/ANRGUSC/wasm2lean/actions/runs/50668849801) is separate. |
+| Full regression | 31 steps | [31 verified step receipts / 17 successful jobs](evidence/campaign3-protected-regression-receipts.json) from `d19b205` only. Hosted aggregate verdict not yet confirmed; receipt success is not 100% of individual scenarios. |
+| Loop-containing build pairs | Original 1370 dev / 350 held-out; Rust 1454 dev / 319 held-out (3493 total) | Four unconditional exact adequate-independent-fuel comparisons (three generated AssemblyScript, one manually ranked Rust); one additional AS comparison is conditional. General automation and held-out proof coverage remain open. |
 | Rust loop-free observational equivalence | 536 dev / 141 held-out (677 total) | Campaign 2: 299/536 and 82/141 |
 | All Rust equivalence pairs | 2450, including loops | Open; the all-pair set includes the preceding Rust comparisons |
-| Rust loop-free per-export properties | 4071 loop-free functions | [One compiled Rust development export fully specified](rust-frozen/) with total normal result and preserved state at any positive fuel; systematic 4,071-function coverage open |
-| Third-party clean-run acceptance | Independently maintained Rust/WASI program, proof bound to exact bytes, public instructions and independent replay | [Target fixed and clean CLI smoke passed](../docs/ADOPTION.md); kernel lifting and the guest functional proof are separate gates |
+| Rust loop-free per-export properties | 4071 loop-free functions | Two new substantive exact manual contracts plus the separately classified historical audit (333 unconditional kernel no-trap, 1,452 no-exhaustion under historical fuel policy). Whole frozen coverage remains open. |
+| Third-party clean-run acceptance | Independently maintained Rust/WASI program, proof bound to exact bytes, public instructions and independent replay | [Canonical clean-runner receipt](evidence/campaign3-canonical-clean-runner-receipt.json): reproduced exact bytes, clean CLI smoke, 810/810 reachable function lifts, 17,560 equations, 40,546 audited, changed bytes rejected, and independent Nanoda replay. The guest functional proof remains conditional across startup and cleanup. |
 
 No targets may disappear on retries. An unsupported or legitimately false
 claim must be tracked visibly; record proof, conditional proof, refutation,
@@ -96,3 +96,17 @@ axioms only.
 - The independently checked hosted Rust job [156309807893](https://github.com/ANRGUSC/wasm2lean/actions/runs/50656601733/job/156309807893) accepted the exact stronger `EvenCompleted` proof (190,322 declarations), `AnyAllFull` (190,038), and `ArrayProof` (190,040). Fresh local independent replay also accepted the stronger Rust loop and endian contract; logs are in `bench/evidence/campaign3-rust-strong-nanoda.json`.
 - Downloaded the [hosted allocation comparison](https://github.com/ANRGUSC/wasm2lean/actions/runs/50656601733/job/156309807916) for the exact frozen `w_alloc_stress/rustc-O0` long case at unchanged 120 s. All six trials returned zero and agreed with Node and Wasmtime. Median direct **103.303 s** vs indexed **76.061 s** (26.4% less wall time on that runner). This reproduces the formerly timing-out case on this runner, not a blanket speedup or full-matrix result; previous local runs still timed out, and the historical default Rust-WASI development score remains 407/408 pending rerun.
 - A separate, durable indexed-model workflow checks exactly the existing 408 development and 105 held-out Rust-WASI case identities and kernel gates. It does not replace the protected default-runner regression or change the product default. A green result is claimed only if every indexed case and certificate passes.
+
+### Exact canonical guest: remaining certification boundaries
+
+The independent clean-run result is a lifting/rebuild milestone, not a proof
+that the entire guest satisfies the proposed observable property. The exact
+one-loop drain proof preserves bytes through WASI read/full-write and was
+independently replayed for the generalized live buffer capacity. Startup
+now composes the actual typed main/Once-cell call and the guest's initial
+args_sizes_get write/read, but no closed theorem yet establishes all f17 loop
+premises from the canonical argv/environment/descriptor state. Empty runtime
+flush is checked; allocator success and actual cleanup are still separate
+obligations. See [main arguments](evidence/campaign3-canonical-main-arguments.md),
+[guest thunk entry](evidence/campaign3-canonical-argv-thunk-entry.md), and
+[flush and independent drain replay](evidence/campaign3-canonical-empty-flush-and-live-drain.md).

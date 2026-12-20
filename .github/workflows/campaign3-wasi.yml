@@ -1,0 +1,84 @@
+# Focused Campaign 3 evidence. The full regression workflow is separate.
+name: Campaign 3 WASI evidence
+on:
+  workflow_dispatch:
+  push:
+    branches: ['campaign3/wasi-fidelity']
+    paths: ['.github/workflows/campaign3-wasi.yml', 'lean/Wasm2Lean/Wasi*.lean', 'lean/WasiMain.lean', 'lean/LinkMain.lean']
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [wasi-dev, wasi-heldout, wasi-ood, rustwasi-dev, rustwasi-heldout]
+    env:
+      GROUP: ${{ matrix.group }}
+      RUSTUP_TOOLCHAIN: 1.97.0
+      RUN: full-${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+      - name: Prepare pinned Lean library and runners
+        run: |
+          curl -fsSL --retry 5 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          cd lean
+          lake build Wasm2Lean w2lrun w2lspec w2lwasi w2llink
+          echo "LEAN_BIN=$(dirname "$(elan which lean)")" >> "$GITHUB_ENV"
+      - name: Install tools
+        run: |
+          (cd tools && npm ci)
+          case "$GROUP" in
+            core|link|corpus|summaries|props-*|large-dev|floats)
+              sudo apt-get update -q
+              sudo apt-get install -y -q clang-18 lld-18
+              echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH" ;;
+          esac
+          case "$GROUP" in
+            wasi-*|rust*|link) rustup toolchain install 1.97.0 --profile minimal --target wasm32-unknown-unknown,wasm32-wasip1 ;;
+          esac
+          case "$GROUP" in
+            wasi-*|rustwasi-*|link|core)
+              sh tools/fetch_ci_tools.sh
+              curl -fsSL --retry 5 https://github.com/WebAssembly/wabt/releases/download/1.0.37/wabt-1.0.37-ubuntu-20.04.tar.gz -o "$RUNNER_TEMP/wabt.tgz"
+              mkdir -p "$RUNNER_TEMP/wabt"
+              tar xzf "$RUNNER_TEMP/wabt.tgz" --strip-components=1 -C "$RUNNER_TEMP/wabt"
+              echo "$RUNNER_TEMP/wabt/bin" >> "$GITHUB_PATH" ;;
+          esac
+          case "$GROUP" in
+            corpus|summaries|props-*|floats|wasi-dev|wasi-heldout) python3 -m pip install ziglang==0.14.1 ;;
+          esac
+      - name: Check regression
+        run: |
+          python3 bench/test_regress.py
+          bash bench/regression_group.sh "$GROUP" "$RUN"
+      - name: Record generated manifests and new held-out events
+        if: always()
+        run: |
+          git diff HEAD -- 'bench/*manifest.json' 'bench/tracks/*/manifest.json' > manifest.diff
+          git diff HEAD -- bench/results/HELDOUT_TOUCHES.log | sed -n 's/^+\([0-9].*\)/\1/p' > touch.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: campaign3-wasi-${{ matrix.group }}
+          path: |
+            bench/results/full-${{ github.run_id }}-*/*.json
+            bench/results/full-${{ github.run_id }}-*/*.txt
+            bench/results/full-${{ github.run_id }}-*/*.md
+            bench/results/full-${{ github.run_id }}-regression/work/*.log
+            touch.log
+            manifest.diff
+          if-no-files-found: error

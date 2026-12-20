@@ -1,0 +1,12 @@
+[
+ {
+  "module": "CatStdinDrain",
+  "export_bytes": 919708277,
+  "t_export": 68.2,
+  "t_check": 618.6,
+  "rc": 0,
+  "ok": true,
+  "declarations": 217170,
+  "output": "Checked 217170 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"
+ }
+]

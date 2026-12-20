@@ -1,0 +1,33 @@
+{
+  "wasm_sha256": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+  "toolchain": "Lean 4.37.1",
+  "selected_crt_functions": [
+    14,
+    16,
+    126,
+    794,
+    798,
+    799
+  ],
+  "equations": 28,
+  "audited": 8976,
+  "proofs": [
+    "CatInitialMachine.exact_initialized_data_end",
+    "CatStartupPrefix.from_initial_memory",
+    "CatThreadBootstrap.first_thread_from_initial",
+    "CatThreadBootstrap.first_thread_main_return",
+    "CatThreadBootstrap.destructors",
+    "CatThreadBootstrap.exact_root_conditional_main",
+    "CatMainEntryByte.flag_zero"
+  ],
+  "verification": "Official Lean kernel; standard classical axioms only",
+  "remaining_root_premises": [
+    "actual typed f97 trampoline call eventually returns zero from modeled initial state",
+    "that result has main runtime flag 3"
+  ],
+  "remaining_applet_proof": [
+    "link actual coreutils applet dispatch and no-options parsing to known n165 header",
+    "actual applet cleanup after n130 and return through trampoline"
+  ],
+  "resource_note": "Sparse slice lengths used instead of traversing hundreds of thousands of data bytes"
+}

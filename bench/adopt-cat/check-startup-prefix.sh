@@ -1,5 +1,5 @@
 #!/bin/sh
-# Exact selected CRT constructor/initializer, not reachability of applet main.
+# Exact selected CRT startup and conditional root return, not full applet execution.
 set -eu
 wasm=$1
 mkdir -p "$2"
@@ -9,13 +9,13 @@ top=$(CDPATH='' cd -- "$here/../.." && pwd)
 cli=${WASM2LEAN_CLI:-wasm2lean}
 digest=316191156f08cebc9c0f3e1046a5e1163a17fc9810c0db82f19ee7f95fa0
 "$cli" check "$wasm" --expect-input-sha256 "$digest" --keep-custom -n Coreutils \
-  --func 14 --func 16 --func 794 --no-callees --ready-schedule -j 1 \
+  --func 14 --func 16 --func 126 --func 794 --func 798 --func 799 --no-callees --ready-schedule -j 1 \
   -d "$out" --timeout 1500 --report "$out/crt-lift.json"
 cd "$top/lean"
 lake build Showcase.InitialDataBounds Showcase.WasiFrameWrites Showcase.WasiCatArguments
 export LEAN_PATH="$out:$top/lean/.lake/build/lib/lean"
-for id in CatStartupPrefix CatMainEntryByte; do
-  lean -j 1 "$here/$id.lean" > "$out/$id-axioms.log"
+for id in CatInitialMachine CatStartupPrefix CatThreadBootstrap CatMainEntryByte; do
+  lean -j 1 -o "$out/$id.olean" "$here/$id.lean" > "$out/$id-axioms.log"
   cat "$out/$id-axioms.log"
 done
 python3 - "$out" <<'PY'
@@ -25,7 +25,14 @@ from pathlib import Path
 
 out = Path(sys.argv[1])
 allowed = {"Classical.choice", "Quot.sound", "propext"}
-for ns, names in {"CatStartupPrefix": ["initialise", "constructors"], "CatMainEntryByte": ["flag_zero"]}.items():
+required = {
+    "CatInitialMachine": ["guard_zero", "initial_stdin_fields"],
+    "CatStartupPrefix": ["initialise", "constructors", "from_initial_memory"],
+    "CatThreadBootstrap": ["first_thread", "first_thread_from_initial", "destructors",
+                           "first_thread_main_return", "exact_root_conditional_main"],
+    "CatMainEntryByte": ["flag_zero"],
+}
+for ns, names in required.items():
     log = (out / (ns + "-axioms.log")).read_text()
     for name in names:
         m = re.search(r"^'" + ns + r"\." + name + r"' depends on axioms: \[([^\]]+)\]$", log, re.M)

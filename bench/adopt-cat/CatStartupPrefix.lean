@@ -1,5 +1,6 @@
 /- Execute the canonical CRT initialization and empty constructor list. -/
 import Coreutils
+import CatInitialMachine
 import Showcase.WasiFrameWrites
 
 open Wasm2Lean
@@ -67,6 +68,31 @@ theorem constructors {σ : Type} (host : Host σ) (fuel : Nat) (m : Mem) (w : Wo
     Coreutils.f14 host (fuel+1) m w sp g1 = .ok [] ⟨m, [.i32 sp, .i32 g1], w⟩ := by
   rw [Coreutils.f14.eq_succ, Coreutils.f14.n0.eq]
 
+/-- Discharge the exact guard write and allocator initialization from the
+    real instantiated guest memory and concrete argv/env/db of the WASI model. -/
+theorem from_initial_memory (strict : Bool) (nan : NanChoice) (fuel : Nat) (input : List UInt8) :
+    let m := (Coreutils.module.initStore (catInitial input)).mem
+    let w : World State := ⟨catInitial input, []⟩
+    m.load32 1623672 = some 0#32 ∧
+    m.store32 1623672 1#32 = some (initGuarded m) ∧
+    Coreutils.f794 (Wasi.host Coreutils.module nan strict) (fuel+1) (initGuarded m) w 1048576#32 0#32 =
+      .ok [] ⟨initAlloc (initGuarded m), [.i32 1048576#32, .i32 0#32], w⟩ := by
+  let m := (Coreutils.module.initStore (catInitial input)).mem
+  have hsize : m.size = 1638400 := by
+    rw [show m.size = _ from init_memory_size _ _, CatInitialMachine.exact_mem_pages]
+    rfl
+  dsimp only
+  refine ⟨CatInitialMachine.guard_zero input, wordStore _ _ _ (by change 1623676 ≤ m.size; omega), ?_⟩
+  apply initialise
+  · change 1624084 ≤ (initGuarded m).size
+    rw [initGuarded, size_word, hsize]; decide
+  · change (initGuarded m).load32 1624020 = _
+    rw [show (initGuarded m).load32 1624020 = m.load32 1624020 from
+          load32_after_away _ _ _ _ (Or.inr (by decide))]
+    exact CatInitialMachine.zero_load32_of_tail m 1624020 (by omega)
+      (fun i hi => CatInitialMachine.zero_byte_after_data input i (by omega))
+
 #print axioms initialise
 #print axioms constructors
+#print axioms from_initial_memory
 end CatStartupPrefix

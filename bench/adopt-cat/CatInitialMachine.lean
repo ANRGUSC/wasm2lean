@@ -14,7 +14,29 @@ theorem exact_initial_globals : initGlobalsOf Coreutils.module = [.i32 1048576#3
 theorem exact_mem_pages : Coreutils.module.memLimits.min = 25 := by kernel_rfl
 theorem exact_initialized_data_end :
     Coreutils.module.datas.all (initDataEndsBy (initGlobalsOf Coreutils.module) 1623668) = true := by
-  kernel_rfl
+  have fileSize : Coreutils.file.len = 1218610 := by kernel_rfl
+  have slen (a b : Nat) (lo : a ≤ b) (hi : b ≤ 1218610) :
+      (Coreutils.file.slx a b []).length = b-a := by
+    have h : b ≤ Coreutils.file.len := by rwa [fileSize]
+    rw [Decode.File.slx_eq _ _ _ _ lo h]
+    exact Decode.File.sl_length _ _ _ lo h
+  let b1 := Coreutils.file.slx 551134 1125960 []
+  let b2 := Coreutils.file.slx 1125969 1126233 []
+  let p1 := (.i32Const 1048576#32 ;; Instrs.nil : Instrs)
+  let p2 := (.i32Const 1623404#32 ;; Instrs.nil : Instrs)
+  have shape : Coreutils.module.datas = [⟨.active 0 p1, b1⟩, ⟨.active 0 p2, b2⟩] := by kernel_rfl
+  have small (xs ys : List Nat) (i j : Instrs) (x y : Nat)
+      (a1 : dataAddress (initGlobalsOf Coreutils.module) i = x)
+      (a2 : dataAddress (initGlobalsOf Coreutils.module) j = y)
+      (one : x+xs.length ≤ 1623668) (two : y+ys.length ≤ 1623668) :
+      ([⟨.active 0 i, xs⟩, ⟨.active 0 j, ys⟩] : List Data).all
+        (initDataEndsBy (initGlobalsOf Coreutils.module) 1623668) = true := by
+    simp only [List.all_cons, List.all_nil, initDataEndsBy, a1, a2,
+      decide_eq_true_eq.mpr one, decide_eq_true_eq.mpr two, Bool.and_self]
+  rw [shape]
+  exact small b1 b2 p1 p2 1048576 1623404 (by kernel_rfl) (by kernel_rfl)
+    (by dsimp only [b1]; rw [slen 551134 1125960 (by decide) (by decide)]; decide)
+    (by dsimp only [b2]; rw [slen 1125969 1126233 (by decide) (by decide)]; decide)
 
 theorem all_after_initial_data (i : Nat) (hi : 1623668 ≤ i) :
     Coreutils.module.datas.all (initDataEndsBy (initGlobalsOf Coreutils.module) i) = true := by

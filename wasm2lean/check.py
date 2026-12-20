@@ -124,6 +124,9 @@ def check(ml, outdir, jobs=1, timeout=900, split=None, only=None, keep_going=Fal
         left = max(1.0, deadline - time.time()) if deadline else None
         if split or olean:      # `olean`: the module will be imported (by a link certificate)
             args = ['-o', path[:-5] + '.olean', path]
+            # Lean writes no .olean for a file with errors: never leave one of an earlier run
+            if os.path.exists(os.path.join(outdir, path[:-5] + '.olean')):
+                os.remove(os.path.join(outdir, path[:-5] + '.olean'))
         else:
             args = [path]
         r = run_lean(args, outdir, lean_path, left)

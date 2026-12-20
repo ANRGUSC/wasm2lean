@@ -27,3 +27,8 @@
 2026-12-19 03:07:17 run=c2-G3-floats-heldout commit=e9ac0ef969ad86c82cc9834a0f262916f9472c12 dirty=no filter=None modules=51 track=floats
 2026-12-19 03:22:51 run=c2-G3-summaries-heldout commit=e9ac0ef969ad86c82cc9834a0f262916f9472c12 dirty=no filter=None modules=85 kind=summaries
 2026-12-19 00:52:25 run=c2-F2-summaries-heldout commit=80bef6bf8937326bfb30a393ed0eb2762e9cac78 dirty=no filter=None modules=85 kind=summaries
+2026-12-19 09:10:32 run=c2-E2-heldout commit=2ef333cdfc3b9d39ae3c79ef31519d16f10064cd dirty=no filter=None modules=85
+2026-12-19 09:38:51 run=c2-E2-summaries-heldout commit=2ef333cdfc3b9d39ae3c79ef31519d16f10064cd dirty=no filter=None modules=85 kind=summaries
+2026-12-19 10:38:12 run=c2-E3-heldout commit=c3d109edfd9893a35032aa3a5b15b03b2d9d4863 dirty=no filter=None modules=85
+2026-12-19 11:03:07 run=c2-E3-summaries-heldout commit=577708ee1ede94046284a4c70607f54191b8bb76 dirty=no filter=None modules=85 kind=summaries
+2026-12-19 13:07:48 run=c2-E3-props-heldout commit=577708ee1ede94046284a4c70607f54191b8bb76 dirty=no filter=None modules=85 kind=properties

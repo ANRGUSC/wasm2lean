@@ -39,5 +39,16 @@
     "CatClose.eof_close_to_outer_loop: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
     "CatClose.outer_done_to_cleanup: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)"
   ],
-  "remaining_normal_entry_exit": "open"
+  "remaining_normal_entry_exit": "open",
+  "independent_replay_through_eof_close_to_outer_loop": {
+    "module": "CatClose",
+    "export_bytes": 915778188,
+    "t_export": 68.8,
+    "t_check": 284.9,
+    "rc": 0,
+    "ok": true,
+    "declarations": 216935,
+    "output": "Checked 216935 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"
+  },
+  "independent_replay_scope": "Includes exact libc/WASI close and outer-loop re-entry, not the subsequently added outer_done_to_cleanup lemma."
 }

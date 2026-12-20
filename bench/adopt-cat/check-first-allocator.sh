@@ -41,7 +41,8 @@ for mod, name in (("CatArgvWarmIntegration", "allocates_actual_vector_slot"),
 extras = {
     "CatArgvActualWriteback": ("write_actual_argv_bytes",),
     "CatArgvStringAllocation": ("read_after_copy_away", "word_after_copy_away", "copied_payload_byte"),
-    "CatArgvReleaseMemory": ("before_free_chunk_headers",),
+    "CatArgvReleaseMemory": ("before_free_chunk_headers", "before_free_initial_bitmap",
+                             "before_free_allocator_bottom"),
     "CatArgvFinishMemory": ("before_free_has_actual_string", "before_free_preserves_heap_word"),
 }
 for mod, names in extras.items():

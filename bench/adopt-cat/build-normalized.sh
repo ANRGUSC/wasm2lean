@@ -2,6 +2,7 @@
 # Build a separate reproducibility target from the exact upstream checkout.
 # This never replaces, or silently claims identity with, older certificates.
 set -eu
+here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 if [ "$#" -ne 2 ]; then
     echo "usage: $0 CLEAN_UPSTREAM_CHECKOUT BUILD_DIRECTORY" >&2
     exit 2
@@ -23,6 +24,18 @@ us=$(printf '\037')
 export CARGO_HOME="$home" CARGO_TARGET_DIR="$target" RUSTUP_TOOLCHAIN=1.97.0
 export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$src=/src/coreutils${us}--remap-path-prefix=$target=/target${us}--remap-path-prefix=$home=/cargo"
 unset RUSTFLAGS
+# Opt-in reproducibility control for the already frozen bytes. The unmodified
+# upstream build remains useful as the before comparison and is not replaced.
+if [ "${W2L_LOCK_LOCALE_ORDER:-0}" = 1 ]; then
+    generator="$src/src/uucore/build.rs"
+    saved=$(mktemp)
+    cp "$generator" "$saved"
+    restore() { cp "$saved" "$generator"; rm -f "$saved"; }
+    trap restore EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    python3 "$here/lock-locale-order.py" "$generator" "$here/locale-order.txt"
+fi
 cd "$src"
 rustc --version | grep '^rustc 1\.97\.0 '
 cargo build --locked --release --target wasm32-wasip1 --no-default-features --features cat --bin coreutils -j 2

@@ -1,0 +1,20 @@
+{
+  "schema": "campaign3-canonical-locale-rebuild/1",
+  "expected_raw_sha256": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+  "baseline_hosted": {
+    "run": 50666331590,
+    "artifact": 17381579913,
+    "digest": "ac1dcddd9ae1a796b183e6db1001f34c8b5d9e7bc915a95223a247e1f6f2ce67",
+    "raw_sha256": "87205e0aea7bf572aea5d2b81f390c943fa8037dda3d037cdeb1c95d45e29993",
+    "sections_same": 11,
+    "sections_different": [
+      "code",
+      "data"
+    ],
+    "changed_body_function_indexes": [
+      659
+    ]
+  },
+  "ordered_local_result": "identical to original frozen bytes under cmp; original checkout clean after build",
+  "ordered_hosted_result": "pending exact gate and separate proof replay"
+}

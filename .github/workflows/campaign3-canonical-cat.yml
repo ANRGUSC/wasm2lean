@@ -40,14 +40,14 @@ jobs:
             git -C vendor-cat rev-parse HEAD
             git -C vendor-cat rev-parse --is-shallow-repository
             git -C vendor-cat status --porcelain
-            sha256sum vendor-cat/Cargo.lock vendor-cat/Cargo.toml
+            sha256sum vendor-cat/Cargo.lock vendor-cat/Cargo.toml bench/adopt-cat/locale-order.txt
             uname -m
             cat /etc/os-release
             printf 'CARGO_HOME=%s\nRUSTUP_HOME=%s\n' "${CARGO_HOME-}" "${RUSTUP_HOME-}"
           } > "$p/build-provenance.txt"
           cat "$p/build-provenance.txt"
           status=0
-          sh bench/adopt-cat/build-normalized.sh "$PWD/vendor-cat" "$RUNNER_TEMP/cat-target" || status=$?
+          W2L_LOCK_LOCALE_ORDER=1 sh bench/adopt-cat/build-normalized.sh "$PWD/vendor-cat" "$RUNNER_TEMP/cat-target" || status=$?
           built="$RUNNER_TEMP/cat-target/wasm32-wasip1/release/coreutils.wasm"
           if test -s "$built"; then
             cp "$built" "$p/rebuilt-exact-output.wasm"

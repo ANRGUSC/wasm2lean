@@ -14,7 +14,7 @@ digest=316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0
 (cd "$top/lean" && lake build Showcase.WasiFrameWrites Showcase.WasiCatArguments)
 export LEAN_PATH="$out:$top/lean/.lake/build/lib/lean"
 for mod in CatFirstAllocation CatArgvWarmIntegration CatArgvStringAllocation \
-           CatArgvBridge CatArgvActualWriteback CatArgvFinishMemory CatArgvReleaseMemory; do
+           CatArgvBridge CatArgvActualWriteback CatArgvFinishMemory CatArgvReleaseMemory CatArgvReturnAllocate; do
   lean -j 1 -o "$out/$mod.olean" "$here/$mod.lean" > "$out/$mod-axioms.log"
   cat "$out/$mod-axioms.log"
 done
@@ -39,6 +39,7 @@ for mod, name in (("CatArgvWarmIntegration", "allocates_actual_vector_slot"),
     if not m or not set(map(str.strip, m[1].split(","))) <= {"Classical.choice", "Quot.sound", "propext"}:
         raise SystemExit("warm argv kernel-only gate failed: " + name)
 extras = {
+    "CatArgvReturnAllocate": ("warm_top_split_return_vector_at_stack", "allocates_actual_return_vector"),
     "CatArgvActualWriteback": ("write_actual_argv_bytes",),
     "CatArgvStringAllocation": ("read_after_copy_away", "word_after_copy_away", "copied_payload_byte"),
     "CatArgvReleaseMemory": ("before_free_chunk_headers", "before_free_initial_bitmap",

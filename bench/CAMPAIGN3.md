@@ -33,3 +33,18 @@ proof claims separately; an absent frame or memory proof is not inferred.
 - **Unoptimized Rust WASI allocator:** [six interleaved trials](evidence/campaign3-local-indexed-wasi.json) on the same pinned Rust 1.97.0 module and the original 120 s limit. Three direct and three indexed runs timed out; Node 24.24.0 and Wasmtime 45.0.0 agreed. The probe does not distinguish which runtime path is faster because neither completed within the limit. This development machine was also running other proof jobs. No change to the frozen result and no promotion of the indexed runner.
 - **Rust `s_num`:** [six conditional observation proofs](evidence/campaign3-local-conditional-rust.json) were derived from the accepted whole-state proofs, each still requiring equal corresponding initial globals. All five modules in the repeated slice were certified, and the identities of all ten module pairs and their 80 exports matched the frozen report. Zero of the six improved the original unconditional scope. The artifact's `candidate` is the local Git base; the working tree contained the Campaign 3 proof generator and uses Lean 4.37.1. Hosted runs use committed revisions.
 - **Independent replay:** Nanoda accepted the WASI stream and relational loop library showcases (65,385 and 65,243 declarations respectively, including dependencies), without typechecker errors. The checker reported an axiom pretty-printer warning; Lean audits are attached to the showcase declarations. These are library checks, not comparisons on the frozen binaries.
+
+## Loop proof controls and selection
+
+The [loop-pair inventory](campaign3_loop_inventory.py) accounts for every
+frozen row. In the original 1,720 pairs, 944 have both sides reported by the
+old analyzer as “loop in a function that uses the memory”; only 139 have
+both sides in its simple safety-attempted class. This is a structural
+prioritization, not a theorem or claim that every such loop accesses memory.
+
+The [byte-level regression](loop-bytes/) reconstructs four independent
+Wasm byte sequences. Lean proves equality of the complete execution result
+for the memory-writing pair at every common fuel value (including matched
+trap state). On the scalar pair it also proves equal normal results at
+independently sufficient fuel. These manual controls do not promote frozen
+benchmark scores or establish automated invariant generation.

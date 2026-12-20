@@ -1,0 +1,68 @@
+[1/48] FAIL rustwasi/w_alloc_stress/rustc-O0  model: timeout ; node: status exit, model timeout; wasmtime: status exit, model timeout
+[2/48] ok   rustwasi/w_alloc_stress/rustc-O2  
+[3/48] ok   rustwasi/w_alloc_stress/rustc-Oz-lto  
+[4/48] ok   rustwasi/w_bigint/rustc-O0  
+[5/48] ok   rustwasi/w_bigint/rustc-O2  
+[6/48] ok   rustwasi/w_bigint/rustc-Oz-lto  
+[7/48] ok   rustwasi/w_calc/rustc-O0  
+[8/48] ok   rustwasi/w_calc/rustc-O2  
+[9/48] ok   rustwasi/w_calc/rustc-Oz-lto  
+[10/48] ok   rustwasi/w_drop_order/rustc-O0  
+[11/48] ok   rustwasi/w_drop_order/rustc-O2  
+[12/48] ok   rustwasi/w_drop_order/rustc-Oz-lto  
+[13/48] ok   rustwasi/w_env_args/rustc-O0  
+[14/48] ok   rustwasi/w_env_args/rustc-O2  
+[15/48] ok   rustwasi/w_env_args/rustc-Oz-lto  
+[16/48] ok   rustwasi/w_exit_codes/rustc-O0  
+[17/48] ok   rustwasi/w_exit_codes/rustc-O2  
+[18/48] ok   rustwasi/w_exit_codes/rustc-Oz-lto  
+[19/48] ok   rustwasi/w_files/rustc-O0  
+[20/48] ok   rustwasi/w_files/rustc-O2  
+[21/48] ok   rustwasi/w_files/rustc-Oz-lto  
+[22/48] ok   rustwasi/w_fmt_table/rustc-O0  
+[23/48] ok   rustwasi/w_fmt_table/rustc-O2  
+[24/48] ok   rustwasi/w_fmt_table/rustc-Oz-lto  
+[25/48] ok   rustwasi/w_lines/rustc-O0  
+[26/48] ok   rustwasi/w_lines/rustc-O2  
+[27/48] ok   rustwasi/w_lines/rustc-Oz-lto  
+[28/48] ok   rustwasi/w_matrix/rustc-O0  
+[29/48] ok   rustwasi/w_matrix/rustc-O2  
+[30/48] ok   rustwasi/w_matrix/rustc-Oz-lto  
+[31/48] ok   rustwasi/w_panic_kinds/rustc-O0  
+[32/48] ok   rustwasi/w_panic_kinds/rustc-O2  
+[33/48] ok   rustwasi/w_panic_kinds/rustc-Oz-lto  
+[34/48] ok   rustwasi/w_reserve/rustc-O0  
+[35/48] ok   rustwasi/w_reserve/rustc-O2  
+[36/48] ok   rustwasi/w_reserve/rustc-Oz-lto  
+[37/48] ok   rustwasi/w_sort/rustc-O0  
+[38/48] ok   rustwasi/w_sort/rustc-O2  
+[39/48] ok   rustwasi/w_sort/rustc-Oz-lto  
+[40/48] ok   rustwasi/w_strings/rustc-O0  
+[41/48] ok   rustwasi/w_strings/rustc-O2  
+[42/48] ok   rustwasi/w_strings/rustc-Oz-lto  
+[43/48] ok   rustwasi/w_tree/rustc-O0  
+[44/48] ok   rustwasi/w_tree/rustc-O2  
+[45/48] ok   rustwasi/w_tree/rustc-Oz-lto  
+[46/48] ok   rustwasi/w_wordfreq/rustc-O0  
+[47/48] ok   rustwasi/w_wordfreq/rustc-O2  
+[48/48] ok   rustwasi/w_wordfreq/rustc-Oz-lto  
+== rustwasi dev, run full-50593723134-rustwasi-dev, commit 72bc76b ==
+modules: 48   programs: 16   programs whose every run agrees with Node and wasmtime: 15
+items (module x case): 408
+  lifted completely          408  100.00%
+  kernel-certified           408  100.00%
+  agree with both runtimes   407  99.75%
+    the two runtimes agree with each other on 408; the model agrees with Node on 407, with wasmtime on 407
+  ALL THREE                  407  99.75%
+  rust  rustc-O0                135/136 
+  rust  rustc-O2                136/136 
+  rust  rustc-Oz-lto            136/136 
+functions: 15983   equations checked: 138641   wasm instructions lifted: 1552616
+frame contracts, nothing assumed about the imports (effect other than "anything"): 4600 of 15983 functions  28.78%
+frame contracts for every host that satisfies the WASI interface contract: 15983 of 15983 functions  100.00%   [pure 1297, writes 2616, writes+globals 516, writes+grows 48, writes+grows+globals 11506]
+host-interaction report: 96 exported functions; of 678 (export, import) pairs, 0 are proved "never called"
+time: lean 6502s (cpu 6602s)   differential runs 270s
+outcomes on the model: exit 272, timeout 1, trap 135
+host calls on the model: 6594   calls that were given a pointer out of bounds: 0
+  FAIL rustwasi/w_alloc_stress/rustc-O0 [long] model: timeout ; node: status exit, model timeout; wasmtime: status exit, model timeout
+wall time: 3418s

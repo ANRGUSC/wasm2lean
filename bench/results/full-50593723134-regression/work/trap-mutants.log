@@ -1,0 +1,15 @@
+ok   none                                     passes         27 cases (11 of one instance, 6 of several, 5 WASI, 5 WASI of several), 163 steps: all of direct, cps, link, link-cps agree and every stated expectation holds
+ok   link-callee-not-written-back             killed         chain-three-levels-overlapping, indirect-and-reentrant, imported-host-function-traps-in-callee, wasi-two-instances-library-traps
+ok   link-exit-callee-not-written-back        killed         wasi-two-instances-library-exits
+ok   link-toplevel-rollback                   killed         callee-writes, three-levels-overlapping, trap-after-trap, loop-some-iterations, import-returns-then-trap, import-traps, call-indirect, grow-then-trap, recursion, shared-memory-and-global, chain-three-levels-overlapping, indirect-and-reentrant, start-function-traps-owner-survives, imported-host-function-traps-in-callee, wasi-two-instances-app-traps, wasi-two-instances-library-traps, wasi-two-instances-outside-refuses
+ok   link-toplevel-exit-rollback              killed         wasi-two-instances-app-exits, wasi-two-instances-library-exits, wasi-two-instances-outside-refuses
+ok   link-stale-caller-snapshot               killed         chain-three-levels-overlapping, imported-host-function-traps-in-callee, wasi-two-instances-library-traps
+ok   link-indirect-stale-caller-snapshot      killed         indirect-and-reentrant
+ok   link-outside-trap-drops-globals          killed         wasi-two-instances-outside-refuses
+ok   link-outside-exit-drops-globals          killed         wasi-two-instances-app-exits, wasi-two-instances-library-exits, wasi-two-instances-outside-refuses
+ok   link-outside-trap-drops-memory           killed         wasi-two-instances-outside-refuses
+ok   runner-link-invoke-rollback              killed         callee-writes, three-levels-overlapping, trap-after-trap, loop-some-iterations, import-returns-then-trap, import-traps, call-indirect, grow-then-trap, recursion, shared-memory-and-global, chain-three-levels-overlapping, indirect-and-reentrant, imported-host-function-traps-in-callee
+ok   runner-link-instantiation-rollback       killed         start-function-traps-owner-survives, second-data-segment-does-not-fit
+ok   runner-instance-rollback                 killed         callee-writes, three-levels-overlapping, trap-after-trap, loop-some-iterations, import-returns-then-trap, import-traps, call-indirect, grow-then-trap, recursion
+ok   wasi-reader-after-trap-on-initial-store  killed         wasi-output-then-trap, wasi-host-write-then-callee-trap, wasi-readers-that-trap
+13 mutants, 13 killed by bench/trap_store.py; the unmodified copy passes  (61 s)

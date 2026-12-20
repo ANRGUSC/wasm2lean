@@ -71,3 +71,11 @@
 2026-12-20 05:16:10 run=full-50584470611-heldout commit=a0bc07b08b1ab78d9d5f07fb8040b8bdbe106c22 dirty=no filter=None modules=85
 2026-12-20 05:24:59 run=full-50584470611-summaries-heldout commit=a0bc07b08b1ab78d9d5f07fb8040b8bdbe106c22 dirty=no filter=None modules=85 kind=summaries
 2026-12-20 05:43:51 run=full-50584470611-rust-heldout commit=a0bc07b08b1ab78d9d5f07fb8040b8bdbe106c22 dirty=no filter=None modules=35 track=rust
+2026-12-20 06:57:52 run=full-50593723134-rustwasi-heldout commit=72bc76bd7d50ade37356a3912259e7f581451619 dirty=no filter=None modules=12 track=rustwasi resume=yes
+2026-12-20 06:57:58 run=full-50593723134-wasi-heldout commit=72bc76bd7d50ade37356a3912259e7f581451619 dirty=yes filter=None modules=20 track=wasi resume=yes
+2026-12-20 06:58:24 run=full-50593723134-props-heldout commit=72bc76bd7d50ade37356a3912259e7f581451619 dirty=no filter=None modules=85 kind=properties
+2026-12-20 07:00:40 run=full-50593723134-floats-heldout commit=72bc76bd7d50ade37356a3912259e7f581451619 dirty=no filter=None modules=51 track=floats
+2026-12-20 07:00:42 run=full-50593723134-multi-heldout commit=72bc76bd7d50ade37356a3912259e7f581451619 dirty=yes filter=None modules=13 track=multi
+2026-12-20 07:02:59 run=full-50593723134-heldout commit=72bc76bd7d50ade37356a3912259e7f581451619 dirty=no filter=None modules=85
+2026-12-20 07:11:53 run=full-50593723134-summaries-heldout commit=72bc76bd7d50ade37356a3912259e7f581451619 dirty=no filter=None modules=85 kind=summaries
+2026-12-20 07:31:11 run=full-50593723134-rust-heldout commit=72bc76bd7d50ade37356a3912259e7f581451619 dirty=no filter=None modules=35 track=rust

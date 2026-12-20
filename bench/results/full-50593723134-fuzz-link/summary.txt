@@ -1,0 +1,85 @@
+== multi fuzz-link, run full-50593723134-fuzz-link, commit 72bc76b ==
+builds: 292   programs: 292   modules: 876   programs whose every run agrees with Node and wasmtime: 273
+items (build x case): 3942
+  every module lifted completely                    2853  72.37%
+  modules and link certificate kernel-certified     2853  72.37%
+  agree with both runtimes                          3940  99.95%
+    the two runtimes agree with each other on 3940; the model agrees with Node on 3942, with wasmtime on 3940
+  ALL THREE                                         2852  72.35%
+  fuzz  ttf    2852/3942
+link certificates accepted by the kernel: 292 of 292 builds   (link theorems: 3898)
+modules certified: 810 of 876   functions: 4597   equations checked: 23042
+function imports: 2730, of which 2730 are bound to another instance (one link equation each) and 0 go outside
+instances that keep a table of their own (frame contracts apply inside the program): 876 of 876
+time: lean 1424s (link files 201s)   differential runs 98s
+runs skipped because the model reached an instruction without semantics: 87
+outcomes on the model: ok 2981, trap 961
+  FAIL fuzzlink/fuzz0235/ttf [func#1] model {"kind": "ok", "vals": ["i64:18444492273895866368"]}, node {"kind": "ok", "vals": ["i64:18444492273895866368"]}, wasmtime {"kind": "ok", "vals": ["i64:9221120237041090560"]}
+  FAIL fuzzlink/fuzz0271/ttf [func#0] model {"kind": "ok", "vals": ["i64:18444492273895866368"]}, node {"kind": "ok", "vals": ["i64:18444492273895866368"]}, wasmtime {"kind": "ok", "vals": ["i64:18446744073172680704"]}
+  ERROR fuzzlink/fuzz0005/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0006/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0007/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0011/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0016/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0017/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0022/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0026/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0027/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0029/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0030/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0033/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0036/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0038/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0039/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0042/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0074/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0079/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0083/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0090/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0096/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0099/ttf lift: a partial 2 skipped 0
+  ERROR fuzzlink/fuzz0118/ttf lift: a partial 2 skipped 0
+  ERROR fuzzlink/fuzz0120/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0126/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0135/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0147/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0154/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0160/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0164/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0180/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0191/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0192/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0193/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0194/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0195/ttf lift: a partial 2 skipped 0
+  ERROR fuzzlink/fuzz0197/ttf lift: a partial 2 skipped 0
+  ERROR fuzzlink/fuzz0199/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0201/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0205/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0207/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0212/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0214/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0226/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0228/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0229/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0238/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0242/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0250/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0251/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0253/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0256/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0258/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0261/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0263/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0267/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0268/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0271/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0278/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0279/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0280/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0288/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0290/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0291/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0296/ttf lift: a partial 1 skipped 0
+  ERROR fuzzlink/fuzz0298/ttf lift: a partial 1 skipped 0
+wall time: 762s

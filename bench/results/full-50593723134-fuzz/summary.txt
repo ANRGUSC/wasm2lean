@@ -1,0 +1,12 @@
+== fuzz split, run full-50593723134-fuzz ==
+modules: 300/300 clean   programs: 300
+items (exported functions): 1348
+  lifted completely      1348  100.00%
+  kernel-certified       1348  100.00%
+  agree with V8          1348  100.00%
+  ALL THREE              1348  100.00%
+  fuzz ttf                1348/1348
+equations checked: 14781   wasm instructions lifted: 67201   vectors: 7920 (traps: 1863)
+frame contracts (kernel-checked effect other than "anything"): 1176 of 1894 functions  62.09%   [globals 1083, top 718, writes+globals 93]
+time: lift 2.4s  lean 664.8s  difftest 20.7s
+wall time: 345s

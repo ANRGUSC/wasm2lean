@@ -1261,6 +1261,9 @@ evaluation dependency.
 Use `python3 -m wasm2lean` from the repository root or install the package
 locally with `pip install -e .`. For proof requests, status 0 indicates success,
 1 indicates an unmet request and 2 indicates a command-line usage error.
+For `equiv`, the exit status reflects observational equivalence. Whole-state
+proofs have their own verdicts and hypotheses, even when the corresponding
+observational proof remains open.
 A missing proof may be out of scope, unfinished, or an open condition.
 Failure alone gives no counterexample. `check --report FILE` records the
 selected function indices or whole-module scope. A control selects a supported
@@ -1309,17 +1312,19 @@ regression, Rust properties, large modules and independent checks have
 separate workflows that can be started manually. Fresh run names isolate
 benchmark results from committed reports.
 
-The full regression runs 31 steps in 17 groups. Two runs exercised the
-lookup and equation-file changes, first on `ad05520` and then on `a0bc07b`
-after the final H merge. Wall time below sums the steps, many of which
-ran concurrently. Peak memory is the largest RSS of a single process.
+The full regression runs 31 steps in 17 groups. Three runs exercised the
+lookup and equation-file changes. The second includes H's Rust evidence,
+and the third includes H's separate reporting of assumptions for each
+equivalence proof. Wall time below sums the steps, many of which ran
+concurrently. Peak memory is the largest RSS of a single process.
 
 | Run | Steps passed | Wall seconds | CPU seconds | Peak MB | Individual changes |
 |---|---:|---:|---:|---:|---|
-| [Before final H merge](results/c2-I-regression/REGRESSION.md) | 30 / 31 | 29,134 | 60,406 | 7,173 | [None](results/c2-I-regression/comparison.txt) |
-| [After final H merge](results/full-50584470611-regression/REGRESSION.md) | 30 / 31 | 27,733 | 56,960 | 7,174 | [One gain, zero losses](results/full-50584470611-regression/comparison.txt) |
+| [Preliminary, ad05520](results/c2-I-regression/REGRESSION.md) | 30 / 31 | 29,134 | 60,406 | 7,173 | [None](results/c2-I-regression/comparison.txt) |
+| [Rust evidence, a0bc07b](results/full-50584470611-regression/REGRESSION.md) | 30 / 31 | 27,733 | 56,960 | 7,174 | [One gain, zero losses](results/full-50584470611-regression/comparison.txt) |
+| [Final H merge, 72bc76b](results/full-50593723134-regression/REGRESSION.md) | 30 / 31 | 25,782 | 53,052 | 6,145 | [None](results/full-50593723134-regression/comparison.txt) |
 
-The post-merge run reproduced the original corpus equivalence proofs for
+All three runs reproduced the original corpus equivalence proofs for
 1,018 / 1,060 loop-free development pairs and 126 / 141 held-out pairs.
 Both interpreters passed 27,177 core commands and both linking interpreters
 passed 27,590. All four had zero failures. The controls covered 110 cases
@@ -1338,25 +1343,27 @@ and agreement separately. It covers 20,688 items and 62,064 verdicts per run.
 The 3,359 held-out generated exports are outside these regression steps.
 On the second run only, the unoptimised Rust WASI allocator's `long` case
 finished within 120 seconds. Both reference runtimes agreed with it.
-The [new result](results/full-50584470611-rustwasi-dev/summary.txt) is
-408 / 408. The campaign table keeps the original 407 / 408.
+That [repeat](results/full-50584470611-rustwasi-dev/summary.txt) scored
+408 / 408. The [final run](results/full-50593723134-rustwasi-dev/summary.txt)
+and the campaign table both record 407 / 408.
 
 The rows marked “uncommitted changes” reflect rebuilt manifests. Compared
 with the tracked files, 42 float builds, 20 WASI builds and six linked
 submodules changed byte counts. The linking group also regenerated its
 fuzz inputs from seed 0. The input lists and split assignments for the
 seven tracks stayed fixed. See the manifest diffs and logs from the
-[first](https://github.com/ANRGUSC/wasm2lean/actions/runs/50578708530)
-and [second](https://github.com/ANRGUSC/wasm2lean/actions/runs/50584470611)
-runs. Both sets of held-out repeats are in the [touch log](results/HELDOUT_TOUCHES.log).
+[first](https://github.com/ANRGUSC/wasm2lean/actions/runs/50578708530),
+[second](https://github.com/ANRGUSC/wasm2lean/actions/runs/50584470611)
+and [third](https://github.com/ANRGUSC/wasm2lean/actions/runs/50593723134)
+runs. Every held-out repeat is in the [touch log](results/HELDOUT_TOUCHES.log).
 
 To check the published run locally, use the following commands. The first
 reports losses relative to the original results. The second recomputes
 all 31 decisions from the logs and exits with status 1 for the WASI miss.
 
 ```sh
-python3 bench/campaign_totals.py --compare full-50584470611
-python3 bench/regress.py --name full-50584470611 --recheck
+python3 bench/campaign_totals.py --compare full-50593723134
+python3 bench/regress.py --name full-50593723134 --recheck
 ```
 
 For a fresh workflow run, extract each artifact into its own

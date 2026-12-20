@@ -1,0 +1,21 @@
+== rust track, heldout split, run full-50593723134-rust-heldout ==
+modules: 35/35 clean   programs: 7
+items (exported functions): 230
+  lifted completely       230  100.00%
+  kernel-certified        230  100.00%
+  agree with V8           230  100.00%
+  ALL THREE               230  100.00%
+  nostd rustc-O0             24/24  
+  nostd rustc-O1             24/24  
+  nostd rustc-O3             24/24  
+  nostd rustc-Os-lto         24/24  
+  nostd wopt-O3              24/24  
+  std  rustc-O0             22/22  
+  std  rustc-O1             22/22  
+  std  rustc-O3             22/22  
+  std  rustc-Os-lto         22/22  
+  std  wopt-O3              22/22  
+equations checked: 19207   wasm instructions lifted: 230273   vectors: 3680 (traps: 57)
+frame contracts (kernel-checked effect other than "anything"): 2179 of 2179 functions  100.00%   [globals 1, pure 286, writes 324, writes+globals 222, writes+grows 15, writes+grows+globals 1331]
+time: lift 2.2s  lean 756.5s  difftest 5.5s
+wall time: 415s

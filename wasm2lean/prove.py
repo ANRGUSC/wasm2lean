@@ -478,6 +478,33 @@ def run_module(ml, outdir, jobs=1, timeout=1800, mutate=None, only=None, check=N
         e['terminates'] = verdict(F, 'oofx', 'false', res, ax, failed('oofx'))
         e['obs'] = not failed('obsx')
         e['sep'] = done.get(F + '.sx', 0)
+    # Lean writes no .olean for a file with an error, so one function whose proof failed (a
+    # `simp` out of steps, say) would leave the comparisons of builds without any summary of
+    # the module.  The file is compiled once more without the functions whose proofs failed
+    # and the functions that use their summaries (callers, transitively).  The verdicts above
+    # stand as they are: this second file only gives the comparisons something to import, and
+    # a comparison that names a function left out fails in its own lines.
+    if bad and not r['timed_out'] and not tbad:
+        drop = set(f for f, sp in spans.items() if any(a <= ln <= b for a, b in sp.values() for ln in bad))
+        todo = list(drop)
+        while todo:
+            for g in P.callers.get(todo.pop(), ()):
+                if g not in drop:
+                    drop.add(g)
+                    todo.append(g)
+        text2, spans2, _ = P.file([f for f in funcs if f not in drop], [ml.name])
+        if mutate:
+            text2 = mutate(text2)
+        with open(os.path.join(outdir, path), 'w') as fh:
+            fh.write(text2)
+        t1 = time.time()
+        r2 = C.run_lean(['-o', path[:-5] + '.olean', path], outdir, C.LIB + os.pathsep + outdir, timeout)
+        rep['again'] = {'left_out': sorted(drop), 'wall': time.time() - t1, 'timed_out': r2['timed_out'],
+                        'olean': os.path.exists(stale), 'errors': len(ERR.findall(r2['out']))}
+        # the file of the first attempt stays next to it, for the error messages
+        with open(os.path.join(outdir, ml.name, 'Prove.first.lean'), 'w') as fh:
+            fh.write(text)
+        P.file(funcs, [ml.name])      # tables_span and the plan as for the first file
     return rep
 
 
@@ -718,7 +745,7 @@ def equiv_file(PA, PB, pairs, name, state=True):
     lines += ['namespace %s\n' % name]
     spans, skipped = {}, {}
     n = sum(x.count('\n') + 1 for x in lines)
-    tied = {}
+    tied, tied_sp = {}, {}
     for idx, (label, fa, fb) in enumerate(pairs):
         for key, mk in ((idx, equiv_command), (('state', idx), state_command if state else None)):
             if mk is None:
@@ -730,12 +757,16 @@ def equiv_file(PA, PB, pairs, name, state=True):
             m = re.search(r'^-- globals that start equal besides the stack pointer \(first build, second build\): (.*)$', cmd, re.M)
             if m:
                 tied[key] = m.group(1)
+            m = re.search(r'^-- the stack pointers start equal, one build has no frame: (.*)$', cmd, re.M)
+            if m:
+                tied_sp[key] = m.group(1)
             k = cmd.count('\n') + 1
             spans[key] = (n + 1, n + k)
             lines += [cmd, '']
             n += k + 1
     lines.append('end %s' % name)
     equiv_file.tied = tied
+    equiv_file.tied_sp = tied_sp
     return '\n'.join(lines) + '\n', spans, skipped
 
 
@@ -750,7 +781,7 @@ def run_equiv(repA, repB, pairs, outdir, timeout=1800, mutate=None, name=None, s
     A, B = PA.ml, PB.ml
     name = name or 'Equiv_%s__%s' % (A.name, B.name)
     text, spans, skipped = equiv_file(PA, PB, pairs, name, state=state)
-    tied = equiv_file.tied
+    tied, tied_sp = equiv_file.tied, equiv_file.tied_sp
     out = {'pairs': [], 'wall': 0.0, 'out': '', 'file': name + '.lean'}
     res, ax, done, bad, timed_out = {}, {}, {}, [], False
     usable = repA['certified'] and repB['certified']
@@ -790,6 +821,8 @@ def run_equiv(repA, repB, pairs, outdir, timeout=1800, mutate=None, name=None, s
         e['data'] = [dn[h] for h in named if h in dn]
         if key in tied:
             e['tied'] = tied[key]
+        if key in tied_sp:
+            e['tied_sp'] = tied_sp[key]
         if rhs != 'True':
             e['residual'] = rhs
             if notes:

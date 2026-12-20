@@ -19,7 +19,7 @@ PY
 cd "$top/lean"
 lake build Showcase.WasiCopyStep Showcase.WasiFrameWrites
 export LEAN_PATH="$out:$top/lean/.lake/build/lib/lean"
-for f in CatWrappers CatLoop CatStdinLoop CatStdinConcrete; do
+for f in CatWrappers CatLoop CatStdinLoop CatStdinConcrete CatStdinDrain; do
   cp "$here/$f.lean" "$out/$f.lean"
   (
     cd "$out"
@@ -33,11 +33,12 @@ import re
 import sys
 
 p = Path(sys.argv[1])
-s = (p / "CatStdinConcrete-axioms.log").read_text()
+s = (p / "CatStdinConcrete-axioms.log").read_text() + (p / "CatStdinDrain-axioms.log").read_text()
 required = ("stdin_read_from_modeled_fd", "result_fields", "copied_prefix_at_write",
-            "stdout_write_from_modeled_fd", "actual_iteration", "actual_eof")
+            "stdout_write_from_modeled_fd", "actual_iteration", "actual_eof",
+            "next_ready", "drains_to_actual_outer_eof")
 for name in required:
-    m = re.search(r"^'CatStdinConcrete\." + name + r"' depends on axioms: \[([^\]]+)\]$", s, re.M)
+    m = re.search(r"^'CatStdin(?:Concrete|Drain)\." + name + r"' depends on axioms: \[([^\]]+)\]$", s, re.M)
     if not m or not set(map(str.strip, m[1].split(","))) <= {"Classical.choice", "Quot.sound", "propext"}:
         raise SystemExit("exact guest kernel-only gate failed: " + name)
 PY

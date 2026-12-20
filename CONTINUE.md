@@ -80,10 +80,12 @@ it in the background, report every kill as "Lean did not finish").
 
        python3 -u bench/run.py eval --split dev --track large --name c2-C3-large-dev -j 1 --lean-jobs 1 --timeout 12000 --resume
 
-5. **C: OOD large modules** (9 npm binaries in `bench/tracks/large/ood.json`, fetched by
-   `bench/tracks/large/fetch_ood.py` into a directory outside the repo). Run alone, hours:
+5. **C: OOD large modules** (9 npm binaries in `bench/tracks/large/ood.json`, pinned by
+   hash, never committed). Fetch them (into `bench/build/ood-large`, which git ignores; the
+   general `bench/fetch_npm.py LIST OUTDIR` does the same), then run alone, hours:
 
-       python3 -u bench/wild.py --dir <ood dir> --name c2-C2-large-ood --prefix O_ --by-size --resume -j 1 --timeout 30000
+       python3 -I bench/tracks/large/fetch_ood.py
+       python3 -u bench/wild.py --dir bench/build/ood-large --name c2-C2-large-ood --prefix O_ --by-size --resume -j 1 --timeout 30000
 
    `brotli_wasm` was run in C and `tree_sitter` was used to find the equation-file problem:
    neither is a first touch (the touch log says so). The other seven are.

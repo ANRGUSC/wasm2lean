@@ -24,7 +24,7 @@ V8 on results, traps and the final memory hash. One Lean process at a time
 @@C_HELDOUT@@
 
 **Out of distribution** (`bench/tracks/large/ood.json`): nine binaries from npm packages,
-neither written nor compiled here, pinned by hash, fetched by `bench/tracks/large/fetch_ood.py`
+neither written nor compiled here, pinned by hash, fetched by `bench/tracks/large/fetch_ood.py` (or `bench/fetch_npm.py`)
 and never committed. No reference behaviour, so the measure is lifting and certification.
 First touch for all but `brotli_wasm` (logged in `HELDOUT_TOUCHES.log`).
 

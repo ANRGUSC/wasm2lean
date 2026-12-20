@@ -24,7 +24,7 @@ the track.  Binaries go to bench/build/rust/ and are not committed.
 Needs: rustc with the wasm32-unknown-unknown target (`rustup target add wasm32-unknown-unknown`)
 and binaryen's wasm-opt (tools/node_modules).
 """
-import argparse, os, subprocess, sys, tempfile
+import argparse, json, os, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -36,11 +36,16 @@ import build as B       # noqa: E402
 SRC = os.path.join(HERE, 'src')
 OUT = os.path.join(BENCH, 'build', 'rust')
 
+# rustc embeds absolute panic locations in the data section. Keep the
+# campaign worktree prefix fixed across checkouts, including Actions.
+SOURCE_PREFIX = os.path.dirname(BENCH) + '=/home/user/w2l-H'
+
 # A stack of 64 KiB instead of the default 1 MiB and an initial memory of 4 pages: the stack is
 # placed first, so running out of it is a trap and not a silent overwrite.  `__heap_base` is
 # exported because the harness writes its input buffers there; std's allocator does not use
 # that area (it obtains every page with `memory.grow`), so the buffers and the heap are apart.
 BASE = ['rustc', '--edition', '2021', '--target', 'wasm32-unknown-unknown', '--crate-type', 'cdylib',
+        '--remap-path-prefix', SOURCE_PREFIX,
         '-C', 'panic=abort', '-C', 'strip=debuginfo', '-C', 'link-arg=-zstack-size=65536',
         '-C', 'link-arg=--initial-memory=262144', '-C', 'link-arg=--export=__heap_base', '-A', 'warnings']
 CONFIGS = {
@@ -141,6 +146,7 @@ def check():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--check', action='store_true')
+    ap.add_argument('--programs', nargs='+', help='build only these programs and verify the frozen manifest')
     a = ap.parse_args()
     if a.check:
         raise SystemExit(1 if check() else 0)
@@ -153,6 +159,11 @@ def main():
     split = track.freeze('rust', sources, strata,
                          note='hand-written Rust programs (no_std and std) for wasm32-unknown-unknown; frozen after the '
                               'sources compiled and before any of them was lifted, run or proved against')
+
+    if a.programs:
+        jobs = [j for j in jobs if j[1] in a.programs]
+        if {j[1] for j in jobs} != set(a.programs):
+            ap.error('unknown Rust program')
 
     def do(job):
         fam, prog, src = job
@@ -173,7 +184,13 @@ def main():
         print('BUILD FAIL', mid, '::', log[:400].replace('\n', ' | '))
     if failures:
         raise SystemExit(1)
-    track.write_manifest('rust', modules)
+    if a.programs:
+        with open(track.manifest_path('rust')) as f:
+            expected = [m for m in json.load(f)['modules'] if m['prog'] in a.programs]
+        if modules != expected:
+            raise SystemExit('rebuilt modules differ from the frozen manifest')
+    else:
+        track.write_manifest('rust', modules)
 
 
 if __name__ == '__main__':

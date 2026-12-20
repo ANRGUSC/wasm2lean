@@ -300,7 +300,8 @@ class Prover(Props):
                                ('obsx', 'FRes.obs', 'w2l_obsx')):
             out.append((kind, opt + 'w2l_summary %s.%s %s%s :\n    %s (%s)%s := by\n  %s [%s.sx]' % (
                 F, kind, params, hyps, obs, lhs, around, tac, F)))
-        out.append(('axioms', '#print axioms %s.trapsx\n#print axioms %s.oofx' % (F, F)))
+        out.append(('axioms', '\n'.join('#print axioms %s.%s' % (F, k)
+                                         for k in ('sx', 'obsx', 'trapsx', 'oofx'))))
         return out
 
     def file(self, funcs, imports):
@@ -418,7 +419,8 @@ def run_module(ml, outdir, jobs=1, timeout=1800, mutate=None, only=None, check=N
     for n, k, i in ml.m.exports:
         if k == 0:
             exports.setdefault(i, n.decode('utf8', 'replace'))
-    rep = {'check': ck, 'sp': P.sp, 'functions': {}, 'wall': 0.0, 'out': '', 'certified': bool(ck['ok'] and not ck['bad'])}
+    rep = {'check': ck, 'sp': P.sp, 'functions': {}, 'wall': 0.0, 'out': '',
+           'certified': bool(ck['ok'] and not ck['bad'] and C.audit_clean(ck['audit']))}
     for f in funcs:
         d = P.info[f]
         rep['functions'][f] = {'name': exports.get(f) or names.get(f, ''), 'kind': P.kind(f), 'attempted': d['ok'],
@@ -455,6 +457,10 @@ def run_module(ml, outdir, jobs=1, timeout=1800, mutate=None, only=None, check=N
     rep['wall'] = time.time() - t0
     rep['out'] = r['out']
     rep['timed_out'] = r['timed_out']
+    rep['rc'] = r['rc']
+    # A process stopped by the memory watchdog may already have printed some
+    # verdicts. Do not promote a prefix of the file to completed checks.
+    interrupted = r['timed_out'] or r['rc'] < 0
     bad = [int(x) for x in ERR.findall(r['out'])]
     res, ax, done = parse(r['out'])
     ta, tb = P.tables_span
@@ -464,19 +470,19 @@ def run_module(ml, outdir, jobs=1, timeout=1800, mutate=None, only=None, check=N
 
         def failed(kind, f=f, sp=sp, F=F):
             a, b = sp[kind]
-            return (r['timed_out'] or any(a <= ln <= b for ln in bad) or ('%s.%s' % (F, kind)) not in done
+            return (interrupted or any(a <= ln <= b for ln in bad) or ('%s.%s' % (F, kind)) not in done
                     or (tbad and bool(P.info.get(f, {}).get('hp'))))
         e = rep['functions'][f]
         if 'loop_nt' in sp:
             def lfailed(kind, sp=sp):
                 a, b = sp[kind]
-                return r['timed_out'] or any(a <= ln <= b for ln in bad)
+                return interrupted or any(a <= ln <= b for ln in bad)
             e['loop']['no_trap'] = loop_verdict(F, res, ax, lfailed, r['out'], sp)
             continue
-        e['tree'] = not failed('sx')
+        e['tree'] = not failed('sx') and axioms_ok(ax.get(ml.name + '.' + F + '.sx'))
         e['no_trap'] = verdict(F, 'trapsx', 'false', res, ax, failed('trapsx'))
         e['terminates'] = verdict(F, 'oofx', 'false', res, ax, failed('oofx'))
-        e['obs'] = not failed('obsx')
+        e['obs'] = not failed('obsx') and axioms_ok(ax.get(ml.name + '.' + F + '.obsx'))
         e['sep'] = done.get(F + '.sx', 0)
     # Lean writes no .olean for a file with an error, so one function whose proof failed (a
     # `simp` out of steps, say) would leave the comparisons of builds without any summary of
@@ -484,7 +490,7 @@ def run_module(ml, outdir, jobs=1, timeout=1800, mutate=None, only=None, check=N
     # and the functions that use their summaries (callers, transitively).  The verdicts above
     # stand as they are: this second file only gives the comparisons something to import, and
     # a comparison that names a function left out fails in its own lines.
-    if bad and not r['timed_out'] and not tbad:
+    if bad and not interrupted and not tbad:
         drop = set(f for f, sp in spans.items() if any(a <= ln <= b for a, b in sp.values() for ln in bad))
         todo = list(drop)
         while todo:
@@ -500,7 +506,7 @@ def run_module(ml, outdir, jobs=1, timeout=1800, mutate=None, only=None, check=N
         t1 = time.time()
         r2 = C.run_lean(['-o', path[:-5] + '.olean', path], outdir, C.LIB + os.pathsep + outdir, timeout)
         rep['again'] = {'left_out': sorted(drop), 'wall': time.time() - t1, 'timed_out': r2['timed_out'],
-                        'olean': os.path.exists(stale), 'errors': len(ERR.findall(r2['out']))}
+                        'olean': os.path.exists(stale), 'errors': len(ERR.findall(r2['out'])), 'rc': r2['rc']}
         # the file of the first attempt stays next to it, for the error messages
         with open(os.path.join(outdir, ml.name, 'Prove.first.lean'), 'w') as fh:
             fh.write(text)
@@ -738,7 +744,7 @@ def state_command(PA, PB, idx, label, fa, fb):
 
 def equiv_file(PA, PB, pairs, name, state=True):
     """pairs: [(label, function of A, function of B)].
-    Returns (text, {key: (first line, last line)}, {key: reason not attempted}); the key of the
+    Returns text, spans, skipped reasons and the two maps of tied globals. The key of the
     equivalence of observations of pair i is i, that of the whole state ('state', i)."""
     A, B = PA.ml, PB.ml
     lines = ['import Wasm2Lean', 'import %s.Prove' % A.name, 'import %s.Prove' % B.name] + A.OPTIONS
@@ -765,9 +771,9 @@ def equiv_file(PA, PB, pairs, name, state=True):
             lines += [cmd, '']
             n += k + 1
     lines.append('end %s' % name)
-    equiv_file.tied = tied
-    equiv_file.tied_sp = tied_sp
-    return '\n'.join(lines) + '\n', spans, skipped
+    # Each comparison runs in its own worker. Never share the hypotheses of
+    # concurrent comparisons via attributes on the function object.
+    return '\n'.join(lines) + '\n', spans, skipped, tied, tied_sp
 
 
 def run_equiv(repA, repB, pairs, outdir, timeout=1800, mutate=None, name=None, state=True):
@@ -780,8 +786,7 @@ def run_equiv(repA, repB, pairs, outdir, timeout=1800, mutate=None, name=None, s
     PA, PB = repA['prover'], repB['prover']
     A, B = PA.ml, PB.ml
     name = name or 'Equiv_%s__%s' % (A.name, B.name)
-    text, spans, skipped = equiv_file(PA, PB, pairs, name, state=state)
-    tied, tied_sp = equiv_file.tied, equiv_file.tied_sp
+    text, spans, skipped, tied, tied_sp = equiv_file(PA, PB, pairs, name, state=state)
     out = {'pairs': [], 'wall': 0.0, 'out': '', 'file': name + '.lean'}
     res, ax, done, bad, timed_out = {}, {}, {}, [], False
     usable = repA['certified'] and repB['certified']
@@ -794,7 +799,8 @@ def run_equiv(repA, repB, pairs, outdir, timeout=1800, mutate=None, name=None, s
         r = C.run_lean([name + '.lean'], outdir, C.LIB + os.pathsep + outdir, timeout)
         out['wall'] = time.time() - t0
         out['out'] = r['out']
-        timed_out = r['timed_out']
+        out.update(rc=r['rc'], timed_out=r['timed_out'])
+        timed_out = r['timed_out'] or r['rc'] < 0
         bad = [int(x) for x in ERR.findall(r['out'])]
         res, ax, done = parse(r['out'])
     def one(key, nm):

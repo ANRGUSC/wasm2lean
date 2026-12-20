@@ -1087,6 +1087,35 @@ traps where V8, Node and wasmtime trap, with the same output before it. Frame co
 hold for every function of both tracks (for the WASI track: for every host that
 satisfies the interface contract).
 
+### Rust property protocol
+
+The initial local development smoke test found that rustc embeds the checkout
+path in panic messages. In a longer checkout 145 of 180 modules changed size.
+No held-out property was evaluated. The Rust builder now remaps that prefix to
+`/home/user/w2l-H`. The full rebuild with rustc 1.97.0 and the locked optimizer
+matches all 180 manifest entries, including sizes. The original manifest did
+not record binary hashes. Each new property shard records them.
+
+`bench/rust_shards.py` partitions a split by program and balances by total
+module size. All five builds of a program run together. Each worker uses
+`prove_run.py -j 2 --resume`, the original 4,000,000 simp steps and 900 s timeout,
+and `bench/watch_rust.sh` (7,000,000 kB of resident memory per Lean process).
+There are 16 independent dev jobs, followed by 4 held-out jobs on clean
+checkouts. Collect with `python3 bench/rust_shards.py collect SPLIT DIR`, where
+DIR contains the extracted artifacts in separate subdirectories. The collector
+checks shard membership, common commit, every module and export pair, and
+preserves the held-out log lines. No pickle files move between workers.
+
+The module check now requires clean equation and decode audits before
+reporting any properties or counting frame contracts. Tree and observation
+summaries also print their axioms. Comparisons keep their tied-global
+hypotheses local to the worker. A Lean process stopped by a signal no longer
+contributes a prefix of verdicts. An ordinary elaboration error can still
+leave useful theorems for other functions. A second compilation omits failed
+functions and their transitive callers solely to produce an importable file.
+The original verdicts stand. Controls exercise an unused extra axiom and a
+deliberately broken summary alongside unaffected comparisons.
+
 ### Not done in H
 
 - The allocation-failure handler path (`handle_alloc_error` with a custom handler) and

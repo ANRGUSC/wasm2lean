@@ -91,7 +91,7 @@ def check(ml, outdir, jobs=1, timeout=900, split=None, only=None, keep_going=Fal
       out        everything Lean printed
       bad        names of declarations with errors (None for an error elsewhere)
       audit      dict(theorems, axioms, decode_axioms) or None
-      ok         no error, no timeout, audit line present
+      ok         no error, no timeout, both axiom audits clean
       wall, cpu, rss_mb (largest process), timed_out, lean_bytes
       per_file   [dict(path, rc, wall, cpu, rss_mb)]
     """
@@ -157,7 +157,7 @@ def check(ml, outdir, jobs=1, timeout=900, split=None, only=None, keep_going=Fal
         res['audit'] = dict(theorems=int(am.group(1)),
                             axioms=sorted(a.strip() for a in am.group(2).split(',') if a.strip()),
                             decode_axioms=sorted(a.strip() for a in am.group(3).split(',') if a.strip()))
-    res['ok'] = (not failed) and (not res['timed_out']) and res['audit'] is not None
+    res['ok'] = not failed and not res['timed_out'] and audit_clean(res['audit'])
     return res
 
 

@@ -65,7 +65,7 @@ LINK = ['trap-mutants', 'spec-link', 'spec-link-cps', 'multi-heldout', 'multi-de
 QUICK = ['controls', 'trap-store', 'inplace', 'spec', 'spec-cps', 'heldout', 'dev', 'fuzz', 'floats-dev', 'floats-heldout', 'wild',
          'summaries-dev', 'summaries-heldout']
 
-HEAD = re.compile(r'ALL THREE|all as expected|agree and every|FAILED|^total|^all +\d|^TOTAL|pass.*fail.*skip|not as expected|functions fully|agree with both|mutants, \d+ killed|proved equivalent: \d+ of \d+ \(\d|trap condition \(fN.trapsx\)', re.M)
+HEAD = re.compile(r'ALL THREE|^modules \d+ +functions |all as expected|agree and every|FAILED|^total|^all +\d|^TOTAL|pass.*fail.*skip|not as expected|functions fully|agree with both|mutants, \d+ killed|proved equivalent: \d+ of \d+ \(\d|trap condition \(fN.trapsx\)', re.M)
 
 
 def one(cmd, log):
@@ -82,16 +82,66 @@ def one(cmd, log):
                       'peak_rss_mb': round(ru.ru_maxrss / 1024.0, 1)}))
 
 
+# Frozen denominators and lower bounds. Keep the 100% gate even for the
+# known WASI held-out miss. A successful process alone is never a score.
+ITEMS = {
+    'dev': (1133, 1133), 'heldout': (228, 228), 'fuzz': (1348, 1348),
+    'floats-dev': (1049, 1049), 'floats-heldout': (266, 266),
+    'rust-dev': (995, 995), 'rust-heldout': (230, 230),
+    'rustwasi-dev': (407, 408), 'rustwasi-heldout': (105, 105),
+    'wasi-dev': (292, 292), 'wasi-heldout': (62, 62), 'wasi-ood': (40, 72),
+    'multi-dev': (253, 261), 'multi-heldout': (73, 73), 'fuzz-link': (2852, 3942),
+    'large-dev': (15586, 15586),
+}
+
+
 def verdict(step, rc, text):
-    """a step is good when its runner says so and nothing that must be 100% is below it"""
-    if rc != 0:
+    """Reject absent totals, smaller runs and regressions against recorded results."""
+    if rc != 0 or not text.strip():
         return False
     if step.startswith('spec'):
-        m = re.findall(r'pass\s+(\d+)\s+fail\s+(\d+)', text)
-        return bool(m) and int(m[-1][1]) == 0
-    m = re.search(r'ALL THREE\s+(\d+)\s+([\d.]+)%', text)
-    if m and step in ('dev', 'heldout', 'floats-dev', 'floats-heldout', 'wasi-dev', 'wasi-heldout', 'rust-dev', 'rust-heldout'):
-        return m.group(2) == '100.00'
+        # The linked subset is printed last. Its zero failures cannot excuse
+        # failures in the full set of scripts.
+        rows = re.findall(r'^files(?: that link instances)? (\d+) +commands (\d+) +pass (\d+) +fail (\d+) +skip (\d+)', text, re.M)
+        linked = step.startswith('spec-link')
+        expected = [(260, 65529, 27590 if linked else 27177)]
+        if linked:
+            expected.append((34, 6720, 761))
+        if len(rows) != len(expected):
+            return False
+        for row, (files, commands, minimum) in zip(rows, expected):
+            n, total, passed, failed, skipped = map(int, row)
+            if (n, total) != (files, commands) or failed or passed < minimum or passed + skipped != total:
+                return False
+        return True
+    if step in ITEMS:
+        floor, total = ITEMS[step]
+        sizes = re.findall(r'^items \([^\n]+\): (\d+)', text, re.M)
+        passed = re.findall(r'^ +ALL THREE +(\d+) +[\d.]+%', text, re.M)
+        return sizes == [str(total)] and len(passed) == 1 and floor <= int(passed[0]) <= total
+    if step in ('wild', 'floats-ood'):
+        modules, funcs, floor = (27, 427, 423) if step == 'wild' else (10, 2543, 2542)
+        m = re.search(r'^modules (\d+) +functions (\d+) +lifted (\d+) .*?certified (\d+) ', text, re.M)
+        return bool(m and (int(m[1]), int(m[2])) == (modules, funcs) and floor <= int(m[4]) <= int(m[3]) <= funcs)
+    if step.startswith('summaries-'):
+        modules, funcs, floor = (355, 1251, 595) if step == 'summaries-dev' else (85, 235, 78)
+        m = re.search(r'^all +(\d+) +(\d+) +(\d+)', text, re.M)
+        return bool(m and (int(m[1]), int(m[2])) == (modules, funcs) and floor <= int(m[3]) <= funcs)
+    if step.startswith('props-'):
+        dev = step == 'props-dev'
+        metrics = [
+            (r'frame contract .*: ', (1250, 1251), (235, 235)),
+            (r'trap condition \(fN.trapsx\): decided for ', (621, 621), (85, 85)),
+            (r'fuel bound \(fN.oofx\): decided for ', (621, 621), (85, 85)),
+            (r'proved equivalent: ', (1018, 1060), (126, 141)),
+            (r'proved equivalent on the whole state .*: ', (761, 1060), (96, 141)),
+        ]
+        for pattern, d, h in metrics:
+            floor, count = d if dev else h
+            m = re.search(pattern + r'(\d+) of (\d+)', text)
+            if not m or int(m[2]) != count or not floor <= int(m[1]) <= count:
+                return False
+        return not re.search(r'^ERROR ', text, re.M)
     return True
 
 

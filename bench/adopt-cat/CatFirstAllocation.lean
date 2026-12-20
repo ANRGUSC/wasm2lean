@@ -1,6 +1,7 @@
 /- Exact cold-start allocator prefix for the canonical first four-byte request. -/
 import Coreutils
 import Wasm2Lean.MemLemmas
+import Std.Tactic.BVDecide
 
 open Wasm2Lean
 namespace CatFirstAllocation
@@ -350,4 +351,83 @@ theorem second_malloc_returns_actual_pointer {σ : Type} (host : Host σ) (fuel 
   all_goals rfl
 
 #print axioms second_malloc_returns_actual_pointer
+/-- Warm allocator path for a sixteen-byte chunk (the class used by the
+    4-, 12- and 3-byte startup requests). Empty other bins and all bounds are
+    explicit; this does not claim arbitrary allocation succeeds. -/
+theorem warm_top_split_16_at_stack {σ : Type} (host : Host σ) (fuel : Nat)
+    (m m1 m2 m3 m4 : Mem) (w : World σ) (sp g1 request top cap : BitVec 32)
+    (reqSmall : BitVec.ult 236#32 request = false)
+    (class16 : (if BitVec.ult request 11#32 then 16#32 else (request + 19#32) &&& 496#32) = 16#32)
+    (topNonzero : top ≠ 0#32)
+    (hTop : m.load32 1624184 = some top)
+    (small : m.load32 1624160 = some 0#32)
+    (tree : m.load32 1624164 = some 0#32)
+    (dv : m.load32 1624168 = some 0#32)
+    (topsize : m.load32 1624172 = some cap)
+    (room : BitVec.ule cap 16#32 = false)
+    (s1 : m.store32 ((top+16#32).toNat+4) ((cap-16#32) ||| 1#32) = some m1)
+    (s2 : m1.store32 1624184 (top+16#32) = some m2)
+    (s3 : m2.store32 1624172 (cap-16#32) = some m3)
+    (s4 : m3.store32 (top.toNat+4) 19#32 = some m4) :
+    Coreutils.f814 host (fuel+1) m w sp g1 request =
+      .ok [.i32 (top+8#32)] ⟨m4, [.i32 sp, .i32 g1], w⟩ := by
+  have notZero : (top == 0#32) = false := beq_eq_false_iff_ne.mpr topNonzero
+  have actual16 : (bif ((bif BitVec.ult request 11#32 then 1#32 else 0#32) == 0#32)
+      then (request + 19#32) &&& 496#32 else 16#32) = 16#32 := by
+    cases h : BitVec.ult request 11#32 <;>
+      simpa [h, I32.ofBool, I32.isZero_eq] using class16
+  have spBack : sp - 16#32 + 16#32 = sp := by bv_decide
+  rw [Coreutils.f814.eq_succ, Coreutils.f814.n0.eq]
+  simp only [Coreutils.f814.n1.eq, Coreutils.f814.n4.eq, Coreutils.f814.n11.eq,
+     Coreutils.f814.n9.eq, Coreutils.f814.n16.eq, Coreutils.f814.n14.eq,
+     actual16, reqSmall, I32.ofBool, I32.isZero_eq, BitVec.reduceBEq, Bool.cond_true, Bool.cond_false,
+     BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod, Nat.zero_add, Nat.add_zero,
+     BitVec.reduceAdd, BitVec.reduceSub, BitVec.reduceOr, BitVec.reduceAnd,
+     optK, hTop, notZero, small, tree, dv, topsize, room, s1, s2, s3, s4, spBack,
+     show I32.shrU 16#32 3#32 = 2#32 from by decide,
+     show I32.shrU 0#32 2#32 = 0#32 from by decide,
+     show BitVec.ule 16#32 0#32 = false from by decide,
+     show BitVec.ult 0#32 16#32 = true from by decide]
+
+#print axioms warm_top_split_16_at_stack
+def splitWarm16 (m : Mem) (top cap : BitVec 32) : Mem :=
+  let m1 := m.write32 ((top+16#32).toNat+4) ((cap-16#32) ||| 1#32)
+  let m2 := m1.write32 1624184 (top+16#32)
+  let m3 := m2.write32 1624172 (cap-16#32)
+  m3.write32 (top.toNat+4) 19#32
+
+theorem warm_malloc_with_room {σ : Type} (host : Host σ) (fuel : Nat)
+    (m : Mem) (w : World σ) (sp g1 request top cap : BitVec 32)
+    (reqSmall : BitVec.ult 236#32 request = false)
+    (class16 : (if BitVec.ult request 11#32 then 16#32 else (request + 19#32) &&& 496#32) = 16#32)
+    (topNonzero : top ≠ 0#32)
+    (hTop : m.load32 1624184 = some top)
+    (small : m.load32 1624160 = some 0#32)
+    (tree : m.load32 1624164 = some 0#32)
+    (dv : m.load32 1624168 = some 0#32)
+    (topsize : m.load32 1624172 = some cap)
+    (room : BitVec.ule cap 16#32 = false)
+    (headFits : top.toNat+8 ≤ m.size)
+    (tailFits : (top+16#32).toNat+8 ≤ m.size)
+    (metaFits : 1624188 ≤ m.size) :
+    Coreutils.f813 host (fuel+2) m w sp g1 request =
+      .ok [.i32 (top+8#32)] ⟨splitWarm16 m top cap, [.i32 sp, .i32 g1], w⟩ := by
+  let m1 := m.write32 ((top+16#32).toNat+4) ((cap-16#32) ||| 1#32)
+  let m2 := m1.write32 1624184 (top+16#32)
+  let m3 := m2.write32 1624172 (cap-16#32)
+  have s1 : m.store32 ((top+16#32).toNat+4) ((cap-16#32) ||| 1#32) = some m1 :=
+    Mem.store32_eq_some (by omega)
+  have s2 : m1.store32 1624184 (top+16#32) = some m2 :=
+    Mem.store32_eq_some (by simp only [m1, Mem.size_write32]; omega)
+  have s3 : m2.store32 1624172 (cap-16#32) = some m3 :=
+    Mem.store32_eq_some (by simp only [m1,m2, Mem.size_write32]; omega)
+  have s4 : m3.store32 (top.toNat+4) 19#32 = some (splitWarm16 m top cap) :=
+    Mem.store32_eq_some (by simp only [m1,m2,m3, Mem.size_write32]; omega)
+  have inner := warm_top_split_16_at_stack host fuel m m1 m2 m3 (splitWarm16 m top cap) w
+    sp g1 request top cap reqSmall class16 topNonzero hTop small tree dv topsize room s1 s2 s3 s4
+  change Coreutils.f813 host ((fuel+1)+1) m w sp g1 request = _
+  rw [Coreutils.f813.eq_succ, Coreutils.f813.n0.eq, inner]
+  simp only [callRetK, decodeTuple, decodeVal]
+
+#print axioms warm_malloc_with_room
 end CatFirstAllocation

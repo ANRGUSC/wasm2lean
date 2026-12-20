@@ -151,3 +151,7 @@ Separately replay on a pinned independent checker when supported, and reject
 use of the original certificate after any change to the supplied bytes or the
 claim that certificate was issued to prove. Report any conditional proof,
 unproven host behavior, or unsupported feature explicitly.
+
+### Exact modeled iteration on the default Rust stdin branch
+
+Replay `sh bench/adopt-cat/check-stdin.sh "$module" stdin-cert`, then run `sh bench/adopt-cat/check-stdin-concrete.sh stdin-cert` from the checked-out source using the pinned toolchain. The new proof runs the exact Rust helper and nested read shim at the observed fixed frame, derives successful modeled input, verifies the tag/count record and nonaliasing writes, and uses the actual compiled stdout shim to append the same bytes. The positive branch re-enters n175 with one less loop-fuel unit; EOF reaches n108 without a write. The model assumes standard descriptors and a valid unlocked, empty-cache state at the header; individual direction-specific I/O calls are derived, not assumed. The initial module has a zero lock, cache cap and cursors, but startup still must be shown to preserve these facts when it reaches n175. Neither clean-runner adoption nor default guest normal termination is established by these theorems.

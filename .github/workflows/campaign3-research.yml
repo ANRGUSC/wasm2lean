@@ -44,7 +44,7 @@ jobs:
           export PATH="$HOME/.elan/bin:$PATH"
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           cd lean
-          lake build Wasm2Lean w2lwasi Showcase.RelationalLoop
+          lake build Wasm2Lean w2lwasi Showcase.RelationalLoop Showcase.WasiAllocate Showcase.WasiStream Showcase.ObservationProjection
           echo "LEAN_BIN=$(dirname "$(elan which lean)")" >> "$GITHUB_ENV"
       - name: Probe Rust observation projection
         if: matrix.probe == 'rust-float-projection'

@@ -23,6 +23,7 @@ rustup toolchain install 1.97.0 --profile minimal --target wasm32-wasip1
   --no-default-features --features cat --bin coreutils)
 module="$PWD/uutils/target/wasm32-wasip1/release/coreutils.wasm"
 sha256sum "$module"
+expected="$(sha256sum "$module" | cut -d ' ' -f 1)"
 ```
 
 Install the Wasm2Lean wheel in a new virtual environment and change to an empty
@@ -36,13 +37,29 @@ clean/bin/wasm2lean setup
 printf 'first line\nsecond line\n' > stdin.txt
 clean/bin/wasm2lean wasi-run "$module" --argv0 cat --stdin stdin.txt > stdout.txt
 cmp stdin.txt stdout.txt
-clean/bin/wasm2lean check "$module" --func _start --keep-custom -d cert --report check.json
+clean/bin/wasm2lean check "$module" --expect-input-sha256 "$expected" \
+  --func _start --keep-custom -d cert --report check.json
 ```
 
 The last command requests a lifting certificate for `_start` and reachable
 functions with the exact input bytes. Do not count a partial or unavailable
 certificate as a verified run. That certificate, even if accepted, is also not
 the semantic correctness theorem below.
+
+## Evidence so far
+
+A clean local wheel installation built all 90 Lean and executable setup jobs.
+The compiled upstream WASI module was 1,220,658 bytes (SHA-256
+`ec74b62f4761012d8d2b55393454eea8a93411553f2d95eedda3f576168dec08`
+for that build). The installed CLI exited normally and exactly reproduced
+empty, 13-byte multiline, and 65,792-byte binary inputs. The last example
+made three modeled reads and two modeled writes. This is smoke evidence only.
+
+`lean/Showcase/WasiStream.lean` checks reusable host-side obligations about
+stdin prefix consumption, scatter order, stdout accumulation, and preservation
+of the complete transcript when the guest transfers exactly the consumed
+prefix. They do not establish that the compiled guest transfers that prefix
+or preserves their memory side conditions.
 
 ## Functional proof gate (open)
 

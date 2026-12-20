@@ -18,7 +18,7 @@ equation were accepted by the kernel with a clean audit, and the three runs agre
 A case is {"name", "args": [...], "env": {...}, "stdin": "text", "stdin_hex": "..",
 "files": {"name": "text"}}; every field is optional.
 """
-import argparse, json, os, re, shutil, subprocess, sys, time, resource, tempfile
+import argparse, hashlib, json, os, re, shutil, subprocess, sys, time, resource, tempfile
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -223,8 +223,9 @@ def meets(r, exp):
 RUN_TIMEOUT = 120      # seconds per run of a case, for each of the three; --run-timeout
 
 
-def run_case(wasm, case, work, timeout=120):
-    rs = {rt: fn(wasm, case, work, timeout) for rt, fn in RUNTIMES}
+def run_case(wasm, case, work, timeout=120, *, indexed=False):
+    rs = {rt: fn(wasm, case, work, timeout, **({"indexed": True} if indexed and rt == "model" else {}))
+          for rt, fn in RUNTIMES}
     return rs, compare(rs)
 
 
@@ -269,7 +270,7 @@ def cases_of(mod):
     return cs or [{'name': 'default'}]
 
 
-def eval_module(mod, outdir, timeout, lean_jobs, do_lift):
+def eval_module(mod, outdir, timeout, lean_jobs, do_lift, *, indexed=False):
     from wasm2lean.lift import ModuleLifter
     from wasm2lean import check
     mid = mod['id']
@@ -277,7 +278,9 @@ def eval_module(mod, outdir, timeout, lean_jobs, do_lift):
     wasm = mod['wasm'] if os.path.isabs(mod['wasm']) else os.path.join(ROOT, mod['wasm'])
     data = open(wasm, 'rb').read()
     res = {'id': mid, 'split': mod.get('split'), 'family': mod['family'], 'cfg': mod['cfg'], 'prog': mod['prog'],
-           'bytes': len(data), 'items': {}, 'errors': []}
+           'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest(),
+           'runner': 'indexed' if indexed else 'direct', 'run_timeout': RUN_TIMEOUT,
+           'items': {}, 'errors': []}
     work = os.path.join(outdir, 'work', ns)
     os.makedirs(work, exist_ok=True)
     lift_ok = cert_ok = not do_lift
@@ -313,7 +316,8 @@ def eval_module(mod, outdir, timeout, lean_jobs, do_lift):
             lift_ok = cert_ok = False
     t0 = time.time()
     for case in cases_of(mod):
-        rs, diffs = run_case(wasm, case, os.path.join(work, 'case_' + re.sub(r'\W', '_', case.get('name', 'default'))), RUN_TIMEOUT)
+        rs, diffs = run_case(wasm, case, os.path.join(work, 'case_' + re.sub(r'\W', '_', case.get('name', 'default'))),
+                            RUN_TIMEOUT, indexed=indexed)
         m = rs['model']
         it = {'lift': lift_ok, 'cert': cert_ok, 'diff': not diffs, 'status': m['status'], 'code': m['code'],
               'refs_agree': same(rs['node'], rs['wasmtime']), 'model_node': same(m, rs['node']),
@@ -413,6 +417,7 @@ def main():
     r.add_argument('wasm')
     r.add_argument('--case', default=None)
     r.add_argument('-v', action='store_true')
+    r.add_argument('--indexed', action='store_true', help='compare the optional indexed model runner')
     r.add_argument('args', nargs='*')
     e = sub.add_parser('eval')
     e.add_argument('--split', choices=['dev', 'heldout'])
@@ -426,6 +431,7 @@ def main():
     e.add_argument('--run-timeout', type=int, default=120, help='seconds per run of a case (default 120; say so next to a number obtained with another value)')
     e.add_argument('--no-lift', action='store_true')
     e.add_argument('--resume', action='store_true')
+    e.add_argument('--indexed', action='store_true', help='compare the optional indexed model runner')
     dv = sub.add_parser('divergent')
     dv.add_argument('--name', default=None)
     a = ap.parse_args()
@@ -440,7 +446,7 @@ def main():
         bad = 0
         for c in cases:
             with tempfile.TemporaryDirectory() as work:
-                rs, diffs = run_case(os.path.abspath(a.wasm), c, work)
+                rs, diffs = run_case(os.path.abspath(a.wasm), c, work, indexed=a.indexed)
             print('%-20s %s' % (c.get('name', 'case'), 'agree: %s %s, %d bytes of output' % (
                 rs['model']['status'], rs['model']['code'], len(rs['model']['stdout']) // 2) if not diffs else 'DIFFER: ' + '; '.join(diffs)))
             if a.v or diffs:
@@ -472,7 +478,21 @@ def main():
     outdir = os.path.join(ROOT, 'results', name)
     os.makedirs(os.path.join(outdir, 'done'), exist_ok=True)
     os.makedirs(GEN, exist_ok=True)
-    commit = subprocess.run(['git', '-C', TOP, 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip()
+    full = subprocess.run(['git', '-C', TOP, 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
+    commit = full[:7]
+    run_identity = {
+        'commit': full, 'runner': 'indexed' if a.indexed else 'direct',
+        'run_timeout': RUN_TIMEOUT, 'lean_timeout': a.timeout, 'lift': not a.no_lift,
+        'modules': [m['id'] for m in mods],
+    }
+    identity_path = os.path.join(outdir, 'configuration.json')
+    if a.resume and os.path.exists(identity_path) and json.load(open(identity_path)) != run_identity:
+        ap.error('resume would mix different revisions, scopes, runners, or budgets; use a new --name')
+    if a.resume and a.indexed and not os.path.exists(identity_path) and os.listdir(os.path.join(outdir, 'done')):
+        ap.error('indexed resume requires an existing configuration tied to the original runner')
+    with open(identity_path, 'w') as f:
+        json.dump(run_identity, f, indent=1)
+
     if label == 'heldout':
         dirty = subprocess.run(['git', '-C', TOP, 'status', '--porcelain', '--untracked-files=no'], capture_output=True, text=True).stdout.strip()
         full = subprocess.run(['git', '-C', TOP, 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
@@ -486,8 +506,15 @@ def main():
     def one(m):
         keep = os.path.join(outdir, 'done', re.sub(r'[^A-Za-z0-9]', '_', m['id']) + '.json')
         if a.resume and os.path.exists(keep):
-            return json.load(open(keep))
-        r = eval_module(m, outdir, a.timeout, a.lean_jobs, not a.no_lift)
+            old = json.load(open(keep))
+            if a.indexed:
+                module_path = m['wasm'] if os.path.isabs(m['wasm']) else os.path.join(ROOT, m['wasm'])
+                if (old.get('runner') != 'indexed' or old.get('run_timeout') != RUN_TIMEOUT
+                        or old.get('sha256') != hashlib.sha256(open(module_path, 'rb').read()).hexdigest()
+                        or set(old['items']) != {case.get('name', 'default') for case in cases_of(m)}):
+                    raise ValueError(f"mismatched indexed evidence for {m['id']}")
+            return old
+        r = eval_module(m, outdir, a.timeout, a.lean_jobs, not a.no_lift, indexed=a.indexed)
         json.dump(r, open(keep, 'w'))
         return r
     with ThreadPoolExecutor(max_workers=a.j) as ex:
@@ -497,10 +524,12 @@ def main():
             print('[%d/%d] %s %s  %s' % (i + 1, len(mods), 'ok  ' if ok else 'FAIL', r['id'],
                                          '' if ok else '; '.join(r['errors'] + [it.get('why', '') for it in r['items'].values() if it.get('why')])[:300]),
                   flush=True)
-    json.dump({'commit': commit, 'results': results}, open(os.path.join(outdir, 'results.json'), 'w'), indent=1)
+    json.dump({'commit': commit, 'run_identity': run_identity, 'results': results},
+              open(os.path.join(outdir, 'results.json'), 'w'), indent=1)
     s = summarize(results, '%s %s, run %s, commit %s' % (a.track if not a.dir else a.dir, label, name, commit), lifted=not a.no_lift)
     if RUN_TIMEOUT != 120:
         s += '\nrun limit: %d s per run (the default is 120 s)' % RUN_TIMEOUT
+    s += '\nmodel runner: ' + run_identity['runner']
     s += '\nwall time: %.0fs' % (time.time() - t0)
     open(os.path.join(outdir, 'summary.txt'), 'w').write(s + '\n')
     print(s)

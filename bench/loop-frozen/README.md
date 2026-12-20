@@ -35,7 +35,26 @@ separately.
 The same script also runs the new lockstep generator on both pairs. It searches
 for a typed pairing of loop operands, then asks Lean to prove whole-result
 equality by induction at common fuel. It rediscovers the counter/accumulator
-swap for `sum` without a hand-supplied mapping. The stronger independent-fuel
-theorems still use handwritten ranking proofs. A changed-store control is
+swap for `sum` without a hand-supplied mapping. The script also keeps the earlier
+independent-fuel regression proofs. A changed-store control is
 separately lifted but must not produce a lockstep proof; it does not change any
 frozen denominator.
+
+### Automatic proof sweep
+
+Run the registered benign original-development AssemblyScript slice (five
+programs, 12 frozen pair identities, no held-out inputs):
+
+```sh
+PYTHONPATH=. python3 bench/campaign3_as_ranked_sweep.py /absolute/path/to/evidence
+```
+
+The generator recognises signed unit-increment guards, proposes a rank and a
+cross-build local mapping, then checks the resulting statements in Lean. The
+independent-fuel theorem includes a non-exhaustion guarantee at the stated
+bound; supported traps do not count as fuel exhaustion. Inclusive upper
+bounds require a separate non-wrapping premise. A compiled boundary theorem
+checks that `fact` at signed maximum exhausts every budget; the conditional
+proof is therefore not counted as an unconditional one. The JSON records each
+checked binary's digest, exact identity, conditional premises and unresolved
+candidates. It is a development slice, not a held-out effectiveness result.

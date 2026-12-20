@@ -107,14 +107,113 @@ def align(lshape, rshape, limit):
     return islice(sorted(candidates, key=score), limit)
 
 
-def checked_axes(output):
-    pattern = r"^'CampaignLockstep\.whole_result_shared_fuel' depends on axioms: \[([^\]]*)\]$"
+def checked_axes(output, theorem="whole_result_shared_fuel"):
+    pattern = r"^'CampaignLockstep\." + re.escape(theorem) + r"' depends on axioms: \[([^\]]*)\]$"
     axes = re.search(pattern, output, re.M)
     if not axes:
         return None
     names = sorted(x.strip() for x in axes[1].split(",") if x.strip())
     return names if set(names) <= STANDARD else None
 
+
+def raw_invocation(text, full_name):
+    module, f = full_name.split(".")
+    match = re.search(r"^def " + re.escape(f) + r" [^\n]+ :=\n  invoke host fuel module "
+                      r"(\d+) (\[[^\n]*?\]) (⟨mem, \[[^\n]*?\], w⟩)\s*$", text, re.M)
+    if not match:
+        raise ValueError("function entry does not expose an exact invocation")
+    index, args, store = match.groups()
+    return module + ".module", index, args, store
+
+
+def ranked_proof(shared_source, left, right, ltext, rtext, lshape):
+    """Emit a signed unit-increment ranking proof, not a guessed certificate.
+
+    The schema only proposes a signed rank: the generated proof has to check
+    the guard, back edge, entry and all memory outcomes in Lean. Any other
+    control shape is outside this recipe until another proof is implemented.
+    """
+    eqs, header_name, params, entries, _ = lshape
+    match = re.search(r"BitVec\.(slt|sle) (l\d+) (l\d+)", eqs[header_name + ".eq_succ"][1])
+    if not match:
+        raise ValueError("signed unit-rank recipe does not recognize the loop guard")
+    guard, counter, limit = match.groups()
+    inclusive = guard == "sle"
+    rank = "inclusiveRank" if inclusive else "rank"
+    decrease = "inclusive_down" if inclusive else "rank_down"
+
+    incoming_limit = "a" + limit[1:]
+    if ((counter, "BitVec 32") not in params or (limit, "BitVec 32") not in params
+            or (incoming_limit, "BitVec 32") not in entries or counter == limit):
+        raise ValueError("rank guard operands are not supported")
+    lm, li, la, ls = raw_invocation(ltext, left)
+    rm, ri, ra, rs = raw_invocation(rtext, right)
+    header = left + header_name
+    bind = lambda pp: " ".join(f"({name} : {ty})" for name, ty in pp)
+    args = lambda pp: " ".join(name for name, _ in pp)
+    all_nodes = [left + eq[:-3] for eq in eqs if eq.startswith(".n") and eq.endswith(".eq")]
+    stable_rules = ", ".join(node + ".eq" for node in all_nodes)
+    hypothesis = f" (nonWrapping : {limit}.toInt < 2147483647) →" if inclusive else ""
+    hyp_intro = " nonWrapping" if inclusive else ""
+    top_hyp = f" (nonWrapping : {incoming_limit}.toInt < 2147483647)" if inclusive else ""
+    decrease_hyp = " nonWrapping" if inclusive else ""
+    opaque = " ".join([header] + all_nodes)
+    next_args = " ".join(
+        limit if n == limit else f"({counter} + 1#32)" if n == counter else "_"
+        for n, _ in params)
+    close = f"first | exact ih _ w {next_args}{hyp_intro} next_rank | rfl"
+    for _ in range(4):
+        close = f"first | exact ih _ w {next_args}{hyp_intro} next_rank | rfl | (split <;> ({close}))"
+    share = shared_source.replace("open Wasm2Lean\n", "import SignedLoopRank\nopen Wasm2Lean\n", 1)
+    source = share+f"""
+namespace CampaignLockstep
+set_option linter.unusedSimpArgs false
+attribute [local irreducible] {opaque}
+
+private theorem rank_aux {{σ : Type}} (host : Host σ) (fuel : Nat) :
+    ∀ lf (mem : Mem) (w : World σ) {bind(params)},
+     {hypothesis} SignedLoopRank.{rank} {limit} {counter} < lf →
+      FRes.isOof ({header} host fuel lf mem w {args(params)}) = false := by
+  intro lf
+  induction lf with
+  | zero => intros; omega
+  | succ lf ih =>
+    intro mem w {args(params)}{hyp_intro} enough
+    refine (congrArg (fun z : FRes σ => FRes.isOof z)
+      ({header}.eq_succ host fuel lf mem w {args(params)})).trans ?_
+    cases hs : BitVec.{guard} {counter} {limit} with
+    | false =>
+      simp only [I32.isZero_ofBool, hs, Bool.not_false, Bool.cond_true, {stable_rules}, FRes.isOof]
+    | true =>
+      simp only [I32.isZero_ofBool, hs, Bool.not_true, Bool.cond_false, {stable_rules}, optK, Bool.cond_eq_ite, Bool.false_eq_true, ite_true, ite_false]
+      have next_rank : SignedLoopRank.{rank} {limit} ({counter} + 1#32) < lf :=
+        Nat.lt_of_lt_of_le (SignedLoopRank.{decrease} {limit} {counter}{decrease_hyp} hs)
+          (Nat.le_of_lt_succ enough)
+      {close}
+
+/-- Exact whole-result equivalence on independent adequate budgets.
+    The fuel bound does not assert successful return: a trap is also a result. -/
+theorem whole_result_independent_fuel {{σ : Type}} (host : Host σ) (mem : Mem) (w : World σ)
+    {bind(entries)}{top_hyp} (a b : Nat)
+    (ha : {incoming_limit}.toInt.toNat + 2 ≤ a) (hb : {incoming_limit}.toInt.toNat + 2 ≤ b) :
+    {left} host a mem w {args(entries)} = {right} host b mem w {args(entries)} ∧
+    {left} host a mem w {args(entries)} ≠ .oof := by
+  let q := {incoming_limit}.toInt.toNat + 1
+  have hn : FRes.isOof ({left} host (q+1) mem w {args(entries)}) = false := by
+    simp only [{left}.eq_succ, {stable_rules}]
+    apply rank_aux
+    all_goals first | exact nonWrapping | (simp [q, SignedLoopRank.{rank}] <;> omega)
+  have done : {left} host (q+1) mem w {args(entries)} ≠ .oof := by
+    intro he; rw [he] at hn; contradiction
+  have stableA := Fuel.invoke_stable host {lm} (q+1) a {li} {la} {ls} ha done
+  exact ⟨Fuel.equivalent_above host host {lm} {rm} {li} {ri} {la} {ra} {ls} {rs}
+    (fun f => whole_result_shared_fuel host f mem w {args(entries)}) (q+1) a b ha hb done,
+    fun ho => done (stableA.trans ho)⟩
+
+#print axioms whole_result_independent_fuel
+end CampaignLockstep
+"""
+    return source, (["signed inclusive upper bound < INT_MAX"] if inclusive else []) 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
@@ -127,6 +226,8 @@ def main():
     ap.add_argument("--lean", default="lean")
     ap.add_argument("--max-mappings", type=int, default=8, choices=range(1, 25))
     ap.add_argument("--seconds-per-mapping", type=int, default=30)
+    ap.add_argument("--ranked", action="store_true",
+                    help="also require a separate fully checked independent-fuel theorem")
     a = ap.parse_args()
     if ({a.out.resolve(), a.out.with_suffix(".olean").resolve(), a.report.resolve()}
             & {a.left.resolve(), a.right.resolve()}):
@@ -137,16 +238,23 @@ def main():
         ap.error("time per mapping must be positive")
     a.out.unlink(missing_ok=True)
     a.out.with_suffix(".olean").unlink(missing_ok=True)
-    report = {"status": "unresolved", "variant": "whole-result-shared-fuel", "attempts": 0}
+    report = {"status": "unresolved", "variant": ("whole-result-independent-adequate-fuel"
+              if a.ranked else "whole-result-shared-fuel"), "attempts": 0}
     try:
         for path, f in [(a.left, a.left_function), (a.right, a.right_function)]:
             if not re.fullmatch(r"f\d+", f) or not path.stem.isidentifier():
                 raise ValueError("expected simple certified module and generated function names")
-        lshape, rshape = shape(a.left.read_text(), a.left_function), shape(a.right.read_text(), a.right_function)
+        ltext, rtext = a.left.read_text(), a.right.read_text()
+        lshape, rshape = shape(ltext, a.left_function), shape(rtext, a.right_function)
         left, right = f"{a.left.stem}.{a.left_function}", f"{a.right.stem}.{a.right_function}"
         for mapping in align(lshape, rshape, a.max_mappings):
             report["attempts"] += 1
             source = proof(left, right, lshape, rshape, mapping)
+            target = "whole_result_shared_fuel"
+            rank_conditions = []
+            if a.ranked:
+                source, rank_conditions = ranked_proof(source, left, right, ltext, rtext, lshape)
+                target = "whole_result_independent_fuel"
             with tempfile.NamedTemporaryFile(mode="w+", dir=a.out.parent, suffix=".lean", prefix="Lockstep") as trial:
                 trial.write(source)
                 trial.flush()
@@ -155,16 +263,17 @@ def main():
                                        capture_output=True, text=True, timeout=a.seconds_per_mapping)
                 except subprocess.TimeoutExpired:
                     continue
-            axioms = checked_axes(p.stdout) if p.returncode == 0 else None
+            axioms = checked_axes(p.stdout, target) if p.returncode == 0 else None
             if axioms is not None:
                 a.out.write_text(source)
-                report.update(status="proved:kernel", mapping=mapping, axioms=axioms)
+                report.update(status="conditional:kernel" if rank_conditions else "proved:kernel",
+                              mapping=mapping, axioms=axioms, assumptions=rank_conditions)
                 break
     except ValueError as e:
         report["reason"] = str(e)
     a.report.write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report))
-    return 0 if report["status"] == "proved:kernel" else 1
+    return 0 if report["status"] in {"proved:kernel", "conditional:kernel"} else 1
 
 
 if __name__ == "__main__":

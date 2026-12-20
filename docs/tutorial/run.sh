@@ -52,14 +52,23 @@ expect $OUT/all.txt '^fill +not attempted +not attempted +writes'
 expect $OUT/all.txt '^PROVED  `gcd` never traps \(it has 1 loop'
 
 echo "== 5. two builds of the same source"
-$W2L equiv $T/tut-O0.wasm $T/tut.wasm > $OUT/equiv.txt 2>&1
+$W2L equiv $T/tut-O0.wasm $T/tut.wasm > $OUT/equiv.txt 2>&1; rc=$?
 cat $OUT/equiv.txt
+[ $rc -eq 1 ] || { echo "equiv: exit status $rc, expected 1 (two loops remain open)"; fail=1; }
 expect $OUT/equiv.txt 'PROVED +midpoint'
 expect $OUT/equiv.txt 'PROVED +plain_div'
 expect $OUT/equiv.txt 'PROVED +safe_div'
 expect $OUT/equiv.txt 'PROVED +sat_add'
 expect $OUT/equiv.txt 'without loops: 4 of 4 proved'
 expect $OUT/equiv.txt '^4 of them also on the whole state'
+expect $OUT/equiv.txt '^  NOT ATTEMPTED +gcd '
+expect $OUT/equiv.txt '^  NOT ATTEMPTED +fill '
+
+# Keep this narrower comparison separate from the summaries imported in step 6.
+$W2L equiv $T/tut-O0.wasm $T/tut.wasm --func safe_div --func midpoint -d "$OUT/pair" > "$OUT/pair.txt" 2>&1; rc=$?
+cat "$OUT/pair.txt"
+[ $rc -eq 0 ] || { echo "selected equiv: exit status $rc, expected 0"; fail=1; }
+expect "$OUT/pair.txt" '^2 exported functions in common: 2 proved equivalent, 0 not proved, 0 not attempted'
 
 echo "== 6. theorems of your own"
 $W2L lean $T/Properties.lean > $OUT/own.txt 2>&1; rc=$?

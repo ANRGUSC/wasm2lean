@@ -80,7 +80,10 @@ What that means, line by line:
   wrong equation, the kernel would have rejected it and the result would be
   `NOT certified`.
 
-The exit status is 0 only for a fully certified module.
+This command checks the entire module. With `--func`, success covers only the
+selected functions and their callees. Adding `--no-callees` narrows the check to
+the selected functions themselves. Use `--report report.json` to save the scope
+and the axiom audit.
 
 ## 3. One property of one function
 
@@ -184,9 +187,19 @@ The unoptimised build keeps its variables in a stack frame in memory; the optimi
 does not touch memory at all. The two hypotheses say the stack pointer leaves room for
 that frame (`hsp`) and lies inside the memory (`hmem`); under them the two builds return
 the same values and trap on the same inputs. The second line of each function is a
-stronger theorem: after the call, the memory outside the stack frame and the globals are
-the same too, so a caller cannot tell the two builds apart by anything it reads
-afterwards. The statement printed at the end is what was proved, with its limits.
+stronger theorem covering the memory outside the stack frame and the corresponding
+globals. The theorem leaves the contents of the stack frame unconstrained and allows
+the stack pointer exception on a trap or exit described above.
+
+The comparison exits with status 1 because `gcd` and `fill` still have open
+goals. To check just two exports in a script, select them explicitly and
+write their files to a separate directory so step 6 keeps all its summaries.
+This command exits with status 0.
+
+```sh
+wasm2lean equiv docs/tutorial/tut-O0.wasm docs/tutorial/tut.wasm \
+  --func safe_div --func midpoint -d "$(mktemp -d)"
+```
 
 ## 6. Theorems of your own
 
@@ -232,8 +245,9 @@ shorter, and it is no longer decided by the kernel alone; the report keeps the t
 What these theorems say, in full: for the bytes of `tut.wasm`, under the WebAssembly
 semantics in `lean/Wasm2Lean/Semantics.lean`, for every host the module could be linked
 against, every memory contents and every value of its global, `sat_add` returns the
-saturated sum and `midpoint` returns a value between its arguments, and neither changes
-the store. What is trusted is that semantics, the decoder, and the Lean kernel. The
+saturated sum and `midpoint` returns a value between its arguments when `lo ≤ hi`
+under unsigned comparison. Neither changes the store. The two kernel proofs
+rely on that semantics, the decoder and the Lean kernel. The
 compiler is not: these are facts about its output.
 
 ## Where to go next
@@ -245,5 +259,6 @@ compiler is not: these are facts about its output.
   theorems are stated against `lean/Wasm2Lean/Wasi.lean`.
 - Several modules: `wasm2lean link NAME=a.wasm NAME=b.wasm` lifts each once and checks
   the link certificate.
-- `wasm2lean --help` lists every command; every command exits with 0 when what was asked
-  for holds, 1 when it does not, 2 for a usage error.
+- `wasm2lean --help` lists the commands. The proof commands return 0 when the
+  requested goals hold, 1 for incomplete proofs and 2 for argument parsing
+  errors. `wasi-run` returns the program's status.

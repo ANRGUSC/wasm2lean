@@ -11,12 +11,12 @@ structure Snapshot where
 /-- Read a preopened tree before running a command. Directory sizes are the host's
     metadata at intake, not a universal WASI constant. -/
 partial def loadSnapshot (d : System.FilePath) (pre : Path := []) : IO Snapshot := do
-  let meta ← d.metadata
+  let metadata ← d.metadata
   let ents ← d.readDir
   let ents := ents.qsort (fun a b => a.fileName < b.fileName)
   let mut fs : List File := []
   let mut ds : List Path := []
-  let mut sizes : List (Path × Nat) := [(pre, meta.byteSize.toNat)]
+  let mut sizes : List (Path × Nat) := [(pre, metadata.byteSize.toNat)]
   for e in ents do
     let p := pre ++ [e.fileName.toUTF8.toList]
     if (← e.path.isDir) then

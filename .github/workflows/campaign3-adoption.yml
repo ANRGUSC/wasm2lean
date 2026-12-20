@@ -1,0 +1,95 @@
+name: Campaign 3 adoption intake
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/campaign3-adoption.yml
+      - pyproject.toml
+      - 'wasm2lean/**'
+      - 'lean/**'
+permissions:
+  contents: read
+concurrency:
+  group: adoption-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  intake:
+    if: github.event_name != 'pull_request' || github.head_ref == 'campaign3/wasi-fidelity'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: uutils/coreutils
+          ref: 07b76df463390fd56856725201ae52df5df0a063
+          path: vendor-cat
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the pinned toolchains
+        run: |
+          rustup toolchain install 1.97.0 --profile minimal --target wasm32-wasip1
+          curl -fsSL --retry 5 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          python3 -m pip install --quiet 'setuptools>=77' wheel
+      - name: Build the pinned upstream module
+        run: |
+          test "$(git -C vendor-cat rev-parse HEAD)" = 07b76df463390fd56856725201ae52df5df0a063
+          cd vendor-cat
+          cargo +1.97.0 build --locked --release --target wasm32-wasip1 --no-default-features --features cat --bin coreutils
+          wasm="$PWD/target/wasm32-wasip1/release/coreutils.wasm"
+          test -s "$wasm"
+          echo "ADOPTION_WASM=$wasm" >> "$GITHUB_ENV"
+      - name: Verify the packaged setup outside the checkout
+        run: |
+          wheel="$RUNNER_TEMP/wheel"
+          envdir="$RUNNER_TEMP/wasm2lean-venv"
+          python3 bench/test_wheel_setup.py
+          python3 -m pip wheel --no-build-isolation --no-deps -w "$wheel" .
+          python3 -m venv "$envdir"
+          "$envdir/bin/python" -m pip install --no-deps --no-index "$wheel"/*.whl
+          work="$RUNNER_TEMP/adoption-evidence"
+          mkdir -p "$work"
+          echo "ADOPTION_WORK=$work" >> "$GITHUB_ENV"
+          echo "ADOPTION_CLI=$envdir/bin/wasm2lean" >> "$GITHUB_ENV"
+          echo "XDG_CACHE_HOME=$RUNNER_TEMP/wasm2lean-cache" >> "$GITHUB_ENV"
+          cd "$work"
+          unset PYTHONPATH
+          XDG_CACHE_HOME="$RUNNER_TEMP/wasm2lean-cache" "$envdir/bin/wasm2lean" setup
+      - name: Record target identity and runtime smoke tests (not proofs)
+        run: |
+          cd "$ADOPTION_WORK"
+          unset PYTHONPATH
+          sha256sum "$ADOPTION_WASM" > wasm.sha256
+          rustc +1.97.0 --version > toolchain.txt
+          "$ADOPTION_CLI" --version >> toolchain.txt
+          printf 'operational proof status: open\n' > proof-status.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          Path('empty.in').write_bytes(b'')
+          Path('lines.in').write_bytes(b'first\nsecond\n')
+          Path('bulk.in').write_bytes(bytes(range(256)) * 257)
+          PY
+          for input in *.in; do
+            timeout 120 "$ADOPTION_CLI" wasi-run "$ADOPTION_WASM" --argv0 cat --stdin "$input" --report "$input.runtime.json" > "$input.out"
+            cmp "$input" "$input.out"
+          done
+      - name: Check reachable lifting certificates (not functional equivalence)
+        run: |
+          cd "$ADOPTION_WORK"
+          unset PYTHONPATH
+          "$ADOPTION_CLI" check "$ADOPTION_WASM" --func _start --keep-custom -d cert -j 2 --timeout 2700 --report lift.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: campaign3-adoption-intake
+          path: |
+            ${{ runner.temp }}/adoption-evidence/*.json
+            ${{ runner.temp }}/adoption-evidence/*.sha256
+            ${{ runner.temp }}/adoption-evidence/*.txt
+          if-no-files-found: ignore

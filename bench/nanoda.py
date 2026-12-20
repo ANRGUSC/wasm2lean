@@ -42,7 +42,9 @@ def tool(name):
 
 
 def check(ns, threads, tmp):
-    env = dict(os.environ, LEAN_PATH=LIB + ':' + GEN)
+    env = dict(os.environ, LEAN_PATH=LIB + os.pathsep + GEN)
+    if os.environ.get('LEAN_BIN'):
+        env['PATH'] = os.environ['LEAN_BIN'] + os.pathsep + env.get('PATH', '')
     exp = os.path.join(tmp, ns + '.export')
     t0 = time.time()
     with open(exp, 'wb') as f:

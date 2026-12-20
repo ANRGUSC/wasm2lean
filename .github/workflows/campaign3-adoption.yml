@@ -94,7 +94,7 @@ jobs:
             echo 'The original recorded digest accepted different module bytes.' >&2
             exit 1
           fi
-          python3 -c 'import json; assert json.load(open("changed-input.json"))["certified"] is False'
+          python3 -c 'import json; assert json.load(open("changed-input.json"))["check"] == {"certified": False, "status": "input-mismatch"}'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

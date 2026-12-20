@@ -300,4 +300,18 @@ theorem allocator_first_words_before_trampoline (stdin : List UInt8) :
 
 #print axioms main_preserves_heap_word
 #print axioms allocator_first_words_before_trampoline
+theorem initialized_allocator_word_before_trampoline (stdin : List UInt8) (a : Nat)
+    (low : 1624084 ≤ a) (high : a+4 ≤ 1638400) :
+    let m := Coreutils.module.initStore (catInitial stdin)
+    (mainThreadMem (initAlloc (initGuarded m.mem))).load32 a = some 0#32 := by
+  dsimp only
+  rw [main_preserves_heap_word _ _ low]
+  let m := (Coreutils.module.initStore (catInitial stdin)).mem
+  have size : m.size = 1638400 := by
+    rw [show m.size = _ from init_memory_size _ _, CatInitialMachine.exact_mem_pages]
+    rfl
+  exact CatInitialMachine.zero_load32_of_tail m a (by omega)
+    (fun i h => CatInitialMachine.zero_byte_after_data stdin i (by omega))
+
+#print axioms initialized_allocator_word_before_trampoline
 end CatThreadBootstrap

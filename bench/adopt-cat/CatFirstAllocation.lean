@@ -249,4 +249,105 @@ theorem first_malloc_returns_actual_pointer {σ : Type} (host : Host σ) (fuel :
   simp only [callRetK, decodeTuple, decodeVal]
 
 #print axioms first_malloc_returns_actual_pointer
+/-- Warm allocator path for a sixteen-byte chunk (the class used by the
+    4-, 12- and 3-byte startup requests). Empty other bins and all bounds are
+    explicit; this does not claim arbitrary allocation succeeds. -/
+theorem warm_top_split_16 {σ : Type} (host : Host σ) (fuel : Nat)
+    (m m1 m2 m3 m4 : Mem) (w : World σ) (g1 request top cap : BitVec 32)
+    (reqSmall : BitVec.ult 236#32 request = false)
+    (class16 : (if BitVec.ult request 11#32 then 16#32 else (request + 19#32) &&& 496#32) = 16#32)
+    (topNonzero : top ≠ 0#32)
+    (hTop : m.load32 1624184 = some top)
+    (small : m.load32 1624160 = some 0#32)
+    (tree : m.load32 1624164 = some 0#32)
+    (dv : m.load32 1624168 = some 0#32)
+    (topsize : m.load32 1624172 = some cap)
+    (room : BitVec.ule cap 16#32 = false)
+    (s1 : m.store32 ((top+16#32).toNat+4) ((cap-16#32) ||| 1#32) = some m1)
+    (s2 : m1.store32 1624184 (top+16#32) = some m2)
+    (s3 : m2.store32 1624172 (cap-16#32) = some m3)
+    (s4 : m3.store32 (top.toNat+4) 19#32 = some m4) :
+    Coreutils.f814 host (fuel+1) m w 1048352#32 g1 request =
+      .ok [.i32 (top+8#32)] ⟨m4, [.i32 1048352#32, .i32 g1], w⟩ := by
+  have notZero : (top == 0#32) = false := beq_eq_false_iff_ne.mpr topNonzero
+  have actual16 : (bif ((bif BitVec.ult request 11#32 then 1#32 else 0#32) == 0#32)
+      then (request + 19#32) &&& 496#32 else 16#32) = 16#32 := by
+    cases h : BitVec.ult request 11#32 <;>
+      simpa [h, I32.ofBool, I32.isZero_eq] using class16
+  rw [Coreutils.f814.eq_succ, Coreutils.f814.n0.eq]
+  simp only [Coreutils.f814.n1.eq, Coreutils.f814.n4.eq, Coreutils.f814.n11.eq,
+     Coreutils.f814.n9.eq, Coreutils.f814.n16.eq, Coreutils.f814.n14.eq,
+     actual16, reqSmall, I32.ofBool, I32.isZero_eq, BitVec.reduceBEq, Bool.cond_true, Bool.cond_false,
+     BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod, Nat.zero_add, Nat.add_zero,
+     BitVec.reduceAdd, BitVec.reduceSub, BitVec.reduceOr, BitVec.reduceAnd,
+     optK, hTop, notZero, small, tree, dv, topsize, room, s1, s2, s3, s4,
+     show I32.shrU 16#32 3#32 = 2#32 from by decide,
+     show I32.shrU 0#32 2#32 = 0#32 from by decide,
+     show BitVec.ule 16#32 0#32 = false from by decide,
+     show BitVec.ult 0#32 16#32 = true from by decide]
+
+#print axioms warm_top_split_16
+theorem load32_written_exact (m : Mem) (a : Nat) (v : BitVec 32) (fit : a+4 ≤ m.size) :
+    (m.write32 a v).load32 a = some v := by
+  rw [Mem.load32_eq_some (by simpa only [Mem.size_write32] using fit), Mem.read32_write32_same fit]
+
+def splitSecond (m : Mem) : Mem :=
+  let m1 := m.write32 1624700 13649#32
+  let m2 := m1.write32 1624184 1624696#32
+  let m3 := m2.write32 1624172 13648#32
+  m3.write32 1624684 19#32
+
+/-- The second actual argv allocation uses the resulting warm top chunk.
+It returns the distinct, in-bounds buffer that receives the three argv bytes and NUL. -/
+theorem second_malloc_returns_actual_pointer {σ : Type} (host : Host σ) (fuel : Nat)
+    (m : Mem) (w : World σ) (g1 : BitVec 32) (fit : 1638352 ≤ m.size)
+    (small : m.load32 1624160 = some 0#32) (tree : m.load32 1624164 = some 0#32)
+    (dv : m.load32 1624168 = some 0#32) :
+    let before := splitFirst (topReady (coldBins (prepare m)))
+    Coreutils.f813 host (fuel+2) before w 1048352#32 g1 4#32 =
+      .ok [.i32 1624688#32] ⟨splitSecond before, [.i32 1048352#32, .i32 g1], w⟩ := by
+  let start := topReady (coldBins (prepare m))
+  let before := splitFirst start
+  let m1 := before.write32 1624700 13649#32
+  let m2 := m1.write32 1624184 1624696#32
+  let m3 := m2.write32 1624172 13648#32
+  have sz : start.size = m.size := by
+    simp only [start, topReady, coldBins, binBatch, prepare, Mem.size_write32, Mem.size_write64]
+  have sz' : before.size = m.size := by simpa only [before, splitFirst, Mem.size_write32] using sz
+  have keep (a : Nat) (hi : a+4 ≤ 1624172) (isZero : m.load32 a = some 0#32) :
+      before.load32 a = some 0#32 := by
+    have above (q : Mem) (b : Nat) (v : BitVec 32) (lo : 1624172 ≤ b) :
+        (q.write32 b v).load32 a = q.load32 a := load32_after_write32_away _ _ _ _ (Or.inl (by omega))
+    simp (disch := decide) only [before, splitFirst, above]
+    exact (initialized_bitmap_words m a hi).trans isZero
+  have top : before.load32 1624184 = some 1624680#32 := by
+    unfold before splitFirst
+    rw [load32_after_write32_away _ _ _ _ (Or.inl (by decide)),
+        load32_after_write32_away _ _ _ _ (Or.inr (by decide))]
+    exact load32_written_exact _ _ _ (by rw [Mem.size_write32, sz]; omega)
+  have cap : before.load32 1624172 = some 13664#32 := by
+    unfold before splitFirst
+    rw [load32_after_write32_away _ _ _ _ (Or.inl (by decide))]
+    exact load32_written_exact _ _ _ (by rw [Mem.size_write32, Mem.size_write32, sz]; omega)
+  have size1 : m1.size = m.size := by simpa only [m1, Mem.size_write32] using sz'
+  have size2 : m2.size = m.size := by simpa only [m2, Mem.size_write32] using size1
+  have size3 : m3.size = m.size := by simpa only [m3, Mem.size_write32] using size2
+  have first : before.store32 1624700 13649#32 = some m1 :=
+    Mem.store32_eq_some (by rw [sz']; omega)
+  have second : m1.store32 1624184 1624696#32 = some m2 :=
+    Mem.store32_eq_some (by rw [size1]; omega)
+  have third : m2.store32 1624172 13648#32 = some m3 :=
+    Mem.store32_eq_some (by rw [size2]; omega)
+  have fourth : m3.store32 1624684 19#32 = some (splitSecond before) :=
+    Mem.store32_eq_some (by rw [size3]; omega)
+  have run := warm_top_split_16 host fuel before m1 m2 m3 (splitSecond before) w g1
+    4#32 1624680#32 13664#32 (by decide) (by decide) (by decide) top
+    (keep _ (by decide) small) (keep _ (by decide) tree) (keep _ (by decide) dv)
+    cap (by decide) first second third fourth
+  change Coreutils.f813 host ((fuel+1)+1) before w 1048352#32 g1 4#32 = _
+  rw [Coreutils.f813.eq_succ, Coreutils.f813.n0.eq, run]
+  simp only [BitVec.reduceAdd, callRetK, decodeTuple, decodeVal]
+  all_goals rfl
+
+#print axioms second_malloc_returns_actual_pointer
 end CatFirstAllocation

@@ -1,0 +1,31 @@
+{
+  "revision": "d19b20502cde14eb29cc1008b9188304e16c5f9c",
+  "run": "https://github.com/ANRGUSC/wasm2lean/actions/runs/50653432345",
+  "job": "https://github.com/ANRGUSC/wasm2lean/actions/runs/50653432345/job/156346209164",
+  "artifact_id": 17384703968,
+  "zip_sha256": "37cf4f6cccdba9d388119e684dc7fc1c735d0353448f790a8b1eb43b83d4a8ae",
+  "manifest": {
+    "passed": 31,
+    "total": 31,
+    "matrix_result": "success",
+    "missing": [],
+    "unexpected": [],
+    "duplicate_steps": [],
+    "revision_mismatch": [],
+    "failed": [],
+    "tracked_fixture_changes": [
+      "floats-dev",
+      "floats-heldout",
+      "fuzz-link",
+      "multi-dev",
+      "multi-heldout",
+      "spec-link",
+      "spec-link-cps",
+      "trap-mutants",
+      "wasi-dev",
+      "wasi-divergent",
+      "wasi-heldout"
+    ]
+  },
+  "scope": "Successful execution of the 31 preregistered steps at this exact revision, not 100% of contained scenarios. Protected Rust WASI dev remains 407/408 due to a single 120-second timeout. Distinct from the serialized indexed retry and subsequent adoption proof commits."
+}

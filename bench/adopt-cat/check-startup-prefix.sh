@@ -30,6 +30,7 @@ required = {
     "CatStartupPrefix": ["initialise", "constructors", "from_initial_memory"],
     "CatThreadBootstrap": ["first_thread", "first_thread_from_initial", "destructors",
                            "main_preserves_heap_word", "allocator_first_words_before_trampoline",
+                           "initialized_allocator_word_before_trampoline",
                            "first_thread_main_return", "exact_root_conditional_main",
                            "first_thread_default_shutdown", "exact_root_conditional_default_shutdown",
                            "main_flag_before_trampoline", "ctor_slot_before_trampoline"],

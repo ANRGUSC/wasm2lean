@@ -22,7 +22,8 @@ import sys
 log = Path(sys.argv[1]).read_text()
 for case in ("cold_prefix", "initializes_eight_bin_batches", "cold_setup_from_four_byte_request",
              "installs_actual_top_chunk", "top_split_returns_first", "initialized_bitmap_words",
-             "cold_segment_limit", "initialized_topsize", "first_malloc_returns_actual_pointer"):
+             "cold_segment_limit", "initialized_topsize", "first_malloc_returns_actual_pointer",
+             "warm_top_split_16", "second_malloc_returns_actual_pointer"):
     m = re.search(r"^'CatFirstAllocation\." + case + r"' depends on axioms: \[([^\]]+)\]$", log, re.M)
     if not m or not set(map(str.strip, m[1].split(","))) <= {"Classical.choice", "Quot.sound", "propext"}:
         raise SystemExit("first allocator kernel-only gate failed: " + case)

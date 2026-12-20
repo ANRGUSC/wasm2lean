@@ -1,0 +1,48 @@
+{
+  "input_identity": {
+    "raw_sha256": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+    "certified_bytes_sha256": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+    "raw_bytes": 1218610,
+    "certified_bytes": 1218610,
+    "stripped_custom_sections": false
+  },
+  "scope": [
+    17,
+    47,
+    767,
+    768,
+    777,
+    778
+  ],
+  "equations": 390,
+  "files": 57,
+  "audit": {
+    "theorems": 9641,
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "decode_axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "kernel_seconds": 222.3496277332306,
+  "selected_proofs": [
+    "CatLoop.whole_write_iteration: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+    "CatLoop.eof_branch: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+    "CatLoop.short_write_retry: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+    "CatStdinLoop.stdin_positive_control: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+    "CatStdinLoop.stdin_eof_control: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+    "CatStdinLoop.stdin_read_success: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)"
+  ],
+  "checked_initial_machine": [
+    "no_start_section",
+    "exact_initial_globals",
+    "guard_zero"
+  ],
+  "checked_host_model": "actual argv, environment and stream fdstat facts",
+  "unresolved": "actual startup into n175 with real memory/locks and no-options full byte-transfer loop invariant; exact normal termination chain still open"
+}

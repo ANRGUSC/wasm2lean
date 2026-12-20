@@ -135,6 +135,8 @@ The checked `Showcase.WasiCatArguments` model establishes descriptors 0–3, suc
 
 A diagnostic run of the canonical bytes with `argv = ["cat"]`, empty environment and modeled standard descriptors followed `_start` → `__main_void` → trampoline → coreutils main → `f17`. Its reads call Rust's `Stdin::read` helper (47), which delegates to POSIX 767. Its writes use 768 directly, and this run never calls `fd_close`. Comparing the unique 65,536-byte f47 call with the selected lift identifies `f17.n175` as the distinct candidate for the default branch. See the [pinned observation](../bench/evidence/campaign3-canonical-default-route.json). This is a concrete trace, not a proof that every admissible no-options execution follows it. The verified `n238` copy and post-EOF close theorems are not evidence that the default guest makes a close call.
 
+The exact `n175` branch itself is now kernel-checked for positive-return loop-back and the EOF transition to outer control without a close. Its Rust `f47` helper has an exact success theorem under a free lock and an empty cached buffer, with concrete memory, POSIX return and result-record premises. The host's stdin/out fdstat and the compiled success-record encoding are independently stated. The exact decoded root has initial globals `[1048576, 0]`, no implicit start section, and a zero restart guard because the actual active data segments end before it. The `n175` proof does not yet establish or preserve all those premises from the actual `_start` sequence. Replay its six-function exact scope with `sh bench/adopt-cat/check-stdin.sh "$module" stdin-cert`.
+
 ## Functional proof gate (open)
 
 Prove byte-for-byte preservation and normal completion for default `cat`

@@ -53,4 +53,20 @@ theorem cat_environ_ok (strict : Bool) (stdin : List UInt8) (m : Mem)
 #print axioms cat_argv_ok
 #print axioms cat_environ_sizes_ok
 #print axioms cat_environ_ok
+/-- The startup's terminal/stream probes are concrete model observations:
+    both standard streams have the model's unknown file type and default rights. -/
+theorem cat_fdstat_stdio (strict : Bool) (stdin : List UInt8) (m : Mem)
+    (g : List Value) (fd stat : BitVec 32)
+    (stdio : fd = 0#32 ∨ fd = 1#32)
+    (fits : stat.toNat+24 ≤ m.size) :
+    hcall strict .fdFdstatGet [.i32 fd, .i32 stat] m g (catInitial stdin) =
+      .ok [.i32 0#32]
+        (writeBytes m stat.toNat (le 2 0 ++ le 2 0 ++ le 4 0 ++ le 8 allRights ++ le 8 allRights))
+        g (catInitial stdin) := by
+  rcases stdio with h | h <;> subst fd <;>
+    simp [hcall, access, call, catInitial, State.init, Access.ok, inBounds, covered,
+      fdFdstatGet, filetype, getFd, applyWrites, le, fits, ESUCCESS]
+
+#print axioms cat_fdstat_stdio
+
 end Wasm2Lean.Wasi

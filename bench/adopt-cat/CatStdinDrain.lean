@@ -251,4 +251,19 @@ theorem cleanup_return_zero_given_drop {σ : Type} (host : Host σ) (fuel : Nat)
     Coreutils.f17.n65.eq, Nat.zero_add, exitStatus, Coreutils.f17.n74.eq]
 
 #print axioms cleanup_return_zero_given_drop
+/-- Once input metadata has selected the nonformatted stdin path and stdout
+    is ready, the exact applet preheader goes straight to the proved buffer
+    initialization node. These two facts still require full startup proof. -/
+theorem ready_stdout_preheader {σ : Type} (host : Host σ) (fuel lf0 : Nat)
+    (m : Mem) (w : World σ) (g1 : BitVec 32)
+    (l0 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) (l5 : BitVec 32) (l6 : BitVec 32) (l7 : BitVec 32) (l8 : BitVec 32) (l9 : BitVec 32) (l10 : BitVec 32) (l11 : BitVec 64) (l12 : BitVec 32) (l13 : BitVec 32) (l14 : BitVec 32) (l15 : BitVec 32) (l16 : BitVec 64) (l17 : BitVec 32) (l18 : BitVec 32) (l19 : BitVec 32) (l20 : BitVec 64) (l21 : BitVec 64) (l22 : BitVec 64) (l23 : BitVec 64) (l24 : BitVec 64) (l25 : BitVec 32) (l26 : BitVec 32) (l27 : BitVec 32) (l28 : BitVec 64) (l29 : BitVec 32) (l30 : BitVec 64) (l31 : BitVec 32) (l32 : BitVec 32) (l33 : BitVec 32) (l34 : BitVec 32) (l35 : BitVec 64) (l36 : BitVec 32) (l37 : BitVec 64)
+    (plain : l19 = 0#32) (stdoutReady : m.load8 1623728 = some 3#8) :
+    Coreutils.f17.n143 host fuel lf0 m w 982368#32 g1 l0 982368#32 l2 l3 l4 l5 l6 l7 l8 l9 l10 l11 l12 l13 l14 l15 l16 l17 l18 l19 l20 l21 l22 l23 l24 l25 l26 l27 l28 l29 l30 l31 l32 l33 l34 l35 l36 l37 =
+      Coreutils.f17.n165 host fuel lf0 m w 982368#32 g1 l0 982368#32 l2 l3 l4 l5 l6 l7 l8 l9 l10 l11 l12 l13 l14 l15 l16 l17 l18 l19 l20 l21 l22 l23 l24 l25 l26 l27 l28 l29 l30 l31 l32 l33 l34 l35 l36 l37 := by
+  rw [Coreutils.f17.n143.eq, plain]
+  simp only [I32.ofBool, I32.isZero_eq, sealv_eq, BitVec.reduceBEq, Bool.cond_false, Bool.cond_true,
+    Coreutils.f17.n154.eq, BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod, Nat.zero_add,
+    stdoutReady, optK, (show BitVec.setWidth 32 3#8 = 3#32 from rfl)]
+
+#print axioms ready_stdout_preheader
 end CatStdinDrain

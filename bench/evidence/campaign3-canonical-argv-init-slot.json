@@ -1,0 +1,10 @@
+{
+  "raw_wasm_sha256": "316191156f08cebc9c0f3e1046a5e1163a17fc9810c0db82f19ee7f95fa0",
+  "new_checked_facts": [
+    "decoded main Once-cell flag 0 and thunk slot word 273",
+    "CRT memory writes preserve both",
+    "typed table slot 273 resolves to function 658 (ARGV0 initializer), signature i32 => []",
+    "when stdout flag is ready and format flag is zero the exact compiled node n143 enters buffer initialization n165"
+  ],
+  "remaining": "No-options parsing and application setup still need to establish these header conditions, and the thunk body itself is not discharged."
+}

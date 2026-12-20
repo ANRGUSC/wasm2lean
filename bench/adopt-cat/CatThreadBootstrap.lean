@@ -1,6 +1,7 @@
 /- First-thread startup and actual empty root destructor list. -/
 import Coreutils
 import CatStartupPrefix
+import CatMainEntryByte
 
 open Wasm2Lean
 namespace CatThreadBootstrap
@@ -90,6 +91,60 @@ theorem destructors {σ : Type} (host : Host σ) (fuel : Nat) (m : Mem) (w : Wor
 def mainThreadMem (m : Mem) : Mem :=
   oneStore (oneStore (oneStore m 1623760) 1623752) 1623736
 
+/-- Real bootstrap stores do not touch the decoded Once-cell flag read by
+    coreutils main. No assumption on the stdin bytes is needed. -/
+theorem main_flag_before_trampoline (stdin : List UInt8) :
+    (mainThreadMem (initAlloc (initGuarded (Coreutils.module.initStore (catInitial stdin)).mem))).load8 1623436 =
+      some 0#8 := by
+  let m := (Coreutils.module.initStore (catInitial stdin)).mem
+  have sz : m.size = 1638400 := by
+    rw [show m.size = _ from init_memory_size _ _, CatInitialMachine.exact_mem_pages]; rfl
+  have flag : m.load8 1623436 = some 0#8 :=
+    CatInitialMachine.zero_load8_of_byte m _ (by omega) (CatMainEntryByte.flag_zero stdin)
+  have above (q : Mem) (b : Nat) (xs : List UInt8) (lt : 1623436 < b) :
+      (writeBytes q b xs).load8 1623436 = q.load8 1623436 :=
+    load8_after_away _ _ _ _ (Or.inl lt)
+  change (mainThreadMem (initAlloc (initGuarded m))).load8 1623436 = _
+  dsimp only [mainThreadMem, initAlloc, initGuarded, word, oneStore]
+  rw [above _ _ _ (by decide),
+      above _ _ _ (by decide),
+      above _ _ _ (by decide),
+      above _ _ _ (by decide),
+      above _ _ _ (by decide),
+      above _ _ _ (by decide),
+      above _ _ _ (by decide),
+      above _ _ _ (by decide),
+      above _ _ _ (by decide),
+      above _ _ _ (by decide),
+      above _ _ _ (by decide),
+      above _ _ _ (by decide), flag]
+
+/-- The actual argument constructor word is also unchanged by CRT stores. -/
+theorem ctor_slot_before_trampoline (stdin : List UInt8) :
+    (mainThreadMem (initAlloc (initGuarded (Coreutils.module.initStore (catInitial stdin)).mem))).load32 1623424 =
+      some 273#32 := by
+  let m := (Coreutils.module.initStore (catInitial stdin)).mem
+  have value : m.load32 1623424 = some 273#32 := CatMainEntryByte.ctor_slot_word stdin
+  have above (q : Mem) (b : Nat) (xs : List UInt8) (lt : 1623428 ≤ b) :
+      (writeBytes q b xs).load32 1623424 = q.load32 1623424 :=
+    load32_after_away _ _ _ _ (Or.inl lt)
+  change (mainThreadMem (initAlloc (initGuarded m))).load32 1623424 = _
+  dsimp only [mainThreadMem, initAlloc, initGuarded, word, oneStore]
+  rw [above _ _ _ (by decide),
+      above _ _ _ (by decide),
+      above _ _ _ (by decide),
+      above _ _ _ (by decide),
+      above _ _ _ (by decide),
+      above _ _ _ (by decide),
+      above _ _ _ (by decide),
+      above _ _ _ (by decide),
+      above _ _ _ (by decide),
+      above _ _ _ (by decide),
+      above _ _ _ (by decide),
+      above _ _ _ (by decide), value]
+
+#print axioms ctor_slot_before_trampoline
+#print axioms main_flag_before_trampoline
 /-- The exact typed main trampoline is the only call left open on the root's
     successful path. A completed thread-runtime flag carries the normal return. -/
 theorem first_thread_main_return (strict : Bool) (nan : NanChoice) (fuel : Nat)

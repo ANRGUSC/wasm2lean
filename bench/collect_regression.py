@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import sys
 
+from campaign_totals import compare
 from regress import STEPS
 
 HERE = Path(__file__).resolve().parent
@@ -30,13 +31,23 @@ def collect(folder, name):
         report = json.loads(summary.read_text())
         if report['name'] != name:
             raise ValueError(f'unexpected run in {summary}')
-        events.extend((root / 'touch.log').read_text().splitlines())
+        for line in (root / 'touch.log').read_text().splitlines():
+            fields = dict(token.split('=', 1) for token in line.split() if '=' in token)
+            recorded = fields.get('run', '')
+            key = recorded.removeprefix(name + '-')
+            if (recorded != name + '-' + key or not key.endswith('heldout') or
+                    key not in report['steps'] or fields.get('commit') != report['steps'][key]['commit']
+                    or fields.get('filter') != 'None'):
+                raise ValueError(f'unrelated or filtered held-out event in {root}')
+            events.append(line)
         for key, entry in report['steps'].items():
             if key not in STEPS or key in steps:
                 raise ValueError(f'unknown or duplicate step {key}')
             expected = STEPS[key][0].format(n=f'{name}-{key}')
             if entry['command'] != expected:
                 raise ValueError(f'command mismatch at {key}')
+            if not re.fullmatch(r'[0-9a-f]{40}', entry['commit']):
+                raise ValueError(f'invalid commit at {key}')
             log = Path(aggregate) / 'work' / (key + '.log')
             if not (base / log).is_file():
                 raise ValueError(f'missing log for {key}')
@@ -49,8 +60,6 @@ def collect(folder, name):
     missing = set(STEPS) - set(steps)
     if missing or len(commits) != 1:
         raise ValueError(f'missing steps {sorted(missing)}, commits {sorted(commits)}')
-    if any(f'run={name}-' not in line or f'commit={next(iter(commits))}' not in line for line in events):
-        raise ValueError('unrelated held-out event')
     for key in steps:
         if key.endswith('heldout') and not any(f'run={name}-{key} ' in line for line in events):
             raise ValueError(f'no held-out record for {key}')
@@ -69,7 +78,9 @@ def collect(folder, name):
     with log.open('a') as f:
         for line in new:
             print(line, file=f)
-    return subprocess.call([sys.executable, HERE / 'regress.py', '--name', name, '--recheck'])
+    rc = subprocess.call([sys.executable, HERE / 'regress.py', '--name', name, '--recheck'])
+    losses = compare(name)
+    return rc or int(losses != 0)
 
 
 if __name__ == '__main__':

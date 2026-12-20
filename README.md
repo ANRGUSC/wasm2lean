@@ -36,7 +36,8 @@ Items are exports or execution cases, depending on the track. Equivalence of
 builds is a separate theorem. On the original corpus, the prover established
 observational equivalence for 1,018 of 1,060 loop-free development pairs
 (732 kernel only and 286 using `bv_decide`) and 126 of 141 on the first held-out
-run. Some proofs require a data segment to remain in memory. See
+run. On the separate Rust track, the corresponding counts were 299 of 536
+and 82 of 141. Some proofs require a data segment to remain in memory. See
 [benchmark results](bench/RESULTS.md#campaign-2) for exact hypotheses, open
 cases, the large-module scaling measurements and third-party results.
 

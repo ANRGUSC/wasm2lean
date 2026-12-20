@@ -5,7 +5,10 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from xml.etree import ElementTree
+import campaign_totals as totals
+from collect_regression import collect
 from regress import STEPS, verdict
 from scaling import svg
 
@@ -13,6 +16,59 @@ RESULTS = Path(__file__).resolve().parent / 'results'
 
 
 class RegressionGates(unittest.TestCase):
+    def test_equal_totals_do_not_hide_new_losses(self):
+        old = {('a', 'f'): (True, True, True), ('b', 'f'): (True, False, True)}
+        new = {('a', 'f'): old['b', 'f'], ('b', 'f'): old['a', 'f']}
+        self.assertEqual(totals.changes(old, new), ([('b', 'f', 'cert')], [('a', 'f', 'cert')]))
+        self.assertEqual(totals.changes(old, old), ([], []))
+        with self.assertRaisesRegex(ValueError, 'item or vector count'):
+            totals.changes(old, {('c', 'f'): old['a', 'f'], ('b', 'f'): old['b', 'f']})
+
+    def test_replay_requires_real_verdicts_and_consistent_evidence(self):
+        with tempfile.TemporaryDirectory() as d, patch.object(totals, 'RESULTS', Path(d)):
+            folder = Path(d, 'r')
+            folder.mkdir()
+            item = dict(lift=True, cert=True, diff=True, vectors=16)
+            row = dict(id='a', prog='a', cfg='O1', family='c', split='dev', items={'f': item})
+            doc = dict(run='r', results=[row], commit='a' * 7)
+
+            def read():
+                (folder / 'results.json').write_text(json.dumps(doc))
+                return totals.read_items('r', 'dev', 1, 'a' * 40)[0]
+
+            original = read()
+            item['vectors'] = 1
+            with self.assertRaisesRegex(ValueError, 'vector count'):
+                totals.changes(original, read())
+            item['cert'] = 1
+            with self.assertRaisesRegex(ValueError, 'malformed'):
+                read()
+            item['cert'] = True
+            doc['results'].append(row)
+            with self.assertRaisesRegex(ValueError, 'duplicate'):
+                read()
+            doc['commit'] = 'b' * 7
+            with self.assertRaisesRegex(ValueError, 'commit'):
+                read()
+
+    def test_reject_foreign_filtered_or_incomplete_group(self):
+        with tempfile.TemporaryDirectory() as d:
+            group = Path(d, 'regression-corpus')
+            root = group / 'bench/results/test-regression'
+            (root / 'work').mkdir(parents=True)
+            sha = 'a' * 40
+            step = dict(commit=sha, command=STEPS['heldout'][0].format(n='test-heldout'))
+            report = dict(name='test', steps={'heldout': step})
+            (root / 'regression.json').write_text(json.dumps(report))
+            (root / 'work/heldout.log').write_text('example')
+            for key, filt in [('dev', 'None'), ('heldout', 'partial'), ('rust-heldout', 'None')]:
+                (group / 'touch.log').write_text(f'run=test-{key} commit={sha} filter={filt} modules=1')
+                with self.assertRaisesRegex(ValueError, 'event'):
+                    collect(Path(d), 'test')
+            (group / 'touch.log').write_text(f'run=test-heldout commit={sha} filter=None modules=85')
+            with self.assertRaisesRegex(ValueError, 'missing steps'):
+                collect(Path(d), 'test')
+
     def test_last_lifter_error_survives_resume(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

@@ -3,9 +3,11 @@
 A row is a benchmark item, not a theorem. Count the intersection of three
 verdicts for the same item. Keep reruns, fuzz and unlabelled binaries out.
 """
+import argparse
 from collections import Counter
 import json
 from pathlib import Path
+import re
 
 RESULTS = Path(__file__).resolve().parent / 'results'
 # (development run, first held-out run, fixed denominators)
@@ -20,31 +22,105 @@ RUNS = {
 }
 
 
-def counts(run, split, denominator):
-    rows = json.loads((RESULTS / run / 'results.json').read_text())['results']
+PREFIX = {'Corpus': '', 'Floats': 'floats-', 'WASI': 'wasi-', 'Linked programs': 'multi-',
+          'Rust': 'rust-', 'Rust WASI': 'rustwasi-', 'Generated large': 'large-'}
+METRICS = ('lift', 'cert', 'diff')
+
+
+def read_items(run, split, denominator, commit=None):
+    doc = json.loads((RESULTS / run / 'results.json').read_text())
+    if doc.get('run', run) != run or doc.get('split', split) != split:
+        raise ValueError(f'{run}: inconsistent run or split')
+    if commit is not None:
+        # link.py and wasi.py store a short revision instead of the run name.
+        if 'commit' in doc and doc['commit'] not in (commit, commit[:7]):
+            raise ValueError(f'{run}: inconsistent commit')
+        if 'run' not in doc and 'commit' not in doc:
+            raise ValueError(f'{run}: missing provenance')
+    items = {}
     seen = set()
     programs = set()
-    c = Counter()
-    for r in rows:
+    for r in doc['results']:
         if r['split'] != split or r['id'] in seen:
             raise ValueError(f"{run}: wrong split or duplicate {r['id']}")
         programs.add((r['family'], r['prog']))
         seen.add(r['id'])
-        for item in r['items'].values():
-            outcomes = [item[k] for k in ('lift', 'cert', 'diff')]
+        if not r['items']:
+            raise ValueError(f"{run}: empty module {r['id']}")
+        for name, item in r['items'].items():
+            outcomes = tuple(item[k] for k in METRICS)
             if not all(type(o) is bool for o in outcomes):
                 raise ValueError(f"{run}: malformed item {outcomes}")
-            c['total'] += 1
-            c['lift'] += outcomes[0]
-            c['cert'] += outcomes[1]
-            c['diff'] += outcomes[2]
-            c['pass'] += all(outcomes)
-    if c['total'] != denominator:
-        raise ValueError(f'{run}: expected {denominator} items, got {c["total"]}')
+            key = (r['id'], name, r['family'], r['prog'], r['cfg'], item.get('vectors'))
+            items[key] = outcomes
+    if len(items) != denominator:
+        raise ValueError(f'{run}: expected {denominator} items, got {len(items)}')
+    return items, programs
+
+
+def counts(run, split, denominator):
+    items, programs = read_items(run, split, denominator)
+    c = Counter(total=len(items))
+    for outcomes in items.values():
+        for metric, passed in zip(METRICS, outcomes):
+            c[metric] += passed
+        c['pass'] += all(outcomes)
     return c, programs
 
 
+def changes(before, after):
+    """Check identity before comparing. An improvement cannot offset a loss."""
+    if before.keys() != after.keys():
+        missing = list(before.keys() - after.keys())[:3]
+        extra = list(after.keys() - before.keys())[:3]
+        raise ValueError(f'item or vector count changed: missing {missing}, extra {extra}')
+    gains, losses = [], []
+    for key, outcomes in before.items():
+        for metric, old, new in zip(METRICS, outcomes, after[key]):
+            if old != new:
+                (gains if new else losses).append((key[0], key[1], metric))
+    return gains, losses
+
+
+def compare(name):
+    """Compare the 13 main splits exercised by the 31-step regression."""
+    report = json.loads((RESULTS / (name + '-regression') / 'regression.json').read_text())
+    if report['name'] != name:
+        raise ValueError('wrong regression report')
+    commits = {step['commit'] for step in report['steps'].values()}
+    if len(commits) != 1 or not re.fullmatch('[0-9a-f]{40}', next(iter(commits))):
+        raise ValueError('missing or mixed regression revisions')
+    commit = commits.pop()
+    total = gained = lost = 0
+    for track, (dev, held, n, m) in RUNS.items():
+        for split, original, size in [('dev', dev, n), ('heldout', held, m)]:
+            step = PREFIX[track] + split
+            if step == 'large-heldout':
+                continue  # this first-touch run has no step in regress.py
+            if step not in report['steps']:
+                raise ValueError(f'missing step {step}')
+            before, _ = read_items(original, split, size)
+            after, _ = read_items(name + '-' + step, split, size, commit)
+            gains, losses = changes(before, after)
+            print(f'{step:18s} {size:5d} items  +{len(gains)}  -{len(losses)}')
+            for label, rows in [('gained', gains), ('lost', losses)]:
+                for module, case, metric in rows[:10]:
+                    print(f'  {label} {metric}: {module} [{case}]')
+            total += size
+            gained += len(gains)
+            lost += len(losses)
+    print(f'{commit[:7]}: {total} items, {total * len(METRICS)} verdicts, {gained} gains, {lost} losses')
+    return lost
+
+
 def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('--compare', metavar='NAME', help='compare item verdicts in a full regression to the frozen runs')
+    args = ap.parse_args()
+    if args.compare is not None:
+        if not re.fullmatch(r'[A-Za-z0-9_-]+', args.compare):
+            ap.error('invalid regression name')
+        raise SystemExit(1 if compare(args.compare) else 0)
     print('| Track | Dev | Held-out, first run | Lifted | Certified | Agree | All three |')
     print('|---|---:|---:|---:|---:|---:|---:|')
     total = Counter()

@@ -11,7 +11,7 @@ permissions:
   contents: read
 concurrency:
   group: adoption-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false # let a started long replay collect its exact-revision evidence
 jobs:
   intake:
     if: github.event_name != 'pull_request' || github.head_ref == 'campaign3/wasi-fidelity'

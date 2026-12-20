@@ -54,6 +54,10 @@ The compiled upstream WASI module was 1,220,658 bytes (SHA-256
 for that build). The installed CLI exited normally and exactly reproduced
 empty, 13-byte multiline, and 65,792-byte binary inputs. The last example
 made three modeled reads and two modeled writes. This is smoke evidence only.
+The clean local lifting attempt reached 810 functions and generated 17,560
+candidate equations, but did not finish within its 1,800-second budget. The
+result was not certified and had no final audit. The hosted two-worker job
+uses a separately stated 2,700-second budget; it is a separate experiment.
 
 `lean/Showcase/WasiStream.lean` checks reusable host-side obligations about
 stdin prefix consumption, scatter order, stdout accumulation, and preservation

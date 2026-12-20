@@ -10,7 +10,7 @@ resource bounds remain unchanged. New runs are repeats, not new first touches.
 | WASI developer | 292 preview-1 cases | Campaign 2: 292/292; candidate repeat pending |
 | Rust WASI development / held-out | 408 / 105 | Campaign 2: 407/408 in the final run; one unoptimized allocator long case timed out at 120 s; 105/105 held-out. [Campaign 3 Rust-WASI rerun](https://github.com/ANRGUSC/wasm2lean/actions/runs/50645400959/job/156274746747): 105/105 at c26893e. |
 | Full regression | 31 steps | Campaign 2: 30/31 final; no claim yet for Campaign 3 |
-| Loop-containing build pairs | Original 1370 dev / 350 held-out; Rust 1454 dev / 319 held-out (3493 total) | Open; track observational and whole-state verdicts separately |
+| Loop-containing build pairs | Original 1370 dev / 350 held-out; Rust 1454 dev / 319 held-out (3493 total) | One [manually proved original-development pair](loop-frozen/) with complete equality under independent sufficient fuel; automated and held-out coverage open |
 | Rust loop-free observational equivalence | 536 dev / 141 held-out (677 total) | Campaign 2: 299/536 and 82/141 |
 | All Rust equivalence pairs | 2450, including loops | Open; the all-pair set includes the preceding Rust comparisons |
 | Rust loop-free per-export properties | 4071 loop-free functions | Open; compare functional summaries, trap, fuel, termination, frame, memory safety by property, not one aggregate |
@@ -48,3 +48,15 @@ for the memory-writing pair at every common fuel value (including matched
 trap state). On the scalar pair it also proves equal normal results at
 independently sufficient fuel. These manual controls do not promote frozen
 benchmark scores or establish automated invariant generation.
+
+The subsequent linear signature-cache repeat used the same original case and
+120 s per trial. [All six trials timed out](evidence/campaign3-local-signature-cache-wasi.json),
+including all three indexed runs. The default has not changed. The native
+profile of a shorter non-frozen run found repeated type lookups but also
+allocation/reference-count and instruction dispatch costs, which a signature
+cache alone cannot remove.
+
+Nanoda accepted the exact scalar fixture proof and dependencies (189,965
+declarations, zero typechecker errors; one axiom pretty-printer warning).
+The Lean audit separately lists only standard axioms. Independent replay of
+the actual frozen `fillInc` proof has its own evidence step.

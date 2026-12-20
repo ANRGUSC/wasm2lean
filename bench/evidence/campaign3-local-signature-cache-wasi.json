@@ -1,0 +1,81 @@
+{
+  "module": "w_alloc_stress__rustc-O0.wasm",
+  "sha256": "3f2383ea99d844f206ad1c4aea8e7cc13245361fa04f5160abc644187092a11c",
+  "case": {
+    "name": "long",
+    "args": [
+      "3000",
+      "42"
+    ]
+  },
+  "timeout_seconds": 120,
+  "trials": [
+    {
+      "repeat": 1,
+      "runner": "direct",
+      "seconds": 120.014,
+      "status": "timeout",
+      "code": null,
+      "agree": {
+        "node": false,
+        "wasmtime": false
+      }
+    },
+    {
+      "repeat": 1,
+      "runner": "indexed",
+      "seconds": 120.012,
+      "status": "timeout",
+      "code": null,
+      "agree": {
+        "node": false,
+        "wasmtime": false
+      }
+    },
+    {
+      "repeat": 2,
+      "runner": "indexed",
+      "seconds": 120.016,
+      "status": "timeout",
+      "code": null,
+      "agree": {
+        "node": false,
+        "wasmtime": false
+      }
+    },
+    {
+      "repeat": 2,
+      "runner": "direct",
+      "seconds": 120.022,
+      "status": "timeout",
+      "code": null,
+      "agree": {
+        "node": false,
+        "wasmtime": false
+      }
+    },
+    {
+      "repeat": 3,
+      "runner": "direct",
+      "seconds": 120.009,
+      "status": "timeout",
+      "code": null,
+      "agree": {
+        "node": false,
+        "wasmtime": false
+      }
+    },
+    {
+      "repeat": 3,
+      "runner": "indexed",
+      "seconds": 120.046,
+      "status": "timeout",
+      "code": null,
+      "agree": {
+        "node": false,
+        "wasmtime": false
+      }
+    }
+  ],
+  "refs_agree": true
+}

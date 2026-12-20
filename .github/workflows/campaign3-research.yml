@@ -7,6 +7,7 @@ on:
       - lean/Wasm2Lean/IndexedInvoke.lean
       - lean/Wasm2Lean/Props.lean
       - wasm2lean/prove.py
+      - 'bench/loop-frozen/**'
 permissions:
   contents: read
 concurrency:
@@ -20,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        probe: [rust-float-projection, wasi-indexed-invoke]
+        probe: [rust-float-projection, wasi-indexed-invoke, frozen-fill-loop]
     env:
       PROBE: ${{ matrix.probe }}
       RUN: c3-probe-${{ github.run_id }}
@@ -61,6 +62,14 @@ jobs:
           mkdir -p "bench/results/$RUN-wasi"
           python3 bench/test_wasi_metadata.py
           python3 -u bench/wasi_index_probe.py > "bench/results/$RUN-wasi/comparison.json"
+      - name: Check both fuel scopes and replay the frozen AssemblyScript pair
+        if: matrix.probe == 'frozen-fill-loop'
+        run: |
+          work="$RUNNER_TEMP/frozen-fill"
+          export W2L_FILL_WORK="$work"
+          sh bench/loop-frozen/run.sh
+          python3 bench/nanoda.py FillSufficient --build-dir "$work" --name "$RUN-loop" --threads 2
+          cp "$work/FillO0.json" "$work/FillO3.json" "bench/results/$RUN-loop/"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

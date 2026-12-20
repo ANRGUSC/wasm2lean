@@ -12,14 +12,14 @@ descriptions; the axis table is repeated in `bench/RESULTS.md`.
 | | Workstream | Branch | State |
 |---|---|---|---|
 | A | Conformance (spec suite, CPS = direct style) | `campaign2/A-conformance` | merged (pull request 2). Validator for `assert_invalid` deferred (see Decisions) |
-| C | Scale (modular checking, byte-range decode certificate, parallel files, 1 MB) | `campaign2/C-scale` | merged (pull request 3). A 1,056,860-byte third-party module certified. Follow-up owed on a new branch: the last 1 MB module of the large-modules dev split, its held-out split, the scaling report |
+| C | Scale (modular checking, byte-range decode certificate, parallel files, 1 MB) | `campaign2/C-scale` | [PR #3](https://github.com/ANRGUSC/wasm2lean/pull/3) merged. The follow-up in I certifies all 18,945 generated exports and 13,537 / 13,548 third-party functions. See the scaling figure in section C. |
 | D | Memory (lemma library, frame contracts, stack-free summaries, typed views) | `campaign2/D-memory` | merged (pull request 4). Not done: summaries for loops, recursion, indirect calls, calls to imports; separation for addresses that depend on loaded values; `memory.copy`/`fill` rules in the summary simp set |
 | B | Floats (all f32/f64 instructions, conversions, NaN choice) | `campaign2/B-floats` | merged (pull request 5). Not done: nothing is proved about NaN payloads beyond what the oracle model says; the 4 `v128` functions and the externref table instructions stay without semantics |
 | F | Host and WASI preview 1 | `campaign2/F-wasi` | merged (pull request 7), with main's trap-state fix merged and extended (issue #6). Regression `c2-F2`: 18 steps, official suite 27,177 / 0 in both interpreters, WASI dev 292 / 292, held-out first touch 58 / 62, official WASI test suite first touch 72 / 72 certified and 40 / 72 agreeing. See "Workstream F" below for what is not done |
 | G | Several modules (linking) | `campaign2/G-linking` (on top of F) | merged (pull request 8). Linking semantics, link certificates, multi-module track (held-out first touch 73 / 73, dev 253 / 261), official suite on the linking semantics 27,590 / 0, trap state across instances corrected for issue #6 with 13 of 13 mutants killed. See "Workstream G" below for what is not done |
-| E | Push-button properties | `campaign2/E-properties` | pull request 9 open. Dev: frame contract 1,250 / 1,251, exact trap condition and termination bound for 621 / 621 loop-free functions, 1,018 / 1,060 loop-free build pairs proved equivalent (96.0%; 994 without a data-segment hypothesis), 761 also on the whole state. Held-out first touch: frame contract 235 / 235, 85 / 85 loop-free functions, 126 / 141 build pairs (89.4%, below the target; the 15 open pairs are the `wasm-opt` build with a fixed frame that a pointer argument can alias). See "Workstream E" below for what is not done |
-| H | Rust (`wasm32-unknown-unknown`, `wasm32-wasip1`, allocator and panic paths) | `campaign2/H-rust` (on top of E) | pull request open. `rust` track dev 995 / 995, held-out first touch 230 / 230; `rustwasi` dev 407 / 408 (one run limit), held-out first touch 105 / 105; 11 third-party Rust binaries 3,205 / 3,205 functions certified. Push-button properties on the Rust track: see "Workstream H" below |
-| I | Use (CLI, tutorial, CI) | `campaign2/I-use` (on top of H) | pull request open. Stable command line with exit statuses, tutorial replayed in CI, CI fast subset on every push (6 minutes). This branch also carries the C follow-up (large-modules held-out split, a fix of the cost of 1 MB modules, the scaling report) and the final `bench/RESULTS.md` |
+| E | Push-button properties | `campaign2/E-properties` | pull request 9 open. Dev: frame contract 1,250 / 1,251, exact trap condition and termination bound for 621 / 621 attempted loop-free functions (623 eligible by loop status), 1,018 / 1,060 loop-free build pairs proved equivalent (96.0%; 994 without a data-segment hypothesis), 761 also on the whole state. Held-out first touch: frame contract 235 / 235, 85 / 85 loop-free functions, 126 / 141 build pairs (89.4%, below the target; the 15 open pairs are the `wasm-opt` build with a fixed frame that a pointer argument can alias). See "Workstream E" below for what is not done |
+| H | Rust (`wasm32-unknown-unknown`, `wasm32-wasip1`, allocator and panic paths) | `campaign2/H-rust` (on top of E) | [PR #10](https://github.com/ANRGUSC/wasm2lean/pull/10). `rust` track dev 995 / 995, held-out first touch 230 / 230; `rustwasi` dev 407 / 408 (one run limit), held-out first touch 105 / 105; 11 third-party Rust binaries 3,205 / 3,205 functions certified. Push-button properties on the Rust track: see "Workstream H" below |
+| I | Use (CLI, tutorial, CI) | `campaign2/I-use` (on top of H) | Stable CLI, tutorial tested in CI, independent replay through 1.28 MB and the C follow-up. The full regression uses 31 steps after merging H. |
 
 Order: A, then C and D, then B, F, G, then E, H, I. Branches are stacked (each one
 starts from the previous one) and each has its own pull request.
@@ -1288,6 +1288,15 @@ into files of their own are accepted, a constant changed in a segment lemma in s
 rejected at that lemma. `tree_sitter` was used to find this, so its number below is not a first
 touch (recorded in `HELDOUT_TOUCHES.log`).
 
+
+**Third-party results.** At `128831e` the nine modules produced kernel
+certificates for 13,537 / 13,548 functions. All remaining gaps were in
+Rollup (six externref signatures, five partial functions). The seven new
+modules account for 12,311 of 12,322. The repeats are Brotli and Tree-sitter.
+The 2.48 MB resvg binary certified all 1,433 functions. The single-process
+timings, peak RSS and series labels are in section C of `bench/RESULTS.md`.
+The plot separates the final generated measurement taken on another runner
+and marks partial coverage explicitly.
 
 ## Dead ends
 

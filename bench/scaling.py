@@ -2,11 +2,14 @@
 """Scaling report of the large-modules track: Lean time and memory against module size.
 
   python3 bench/scaling.py RUN[=LABEL] ... [--ood WILDRUN[=LABEL] ...] [--out DIR]
+                           [--point RUN/PROGRAM=LABEL]
 
 RUN is a run of `bench/run.py eval --track large` (its results.json, or the per-module files
 in done/ while it is still running); WILDRUN a run of `bench/wild.py` over third-party
 binaries.  LABEL names the series in the figure (default: generated C, third party); the
-runs of the generated track are drawn as lines, third-party modules as points.  Prints a markdown table (seconds and MB per thousand instructions) and writes
+runs of the generated track are drawn as lines, third-party modules as points.
+Use --point to distinguish measurements taken on different hardware.
+Prints a markdown table of time per instruction and peak process size and writes
 DIR/scaling.svg: two panels, CPU seconds per thousand instructions and the largest Lean
 process, against the number of instructions (log scale).  No plotting library: the SVG is
 written by hand.
@@ -17,7 +20,7 @@ from html import escape
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
 SURFACE, INK, INK2, GRID = '#ffffff', '#191919', '#666666', '#e5e5e5'
-SERIES = ['#697586', '#0060ab', '#a54810']
+SERIES = ['#697586', '#0060ab', '#078166', '#a54810']
 
 
 def split_label(arg, default):
@@ -85,7 +88,7 @@ def svg(rows, path):
     xs = [r['instrs'] for r in rows]
     lo, hi = min(xs) / 1.18, max(xs) * 1.18
     if len(kinds) > len(SERIES):
-        raise ValueError('up to three series per chart')
+        raise ValueError(f'up to {len(SERIES)} series per chart')
     out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" '
            'font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12">' % (W, H, W, H),
            '<title>Lean checking time and peak memory by Wasm instruction count</title>',
@@ -146,11 +149,18 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('runs', nargs='+')
     ap.add_argument('--ood', nargs='*', default=[])
+    ap.add_argument('--point', action='append', default=[], metavar='RUN/PROGRAM=LABEL')
     ap.add_argument('--out', default=None)
     a = ap.parse_args()
     rows = [r for run in a.runs for r in load_track(run)] + [r for run in a.ood for r in load_wild(run)]
     if not rows:
         sys.exit('no modules')
+    for arg in a.point:
+        key, _, label = arg.partition('=')
+        matches = [r for r in rows if r['run'] + '/' + r['name'] == key]
+        if len(matches) != 1 or not label:
+            ap.error(f'expected a single module and a label, got {arg!r}')
+        matches[0].update(kind=label, line=False)
     print(table(rows))
     for k in dict.fromkeys(r['kind'] for r in rows if r['line']):
         gen = sorted((r for r in rows if r['kind'] == k), key=lambda r: r['instrs'])

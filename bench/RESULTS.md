@@ -1,6 +1,10 @@
 # Benchmark results
 
-All runs: Lean 4.37.1, 2 cores, 7 GB RAM. Raw data is in `bench/results/<run>/results.json`.
+See [Campaign 2 at a glance](#campaign-2-at-a-glance) for the seven-track totals, first held-out results and trust assumptions.
+
+## Campaign 1
+
+These initial runs used Lean 4.37.1, two cores and 7 GB of memory. Raw data is in `bench/results/<run>/results.json`.
 
 Commit ids below refer to this repository. The development history was rewritten once
 before publication to drop vendored build artefacts (`node_modules`, `.lake`) and the
@@ -140,10 +144,82 @@ On `lean/Showcase/GcdO2.lean`:
 
 ## Campaign 2
 
-Campaign 2 results are added below as each workstream lands. Machine: 4 cores, 15 GB RAM,
-Lean 4.37.1. The campaign 1 sections above are kept as they were written; the corpus
-they describe is now a regression set and is re-run at every workstream
-(`bench/results/c2-*`).
+The original experiments used Lean 4.37.1 on four cores with 15 GB of memory.
+The final Rust property runs and integration tests also use isolated Ubuntu
+24.04 runners with the same Lean version. Timings belong to the listed runs.
+Each parallel job reports the largest individual process, so it is possible
+for aggregate memory use to be higher. The earlier corpus is now a regression
+set. The [evaluation log](results/HELDOUT_TOUCHES.log) distinguishes first
+evaluations from repeats.
+
+### Campaign 2 at a glance
+
+For a benchmark item to pass, its required code must be lifted, the kernel
+must accept its certificates with only the three standard axioms, and the
+model must agree with the comparison runtime or runtimes. The last check
+uses concrete examples. The resulting count measures coverage across these
+cases. The target was at least 10,000 items. The separate equivalence proofs quantify over inputs under the stated
+hypotheses.
+
+| Track | Dev | Held-out, first run | Lifted | Certified | Agree | All three |
+|---|---:|---:|---:|---:|---:|---:|
+| Corpus | [1,133 / 1,133](results/c2-E3-dev/summary.txt) | [228 / 228](results/heldout-first-touch/summary.txt) | 1,361 | 1,361 | 1,361 | 1,361 / 1,361 |
+| Floats | [1,049 / 1,049](results/c2-B-floats-dev/summary.txt) | [266 / 266](results/c2-B-floats-heldout/summary.txt) | 1,315 | 1,315 | 1,315 | 1,315 / 1,315 |
+| WASI | [292 / 292](results/c2-F2-wasi-dev/summary.txt) | [58 / 62](results/c2-F2-wasi-heldout/summary.txt) | 354 | 354 | 350 | 350 / 354 |
+| Linked programs | [253 / 261](results/c2-G3-multi-dev/summary.txt) | [73 / 73](results/c2-G-multi-heldout/summary.txt) | 329 | 326 | 330 | 326 / 334 |
+| Rust | [995 / 995](results/c2-H-rust-dev/summary.txt) | [230 / 230](results/c2-H-rust-heldout/summary.txt) | 1,225 | 1,225 | 1,225 | 1,225 / 1,225 |
+| Rust WASI | [407 / 408](results/c2-H-rustwasi-dev-01/summary.txt) | [105 / 105](results/c2-H-rustwasi-heldout/summary.txt) | 513 | 513 | 512 | 512 / 513 |
+| Generated large | [15,586 / 15,586](results/c2-C2-large-dev/summary.txt) | [3,359 / 3,359](results/c2-C2-large-heldout/summary.txt) | 18,945 | 18,945 | 18,945 | 18,945 / 18,945 |
+| Excluding generated large | | | 5,097 | 5,094 | 5,093 | **5,089 / 5,102** |
+| All tracks | | | 24,042 | 24,039 | 24,038 | **24,034 / 24,047** |
+
+Run `python3 bench/campaign_totals.py` to regenerate this table. It counts the
+intersection of the three outcomes for each item and checks that no program
+crosses the split. The links lead to the recorded runs. Entries in the first
+two columns count items passing all three checks. The next three columns give
+independent totals. An item is an exported function for the corpus, floats,
+Rust and large tracks, or a build and test case for linked or WASI programs.
+The ten generated large modules supply 18,945 of 24,047 items. Fuzz inputs,
+unlabelled third-party modules, the official test suites and repeated runs add
+nothing to these totals.
+
+| Goal | Evidence | Section |
+|---|---|---|
+| Conformance | Both single-module interpreters pass 27,177 commands with zero failures. They skip 38,352 with recorded reasons. The linked interpreters pass 27,590. | A, G |
+| Floating point | All scalar f32 and f64 operations and conversions are modeled. The host supplies the NaN choices that Wasm leaves open. | B |
+| Certify a megabyte | The 2,478,606-byte resvg binary, the 1,056,860-byte Brotli binary and two generated modules of 1.28 and 1.29 MB pass kernel checking. The generated modules also agree with V8. | C |
+| Memory | Frame contracts describe what can change on success, trap and exit. Stack-free summaries hide dead stack space on return. | D |
+| Automatic properties | On the development corpus, 1,250 of 1,251 functions have a frame contract. Exact trap conditions and fuel bounds cover all 621 attempted functions among 623 loop-free functions. | D, E |
+| Equivalence across builds | On loop-free pairs, 1,018 / 1,060 dev (732 kernel only and 286 using `bv_decide`), 126 / 141 held-out. Whole-state results are 761 and 96. The first held-out result of 89.4% missed the 95% target. | E |
+| WASI preview 1 | The model supplies 32 of 46 functions. The official WASI set has 72 / 72 certified and 40 / 72 matching both runtimes on first evaluation. | F |
+| Linked programs | The link certificate connects instances to shared state. The multi-module track has 326 / 334 passing items. | G |
+| Rust | The plain Rust track proves equivalence for 299 / 536 loop-free dev pairs and 82 / 141 held-out pairs. All 3,205 third-party Rust functions certified. | H |
+| Use | The CLI, a six-function tutorial, CI and independent checking cover the path from a binary to a theorem. | I |
+
+#### What is trusted
+
+The basis for a certificate is the Lean kernel, the project's definitions
+of decoding and execution, and at most `propext`, `Classical.choice` and
+`Quot.sound`. Large-input proofs compose lemmas about byte ranges and code
+lookup. The audit covers generated theorems and axioms, including unused
+axioms. A rejected declaration cannot be rescued by an admitted theorem.
+The Python parser and lifter propose terms for Lean to check. Checking the
+statement, byte literal, scope and hypotheses is still essential.
+
+The definitions include primitive types, arithmetic, floating point, memory,
+the decoder and continuation-passing execution. The direct interpreter has a
+proof of equality to the reference one. Linking adds the definitions in
+`Link.lean`. A claim about the concrete WASI model also uses `Wasi.lean`.
+Other host theorems quantify over an arbitrary host or an explicit contract.
+The [trust discussion](../README.md#what-is-trusted-and-what-is-checked)
+links the definitions. No proof connects this whole model to the official
+Wasm specification.
+
+Properties relying on `bv_decide` or `native_decide` require native evaluation
+and are counted separately from kernel-only results. The equations and
+decode certificates have no such exception. A theorem depending on `sorryAx`
+does not count. The `equiv-state-sorry-not-counted` control checks this rule
+on whole-state comparisons.
 
 ### A. Conformance: the official core test suite
 
@@ -204,6 +280,183 @@ a wrong code literal are each rejected by the kernel at the expected theorem; a 
 byte in a custom section payload and a padded LEB128 number are accepted, as they should
 be. Stress cases: a loop unrolled 40 times with Fibonacci-shaped data flow, `br_if` on
 `x + (-1)` in 32 and 64 bits, and 30 `if`/`else` diamonds in sequence.
+
+### B. Floats: every f32/f64 instruction and conversion
+
+Trusted definitions changed in this workstream: `lean/Wasm2Lean/Float.lean` is new
+(IEEE 754 binary32/binary64 by exact result and rounding on naturals and integers), and
+`Semantics.lean` gives `Instr.fnum` and the saturating truncations their meaning. The
+integer semantics is unchanged; the regression below is the "after" run (the "before"
+run is workstream D's table above).
+
+Track `floats`: 64 programs written for this track (numeric kernels, conversions with
+their boundary values, NaN propagation, min/max and rounding corner cases), split 51/13
+by the salted hash before the float semantics existed (`bench/splits/floats.json`).
+An item is an exported function of one build; it passes when it is lifted completely,
+kernel-certified and bit-exact with V8 on its vectors (floats are compared as bits).
+
+| Set | Modules | Items | Lifted, certified, agree with V8 | Vectors | Frame contract |
+|---|---|---|---|---|---|
+| dev (`c2-B-floats-dev`) | 207 | 1,049 | **1,049 (100%)** | 16,784 | 1,131 / 1,131 |
+| held-out, first touch (`c2-B-floats-heldout`, commit `5da2b43`) | 51 | 266 | **266 (100%)** | 4,256 | 266 / 266 |
+
+Out of distribution, first touch (`c2-B-floats-ood`): 10 binaries published in npm
+packages, not written or compiled here, chosen before any of them was lifted by one
+criterion (float instructions, no SIMD) and pinned by hash in
+`bench/tracks/floats/ood.json`. There are no test vectors for them, so the unit is the
+function, lifted completely and kernel-certified.
+
+| Module | Package | Bytes | Functions | Certified | Lean s |
+|---|---|---|---|---|---|
+| manifold | manifold-3d 4.0.0 | 601,953 | 1,124 | 1,124 | 1,495 |
+| clipper2z | clipper2-wasm 0.4.0 | 213,643 | 375 | 375 | 453 |
+| box2d | box2d-wasm 7.0.0 | 161,347 | 739 | 739 | 310 |
+| kissfft | kissfft-wasm 2.0.1 | 142,846 | 74 | 74 | 57 |
+| rnnoise | @echogarden/rnnoise-wasm 0.2.0 | 125,713 | 29 | 29 | 81 |
+| squoosh_resize | @jsquash/resize 2.1.1 | 34,545 | 67 | 67 | 83 |
+| pffft | @echogarden/pffft-wasm 0.4.2 | 29,291 | 25 | 25 | 63 |
+| speex_resampler | @echogarden/speex-resampler-wasm 0.3.0 | 28,088 | 41 | 41 | 54 |
+| kissfft (echogarden) | @echogarden/kissfft-wasm 0.2.0 | 20,067 | 31 | 31 | 37 |
+| magic_kernel | @jsquash/resize 2.1.1 | 18,760 | 38 | 37 | 30 |
+| **Total** | | 1,376,253 | 2,543 | **2,542 (99.96%)** | 2,661 |
+
+499,246 instructions lifted, 34,681 equations checked. The one function that is not
+lifted is wasm-bindgen's externref table glue in `magic_kernel` (`table.get`,
+`table.set`, `table.grow`, `ref.null`), which has no semantics here; it is not a float
+function. Frame contracts on this set: 1,336 of 2,543 functions (52.5%); the others
+call imports or go through `call_indirect` on a table the module does not control.
+Nothing was changed after this run.
+
+Conformance: the official suite now passes 27,177 commands with 0 failures in both
+interpreters (14,426 before floats); the 13 float files account for 12,753 assertions
+([per-file table](results/c2-B-spec/SPEC_TABLE.md)).
+
+Regression of workstream B (commit `5da2b43`):
+
+| Run | Set | Result |
+|---|---|---|
+| `c2-B-dev` | dev split | 1133 / 1133 items, 18,128 vectors agree with V8 |
+| `c2-B-heldout` | held-out split | 228 / 228 items |
+| `c2-B-fuzz` | 300 fuzz modules | 1348 / 1348 exported functions under the fuzz rule (761 before: exports with float signatures were not run); 1,827 of 1,894 functions lifted completely, 67 partial because of `memory.init` / `data.drop` |
+| `c2-B-wild` | 27 third-party modules | 423 / 427 functions (the same 4 `v128` functions) |
+| `c2-B-spec`, `c2-B-spec-cps` | official suite, both interpreters | 27,177 pass, 0 fail, 38,352 skipped |
+| `c2-B-controls` | negative controls and stress cases | all as expected |
+
+The regression first failed on every module that calls an import: a lifter bug, described
+in `CAMPAIGN_LOG.md`. Lean rejected all of them and accepted none wrongly, which is what
+invariant 2 asks for. Nine of the controls are for floats (a subtraction stated as an
+addition, a comparison with the wrong operator, a trapping truncation stated without its
+trap, a saturating conversion with the wrong bound, signed for unsigned, a dropped
+demotion, and others); each is rejected in about 2 seconds.
+
+What this does not show: the NaN oracle model is checked against one implementation
+(V8 on x86-64) and the suite's `nan:canonical` / `nan:arithmetic` patterns. Float
+*proofs* (for example error bounds) are not attempted; the lifted equations state what
+the compiled code computes, bit for bit, and nothing more.
+
+### C. Scale and large modules
+
+The kernel checks the bytes in ranges, the code in function groups, and
+long functions in segments of at most 200 instructions. Groups have a
+proved lookup lemma, so reaching a function at the end of a large module
+no longer requires reducing the entire list prefix. A large equation batch
+can be split across several files with explicit imports. The root audits
+the whole generated namespace. The controls include a changed constant
+in a split segment and an unused axiom.
+
+**Generated track.** Ten deterministic C programs compiled with Clang
+`-O2` range from 61 KB to 1.29 MB. We froze the [source split](splits/large.json)
+before lifting. Each item is one export with 16 test vectors. We compare
+the return or trap and final memory hash with V8.
+
+The [original dev run](results/c2-C2-large-dev/summary.txt) and
+[rerun](results/c2-C3-large-dev/summary.txt) agree on every item across
+249,376 vectors. Both used one Lean process at a time. CPU time is summed
+over Lean processes and excludes generation and differential tests.
+The last column gives the larger of the two peak process sizes.
+
+| module | bytes | instructions | functions | passed / items | equations | Lean files | Lean CPU s, before the fix | after the fix | ms per instruction, after | peak MB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `064k_b` | 61,283 | 24,444 | 377 | 258 / 258 | 2,589 | 9 | 114 | 138 | 5.64 | 2,649 |
+| `064k_a` | 64,595 | 25,635 | 404 | 275 / 275 | 2,750 | 9 | 136 | 137 | 5.34 | 2,691 |
+| `128k_a` | 122,842 | 48,626 | 769 | 547 / 547 | 5,420 | 13 | 240 | 260 | 5.34 | 2,744 |
+| `128k_b` | 138,136 | 56,166 | 804 | 536 / 536 | 5,679 | 15 | 264 | 284 | 5.06 | 2,669 |
+| `256k_a` | 263,932 | 107,007 | 1,590 | 1,096 / 1,096 | 10,809 | 23 | 539 | 497 | 4.64 | 2,686 |
+| `512k_a` | 490,672 | 194,605 | 3,075 | 2,137 / 2,137 | 21,062 | 41 | 1,257 | 1,063 | 5.46 | 2,878 |
+| `1m_a` | 1,276,455 | 514,004 | 7,742 | 5,407 / 5,407 | 54,036 | 99 | 4,807 | 2,873 | 5.59 | 5,052 |
+| `1m_b` | 1,286,934 | 519,087 | 7,734 | 5,330 / 5,330 | 54,048 | 101 | 4,771 | 1,849 | 3.56 | 5,105 |
+| all | 3,704,849 | 1,489,574 | 22,495 | **15,586 / 15,586** | 156,393 | | 12,129 | 7,101 | | |
+
+**Held-out, first evaluation.** These are the results before the lookup
+optimization. The [two held-out modules](results/c2-C2-large-heldout/summary.txt)
+contribute 3,359 / 3,359 passing exports. Their timings are separate from
+the dev scaling comparison.
+
+| module | bytes | instructions | functions | passed / items | equations | Lean files | Lean CPU s | ms per instruction | peak MB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `256k_b` | 268,641 | 109,146 | 1,579 | **1,128 / 1,128** | 11,265 | 25 | 635 | 5.82 | 2,833 |
+| `512k_b` | 530,514 | 213,998 | 3,159 | **2,231 / 2,231** | 22,325 | 43 | 1,516 | 7.09 | 2,894 |
+
+**Third-party binaries.** The [pinned npm modules](tracks/large/ood.json)
+were fetched outside the checkout and checked against their SHA-256
+digests. The [results](results/c2-C2-large-ood/wild.json) measure lifting
+and kernel certification only. We lack comparable runtime inputs for these
+binaries. The [jobs](https://github.com/ANRGUSC/wasm2lean/actions/runs/50578011991)
+ran one module per runner, with one Lean process at a time.
+
+| module | package | bytes | functions | instructions | certified | equations | Lean files | Lean CPU s | peak MB |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `tree_sitter` | web-tree-sitter 0.27.3 | 212,756 | 282 | 90,238 | **282** | 6,577 | 46 | 430 | 3,059 |
+| `harfbuzz` | harfbuzzjs 1.6.4 | 444,394 | 1,039 | 162,597 | **1,039** | 12,575 | 39 | 822 | 3,096 |
+| `quickjs` | @jitl/quickjs-wasmfile-release-sync 0.32.0 | 503,134 | 1,321 | 180,782 | **1,321** | 16,246 | 46 | 830 | 3,076 |
+| `rollup` | @rollup/wasm-node 5.0.2 | 589,500 | 2,010 | 224,713 | 1,999 | 17,105 | 55 | 1,483 | 3,300 |
+| `harfbuzz_subset` | harfbuzzjs 1.6.4 | 683,531 | 1,807 | 298,114 | **1,807** | 22,283 | 72 | 2,018 | 5,577 |
+| `sql_js` | sql.js 1.17.0 | 688,280 | 1,970 | 278,648 | **1,970** | 25,154 | 78 | 1,767 | 3,172 |
+| `sqlite3` | @sqlite.org/sqlite-wasm 3.55.0-build1 | 909,466 | 2,742 | 354,332 | **2,742** | 31,241 | 94 | 2,782 | 3,480 |
+| `brotli_wasm` | brotli-wasm 3.0.1 | 1,056,860 | 944 | 172,570 | **944** | 12,204 | 41 | 808 | 3,178 |
+| `resvg` | @resvg/resvg-wasm 2.6.2 | 2,478,606 | 1,433 | 935,965 | **1,433** | 50,019 | 268 | 4,247 | 6,484 |
+| all | | | 13,548 | 2,697,959 | 13,537 | | | | |
+
+Seven binaries were new at evaluation time. They account for **12,311 /
+12,322** certified functions. The other two are repeats. Brotli had passed
+during the original C work. Tree-sitter's lexer triggered the change to
+split equation files. The initial attempt exhausted memory and produced
+no completed module. The rerun certified all 282 functions, with a peak
+of 3,059 MB. The [touch log](results/HELDOUT_TOUCHES.log) preserves this
+distinction.
+
+All eleven missing functions belong to Rollup. Six use `externref` signatures.
+Five have partial semantics. The binary uses `table.get`, `table.set`,
+`table.grow` and `ref.null`. Its decode certificate and axiom audit passed.
+The largest module, `resvg`, has 2,478,606 bytes and 935,965 lifted
+instructions. All 1,433 functions were certified in 268 Lean files.
+The largest process used 6,484 MB.
+
+#### How the cost grows
+
+![CPU time per thousand instructions and peak memory by module size](results/c2-C3-large-dev/scaling.svg)
+
+For the original host, Lean CPU cost before the fix rose from 4.65 ms per
+instruction on `064k_b` to 9.35 ms on `1m_a`. After the fix the same two
+modules cost 5.64 and 5.59 ms per instruction, over a 21-fold span in
+instruction count. On `1m_a`, Lean wall time fell from 4,798 to 2,865 s
+(40.3% less). On smaller modules the effect varies. This is an empirical
+comparison on generated inputs.
+
+The final `1m_b` run used a separate GitHub runner. Its 1,849 CPU seconds
+are plotted separately because the hardware changed. Seven unchanged
+checkpoints were carried into the rerun. The 2,406 s wall time in its
+summary covers only that final invocation. The cost of the third-party
+modules varies with their code. The open circle marks Rollup, where the
+instruction count describes the code lifted.
+
+Rebuild the plot from the committed reports with the following command.
+
+```sh
+python3 bench/scaling.py 'c2-C2-large-dev=Before lookup fix' 'c2-C3-large-dev=After lookup fix' \
+  --point 'c2-C3-large-dev/large_1m_b=After fix, separate runner' \
+  --ood 'c2-C2-large-ood=Third party' --out bench/results/c2-C3-large-dev
+```
 
 ### D. Memory: lemma library, frame contracts, stack-free summaries
 
@@ -292,78 +545,178 @@ claimed in the wrong place, the search for separation hypotheses switched off, a
 function that stores the address of a local through a pointer (not stack-free) all give
 no summary; the unmodified module gives all of them.
 
-### B. Floats: every f32/f64 instruction and conversion
+### E. Push-button properties: frame contract, trap-freedom, termination bound, equivalence of builds
 
-Trusted definitions changed in this workstream: `lean/Wasm2Lean/Float.lean` is new
-(IEEE 754 binary32/binary64 by exact result and rounding on naturals and integers), and
-`Semantics.lean` gives `Instr.fnum` and the saturating truncations their meaning. The
-integer semantics is unchanged; the regression below is the "after" run (the "before"
-run is workstream D's table above).
+    wasm2lean prove no-trap|terminates|frame|all FUNC module.wasm
+    wasm2lean equiv a.wasm b.wasm [--func NAME]
 
-Track `floats`: 64 programs written for this track (numeric kernels, conversions with
-their boundary values, NaN propagation, min/max and rounding corner cases), split 51/13
-by the salted hash before the float semantics existed (`bench/splits/floats.json`).
-An item is an exported function of one build; it passes when it is lifted completely,
-kernel-certified and bit-exact with V8 on its vectors (floats are compared as bits).
+Both commands lift the module, have the kernel certify it, and then ask Lean for the
+property. The Python side writes only the left-hand sides; what a theorem says is
+computed by Lean (`w2l_summary`), and a property counts only when Lean added the theorem,
+printed its axioms, and they are the three standard ones, or those plus `bv_decide`'s
+native-evaluation axioms. A theorem that needed `bv_decide` is counted apart and never as
+kernel-only; one admitted after an error carries `sorryAx` and counts as not proved.
+Nothing in this workstream is trusted: the tactics, the simp sets and the lemmas are in
+`Props.lean` and `Summary.lean`, proved there. To read the statements one reads, besides
+the trusted semantics, `FRes.isTrap`, `FRes.isOof`, `FRes.obs` and `FRes.state` (with
+`FState`, `Value.pick`, `Mem.outside`), and `Mem.hasData` for an equivalence under a
+data-segment hypothesis.
 
-| Set | Modules | Items | Lifted, certified, agree with V8 | Vectors | Frame contract |
-|---|---|---|---|---|---|
-| dev (`c2-B-floats-dev`) | 207 | 1,049 | **1,049 (100%)** | 16,784 | 1,131 / 1,131 |
-| held-out, first touch (`c2-B-floats-heldout`, commit `5da2b43`) | 51 | 266 | **266 (100%)** | 4,256 | 266 / 266 |
+What is stated, for a function without loops whose callees have none (one finite tree):
 
-Out of distribution, first touch (`c2-B-floats-ood`): 10 binaries published in npm
-packages, not written or compiled here, chosen before any of them was lifted by one
-criterion (float instructions, no SIMD) and pinned by hash in
-`bench/tracks/floats/ood.json`. There are no test vectors for them, so the unit is the
-function, lifted completely and kernel-certified.
+| theorem | statement |
+|---|---|
+| `fN.frame` | the frame contract of workstream D (checked with the module) |
+| `fN.trapsx` | `FRes.isTrap (fN host (fuel + D) mem w g… a…) = t`: the exact trap condition, `false` when it never traps |
+| `fN.oofx` | `FRes.isOof (fN host (fuel + D) …) = t`; `t = false` is the termination bound: `D` steps of fuel are enough, for every input |
+| `eqvK` | `FRes.obs (A.f host (fuel + D) …) = FRes.obs (B.g host (fuel' + D') …)`: the same results, trap or exit code and host trace, for the same arguments, memory, host state, stack pointer and values of the globals that correspond |
+| `eqsK` | the same with `FRes.state`: also the same memory outside the stack frames and the same values of the corresponding globals after a return, a trap or an exit |
 
-| Module | Package | Bytes | Functions | Certified | Lean s |
-|---|---|---|---|---|---|
-| manifold | manifold-3d 4.0.0 | 601,953 | 1,124 | 1,124 | 1,495 |
-| clipper2z | clipper2-wasm 0.4.0 | 213,643 | 375 | 375 | 453 |
-| box2d | box2d-wasm 7.0.0 | 161,347 | 739 | 739 | 310 |
-| kissfft | kissfft-wasm 2.0.1 | 142,846 | 74 | 74 | 57 |
-| rnnoise | @echogarden/rnnoise-wasm 0.2.0 | 125,713 | 29 | 29 | 81 |
-| squoosh_resize | @jsquash/resize 2.1.1 | 34,545 | 67 | 67 | 83 |
-| pffft | @echogarden/pffft-wasm 0.4.2 | 29,291 | 25 | 25 | 63 |
-| speex_resampler | @echogarden/speex-resampler-wasm 0.3.0 | 28,088 | 41 | 41 | 54 |
-| kissfft (echogarden) | @echogarden/kissfft-wasm 0.2.0 | 20,067 | 31 | 31 | 37 |
-| magic_kernel | @jsquash/resize 2.1.1 | 18,760 | 38 | 37 | 30 |
-| **Total** | | 1,376,253 | 2,543 | **2,542 (99.96%)** | 2,661 |
+When a test is not `false`, the theorem still holds and the test is the residual goal (the
+exact condition under which the function traps); when an equivalence is not proved, the
+command prints the case that stayed open. For a function with a loop, the trap test of one
+iteration is taken as the candidate invariant and proved by induction on the fuel
+(`fN.never_traps.holds`, or `fN.loop_nt` under a computed condition).
 
-499,246 instructions lifted, 34,681 equations checked. The one function that is not
-lifted is wasm-bindgen's externref table glue in `magic_kernel` (`table.get`,
-`table.set`, `table.grow`, `ref.null`), which has no semantics here; it is not a float
-function. Frame contracts on this set: 1,336 of 2,543 functions (52.5%); the others
-call imports or go through `call_indirect` on a table the module does not control.
-Nothing was changed after this run.
+#### Dev split (`c2-E3-props-dev`, commit `577708e`)
 
-Conformance: the official suite now passes 27,177 commands with 0 failures in both
-interpreters (14,426 before floats); the 13 float files account for 12,753 assertions
-([per-file table](results/c2-B-spec/SPEC_TABLE.md)).
+Push-button properties on the 355 modules (1,251 functions):
 
-Regression of workstream B (commit `5da2b43`):
+| property | result | kernel only | with `bv_decide` |
+|---|---|---:|---:|
+| frame contract (`fN.frame`) | 1,250 of 1,251 functions (99.9%) | all | 0 |
+| loop-free functions attempted | 621 of 623 (not attempted: more than 64 paths 1, call to an import 1) | | |
+| summary (`fN.sx`) | 621 of 621 | | |
+| exact trap condition (`fN.trapsx`) | decided for 621 of 621: never traps 504, traps exactly when the stated test holds 117 | 496 of the 504 | 8 of the 504 |
+| termination bound (`fN.oofx = false`) | 621 of 621 | 621 | 0 |
+| trap-freedom of loops (not nested, no memory) | 104 in scope: 89 proved for all inputs, 3 under a computed condition, 12 not proved | 92 | 0 |
 
-| Run | Set | Result |
+Equivalence of builds: every function that two builds of one program export, compared across every pair of the program's builds (2,430 pairs of functions in 755 pairs of modules):
+
+| | pairs | proved equivalent (`FRes.obs`) | kernel only | with `bv_decide` | under a data-segment hypothesis | also on the whole state (`FRes.state`) |
+|---|---:|---:|---:|---:|---:|---:|
+| **loop-free in both builds** | 1,060 | **1,018 (96.0%)** | 732 | 286 | 24 (without: 994, 93.8%) | 761 (71.8%) |
+| with a loop in a build | 1,370 | 0 (not attempted: loop 1,220, recursion 111, calls a function without summary 39) | | | | |
+
+Loop-free pairs not proved: 41 attempted (an open case 27, Lean did not finish 14) and 1 not attempted (more than 64 paths 1). Of the 1,018, 2 read a global other than the stack pointer that the statement ties to the corresponding global of the other build, and 314 tie the stack pointers where only one build has a frame.
+
+Per pair of builds (loop-free pairs; `wopt-O3` is binaryen's `wasm-opt -O3` applied to the `clang-O0` build, so the row `clang-O0 / wopt-O3` is the optimiser's before and after):
+
+| builds compared | loop-free pairs | proved | not proved | also on the whole state |
+|---|---:|---:|---:|---:|
+| `asc-O0` / `asc-O3` | 17 | 13 | 4 | 13 |
+| `clang-O0` / `clang-O1` | 68 | 66 | 2 | 65 |
+| `clang-O0` / `clang-O2` | 68 | 66 | 2 | 65 |
+| `clang-O0` / `clang-Os-bulk` | 68 | 66 | 2 | 65 |
+| **`clang-O0` / `wopt-O3`** (before / after `wasm-opt`) | 68 | **65** | 3 | 16 |
+| `clang-O0` / `zigcc-O2` | 68 | 64 | 4 | 61 |
+| `clang-O1` / `clang-O2` | 69 | 69 | 0 | 69 |
+| `clang-O1` / `clang-Os-bulk` | 69 | 69 | 0 | 69 |
+| `clang-O1` / `wopt-O3` | 68 | 66 | 2 | 17 |
+| `clang-O1` / `zigcc-O2` | 69 | 65 | 4 | 63 |
+| `clang-O2` / `clang-Os-bulk` | 69 | 69 | 0 | 69 |
+| `clang-O2` / `wopt-O3` | 68 | 66 | 2 | 17 |
+| `clang-O2` / `zigcc-O2` | 69 | 65 | 4 | 63 |
+| `clang-Os-bulk` / `wopt-O3` | 68 | 66 | 2 | 17 |
+| `clang-Os-bulk` / `zigcc-O2` | 69 | 65 | 4 | 63 |
+| `wopt-O3` / `zigcc-O2` | 68 | 62 | 6 | 13 |
+| `zig-ReleaseFast` / `zig-ReleaseSmall` | 17 | 16 | 1 | 16 |
+
+The causes of the 42 dev pairs not proved, pair by pair, are in `CAMPAIGN_LOG.md`
+("Workstream E", "The numbers"). On the whole state the `wopt-O3` rows are low for a reason
+that is in the code, not in the tools: `wasm-opt` turned the stack pointer of the
+unoptimised build into a constant, and that build writes its frame at fixed addresses
+(17,400 and so on), memory the other builds do not touch. These pairs are equivalent on what
+a caller observes and not on the memory.
+
+#### Held-out split, first touch (`c2-E3-props-heldout`, commit `577708e`)
+
+Push-button properties on the 85 modules (235 functions):
+
+| property | result | kernel only | with `bv_decide` |
+|---|---|---:|---:|
+| frame contract (`fN.frame`) | 235 of 235 functions (100.0%) | all | 0 |
+| loop-free functions attempted | 85 of 85 | | |
+| summary (`fN.sx`) | 85 of 85 | | |
+| exact trap condition (`fN.trapsx`) | decided for 85 of 85: never traps 52, traps exactly when the stated test holds 33 | 52 of the 52 | 0 of the 52 |
+| termination bound (`fN.oofx = false`) | 85 of 85 | 85 | 0 |
+| trap-freedom of loops (not nested, no memory) | 15 in scope: 13 proved for all inputs, 0 under a computed condition, 2 not proved | 13 | 0 |
+
+Equivalence of builds: every function that two builds of one program export, compared across every pair of the program's builds (491 pairs of functions in 184 pairs of modules):
+
+| | pairs | proved equivalent (`FRes.obs`) | kernel only | with `bv_decide` | under a data-segment hypothesis | also on the whole state (`FRes.state`) |
+|---|---:|---:|---:|---:|---:|---:|
+| **loop-free in both builds** | 141 | **126 (89.4%)** | 114 | 12 | 0 (without: 126, 89.4%) | 96 (68.1%) |
+| with a loop in a build | 350 | 0 (not attempted: loop 333, calls a function without summary 17) | | | | |
+
+Loop-free pairs not proved: 15 attempted (an open case 15, Lean did not finish 0) and 0 not attempted. Of the 126, 0 read a global other than the stack pointer that the statement ties to the corresponding global of the other build, and 36 tie the stack pointers where only one build has a frame.
+
+Per pair of builds (loop-free pairs; `wopt-O3` is binaryen's `wasm-opt -O3` applied to the `clang-O0` build, so the row `clang-O0 / wopt-O3` is the optimiser's before and after):
+
+| builds compared | loop-free pairs | proved | not proved | also on the whole state |
+|---|---:|---:|---:|---:|
+| `asc-O0` / `asc-O3` | 4 | 4 | 0 | 4 |
+| `clang-O0` / `clang-O1` | 9 | 9 | 0 | 9 |
+| `clang-O0` / `clang-O2` | 9 | 9 | 0 | 9 |
+| `clang-O0` / `clang-Os-bulk` | 9 | 9 | 0 | 9 |
+| **`clang-O0` / `wopt-O3`** (before / after `wasm-opt`) | 9 | **6** | 3 | 0 |
+| `clang-O0` / `zigcc-O2` | 9 | 9 | 0 | 9 |
+| `clang-O1` / `clang-O2` | 9 | 9 | 0 | 9 |
+| `clang-O1` / `clang-Os-bulk` | 9 | 9 | 0 | 9 |
+| `clang-O1` / `wopt-O3` | 9 | 6 | 3 | 0 |
+| `clang-O1` / `zigcc-O2` | 9 | 9 | 0 | 9 |
+| `clang-O2` / `clang-Os-bulk` | 9 | 9 | 0 | 9 |
+| `clang-O2` / `wopt-O3` | 9 | 6 | 3 | 0 |
+| `clang-O2` / `zigcc-O2` | 9 | 9 | 0 | 9 |
+| `clang-Os-bulk` / `wopt-O3` | 9 | 6 | 3 | 0 |
+| `clang-Os-bulk` / `zigcc-O2` | 9 | 9 | 0 | 9 |
+| `wopt-O3` / `zigcc-O2` | 9 | 6 | 3 | 0 |
+| `zig-ReleaseFast` / `zig-ReleaseSmall` | 2 | 2 | 0 | 2 |
+
+The held-out split is **below the 95% target: 126 of 141 (89.4%)**, against 96.0% on dev.
+All 15 open pairs are the `wopt-O3` build against another build, in three functions that
+write or read through a pointer argument (`outparams` divmod and swap_if, `trap_paths`
+checked_index). The `wopt-O3` build keeps its frame at fixed addresses (17,392 to 17,404),
+and the open case Lean prints shows it reading a value back from that frame after a store
+through the pointer argument. With the pointer at that slot the two builds return different
+values, so these statements do not hold as written: what is missing is a separation
+hypothesis between pointer arguments and a fixed frame, which the tool generates for frames
+below the stack pointer but not for this one.
+Nothing was changed after this run; the touch is logged.
+
+#### What changed the numbers
+
+| run | commit | loop-free build pairs proved equivalent |
 |---|---|---|
-| `c2-B-dev` | dev split | 1133 / 1133 items, 18,128 vectors agree with V8 |
-| `c2-B-heldout` | held-out split | 228 / 228 items |
-| `c2-B-fuzz` | 300 fuzz modules | 1348 / 1348 exported functions under the fuzz rule (761 before: exports with float signatures were not run); 1,827 of 1,894 functions lifted completely, 67 partial because of `memory.init` / `data.drop` |
-| `c2-B-wild` | 27 third-party modules | 423 / 427 functions (the same 4 `v128` functions) |
-| `c2-B-spec`, `c2-B-spec-cps` | official suite, both interpreters | 27,177 pass, 0 fail, 38,352 skipped |
-| `c2-B-controls` | negative controls and stress cases | all as expected |
+| `c2-E-dev-01`, first full run | `e07f9c5` | 913 of 1,060 (86.1%) |
+| `c2-E-props-dev`, handed-over code | `c92b04c` | 995 of 1,060 (93.9%); 971 without a data-segment hypothesis |
+| `c2-E2-props-dev` | `28477bc` | 1,018 of 1,060 (96.0%); 994 without a data-segment hypothesis; 761 also on the whole state |
+| `c2-E3-props-dev`, the final commit | `577708e` | 1,018 of 1,060 (96.0%); 994 without a data-segment hypothesis; 761 also on the whole state |
 
-The regression first failed on every module that calls an import: a lifter bug, described
-in `CAMPAIGN_LOG.md`. Lean rejected all of them and accepted none wrongly, which is what
-invariant 2 asks for. Nine of the controls are for floats (a subtraction stated as an
-addition, a comparison with the wrong operator, a trapping truncation stated without its
-trap, a saturating conversion with the wrong bound, signed for unsigned, a dropped
-demotion, and others); each is rejected in about 2 seconds.
+From the first to the second: `br_table` tests as bit-vector comparisons, `x - x/y*y`
+normalised to `x % y`, reordered operations, separation on a constant address, data-segment
+hypotheses. From the second to the third: calls through a static table, address tests that
+differ in the order of an addition, and the corresponding globals tied in the statement.
+The last is a change of definition (more hypotheses, so a weaker statement); the pairs whose
+proof reads such a global are counted on their own line above.
 
-What this does not show: the NaN oracle model is checked against one implementation
-(V8 on x86-64) and the suite's `nan:canonical` / `nan:arithmetic` patterns. Float
-*proofs* (for example error bounds) are not attempted; the lifted equations state what
-the compiled code computes, bit for bit, and nothing more.
+#### Regression of workstream E (`c2-E3`, commit `c3d109e`; the property runs recorded `577708e`, which adds only the campaign log)
+
+| step | result | wall s | CPU s | largest process MB |
+|---|---|---:|---:|---:|
+| `controls` | all negative controls rejected, all stress cases accepted | 333 | 376 | 1928 |
+| `inplace` | as expected: stores on 257 pages are written in place | 3 | 3 | 180 |
+| `trap-store` | 27 cases, 163 steps: six runners agree | 7 | 8 | 44 |
+| `spec` | 27,177 pass, 0 fail, 38,352 skipped | 13 | 25 | 522 |
+| `spec-cps` | 27,177 pass, 0 fail, 38,352 skipped (CPS) | 13 | 26 | 512 |
+| `dev` | 1,133 / 1,133 items | 345 | 828 | 2050 |
+| `heldout` | 228 / 228 items | 77 | 184 | 1882 |
+| `summaries-dev` | 595 proved of 603 attempted | 1418 | 2106 | 3410 |
+| `summaries-heldout` | 78 proved of 85 attempted | 244 | 465 | 1927 |
+| `props-dev` | frame contract 1250 / 1251; loop-free build pairs 1018 / 1060 (96.0%) | 7106 | 12451 | 7111 |
+| `props-heldout` | frame contract 235 / 235; loop-free build pairs 126 / 141 (89.4%) | 286 | 542 | 1751 |
+
+11 steps, none failed, 2.7 h wall, 4.7 h CPU on 4 cores; the largest single process used 7111 MB.
 
 ### F. Host and WASI: a host interface, a WASI preview 1 model, traps that keep the store
 
@@ -636,179 +989,6 @@ every module certificate, link certificate, frame contract and summary counted a
 depends only on `propext`, `Classical.choice`, `Quot.sound`. Nothing in this workstream
 uses `native_decide` or `bv_decide`.
 
-### E. Push-button properties: frame contract, trap-freedom, termination bound, equivalence of builds
-
-    wasm2lean prove no-trap|terminates|frame|all FUNC module.wasm
-    wasm2lean equiv a.wasm b.wasm [--func NAME]
-
-Both commands lift the module, have the kernel certify it, and then ask Lean for the
-property. The Python side writes only the left-hand sides; what a theorem says is
-computed by Lean (`w2l_summary`), and a property counts only when Lean added the theorem,
-printed its axioms, and they are the three standard ones, or those plus `bv_decide`'s
-native-evaluation axioms. A theorem that needed `bv_decide` is counted apart and never as
-kernel-only; one admitted after an error carries `sorryAx` and counts as not proved.
-Nothing in this workstream is trusted: the tactics, the simp sets and the lemmas are in
-`Props.lean` and `Summary.lean`, proved there. To read the statements one reads, besides
-the trusted semantics, `FRes.isTrap`, `FRes.isOof`, `FRes.obs` and `FRes.state` (with
-`FState`, `Value.pick`, `Mem.outside`), and `Mem.hasData` for an equivalence under a
-data-segment hypothesis.
-
-What is stated, for a function without loops whose callees have none (one finite tree):
-
-| theorem | statement |
-|---|---|
-| `fN.frame` | the frame contract of workstream D (checked with the module) |
-| `fN.trapsx` | `FRes.isTrap (fN host (fuel + D) mem w g… a…) = t`: the exact trap condition, `false` when it never traps |
-| `fN.oofx` | `FRes.isOof (fN host (fuel + D) …) = t`; `t = false` is the termination bound: `D` steps of fuel are enough, for every input |
-| `eqvK` | `FRes.obs (A.f host (fuel + D) …) = FRes.obs (B.g host (fuel' + D') …)`: the same results, trap or exit code and host trace, for the same arguments, memory, host state, stack pointer and values of the globals that correspond |
-| `eqsK` | the same with `FRes.state`: also the same memory outside the stack frames and the same values of the corresponding globals after a return, a trap or an exit |
-
-When a test is not `false`, the theorem still holds and the test is the residual goal (the
-exact condition under which the function traps); when an equivalence is not proved, the
-command prints the case that stayed open. For a function with a loop, the trap test of one
-iteration is taken as the candidate invariant and proved by induction on the fuel
-(`fN.never_traps.holds`, or `fN.loop_nt` under a computed condition).
-
-#### Dev split (`c2-E3-props-dev`, commit `577708e`)
-
-Push-button properties on the 355 modules (1,251 functions):
-
-| property | result | kernel only | with `bv_decide` |
-|---|---|---:|---:|
-| frame contract (`fN.frame`) | 1,250 of 1,251 functions (99.9%) | all | 0 |
-| loop-free functions attempted | 621 of 623 (not attempted: more than 64 paths 1, call to an import 1) | | |
-| summary (`fN.sx`) | 621 of 621 | | |
-| exact trap condition (`fN.trapsx`) | decided for 621 of 621: never traps 504, traps exactly when the stated test holds 117 | 496 of the 504 | 8 of the 504 |
-| termination bound (`fN.oofx = false`) | 621 of 621 | 621 | 0 |
-| trap-freedom of loops (not nested, no memory) | 104 in scope: 89 proved for all inputs, 3 under a computed condition, 12 not proved | 92 | 0 |
-
-Equivalence of builds: every function that two builds of one program export, compared across every pair of the program's builds (2,430 pairs of functions in 755 pairs of modules):
-
-| | pairs | proved equivalent (`FRes.obs`) | kernel only | with `bv_decide` | under a data-segment hypothesis | also on the whole state (`FRes.state`) |
-|---|---:|---:|---:|---:|---:|---:|
-| **loop-free in both builds** | 1,060 | **1,018 (96.0%)** | 732 | 286 | 24 (without: 994, 93.8%) | 761 (71.8%) |
-| with a loop in a build | 1,370 | 0 (not attempted: loop 1,220, recursion 111, calls a function without summary 39) | | | | |
-
-Loop-free pairs not proved: 41 attempted (an open case 27, Lean did not finish 14) and 1 not attempted (more than 64 paths 1). Of the 1,018, 2 read a global other than the stack pointer that the statement ties to the corresponding global of the other build, and 314 tie the stack pointers where only one build has a frame.
-
-Per pair of builds (loop-free pairs; `wopt-O3` is binaryen's `wasm-opt -O3` applied to the `clang-O0` build, so the row `clang-O0 / wopt-O3` is the optimiser's before and after):
-
-| builds compared | loop-free pairs | proved | not proved | also on the whole state |
-|---|---:|---:|---:|---:|
-| `asc-O0` / `asc-O3` | 17 | 13 | 4 | 13 |
-| `clang-O0` / `clang-O1` | 68 | 66 | 2 | 65 |
-| `clang-O0` / `clang-O2` | 68 | 66 | 2 | 65 |
-| `clang-O0` / `clang-Os-bulk` | 68 | 66 | 2 | 65 |
-| **`clang-O0` / `wopt-O3`** (before / after `wasm-opt`) | 68 | **65** | 3 | 16 |
-| `clang-O0` / `zigcc-O2` | 68 | 64 | 4 | 61 |
-| `clang-O1` / `clang-O2` | 69 | 69 | 0 | 69 |
-| `clang-O1` / `clang-Os-bulk` | 69 | 69 | 0 | 69 |
-| `clang-O1` / `wopt-O3` | 68 | 66 | 2 | 17 |
-| `clang-O1` / `zigcc-O2` | 69 | 65 | 4 | 63 |
-| `clang-O2` / `clang-Os-bulk` | 69 | 69 | 0 | 69 |
-| `clang-O2` / `wopt-O3` | 68 | 66 | 2 | 17 |
-| `clang-O2` / `zigcc-O2` | 69 | 65 | 4 | 63 |
-| `clang-Os-bulk` / `wopt-O3` | 68 | 66 | 2 | 17 |
-| `clang-Os-bulk` / `zigcc-O2` | 69 | 65 | 4 | 63 |
-| `wopt-O3` / `zigcc-O2` | 68 | 62 | 6 | 13 |
-| `zig-ReleaseFast` / `zig-ReleaseSmall` | 17 | 16 | 1 | 16 |
-
-The causes of the 42 dev pairs not proved, pair by pair, are in `CAMPAIGN_LOG.md`
-("Workstream E", "The numbers"). On the whole state the `wopt-O3` rows are low for a reason
-that is in the code, not in the tools: `wasm-opt` turned the stack pointer of the
-unoptimised build into a constant, and that build writes its frame at fixed addresses
-(17,400 and so on), memory the other builds do not touch. These pairs are equivalent on what
-a caller observes and not on the memory.
-
-#### Held-out split, first touch (`c2-E3-props-heldout`, commit `577708e`)
-
-Push-button properties on the 85 modules (235 functions):
-
-| property | result | kernel only | with `bv_decide` |
-|---|---|---:|---:|
-| frame contract (`fN.frame`) | 235 of 235 functions (100.0%) | all | 0 |
-| loop-free functions attempted | 85 of 85 | | |
-| summary (`fN.sx`) | 85 of 85 | | |
-| exact trap condition (`fN.trapsx`) | decided for 85 of 85: never traps 52, traps exactly when the stated test holds 33 | 52 of the 52 | 0 of the 52 |
-| termination bound (`fN.oofx = false`) | 85 of 85 | 85 | 0 |
-| trap-freedom of loops (not nested, no memory) | 15 in scope: 13 proved for all inputs, 0 under a computed condition, 2 not proved | 13 | 0 |
-
-Equivalence of builds: every function that two builds of one program export, compared across every pair of the program's builds (491 pairs of functions in 184 pairs of modules):
-
-| | pairs | proved equivalent (`FRes.obs`) | kernel only | with `bv_decide` | under a data-segment hypothesis | also on the whole state (`FRes.state`) |
-|---|---:|---:|---:|---:|---:|---:|
-| **loop-free in both builds** | 141 | **126 (89.4%)** | 114 | 12 | 0 (without: 126, 89.4%) | 96 (68.1%) |
-| with a loop in a build | 350 | 0 (not attempted: loop 333, calls a function without summary 17) | | | | |
-
-Loop-free pairs not proved: 15 attempted (an open case 15, Lean did not finish 0) and 0 not attempted. Of the 126, 0 read a global other than the stack pointer that the statement ties to the corresponding global of the other build, and 36 tie the stack pointers where only one build has a frame.
-
-Per pair of builds (loop-free pairs; `wopt-O3` is binaryen's `wasm-opt -O3` applied to the `clang-O0` build, so the row `clang-O0 / wopt-O3` is the optimiser's before and after):
-
-| builds compared | loop-free pairs | proved | not proved | also on the whole state |
-|---|---:|---:|---:|---:|
-| `asc-O0` / `asc-O3` | 4 | 4 | 0 | 4 |
-| `clang-O0` / `clang-O1` | 9 | 9 | 0 | 9 |
-| `clang-O0` / `clang-O2` | 9 | 9 | 0 | 9 |
-| `clang-O0` / `clang-Os-bulk` | 9 | 9 | 0 | 9 |
-| **`clang-O0` / `wopt-O3`** (before / after `wasm-opt`) | 9 | **6** | 3 | 0 |
-| `clang-O0` / `zigcc-O2` | 9 | 9 | 0 | 9 |
-| `clang-O1` / `clang-O2` | 9 | 9 | 0 | 9 |
-| `clang-O1` / `clang-Os-bulk` | 9 | 9 | 0 | 9 |
-| `clang-O1` / `wopt-O3` | 9 | 6 | 3 | 0 |
-| `clang-O1` / `zigcc-O2` | 9 | 9 | 0 | 9 |
-| `clang-O2` / `clang-Os-bulk` | 9 | 9 | 0 | 9 |
-| `clang-O2` / `wopt-O3` | 9 | 6 | 3 | 0 |
-| `clang-O2` / `zigcc-O2` | 9 | 9 | 0 | 9 |
-| `clang-Os-bulk` / `wopt-O3` | 9 | 6 | 3 | 0 |
-| `clang-Os-bulk` / `zigcc-O2` | 9 | 9 | 0 | 9 |
-| `wopt-O3` / `zigcc-O2` | 9 | 6 | 3 | 0 |
-| `zig-ReleaseFast` / `zig-ReleaseSmall` | 2 | 2 | 0 | 2 |
-
-The held-out split is **below the 95% target: 126 of 141 (89.4%)**, against 96.0% on dev.
-All 15 open pairs are the `wopt-O3` build against another build, in three functions that
-write or read through a pointer argument (`outparams` divmod and swap_if, `trap_paths`
-checked_index). The `wopt-O3` build keeps its frame at fixed addresses (17,392 to 17,404),
-and the open case Lean prints shows it reading a value back from that frame after a store
-through the pointer argument. With the pointer at that slot the two builds return different
-values, so these statements do not hold as written: what is missing is a separation
-hypothesis between pointer arguments and a fixed frame, which the tool generates for frames
-below the stack pointer but not for this one.
-Nothing was changed after this run; the touch is logged.
-
-#### What changed the numbers
-
-| run | commit | loop-free build pairs proved equivalent |
-|---|---|---|
-| `c2-E-dev-01`, first full run | `e07f9c5` | 913 of 1,060 (86.1%) |
-| `c2-E-props-dev`, handed-over code | `c92b04c` | 995 of 1,060 (93.9%); 971 without a data-segment hypothesis |
-| `c2-E2-props-dev` | `28477bc` | 1,018 of 1,060 (96.0%); 994 without a data-segment hypothesis; 761 also on the whole state |
-| `c2-E3-props-dev`, the final commit | `577708e` | 1,018 of 1,060 (96.0%); 994 without a data-segment hypothesis; 761 also on the whole state |
-
-From the first to the second: `br_table` tests as bit-vector comparisons, `x - x/y*y`
-normalised to `x % y`, reordered operations, separation on a constant address, data-segment
-hypotheses. From the second to the third: calls through a static table, address tests that
-differ in the order of an addition, and the corresponding globals tied in the statement.
-The last is a change of definition (more hypotheses, so a weaker statement); the pairs whose
-proof reads such a global are counted on their own line above.
-
-#### Regression of workstream E (`c2-E3`, commit `c3d109e`; the property runs recorded `577708e`, which adds only the campaign log)
-
-| step | result | wall s | CPU s | largest process MB |
-|---|---|---:|---:|---:|
-| `controls` | all negative controls rejected, all stress cases accepted | 333 | 376 | 1928 |
-| `inplace` | as expected: stores on 257 pages are written in place | 3 | 3 | 180 |
-| `trap-store` | 27 cases, 163 steps: six runners agree | 7 | 8 | 44 |
-| `spec` | 27,177 pass, 0 fail, 38,352 skipped | 13 | 25 | 522 |
-| `spec-cps` | 27,177 pass, 0 fail, 38,352 skipped (CPS) | 13 | 26 | 512 |
-| `dev` | 1,133 / 1,133 items | 345 | 828 | 2050 |
-| `heldout` | 228 / 228 items | 77 | 184 | 1882 |
-| `summaries-dev` | 595 proved of 603 attempted | 1418 | 2106 | 3410 |
-| `summaries-heldout` | 78 proved of 85 attempted | 244 | 465 | 1927 |
-| `props-dev` | frame contract 1250 / 1251; loop-free build pairs 1018 / 1060 (96.0%) | 7106 | 12451 | 7111 |
-| `props-heldout` | frame contract 235 / 235; loop-free build pairs 126 / 141 (89.4%) | 286 | 542 | 1751 |
-
-11 steps, none failed, 2.7 h wall, 4.7 h CPU on 4 cores; the largest single process used 7111 MB.
-
 ### H. Rust: `wasm32-unknown-unknown` and `wasm32-wasip1`, allocator and panic paths
 
 We froze both tracks by salted hash before lifting any program and kept all
@@ -1053,3 +1233,155 @@ Only the byte sizes differed in the rebuilt manifest. The tracked manifest
 is unchanged. The reported Rust property runs used the same binary hashes
 on the runners and in the local rebuild. The counts for the original lifting
 and runtime tracks above remain the original measurements.
+
+### I. Using wasm2lean
+
+#### Command line and tutorial
+
+The [tutorial](../docs/TUTORIAL.md) starts with six C functions compiled at
+`-O0` and `-O1`. Lean accepts the decode theorem and the equations for all
+six. The property command proves guarded division safe, gives the exact input
+test for a trap in unguarded division, and proves trap-freedom of the Euclidean
+algorithm without claiming termination. It leaves the memory-writing loop
+in `fill` open. The build comparison proves all four loop-free export pairs
+equivalent, including their state. Two examples of user-written theorems
+use only the standard axioms and a third illustrates the additional native
+evaluation dependency.
+
+| Command | Scope |
+|---|---|
+| `lift` | Generate Lean source for the module or selected functions. |
+| `check` | Check the selected equations, decode theorem, coverage and axiom audit. Write an importable compiled root on success. |
+| `prove` | Ask for a frame, absence of a trap, a termination bound, or all three. |
+| `equiv` | Compare exports in two binaries. Observations and whole state have separate verdicts. |
+| `lean` | Run a Lean file and classify declarations named by `#print axioms`. |
+| `link` | Construct and check a program with several modules. |
+| `wasi-run` | Run the model, returning the program's exit status. |
+
+Use `python3 -m wasm2lean` from the repository root or install the package
+locally with `pip install -e .`. For proof requests, status 0 indicates success,
+1 indicates an unmet request and 2 indicates a command-line usage error.
+A missing proof may be out of scope, unfinished, or an open condition.
+Failure alone gives no counterexample. `check --report FILE` records the
+selected function indices or whole-module scope. A control selects a supported
+export, then requests the entire module containing an unsupported `data.drop`.
+The second check must fail and the earlier importable root must disappear.
+
+#### Independent checking
+
+`leanexport` exports the compiled environment, including Lean's library,
+the semantics and the generated certificate. The independent Rust checker
+nanoda accepts only the three permitted axioms. Counts include the library
+and overlap across runs. These tests check derivations from the same formal
+definitions. They cannot establish that the definitions capture every detail
+of WebAssembly.
+
+| Module | Declarations checked | Export s | Type check s | Result |
+|---|---:|---:|---:|---|
+| [Tutorial](results/c2-I-nanoda-tutorial/nanoda.json) | 189,912 | 33.0 | 39.3 | Accepted |
+| [64 KB generated](results/c2-C3-nanoda-large/nanoda.json) | 204,199 | 54.3 | 191.8 | Accepted |
+| [256 KB generated](results/c2-C3-nanoda-large/nanoda.json) | 247,230 | 56.0 | 390.1 | Accepted |
+| [1.28 MB generated](results/c2-I-nanoda-1m/nanoda.json) | 476,639 | 63.2 | 599.4 | Accepted |
+
+For the largest check, a second compilation reproduced the [SHA-256
+digest](results/c2-I-nanoda-1m/input.sha256) of the 1,276,455-byte binary.
+Lean accepted 54,036 equations and the decode certificate across 99 files.
+The [audit](results/c2-I-nanoda-1m/kernel.log) covered 116,439 theorems
+from 7,742 functions. The independent checker read a 1,456,909,671-byte
+export of this environment.
+
+The checker reported a pretty-printing warning about displaying axioms on
+the successful exports, with zero type-checking errors. Both [negative
+controls](results/c2-I-nanoda-controls/nanoda.json) were refused. One
+declaration depends on `sorryAx` and the other uses a native evaluation axiom
+introduced by `native_decide`. An export failure, an unrelated error or a
+killed process no longer counts as a successful refusal. The [independent
+run](https://github.com/ANRGUSC/wasm2lean/actions/runs/50579155360) used
+two checker threads.
+
+#### Regression and CI
+
+Every push and pull request runs [the fast suite](../bench/ci.sh). It builds
+the library and four runners, checks the CLI and reporting logic, runs the
+core suite under both interpreters, tests memory growth and trap state, runs
+the negative controls and stress cases, and replays the tutorial. The full
+regression, Rust properties, large modules and independent checks have
+separate workflows that can be started manually. Fresh run names isolate
+benchmark results from committed reports.
+
+### Not done
+
+#### Semantics and independent checking
+
+- The official suite skips unsupported features with reasons. The missing
+  features include SIMD and `v128`, threads and atomics, exception handling,
+  GC, typed function references, memory64, multiple memories, tail calls,
+  extended constant expressions and most reference types.
+- The core model lacks `memory.init`, `data.drop`, `elem.drop`, the table
+  instructions `get`, `set`, `grow`, `size`, `fill`, `copy` and `init`, and
+  `externref` tables. Decoding alone provides no execution guarantee.
+- No validator covers the 2,265 `assert_invalid` commands. NaN payloads
+  have only the constraints of the host-oracle model. The CPS executable
+  copies memory on each store. The direct interpreter writes in place.
+- Independent checking covers four environments, the tutorial and three
+  generated modules of approximately 64 KB, 256 KB and 1.28 MB. The other
+  campaign certificates were checked only by Lean's kernel. We did not
+  run `leanchecker` or `lean4lean` for this campaign.
+
+#### Host, WASI and linked programs
+
+- The 14 missing WASI preview 1 calls are `fd_allocate`, `fd_fdstat_set_rights`,
+  `fd_filestat_set_times`, `fd_renumber`, `path_filestat_set_times`,
+  `path_link`, `path_readlink`, `path_symlink`, `poll_oneoff`, `proc_raise`
+  and the four `sock_*` functions. There is one preopened directory. Symbolic
+  links, rights and timestamps are outside the model.
+- Four held-out `c_stat` cases disagree on directory size. The model assigns
+  zero and the reference hosts expose their filesystem value. In the official
+  WASI tests, 20 of 72 programs call an unmodeled function and 12 encounter
+  other gaps. The Component Model and WASI 0.2 and 0.3 remain open.
+- In `global_chain`, one instance imports a global under two names. Its
+  equations lack the required connection to the linked program, costing four
+  dev cases. Four more cases in `bulk_shared` require missing bulk memory
+  instructions. External memories, tables and globals are fresh and zeroed.
+
+#### Property proofs
+
+- The original development corpus has 1,370 comparisons involving loops.
+  None received a build-equivalence attempt. Loops have no automatic
+  termination bound, full summary or exact trap condition. Automatic loop
+  safety handles a restricted class without nesting or memory access.
+- Recursion, imports and certain indirect calls remain out of scope. The
+  automatic approach excludes imported or host-managed tables, tables with
+  over 256 entries and dispatch to more than 16 possible functions.
+- A single memory represents both builds. Symbolic reads of lookup tables
+  leave 16 dev comparisons open. The state theorem cannot omit a scratch
+  region moved to a fixed address by the optimizer. An input pointer may
+  alias it in 15 held-out pairs. This leaves the first held-out observation
+  score below the 95% target.
+- Stack-free summaries lack a separation hypothesis for an address computed
+  from a loaded value, as in `ringbuf`. Section E lists the remaining open
+  comparisons, including path and resource limits.
+
+#### Rust
+
+- The properties refer to the emitted Wasm. They do not establish equivalence
+  to a Rust source semantics. The Rust WASI track covers lifting, frames
+  and execution tests. The additional automatic proofs cover plain Rust.
+- The Rust observation tactic leaves 237 of 536 loop-free dev comparisons
+  and 59 of 141 held-out comparisons unproved. Another 1,454 dev and 319
+  held-out pairs involve loops. Section H distinguishes unattempted proofs,
+  resource limits and residual goals.
+- Unwinding, custom allocation failure handlers and `wasm32-wasip2` are
+  untested. One unoptimized Rust WASI dev case exceeds the 120 s time limit.
+  The longer rerun leaves the first score unchanged.
+
+#### Scale and distribution
+
+- The largest complete run here covers the 2,478,606-byte resvg binary.
+  There is no general bound on the memory or time needed for other modules.
+  Eleven Rollup functions lack complete certificates. The third-party
+  scaling set has no runtime oracle. The first Tree-sitter attempt ran out
+  of memory before the equation-file change.
+- No PyPI package or published Lean build cache is available. The CLI is
+  the supported interface. Python internals can change. Routine CI runs the
+  fast subset. The long benchmarks require an explicit run.

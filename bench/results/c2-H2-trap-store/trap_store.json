@@ -1,0 +1,1728 @@
+{
+ "run": "c2-H2-trap-store",
+ "commit": "26d9c4954932bc72ea355df1b41ac87dd802f590",
+ "compared": [
+  "direct",
+  "cps",
+  "link",
+  "link-cps",
+  "node",
+  "wasmtime"
+ ],
+ "not_compared": [],
+ "cases": 27,
+ "steps": 163,
+ "failed": 0,
+ "seconds": 8.9,
+ "rows": [
+  {
+   "case": "callee-writes",
+   "kind": "instance",
+   "host": "zero",
+   "ok": true,
+   "expected": [
+    "instantiated",
+    "ok i32:0 i32:0",
+    "trap",
+    "ok i32:7 i32:9"
+   ],
+   "outcomes": {
+    "direct": [
+     "instantiated",
+     "ok i32:0 i32:0",
+     "trap",
+     "ok i32:7 i32:9"
+    ],
+    "cps": [
+     "instantiated",
+     "ok i32:0 i32:0",
+     "trap",
+     "ok i32:7 i32:9"
+    ],
+    "link": [
+     "instantiated",
+     "ok i32:0 i32:0",
+     "trap",
+     "ok i32:7 i32:9"
+    ],
+    "link-cps": [
+     "instantiated",
+     "ok i32:0 i32:0",
+     "trap",
+     "ok i32:7 i32:9"
+    ],
+    "node": [
+     "instantiated",
+     "ok i32:0 i32:0",
+     "trap",
+     "ok i32:7 i32:9"
+    ],
+    "wasmtime": [
+     "instantiated",
+     "ok i32:0 i32:0",
+     "trap",
+     "ok i32:7 i32:9"
+    ]
+   }
+  },
+  {
+   "case": "three-levels-overlapping",
+   "kind": "instance",
+   "host": "zero",
+   "ok": true,
+   "expected": [
+    "instantiated",
+    "ok i32:0 i32:0 i32:0 i32:0 i64:0",
+    "trap",
+    "ok i32:30 i32:2 i32:3 i32:11 i64:222",
+    "ok",
+    "ok i32:99 i32:22 i32:33 i32:99 i64:222",
+    "trap",
+    "ok i32:30 i32:2 i32:3 i32:11 i64:222"
+   ],
+   "outcomes": {
+    "direct": [
+     "instantiated",
+     "ok i32:0 i32:0 i32:0 i32:0 i64:0",
+     "trap",
+     "ok i32:30 i32:2 i32:3 i32:11 i64:222",
+     "ok",
+     "ok i32:99 i32:22 i32:33 i32:99 i64:222",
+     "trap",
+     "ok i32:30 i32:2 i32:3 i32:11 i64:222"
+    ],
+    "cps": [
+     "instantiated",
+     "ok i32:0 i32:0 i32:0 i32:0 i64:0",
+     "trap",
+     "ok i32:30 i32:2 i32:3 i32:11 i64:222",
+     "ok",
+     "ok i32:99 i32:22 i32:33 i32:99 i64:222",
+     "trap",
+     "ok i32:30 i32:2 i32:3 i32:11 i64:222"
+    ],
+    "link": [
+     "instantiated",
+     "ok i32:0 i32:0 i32:0 i32:0 i64:0",
+     "trap",
+     "ok i32:30 i32:2 i32:3 i32:11 i64:222",
+     "ok",
+     "ok i32:99 i32:22 i32:33 i32:99 i64:222",
+     "trap",
+     "ok i32:30 i32:2 i32:3 i32:11 i64:222"
+    ],
+    "link-cps": [
+     "instantiated",
+     "ok i32:0 i32:0 i32:0 i32:0 i64:0",
+     "trap",
+     "ok i32:30 i32:2 i32:3 i32:11 i64:222",
+     "ok",
+     "ok i32:99 i32:22 i32:33 i32:99 i64:222",
+     "trap",
+     "ok i32:30 i32:2 i32:3 i32:11 i64:222"
+    ],
+    "node": [
+     "instantiated",
+     "ok i32:0 i32:0 i32:0 i32:0 i64:0",
+     "trap",
+     "ok i32:30 i32:2 i32:3 i32:11 i64:222",
+     "ok",
+     "ok i32:99 i32:22 i32:33 i32:99 i64:222",
+     "trap",
+     "ok i32:30 i32:2 i32:3 i32:11 i64:222"
+    ],
+    "wasmtime": [
+     "instantiated",
+     "ok i32:0 i32:0 i32:0 i32:0 i64:0",
+     "trap",
+     "ok i32:30 i32:2 i32:3 i32:11 i64:222",
+     "ok",
+     "ok i32:99 i32:22 i32:33 i32:99 i64:222",
+     "trap",
+     "ok i32:30 i32:2 i32:3 i32:11 i64:222"
+    ]
+   }
+  },
+  {
+   "case": "trap-after-trap",
+   "kind": "instance",
+   "host": "zero",
+   "ok": true,
+   "expected": [
+    "instantiated",
+    "trap",
+    "trap",
+    "trap",
+    "ok i32:5 i32:6 i32:7"
+   ],
+   "outcomes": {
+    "direct": [
+     "instantiated",
+     "trap",
+     "trap",
+     "trap",
+     "ok i32:5 i32:6 i32:7"
+    ],
+    "cps": [
+     "instantiated",
+     "trap",
+     "trap",
+     "trap",
+     "ok i32:5 i32:6 i32:7"
+    ],
+    "link": [
+     "instantiated",
+     "trap",
+     "trap",
+     "trap",
+     "ok i32:5 i32:6 i32:7"
+    ],
+    "link-cps": [
+     "instantiated",
+     "trap",
+     "trap",
+     "trap",
+     "ok i32:5 i32:6 i32:7"
+    ],
+    "node": [
+     "instantiated",
+     "trap",
+     "trap",
+     "trap",
+     "ok i32:5 i32:6 i32:7"
+    ],
+    "wasmtime": [
+     "instantiated",
+     "trap",
+     "trap",
+     "trap",
+     "ok i32:5 i32:6 i32:7"
+    ]
+   }
+  },
+  {
+   "case": "loop-some-iterations",
+   "kind": "instance",
+   "host": "zero",
+   "ok": true,
+   "expected": [
+    "instantiated",
+    "trap",
+    "ok i32:104 i32:5",
+    "ok i32:0 i32:5",
+    "ok",
+    "ok i32:107 i32:13"
+   ],
+   "outcomes": {
+    "direct": [
+     "instantiated",
+     "trap",
+     "ok i32:104 i32:5",
+     "ok i32:0 i32:5",
+     "ok",
+     "ok i32:107 i32:13"
+    ],
+    "cps": [
+     "instantiated",
+     "trap",
+     "ok i32:104 i32:5",
+     "ok i32:0 i32:5",
+     "ok",
+     "ok i32:107 i32:13"
+    ],
+    "link": [
+     "instantiated",
+     "trap",
+     "ok i32:104 i32:5",
+     "ok i32:0 i32:5",
+     "ok",
+     "ok i32:107 i32:13"
+    ],
+    "link-cps": [
+     "instantiated",
+     "trap",
+     "ok i32:104 i32:5",
+     "ok i32:0 i32:5",
+     "ok",
+     "ok i32:107 i32:13"
+    ],
+    "node": [
+     "instantiated",
+     "trap",
+     "ok i32:104 i32:5",
+     "ok i32:0 i32:5",
+     "ok",
+     "ok i32:107 i32:13"
+    ],
+    "wasmtime": [
+     "instantiated",
+     "trap",
+     "ok i32:104 i32:5",
+     "ok i32:0 i32:5",
+     "ok",
+     "ok i32:107 i32:13"
+    ]
+   }
+  },
+  {
+   "case": "import-returns-then-trap",
+   "kind": "instance",
+   "host": "zero",
+   "ok": true,
+   "expected": [
+    "instantiated",
+    "trap",
+    "ok i32:7 i32:8 i32:42",
+    "trap",
+    "ok i32:7 i32:8 i32:42",
+    "ok",
+    "ok i32:7 i32:8 i32:42"
+   ],
+   "outcomes": {
+    "direct": [
+     "instantiated",
+     "trap",
+     "ok i32:7 i32:8 i32:42",
+     "trap",
+     "ok i32:7 i32:8 i32:42",
+     "ok",
+     "ok i32:7 i32:8 i32:42"
+    ],
+    "cps": [
+     "instantiated",
+     "trap",
+     "ok i32:7 i32:8 i32:42",
+     "trap",
+     "ok i32:7 i32:8 i32:42",
+     "ok",
+     "ok i32:7 i32:8 i32:42"
+    ],
+    "link": [
+     "instantiated",
+     "trap",
+     "ok i32:7 i32:8 i32:42",
+     "trap",
+     "ok i32:7 i32:8 i32:42",
+     "ok",
+     "ok i32:7 i32:8 i32:42"
+    ],
+    "link-cps": [
+     "instantiated",
+     "trap",
+     "ok i32:7 i32:8 i32:42",
+     "trap",
+     "ok i32:7 i32:8 i32:42",
+     "ok",
+     "ok i32:7 i32:8 i32:42"
+    ],
+    "node": [
+     "instantiated",
+     "trap",
+     "ok i32:7 i32:8 i32:42",
+     "trap",
+     "ok i32:7 i32:8 i32:42",
+     "ok",
+     "ok i32:7 i32:8 i32:42"
+    ],
+    "wasmtime": [
+     "instantiated",
+     "trap",
+     "ok i32:7 i32:8 i32:42",
+     "trap",
+     "ok i32:7 i32:8 i32:42",
+     "ok",
+     "ok i32:7 i32:8 i32:42"
+    ]
+   }
+  },
+  {
+   "case": "import-traps",
+   "kind": "instance",
+   "host": "trap",
+   "ok": true,
+   "expected": [
+    "instantiated",
+    "ok i32:0 i32:0 i32:0",
+    "trap",
+    "ok i32:7 i32:0 i32:9"
+   ],
+   "outcomes": {
+    "direct": [
+     "instantiated",
+     "ok i32:0 i32:0 i32:0",
+     "trap",
+     "ok i32:7 i32:0 i32:9"
+    ],
+    "cps": [
+     "instantiated",
+     "ok i32:0 i32:0 i32:0",
+     "trap",
+     "ok i32:7 i32:0 i32:9"
+    ],
+    "link": [
+     "instantiated",
+     "ok i32:0 i32:0 i32:0",
+     "trap",
+     "ok i32:7 i32:0 i32:9"
+    ],
+    "link-cps": [
+     "instantiated",
+     "ok i32:0 i32:0 i32:0",
+     "trap",
+     "ok i32:7 i32:0 i32:9"
+    ],
+    "node": [
+     "instantiated",
+     "ok i32:0 i32:0 i32:0",
+     "trap",
+     "ok i32:7 i32:0 i32:9"
+    ],
+    "wasmtime": [
+     "instantiated",
+     "ok i32:0 i32:0 i32:0",
+     "trap",
+     "ok i32:7 i32:0 i32:9"
+    ]
+   }
+  },
+  {
+   "case": "call-indirect",
+   "kind": "instance",
+   "host": "zero",
+   "ok": true,
+   "expected": [
+    "instantiated",
+    "ok",
+    "trap",
+    "trap",
+    "trap",
+    "ok i32:40 i32:1 i32:1"
+   ],
+   "outcomes": {
+    "direct": [
+     "instantiated",
+     "ok",
+     "trap",
+     "trap",
+     "trap",
+     "ok i32:40 i32:1 i32:1"
+    ],
+    "cps": [
+     "instantiated",
+     "ok",
+     "trap",
+     "trap",
+     "trap",
+     "ok i32:40 i32:1 i32:1"
+    ],
+    "link": [
+     "instantiated",
+     "ok",
+     "trap",
+     "trap",
+     "trap",
+     "ok i32:40 i32:1 i32:1"
+    ],
+    "link-cps": [
+     "instantiated",
+     "ok",
+     "trap",
+     "trap",
+     "trap",
+     "ok i32:40 i32:1 i32:1"
+    ],
+    "node": [
+     "instantiated",
+     "ok",
+     "trap",
+     "trap",
+     "trap",
+     "ok i32:40 i32:1 i32:1"
+    ],
+    "wasmtime": [
+     "instantiated",
+     "ok",
+     "trap",
+     "trap",
+     "trap",
+     "ok i32:40 i32:1 i32:1"
+    ]
+   }
+  },
+  {
+   "case": "grow-then-trap",
+   "kind": "instance",
+   "host": "zero",
+   "ok": true,
+   "expected": [
+    "instantiated",
+    "trap",
+    "trap",
+    "ok i32:2 i32:7",
+    "trap",
+    "ok i32:3 i32:14",
+    "ok i32:1",
+    "trap",
+    "ok i32:4 i32:28"
+   ],
+   "outcomes": {
+    "direct": [
+     "instantiated",
+     "trap",
+     "trap",
+     "ok i32:2 i32:7",
+     "trap",
+     "ok i32:3 i32:14",
+     "ok i32:1",
+     "trap",
+     "ok i32:4 i32:28"
+    ],
+    "cps": [
+     "instantiated",
+     "trap",
+     "trap",
+     "ok i32:2 i32:7",
+     "trap",
+     "ok i32:3 i32:14",
+     "ok i32:1",
+     "trap",
+     "ok i32:4 i32:28"
+    ],
+    "link": [
+     "instantiated",
+     "trap",
+     "trap",
+     "ok i32:2 i32:7",
+     "trap",
+     "ok i32:3 i32:14",
+     "ok i32:1",
+     "trap",
+     "ok i32:4 i32:28"
+    ],
+    "link-cps": [
+     "instantiated",
+     "trap",
+     "trap",
+     "ok i32:2 i32:7",
+     "trap",
+     "ok i32:3 i32:14",
+     "ok i32:1",
+     "trap",
+     "ok i32:4 i32:28"
+    ],
+    "node": [
+     "instantiated",
+     "trap",
+     "trap",
+     "ok i32:2 i32:7",
+     "trap",
+     "ok i32:3 i32:14",
+     "ok i32:1",
+     "trap",
+     "ok i32:4 i32:28"
+    ],
+    "wasmtime": [
+     "instantiated",
+     "trap",
+     "trap",
+     "ok i32:2 i32:7",
+     "trap",
+     "ok i32:3 i32:14",
+     "ok i32:1",
+     "trap",
+     "ok i32:4 i32:28"
+    ]
+   }
+  },
+  {
+   "case": "partly-out-of-bounds",
+   "kind": "instance",
+   "host": "zero",
+   "ok": true,
+   "expected": [
+    "instantiated",
+    "ok",
+    "trap",
+    "ok i32:0 i32:0",
+    "trap",
+    "ok i32:0 i32:0",
+    "trap",
+    "ok i32:0 i32:0"
+   ],
+   "outcomes": {
+    "direct": [
+     "instantiated",
+     "ok",
+     "trap",
+     "ok i32:0 i32:0",
+     "trap",
+     "ok i32:0 i32:0",
+     "trap",
+     "ok i32:0 i32:0"
+    ],
+    "cps": [
+     "instantiated",
+     "ok",
+     "trap",
+     "ok i32:0 i32:0",
+     "trap",
+     "ok i32:0 i32:0",
+     "trap",
+     "ok i32:0 i32:0"
+    ],
+    "link": [
+     "instantiated",
+     "ok",
+     "trap",
+     "ok i32:0 i32:0",
+     "trap",
+     "ok i32:0 i32:0",
+     "trap",
+     "ok i32:0 i32:0"
+    ],
+    "link-cps": [
+     "instantiated",
+     "ok",
+     "trap",
+     "ok i32:0 i32:0",
+     "trap",
+     "ok i32:0 i32:0",
+     "trap",
+     "ok i32:0 i32:0"
+    ],
+    "node": [
+     "instantiated",
+     "ok",
+     "trap",
+     "ok i32:0 i32:0",
+     "trap",
+     "ok i32:0 i32:0",
+     "trap",
+     "ok i32:0 i32:0"
+    ],
+    "wasmtime": [
+     "instantiated",
+     "ok",
+     "trap",
+     "ok i32:0 i32:0",
+     "trap",
+     "ok i32:0 i32:0",
+     "trap",
+     "ok i32:0 i32:0"
+    ]
+   }
+  },
+  {
+   "case": "recursion",
+   "kind": "instance",
+   "host": "zero",
+   "ok": true,
+   "expected": [
+    "instantiated",
+    "trap",
+    "ok i32:56 i32:0",
+    "ok i32:50 i32:0",
+    "ok i32:0 i32:0"
+   ],
+   "outcomes": {
+    "direct": [
+     "instantiated",
+     "trap",
+     "ok i32:56 i32:0",
+     "ok i32:50 i32:0",
+     "ok i32:0 i32:0"
+    ],
+    "cps": [
+     "instantiated",
+     "trap",
+     "ok i32:56 i32:0",
+     "ok i32:50 i32:0",
+     "ok i32:0 i32:0"
+    ],
+    "link": [
+     "instantiated",
+     "trap",
+     "ok i32:56 i32:0",
+     "ok i32:50 i32:0",
+     "ok i32:0 i32:0"
+    ],
+    "link-cps": [
+     "instantiated",
+     "trap",
+     "ok i32:56 i32:0",
+     "ok i32:50 i32:0",
+     "ok i32:0 i32:0"
+    ],
+    "node": [
+     "instantiated",
+     "trap",
+     "ok i32:56 i32:0",
+     "ok i32:50 i32:0",
+     "ok i32:0 i32:0"
+    ],
+    "wasmtime": [
+     "instantiated",
+     "trap",
+     "ok i32:56 i32:0",
+     "ok i32:50 i32:0",
+     "ok i32:0 i32:0"
+    ]
+   }
+  },
+  {
+   "case": "start-function-traps",
+   "kind": "instance",
+   "host": "zero",
+   "ok": true,
+   "expected": [
+    "insttrap",
+    "noinstance"
+   ],
+   "outcomes": {
+    "direct": [
+     "insttrap",
+     "noinstance"
+    ],
+    "cps": [
+     "insttrap",
+     "noinstance"
+    ],
+    "link": [
+     "insttrap",
+     "noinstance"
+    ],
+    "link-cps": [
+     "insttrap",
+     "noinstance"
+    ],
+    "node": [
+     "insttrap",
+     "noinstance"
+    ],
+    "wasmtime": [
+     "insttrap",
+     "noinstance"
+    ]
+   }
+  },
+  {
+   "case": "shared-memory-and-global",
+   "kind": "instances",
+   "host": "zero",
+   "ok": true,
+   "expected": [
+    "instantiated",
+    "instantiated",
+    "instantiated",
+    "ok i32:0 i32:0 i32:0",
+    "trap",
+    "ok i32:7 i32:0 i32:9",
+    "ok i32:9",
+    "ok",
+    "ok i32:3 i32:0 i32:3",
+    "trap",
+    "ok i32:7 i32:0 i32:9",
+    "trap",
+    "ok i32:50 i32:51 i32:50",
+    "ok i32:50"
+   ],
+   "outcomes": {
+    "link": [
+     "instantiated",
+     "instantiated",
+     "instantiated",
+     "ok i32:0 i32:0 i32:0",
+     "trap",
+     "ok i32:7 i32:0 i32:9",
+     "ok i32:9",
+     "ok",
+     "ok i32:3 i32:0 i32:3",
+     "trap",
+     "ok i32:7 i32:0 i32:9",
+     "trap",
+     "ok i32:50 i32:51 i32:50",
+     "ok i32:50"
+    ],
+    "link-cps": [
+     "instantiated",
+     "instantiated",
+     "instantiated",
+     "ok i32:0 i32:0 i32:0",
+     "trap",
+     "ok i32:7 i32:0 i32:9",
+     "ok i32:9",
+     "ok",
+     "ok i32:3 i32:0 i32:3",
+     "trap",
+     "ok i32:7 i32:0 i32:9",
+     "trap",
+     "ok i32:50 i32:51 i32:50",
+     "ok i32:50"
+    ],
+    "node": [
+     "instantiated",
+     "instantiated",
+     "instantiated",
+     "ok i32:0 i32:0 i32:0",
+     "trap",
+     "ok i32:7 i32:0 i32:9",
+     "ok i32:9",
+     "ok",
+     "ok i32:3 i32:0 i32:3",
+     "trap",
+     "ok i32:7 i32:0 i32:9",
+     "trap",
+     "ok i32:50 i32:51 i32:50",
+     "ok i32:50"
+    ],
+    "wasmtime": [
+     "instantiated",
+     "instantiated",
+     "instantiated",
+     "ok i32:0 i32:0 i32:0",
+     "trap",
+     "ok i32:7 i32:0 i32:9",
+     "ok i32:9",
+     "ok",
+     "ok i32:3 i32:0 i32:3",
+     "trap",
+     "ok i32:7 i32:0 i32:9",
+     "trap",
+     "ok i32:50 i32:51 i32:50",
+     "ok i32:50"
+    ]
+   }
+  },
+  {
+   "case": "chain-three-levels-overlapping",
+   "kind": "instances",
+   "host": "zero",
+   "ok": true,
+   "expected": [
+    "instantiated",
+    "instantiated",
+    "instantiated",
+    "instantiated",
+    "trap",
+    "ok i32:30 i32:2 i32:3 i32:300",
+    "ok i32:33",
+    "ok i32:22",
+    "ok i32:1",
+    "ok",
+    "ok i32:30 i32:222 i32:333 i32:111",
+    "ok i32:3333",
+    "ok i32:2222",
+    "ok i32:11",
+    "trap",
+    "ok i32:30 i32:2 i32:3 i32:300",
+    "ok i32:33",
+    "ok i32:22",
+    "ok i32:1"
+   ],
+   "outcomes": {
+    "link": [
+     "instantiated",
+     "instantiated",
+     "instantiated",
+     "instantiated",
+     "trap",
+     "ok i32:30 i32:2 i32:3 i32:300",
+     "ok i32:33",
+     "ok i32:22",
+     "ok i32:1",
+     "ok",
+     "ok i32:30 i32:222 i32:333 i32:111",
+     "ok i32:3333",
+     "ok i32:2222",
+     "ok i32:11",
+     "trap",
+     "ok i32:30 i32:2 i32:3 i32:300",
+     "ok i32:33",
+     "ok i32:22",
+     "ok i32:1"
+    ],
+    "link-cps": [
+     "instantiated",
+     "instantiated",
+     "instantiated",
+     "instantiated",
+     "trap",
+     "ok i32:30 i32:2 i32:3 i32:300",
+     "ok i32:33",
+     "ok i32:22",
+     "ok i32:1",
+     "ok",
+     "ok i32:30 i32:222 i32:333 i32:111",
+     "ok i32:3333",
+     "ok i32:2222",
+     "ok i32:11",
+     "trap",
+     "ok i32:30 i32:2 i32:3 i32:300",
+     "ok i32:33",
+     "ok i32:22",
+     "ok i32:1"
+    ],
+    "node": [
+     "instantiated",
+     "instantiated",
+     "instantiated",
+     "instantiated",
+     "trap",
+     "ok i32:30 i32:2 i32:3 i32:300",
+     "ok i32:33",
+     "ok i32:22",
+     "ok i32:1",
+     "ok",
+     "ok i32:30 i32:222 i32:333 i32:111",
+     "ok i32:3333",
+     "ok i32:2222",
+     "ok i32:11",
+     "trap",
+     "ok i32:30 i32:2 i32:3 i32:300",
+     "ok i32:33",
+     "ok i32:22",
+     "ok i32:1"
+    ],
+    "wasmtime": [
+     "instantiated",
+     "instantiated",
+     "instantiated",
+     "instantiated",
+     "trap",
+     "ok i32:30 i32:2 i32:3 i32:300",
+     "ok i32:33",
+     "ok i32:22",
+     "ok i32:1",
+     "ok",
+     "ok i32:30 i32:222 i32:333 i32:111",
+     "ok i32:3333",
+     "ok i32:2222",
+     "ok i32:11",
+     "trap",
+     "ok i32:30 i32:2 i32:3 i32:300",
+     "ok i32:33",
+     "ok i32:22",
+     "ok i32:1"
+    ]
+   }
+  },
+  {
+   "case": "indirect-and-reentrant",
+   "kind": "instances",
+   "host": "zero",
+   "ok": true,
+   "expected": [
+    "instantiated",
+    "instantiated",
+    "ok",
+    "ok i32:5 i32:99 i32:0 i32:1",
+    "ok i32:2",
+    "trap",
+    "ok i32:6 i32:1 i32:0 i32:2",
+    "ok i32:4",
+    "trap",
+    "ok i32:77 i32:1 i32:0 i32:3",
+    "ok i32:5",
+    "trap",
+    "ok i32:1 i32:1 i32:0 i32:3",
+    "trap",
+    "ok i32:1 i32:1 i32:8 i32:3",
+    "trap",
+    "ok i32:1 i32:1 i32:8 i32:3",
+    "ok i32:5"
+   ],
+   "outcomes": {
+    "link": [
+     "instantiated",
+     "instantiated",
+     "ok",
+     "ok i32:5 i32:99 i32:0 i32:1",
+     "ok i32:2",
+     "trap",
+     "ok i32:6 i32:1 i32:0 i32:2",
+     "ok i32:4",
+     "trap",
+     "ok i32:77 i32:1 i32:0 i32:3",
+     "ok i32:5",
+     "trap",
+     "ok i32:1 i32:1 i32:0 i32:3",
+     "trap",
+     "ok i32:1 i32:1 i32:8 i32:3",
+     "trap",
+     "ok i32:1 i32:1 i32:8 i32:3",
+     "ok i32:5"
+    ],
+    "link-cps": [
+     "instantiated",
+     "instantiated",
+     "ok",
+     "ok i32:5 i32:99 i32:0 i32:1",
+     "ok i32:2",
+     "trap",
+     "ok i32:6 i32:1 i32:0 i32:2",
+     "ok i32:4",
+     "trap",
+     "ok i32:77 i32:1 i32:0 i32:3",
+     "ok i32:5",
+     "trap",
+     "ok i32:1 i32:1 i32:0 i32:3",
+     "trap",
+     "ok i32:1 i32:1 i32:8 i32:3",
+     "trap",
+     "ok i32:1 i32:1 i32:8 i32:3",
+     "ok i32:5"
+    ],
+    "node": [
+     "instantiated",
+     "instantiated",
+     "ok",
+     "ok i32:5 i32:99 i32:0 i32:1",
+     "ok i32:2",
+     "trap",
+     "ok i32:6 i32:1 i32:0 i32:2",
+     "ok i32:4",
+     "trap",
+     "ok i32:77 i32:1 i32:0 i32:3",
+     "ok i32:5",
+     "trap",
+     "ok i32:1 i32:1 i32:0 i32:3",
+     "trap",
+     "ok i32:1 i32:1 i32:8 i32:3",
+     "trap",
+     "ok i32:1 i32:1 i32:8 i32:3",
+     "ok i32:5"
+    ],
+    "wasmtime": [
+     "instantiated",
+     "instantiated",
+     "ok",
+     "ok i32:5 i32:99 i32:0 i32:1",
+     "ok i32:2",
+     "trap",
+     "ok i32:6 i32:1 i32:0 i32:2",
+     "ok i32:4",
+     "trap",
+     "ok i32:77 i32:1 i32:0 i32:3",
+     "ok i32:5",
+     "trap",
+     "ok i32:1 i32:1 i32:0 i32:3",
+     "trap",
+     "ok i32:1 i32:1 i32:8 i32:3",
+     "trap",
+     "ok i32:1 i32:1 i32:8 i32:3",
+     "ok i32:5"
+    ]
+   }
+  },
+  {
+   "case": "start-function-traps-owner-survives",
+   "kind": "instances",
+   "host": "zero",
+   "ok": true,
+   "expected": [
+    "instantiated",
+    "insttrap",
+    "ok i32:7 i32:42 i32:9",
+    "ok i32:9",
+    "ok i32:123",
+    "noinstance"
+   ],
+   "outcomes": {
+    "link": [
+     "instantiated",
+     "insttrap",
+     "ok i32:7 i32:42 i32:9",
+     "ok i32:9",
+     "ok i32:123",
+     "noinstance"
+    ],
+    "link-cps": [
+     "instantiated",
+     "insttrap",
+     "ok i32:7 i32:42 i32:9",
+     "ok i32:9",
+     "ok i32:123",
+     "noinstance"
+    ],
+    "node": [
+     "instantiated",
+     "insttrap",
+     "ok i32:7 i32:42 i32:9",
+     "ok i32:9",
+     "ok i32:123",
+     "noinstance"
+    ],
+    "wasmtime": [
+     "instantiated",
+     "insttrap",
+     "ok i32:7 i32:42 i32:9",
+     "ok i32:9",
+     "ok i32:123",
+     "noinstance"
+    ]
+   }
+  },
+  {
+   "case": "second-data-segment-does-not-fit",
+   "kind": "instances",
+   "host": "zero",
+   "ok": true,
+   "expected": [
+    "instantiated",
+    "insttrap",
+    "ok i32:5 i32:0 i32:0",
+    "ok i32:0"
+   ],
+   "outcomes": {
+    "link": [
+     "instantiated",
+     "insttrap",
+     "ok i32:5 i32:0 i32:0",
+     "ok i32:0"
+    ],
+    "link-cps": [
+     "instantiated",
+     "insttrap",
+     "ok i32:5 i32:0 i32:0",
+     "ok i32:0"
+    ],
+    "node": [
+     "instantiated",
+     "insttrap",
+     "ok i32:5 i32:0 i32:0",
+     "ok i32:0"
+    ],
+    "wasmtime": [
+     "instantiated",
+     "insttrap",
+     "ok i32:5 i32:0 i32:0",
+     "ok i32:0"
+    ]
+   }
+  },
+  {
+   "case": "imported-host-function-traps-in-callee",
+   "kind": "instances",
+   "host": "trap",
+   "ok": true,
+   "expected": [
+    "instantiated",
+    "instantiated",
+    "instantiated",
+    "trap",
+    "ok i32:7 i32:4 i32:9"
+   ],
+   "outcomes": {
+    "link": [
+     "instantiated",
+     "instantiated",
+     "instantiated",
+     "trap",
+     "ok i32:7 i32:4 i32:9"
+    ],
+    "link-cps": [
+     "instantiated",
+     "instantiated",
+     "instantiated",
+     "trap",
+     "ok i32:7 i32:4 i32:9"
+    ],
+    "node": [
+     "instantiated",
+     "instantiated",
+     "instantiated",
+     "trap",
+     "ok i32:7 i32:4 i32:9"
+    ],
+    "wasmtime": [
+     "instantiated",
+     "instantiated",
+     "instantiated",
+     "trap",
+     "ok i32:7 i32:4 i32:9"
+    ]
+   }
+  },
+  {
+   "case": "wasi-two-instances-app-exits",
+   "kind": "wasi instances",
+   "ok": true,
+   "expected": {
+    "status": "exit 3",
+    "stdout": "lib\napp\nlib\n",
+    "then": [
+     "ok i32:2 i32:0 i32:11 i32:4",
+     "ok",
+     "ok i32:2 i32:0 i32:12 i32:4"
+    ]
+   },
+   "expected_strict": null,
+   "outcomes": {
+    "link": {
+     "status": "exit 3",
+     "stdout": "lib\napp\nlib\n",
+     "then": [
+      "ok i32:2 i32:0 i32:11 i32:4",
+      "ok",
+      "ok i32:2 i32:0 i32:12 i32:4"
+     ]
+    },
+    "link-cps": {
+     "status": "exit 3",
+     "stdout": "lib\napp\nlib\n",
+     "then": [
+      "ok i32:2 i32:0 i32:11 i32:4",
+      "ok",
+      "ok i32:2 i32:0 i32:12 i32:4"
+     ]
+    },
+    "link-strict": {
+     "status": "exit 3",
+     "stdout": "lib\napp\nlib\n",
+     "then": [
+      "ok i32:2 i32:0 i32:11 i32:4",
+      "ok",
+      "ok i32:2 i32:0 i32:12 i32:4"
+     ]
+    },
+    "node": {
+     "status": "exit 3",
+     "stdout": "lib\napp\nlib\n",
+     "then": [
+      "ok i32:2 i32:0 i32:11 i32:4",
+      "ok",
+      "ok i32:2 i32:0 i32:12 i32:4"
+     ]
+    },
+    "wasmtime": {
+     "status": "exit 3",
+     "stdout": "lib\napp\nlib\n",
+     "then": [
+      "ok i32:2 i32:0 i32:11 i32:4",
+      "ok",
+      "ok i32:2 i32:0 i32:12 i32:4"
+     ]
+    }
+   }
+  },
+  {
+   "case": "wasi-two-instances-app-traps",
+   "kind": "wasi instances",
+   "ok": true,
+   "expected": {
+    "status": "trap",
+    "stdout": "lib\napp\nlib\n",
+    "then": [
+     "ok i32:2 i32:0 i32:11 i32:4",
+     "ok",
+     "ok i32:2 i32:0 i32:12 i32:4"
+    ]
+   },
+   "expected_strict": null,
+   "outcomes": {
+    "link": {
+     "status": "trap",
+     "stdout": "lib\napp\nlib\n",
+     "then": [
+      "ok i32:2 i32:0 i32:11 i32:4",
+      "ok",
+      "ok i32:2 i32:0 i32:12 i32:4"
+     ]
+    },
+    "link-cps": {
+     "status": "trap",
+     "stdout": "lib\napp\nlib\n",
+     "then": [
+      "ok i32:2 i32:0 i32:11 i32:4",
+      "ok",
+      "ok i32:2 i32:0 i32:12 i32:4"
+     ]
+    },
+    "link-strict": {
+     "status": "trap",
+     "stdout": "lib\napp\nlib\n",
+     "then": [
+      "ok i32:2 i32:0 i32:11 i32:4",
+      "ok",
+      "ok i32:2 i32:0 i32:12 i32:4"
+     ]
+    },
+    "node": {
+     "status": "trap",
+     "stdout": "lib\napp\nlib\n",
+     "then": [
+      "ok i32:2 i32:0 i32:11 i32:4",
+      "ok",
+      "ok i32:2 i32:0 i32:12 i32:4"
+     ]
+    },
+    "wasmtime": {
+     "status": "trap",
+     "stdout": "lib\napp\nlib\n",
+     "then": [
+      "ok i32:2 i32:0 i32:11 i32:4",
+      "ok",
+      "ok i32:2 i32:0 i32:12 i32:4"
+     ]
+    }
+   }
+  },
+  {
+   "case": "wasi-two-instances-library-exits",
+   "kind": "wasi instances",
+   "ok": true,
+   "expected": {
+    "status": "exit 4",
+    "stdout": "lib\napp\nlib\n",
+    "then": [
+     "ok i32:2 i32:5 i32:111 i32:4",
+     "ok",
+     "ok i32:2 i32:5 i32:112 i32:4"
+    ]
+   },
+   "expected_strict": null,
+   "outcomes": {
+    "link": {
+     "status": "exit 4",
+     "stdout": "lib\napp\nlib\n",
+     "then": [
+      "ok i32:2 i32:5 i32:111 i32:4",
+      "ok",
+      "ok i32:2 i32:5 i32:112 i32:4"
+     ]
+    },
+    "link-cps": {
+     "status": "exit 4",
+     "stdout": "lib\napp\nlib\n",
+     "then": [
+      "ok i32:2 i32:5 i32:111 i32:4",
+      "ok",
+      "ok i32:2 i32:5 i32:112 i32:4"
+     ]
+    },
+    "link-strict": {
+     "status": "exit 4",
+     "stdout": "lib\napp\nlib\n",
+     "then": [
+      "ok i32:2 i32:5 i32:111 i32:4",
+      "ok",
+      "ok i32:2 i32:5 i32:112 i32:4"
+     ]
+    },
+    "node": {
+     "status": "exit 4",
+     "stdout": "lib\napp\nlib\n",
+     "then": [
+      "ok i32:2 i32:5 i32:111 i32:4",
+      "ok",
+      "ok i32:2 i32:5 i32:112 i32:4"
+     ]
+    },
+    "wasmtime": {
+     "status": "exit 4",
+     "stdout": "lib\napp\nlib\n",
+     "then": [
+      "ok i32:2 i32:5 i32:111 i32:4",
+      "ok",
+      "ok i32:2 i32:5 i32:112 i32:4"
+     ]
+    }
+   }
+  },
+  {
+   "case": "wasi-two-instances-library-traps",
+   "kind": "wasi instances",
+   "ok": true,
+   "expected": {
+    "status": "trap",
+    "stdout": "lib\napp\nlib\n",
+    "then": [
+     "ok i32:2 i32:5 i32:111 i32:4",
+     "ok",
+     "ok i32:2 i32:5 i32:112 i32:4"
+    ]
+   },
+   "expected_strict": null,
+   "outcomes": {
+    "link": {
+     "status": "trap",
+     "stdout": "lib\napp\nlib\n",
+     "then": [
+      "ok i32:2 i32:5 i32:111 i32:4",
+      "ok",
+      "ok i32:2 i32:5 i32:112 i32:4"
+     ]
+    },
+    "link-cps": {
+     "status": "trap",
+     "stdout": "lib\napp\nlib\n",
+     "then": [
+      "ok i32:2 i32:5 i32:111 i32:4",
+      "ok",
+      "ok i32:2 i32:5 i32:112 i32:4"
+     ]
+    },
+    "link-strict": {
+     "status": "trap",
+     "stdout": "lib\napp\nlib\n",
+     "then": [
+      "ok i32:2 i32:5 i32:111 i32:4",
+      "ok",
+      "ok i32:2 i32:5 i32:112 i32:4"
+     ]
+    },
+    "node": {
+     "status": "trap",
+     "stdout": "lib\napp\nlib\n",
+     "then": [
+      "ok i32:2 i32:5 i32:111 i32:4",
+      "ok",
+      "ok i32:2 i32:5 i32:112 i32:4"
+     ]
+    },
+    "wasmtime": {
+     "status": "trap",
+     "stdout": "lib\napp\nlib\n",
+     "then": [
+      "ok i32:2 i32:5 i32:111 i32:4",
+      "ok",
+      "ok i32:2 i32:5 i32:112 i32:4"
+     ]
+    }
+   }
+  },
+  {
+   "case": "wasi-two-instances-outside-refuses",
+   "kind": "wasi instances",
+   "ok": true,
+   "expected": {
+    "status": "exit 7",
+    "stdout": "lib\nlib\n",
+    "then": [
+     "ok i32:2 i32:0 i32:11 i32:4",
+     "ok",
+     "ok i32:2 i32:0 i32:12 i32:4"
+    ]
+   },
+   "expected_strict": {
+    "status": "trap",
+    "stdout": "lib\nlib\n",
+    "then": [
+     "ok i32:1 i32:0 i32:11 i32:4",
+     "ok",
+     "ok i32:1 i32:0 i32:12 i32:4"
+    ]
+   },
+   "outcomes": {
+    "link": {
+     "status": "exit 7",
+     "stdout": "lib\nlib\n",
+     "then": [
+      "ok i32:2 i32:0 i32:11 i32:4",
+      "ok",
+      "ok i32:2 i32:0 i32:12 i32:4"
+     ]
+    },
+    "link-cps": {
+     "status": "exit 7",
+     "stdout": "lib\nlib\n",
+     "then": [
+      "ok i32:2 i32:0 i32:11 i32:4",
+      "ok",
+      "ok i32:2 i32:0 i32:12 i32:4"
+     ]
+    },
+    "link-strict": {
+     "status": "trap",
+     "stdout": "lib\nlib\n",
+     "then": [
+      "ok i32:1 i32:0 i32:11 i32:4",
+      "ok",
+      "ok i32:1 i32:0 i32:12 i32:4"
+     ]
+    },
+    "node": {
+     "status": "exit 7",
+     "stdout": "lib\nlib\n",
+     "then": [
+      "ok i32:2 i32:0 i32:11 i32:4",
+      "ok",
+      "ok i32:2 i32:0 i32:12 i32:4"
+     ]
+    },
+    "wasmtime": {
+     "status": "trap",
+     "stdout": "lib\nlib\n",
+     "then": [
+      "ok i32:1 i32:0 i32:11 i32:4",
+      "ok",
+      "ok i32:1 i32:0 i32:12 i32:4"
+     ]
+    }
+   }
+  },
+  {
+   "case": "wasi-output-then-trap",
+   "kind": "wasi",
+   "ok": true,
+   "expected": {
+    "status": "trap",
+    "stdout": "before\n",
+    "then": [
+     "ok i32:7 i32:0 i32:9 i32:7"
+    ]
+   },
+   "outcomes": {
+    "direct": {
+     "status": "trap",
+     "stdout": "before\n",
+     "then": [
+      "ok i32:7 i32:0 i32:9 i32:7"
+     ]
+    },
+    "cps": {
+     "status": "trap",
+     "stdout": "before\n",
+     "then": [
+      "ok i32:7 i32:0 i32:9 i32:7"
+     ]
+    },
+    "direct-strict": {
+     "status": "trap",
+     "stdout": "before\n",
+     "then": [
+      "ok i32:7 i32:0 i32:9 i32:7"
+     ]
+    },
+    "node": {
+     "status": "trap",
+     "stdout": "before\n",
+     "then": [
+      "ok i32:7 i32:0 i32:9 i32:7"
+     ]
+    },
+    "wasmtime": {
+     "status": "trap",
+     "stdout": "before\n",
+     "then": [
+      "ok i32:7 i32:0 i32:9 i32:7"
+     ]
+    }
+   }
+  },
+  {
+   "case": "wasi-output-then-exit",
+   "kind": "wasi",
+   "ok": true,
+   "expected": {
+    "status": "exit 5",
+    "stdout": "before\n",
+    "then": [
+     "ok i32:11 i32:0 i32:3 i32:7"
+    ]
+   },
+   "outcomes": {
+    "direct": {
+     "status": "exit 5",
+     "stdout": "before\n",
+     "then": [
+      "ok i32:11 i32:0 i32:3 i32:7"
+     ]
+    },
+    "cps": {
+     "status": "exit 5",
+     "stdout": "before\n",
+     "then": [
+      "ok i32:11 i32:0 i32:3 i32:7"
+     ]
+    },
+    "direct-strict": {
+     "status": "exit 5",
+     "stdout": "before\n",
+     "then": [
+      "ok i32:11 i32:0 i32:3 i32:7"
+     ]
+    },
+    "node": {
+     "status": "exit 5",
+     "stdout": "before\n",
+     "then": [
+      "ok i32:11 i32:0 i32:3 i32:7"
+     ]
+    },
+    "wasmtime": {
+     "status": "exit 5",
+     "stdout": "before\n",
+     "then": [
+      "ok i32:11 i32:0 i32:3 i32:7"
+     ]
+    }
+   }
+  },
+  {
+   "case": "wasi-exit-in-callee",
+   "kind": "wasi",
+   "ok": true,
+   "expected": {
+    "status": "exit 2",
+    "stdout": "before\n",
+    "then": [
+     "ok i32:1 i32:2 i32:8 i32:7"
+    ]
+   },
+   "outcomes": {
+    "direct": {
+     "status": "exit 2",
+     "stdout": "before\n",
+     "then": [
+      "ok i32:1 i32:2 i32:8 i32:7"
+     ]
+    },
+    "cps": {
+     "status": "exit 2",
+     "stdout": "before\n",
+     "then": [
+      "ok i32:1 i32:2 i32:8 i32:7"
+     ]
+    },
+    "direct-strict": {
+     "status": "exit 2",
+     "stdout": "before\n",
+     "then": [
+      "ok i32:1 i32:2 i32:8 i32:7"
+     ]
+    },
+    "node": {
+     "status": "exit 2",
+     "stdout": "before\n",
+     "then": [
+      "ok i32:1 i32:2 i32:8 i32:7"
+     ]
+    },
+    "wasmtime": {
+     "status": "exit 2",
+     "stdout": "before\n",
+     "then": [
+      "ok i32:1 i32:2 i32:8 i32:7"
+     ]
+    }
+   }
+  },
+  {
+   "case": "wasi-host-write-then-callee-trap",
+   "kind": "wasi",
+   "ok": true,
+   "expected": {
+    "status": "trap",
+    "stdout": "before\n",
+    "then": [
+     "ok i32:3 i32:10 i32:0 i32:7"
+    ]
+   },
+   "outcomes": {
+    "direct": {
+     "status": "trap",
+     "stdout": "before\n",
+     "then": [
+      "ok i32:3 i32:10 i32:0 i32:7"
+     ]
+    },
+    "cps": {
+     "status": "trap",
+     "stdout": "before\n",
+     "then": [
+      "ok i32:3 i32:10 i32:0 i32:7"
+     ]
+    },
+    "direct-strict": {
+     "status": "trap",
+     "stdout": "before\n",
+     "then": [
+      "ok i32:3 i32:10 i32:0 i32:7"
+     ]
+    },
+    "node": {
+     "status": "trap",
+     "stdout": "before\n",
+     "then": [
+      "ok i32:3 i32:10 i32:0 i32:7"
+     ]
+    },
+    "wasmtime": {
+     "status": "trap",
+     "stdout": "before\n",
+     "then": [
+      "ok i32:3 i32:10 i32:0 i32:7"
+     ]
+    }
+   }
+  },
+  {
+   "case": "wasi-readers-that-trap",
+   "kind": "wasi",
+   "ok": true,
+   "expected": {
+    "status": "trap",
+    "stdout": "before\nbefore\n",
+    "then": [
+     "trap",
+     "ok i32:1 i32:10 i32:1 i32:7",
+     "trap",
+     "ok i32:1 i32:20 i32:2 i32:7"
+    ]
+   },
+   "outcomes": {
+    "direct": {
+     "status": "trap",
+     "stdout": "before\nbefore\n",
+     "then": [
+      "trap",
+      "ok i32:1 i32:10 i32:1 i32:7",
+      "trap",
+      "ok i32:1 i32:20 i32:2 i32:7"
+     ]
+    },
+    "cps": {
+     "status": "trap",
+     "stdout": "before\nbefore\n",
+     "then": [
+      "trap",
+      "ok i32:1 i32:10 i32:1 i32:7",
+      "trap",
+      "ok i32:1 i32:20 i32:2 i32:7"
+     ]
+    },
+    "direct-strict": {
+     "status": "trap",
+     "stdout": "before\nbefore\n",
+     "then": [
+      "trap",
+      "ok i32:1 i32:10 i32:1 i32:7",
+      "trap",
+      "ok i32:1 i32:20 i32:2 i32:7"
+     ]
+    },
+    "node": {
+     "status": "trap",
+     "stdout": "before\nbefore\n",
+     "then": [
+      "trap",
+      "ok i32:1 i32:10 i32:1 i32:7",
+      "trap",
+      "ok i32:1 i32:20 i32:2 i32:7"
+     ]
+    },
+    "wasmtime": {
+     "status": "trap",
+     "stdout": "before\nbefore\n",
+     "then": [
+      "trap",
+      "ok i32:1 i32:10 i32:1 i32:7",
+      "trap",
+      "ok i32:1 i32:20 i32:2 i32:7"
+     ]
+    }
+   }
+  }
+ ]
+}

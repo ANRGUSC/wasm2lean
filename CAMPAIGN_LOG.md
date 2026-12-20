@@ -17,8 +17,8 @@ descriptions; the axis table is repeated in `bench/RESULTS.md`.
 | B | Floats (all f32/f64 instructions, conversions, NaN choice) | `campaign2/B-floats` | merged (pull request 5). Not done: nothing is proved about NaN payloads beyond what the oracle model says; the 4 `v128` functions and the externref table instructions stay without semantics |
 | F | Host and WASI preview 1 | `campaign2/F-wasi` | merged (pull request 7), with main's trap-state fix merged and extended (issue #6). Regression `c2-F2`: 18 steps, official suite 27,177 / 0 in both interpreters, WASI dev 292 / 292, held-out first touch 58 / 62, official WASI test suite first touch 72 / 72 certified and 40 / 72 agreeing. See "Workstream F" below for what is not done |
 | G | Several modules (linking) | `campaign2/G-linking` (on top of F) | merged (pull request 8). Linking semantics, link certificates, multi-module track (held-out first touch 73 / 73, dev 253 / 261), official suite on the linking semantics 27,590 / 0, trap state across instances corrected for issue #6 with 13 of 13 mutants killed. See "Workstream G" below for what is not done |
-| E | Push-button properties | `campaign2/E-properties` | pull request open. Dev: frame contract 1,250 / 1,251, exact trap condition and termination bound for 621 / 621 loop-free functions, 1,018 / 1,060 loop-free build pairs proved equivalent (96.0%; 994 without a data-segment hypothesis), 761 also on the whole state. Held-out first touch: frame contract 235 / 235, 85 / 85 loop-free functions, 126 / 141 build pairs (89.4%, below the target; the 15 open pairs are the `wasm-opt` build with a fixed frame that a pointer argument can alias). See "Workstream E" below for what is not done |
-| H | Rust track | | not started (Rust programs are already part of the WASI and multi-module tracks) |
+| E | Push-button properties | `campaign2/E-properties` | pull request 9 open. Dev: frame contract 1,250 / 1,251, exact trap condition and termination bound for 621 / 621 loop-free functions, 1,018 / 1,060 loop-free build pairs proved equivalent (96.0%; 994 without a data-segment hypothesis), 761 also on the whole state. Held-out first touch: frame contract 235 / 235, 85 / 85 loop-free functions, 126 / 141 build pairs (89.4%, below the target; the 15 open pairs are the `wasm-opt` build with a fixed frame that a pointer argument can alias). See "Workstream E" below for what is not done |
+| H | Rust (`wasm32-unknown-unknown`, `wasm32-wasip1`, allocator and panic paths) | `campaign2/H-rust` (on top of E) | pull request open. `rust` track dev 995 / 995, held-out first touch 230 / 230; `rustwasi` dev 407 / 408 (one run limit), held-out first touch 105 / 105; 11 third-party Rust binaries 3,205 / 3,205 functions certified. Push-button properties on the Rust track: see "Workstream H" below |
 | I | Use (CLI, tutorial, CI) | | not started (`wasm2lean lift`, `check`, `wasi-run`, `link` exist) |
 
 Order: A, then C and D, then B, F, G, then E, H, I. Branches are stacked (each one
@@ -1030,6 +1030,129 @@ changed after the run.
   tokenKind (more than 64 paths).
 - Calls through a table that is imported, managed by the host (`host.indirect`), larger
   than 256 entries, or can reach more than 16 functions or an import.
+
+## Workstream H: what was done
+
+### Two tracks, written and frozen before any of their programs was lifted
+
+- **`rust`** (`bench/tracks/rust`, `wasm32-unknown-unknown`): 36 programs, 245 exported
+  functions with test specifications. 20 are `no_std` (arithmetic, bit tricks, slices,
+  sorting, enums and traits, fixed point, floats, recursion, checksums, state machines,
+  `assert!`); 16 use `std` and therefore the allocator, `String`, `Vec`, `Box`, `Rc`,
+  `dyn`, `HashMap`/`BTreeMap`, formatting, parsing, iterators, error types and the panic
+  machinery. Five builds each: `rustc` at `-O0` with debug assertions and overflow
+  checks, `-O1`, `-O3`, `-Os` with LTO, and `wasm-opt -O3` of the `-O0` build.
+  180 modules, 1,225 items; 29 programs dev, 7 held-out by the salted hash.
+- **`rustwasi`** (`bench/tracks/rustwasi`, `wasm32-wasip1`): 20 command-line programs
+  with 171 cases (arguments, environment, standard input, files): allocator stress,
+  every kind of panic and a panic hook, drop order, `Rc` graphs, a big-integer
+  calculator, an interpreter, sorting, text tables, word counts, exit codes. Three builds
+  each. 60 modules, 513 items; 16 programs dev, 4 held-out. Node and wasmtime agreed on
+  every case before the freeze.
+- **Out of distribution**: 11 binaries compiled from Rust by other people and published
+  in npm packages, chosen before any was lifted by a written rule applied to a list of
+  package names fixed in advance (built by rustc, valid without SIMD, threads and
+  reference types, at most 512 KB) and pinned by hash in `bench/tracks/rust/ood.json`.
+
+### What had to change
+
+Nothing in the lifter or the semantics was changed for Rust: every instruction rustc
+emits at these settings was already covered. Two things in the tooling did:
+
+- **`memory.grow` in the compiled interpreter.** `too_large` in `s_alloc` asks the
+  allocator for 2 GB, V8 grants it, and the runner was killed for lack of memory:
+  `Mem.grow` appends `ByteArray.mk (Array.replicate n 0)`, and compiled Lean builds the
+  boxed array first, eight times the size of the pages. `Direct.lean` now appends zero
+  pages one at a time (`growD`, with `growD_eq`: it is `Mem.grow`); the trusted definition
+  is unchanged. Growing by 256 MB went from 2,319 MB and 1.6 s to 655 MB and 0.5 s.
+  `bench/inplace.py` has the case.
+- **A run limit as an option** (`bench/wasi.py --run-timeout`). One item of the dev split
+  of `rustwasi` (`w_alloc_stress`, the unoptimised build, 3,000 rounds) needs about 190 s
+  on the model and the track allows 120 s. It agrees with both runtimes when given the
+  time (`c2-H-rustwasi-dev-01-slow`). The number within the limit is the one reported.
+  The cause is the interpreter's speed on unoptimised Rust (the optimised build of the
+  same program takes 8 s, wasmtime 0.2 s), not a wrong value.
+
+Decision recorded: the held-out split of `rustwasi` was touched with dev at 407 of 408
+within the limit, because the one missing item is a time limit and not a disagreement.
+
+### Allocator and panic paths
+
+They are in both tracks and pass: `s_alloc` (allocation, reallocation, a request the
+allocator must refuse), `s_panic` and `w_panic_kinds` (index and slice out of range, division
+by zero, overflow with checks on, failed `unwrap` and `expect`, a `RefCell` borrowed twice,
+explicit `panic!`, `assert!`, `unreachable!`, `todo!`),
+`w_panic_hook`, `w_drop_order`. A panic on these targets ends in `unreachable`; the model
+traps where V8, Node and wasmtime trap, with the same output before it. Frame contracts
+hold for every function of both tracks (for the WASI track: for every host that
+satisfies the interface contract).
+
+### Rust property protocol
+
+The initial local development smoke test found that rustc embeds the checkout
+path in panic messages. In a longer checkout 145 of 180 modules changed size.
+No held-out property was evaluated. The Rust builder now remaps that prefix to
+`/home/user/w2l-H`. The full rebuild with rustc 1.97.0 and the locked optimizer
+matches all 180 manifest entries, including sizes. The original manifest did
+not record binary hashes. Each new property shard records them.
+
+`bench/rust_shards.py` partitions a split by program and balances by total
+module size. All five builds of a program run together. Each worker uses
+`prove_run.py -j 2 --resume`, the original 4,000,000 simp steps and 900 s timeout,
+and `bench/watch_rust.sh` (7,000,000 kB of resident memory per Lean process).
+There are 16 independent dev jobs, followed by 4 held-out jobs on clean
+checkouts. Collect with `python3 bench/rust_shards.py collect SPLIT DIR`, where
+DIR contains the extracted artifacts in separate subdirectories. The collector
+checks shard membership, common commit, every module and export pair, and
+preserves the held-out log lines. No pickle files move between workers.
+
+The module check now requires clean equation and decode audits before
+reporting any properties or counting frame contracts. Tree and observation
+summaries also print their axioms. Comparisons keep their tied-global
+hypotheses local to the worker. A Lean process stopped by a signal no longer
+contributes a prefix of verdicts. An ordinary elaboration error can still
+leave useful theorems for other functions. A second compilation omits failed
+functions and their transitive callers solely to produce an importable file.
+The original verdicts stand. Controls exercise an unused extra axiom and a
+deliberately broken summary alongside unaffected comparisons.
+
+### Rust property results and rechecks
+
+[Section H](bench/RESULTS.md#h-rust-wasm32-unknown-unknown-and-wasm32-wasip1-allocator-and-panic-paths)
+reports the complete dev run (`eaa95b6`) and the first held-out evaluation
+(`49384e7`). Every binary digest matched the independent build. The 145 dev
+and 35 held-out modules yielded 10,841 and 2,179 frame contracts. The prover
+derived 2,396 / 2,772 attempted dev summaries and 600 / 606 held-out. It
+proved observational equivalence on 299 / 536 and 82 / 141 loop-free pairs.
+Whole-state proofs cover 299 and 88. The six additional proofs concern
+`s_num` and were obtained by the distinct whole-state tactic.
+
+The dev watchdog stopped four property files and five build comparisons.
+One additional property file timed out. No held-out process was stopped.
+On six separate dev-only probes, neither raising memory to 11,000,000 kB
+for the four property files nor doubling the step limit on two O0 examples
+improved the summary, trap or bound counts. The controls and regression
+remained at the original limits. All 13 steps in `c2-H3` passed.
+
+For a new run, use the Rust properties workflow with either split. Extract
+each artifact into its own directory, collect with `python3 bench/rust_shards.py
+collect SPLIT DIR --name rust-SPLIT-RUN_ID`, and run `python3 bench/rust_report.py
+SPLIT --name rust-SPLIT-RUN_ID`. Run `python3 bench/test_rust_report.py` for
+controls covering invalid proof metadata, missing shards and reused results.
+
+### Not done in H
+
+- The benchmarks do not establish adherence to a Rust source specification.
+  The proof commands cover the compiled Wasm on the plain Rust track.
+  The Rust WASI track has lifting, frame and runtime checks only.
+- No equivalence proof was attempted for 1,454 dev or 319 held-out pairs
+  in the looping category. The remaining loop-free gaps and their causes
+  are in section H of `bench/RESULTS.md`.
+- Custom allocation failure handlers, unwinding and `wasm32-wasip2` are
+  outside the scope of these tests.
+- The Rust allocator may reuse the area at `__heap_base` where the harness
+  initialized input buffers. Both executions start with those bytes.
+- One unoptimized Rust WASI case required more than the 120 s limit.
 
 ## Dead ends
 

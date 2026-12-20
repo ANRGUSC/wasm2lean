@@ -1,0 +1,7 @@
+[
+ {"name": "default"},
+ {"name": "short", "args": ["10", "7"]},
+ {"name": "long", "args": ["3000", "42"]},
+ {"name": "zero", "args": ["0"]},
+ {"name": "bad-number", "args": ["many", "x"]}
+]

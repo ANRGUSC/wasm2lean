@@ -1,0 +1,16 @@
+[
+ {"name": "ok"},
+ {"name": "failure", "args": ["failure"]},
+ {"name": "code-0", "args": ["code", "0"]},
+ {"name": "code-42", "args": ["code", "42"]},
+ {"name": "code-125", "args": ["code", "125"]},
+ {"name": "exit-7", "args": ["exit", "7"]},
+ {"name": "nested-9", "args": ["nested", "9"]},
+ {"name": "check-10", "args": ["check", "10"]},
+ {"name": "check-90", "args": ["check", "90"]},
+ {"name": "check-500", "args": ["check", "500"]},
+ {"name": "refuse", "args": ["refuse", "3"]},
+ {"name": "abort", "args": ["abort"]},
+ {"name": "bad-number", "args": ["code", "x1"]},
+ {"name": "unknown", "args": ["sideways"]}
+]

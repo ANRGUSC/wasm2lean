@@ -1,0 +1,159 @@
+[
+ {
+  "name": "none"
+ },
+ {
+  "name": "explicit",
+  "args": [
+   "explicit"
+  ]
+ },
+ {
+  "name": "unwrap-none",
+  "args": [
+   "unwrap-none"
+  ]
+ },
+ {
+  "name": "expect-err",
+  "args": [
+   "expect-err"
+  ]
+ },
+ {
+  "name": "unwrap-err",
+  "args": [
+   "unwrap-err"
+  ]
+ },
+ {
+  "name": "index",
+  "args": [
+   "index"
+  ]
+ },
+ {
+  "name": "slice",
+  "args": [
+   "slice"
+  ]
+ },
+ {
+  "name": "slice-order",
+  "args": [
+   "slice-order"
+  ]
+ },
+ {
+  "name": "div-zero",
+  "args": [
+   "div-zero"
+  ]
+ },
+ {
+  "name": "rem-zero",
+  "args": [
+   "rem-zero"
+  ]
+ },
+ {
+  "name": "overflow",
+  "args": [
+   "overflow"
+  ]
+ },
+ {
+  "name": "str-boundary",
+  "args": [
+   "str-boundary"
+  ]
+ },
+ {
+  "name": "refcell",
+  "args": [
+   "refcell"
+  ]
+ },
+ {
+  "name": "assert",
+  "args": [
+   "assert"
+  ]
+ },
+ {
+  "name": "assert-eq",
+  "args": [
+   "assert-eq"
+  ]
+ },
+ {
+  "name": "unreachable",
+  "args": [
+   "unreachable"
+  ]
+ },
+ {
+  "name": "map-key",
+  "args": [
+   "map-key"
+  ]
+ },
+ {
+  "name": "copy-len",
+  "args": [
+   "copy-len"
+  ]
+ },
+ {
+  "name": "deep",
+  "args": [
+   "deep"
+  ]
+ },
+ {
+  "name": "char",
+  "args": [
+   "char"
+  ]
+ },
+ {
+  "name": "todo",
+  "args": [
+   "todo"
+  ]
+ },
+ {
+  "name": "explicit-7",
+  "args": [
+   "explicit",
+   "7"
+  ]
+ },
+ {
+  "name": "div-ok",
+  "args": [
+   "div-zero",
+   "7"
+  ]
+ },
+ {
+  "name": "assert-ok",
+  "args": [
+   "assert",
+   "3"
+  ]
+ },
+ {
+  "name": "unknown",
+  "args": [
+   "whatever"
+  ]
+ },
+ {
+  "name": "assert-eq-1",
+  "args": [
+   "assert-eq",
+   "1"
+  ]
+ }
+]

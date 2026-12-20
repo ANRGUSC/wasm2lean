@@ -1,0 +1,8 @@
+[
+ {"name": "plain"},
+ {"name": "overflow", "args": ["overflow"]},
+ {"name": "reserve", "args": ["reserve"]},
+ {"name": "repeat", "args": ["repeat"]},
+ {"name": "megabytes-1", "args": ["megabytes", "1"]},
+ {"name": "megabytes-6", "args": ["megabytes", "6"]}
+]

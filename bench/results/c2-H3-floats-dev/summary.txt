@@ -1,0 +1,22 @@
+== floats track, dev split, run c2-H3-floats-dev ==
+modules: 207/207 clean   programs: 51
+items (exported functions): 1049
+  lifted completely      1049  100.00%
+  kernel-certified       1049  100.00%
+  agree with V8          1049  100.00%
+  ALL THREE              1049  100.00%
+  as   asc-O0               34/34
+  as   asc-O3               34/34
+  c    clang-O0            138/138
+  c    clang-O2            138/138
+  c    clang-O2-sat        138/138
+  c    clang-Os            138/138
+  c    wopt-O3             138/138
+  c    zigcc-O2            138/138
+  wat  wat                  93/93
+  zig  zig-ReleaseFast      30/30
+  zig  zig-ReleaseSmall     30/30
+equations checked: 5169   wasm instructions lifted: 37858   vectors: 16784 (traps: 42)
+frame contracts (kernel-checked effect other than "anything"): 1131 of 1131 functions  100.00%   [globals 21, pure 774, writes 314, writes+globals 22]
+time: lift 0.7s  lean 548.9s  difftest 27.8s
+wall time: 290s

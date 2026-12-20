@@ -1,0 +1,20 @@
+== rustwasi dev, run c2-H-rustwasi-dev-01, commit 9169e37 ==
+modules: 48   programs: 16   programs whose every run agrees with Node and wasmtime: 15
+items (module x case): 408
+  lifted completely          408  100.00%
+  kernel-certified           408  100.00%
+  agree with both runtimes   407  99.75%
+    the two runtimes agree with each other on 408; the model agrees with Node on 407, with wasmtime on 407
+  ALL THREE                  407  99.75%
+  rust  rustc-O0                135/136 
+  rust  rustc-O2                136/136 
+  rust  rustc-Oz-lto            136/136 
+functions: 15983   equations checked: 138641   wasm instructions lifted: 1552616
+frame contracts, nothing assumed about the imports (effect other than "anything"): 4600 of 15983 functions  28.78%
+frame contracts for every host that satisfies the WASI interface contract: 15983 of 15983 functions  100.00%   [pure 1297, writes 2616, writes+globals 516, writes+grows 48, writes+grows+globals 11506]
+host-interaction report: 96 exported functions; of 678 (export, import) pairs, 0 are proved "never called"
+time: lean 8501s (cpu 8434s)   differential runs 296s
+outcomes on the model: exit 272, timeout 1, trap 135
+host calls on the model: 6594   calls that were given a pointer out of bounds: 0
+  FAIL rustwasi/w_alloc_stress/rustc-O0 [long] model: timeout ; node: status exit, model timeout; wasmtime: status exit, model timeout
+wall time: 4436s

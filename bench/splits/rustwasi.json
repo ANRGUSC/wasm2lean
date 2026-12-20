@@ -1,0 +1,108 @@
+{
+ "note": "complete Rust programs for wasm32-wasip1 with their test cases (allocator and panic paths); frozen after compiling them and running them under Node and wasmtime only, before any of them was lifted or run on the model; the hash of an entry is sha256(source):sha256(cases)",
+ "programs": {
+  "w_alloc_stress": {
+   "sha256": "7bb32612f027200aebbc0d0f8d3933bb2cb41ea8c1a54eab40ed28bfb4def42b:19165d529bbe4e478b6dd3e433f08878895448d05acffb7bfcc6a0c75b17679e",
+   "split": "dev",
+   "stratum": "all"
+  },
+  "w_bigint": {
+   "sha256": "12446733dc2590746fb0af3ab3b697369a80e60a6d7c908f5b1ab65e183c6aeb:63d55b4cca992bddbcbcbae42ef5792e7317a88c02876e561845c5753096879d",
+   "split": "dev",
+   "stratum": "all"
+  },
+  "w_calc": {
+   "sha256": "f6995cb1f923ff97ac522006be16137d7b2dd8d47239d1116d1d5a922eec5ad9:220f432d3ef2b859a2db5e01b2d34a2c0fd809f59badb1d419e2ced0fd96be14",
+   "split": "dev",
+   "stratum": "all"
+  },
+  "w_drop_order": {
+   "sha256": "1517c175a01dbbf474b438f4ade9ab778103c80a912bc47ba53061083790983e:b16ff59c812bbec4d6d42e210c5f2075c3e1e982bb3a13785fafa23c839ca7bb",
+   "split": "dev",
+   "stratum": "all"
+  },
+  "w_env_args": {
+   "sha256": "fbf315e55bfc1235707f2ca2734ff392049ac050c3699c2e7ff02c1fa3c69ec9:ecaefdae6b8f16816b7231d112139b72c7b0f148f17acc0b42c595ae3ad4fbbe",
+   "split": "dev",
+   "stratum": "all"
+  },
+  "w_exit_codes": {
+   "sha256": "35862b2ed7b77def8f01bcdbbd74604908f7c981cd8b5031f7733adb570b61e2:1d238e22239e995e409a442c2641b50a5600ad7ff4752d359c590ef02c61fb64",
+   "split": "dev",
+   "stratum": "all"
+  },
+  "w_files": {
+   "sha256": "97a49836f2830fa75d16c0e83c82db58a198cd32a92a611c889f6666dab19040:03d7701dd9ceb149d544e6596509d0aa7716c642a333ac007553d153da760185",
+   "split": "dev",
+   "stratum": "all"
+  },
+  "w_fmt_table": {
+   "sha256": "a319a1febd8b2a81dd38d64990f7b0aae5548bf86eab2754bd559335cf6d2fc7:f582da27b4b6049bc244c3fe0e605dde38f7da4755315627c5952f64499523bb",
+   "split": "dev",
+   "stratum": "all"
+  },
+  "w_graph": {
+   "sha256": "ae11b3a7593c90b0e7f8fc13b6e98247d4ce784de2fd71b238383560731d305d:19618fa729c51184e3227f58e8194f63c8391137bc0516d0d734be42a1a29708",
+   "split": "heldout",
+   "stratum": "all"
+  },
+  "w_interp": {
+   "sha256": "85fac27c7313b473e3ba2a56cca59d0aa96d5494ae830702b987356ebda62ba3:7d953783e94e45c720134ea6ad77f5f2d5d7df809464ca9a324ad23ee146bb57",
+   "split": "heldout",
+   "stratum": "all"
+  },
+  "w_lines": {
+   "sha256": "9baf69c975408d5177d264beb4748cff0203666def1e37a8c487ca9b36b4d424:ca60d38bc956b73f560c0491040de3518cc548be4537dff9ea21a9223aa797d5",
+   "split": "dev",
+   "stratum": "all"
+  },
+  "w_matrix": {
+   "sha256": "05346fd21bca7ec89db612cc8bb33a00d8d5fe45daa7b11f06cb6aa904deec38:ce7b76c9a886e18278e433f98c79b432ac2c6e1448a48b581ecb52ee71180648",
+   "split": "dev",
+   "stratum": "all"
+  },
+  "w_panic_hook": {
+   "sha256": "fe85e93cc95cb5a4304b04c1663b8db1fbb92601f75f3045f567e83ad84a2d58:5859840ebae8e6988e632768d48044c6377c0efe9e0ff4d54f4a4f05f1d0819b",
+   "split": "heldout",
+   "stratum": "all"
+  },
+  "w_panic_kinds": {
+   "sha256": "78f06c74034f83ba1e7365b39db629e881cbba729fab1047e6981ab652e835d7:253df3eb1b6ba6fe0cdb3120fd514b058beddfb427c3b1d215fe7e29a95bd576",
+   "split": "dev",
+   "stratum": "all"
+  },
+  "w_rc_graph": {
+   "sha256": "94d01459c7e28c3b33096f0322a0748476bb78e63fcc53ebdcc8e09ce5b33f60:9cb8348ca58489004dcc376b4f63d5a9f9be01672359cc4c102b0891f6bc2cb4",
+   "split": "heldout",
+   "stratum": "all"
+  },
+  "w_reserve": {
+   "sha256": "2a81746e4e94cd78ef05acfd1ef467bca290be5bbd042c67d0fb6f993616307b:ac97b8fbbf93720311e5e60a5bafdbefee91c59e3145c1156b787c81c8d7c2b9",
+   "split": "dev",
+   "stratum": "all"
+  },
+  "w_sort": {
+   "sha256": "7eb363ddc5990f5f4bc64a42c028cfb683339ee45f6e2b1de34978bea8f01d12:963ca5b393e550621ad208044d8c53a340d9c27b827fb11d121a006b7898f76f",
+   "split": "dev",
+   "stratum": "all"
+  },
+  "w_strings": {
+   "sha256": "46be93029c52c3fca6978f532c931bb5afb1717e3648fb31896024d32740a085:eade9f34bed29b5b7a64595d036682fba4840973b6ed31652e81ef562d95caf3",
+   "split": "dev",
+   "stratum": "all"
+  },
+  "w_tree": {
+   "sha256": "204fef322c0710f675ae09dc7eceebeba8983528bd73f33e9db47f7998d864c3:224777286c030792036b9f880ad4cf3399a4514f39578d78b0bb262c2b492a75",
+   "split": "dev",
+   "stratum": "all"
+  },
+  "w_wordfreq": {
+   "sha256": "615fa4342b2300d1fdcd501e445f615df36483b5827f7f68265a252339393a37:cae768b10d785ca4ecf3ea5364bf0f0bba89828f51fbc2139c45533f95e3feca",
+   "split": "dev",
+   "stratum": "all"
+  }
+ },
+ "rule": "20% of every stratum held out: programs ranked by sha256(\"<salt>:<track>:<stratum>:<program>\"), the first round(0.2 n) are held out",
+ "salt": "wasm2lean-c2-split-v1",
+ "track": "rustwasi"
+}

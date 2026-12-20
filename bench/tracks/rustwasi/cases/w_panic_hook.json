@@ -1,0 +1,9 @@
+[
+ {"name": "no-panic"},
+ {"name": "report-negative", "args": ["report", "-4"]},
+ {"name": "report-index", "args": ["report", "3"]},
+ {"name": "exit-negative", "args": ["exit", "-1"]},
+ {"name": "exit-ok", "args": ["exit", "8"]},
+ {"name": "default-negative", "args": ["default", "-2"]},
+ {"name": "take-index", "args": ["take", "2"]}
+]

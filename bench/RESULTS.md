@@ -808,3 +808,248 @@ proof reads such a global are counted on their own line above.
 | `props-heldout` | frame contract 235 / 235; loop-free build pairs 126 / 141 (89.4%) | 286 | 542 | 1751 |
 
 11 steps, none failed, 2.7 h wall, 4.7 h CPU on 4 cores; the largest single process used 7111 MB.
+
+### H. Rust: `wasm32-unknown-unknown` and `wasm32-wasip1`, allocator and panic paths
+
+We froze both tracks by salted hash before lifting any program and kept all
+builds of one program on the same side of the 80/20 split. A separate rule
+fixed the third-party set in advance. The source benchmarks use `rustc` 1.97.
+[Held-out evaluations](results/HELDOUT_TOUCHES.log) record their commits.
+
+**Plain Rust.** The [Rust track](tracks/rust) contains 36 programs, 20
+`no_std` and 16 with `std`. The examples include allocation, strings, vectors,
+boxes, reference counting, dynamic dispatch, maps, formatting and panics.
+We compare five builds of each program with V8 on generated vectors.
+
+| split | run | modules | items | lifted | kernel-certified | agree with V8 | all three |
+|---|---|---|---|---|---|---|---|
+| dev | `c2-H-rust-dev` | 145 | 995 | 995 | 995 | 995 | **995 (100%)** |
+| held-out, first touch | `c2-H-rust-heldout` | 35 | 230 | 230 | 230 | 230 | **230 (100%)** |
+
+The development run covered 1,166,578 instructions, 95,234 equations and
+15,920 vectors (728 traps). The held-out run covered 230,273 instructions,
+19,207 equations and 3,680 vectors (57 traps). Every defined function has
+a frame contract.
+
+**Third-party Rust.** The first evaluation (`c2-H-rust-ood`) used eleven
+independently compiled npm binaries [pinned by hash](tracks/rust/ood.json).
+Without reference outputs we measure lifting and certification.
+
+| modules | functions | lifted and certified | instructions | frame contract other than "anything" |
+|---|---|---|---|---|
+| 11 | 3,205 | **3,205 (100%)** | 507,568 | 2,645 (82.5%) |
+
+A function reaching an unconstrained import, possibly through an indirect
+call, may have only a trivial frame contract.
+
+**Rust WASI.** The [Rust WASI track](tracks/rustwasi) contains 20 command-line
+programs with three builds each. We vary arguments, environment, input streams
+and files over 171 cases. We compare exits, traps, both output streams and
+written files with Node and Wasmtime.
+
+| split | run | modules | items | lifted | kernel-certified | agree with both runtimes | all three |
+|---|---|---|---|---|---|---|---|
+| dev | `c2-H-rustwasi-dev-01` | 48 | 408 | 408 | 408 | 407 | **407 (99.75%)** |
+| held-out, first touch | `c2-H-rustwasi-heldout` | 12 | 105 | 105 | 105 | 105 | **105 (100%)** |
+
+The dev builds contain 15,983 functions, 1,552,616 instructions and 138,641
+equations. The held-out builds contain 3,922 functions, 339,778 instructions
+and 31,650 equations. All functions have frame contracts for hosts meeting
+the WASI interface contract. Without import assumptions, coverage is 4,600
+functions on dev and 1,124 on held-out.
+
+The `long` case of the unoptimized `w_alloc_stress` build needs about 190 s
+on the model. It exceeded the original 120 s limit. All five cases of that
+module agreed with both runtimes under a separate 900 s limit
+(`c2-H-rustwasi-dev-01-slow`). The primary score stays at 407 / 408.
+
+Allocator tests cover allocation, reallocation and a request the allocator
+must refuse. Panic tests include invalid indices and slices, division by zero,
+checked overflow, failed `unwrap` and `expect`, a second mutable borrow of a
+`RefCell`, explicit panics, assertion failures, a panic hook and drop order.
+Panics on these targets end in `unreachable`. The model agrees on the trap
+and the output produced before it.
+
+#### Push-button properties on the Rust track
+
+The unit here is a function defined in a module, including internal library
+code. An equivalence pair is the same named export in two builds of one
+program. The lifting tests above measure execution on vectors. These proofs
+are over symbolic inputs and carry the hypotheses described in section E.
+
+We used the same four million simplification steps and 900 s timeout as E.
+Each job ran two workers and stopped any Lean process above 7,000,000 kB of
+resident memory. The [16 dev jobs](https://github.com/ANRGUSC/wasm2lean/actions/runs/50578411921)
+kept all five builds together. Only after the dev results were frozen did the
+[four held-out jobs](https://github.com/ANRGUSC/wasm2lean/actions/runs/50583338581)
+start on clean checkouts. The collector checked the complete module and
+comparison sets. A second local build matched all 180 SHA-256 hashes.
+The table links give the unrounded run summaries.
+
+| Property | [Dev](results/c2-H-rust-props-dev/summary.txt) | [Held-out, first touch](results/c2-H-rust-props-heldout/summary.txt) |
+|---|---:|---:|
+| Modules certified | 145 / 145 | 35 / 35 |
+| Frame contracts | 10,841 / 10,841 | 2,179 / 2,179 |
+| Loop-free functions attempted | 2,772 / 3,341 | 606 / 730 |
+| Summary derived | 2,396 / 2,772 | 600 / 606 |
+| Exact trap condition derived | 2,388 / 2,772 | 600 / 606 |
+| Never traps, kernel only + BV | 378 + 16 | 151 + 1 |
+| Other exact trap conditions | 1,994 | 448 |
+| Exact out-of-fuel condition derived | 2,388 / 2,772 | 600 / 606 |
+| Proposed bound proved sufficient | 2,353 / 2,772 | 578 / 606 |
+| Functions with a loop in their own body | 2,133 | 442 |
+| Loop proofs attempted | 25 | 19 |
+| Unconditional / conditional / unproved loop safety | 22 / 2 / 1 | 16 / 1 / 2 |
+| Export pairs across all builds | 1,990 | 460 |
+| Pairs with a loop in a build or a looping callee | 1,454 | 319 |
+| Equivalence on observations, loop-free | 299 / 536 (55.8%) | 82 / 141 (58.2%) |
+| Whole-state equivalence, loop-free | 299 / 536 (55.8%) | 88 / 141 (62.4%) |
+
+The summary, trap and fuel figures use the attempted set. In particular, the
+35 dev functions with a remaining out-of-fuel test do not get an unconditional
+termination claim. Stack and memory assumptions remain part of the statements.
+A nonconstant trap predicate is an exact condition, and by itself does not
+supply a reachable witness. Loop proofs establish safety only, with a
+sufficient precondition when conditional. Loop equivalence was outside scope
+on both splits.
+
+**By build.** All includes every exported-function pair. The remaining
+columns refer to loop-free pairs. Kernel and BV partition the observational
+proofs by whether they require `bv_decide`. Data is a subset of these proofs
+that assumes a segment is still in memory. Open counts residual proof goals.
+Failed includes elaboration errors and interrupted Lean processes. Skipped
+counts unattempted loop-free pairs. The last two columns partition whole-state
+proofs independently. `wopt-O3` runs `wasm-opt -O3` on the unoptimized build.
+
+Development at `eaa95b6` (290 module pairs)
+
+| Builds | All | Loop-free | Kernel | BV | Data | Open | Failed | Skipped | State kernel | State BV |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| rustc-O0 / rustc-O1 | 199 | 50 | 4 | 20 | 3 | 16 | 10 | 0 | 4 | 20 |
+| rustc-O0 / rustc-O3 | 199 | 50 | 4 | 20 | 3 | 21 | 5 | 0 | 4 | 20 |
+| rustc-O0 / rustc-Os-lto | 199 | 50 | 6 | 20 | 5 | 18 | 5 | 1 | 6 | 20 |
+| rustc-O0 / wopt-O3 | 199 | 50 | 17 | 14 | 0 | 4 | 15 | 0 | 17 | 14 |
+| rustc-O1 / rustc-O3 | 199 | 71 | 53 | 1 | 0 | 5 | 12 | 0 | 53 | 1 |
+| rustc-O1 / rustc-Os-lto | 199 | 56 | 44 | 1 | 0 | 5 | 5 | 1 | 44 | 1 |
+| rustc-O1 / wopt-O3 | 199 | 51 | 6 | 13 | 0 | 18 | 14 | 0 | 6 | 13 |
+| rustc-O3 / rustc-Os-lto | 199 | 56 | 38 | 0 | 0 | 6 | 11 | 1 | 38 | 0 |
+| rustc-O3 / wopt-O3 | 199 | 51 | 6 | 13 | 0 | 18 | 14 | 0 | 6 | 13 |
+| rustc-Os-lto / wopt-O3 | 199 | 51 | 6 | 13 | 0 | 17 | 14 | 1 | 6 | 13 |
+| Total | 1,990 | 536 | 184 | 115 | 11 | 128 | 105 | 4 | 184 | 115 |
+
+First held-out evaluation at `49384e7` (70 module pairs)
+
+| Builds | All | Loop-free | Kernel | BV | Data | Open | Failed | Skipped | State kernel | State BV |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| rustc-O0 / rustc-O1 | 46 | 14 | 3 | 4 | 0 | 5 | 0 | 2 | 3 | 4 |
+| rustc-O0 / rustc-O3 | 46 | 14 | 3 | 4 | 0 | 5 | 0 | 2 | 3 | 4 |
+| rustc-O0 / rustc-Os-lto | 46 | 14 | 3 | 5 | 1 | 4 | 0 | 2 | 3 | 5 |
+| rustc-O0 / wopt-O3 | 46 | 14 | 3 | 7 | 0 | 2 | 0 | 2 | 3 | 7 |
+| rustc-O1 / rustc-O3 | 46 | 15 | 11 | 0 | 0 | 2 | 0 | 2 | 13 | 0 |
+| rustc-O1 / rustc-Os-lto | 46 | 14 | 9 | 0 | 0 | 3 | 0 | 2 | 11 | 0 |
+| rustc-O1 / wopt-O3 | 46 | 14 | 3 | 4 | 0 | 5 | 0 | 2 | 3 | 4 |
+| rustc-O3 / rustc-Os-lto | 46 | 14 | 9 | 0 | 0 | 3 | 0 | 2 | 11 | 0 |
+| rustc-O3 / wopt-O3 | 46 | 14 | 3 | 4 | 0 | 5 | 0 | 2 | 3 | 4 |
+| rustc-Os-lto / wopt-O3 | 46 | 14 | 3 | 4 | 0 | 5 | 0 | 2 | 3 | 4 |
+| Total | 460 | 141 | 50 | 32 | 1 | 39 | 0 | 20 | 56 | 32 |
+
+**What limited coverage.** Of 569 loop-free dev functions outside the
+automatic plan, 450 call a function without a summary, 76 have an indirect
+call with too many possible targets, 42 exceed 64 paths and one is recursive.
+Only 16 of 930 dev export pairs using the Rust standard library are loop-free
+in both builds, compared with 520 of 1,060 `no_std` pairs. Of those loop-free
+pairs the prover closes 11 and 288, respectively. All 299 proved pairs also
+have a whole-state proof. Removing proofs with a data-segment hypothesis
+leaves 288 of 536.
+
+In 34 of the 36 dev modules with an elaboration error the first diagnostic
+is the simplifier step limit. The other first diagnostics concern a failed
+induction step for `find_first` in `n_iter` and an unsolved goal in `n_recur`.
+Each file compiled again after excluding failed functions and their callers.
+This recovered all 36 imports with 76 functions omitted and no additional
+credit for the omitted functions. Among 41 module comparisons returning an
+elaboration error, the first diagnostic names an unavailable theorem in
+31 and a missing compiled file in four. The others report simplifier,
+recursion or heartbeat limits. An open goal does not demonstrate a compiler
+miscompilation.
+
+**Lean did not finish.** On dev, `s_map` at O0 timed out. The
+[watchdog](results/c2-H-rust-props-dev/watchdog.log) stopped four module
+property checks (`s_map` O1 and O3, `s_text` O0, `n_fixed` wopt-O3) and five
+comparisons (three for `n_enum`, two for `n_struct`). No prefix of a stopped
+process's results counts. No held-out process hit the timeout or
+memory limit. The dev jobs took 10,412 seconds of summed wall time
+(longest job 2,950 seconds). The held-out jobs took 921 seconds summed
+(longest 421 seconds). These times exclude runner setup and compilation of
+the Rust inputs.
+
+**First held-out evaluation.** Of the 124 unattempted loop-free functions,
+112 call a function without a summary and 12 exceed the path cap. Six of
+seven module files with an elaboration error first hit the simplifier limit.
+The other file includes failed induction steps for `is_prime` and `isqrt` in
+`n_gcd` at Os-LTO. Their counterexamples refute proposed loop invariants.
+They do not establish a trap from a reachable input. Recompiling the seven
+files without 11 functions recovered their imports.
+
+Of the 141 loop-free comparisons, 20 for `chain` and `dispatch` lack a
+summary for a callee. The other 39 open observation goals are in `s_num`
+(20), `n_arith` (11) and `n_traits` (8). The observation tactic rewrites
+the projected summaries (`obsx`). The state tactic uses the full summaries
+(`sx`) and starts corresponding globals equal. It closes the same 82 pairs
+plus six more, all kernel only, comparing `f32_mix` and `rounding` across
+the three pairings of O1, O3 and Os-LTO in `s_num`. The projected goals leave
+floating-point expressions open. We retain the two direct proof counts
+separately. Excluding the one data-dependent proof leaves 81 observational
+and 87 whole-state results.
+
+**Separate resource experiment on development examples.** The
+[six extra runs](https://github.com/ANRGUSC/wasm2lean/actions/runs/50581610079)
+used the same byte hashes and one worker per job. Four repeated the stopped
+module checks at 11,000,000 kB and all four again exceeded the cap. Two
+others doubled the simplifier limit to eight million steps, keeping the
+original memory cap. Neither recovered additional summaries, decisions or
+sufficient bounds. Each cell gives the primary count followed by the count
+in the experiment. [Raw records](results/c2-H-rust-budget-probes/results.json)
+include the exact temporary change and process logs. This experiment
+contributes no additional passes to the tables above.
+
+| Dev module | Change | Tried | Summaries | Trap conditions | Sufficient bounds |
+|---|---|---:|---:|---:|---:|
+| `n_fixed/wopt-O3` | 11M kB | 11 | 0 → 0 | 0 → 0 | 0 → 0 |
+| `n_iter/rustc-O0` | 8M steps | 112 | 109 → 109 | 108 → 108 | 105 → 105 |
+| `n_sort/rustc-O0` | 8M steps | 74 | 69 → 69 | 70 → 70 | 62 → 62 |
+| `s_map/rustc-O1` | 11M kB | 18 | 0 → 0 | 0 → 0 | 0 → 0 |
+| `s_map/rustc-O3` | 11M kB | 16 | 0 → 0 | 0 → 0 | 0 → 0 |
+| `s_text/rustc-O0` | 11M kB | 119 | 0 → 0 | 0 → 0 | 0 → 0 |
+
+Use `python3 bench/rust_report.py dev` or `heldout` to recompute the by-build
+tables. Add `--verify-binaries` with the relevant binaries built. The
+[development](results/c2-H-rust-props-dev/results.json) and
+[held-out](results/c2-H-rust-props-heldout/results.json) reports give the
+hypotheses and verdicts for each export.
+
+#### Regression of workstream H
+
+The [initial seven steps](results/c2-H2-regression/REGRESSION.md) passed
+after merging E. Following the proof-reporting changes in `eaa95b6`,
+[all 13 default regression steps](results/c2-H3-regression/REGRESSION.md)
+passed. The run used 3,756 seconds of summed wall time and 7,476 CPU seconds.
+Peak single-process RSS was 3,456 MB.
+
+| Test | Result |
+|---|---|
+| Controls and stress cases | 112 / 112 as expected |
+| Memory and trap state | In-place growth by 4,096 pages and six runners agreeing on 163 steps in 27 cases |
+| Core suite, direct and CPS | 27,177 passed, zero failed and 38,352 skipped in each |
+| Original corpus, dev and held-out | 1,133 / 1,133 and 228 / 228 |
+| Generated cases | 1,348 / 1,348 |
+| Floats, dev and held-out | 1,049 / 1,049 and 266 / 266 |
+| Third-party functions | 423 / 427 certified |
+| Stack-free summaries, dev and held-out | 595 / 1,251 and 78 / 235 |
+
+These runs used the original split and the same Lean toolchain. The Zig
+compiler embedded different path lengths in the 42 `zigcc-O2` float binaries.
+Only the byte sizes differed in the rebuilt manifest. The tracked manifest
+is unchanged. The reported Rust property runs used the same binary hashes
+on the runners and in the local rebuild. The counts for the original lifting
+and runtime tracks above remain the original measurements.

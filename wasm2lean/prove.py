@@ -300,7 +300,8 @@ class Prover(Props):
                                ('obsx', 'FRes.obs', 'w2l_obsx')):
             out.append((kind, opt + 'w2l_summary %s.%s %s%s :\n    %s (%s)%s := by\n  %s [%s.sx]' % (
                 F, kind, params, hyps, obs, lhs, around, tac, F)))
-        out.append(('axioms', '#print axioms %s.trapsx\n#print axioms %s.oofx' % (F, F)))
+        out.append(('axioms', '\n'.join('#print axioms %s.%s' % (F, k)
+                                         for k in ('sx', 'obsx', 'trapsx', 'oofx'))))
         return out
 
     def file(self, funcs, imports):
@@ -418,7 +419,8 @@ def run_module(ml, outdir, jobs=1, timeout=1800, mutate=None, only=None, check=N
     for n, k, i in ml.m.exports:
         if k == 0:
             exports.setdefault(i, n.decode('utf8', 'replace'))
-    rep = {'check': ck, 'sp': P.sp, 'functions': {}, 'wall': 0.0, 'out': '', 'certified': bool(ck['ok'] and not ck['bad'])}
+    rep = {'check': ck, 'sp': P.sp, 'functions': {}, 'wall': 0.0, 'out': '',
+           'certified': bool(ck['ok'] and not ck['bad'] and C.audit_clean(ck['audit']))}
     for f in funcs:
         d = P.info[f]
         rep['functions'][f] = {'name': exports.get(f) or names.get(f, ''), 'kind': P.kind(f), 'attempted': d['ok'],
@@ -455,6 +457,10 @@ def run_module(ml, outdir, jobs=1, timeout=1800, mutate=None, only=None, check=N
     rep['wall'] = time.time() - t0
     rep['out'] = r['out']
     rep['timed_out'] = r['timed_out']
+    rep['rc'] = r['rc']
+    # A process stopped by the memory watchdog may already have printed some
+    # verdicts. Do not promote a prefix of the file to completed checks.
+    interrupted = r['timed_out'] or r['rc'] < 0
     bad = [int(x) for x in ERR.findall(r['out'])]
     res, ax, done = parse(r['out'])
     ta, tb = P.tables_span
@@ -464,20 +470,47 @@ def run_module(ml, outdir, jobs=1, timeout=1800, mutate=None, only=None, check=N
 
         def failed(kind, f=f, sp=sp, F=F):
             a, b = sp[kind]
-            return (r['timed_out'] or any(a <= ln <= b for ln in bad) or ('%s.%s' % (F, kind)) not in done
+            return (interrupted or any(a <= ln <= b for ln in bad) or ('%s.%s' % (F, kind)) not in done
                     or (tbad and bool(P.info.get(f, {}).get('hp'))))
         e = rep['functions'][f]
         if 'loop_nt' in sp:
             def lfailed(kind, sp=sp):
                 a, b = sp[kind]
-                return r['timed_out'] or any(a <= ln <= b for ln in bad)
+                return interrupted or any(a <= ln <= b for ln in bad)
             e['loop']['no_trap'] = loop_verdict(F, res, ax, lfailed, r['out'], sp)
             continue
-        e['tree'] = not failed('sx')
+        e['tree'] = not failed('sx') and axioms_ok(ax.get(ml.name + '.' + F + '.sx'))
         e['no_trap'] = verdict(F, 'trapsx', 'false', res, ax, failed('trapsx'))
         e['terminates'] = verdict(F, 'oofx', 'false', res, ax, failed('oofx'))
-        e['obs'] = not failed('obsx')
+        e['obs'] = not failed('obsx') and axioms_ok(ax.get(ml.name + '.' + F + '.obsx'))
         e['sep'] = done.get(F + '.sx', 0)
+    # Lean writes no .olean for a file with an error, so one function whose proof failed (a
+    # `simp` out of steps, say) would leave the comparisons of builds without any summary of
+    # the module.  The file is compiled once more without the functions whose proofs failed
+    # and the functions that use their summaries (callers, transitively).  The verdicts above
+    # stand as they are: this second file only gives the comparisons something to import, and
+    # a comparison that names a function left out fails in its own lines.
+    if bad and not interrupted and not tbad:
+        drop = set(f for f, sp in spans.items() if any(a <= ln <= b for a, b in sp.values() for ln in bad))
+        todo = list(drop)
+        while todo:
+            for g in P.callers.get(todo.pop(), ()):
+                if g not in drop:
+                    drop.add(g)
+                    todo.append(g)
+        text2, spans2, _ = P.file([f for f in funcs if f not in drop], [ml.name])
+        if mutate:
+            text2 = mutate(text2)
+        with open(os.path.join(outdir, path), 'w') as fh:
+            fh.write(text2)
+        t1 = time.time()
+        r2 = C.run_lean(['-o', path[:-5] + '.olean', path], outdir, C.LIB + os.pathsep + outdir, timeout)
+        rep['again'] = {'left_out': sorted(drop), 'wall': time.time() - t1, 'timed_out': r2['timed_out'],
+                        'olean': os.path.exists(stale), 'errors': len(ERR.findall(r2['out'])), 'rc': r2['rc']}
+        # the file of the first attempt stays next to it, for the error messages
+        with open(os.path.join(outdir, ml.name, 'Prove.first.lean'), 'w') as fh:
+            fh.write(text)
+        P.file(funcs, [ml.name])      # tables_span and the plan as for the first file
     return rep
 
 
@@ -711,7 +744,7 @@ def state_command(PA, PB, idx, label, fa, fb):
 
 def equiv_file(PA, PB, pairs, name, state=True):
     """pairs: [(label, function of A, function of B)].
-    Returns (text, {key: (first line, last line)}, {key: reason not attempted}); the key of the
+    Returns text, spans, skipped reasons and the two maps of tied globals. The key of the
     equivalence of observations of pair i is i, that of the whole state ('state', i)."""
     A, B = PA.ml, PB.ml
     lines = ['import Wasm2Lean', 'import %s.Prove' % A.name, 'import %s.Prove' % B.name] + A.OPTIONS
@@ -730,6 +763,10 @@ def equiv_file(PA, PB, pairs, name, state=True):
             m = re.search(r'^-- globals that start equal besides the stack pointer \(first build, second build\): (.*)$', cmd, re.M)
             if m:
                 tied[key] = m.group(1)
+            if mk is state_command:
+                m = re.search(r'globals compared \(first build, second build\): (\[.*?\])', cmd)
+                if m and m.group(1) != '[]':
+                    tied[key] = m.group(1)
             m = re.search(r'^-- the stack pointers start equal, one build has no frame: (.*)$', cmd, re.M)
             if m:
                 tied_sp[key] = m.group(1)
@@ -738,9 +775,9 @@ def equiv_file(PA, PB, pairs, name, state=True):
             lines += [cmd, '']
             n += k + 1
     lines.append('end %s' % name)
-    equiv_file.tied = tied
-    equiv_file.tied_sp = tied_sp
-    return '\n'.join(lines) + '\n', spans, skipped
+    # Each comparison runs in its own worker. Never share the hypotheses of
+    # concurrent comparisons via attributes on the function object.
+    return '\n'.join(lines) + '\n', spans, skipped, tied, tied_sp
 
 
 def run_equiv(repA, repB, pairs, outdir, timeout=1800, mutate=None, name=None, state=True):
@@ -753,8 +790,7 @@ def run_equiv(repA, repB, pairs, outdir, timeout=1800, mutate=None, name=None, s
     PA, PB = repA['prover'], repB['prover']
     A, B = PA.ml, PB.ml
     name = name or 'Equiv_%s__%s' % (A.name, B.name)
-    text, spans, skipped = equiv_file(PA, PB, pairs, name, state=state)
-    tied, tied_sp = equiv_file.tied, equiv_file.tied_sp
+    text, spans, skipped, tied, tied_sp = equiv_file(PA, PB, pairs, name, state=state)
     out = {'pairs': [], 'wall': 0.0, 'out': '', 'file': name + '.lean'}
     res, ax, done, bad, timed_out = {}, {}, {}, [], False
     usable = repA['certified'] and repB['certified']
@@ -767,7 +803,8 @@ def run_equiv(repA, repB, pairs, outdir, timeout=1800, mutate=None, name=None, s
         r = C.run_lean([name + '.lean'], outdir, C.LIB + os.pathsep + outdir, timeout)
         out['wall'] = time.time() - t0
         out['out'] = r['out']
-        timed_out = r['timed_out']
+        out.update(rc=r['rc'], timed_out=r['timed_out'])
+        timed_out = r['timed_out'] or r['rc'] < 0
         bad = [int(x) for x in ERR.findall(r['out'])]
         res, ax, done = parse(r['out'])
     def one(key, nm):
@@ -1001,6 +1038,48 @@ def main_prove(argv):
     sys.exit(0 if ok else 1)
 
 
+def report_equiv(pairs):
+    """Report the two independent proof attempts. Exit status uses observations."""
+    for e in pairs:
+        print('  %s' % e['label'])
+        for label, v in [('Observations', e), ('Whole state', e.get('state'))]:
+            if not v:
+                continue
+            status = v['status']
+            if status == 'proved':
+                print('    %s: PROVED; %s' % (label, say_axioms(v)))
+            elif status == 'not attempted':
+                print('    %s: NOT ATTEMPTED (%s)' % (label, v['why']))
+                continue
+            elif status == 'failed':
+                print('    %s: NOT PROVED (%s)' % (label, v.get('why', 'Lean did not finish the comparison')))
+                continue
+            else:
+                print('    %s: NOT PROVED (residual of %s)' % (label, v['theorem']))
+                print('      ' + (v.get('open_case') or v['residual'])[:3000].replace('\n', '\n      '))
+            if v['named']:
+                print('      Required hypotheses: ' + ', '.join(v['named']))
+            for h in v['hyps']:
+                print('      Separation: %s' % h)
+            for side, addr, ln in v.get('data', []):
+                print('      Requires %d bytes at %d from the %s build data segment' % (ln, addr, side))
+            if v.get('tied'):
+                print('      Initially equal globals (first, second): %s' % v['tied'])
+            if v.get('tied_sp'):
+                print('      Initially equal stack pointers (first, second): %s' % v['tied_sp'])
+    print('%d exported functions in common' % len(pairs))
+    for label, rows in [('Observations', pairs), ('Whole state', [e['state'] for e in pairs if e.get('state')])]:
+        if not rows:
+            continue
+        count = sum(v['status'] == 'proved' for v in rows)
+        skipped = sum(v['status'] == 'not attempted' for v in rows)
+        print('%s: %d of %d proved, %d not proved, %d not attempted' %
+              (label, count, len(rows), len(rows) - count - skipped, skipped))
+    lf = [e for e in pairs if e['kind'] == 'loop-free']
+    print('Loop-free observations: %d of %d proved' % (sum(e['status'] == 'proved' for e in lf), len(lf)))
+    return sum(e['status'] == 'proved' for e in pairs)
+
+
 def main_equiv(argv):
     ap = argparse.ArgumentParser(prog='wasm2lean equiv',
                                  description='Prove two builds equivalent, function by function')
@@ -1037,47 +1116,7 @@ def main_equiv(argv):
             sys.exit(1)
     r = run_equiv(reps[0], reps[1], pairs, outdir, timeout=a.timeout)
     print('%s  against  %s' % (a.a, a.b))
-    n = {'proved': 0, 'residual': 0, 'failed': 0, 'not attempted': 0}
-    for e in r['pairs']:
-        n[e['status']] += 1
-        if e['status'] == 'proved':
-            nh = len(e['hyps']) + len(e['named'])
-            print('  PROVED         %-24s %s; %s' % (e['label'], 'no hypothesis' if not nh else
-                                                    '%d hypothes%s (%s)' % (nh, 'is' if nh == 1 else 'es', ', '.join(
-                                                        e['named'] + (['%d of separation' % len(e['hyps'])] if e['hyps'] else []))),
-                                                    say_axioms(e)))
-            for side, addr, ln in e.get('data', []):
-                print('      given that the %d bytes of the data segment at %d of the %s build are still in the memory'
-                      % (ln, addr, side))
-            if e.get('tied'):
-                print('      given that these globals (first build, second build) start equal: %s' % e['tied'])
-        elif e['status'] == 'residual':
-            if e.get('open_case'):
-                print('  NOT PROVED     %-24s %s' % (e['label'], e['open_case'][:3000].replace('\n', '\n      ')))
-            else:
-                print('  NOT PROVED     %-24s what is left of the statement (theorem %s):' % (e['label'], e['theorem']))
-                print('      ' + e['residual'][:1500].replace('\n', '\n      '))
-        elif e['status'] == 'failed':
-            print('  NOT PROVED     %-24s Lean did not finish the comparison' % e['label'])
-        else:
-            print('  NOT ATTEMPTED  %-24s %s (%s)' % (e['label'], e['why'], e['kind']))
-        st = e.get('state')
-        if st and e['status'] != 'not attempted':
-            if st['status'] == 'proved':
-                print('      and on the whole state (memory outside the stack frames, globals): PROVED; %s' % say_axioms(st))
-            elif st['status'] == 'not attempted':
-                print('      on the whole state: not attempted (%s)' % st['why'])
-            elif st.get('open_case'):
-                print('      on the whole state: NOT PROVED, %s' % st['open_case'][:2000].replace('\n', '\n        '))
-            else:
-                print('      on the whole state: NOT PROVED (%s)' % ('Lean did not finish' if st['status'] == 'failed'
-                                                                      else 'residual of theorem %s' % st.get('theorem')))
-    lf = [e for e in r['pairs'] if e['kind'] == 'loop-free']
-    print('%d exported functions in common: %d proved equivalent, %d not proved, %d not attempted; '
-          'without loops: %d of %d proved' % (len(r['pairs']), n['proved'], n['residual'] + n['failed'], n['not attempted'],
-                                              sum(1 for e in lf if e['status'] == 'proved'), len(lf)))
-    ns = sum(1 for e in r['pairs'] if e.get('state', {}).get('status') == 'proved')
-    print('%d of them also on the whole state' % ns)
+    proved = report_equiv(r['pairs'])
     print('statement: for the same arguments, memory, host state, stack pointer and values of the globals that')
     print('  correspond (the stack pointer, globals exported under one name, the others in order), the two functions')
     print('  give the same results, trap or exit code, and host trace (`FRes.obs`); "on the whole state"')
@@ -1087,4 +1126,4 @@ def main_equiv(argv):
     print('Lean file: %s' % os.path.join(outdir, r['file']))
     if a.report:
         json.dump({'a': a.a, 'b': a.b, 'pairs': r['pairs']}, open(a.report, 'w'), indent=1)
-    sys.exit(0 if n['proved'] == len(r['pairs']) else 1)
+    sys.exit(0 if proved == len(r['pairs']) else 1)

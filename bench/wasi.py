@@ -209,6 +209,9 @@ def meets(r, exp):
     return True
 
 
+RUN_TIMEOUT = 120      # seconds per run of a case, for each of the three; --run-timeout
+
+
 def run_case(wasm, case, work, timeout=120):
     rs = {rt: fn(wasm, case, work, timeout) for rt, fn in RUNTIMES}
     return rs, compare(rs)
@@ -299,7 +302,7 @@ def eval_module(mod, outdir, timeout, lean_jobs, do_lift):
             lift_ok = cert_ok = False
     t0 = time.time()
     for case in cases_of(mod):
-        rs, diffs = run_case(wasm, case, os.path.join(work, 'case_' + re.sub(r'\W', '_', case.get('name', 'default'))))
+        rs, diffs = run_case(wasm, case, os.path.join(work, 'case_' + re.sub(r'\W', '_', case.get('name', 'default'))), RUN_TIMEOUT)
         m = rs['model']
         it = {'lift': lift_ok, 'cert': cert_ok, 'diff': not diffs, 'status': m['status'], 'code': m['code'],
               'refs_agree': same(rs['node'], rs['wasmtime']), 'model_node': same(m, rs['node']),
@@ -409,11 +412,15 @@ def main():
     e.add_argument('-j', type=int, default=2)
     e.add_argument('--lean-jobs', type=int, default=1)
     e.add_argument('--timeout', type=int, default=3600)
+    e.add_argument('--run-timeout', type=int, default=120, help='seconds per run of a case (default 120; say so next to a number obtained with another value)')
     e.add_argument('--no-lift', action='store_true')
     e.add_argument('--resume', action='store_true')
     dv = sub.add_parser('divergent')
     dv.add_argument('--name', default=None)
     a = ap.parse_args()
+    global RUN_TIMEOUT
+    if getattr(a, 'run_timeout', None):
+        RUN_TIMEOUT = a.run_timeout
     if a.cmd == 'divergent':
         divergent(a)
     if a.cmd == 'run':
@@ -481,6 +488,8 @@ def main():
                   flush=True)
     json.dump({'commit': commit, 'results': results}, open(os.path.join(outdir, 'results.json'), 'w'), indent=1)
     s = summarize(results, '%s %s, run %s, commit %s' % (a.track if not a.dir else a.dir, label, name, commit), lifted=not a.no_lift)
+    if RUN_TIMEOUT != 120:
+        s += '\nrun limit: %d s per run (the default is 120 s)' % RUN_TIMEOUT
     s += '\nwall time: %.0fs' % (time.time() - t0)
     open(os.path.join(outdir, 'summary.txt'), 'w').write(s + '\n')
     print(s)

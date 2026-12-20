@@ -1,0 +1,29 @@
+[
+ {
+  "name": "small",
+  "stdin": "a b 4\na c 1\nc b 2\nb d 5\n"
+ },
+ {
+  "name": "empty"
+ },
+ {
+  "name": "islands",
+  "stdin": "a b 1\n\nc d 1\ne e 3\n"
+ },
+ {
+  "name": "big",
+  "stdin": "n28 n55 72\nn54 n59 60\nn28 n32 76\nn12 n11 66\nn30 n40 79\nn50 n11 13\nn28 n19 19\nn5 n34 89\nn40 n2 77\nn25 n28 84\nn47 n39 84\nn10 n39 2\nn53 n33 9\nn3 n2 25\nn56 n15 77\nn1 n49 60\nn20 n28 76\nn53 n12 67\nn14 n40 38\nn31 n0 85\nn5 n29 84\nn17 n26 71\nn59 n53 11\nn45 n16 41\nn48 n14 66\nn18 n1 9\nn36 n49 14\nn25 n6 38\nn24 n4 3\nn54 n43 1\nn13 n13 7\nn30 n24 91\nn25 n26 10\nn36 n40 26\nn49 n43 35\nn21 n5 40\nn21 n0 53\nn48 n59 16\nn8 n15 91\nn6 n0 8\nn29 n51 63\nn11 n43 72\nn12 n28 66\nn12 n46 99\nn8 n26 83\nn24 n7 51\nn26 n13 1\nn17 n55 76\nn19 n56 3\nn13 n11 51\nn54 n38 83\nn36 n6 6\nn9 n13 57\nn16 n0 99\nn39 n21 38\nn24 n4 10\nn5 n13 75\nn40 n15 2\nn38 n23 48\nn39 n29 17\nn37 n30 74\nn8 n55 50\nn11 n40 20\nn19 n58 30\nn52 n39 32\nn46 n12 21\nn47 n40 71\nn12 n43 50\nn56 n30 78\nn5 n26 7\nn6 n6 5\nn32 n16 31\nn47 n45 51\nn16 n26 77\nn31 n18 67\nn11 n59 93\nn4 n8 30\nn30 n35 84\nn54 n39 79\nn4 n17 28\nn58 n58 27\nn47 n1 9\nn17 n26 58\nn15 n3 6\nn11 n18 48\nn33 n36 17\nn5 n23 18\nn57 n28 43\nn42 n46 89\nn33 n37 18\nn37 n2 3\nn30 n58 46\nn44 n19 5\nn1 n38 82\nn4 n30 9\nn46 n19 41\nn8 n4 10\nn28 n34 48\nn47 n2 95\nn47 n45 17\nn50 n58 44\nn22 n5 88\nn30 n57 10\nn55 n54 54\nn50 n1 64\nn36 n0 80\nn42 n24 49\nn37 n0 78\nn4 n5 12\nn40 n7 33\nn56 n26 94\nn21 n24 95\nn44 n37 59\nn28 n29 70\nn5 n33 97\nn32 n1 40\nn38 n5 62\nn1 n14 90\nn7 n31 79\nn42 n58 63\nn16 n57 2\nn23 n19 19\nn43 n39 26\nn33 n10 97\nn57 n21 85\nn59 n28 64\nn57 n15 42\nn25 n42 33\nn12 n40 56\nn51 n51 97\nn58 n12 28\nn24 n14 75\nn58 n20 27\nn8 n8 64\nn22 n53 6\nn45 n4 36\nn52 n10 15\nn28 n30 36\nn59 n13 53\nn24 n40 67\nn31 n43 41\nn45 n53 80\nn28 n20 10\nn53 n2 36\nn55 n38 6\nn43 n45 36\nn36 n22 40\nn41 n50 73\nn1 n41 18\nn25 n29 25\nn1 n49 35\nn15 n49 19\nn50 n3 81\nn7 n28 14\nn40 n34 84\nn40 n51 48\nn4 n43 26\nn12 n52 61\nn16 n11 92\nn0 n48 61\nn34 n45 5\nn11 n14 35\nn49 n22 70\nn44 n33 65\nn39 n48 21\nn25 n54 90\nn57 n14 12\nn26 n59 93\nn24 n8 58\nn29 n12 81\nn56 n58 1\nn24 n35 73\nn41 n56 65\nn50 n52 44\nn29 n20 84\nn13 n6 93\nn55 n52 83\nn59 n45 16\nn13 n15 50\nn5 n19 69\n"
+ },
+ {
+  "name": "bad-weight",
+  "stdin": "a b 1\nb c heavy\n"
+ },
+ {
+  "name": "bad-line",
+  "stdin": "a b 1\nb c\n"
+ },
+ {
+  "name": "overflow",
+  "stdin": "a b 18446744073709551615\nb c 5\n"
+ }
+]

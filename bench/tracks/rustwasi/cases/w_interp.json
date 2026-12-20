@@ -1,0 +1,68 @@
+[
+ {
+  "name": "count",
+  "stdin": "push 10\nstore 0\nloop:\nload 0\njz done\nload 0\nprint\nload 0\npush 1\nsub\nstore 0\njmp loop\ndone:\nhalt\n"
+ },
+ {
+  "name": "factorial",
+  "stdin": "push 1\nstore 1\npush 15\nstore 0\nloop:\nload 0\njz done\nload 1\nload 0\nmul\nstore 1\nload 0\npush 1\nsub\nstore 0\njmp loop\ndone:\nload 1\nprint\n"
+ },
+ {
+  "name": "calls",
+  "stdin": "push 3\ncall sq\nprint\npush 12\ncall sq\ncall sq\nprint\nhalt\nsq: # square the top\ndup\nmul\nret\n"
+ },
+ {
+  "name": "empty"
+ },
+ {
+  "name": "leftover",
+  "stdin": "push 1\npush 2\npush 3\nswap\n"
+ },
+ {
+  "name": "underflow",
+  "stdin": "push 1\nadd\n"
+ },
+ {
+  "name": "overflow",
+  "stdin": "push 9223372036854775807\ndup\nmul\n"
+ },
+ {
+  "name": "bad-label",
+  "stdin": "jmp nowhere\n"
+ },
+ {
+  "name": "bad-cell",
+  "stdin": "push 1\nstore 8\n"
+ },
+ {
+  "name": "unknown",
+  "stdin": "push 1\nfrobnicate\n"
+ },
+ {
+  "name": "missing-arg",
+  "stdin": "push\n"
+ },
+ {
+  "name": "bad-number",
+  "stdin": "push ten\n"
+ },
+ {
+  "name": "div-zero",
+  "stdin": "push 1\npush 0\ndiv\nprint\n"
+ },
+ {
+  "name": "over-empty",
+  "stdin": "push 5\nover\n"
+ },
+ {
+  "name": "steps",
+  "args": [
+   "500"
+  ],
+  "stdin": "loop:\njmp loop\n"
+ },
+ {
+  "name": "fib-loop",
+  "stdin": "push 0\nstore 0\npush 1\nstore 1\npush 40\nstore 2\nl:\nload 2\njz e\nload 0\nload 1\ndup\nstore 0\nadd\nstore 1\nload 2\npush 1\nsub\nstore 2\njmp l\ne:\nload 0\nprint\n"
+ }
+]

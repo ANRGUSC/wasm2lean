@@ -1,0 +1,9 @@
+2026-12-20 04:04:29 Lean did not finish: pid=4104 rss_kb=7403736 limit=7000000 /home/runner/.elan/toolchains/leanprover--lean4---v4.37.1/bin/lean -o E_rust_s_map_rustc_O1/Prove.olean E_rust_s_map_rustc_O1/Prove.lean 
+2026-12-20 04:06:04 Lean did not finish: pid=3677 rss_kb=7001276 limit=7000000 /home/runner/.elan/toolchains/leanprover--lean4---v4.37.1/bin/lean -o E_rust_n_fixed_wopt_O3/Prove.olean E_rust_n_fixed_wopt_O3/Prove.lean 
+2026-12-20 04:07:13 Lean did not finish: pid=5156 rss_kb=7029160 limit=7000000 /home/runner/.elan/toolchains/leanprover--lean4---v4.37.1/bin/lean -o E_rust_s_map_rustc_O3/Prove.olean E_rust_s_map_rustc_O3/Prove.lean 
+2026-12-20 04:08:59 Lean did not finish: pid=4159 rss_kb=7303596 limit=7000000 /home/runner/.elan/toolchains/leanprover--lean4---v4.37.1/bin/lean -o E_rust_s_text_rustc_O0/Prove.olean E_rust_s_text_rustc_O0/Prove.lean 
+2026-12-20 04:25:44 Lean did not finish: pid=16997 rss_kb=7084856 limit=7000000 /home/runner/.elan/toolchains/leanprover--lean4---v4.37.1/bin/lean Equiv_E_rust_n_enum_rustc_O1__E_rust_n_enum_rustc_O3.lean 
+2026-12-20 04:27:40 Lean did not finish: pid=17705 rss_kb=7000652 limit=7000000 /home/runner/.elan/toolchains/leanprover--lean4---v4.37.1/bin/lean Equiv_E_rust_n_enum_rustc_O1__E_rust_n_enum_rustc_Os_lto.lean 
+2026-12-20 04:29:38 Lean did not finish: pid=19342 rss_kb=7088508 limit=7000000 /home/runner/.elan/toolchains/leanprover--lean4---v4.37.1/bin/lean Equiv_E_rust_n_enum_rustc_O3__E_rust_n_enum_rustc_Os_lto.lean 
+2026-12-20 04:39:24 Lean did not finish: pid=22404 rss_kb=7002572 limit=7000000 /home/runner/.elan/toolchains/leanprover--lean4---v4.37.1/bin/lean Equiv_E_rust_n_struct_rustc_O0__E_rust_n_struct_rustc_O1.lean 
+2026-12-20 04:55:34 Lean did not finish: pid=29788 rss_kb=7014284 limit=7000000 /home/runner/.elan/toolchains/leanprover--lean4---v4.37.1/bin/lean Equiv_E_rust_n_struct_rustc_O3__E_rust_n_struct_rustc_Os_lto.lean 

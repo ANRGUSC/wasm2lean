@@ -1,0 +1,83 @@
+push-button properties: heldout split of track rust, run c2-H-rust-props-heldout, commit 49384e7
+
+modules: 35 (35 certified)   functions: 2179
+frame contract (theorem fN.frame, checked with the module): 2179 of 2179 (100.0%)
+modules whose property file had an error, compiled again without the functions that failed and their callers (for the comparisons of builds): 7, of which with an .olean: 7, functions left out: 11
+
+loop-free functions: 730   attempted: 606
+  not attempted: calls a function without summary 112, more than 64 paths 12
+  summary derived (fN.sx): 600 of 606 (99.0%)
+  trap condition (fN.trapsx): decided for 600 of 606 (99.0%)
+      proved `false` for all inputs: 152  (kernel only 151, with bv_decide 1)
+      exact condition derived (the function can trap): 448
+      Lean did not derive it: 6
+  fuel bound (fN.oofx): decided for 600 of 606 (99.0%)
+      proved `false` for all inputs: 578  (kernel only 578, with bv_decide 0)
+      exact condition derived (the bound is not enough): 22
+      Lean did not derive it: 6
+  of the attempted, with a stack frame (hypotheses on the stack pointer): 174
+
+looping functions: 1449   attempted: 0
+  not attempted: calls a function without summary 925, loop 442, more than 64 paths 45, recursion 37
+  with a loop of their own: 442   trap-freedom attempted (loops not nested, no memory access): 19
+      proved for all inputs (fN.never_traps.holds): 16 of 19 (84.2%)  (kernel only 16, with bv_decide 0)
+      proved where a computed test is false (fN.loop_nt; the test is sufficient, not exact): 1  (kernel only 1)
+      not proved (the trap test of one iteration is not an invariant, or Lean did not finish): 2
+      loops not attempted: calls a function with a loop 152, loop in a function that uses the memory 105, nested loops 81, indirect call 72, recursion 8, calls a function without summary 5
+  summary, exact trap condition, fuel bound: not attempted for a function with a loop
+
+build pairs (one function exported by two builds of one program): 460 in 70 pairs of modules
+  loop-free in both builds: 141
+      proved equivalent: 82 of 141 (58.2%)  (kernel only 50, with bv_decide 32)
+          of these, under the hypothesis that a data segment of a build is still in the memory (a lookup table): 1; without any such hypothesis: 81 of 141 (57.4%)
+          of these, read a global other than the stack pointer that the statement ties to the corresponding global of the other build (they start equal): 0
+          of these, the stack pointers tied although only one build has a frame: 33
+      attempted, not proved: 39  (a case left open 39, Lean did not finish 0)
+      not attempted: 20  (calls a function without summary 20)
+      proved equivalent on the whole state (FRes.state: also the memory outside the stack frames and the globals, after a return, a trap or an exit): 88 of 141 (62.4%)  (kernel only 56, with bv_decide 32; under a data-segment hypothesis 1)
+          attempted, not proved: 33  (a case left open 33, Lean did not finish 0); not attempted: 20  (calls a function without summary 20)
+  looping in a build: 319
+      proved equivalent: 0 of 319 (0.0%)  (kernel only 0, with bv_decide 0)
+          of these, under the hypothesis that a data segment of a build is still in the memory (a lookup table): 0; without any such hypothesis: 0 of 319 (0.0%)
+          of these, read a global other than the stack pointer that the statement ties to the corresponding global of the other build (they start equal): 0
+          of these, the stack pointers tied although only one build has a frame: 0
+      attempted, not proved: 0  (a case left open 0, Lean did not finish 0)
+      not attempted: 319  (loop 209, calls a function without summary 94, more than 64 paths 12, recursion 4)
+      proved equivalent on the whole state (FRes.state: also the memory outside the stack frames and the globals, after a return, a trap or an exit): 0 of 319 (0.0%)  (kernel only 0, with bv_decide 0; under a data-segment hypothesis 0)
+          attempted, not proved: 0  (a case left open 0, Lean did not finish 0); not attempted: 319  (loop 209, calls a function without summary 94, more than 64 paths 12, recursion 4)
+
+builds compared                     pairs  no loop   proved     open    state
+nostd rustc-O0 / rustc-O1              24       12        7        3        7
+nostd rustc-O0 / rustc-O3              24       12        7        3        7
+nostd rustc-O0 / rustc-Os-lto          24       12        8        2        8
+nostd rustc-O0 / wopt-O3               24       12       10        0       10
+nostd rustc-O1 / rustc-O3              24       13       11        0       11
+nostd rustc-O1 / rustc-Os-lto          24       12        9        1        9
+nostd rustc-O1 / wopt-O3               24       12        7        3        7
+nostd rustc-O3 / rustc-Os-lto          24       12        9        1        9
+nostd rustc-O3 / wopt-O3               24       12        7        3        7
+nostd rustc-Os-lto / wopt-O3           24       12        7        3        7
+std rustc-O0 / rustc-O1                22        2        0        2        0
+std rustc-O0 / rustc-O3                22        2        0        2        0
+std rustc-O0 / rustc-Os-lto            22        2        0        2        0
+std rustc-O0 / wopt-O3                 22        2        0        2        0
+std rustc-O1 / rustc-O3                22        2        0        2        2
+std rustc-O1 / rustc-Os-lto            22        2        0        2        2
+std rustc-O1 / wopt-O3                 22        2        0        2        0
+std rustc-O3 / rustc-Os-lto            22        2        0        2        2
+std rustc-O3 / wopt-O3                 22        2        0        2        0
+std rustc-Os-lto / wopt-O3             22        2        0        2        0
+
+build                  modules functions loop-free    tried  no trap can trap  fuel ok
+nostd rustc-O0               4       114        86       82       12       70       82
+nostd rustc-O1               4        51        33       30       12       18       30
+nostd rustc-O3               4        50        34       31       12       18       30
+nostd rustc-Os-lto           4        36        24       24       11       12       23
+nostd wopt-O3                4        53        37       34        8       25       31
+std rustc-O0                 3       815       233      197       44      151      181
+std rustc-O1                 3       279        84       57       19       38       55
+std rustc-O3                 3       276        83       57       19       38       55
+std rustc-Os-lto             3       220        59       50        8       42       48
+std wopt-O3                  3       285        57       44        7       36       43
+all                         35      2179       730      606      152      448      578
+4 independent shards, sum of shard wall times 921s

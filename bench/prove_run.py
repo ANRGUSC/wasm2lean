@@ -66,7 +66,8 @@ def eval_module(mod, timeout, keep):
     out['wall'] = r['wall']
     out['check_wall'] = r['check']['wall']
     fr = getattr(ml, 'frame_report', None) or {}
-    out['frame'] = {'functions': fr.get('functions'), 'framed': fr.get('framed')}
+    out['frame'] = {'functions': fr.get('functions'), 'framed': fr.get('framed') if r['certified'] else 0}
+    out.update(rc=r.get('rc'), timed_out=r.get('timed_out', False))
     for f, e in r['functions'].items():
         d = {k: e[k] for k in ('name', 'kind', 'attempted', 'why', 'frame', 'fuel')}
         if e['attempted']:
@@ -82,6 +83,8 @@ def eval_module(mod, timeout, keep):
         out['functions'][str(f)] = d
     errs = [ln for ln in r['out'].split('\n') if ': error' in ln]
     out['first_error'] = errs[0][:300] if errs else ''
+    if 'again' in r:
+        out['again'] = r['again']
     return out
 
 
@@ -99,6 +102,7 @@ def eval_pair(prog, ma, mb, keep, timeout):
         out['error'] = '%s: %s' % (type(e).__name__, e)
         return out
     out['wall'] = r['wall']
+    out.update(rc=r.get('rc'), timed_out=r.get('timed_out', False))
     for e in r['pairs']:
         d = slim(e)
         d.update(label=e['label'], kind=e['kind'])
@@ -134,9 +138,20 @@ def summarize(mods, pairs, label):
     nmod = len(mods)
     cert = sum(1 for m in mods if m['certified'])
     L.append('modules: %d (%d certified)   functions: %d' % (nmod, cert, len(fs)))
-    framed = sum((m['frame'] or {}).get('framed') or 0 for m in mods)
+    framed = sum((m['frame'] or {}).get('framed') or 0 for m in mods if m['certified'])
     ftot = sum((m['frame'] or {}).get('functions') or 0 for m in mods)
     L.append('frame contract (theorem fN.frame, checked with the module): %s' % pct(framed, ftot))
+    stopped = [r for r in mods + (pairs or []) + [m['again'] for m in mods if m.get('again')]
+               if r.get('timed_out') or (r.get('rc') or 0) < 0]
+    if stopped:
+        nt = sum(bool(r.get('timed_out')) for r in stopped)
+        L.append('Lean did not finish: %d timeouts, %d other signals (including memory watchdog)' %
+                 (nt, len(stopped) - nt))
+    ag = [m['again'] for m in mods if m.get('again')]
+    if ag:
+        L.append('modules whose property file had an error, compiled again without the functions that failed and their '
+                 'callers (for the comparisons of builds): %d, of which with an .olean: %d, functions left out: %d' % (
+                     len(ag), sum(1 for g in ag if g['olean']), sum(len(g['left_out']) for g in ag)))
     L.append('')
     for kind in ('loop-free', 'looping'):
         ks = [f for _, f in fs if f['kind'] == kind]

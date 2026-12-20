@@ -1,0 +1,10 @@
+[
+ {"name": "default"},
+ {"name": "fact-100", "args": ["fact", "100"]},
+ {"name": "fact-400", "args": ["fact", "400"]},
+ {"name": "fib-300", "args": ["fib", "300"]},
+ {"name": "pow2-1000", "args": ["pow2", "1000"]},
+ {"name": "square-7", "args": ["square", "7"]},
+ {"name": "bad-number", "args": ["fib", "many"]},
+ {"name": "usage", "args": ["cube", "3"]}
+]

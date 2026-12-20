@@ -1,0 +1,38 @@
+[
+ {
+  "name": "text",
+  "stdin": "the quick brown fox jumps over the lazy dog. The dog, it's said, doesn't mind; the fox does not care.\nthe quick brown fox jumps over the lazy dog. The dog, it's said, doesn't mind; the fox does not care.\nthe quick brown fox jumps over the lazy dog. The dog, it's said, doesn't mind; the fox does not care.\n\u00dcber allen Gipfeln ist Ruh, in allen Wipfeln sp\u00fcrest du kaum einen Hauch.\none two two three three three four four four four\n"
+ },
+ {
+  "name": "top-2",
+  "args": [
+   "2"
+  ],
+  "stdin": "b a b c a b\n"
+ },
+ {
+  "name": "top-0",
+  "args": [
+   "0"
+  ],
+  "stdin": "x y z\n"
+ },
+ {
+  "name": "empty"
+ },
+ {
+  "name": "no-words",
+  "stdin": "12 34 !!! ... 5\n"
+ },
+ {
+  "name": "bad-top",
+  "args": [
+   "few"
+  ],
+  "stdin": "x\n"
+ },
+ {
+  "name": "long",
+  "stdin": "w0a w1b w4c w9d w16e w25f w36g w12h w27i w7j w26a w10b w33c w21d w11e w3f w34g w30h w28i w28j w30a w34b w3c w11d w21e w33f w10g w26h w7i w27j w12a w36b w25c w16d w9e w4f w1g w0h w1i w4j w9a w16b w25c w36d w12e w27f w7g w26h w10i w33j w21a w11b w3c w34d w30e w28f w28g w30h w34i w3j w11a w21b w33c w10d w26e w7f w27g w12h w36i w25j w16a w9b w4c w1d w0e w1f w4g w9h w16i w25j w36a w12b w27c w7d w26e w10f w33g w21h w11i w3j w34a w30b w28c w28d w30e w34f w3g w11h w21i w33j w10a w26b w7c w27d w12e w36f w25g w16h w9i w4j w1a w0b w1c w4d w9e w16f w25g w36h w12i w27j w7a w26b w10c w33d w21e w11f w3g w34h w30i w28j w28a w30b w34c w3d w11e w21f w33g w10h w26i w7j w27a w12b w36c w25d w16e w9f w4g w1h w0i w1j w4a w9b w16c w25d w36e w12f w27g w7h w26i w10j w33a w21b w11c w3d w34e w30f w28g w28h w30i w34j w3a w11b w21c w33d w10e w26f w7g w27h w12i w36j w25a w16b w9c w4d w1e w0f w1g w4h w9i w16j w25a w36b w12c w27d w7e w26f w10g w33h w21i w11j w3a w34b w30c w28d w28e w30f w34g w3h w11i w21j w33a w10b w26c w7d w27e w12f w36g w25h w16i w9j w4a w1b w0c w1d w4e w9f w16g w25h w36i w12j w27a w7b w26c w10d w33e w21f w11g w3h w34i w30j w28a w28b w30c w34d w3e w11f w21g w33h w10i w26j w7a w27b w12c w36d w25e w16f w9g w4h w1i w0j w1a w4b w9c w16d w25e w36f w12g w27h w7i w26j w10a w33b w21c w11d w3e w34f w30g w28h w28i w30j w34a w3b w11c w21d w33e w10f w26g w7h w27i w12j w36a w25b w16c w9d w4e w1f w0g w1h w4i w9j w16a w25b w36c w12d w27e w7f w26g w10h w33i w21j w11a w3b w34c w30d w28e w28f w30g w34h w3i w11j w21a w33b w10c w26d w7e w27f w12g w36h w25i w16j w9a w4b w1c w0d w1e w4f w9g w16h w25i w36j w12a w27b w7c w26d w10e w33f w21g w11h w3i w34j w30a w28b w28c w30d w34e w3f w11g w21h w33i w10j w26a w7b w27c w12d w36e w25f w16g w9h w4i w1j w0a w1b w4c w9d w16e w25f w36g w12h w27i w7j w26a w10b w33c w21d w11e w3f w34g w30h w28i w28j w30a w34b w3c w11d w21e w33f w10g w26h w7i w27j w12a w36b w25c w16d w9e w4f w1g w0h w1i w4j w9a w16b w25c w36d w12e w27f w7g w26h w10i w33j w21a w11b w3c w34d w30e w28f w28g w30h w34i w3j w11a w21b w33c w10d w26e w7f w27g w12h w36i w25j w16a w9b w4c w1d w0e w1f w4g w9h w16i w25j w36a w12b w27c w7d w26e w10f w33g w21h w11i w3j w34a w30b w28c w28d w30e w34f w3g w11h w21i w33j w10a w26b w7c w27d w12e w36f w25g w16h w9i w4j w1a w0b w1c w4d w9e w16f w25g w36h w12i w27j w7a w26b w10c w33d w21e w11f w3g w34h w30i w28j w28a w30b w34c w3d w11e w21f w33g w10h w26i w7j w27a w12b w36c w25d w16e w9f w4g w1h w0i w1j w4a w9b w16c w25d w36e w12f w27g w7h w26i w10j w33a w21b w11c w3d w34e w30f w28g w28h w30i w34j w3a w11b w21c w33d w10e w26f w7g w27h w12i w36j w25a w16b w9c w4d w1e w0f w1g w4h w9i w16j w25a w36b w12c w27d w7e w26f w10g w33h w21i w11j w3a w34b w30c w28d w28e w30f w34g w3h w11i w21j w33a w10b w26c w7d w27e w12f w36g w25h w16i w9j w4a w1b w0c w1d w4e w9f w16g w25h w36i w12j\n"
+ }
+]

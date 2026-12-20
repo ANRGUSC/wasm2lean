@@ -1,0 +1,54 @@
+[
+ {
+  "name": "default"
+ },
+ {
+  "name": "ascii",
+  "args": [
+   "hello, wide world"
+  ]
+ },
+ {
+  "name": "mixed",
+  "args": [
+   "ÅNGSTRÖM straße",
+   "日本語 text",
+   "😀 smile"
+  ]
+ },
+ {
+  "name": "cut-ok",
+  "args": [
+   "--cut=3",
+   "héllo"
+  ]
+ },
+ {
+  "name": "cut-inside",
+  "args": [
+   "--cut=2",
+   "hé",
+   "éa"
+  ]
+ },
+ {
+  "name": "cut-past",
+  "args": [
+   "--cut=9",
+   "short"
+  ]
+ },
+ {
+  "name": "cut-bad",
+  "args": [
+   "--cut=two",
+   "x"
+  ]
+ },
+ {
+  "name": "empty",
+  "args": [
+   ""
+  ]
+ }
+]

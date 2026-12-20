@@ -1,0 +1,174 @@
+{
+ "about": "Out-of-distribution set of the Rust track: binaries compiled from Rust by other people and published in public npm packages. Chosen on 2026-12-18 before any of them was lifted, by one rule applied to a list of 28 package names written down in advance: the latest version of the package contains a .wasm file that (1) is built by rustc (its producers section says so, or it carries wasm-bindgen's glue: imports from a `wbg`/`__wbindgen_placeholder__` module or exports named `__wbindgen_*`), (2) validates with SIMD, threads and reference types switched off (wabt: wasm-validate --disable-simd --disable-reference-types), and (3) is at most 512 KB (larger ones belong to the large-modules track). Every package of the list that meets the rule is here; of several variants of one binary in a package the first in the tarball is taken. Fetch with: python3 -I bench/fetch_npm.py bench/tracks/rust/ood.json bench/build/ood-rust",
+ "candidates": [
+  "source-map",
+  "lz4-wasm",
+  "brotli-wasm",
+  "brotli-dec-wasm",
+  "blake3-wasm",
+  "@jsquash/png",
+  "@jsquash/oxipng",
+  "tiny-secp256k1",
+  "wasm-flate",
+  "@dimforge/rapier2d",
+  "gl-matrix-wasm",
+  "pulldown-cmark-wasm",
+  "sqlparser-rs-wasm",
+  "@dprint/json",
+  "@dprint/markdown",
+  "@dprint/toml",
+  "html-rewriter-wasm",
+  "quircs-wasm",
+  "jieba-wasm",
+  "scrypt-wasm",
+  "wasm-gzip",
+  "wasm-game-of-life",
+  "ammonia-wasm",
+  "rregex",
+  "stork-search",
+  "@minify-html/wasm",
+  "argon2-wasm",
+  "bcrypt-wasm"
+ ],
+ "left_out": {
+  "not on the registry": [
+   "wasm-game-of-life",
+   "ammonia-wasm",
+   "bcrypt-wasm"
+  ],
+  "no .wasm file in the package": [
+   "stork-search"
+  ],
+  "not shown to be built by rustc (no producers entry, no wasm-bindgen glue)": [
+   "blake3-wasm",
+   "tiny-secp256k1",
+   "argon2-wasm"
+  ],
+  "does not validate without SIMD, threads or reference types": [
+   "brotli-dec-wasm",
+   "@dprint/json",
+   "@dprint/markdown",
+   "@dprint/toml",
+   "jieba-wasm",
+   "rregex",
+   "@minify-html/wasm"
+  ],
+  "larger than 512 KB": [
+   "brotli-wasm (1,057,020 bytes; in the large-modules set)",
+   "html-rewriter-wasm (928,197)",
+   "@dimforge/rapier2d (2,404,467)"
+  ]
+ },
+ "modules": [
+  {
+   "name": "R_source_map",
+   "package": "source-map",
+   "version": "0.8.0",
+   "member": "package/lib/mappings.wasm",
+   "sha256": "37cefcf2a41eb27127de929980441657b7443c3fecfe7adeb69b1eb2e45e2abe",
+   "license": "BSD-3-Clause",
+   "bytes": 48526,
+   "rust_evidence": "producers section"
+  },
+  {
+   "name": "R_lz4",
+   "package": "lz4-wasm",
+   "version": "0.9.2",
+   "member": "package/lz4_wasm_bg.wasm",
+   "sha256": "c858f9884d964ec49294b0c09d3330d6b0a640da850dbeb5f9c491e1a3dd58cb",
+   "license": "MIT",
+   "bytes": 25404,
+   "rust_evidence": "producers section"
+  },
+  {
+   "name": "R_scrypt",
+   "package": "scrypt-wasm",
+   "version": "0.1.1",
+   "member": "package/scrypt_wasm_bg.wasm",
+   "sha256": "fcd06e74754d2f995bebbc54299a32279e739b4987674d26075e0a0c63ef6721",
+   "license": "not stated in the package",
+   "bytes": 53347,
+   "rust_evidence": "wasm-bindgen glue"
+  },
+  {
+   "name": "R_quircs",
+   "package": "quircs-wasm",
+   "version": "0.1.1",
+   "member": "package/quircs_wasm_bg.wasm",
+   "sha256": "29c25126f9b51c59e4a78681a0040e69810450176fddcbff23ea098bd2d13f3b",
+   "license": "MIT",
+   "bytes": 75653,
+   "rust_evidence": "producers section"
+  },
+  {
+   "name": "R_gl_matrix",
+   "package": "gl-matrix-wasm",
+   "version": "0.8.0",
+   "member": "package/pkg/gl_matrix_wasm_bg.wasm",
+   "sha256": "db909b3de7d82510d3b0683c86cd4523028bf4d1f05b5d4d5352b194c160a74b",
+   "license": "MIT",
+   "bytes": 82896,
+   "rust_evidence": "wasm-bindgen glue"
+  },
+  {
+   "name": "R_gzip",
+   "package": "wasm-gzip",
+   "version": "2.1.0",
+   "member": "package/wasm_gzip.wasm",
+   "sha256": "fd36b1bf151e076b90d73f443276fa08abfc45ebeae14ac418160615bdaba5ab",
+   "license": "Unlicense",
+   "bytes": 120672,
+   "rust_evidence": "producers section"
+  },
+  {
+   "name": "R_flate",
+   "package": "wasm-flate",
+   "version": "1.0.2-browser",
+   "member": "package/wasm_flate_bg.wasm",
+   "sha256": "ac117124a64442a4edce59ac6d8b74d50834affd03254734f2e2cd4e4826d760",
+   "license": "not stated in the package",
+   "bytes": 161047,
+   "rust_evidence": "producers section"
+  },
+  {
+   "name": "R_oxipng",
+   "package": "@jsquash/oxipng",
+   "version": "2.3.0",
+   "member": "package/codec/pkg/squoosh_oxipng_bg.wasm",
+   "sha256": "5ea3e53c0b4fc1b4e8d1511d35b89329d9376bec75a9c4d3c054774487e5f9a3",
+   "license": "Apache-2.0",
+   "bytes": 164172,
+   "rust_evidence": "producers section"
+  },
+  {
+   "name": "R_png",
+   "package": "@jsquash/png",
+   "version": "3.1.1",
+   "member": "package/codec/pkg/squoosh_png_bg.wasm",
+   "sha256": "263d6e658808a74b72a1a99c5cc1d619237e70c150db6e41d5d84d3d117ab9be",
+   "license": "Apache-2.0",
+   "bytes": 181088,
+   "rust_evidence": "producers section"
+  },
+  {
+   "name": "R_pulldown_cmark",
+   "package": "pulldown-cmark-wasm",
+   "version": "0.1.0",
+   "member": "package/browser/pulldown_cmark_wasm_bg.wasm",
+   "sha256": "f598b70ebd84a52658ffc01a9f6a4bad1fbf7c17b65ad9f5b85019846df2b5f2",
+   "license": "MIT",
+   "bytes": 181479,
+   "rust_evidence": "wasm-bindgen glue"
+  },
+  {
+   "name": "R_sqlparser",
+   "package": "sqlparser-rs-wasm",
+   "version": "0.2.4",
+   "member": "package/sqlparser-rs-wasm_bg.wasm",
+   "sha256": "96d60228c9e2cb2cbc9052dfd57e18bbcba8b03ffaf6f97b0911f659f07d1a2a",
+   "license": "not stated in the package",
+   "bytes": 401496,
+   "rust_evidence": "producers section"
+  }
+ ]
+}

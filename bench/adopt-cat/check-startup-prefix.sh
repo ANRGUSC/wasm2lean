@@ -29,7 +29,8 @@ required = {
     "CatInitialMachine": ["guard_zero", "initial_stdin_fields"],
     "CatStartupPrefix": ["initialise", "constructors", "from_initial_memory"],
     "CatThreadBootstrap": ["first_thread", "first_thread_from_initial", "destructors",
-                           "first_thread_main_return", "exact_root_conditional_main"],
+                           "first_thread_main_return", "exact_root_conditional_main",
+                           "first_thread_default_shutdown", "exact_root_conditional_default_shutdown"],
     "CatMainEntryByte": ["flag_zero"],
 }
 for ns, names in required.items():

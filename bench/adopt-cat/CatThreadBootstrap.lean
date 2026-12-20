@@ -149,6 +149,77 @@ theorem exact_root_conditional_main (strict : Bool) (nan : NanChoice) (fuel : Na
     guard, mark, init, ctors, app, dtors, optK, I32.isZero_eq, BitVec.reduceBEq,
     Bool.cond_true, callRetK, decodeTuple, decodeVal]
 
+theorem first_thread_default_shutdown (strict : Bool) (nan : NanChoice) (fuel : Nat)
+    (m mf mr : Mem) (w wf : World State)
+    (start : Coreutils.f126 (Wasi.host Coreutils.module nan strict) (fuel+2) m w 1048576#32 0#32 =
+      Coreutils.f126.n1 (Wasi.host Coreutils.module nan strict) (fuel+1)
+        (oneStore (oneStore m 1623760) 1623752) w 1048560#32 0#32 1048560#32
+        1#64 0#64 0#64 1#32)
+    (fit : 1623768 ≤ m.size)
+    (main : Coreutils.f97 (Wasi.host Coreutils.module nan strict) (fuel+1)
+      (mainThreadMem m) w 1048560#32 0#32 31#32 =
+      .ok [.i32 0#32] ⟨mf, [.i32 1048560#32, .i32 0#32], wf⟩)
+    (openFlag : mf.load8 1623768 = some 0#8)
+    (fits : 1048576 ≤ mf.size)
+    (shutdown : Coreutils.f127 (Wasi.host Coreutils.module nan strict) (fuel+1)
+      (writeBytes mf 1048575 [1]) wf 1048560#32 0#32 1048575#32 =
+      .ok [] ⟨mr, [.i32 1048560#32, .i32 0#32], wf⟩) :
+    Coreutils.f126 (Wasi.host Coreutils.module nan strict) (fuel+2) m w 1048576#32 0#32 =
+      .ok [.i32 0#32] ⟨mr, [.i32 1048576#32, .i32 0#32], wf⟩ := by
+  have saved := one_store (oneStore (oneStore m 1623760) 1623752) 1623736
+    (by simp [oneStore, size_writeBytes]; omega)
+  rw [start, Coreutils.f126.n1.eq]
+  simp only [BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod, Nat.reduceAdd, saved, optK]
+  change Coreutils.f97 _ _ (mainThreadMem m) _ _ _ _ = _ at main
+  dsimp only [mainThreadMem] at main
+  rw [main]
+  have mark := byte_store_matches mf 1048575 1#8 fits
+  simp only [callRetK, decodeTuple, decodeVal, openFlag,
+    (show BitVec.setWidth 32 0#8 = 0#32 from rfl), BitVec.reduceBEq,
+    I32.ofBool, I32.isZero_eq, sealv_eq, Bool.cond_true, Bool.cond_false,
+    Coreutils.f126.n3.eq, BitVec.reduceAdd, BitVec.zero_and, optK, mark,
+    (show BitVec.setWidth 8 1#32 = 1#8 from rfl), BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod, Nat.reduceAdd]
+  rw [show writeBytes mf 1048575 [UInt8.ofNat 1] = writeBytes mf 1048575 [1] from rfl, shutdown]
+  rfl
+
+/-- Root normal return with the actually observed f127 shutdown edge. The
+    typed applet/trampoline result and precise f127 call result are explicit. -/
+theorem exact_root_conditional_default_shutdown (strict : Bool) (nan : NanChoice) (fuel : Nat)
+    (stdin : List UInt8) (mf mr : Mem) (wf : World State)
+    (main : let m := initAlloc (initGuarded (Coreutils.module.initStore (catInitial stdin)).mem)
+      Coreutils.f97 (Wasi.host Coreutils.module nan strict) (fuel+1)
+        (mainThreadMem m) ⟨catInitial stdin, []⟩ 1048560#32 0#32 31#32 =
+        .ok [.i32 0#32] ⟨mf, [.i32 1048560#32, .i32 0#32], wf⟩)
+    (unstartedShutdown : mf.load8 1623768 = some 0#8)
+    (shutdownFrame : 1048576 ≤ mf.size)
+    (shutdown : Coreutils.f127 (Wasi.host Coreutils.module nan strict) (fuel+1)
+      (writeBytes mf 1048575 [1]) wf 1048560#32 0#32 1048575#32 =
+      .ok [] ⟨mr, [.i32 1048560#32, .i32 0#32], wf⟩) :
+    Coreutils.f16 (Wasi.host Coreutils.module nan strict) (fuel+3)
+      (Coreutils.module.initStore (catInitial stdin)).mem ⟨catInitial stdin, []⟩ 1048576#32 0#32 =
+      .ok [] ⟨mr, [.i32 1048576#32, .i32 0#32], wf⟩ := by
+  let raw := (Coreutils.module.initStore (catInitial stdin)).mem
+  let m := initAlloc (initGuarded raw)
+  have sizeRaw : raw.size = 1638400 := by
+    rw [show raw.size = _ from init_memory_size _ _, CatInitialMachine.exact_mem_pages]; rfl
+  have sizeInit : m.size = 1638400 := by
+    simp only [m, initAlloc, initGuarded, size_word, sizeRaw]
+  obtain ⟨guard, mark, init⟩ := from_initial_memory strict nan (fuel+1) stdin
+  have start := first_thread_from_initial strict nan fuel stdin
+  have app := first_thread_default_shutdown strict nan fuel m mf mr ⟨catInitial stdin, []⟩ wf
+    start (by omega) main unstartedShutdown shutdownFrame shutdown
+  have ctors := constructors (Wasi.host Coreutils.module nan strict) (fuel+1)
+    m ⟨catInitial stdin, []⟩ 1048576#32 0#32
+  have dtors := destructors (Wasi.host Coreutils.module nan strict) fuel mr wf 1048576#32 0#32
+  dsimp only [m, raw] at ctors app
+  rw [show fuel+1+1 = fuel+2 from rfl] at ctors init
+  rw [Coreutils.f16.eq_succ, Coreutils.f16.n0.eq]
+  simp only [BitVec.zero_add, BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod, Nat.reduceAdd,
+    guard, mark, init, ctors, app, dtors, optK, I32.isZero_eq, BitVec.reduceBEq,
+    Bool.cond_true, callRetK, decodeTuple, decodeVal]
+
+#print axioms first_thread_default_shutdown
+#print axioms exact_root_conditional_default_shutdown
 #print axioms first_thread_main_return
 #print axioms exact_root_conditional_main
 #print axioms first_thread

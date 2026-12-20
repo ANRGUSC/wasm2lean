@@ -1000,6 +1000,23 @@ def main():
                 return t.replace('\nset_option allowUnsafeReducibility', extra + '\nset_option allowUnsafeReducibility', 1) if extra else t
             return mut
         want_a = {'div': 'residual', 'safe_div': 'proved', 'peek': 'residual', 'inc': 'proved', 'twice': 'proved'}
+        # Lean accepts an unused axiom. Its presence must still disqualify the
+        # entire certificate, including any frame or summary based on it.
+        t0 = time.time()
+        ml = ModuleLifter(pd['prove-a'], 'CtlAudit')
+        def taint(files):
+            path = 'CtlAudit.lean'
+            files[path] = files[path].replace('#w2l_audit CtlAudit',
+                                               'axiom CtlAudit.extra : False\n#w2l_audit CtlAudit')
+        ck = check.check(ml, gen, split=True, mutate=taint)
+        r = prove.run_module(ml, gen, check=ck)
+        good = (not ck['bad'] and ck['audit'] and 'CtlAudit.extra' in ck['audit']['axioms']
+                and not ck['ok'] and not r['certified'] and not any(e.get('tree') for e in r['functions'].values()))
+        rows.append({'id': 'prove-tainted-certificate', 'kind': 'control',
+                     'description': 'an unused extra axiom in a lifted module',
+                     'expected': 'Lean elaborates, audit rejects, no properties counted',
+                     'observed': 'rejected as expected' if good else 'unexpected audit or verdict',
+                     'ok': bool(good), 'seconds': round(time.time() - t0, 1)})
         for cid, desc, mut, want in (
                 ('prove-trap-conditions', 'no-trap: a division and a load can trap, a guarded division cannot', None, want_a),
                 ('prove-sorry-not-counted', 'the trap test of the division closed with `sorry`',
@@ -1043,6 +1060,20 @@ def main():
         ra = prove.run_module(ModuleLifter(pd['prove-a'], 'CtlPrA'), gen, jobs=1)
         rb = prove.run_module(ModuleLifter(pd['prove-b'], 'CtlPrB'), gen, jobs=1)
         pairs = prove.match_exports(ra['prover'].m, rb['prover'].m)
+        # Damage one summary, then compare using the retry's import. The lost
+        # export must fail, while the unrelated exports are still comparable.
+        t0 = time.time()
+        damaged = prove.run_module(ModuleLifter(pd['prove-a'], 'CtlRetry'), gen,
+                                   mutate=lambda t: t.replace('w2l_testx [f0.sx]', 'fail', 1))
+        result = prove.run_equiv(damaged, rb, pairs, gen, name='CtlCompareRetry')
+        got = {e['label']: e['status'] for e in result['pairs']}
+        again = damaged.get('again', {})
+        rows.append({'id': 'equiv-retry-isolation', 'kind': 'control',
+                     'description': 'a broken summary must not erase unrelated build comparisons',
+                     'expected': 'drop f0 only, preserve the four other verdicts',
+                     'observed': str(got), 'ok': bool(again.get('olean') and again['left_out'] == [0]
+                         and damaged['functions'][0]['no_trap']['status'] == 'failed'
+                         and got == dict(want_e, div='failed')), 'seconds': round(time.time() - t0, 1)})
         k_div = [p[0] for p in pairs].index('div')
         for cid, desc, mut, want in (
                 ('equiv-verdicts', 'equivalence: a build that traps against one that does not, and 2x against 3x, are not proved',

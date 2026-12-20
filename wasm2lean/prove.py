@@ -774,10 +774,35 @@ def equiv_file(PA, PB, pairs, name, state=True):
             spans[key] = (n + 1, n + k)
             lines += [cmd, '']
             n += k + 1
+            if mk is state_command:
+                # An optional, separately audited theorem. Do not let a projection
+                # failure affect the original whole-state verdict.
+                spans['project', idx] = (n + 1, n + 1)
+                lines += ['w2l_project_obs eqs%d as eqobs%d' % (idx, idx), '']
+                n += 2
     lines.append('end %s' % name)
     # Each comparison runs in its own worker. Never share the hypotheses of
     # concurrent comparisons via attributes on the function object.
     return '\n'.join(lines) + '\n', spans, skipped, tied, tied_sp
+
+
+def promote_observation(direct, whole_state, theorem, axioms):
+    """Keep the two proof routes visible; never silently drop state assumptions."""
+    if whole_state.get('status') != 'proved' or not axioms_ok(axioms):
+        return direct
+    projected = {
+        'status': 'proved', 'derivation': 'whole-state projection',
+        'theorem': theorem, 'axioms': axioms, 'kernel_only': set(axioms) <= STD,
+        **{k: whole_state.get(k) or [] for k in ('hyps', 'named', 'data')},
+        **{k: whole_state[k] for k in ('tied', 'tied_sp') if whole_state.get(k)},
+    }
+    # In this narrowly safe case the whole-state proof has no extra constraint
+    # or tied initial globals, so the projection can replace the direct verdict.
+    # Otherwise provide the valid conditional theorem alongside the original result.
+    scope_fields = ('hyps', 'named', 'data', 'tied', 'tied_sp')
+    if direct.get('status') != 'proved' and all(not projected.get(k) for k in scope_fields):
+        return {**projected, 'direct': direct}
+    return {**direct, 'projection': projected}
 
 
 def run_equiv(repA, repB, pairs, outdir, timeout=1800, mutate=None, name=None, state=True):
@@ -841,9 +866,17 @@ def run_equiv(repA, repB, pairs, outdir, timeout=1800, mutate=None, name=None, s
     for idx, (label, fa, fb) in enumerate(pairs):
         e = {'label': label, 'a': fa, 'b': fb,
              'kind': 'looping' if (PA.loops.get(fa) or PB.loops.get(fb)) else 'loop-free'}
-        e.update(one(idx, 'eqv%d' % idx))
+        direct = one(idx, 'eqv%d' % idx)
         if state:
-            e['state'] = one(('state', idx), 'eqs%d' % idx)
+            st = one(('state', idx), 'eqs%d' % idx)
+            scope = spans.get(('project', idx))
+            theorem = f'{name}.eqobs{idx}'
+            axioms = ax.get(theorem)
+            if (scope and usable and not timed_out and not any(scope[0] <= ln <= scope[1] for ln in bad)
+                    and axioms is not None):
+                direct = promote_observation(direct, st, theorem, axioms)
+            e['state'] = st
+        e.update(direct)
         out['pairs'].append(e)
     return out
 
@@ -1093,12 +1126,16 @@ def report_equiv(pairs):
     """Report the two independent proof attempts. Exit status uses observations."""
     for e in pairs:
         print('  %s' % e['label'])
-        for label, v in [('Observations', e), ('Whole state', e.get('state'))]:
+        rows = [('Observations', e), ('Whole state', e.get('state'))]
+        if e['status'] != 'proved':
+            rows.append(('Observation projection (whole-state assumptions)', e.get('projection')))
+        for label, v in rows:
             if not v:
                 continue
             status = v['status']
             if status == 'proved':
-                print('    %s: PROVED; %s' % (label, say_axioms(v)))
+                route = ' via ' + v['derivation'] if v.get('derivation') else ''
+                print('    %s: PROVED%s; %s' % (label, route, say_axioms(v)))
             elif status == 'not attempted':
                 print('    %s: NOT ATTEMPTED (%s)' % (label, v['why']))
                 continue

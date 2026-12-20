@@ -935,6 +935,24 @@ macro "w2l_hold_state" : tactic =>
          first | w2l_rfl_syn | w2l_state_cases)
       | exact Hold.intro _)
 
+/-- Project a checked whole-state equality to an observation equality. The
+    generated theorem quantifies exactly the source theorem's binders, including
+    all retained assumptions. A residual state proof produces no projection. -/
+open Lean Meta Elab Command in
+elab "w2l_project_obs " source:ident " as " target:ident : command => do
+  let ns ← getCurrNamespace
+  let holds := ns ++ source.getId ++ `holds
+  let name := ns ++ target.getId
+  if !(← getEnv).contains holds then return
+  runTermElabM fun _ => do
+    let prf := mkConst holds
+    forallTelescope (← inferType prf) fun args _ => do
+      let obsPrf ← instantiateMVars (← mkAppM ``FRes.obs_eq_of_state #[mkAppN prf args])
+      let ty ← instantiateMVars (← mkForallFVars args (← inferType obsPrf))
+      let val ← instantiateMVars (← mkLambdaFVars args obsPrf)
+      addDecl (.thmDecl {name := name, levelParams := [], type := ty, value := val})
+  elabCommand (← `(command| #print axioms $(mkIdent name)))
+
 /-- equality of two states (`FRes.state lo hi gsel tsel`), each function rewritten by its tree in `eqs`
     (the frame-resolved trees `f.sx`); the view drops the writes into the dead range -/
 syntax "w2l_eqs " "[" Lean.Parser.Tactic.simpLemma,* "]" : tactic

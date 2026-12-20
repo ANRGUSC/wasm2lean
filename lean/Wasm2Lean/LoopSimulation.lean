@@ -64,6 +64,13 @@ theorem loopD_run {σ : Type} (body : Config σ → Res σ) (np nr : Nat) (below
     | br l c' => cases l <;> simp [loopD, run, wasmStep, hb, ih]
     | _ => simp [loopD, run, wasmStep, hb]
 
+theorem ResultRel.getD {O : R₁ → R₂ → Prop} {a : Option R₁} {b : Option R₂}
+    (h : ResultRel O a b) {x : R₁} {y : R₂} (missing : O x y) :
+    O (a.getD x) (b.getD y) := by
+  cases h with
+  | exhausted => exact missing
+  | done result => exact result
+
 theorem relate_loopD {σ₁ σ₂ : Type}
     (bodyA : Config σ₁ → Res σ₁) (bodyB : Config σ₂ → Res σ₂)
     (npA nrA npB nrB : Nat) (belowA belowB : List Value)
@@ -74,9 +81,6 @@ theorem relate_loopD {σ₁ σ₂ : Type}
     (entry_ok : I a b) :
     O (loopD bodyA npA nrA belowA fuel a) (loopD bodyB npB nrB belowB fuel b) := by
   rw [loopD_run, loopD_run]
-  have res := run_synchronous _ _ I O step_ok fuel a b entry_ok
-  cases res with
-  | exhausted => exact exhausted
-  | done result => exact result
+  exact (run_synchronous _ _ I O step_ok fuel a b entry_ok).getD exhausted
 
 end Wasm2Lean.LoopSimulation

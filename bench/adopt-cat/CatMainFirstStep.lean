@@ -155,4 +155,14 @@ theorem main_after_actual_argv_thunk (strict : Bool) (nan : NanChoice) (fuel : N
   exact main_enters_initialized_arguments _ _ _ _ _ _ _ flag bitFit finished
 
 #print axioms main_after_actual_argv_thunk
+/-- The real argument capture and Once-cell stores preserve allocator-word loads. -/
+theorem arg_preamble_preserves_heap_word (m : Mem) (a : Nat) (above : 1624084 ≤ a) :
+    (oncePrepared (argsCallback m)).load32 a = m.load32 a := by
+  have leave (q : Mem) (p : Nat) (xs : List UInt8) (apart : p + xs.length ≤ a) :
+      (writeBytes q p xs).load32 a = q.load32 a :=
+    load32_after_away _ _ _ _ (Or.inr apart)
+  unfold argsCallback oncePrepared
+  rw [leave _ _ _ (by simp [le]; omega), leave _ _ _ (by simp; omega), leave _ _ _ (by simp [le]; omega)]
+
+#print axioms arg_preamble_preserves_heap_word
 end CatMainFirstStep

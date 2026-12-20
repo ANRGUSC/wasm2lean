@@ -20,7 +20,8 @@ from pathlib import Path
 import re
 import sys
 log = Path(sys.argv[1]).read_text()
-match = re.search(r"^'CatArgvFirstStep\.reaches_vector_allocation' depends on axioms: \[([^\]]+)\]$", log, re.M)
-if not match or not set(map(str.strip, match[1].split(","))) <= {"Classical.choice", "Quot.sound", "propext"}:
-    raise SystemExit("argv thunk kernel-only gate failed")
+for name in ("reaches_vector_allocation", "argument_size_writes_preserve_heap_word"):
+    match = re.search(r"^'CatArgvFirstStep\." + name + r"'" depends on axioms: \[([^\]]+)\]$", log, re.M)
+    if not match or not set(map(str.strip, match[1].split(","))) <= {"Classical.choice", "Quot.sound", "propext"}:
+        raise SystemExit("argv thunk kernel-only gate failed")
 PY

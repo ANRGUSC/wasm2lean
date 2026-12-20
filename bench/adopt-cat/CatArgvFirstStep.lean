@@ -47,4 +47,14 @@ theorem reaches_vector_allocation (strict : Bool) (nan : NanChoice) (fuel : Nat)
     show BitVec.ule 2147483645#32 4#32 = false from by decide]
 
 #print axioms reaches_vector_allocation
+theorem argument_size_writes_preserve_heap_word (m : Mem) (a : Nat) (above : 1624084 ≤ a) :
+    (lengths m).load32 a = m.load32 a := by
+  have leave (q : Mem) (p v : Nat) (apart : p + 4 ≤ a) :
+      (writeBytes q p (le 4 v)).load32 a = q.load32 a := by
+    apply load32_after_away
+    exact Or.inr (by simpa [le] using apart)
+  unfold lengths
+  rw [leave _ _ _ (by omega), leave _ _ _ (by omega)]
+
+#print axioms argument_size_writes_preserve_heap_word
 end CatArgvFirstStep

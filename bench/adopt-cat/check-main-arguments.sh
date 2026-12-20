@@ -25,7 +25,7 @@ from pathlib import Path
 tags = {
     "CatMainFirstStep": ("argument_once_calls_init_node", "main_enters_initialized_arguments",
                          "argument_once_installs_thunk_result", "main_argv_single_nonempty",
-                         "main_after_actual_argv_thunk"),
+                         "main_after_actual_argv_thunk", "arg_preamble_preserves_heap_word"),
     "CatArgvBridge": ("imported_sizes", "imported_bytes"),
 }
 for module, names in tags.items():

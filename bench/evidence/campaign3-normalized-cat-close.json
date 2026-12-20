@@ -1,0 +1,43 @@
+{
+  "input_identity": {
+    "raw_sha256": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+    "certified_bytes_sha256": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+    "raw_bytes": 1218610,
+    "certified_bytes": 1218610,
+    "stripped_custom_sections": false
+  },
+  "scope": [
+    17,
+    767,
+    768,
+    770,
+    773,
+    777,
+    778,
+    790
+  ],
+  "equations": 394,
+  "files": 57,
+  "audit": {
+    "theorems": 9644,
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "decode_axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "lean_wall_s": 253.89858531951904,
+  "kernel_assertions": [
+    "CatClose.preopens_already_ready: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+    "CatClose.wasi_close: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+    "CatClose.posix_close_ready: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+    "CatClose.eof_close_to_outer_loop: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+    "CatClose.outer_done_to_cleanup: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)"
+  ],
+  "remaining_normal_entry_exit": "open"
+}

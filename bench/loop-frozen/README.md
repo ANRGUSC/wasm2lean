@@ -1,9 +1,11 @@
-# First frozen memory-loop comparison: AssemblyScript fillInc
+# Frozen memory-loop comparisons: AssemblyScript fillInc and sum
 
-The original development benchmark contains this comparison under
+The original development benchmark contains both comparisons under
 `as/as_memory/asc-O0` and `as/as_memory/asc-O3`. The two modules are distinct
 but the `fillInc` symbols lower to the same normalized loop. They have
-different function indices (1 and 3). We rebuild from the original
+different function indices (1 and 3). For `sum`, indices are 0 and 1; the
+optimized binary swaps the two loop locals representing counter and sum.
+We rebuild from the original
 AssemblyScript source with the original compiler flags and check the exact
 raw byte digests before lifting either relevant export.
 
@@ -14,11 +16,16 @@ trap. It is deliberately not a statement about independent small fuel
 budgets or a claim that every execution terminates. The script is a manual
 first proof for a frozen benchmark pair, not automated invariant synthesis.
 
+The `SumProof` and `SumSufficient` modules establish both claims for `sum`,
+including matched traps on out-of-bounds reads. The two proofs reuse the
+checked signed ranking lemma. They are two frozen development comparisons,
+not held-out or push-button coverage.
+
 ```sh
 (cd tools && npm ci)
 (cd lean && lake build Wasm2Lean)
 W2L_FILL_WORK=/absolute/path/to/evidence sh bench/loop-frozen/run.sh
-python3 bench/nanoda.py FillSufficient --build-dir /absolute/path/to/evidence
+python3 bench/nanoda.py FillSufficient SumSufficient --build-dir /absolute/path/to/evidence
 ```
 
 Leave out the last line if the independent checker's executables are

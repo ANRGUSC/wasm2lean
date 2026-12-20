@@ -18,8 +18,12 @@ for level in 0 3; do
     esac
     wasm="$work/as_memory__asc-O$level.wasm"
     "$asc" bench/src/as/as_memory.ts -o "$wasm" --runtime stub "-O$level" --initialMemory 1 --exportTable
-    python3 -m wasm2lean check "$wasm" --func fillInc --keep-custom --expect-input-sha256 "$expected" \
-        -n "FillO$level" -d "$work" --timeout 1200 --report "$work/FillO$level.json"
+    for symbol in fillInc sum; do
+        if [ "$symbol" = fillInc ]; then prefix=Fill; else prefix=Sum; fi
+        name="${prefix}O$level"
+        python3 -m wasm2lean check "$wasm" --func "$symbol" --keep-custom --expect-input-sha256 "$expected" \
+            -n "$name" -d "$work" --timeout 1200 --report "$work/$name.json"
+    done
 done
 (
     cd "$work"
@@ -27,7 +31,7 @@ done
     export ELAN_TOOLCHAIN="$(cat "$root/lean/lean-toolchain")"
     lean=lean
     if [ -n "${LEAN_BIN:-}" ]; then lean="$LEAN_BIN/lean"; fi
-    for p in FillProof FillSufficient; do
+    for p in SignedLoopRank FillProof FillSufficient SumProof SumSufficient; do
         cp "$root/bench/loop-frozen/$p.lean" "$work/$p.lean"
         "$lean" -o "$p.olean" "$p.lean"
     done

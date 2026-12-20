@@ -1,23 +1,8 @@
 import FillProof
+import SignedLoopRank
 open Wasm2Lean
 namespace FillSufficient
-
-private def rank (n i : BitVec 32) : Nat := (n.toInt - i.toInt).toNat
-
-private theorem rank_down (n i : BitVec 32) (h : i.slt n = true) :
-    rank n (i + 1#32) < rank n i := by
-  have lt : i.toInt < n.toInt := BitVec.slt_iff_toInt_lt.mp h
-  have upper : n.toInt < 2147483648 := BitVec.toInt_lt
-  have low : -2147483648 ≤ i.toInt := by
-    have bound := BitVec.le_toInt (x := i)
-    exact bound
-  have inc : (i + 1#32).toInt = i.toInt + 1 := by
-    rw [BitVec.toInt_add]
-    change (i.toInt + 1).bmod 4294967296 = i.toInt + 1
-    apply Int.bmod_eq_of_le <;> omega
-  unfold rank
-  rw [inc]
-  omega
+open SignedLoopRank
 
 private def step {σ : Type} (w : World σ) (p n v : BitVec 32) :
     Mem × BitVec 32 → LoopSimulation.Action (Mem × BitVec 32) (FRes σ)
@@ -27,9 +12,6 @@ private def step {σ : Type} (w : World σ) (p n v : BitVec 32) :
       | none => .done (.trap ⟨m, [], w⟩)
       | some m' => .next (m', i+1#32)
     else .done (.ok [] ⟨m, [], w⟩)
-
-private theorem branch (b : Bool) : I32.isZero (I32.ofBool b) = !b := by
-  cases b <;> simp [I32.isZero, I32.ofBool, sealv_eq]
 
 private theorem exactLoop {σ : Type} (host : Host σ) (w : World σ) (f : Nat)
     (p n v : BitVec 32) :

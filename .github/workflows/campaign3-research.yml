@@ -68,8 +68,8 @@ jobs:
           work="$RUNNER_TEMP/frozen-fill"
           export W2L_FILL_WORK="$work"
           sh bench/loop-frozen/run.sh
-          python3 bench/nanoda.py FillSufficient --build-dir "$work" --name "$RUN-loop" --threads 2
-          cp "$work/FillO0.json" "$work/FillO3.json" "bench/results/$RUN-loop/"
+          python3 bench/nanoda.py FillSufficient SumSufficient --build-dir "$work" --name "$RUN-loop" --threads 2
+          cp "$work/FillO0.json" "$work/FillO3.json" "$work/SumO0.json" "$work/SumO3.json" "bench/results/$RUN-loop/"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -27,7 +27,7 @@ sha256sum "$module"
 expected="$(sha256sum "$module" | cut -d ' ' -f 1)"
 ```
 
-For a checkout-path-independent input on the tested Linux toolchain, use `sh bench/adopt-cat/build-normalized.sh /absolute/path/to/uutils /absolute/path/to/target`. Two same-worker clean builds from different checkout and target directories produced byte-identical output. Its digest is distinct from both non-normalized builds recorded below; do not reuse their certificates for it.
+For a checkout-path-independent input on the tested Linux toolchain, use `sh bench/adopt-cat/build-normalized.sh /absolute/path/to/uutils /absolute/path/to/target`. Two same-worker clean builds from different checkout and target directories produced byte-identical output. The normalized bytes also received their own four-function exact certificate and the same nine checked boundary statements. Their digest is distinct from both non-normalized builds recorded below; do not reuse those certificates for it. See the [normalized build evidence](../bench/evidence/campaign3-normalized-cat-shims.json).
 
 Install the Wasm2Lean wheel in a new virtual environment and change to an empty
 working directory. Install elan first so `lake` is on PATH. No application
@@ -94,7 +94,8 @@ Replay those exact guest boundary contracts with the packaged CLI:
 
 ```sh
 WASM2LEAN_CLI=/absolute/path/to/clean/bin/wasm2lean \
-  sh /absolute/path/to/wasm2lean/bench/adopt-cat/check-wrappers.sh "$module" wrapper-cert
+  sh /absolute/path/to/wasm2lean/bench/adopt-cat/check-wrappers.sh "$module" wrapper-cert local
+# For the module built with build-normalized.sh, use normalized instead of local.
 ```
 
 The script refuses a binary other than the recorded SHA-256. The scope

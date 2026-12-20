@@ -49,6 +49,7 @@ def EACCES : Nat := 2
 def EBADF : Nat := 8
 def EEXIST : Nat := 20
 def EFAULT : Nat := 21
+def EFBIG : Nat := 22
 def EINVAL : Nat := 28
 def EISDIR : Nat := 31
 def ENAMETOOLONG : Nat := 37
@@ -102,6 +103,8 @@ structure State where
   /-- Host-observed directory sizes at the snapshot boundary, including `[]` for
       the preopen. No POSIX filesystem allocation rule is assumed. -/
   directorySizes : List (Path × Nat) := []
+  /-- Logical file size limit for the virtual allocation operation. -/
+  maxFileAllocationBytes : Nat := 16 * 1024 * 1024
   /-- the descriptor table: `fds[n]` is descriptor `n` -/
   fds : List (Option Fd)
   /-- name of the preopened directory (descriptor 3) -/
@@ -397,6 +400,25 @@ def fdFilestatSetSize (s : State) (fd size : Nat) : Out :=
   | some _ => fail s EINVAL
   | none => fail s EBADF
 
+/-- `fd_allocate` on a virtual regular file. The allocated extent becomes part
+    of the logical file, zero-filled where it extends the file. Existing bytes
+    and the position of the descriptor are preserved. The model does not
+    reserve physical disk blocks; the bound is an explicit host resource policy. -/
+def fdAllocate (s : State) (fd off len : Nat) : Out :=
+  match getFd s fd with
+  | some ⟨.file i, _, _, _⟩ =>
+    match s.files[i]? with
+    | some f =>
+      let last := off + len
+      if len = 0 then fail s EINVAL
+      else if last ≤ f.data.length then ⟨ESUCCESS, [], s, false⟩
+      else if last ≤ s.maxFileAllocationBytes then fdFilestatSetSize s fd last
+      else fail s EFBIG
+    | none => fail s EBADF
+  | some ⟨.dir _, _, _, _⟩ => fail s EBADF
+  | some _ => fail s ESPIPE
+  | none => fail s EBADF
+
 /-- `fd_prestat_get(fd, buf)`: tag 0 (directory) and the length of its name -/
 def fdPrestatGet (s : State) (fd p : Nat) : Out :=
   match getFd s fd with
@@ -601,7 +623,7 @@ def fdNop (s : State) (fd : Nat) : Out :=
 
 inductive Fn
   | argsGet | argsSizesGet | environGet | environSizesGet | clockResGet | clockTimeGet
-  | fdAdvise | fdClose | fdDatasync | fdFdstatGet | fdFdstatSetFlags | fdFilestatGet | fdFilestatSetSize
+  | fdAdvise | fdAllocate | fdClose | fdDatasync | fdFdstatGet | fdFdstatSetFlags | fdFilestatGet | fdFilestatSetSize
   | fdPread | fdPrestatGet | fdPrestatDirName | fdPwrite | fdRead | fdReaddir | fdSeek | fdSync | fdTell | fdWrite
   | pathCreateDirectory | pathFilestatGet | pathOpen | pathRemoveDirectory | pathRename | pathUnlinkFile
   | procExit | randomGet | schedYield
@@ -610,7 +632,7 @@ inductive Fn
 def Fn.names : List (String × Fn) :=
   [("args_get", .argsGet), ("args_sizes_get", .argsSizesGet), ("environ_get", .environGet),
    ("environ_sizes_get", .environSizesGet), ("clock_res_get", .clockResGet), ("clock_time_get", .clockTimeGet),
-   ("fd_advise", .fdAdvise), ("fd_close", .fdClose), ("fd_datasync", .fdDatasync), ("fd_fdstat_get", .fdFdstatGet),
+   ("fd_advise", .fdAdvise), ("fd_allocate", .fdAllocate), ("fd_close", .fdClose), ("fd_datasync", .fdDatasync), ("fd_fdstat_get", .fdFdstatGet),
    ("fd_fdstat_set_flags", .fdFdstatSetFlags), ("fd_filestat_get", .fdFilestatGet),
    ("fd_filestat_set_size", .fdFilestatSetSize), ("fd_pread", .fdPread),
    ("fd_prestat_get", .fdPrestatGet), ("fd_prestat_dir_name", .fdPrestatDirName), ("fd_pwrite", .fdPwrite),
@@ -633,6 +655,7 @@ def Fn.table : List (List Nat × Fn) :=
    ([99, 108, 111, 99, 107, 95, 114, 101, 115, 95, 103, 101, 116], .clockResGet),
    ([99, 108, 111, 99, 107, 95, 116, 105, 109, 101, 95, 103, 101, 116], .clockTimeGet),
    ([102, 100, 95, 97, 100, 118, 105, 115, 101], .fdAdvise),
+   ([102, 100, 95, 97, 108, 108, 111, 99, 97, 116, 101], .fdAllocate),
    ([102, 100, 95, 99, 108, 111, 115, 101], .fdClose),
    ([102, 100, 95, 100, 97, 116, 97, 115, 121, 110, 99], .fdDatasync),
    ([102, 100, 95, 102, 100, 115, 116, 97, 116, 95, 103, 101, 116], .fdFdstatGet),
@@ -698,6 +721,7 @@ def access (fn : Fn) (args : List Value) (m : Mem) (s : State) : Option Access :
   | .clockResGet, [.i32 _, .i32 p] => some { writes := [(p.toNat, 8)] }
   | .clockTimeGet, [.i32 _, .i64 _, .i32 p] => some { writes := [(p.toNat, 8)] }
   | .fdAdvise, [.i32 _, .i64 _, .i64 _, .i32 _] => some {}
+  | .fdAllocate, [.i32 _, .i64 _, .i64 _] => some {}
   | .fdClose, [.i32 _] => some {}
   | .fdDatasync, [.i32 _] => some {}
   | .fdFdstatGet, [.i32 _, .i32 p] => some { writes := [(p.toNat, 24)] }
@@ -750,6 +774,7 @@ def call (fn : Fn) (args : List Value) (m : Mem) (s : State) : Option Out :=
   | .clockResGet, [.i32 id, .i32 p] => some (clockResGet s id.toNat p.toNat)
   | .clockTimeGet, [.i32 id, .i64 _, .i32 p] => some (clockTimeGet s id.toNat p.toNat)
   | .fdAdvise, [.i32 fd, .i64 _, .i64 _, .i32 _] => some (fdNop s fd.toNat)
+  | .fdAllocate, [.i32 fd, .i64 off, .i64 len] => some (fdAllocate s fd.toNat off.toNat len.toNat)
   | .fdClose, [.i32 fd] => some (fdClose s fd.toNat)
   | .fdDatasync, [.i32 fd] => some (fdNop s fd.toNat)
   | .fdFdstatGet, [.i32 fd, .i32 p] => some (fdFdstatGet s fd.toNat p.toNat)

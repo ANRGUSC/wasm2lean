@@ -29,7 +29,7 @@ variable {σ : Type}
 
 /-- whether a function of the standard returns something through the memory of its caller -/
 def Fn.writes : Fn → Bool
-  | .fdAdvise | .fdClose | .fdDatasync | .fdFdstatSetFlags | .fdFilestatSetSize | .fdSync
+  | .fdAdvise | .fdAllocate | .fdClose | .fdDatasync | .fdFdstatSetFlags | .fdFilestatSetSize | .fdSync
   | .pathCreateDirectory | .pathRemoveDirectory | .pathRename | .pathUnlinkFile | .procExit | .schedYield => false
   | _ => true
 

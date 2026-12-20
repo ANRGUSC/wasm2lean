@@ -1309,6 +1309,62 @@ regression, Rust properties, large modules and independent checks have
 separate workflows that can be started manually. Fresh run names isolate
 benchmark results from committed reports.
 
+The full regression runs 31 steps in 17 groups. Two runs exercised the
+lookup and equation-file changes, first on `ad05520` and then on `a0bc07b`
+after the final H merge. Wall time below sums the steps, many of which
+ran concurrently. Peak memory is the largest RSS of a single process.
+
+| Run | Steps passed | Wall seconds | CPU seconds | Peak MB | Individual changes |
+|---|---:|---:|---:|---:|---|
+| [Before final H merge](results/c2-I-regression/REGRESSION.md) | 30 / 31 | 29,134 | 60,406 | 7,173 | [None](results/c2-I-regression/comparison.txt) |
+| [After final H merge](results/full-50584470611-regression/REGRESSION.md) | 30 / 31 | 27,733 | 56,960 | 7,174 | [One gain, zero losses](results/full-50584470611-regression/comparison.txt) |
+
+The post-merge run reproduced the original corpus equivalence proofs for
+1,018 / 1,060 loop-free development pairs and 126 / 141 held-out pairs.
+Both interpreters passed 27,177 core commands and both linking interpreters
+passed 27,590. All four had zero failures. The controls covered 110 cases
+and four stress tests. The trap suite detected all 13 deliberately incorrect
+variants and passed on the unchanged model.
+
+The strict WASI check requires all 62 held-out cases. The kernel accepted
+all 62, and 58 agreed with both runtimes. The four disagreements are
+`c_stat`, built with WASI SDK `-O2` and Zig CC `-Os`, each with and without
+data. The model gives the directory size as zero. Both runtimes report
+the host filesystem's value. This is the same gap as in section F.
+
+The [item comparison](campaign_totals.py) checks the module and item names,
+build configuration and vector counts before comparing lifting, certification
+and agreement separately. It covers 20,688 items and 62,064 verdicts per run.
+The 3,359 held-out generated exports are outside these regression steps.
+On the second run only, the unoptimised Rust WASI allocator's `long` case
+finished within 120 seconds. Both reference runtimes agreed with it.
+The [new result](results/full-50584470611-rustwasi-dev/summary.txt) is
+408 / 408. The campaign table keeps the original 407 / 408.
+
+The rows marked “uncommitted changes” reflect rebuilt manifests. Compared
+with the tracked files, 42 float builds, 20 WASI builds and six linked
+submodules changed byte counts. The linking group also regenerated its
+fuzz inputs from seed 0. The input lists and split assignments for the
+seven tracks stayed fixed. See the manifest diffs and logs from the
+[first](https://github.com/ANRGUSC/wasm2lean/actions/runs/50578708530)
+and [second](https://github.com/ANRGUSC/wasm2lean/actions/runs/50584470611)
+runs. Both sets of held-out repeats are in the [touch log](results/HELDOUT_TOUCHES.log).
+
+To check the published run locally, use the following commands. The first
+reports losses relative to the original results. The second recomputes
+all 31 decisions from the logs and exits with status 1 for the WASI miss.
+
+```sh
+python3 bench/campaign_totals.py --compare full-50584470611
+python3 bench/regress.py --name full-50584470611 --recheck
+```
+
+For a fresh workflow run, extract each artifact into its own
+`regression-GROUP` directory under `ARTIFACTS`. Run
+`python3 bench/collect_regression.py ARTIFACTS --name full-RUN_ID`
+with the numeric workflow run ID. The collector checks commands, revisions,
+held-out entries and step coverage before combining the results.
+
 ### Not done
 
 #### Semantics and independent checking

@@ -1207,6 +1207,32 @@ The CLI test also found that elan could lose the toolchain selection outside
 the project directory. Both fixes passed the complete fast suite in
 [CI](https://github.com/ANRGUSC/wasm2lean/actions/runs/50581080358).
 
+### Integration regression
+
+The [preliminary run](bench/results/c2-I-regression/REGRESSION.md) on
+`ad05520` and the [final run](bench/results/full-50584470611-regression/REGRESSION.md)
+on `a0bc07b` each exercised all 31 steps. The latter revision merges the final
+H commit `cfe6df5`. Each run used 17 isolated jobs with the same step commands.
+Both recorded every held-out repeat and passed 30 steps. The strict held-out
+WASI step still requires 62 / 62. It reported 58 / 62, with the same four
+`c_stat` directory-size disagreements as in F. The official WASI suite again
+certified all 72 and matched both reference runtimes on 40.
+
+After verifying the artifact digests, we recomputed each verdict from the
+logs. The [final comparison](bench/results/full-50584470611-regression/comparison.txt)
+also checked 62,064 individual verdicts over 20,688 items against the frozen
+runs. The pre-merge check had no changes. The final check gained one runtime
+agreement on the `long` case of `w_alloc_stress` at `rustc-O0` under the same
+120-second limit. No other verdict changed. The original denominator and
+first-touch figures stand. The two full runs retain all step logs, and
+the final run includes the per-item JSON. See [section I](bench/RESULTS.md#regression-and-ci)
+for the manifest differences, timing and replay commands.
+
+The tutorial now checks the exit status for both a comparison with two
+unattempted loops and a comparison restricted to two proved exports.
+We also installed the editable CLI in a new environment and replayed
+the certification, property and theorem commands outside the checkout.
+
 ### Independent proof checks
 
 At `d0fb589`, Lean checked the tutorial and the 1,276,455-byte development

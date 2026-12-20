@@ -109,7 +109,7 @@ def compare(name):
             total += size
             gained += len(gains)
             lost += len(losses)
-    print(f'{commit[:7]}: {total} items, {total * len(METRICS)} verdicts, {gained} gains, {lost} losses')
+    print(f'{commit[:7]}: {total} items, {total * len(METRICS)} verdicts, gains {gained}, losses {lost}')
     return lost
 
 

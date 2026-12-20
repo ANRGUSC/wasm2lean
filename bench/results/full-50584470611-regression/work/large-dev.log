@@ -1,0 +1,12 @@
+== large track, dev split, run full-50584470611-large-dev ==
+modules: 8/8 clean   programs: 8
+items (exported functions): 15586
+  lifted completely     15586  100.00%
+  kernel-certified      15586  100.00%
+  agree with V8         15586  100.00%
+  ALL THREE             15586  100.00%
+  large clang-O2           15586/15586
+equations checked: 156393   wasm instructions lifted: 1489574   vectors: 249376 (traps: 0)
+frame contracts (kernel-checked effect other than "anything"): 22495 of 22495 functions  100.00%   [pure 17916, writes 4579]
+time: lift 13.3s  lean 2317.5s  difftest 1395.0s
+wall time: 3736s

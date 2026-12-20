@@ -1,0 +1,18 @@
+== rustwasi dev, run full-50584470611-rustwasi-dev, commit a0bc07b ==
+modules: 48   programs: 16   programs whose every run agrees with Node and wasmtime: 16
+items (module x case): 408
+  lifted completely          408  100.00%
+  kernel-certified           408  100.00%
+  agree with both runtimes   408  100.00%
+  ALL THREE                  408  100.00%
+  rust  rustc-O0                136/136 
+  rust  rustc-O2                136/136 
+  rust  rustc-Oz-lto            136/136 
+functions: 15983   equations checked: 138641   wasm instructions lifted: 1552616
+frame contracts, nothing assumed about the imports (effect other than "anything"): 4600 of 15983 functions  28.78%
+frame contracts for every host that satisfies the WASI interface contract: 15983 of 15983 functions  100.00%   [pure 1297, writes 2616, writes+globals 516, writes+grows 48, writes+grows+globals 11506]
+host-interaction report: 96 exported functions; of 678 (export, import) pairs, 0 are proved "never called"
+time: lean 4732s (cpu 4817s)   differential runs 213s
+outcomes on the model: exit 273, trap 135
+host calls on the model: 6600   calls that were given a pointer out of bounds: 0
+wall time: 2498s

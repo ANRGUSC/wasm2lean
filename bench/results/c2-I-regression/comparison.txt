@@ -11,4 +11,4 @@ rust-heldout         230 items  +0  -0
 rustwasi-dev         408 items  +0  -0
 rustwasi-heldout     105 items  +0  -0
 large-dev          15586 items  +0  -0
-ad05520: 20688 items, 62064 verdicts, 0 gains, 0 losses
+ad05520: 20688 items, 62064 verdicts, gains 0, losses 0

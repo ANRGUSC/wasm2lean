@@ -127,7 +127,7 @@ The acceptance gate still requires proving entry from actual `_start`, establish
 
 ## Typed startup dispatch
 
-The exact compiled startup trampoline at function 97 resolves table slot 31 to coreutils main (99), and the typed applet table resolves slot 96 to cat (17). Lean checks both table signatures and the trampoline's actual propagation of a typed main result. This establishes the direct typed targets, not that no-options argv chooses slot 96 or that startup establishes all loop-header invariants. `sh bench/adopt-cat/check-entry.sh "$module" entry-cert` replays the canonical four-function intake.
+The exact compiled startup trampoline at function 97 resolves table slot 31 to coreutils main (99), and the typed applet table resolves slot 96 to cat (17). Lean checks both table signatures and the trampoline's actual propagation of a typed main result. Other checked compositions cover the one-time restart guard, normal root return under explicit constructor/main/destructor results, locale sentinel and selector fetch, `cat` argument-frame allocation/stores and dispatch, and the prepared main return. The unchanged normalized guest also passed empty, 13-byte, and 65,792-byte no-options smoke inputs separately; these are tests, not proofs. This establishes the direct typed targets, not that no-options argv chooses slot 96 or that startup establishes all loop-header invariants. `sh bench/adopt-cat/check-entry.sh "$module" entry-cert` replays the canonical four-function intake.
 
 ## Functional proof gate (open)
 

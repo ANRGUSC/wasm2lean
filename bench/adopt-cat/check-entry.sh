@@ -12,6 +12,7 @@ mkdir -p "$out"
   --ready-schedule -j 2 --profile "$out/entry-profile.json" --report "$out/entry-lift.json"
 "$cli" lean "$here/CatEntry.lean" -d "$out" --timeout 300 > "$out/entry-axioms.log"
 cat "$out/entry-axioms.log"
-for name in main_slot applet_slot trampoline_main; do
+for name in main_slot applet_slot trampoline_main start_guard start_zero_return \
+  dispatch_cat main_ready_return select_cat_after_locale; do
   grep -Fq "CatEntry.$name: proved, kernel only" "$out/entry-axioms.log"
 done

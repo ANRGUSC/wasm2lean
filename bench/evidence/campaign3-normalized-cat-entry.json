@@ -29,9 +29,22 @@
   },
   "lean_wall_s": 246.7802402973175,
   "kernel_assertions": [
-    "CatEntry.main_slot",
-    "CatEntry.applet_slot",
-    "CatEntry.trampoline_main"
+    "CatEntry.main_slot: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+    "CatEntry.applet_slot: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+    "CatEntry.trampoline_main: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+    "CatEntry.start_guard: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+    "CatEntry.start_zero_return: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+    "CatEntry.dispatch_cat: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+    "CatEntry.main_ready_return: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+    "CatEntry.select_cat_after_locale: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)"
   ],
-  "note": "The verified table lookup and trampoline compose when main returns a typed result. A no-options argv selection, allocator/init invariants, and normal _start composition remain open."
+  "note": "Explicit conditional stages: _start initial guard and normal root return; typed trampoline; locale-aware selector fetch and argument-frame applet dispatch; prepared Rust main return. A proof that no-options argv establishes all these premises and the loop/header plus normal shutdown remains open.",
+  "smoke_only": {
+    "same_canonical_hash": true,
+    "successful_exact_stdout_input_sizes": [
+      0,
+      13,
+      65792
+    ]
+  }
 }

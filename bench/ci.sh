@@ -30,6 +30,7 @@ step "1  python sources"
 python3 -m compileall -q wasm2lean bench || fail=1
 python3 bench/test_regress.py || fail=1
 python3 bench/test_rust_report.py || fail=1
+python3 -m unittest bench.test_equiv_report || fail=1
 
 step "2  lean library and runners"
 (cd lean && lake build Wasm2Lean w2lrun w2lspec w2lwasi w2llink) || { echo "the Lean build failed"; exit 1; }

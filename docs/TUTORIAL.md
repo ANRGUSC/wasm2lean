@@ -163,18 +163,44 @@ whether the two binaries behave the same:
 ```console
 $ wasm2lean equiv docs/tutorial/tut-O0.wasm docs/tutorial/tut.wasm
 docs/tutorial/tut-O0.wasm  against  docs/tutorial/tut.wasm
-  NOT ATTEMPTED  fill                     first build: loop (looping)
-  NOT ATTEMPTED  gcd                      first build: loop (looping)
-  PROVED         midpoint                 2 hypotheses (hsp, hmem); axioms: Classical.choice, Quot.sound, propext (kernel only)
-      and on the whole state (memory outside the stack frames, globals): PROVED; axioms: Classical.choice, Quot.sound, propext (kernel only)
-  PROVED         plain_div                2 hypotheses (hsp, hmem); axioms: Classical.choice, Quot.sound, propext (kernel only)
-      and on the whole state (memory outside the stack frames, globals): PROVED; axioms: Classical.choice, Quot.sound, propext (kernel only)
-  PROVED         safe_div                 2 hypotheses (hsp, hmem); axioms: Classical.choice, Quot.sound, propext (kernel only)
-      and on the whole state (memory outside the stack frames, globals): PROVED; axioms: Classical.choice, Quot.sound, propext (kernel only)
-  PROVED         sat_add                  2 hypotheses (hsp, hmem); axioms: Classical.choice, Quot.sound, propext (kernel only)
-      and on the whole state (memory outside the stack frames, globals): PROVED; axioms: Classical.choice, Quot.sound, propext (kernel only)
-6 exported functions in common: 4 proved equivalent, 0 not proved, 2 not attempted; without loops: 4 of 4 proved
-4 of them also on the whole state
+  fill
+    Observations: NOT ATTEMPTED (first build: loop)
+    Whole state: NOT ATTEMPTED (first build: loop)
+  gcd
+    Observations: NOT ATTEMPTED (first build: loop)
+    Whole state: NOT ATTEMPTED (first build: loop)
+  midpoint
+    Observations: PROVED; axioms: Classical.choice, Quot.sound, propext (kernel only)
+      Required hypotheses: hsp, hmem
+      Initially equal stack pointers (first, second): [(0, 0)]
+    Whole state: PROVED; axioms: Classical.choice, Quot.sound, propext (kernel only)
+      Required hypotheses: hsp, hmem
+      Initially equal globals (first, second): [(0, 0)]
+  plain_div
+    Observations: PROVED; axioms: Classical.choice, Quot.sound, propext (kernel only)
+      Required hypotheses: hsp, hmem
+      Initially equal stack pointers (first, second): [(0, 0)]
+    Whole state: PROVED; axioms: Classical.choice, Quot.sound, propext (kernel only)
+      Required hypotheses: hsp, hmem
+      Initially equal globals (first, second): [(0, 0)]
+  safe_div
+    Observations: PROVED; axioms: Classical.choice, Quot.sound, propext (kernel only)
+      Required hypotheses: hsp, hmem
+      Initially equal stack pointers (first, second): [(0, 0)]
+    Whole state: PROVED; axioms: Classical.choice, Quot.sound, propext (kernel only)
+      Required hypotheses: hsp, hmem
+      Initially equal globals (first, second): [(0, 0)]
+  sat_add
+    Observations: PROVED; axioms: Classical.choice, Quot.sound, propext (kernel only)
+      Required hypotheses: hsp, hmem
+      Initially equal stack pointers (first, second): [(0, 0)]
+    Whole state: PROVED; axioms: Classical.choice, Quot.sound, propext (kernel only)
+      Required hypotheses: hsp, hmem
+      Initially equal globals (first, second): [(0, 0)]
+6 exported functions in common
+Observations: 4 of 6 proved, 0 not proved, 2 not attempted
+Whole state: 4 of 6 proved, 0 not proved, 2 not attempted
+Loop-free observations: 4 of 4 proved
 statement: for the same arguments, memory, host state, stack pointer and values of the globals that
   correspond (the stack pointer, globals exported under one name, the others in order), the two functions
   give the same results, trap or exit code, and host trace (`FRes.obs`); "on the whole state"
@@ -186,12 +212,12 @@ statement: for the same arguments, memory, host state, stack pointer and values 
 The unoptimised build keeps its variables in a stack frame in memory; the optimised one
 does not touch memory at all. The two hypotheses say the stack pointer leaves room for
 that frame (`hsp`) and lies inside the memory (`hmem`); under them the two builds return
-the same values and trap on the same inputs. The second line of each function is a
-stronger theorem covering the memory outside the stack frame and the corresponding
-globals. The theorem leaves the contents of the stack frame unconstrained and allows
+the same values and trap on the same inputs. For each export, the CLI lists the hypotheses of each proof independently.
+The whole-state theorem also covers memory outside the stack frame and the
+corresponding globals. The theorem leaves the contents of the stack frame unconstrained and allows
 the stack pointer exception on a trap or exit described above.
 
-The comparison exits with status 1 because `gcd` and `fill` still have open
+The exit status reflects the observational proofs. Here it is 1 because `gcd` and `fill` still have open
 goals. To check just two exports in a script, select them explicitly and
 write their files to a separate directory so step 6 keeps all its summaries.
 This command exits with status 0.

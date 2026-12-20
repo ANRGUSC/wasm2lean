@@ -6,6 +6,7 @@ intentionally incomplete. An unresolved pair is not an inequivalence result.
 """
 import argparse
 from collections import Counter
+from heapq import heappop, heappush
 from itertools import islice, permutations
 import json
 from pathlib import Path
@@ -92,19 +93,73 @@ end CampaignLockstep
 
 
 def align(lshape, rshape, limit):
-    _, _, lp, la, lc = lshape
-    _, _, rp, ra, rc = rshape
+    le, _, lp, la, lc = lshape
+    re_, _, rp, ra, rc = rshape
     if la != ra or len(lp) != len(rp):
         raise ValueError("parameter shapes differ")
     n = len(lp)
+    if n > 48:
+        raise ValueError("local correspondence search exceeds 48 live operands")
+    lt = [ty for _, ty in lp]
+    rt = [ty for _, ty in rp]
+    if Counter(lt) != Counter(rt):
+        raise ValueError("typed live-operand histograms differ")
+
+    # Contents of a split loop body may appear in successor node equations,
+    # not in the header itself. The original small exhaustive ranking is
+    # kept unchanged; the larger heuristic also looks at those node uses.
+    refs = r"\b(?:a|l|sp|g)\d+\b"
     if n > 6:
-        raise ValueError("local correspondence search exceeds six live operands")
-    candidates = (p for p in permutations(range(n))
-                  if all(lp[j][1] == rp[i][1] for i, j in enumerate(p)))
+        if le:
+            lc = Counter(x for _, eq in le.values() for x in re.findall(refs, eq))
+        if re_:
+            rc = Counter(x for _, eq in re_.values() for x in re.findall(refs, eq))
+
     def score(p):
         return (sum(abs(lc[lp[j][0]] - rc[rp[i][0]]) for i, j in enumerate(p)),
                 sum(i != j for i, j in enumerate(p)), p)
-    return islice(sorted(candidates, key=score), limit)
+
+    if n <= 6:
+        candidates = (p for p in permutations(range(n))
+                      if all(lt[j] == rt[i] for i, j in enumerate(p)))
+        return islice(sorted(candidates, key=score), limit)
+
+    # Monotonic use-count matching in each type class minimizes the first
+    # (absolute count-difference) component. It is only a search heuristic:
+    # Lean checks the actual equivalence and no candidate is itself evidence.
+    best = [None] * n
+    for ty in sorted(set(lt)):
+        left = sorted((i for i, t in enumerate(lt) if t == ty),
+                      key=lambda i: (lc[lp[i][0]], i))
+        right = sorted((i for i, t in enumerate(rt) if t == ty),
+                       key=lambda i: (rc[rp[i][0]], i))
+        for i, j in zip(right, left, strict=True):
+            best[i] = j
+
+    def neighborhood():
+        pending, seen = [], set()
+
+        def enqueue(p):
+            if p not in seen:
+                seen.add(p)
+                heappush(pending, score(p))
+
+        enqueue(tuple(best))
+        if lt == rt:
+            enqueue(tuple(range(n)))
+        for _ in range(limit):
+            if not pending:
+                return
+            _, _, p = heappop(pending)
+            yield p
+            for i in range(n):
+                for j in range(i + 1, n):
+                    if rt[i] == rt[j]:
+                        q = list(p)
+                        q[i], q[j] = q[j], q[i]
+                        enqueue(tuple(q))
+
+    return neighborhood()
 
 
 def checked_axes(output, theorem="whole_result_shared_fuel"):
@@ -126,6 +181,89 @@ def raw_invocation(text, full_name):
     return module + ".module", index, args, store
 
 
+def countdown_ranked_proof(shared_source, left, right, ltext, rtext, lshape):
+    """Propose a non-wrapping unsigned decrement rank; Lean checks every edge."""
+    eqs, header_name, params, entries, _ = lshape
+    eq = eqs[header_name + ".eq_succ"][1]
+    match = re.search(r"I32\.isZero \(I32\.ofBool \((l\d+) == 0#32\)\)", eq)
+    if not match:
+        raise ValueError("no supported signed or unsigned countdown guard")
+    counter = match[1]
+    incoming = "a" + counter[1:]
+    if (counter, "BitVec 32") not in params or (incoming, "BitVec 32") not in entries:
+        raise ValueError("countdown counter is not a supported incoming word")
+    lm, li, la, ls = raw_invocation(ltext, left)
+    rm, ri, ra, rs = raw_invocation(rtext, right)
+    header = left + header_name
+    bind = lambda pp: " ".join(f"({n} : {t})" for n, t in pp)
+    args = lambda pp: " ".join(n for n, _ in pp)
+    nodes = [left + name[:-3] for name in eqs if name.startswith(".n") and name.endswith(".eq")]
+    rules = ", ".join(n + ".eq" for n in nodes)
+    opaque = " ".join([header] + nodes)
+    after = " ".join(f"({counter} - 1#32)" if n == counter else "_" for n, _ in params)
+    newline_rules = ", " + rules if rules else ""
+    script = shared_source + f"""
+namespace CampaignLockstep
+set_option linter.unusedSimpArgs false
+attribute [local irreducible] {opaque}
+
+private theorem countdown_aux {{σ : Type}} (host : Host σ) (fuel : Nat) :
+    ∀ lf (mem : Mem) (w : World σ) {bind(params)},
+      {counter}.toNat < lf →
+      FRes.isOof ({header} host fuel lf mem w {args(params)}) = false := by
+  intro lf
+  induction lf with
+  | zero => intros; omega
+  | succ lf ih =>
+    intro mem w {args(params)} bound
+    refine (congrArg (fun z : FRes σ => FRes.isOof z)
+      ({header}.eq_succ host fuel lf mem w {args(params)})).trans ?_
+    cases hs : ({counter} == 0#32) with
+    | true =>
+      simp only [I32.isZero_ofBool, hs, Bool.not_true, Bool.cond_false{newline_rules}, FRes.isOof]
+    | false =>
+      have nz : {counter} ≠ 0#32 := beq_eq_false_iff_ne.mp hs
+      have one : (1#32).toNat ≤ {counter}.toNat := by
+        change 1 ≤ {counter}.toNat
+        by_cases h0 : {counter}.toNat = 0
+        · exact False.elim (nz (BitVec.eq_of_toNat_eq (by simpa using h0)))
+        · omega
+      have smaller : ({counter} - 1#32).toNat < lf := by
+        rw [BitVec.toNat_sub_of_le one]
+        have hpos : 1 ≤ {counter}.toNat := one
+        change {counter}.toNat - 1 < lf
+        omega
+      simp only [I32.isZero_ofBool, hs, Bool.not_false, Bool.cond_true{newline_rules}]
+      exact ih _ w {after} smaller
+
+/-- Whole-result equivalence at independently adequate fuel for an unsigned
+counts-to-zero loop, including no fuel exhaustion at these bounds. -/
+theorem whole_result_independent_fuel {{σ : Type}} (host : Host σ) (mem : Mem) (w : World σ)
+    {bind(entries)} (a b : Nat)
+    (ha : {incoming}.toNat + 2 ≤ a) (hb : {incoming}.toNat + 2 ≤ b) :
+    {left} host a mem w {args(entries)} = {right} host b mem w {args(entries)} ∧
+    {left} host a mem w {args(entries)} ≠ .oof := by
+  let q := {incoming}.toNat + 1
+  have hn : FRes.isOof ({left} host (q+1) mem w {args(entries)}) = false := by
+    simp only [{left}.eq_succ{newline_rules}]
+    apply countdown_aux
+    dsimp only [q]
+    omega
+  have done : {left} host (q+1) mem w {args(entries)} ≠ .oof := by
+    intro he
+    rw [he] at hn
+    contradiction
+  have stableA := Fuel.invoke_stable host {lm} (q+1) a {li} {la} {ls} ha done
+  exact ⟨Fuel.equivalent_above host host {lm} {rm} {li} {ri} {la} {ra} {ls} {rs}
+    (fun f => whole_result_shared_fuel host f mem w {args(entries)}) (q+1) a b ha hb done,
+    fun ho => done (stableA.trans ho)⟩
+
+#print axioms whole_result_independent_fuel
+end CampaignLockstep
+"""
+    return script, []
+
+
 def ranked_proof(shared_source, left, right, ltext, rtext, lshape):
     """Emit a signed unit-increment ranking proof, not a guessed certificate.
 
@@ -136,7 +274,7 @@ def ranked_proof(shared_source, left, right, ltext, rtext, lshape):
     eqs, header_name, params, entries, _ = lshape
     match = re.search(r"BitVec\.(slt|sle) (l\d+) (l\d+)", eqs[header_name + ".eq_succ"][1])
     if not match:
-        raise ValueError("signed unit-rank recipe does not recognize the loop guard")
+        return countdown_ranked_proof(shared_source, left, right, ltext, rtext, lshape)
     guard, counter, limit = match.groups()
     inclusive = guard == "sle"
     rank = "inclusiveRank" if inclusive else "rank"

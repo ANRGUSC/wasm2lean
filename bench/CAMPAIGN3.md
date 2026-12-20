@@ -110,3 +110,7 @@ flush is checked; allocator success and actual cleanup are still separate
 obligations. See [main arguments](evidence/campaign3-canonical-main-arguments.md),
 [guest thunk entry](evidence/campaign3-canonical-argv-thunk-entry.md), and
 [flush and independent drain replay](evidence/campaign3-canonical-empty-flush-and-live-drain.md).
+
+### Wider automatic search and unsigned ranking
+
+The [exact nine-live-operand control](loop-wide/) now checks both common- and independently adequate-fuel guarantees, with a separate concrete negative witness. All seven exact O1/O3 looping comparisons for frozen Rust development `n_iter` were audited; this generator did not close any new frozen pair. [Exact rejection/attempt inventory](evidence/campaign3-wide-loop-frozen-rust-probe.json).

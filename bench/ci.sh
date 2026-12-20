@@ -31,7 +31,7 @@ python3 -m compileall -q wasm2lean bench || fail=1
 python3 bench/test_regress.py || fail=1
 ( python3 bench/campaign3_frozen.py | cmp - bench/campaign3_frozen.json ) || fail=1
 python3 bench/test_rust_report.py || fail=1
-python3 -m unittest bench.test_equiv_report bench.test_observation_projection || fail=1
+python3 -m unittest bench.test_equiv_report bench.test_campaign3_compare bench.test_observation_projection || fail=1
 
 step "2  lean library and runners"
 (cd lean && lake build Wasm2Lean w2lrun w2lspec w2lwasi w2llink Showcase.RelationalLoop) || { echo "the Lean build failed"; exit 1; }

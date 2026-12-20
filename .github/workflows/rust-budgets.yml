@@ -2,14 +2,10 @@
 name: Rust property budgets
 on:
   workflow_dispatch:
-  push:
-    branches: [campaign2/H-rust]
-    paths: [.github/workflows/rust-budgets.yml]
 permissions:
   contents: read
 jobs:
   budget:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[rust study]')
     runs-on: ubuntu-24.04
     timeout-minutes: 65
     strategy:

@@ -7,22 +7,20 @@ on:
         type: choice
         required: true
         options: [dev, heldout]
-  push:
-    branches: [campaign2/H-rust]
 permissions:
   contents: read
 
 jobs:
   prove:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[rust dev]') || contains(github.event.head_commit.message, '[rust heldout]')
     runs-on: ubuntu-24.04
     timeout-minutes: 320
     strategy:
       fail-fast: false
       matrix:
-        index: ${{ fromJSON((inputs.split == 'heldout' || contains(github.event.head_commit.message, '[rust heldout]')) && '[0,1,2,3]' || '[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]') }}
+        index: ${{ fromJSON((inputs.split == 'heldout') && '[0,1,2,3]' || '[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]') }}
     env:
-      SPLIT: ${{ (inputs.split == 'heldout' || contains(github.event.head_commit.message, '[rust heldout]')) && 'heldout' || 'dev' }}
+      SPLIT: ${{ inputs.split }}
+      RUN: rust-${{ inputs.split }}-${{ github.run_id }}
       INDEX: ${{ matrix.index }}
     steps:
       - uses: actions/checkout@v4
@@ -44,7 +42,7 @@ jobs:
           echo "LEAN_BIN=$(dirname "$(elan which lean)")" >> "$GITHUB_ENV"
       - name: Run all modules and build pairs in the shard
         run: |
-          out=bench/results/c2-H-rust-props-$SPLIT
+          out=bench/results/$RUN
           mkdir -p "$out"
           sh bench/watch_rust.sh > "$out/watchdog.log" &
           watcher=$!
@@ -52,13 +50,13 @@ jobs:
           if [ "$SPLIT" = heldout ]; then
             trap 'kill "$watcher" 2>/dev/null || true; git diff -- bench/results/HELDOUT_TOUCHES.log | sed -n "s/^+\([0-9].*\)/\1/p" > "$out/touch.log"' EXIT
           fi
-          python3 -u bench/rust_shards.py run "$SPLIT" "$INDEX"
+          python3 -u bench/rust_shards.py run "$SPLIT" "$INDEX" --name "$RUN"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: rust-${{ env.SPLIT }}-${{ matrix.index }}
           path: |
-            bench/results/c2-H-rust-props-${{ env.SPLIT }}/*.json
-            bench/results/c2-H-rust-props-${{ env.SPLIT }}/*.txt
-            bench/results/c2-H-rust-props-${{ env.SPLIT }}/*.log
+            bench/results/${{ env.RUN }}/*.json
+            bench/results/${{ env.RUN }}/*.txt
+            bench/results/${{ env.RUN }}/*.log
           if-no-files-found: error

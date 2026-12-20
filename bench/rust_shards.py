@@ -2,7 +2,9 @@
 """Run and combine Rust property checks, keeping all builds of a program together.
 
 Use 'run dev 0' ... 'run dev 15', then 'run heldout 0' ... 'run heldout 3'.
-Use 'collect SPLIT DIR' with one subdirectory per downloaded artifact. Collect
+Use 'collect SPLIT DIR --name RUN' with one directory per extracted artifact.
+For the manual workflow RUN is rust-SPLIT-RUN_ID. Use a fresh run name when
+repeating a study. The default reads the Campaign 2 artifacts. The collector
 reads JSON only. It rejects missing/duplicate programs, modules, or comparisons
 and mixed commits. No claims are inferred from the benchmark's exit code.
 """
@@ -37,6 +39,9 @@ def plan(modules, split):
 
 
 def run(modules, split, index, name):
+    out = ROOT / 'results' / name
+    if (out / 'results.json').exists():
+        raise ValueError('completed run exists, supply a fresh --name')
     programs = plan(modules, split)[index]
     pattern = '^rust/(' + '|'.join(map(re.escape, programs)) + ')/'
     # Building is separate from evaluation. Reproduce the frozen compiler inputs.
@@ -47,7 +52,6 @@ def run(modules, split, index, name):
     t0 = time.monotonic()
     subprocess.run([sys.executable, '-u', 'bench/prove_run.py', '--split', split, '--track', 'rust',
                     '--filter', pattern, '--name', name, '-j', '2', '--resume'], check=True)
-    out = ROOT / 'results' / name
     (out / 'shard.json').write_text(json.dumps(dict(index=index, programs=programs, sha256=hashes,
                                                     wall=round(time.monotonic() - t0, 1))) + '\n')
 
@@ -66,9 +70,11 @@ def collect(modules, split, folder, name):
         d = json.loads(meta.with_name('results.json').read_text())
         if (d['split'], d['track'], d['run']) != (split, 'rust', name):
             raise ValueError(f'wrong run: {meta}')
-        if s['programs'] != groups[s['index']] or set(s['programs']) != {m['prog'] for m in d['modules']}:
+        if (not 0 <= s['index'] < len(groups) or s['programs'] != groups[s['index']]
+                or set(s['programs']) != {m['prog'] for m in d['modules']}):
             raise ValueError(f'wrong shard membership: {meta}')
-        if set(s['sha256']) != {m['id'] for m in d['modules']}:
+        if (set(s['sha256']) != {m['id'] for m in d['modules']}
+                or any(not re.fullmatch('[0-9a-f]{64}', h) for h in s['sha256'].values())):
             raise ValueError(f'missing binary hashes: {meta}')
         if split == 'heldout':
             line = meta.with_name('touch.log').read_text().strip()
@@ -99,6 +105,8 @@ def collect(modules, split, folder, name):
     out = ROOT / 'results' / name
     out.mkdir(parents=True, exist_ok=True)
     doc = dict(run=name, split=split, track='rust', commit=commit, modules=mods, pairs=pairs, shards=shards)
+    if (out / 'results.json').exists() and json.loads((out / 'results.json').read_text()) != doc:
+        raise ValueError('refusing to replace an earlier run, supply a fresh --name')
     (out / 'results.json').write_text(json.dumps(doc, indent=1) + '\n')
     (out / 'summary.txt').write_text(report)
     (out / 'watchdog.log').write_text(''.join(line + '\n' for line in sorted(watchdog)))
@@ -116,9 +124,12 @@ if __name__ == '__main__':
     ap.add_argument('action', choices=['run', 'collect'])
     ap.add_argument('split', choices=COUNTS)
     ap.add_argument('part', help='zero-based shard number for run, artifact directory for collect')
+    ap.add_argument('--name', help='shared run name for every shard and the collected results')
     args = ap.parse_args()
     mods = json.loads((ROOT / 'tracks/rust/manifest.json').read_text())['modules']
-    name = 'c2-H-rust-props-' + args.split
+    name = args.name or ('c2-H-rust-props-' + args.split)
+    if not re.fullmatch(r'[A-Za-z0-9_-]+', name):
+        ap.error('invalid run name')
     if args.action == 'run':
         if not 0 <= int(args.part) < COUNTS[args.split]:
             ap.error('invalid shard index')

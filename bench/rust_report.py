@@ -20,8 +20,8 @@ def validate(verdict):
         raise ValueError(f"inconsistent axiom report: {verdict}")
 
 
-def summary(split, verify):
-    folder = BENCH / 'results' / ('c2-H-rust-props-' + split)
+def summary(split, verify, name=None):
+    folder = BENCH / 'results' / (name or 'c2-H-rust-props-' + split)
     run = json.loads((folder / 'results.json').read_text())
     manifest = json.loads((BENCH / 'tracks/rust/manifest.json').read_text())['modules']
     paths = {m['id']: BENCH / m['wasm'] for m in manifest if m['split'] == split}
@@ -78,5 +78,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('split', choices=['dev', 'heldout'])
     parser.add_argument('--verify-binaries', action='store_true')
+    parser.add_argument('--name', help='run name passed to rust_shards.py')
     a = parser.parse_args()
-    summary(a.split, a.verify_binaries)
+    summary(a.split, a.verify_binaries, a.name)

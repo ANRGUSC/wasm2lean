@@ -13,7 +13,11 @@ digest=316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0
   -d "$out" --timeout 1500 --report "$out/argv-thunk-lift.json"
 (cd "$top/lean" && lake build Showcase.WasiFrameWrites Showcase.WasiCatArguments)
 export LEAN_PATH="$out:$top/lean/.lake/build/lib/lean"
-lean -j 1 "$here/CatArgvFirstStep.lean" > "$out/argv-thunk-axioms.log"
+{
+  lean -j 1 "$here/CatArgvFirstStep.lean"
+  lean -j 1 "$here/CatArgvDirectFirst.lean"
+  lean -j 1 "$here/CatArgvCleanup.lean"
+} > "$out/argv-thunk-axioms.log"
 cat "$out/argv-thunk-axioms.log"
 python3 - "$out/argv-thunk-axioms.log" <<'PY'
 from pathlib import Path
@@ -25,4 +29,12 @@ for name in ("reaches_vector_allocation", "argument_size_writes_preserve_heap_wo
     match = re.search(r"^'CatArgvFirstStep\." + name + r"'" depends on axioms: \[([^\]]+)\]$", log, re.M)
     if not match or not set(map(str.strip, match[1].split(","))) <= {"Classical.choice", "Quot.sound", "propext"}:
         raise SystemExit("argv thunk kernel-only gate failed")
+checks = {"CatArgvDirectFirst": ("allocator_return_continues", "second_return_and_argument_bytes"),
+          "CatArgvCleanup": ("releases_temporary_argv", "live_string_selects_return_vector",
+                             "return_vector_requests_48")}
+for module, names in checks.items():
+    for name in names:
+        match = re.search(r"^\x27" + module + r"\." + name + r"\x27 depends on axioms: \[([^\]]+)\]$", log, re.M)
+        if not match or not set(map(str.strip, match[1].split(","))) <= {"Classical.choice", "Quot.sound", "propext"}:
+            raise SystemExit("argv continuation kernel-only gate failed: " + name)
 PY

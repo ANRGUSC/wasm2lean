@@ -145,4 +145,32 @@ theorem relate_loopD {σ₁ σ₂ : Type}
   rw [loopD_run, loopD_run]
   exact (run_synchronous _ _ I O step_ok fuel a b entry_ok).getD exhausted
 
+
+/-- The ranked, asymmetric rule applies to actual `loopD` outcomes. Witness
+    budgets are independent; once both suffice, extra loop fuel cannot alter
+    their body-level outcomes. Preconditions on the loop bodies remain explicit. -/
+theorem relate_loopD_sufficient {σ₁ σ₂ : Type}
+    (bodyA : Config σ₁ → Res σ₁) (bodyB : Config σ₂ → Res σ₂)
+    (npA nrA npB nrB : Nat) (belowA belowB : List Value)
+    (I : Config σ₁ → Config σ₂ → Prop) (O : Res σ₁ → Res σ₂ → Prop)
+    (rank costA costB : Config σ₁ → Config σ₂ → Nat)
+    (progress : ∀ a b, I a b →
+      (∃ x y, advance (wasmStep bodyA npA nrA belowA) (costA a b) a = .done x ∧
+        advance (wasmStep bodyB npB nrB belowB) (costB a b) b = .done y ∧ O x y) ∨
+      (∃ a' b', advance (wasmStep bodyA npA nrA belowA) (costA a b) a = .next a' ∧
+        advance (wasmStep bodyB npB nrB belowB) (costB a b) b = .next b' ∧
+        I a' b' ∧ rank a' b' < rank a b))
+    (a : Config σ₁) (b : Config σ₂) (entry : I a b) :
+    ∃ boundA boundB x y, O x y ∧
+      ∀ extraA extraB,
+        loopD bodyA npA nrA belowA (boundA + extraA) a = x ∧
+        loopD bodyB npB nrB belowB (boundB + extraB) b = y := by
+  obtain ⟨fA, fB, x, y, hA, hB, rel⟩ :=
+    terminate_chunked (wasmStep bodyA npA nrA belowA) (wasmStep bodyB npB nrB belowB)
+      I O rank costA costB progress a b entry
+  refine ⟨fA, fB, x, y, rel, ?_⟩
+  intro extraA extraB
+  rw [loopD_run, loopD_run, persists _ _ _ _ _ hA, persists _ _ _ _ _ hB]
+  exact ⟨rfl, rfl⟩
+
 end Wasm2Lean.LoopSimulation

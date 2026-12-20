@@ -33,7 +33,7 @@ def ns_of(mid):
 
 def slim(v):
     """a verdict without the bulk (the residual is kept short)"""
-    out = {k: v[k] for k in ('status', 'kernel_only') if k in v}
+    out = {k: v[k] for k in ('status', 'kernel_only', 'derivation') if k in v}
     if 'hyps' in v:
         out['hyps'] = len(v['hyps'])
         out['named'] = v.get('named', [])
@@ -45,6 +45,11 @@ def slim(v):
         out['why'] = v['why'][:400]
     if 'theorem' in v:
         out['theorem'] = v['theorem']
+    for key in ('direct', 'projection'):
+        if key in v:
+            out[key] = slim(v[key])
+    if v.get('data'):
+        out['data'] = v['data']
     for k in ('tied', 'tied_sp'):
         if v.get(k):
             out[k] = v[k]
@@ -65,6 +70,14 @@ def eval_module(mod, timeout, keep):
     out['certified'] = r['certified']
     out['wall'] = r['wall']
     out['check_wall'] = r['check']['wall']
+    if not r['certified']:
+        check = r['check']
+        out['lift_failure'] = {
+            'timed_out': check['timed_out'],
+            'failed_files': check['bad'],
+            'rss_mb': round(check['rss_mb'], 1),
+            'last_output': check['out'][-1200:],
+        }
     fr = getattr(ml, 'frame_report', None) or {}
     out['frame'] = {'functions': fr.get('functions'), 'framed': fr.get('framed') if r['certified'] else 0}
     out.update(rc=r.get('rc'), timed_out=r.get('timed_out', False))

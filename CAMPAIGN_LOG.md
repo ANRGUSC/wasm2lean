@@ -1145,8 +1145,14 @@ exit status.
   different answers, and a theorem that needed `bv_decide` says so.
 - `equiv` prints one line per exported function, a second line for the whole-state
   theorem, and at the end the statement in words with its limits.
-- `lean FILE` checks a file of the user's own theorems against the lifted modules and
-  classifies every theorem as kernel only or not, from `#print axioms`.
+- `lean FILE` checks a file of the user's own theorems and reports the axioms
+  of declarations named by `#print axioms`. It also fails on Lean warnings
+  about admitted declarations, even without an explicit axiom print.
+- `check` requires full coverage in the requested scope. Its JSON report
+  records the scope, partial functions and audit. A successful check writes
+  an importable root even for a single-file module. Reusing a directory
+  after a failed check cannot leave the earlier root available. External
+  output directories use the same pinned Lean toolchain as the project.
 
 ### Tutorial
 
@@ -1166,16 +1172,37 @@ the official core suite in both interpreters, every negative control and stress 
 and the tutorial. Measured on GitHub: 5 min 47 s with a warm build cache (commit
 `e610168`, E and H merged in). `wasm-tools` and `wasmtime` are release binaries fetched
 at CI time by `tools/fetch_ci_tools.sh`, never committed; clang and lld come from the
-runner's packages, wabt and binaryen from npm. The benchmark tracks take hours and stay
-manual (`bench/regress.py --list`).
+runner's packages, wabt and binaryen from npm. The manual workflows cover the
+full regression, Rust properties, large binaries and independent checking.
+
+The regression checks now reject missing counts, shortened denominators and
+a passing linked subset printed after a failing full suite. Enforcing six
+live runners caught a missing Wasmtime Python binding in the fast workflow.
+The CLI test also found that elan could lose the toolchain selection outside
+the project directory. Both fixes passed the complete fast suite in
+[CI](https://github.com/ANRGUSC/wasm2lean/actions/runs/50581080358).
+
+### Independent proof checks
+
+At `d0fb589`, Lean checked the tutorial and the 1,276,455-byte development
+module `large_1m_a`. The latter has 7,742 functions and 54,036 equations.
+Its hash matches a separate build. In [the independent run](https://github.com/ANRGUSC/wasm2lean/actions/runs/50579155360),
+nanoda rechecked 189,912 declarations for the tutorial and 476,639 for
+the larger environment. Both returned 0, with a pretty-printer warning
+about displaying axioms and no type-checking errors. Earlier independent
+runs on 64 KB and 256 KB modules are in `c2-C3-nanoda-large`.
+
+Both negative controls now require an explicit diagnostic naming the
+unpermitted dependency in the injected declaration. Both were rejected
+as expected. Timeout, signal, export error and unrelated failure do not
+satisfy these controls. See `bench/results/c2-I-nanoda-*` for the reports.
+All checks use the same definitions of Wasm.
 
 ### Not done in I
 
-- No package on PyPI and no published Lean build cache: a user builds the library once
-  with `lake build`.
-- The command line is not a library API; `wasm2lean/*.py` functions change without notice.
-- CI runs the fast subset only; the full regression (`bench/regress.py`) is run by hand and
-  its results are committed under `bench/results/`.
+- No package on PyPI or published Lean build cache. Run `lake build` in `lean/`.
+- The Python modules have no stable library API.
+- Routine CI covers the fast subset. The long regression remains opt-in.
 
 ## C follow-up: the large-modules track, its held-out split, scaling
 

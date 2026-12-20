@@ -1,0 +1,12 @@
+[
+ {
+  "module": "B_large_large_1m_a_clang_O2",
+  "export_bytes": 1456909671,
+  "t_export": 63.2,
+  "t_check": 599.4,
+  "rc": 0,
+  "ok": true,
+  "declarations": 476639,
+  "output": "Checked 476639 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"
+ }
+]

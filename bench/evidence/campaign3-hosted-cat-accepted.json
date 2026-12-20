@@ -1,0 +1,54 @@
+{
+  "run": "https://github.com/ANRGUSC/wasm2lean/actions/runs/50656601732/job/156309969528",
+  "artifact_id": 17380000289,
+  "commit": "740058135b9b72a3b613558b981c1e03ffdeb027",
+  "replay": {
+    "module": "Coreutils",
+    "export_bytes": 1312521059,
+    "t_export": 64.8,
+    "t_check": 313.9,
+    "rc": 0,
+    "ok": true,
+    "declarations": 298866,
+    "output": "Checked 298866 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"
+  },
+  "check": {
+    "certified": true,
+    "audit": {
+      "theorems": 40546,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "decode_axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "partial": [],
+    "timed_out": false,
+    "errors": []
+  },
+  "input_identity": {
+    "raw_sha256": "d68439763ab7c08cef027d2770f2fe6544974198b248803f3db6732f40702844",
+    "certified_bytes_sha256": "d68439763ab7c08cef027d2770f2fe6544974198b248803f3db6732f40702844",
+    "raw_bytes": 1219255,
+    "certified_bytes": 1219255,
+    "stripped_custom_sections": false
+  },
+  "equations": 17560,
+  "files": 71,
+  "skipped": {},
+  "scope_count": 810,
+  "changed_input": {
+    "check": {
+      "certified": false,
+      "status": "input-mismatch"
+    },
+    "input_sha256": "dbe1a99e0dcca23c29c2233bd566ad437db3826402e143bf92961670b23fc70a",
+    "expected_input_sha256": "d68439763ab7c08cef027d2770f2fe6544974198b248803f3db6732f40702844"
+  },
+  "whole_guest_functional_proof": "open"
+}

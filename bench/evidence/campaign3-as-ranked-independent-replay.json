@@ -1,0 +1,32 @@
+[
+  {
+    "module": "Case02Ranked",
+    "export_bytes": 864673599,
+    "t_export": 63.2,
+    "t_check": 96.9,
+    "rc": 0,
+    "ok": true,
+    "declarations": 190198,
+    "output": "Checked 190198 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"
+  },
+  {
+    "module": "Case11Ranked",
+    "export_bytes": 864700943,
+    "t_export": 295.9,
+    "t_check": 98.7,
+    "rc": 0,
+    "ok": true,
+    "declarations": 190152,
+    "output": "Checked 190152 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"
+  },
+  {
+    "module": "FactBoundary",
+    "export_bytes": 864424071,
+    "t_export": 83.4,
+    "t_check": 82.8,
+    "rc": 0,
+    "ok": true,
+    "declarations": 190010,
+    "output": "Checked 190010 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"
+  }
+]

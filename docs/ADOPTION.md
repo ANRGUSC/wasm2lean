@@ -1,7 +1,8 @@
 # Campaign 3 third-party acceptance: uutils cat
 
-Status: acceptance target fixed; a runtime smoke test and byte-identity report do
-not close the proof gate.
+Status: the pinned binary’s declared `_start` reachability slice is
+kernel-certified, and four compiled WASI boundary/POSIX functions have checked contracts.
+The claim that the entire guest copies stdin to stdout and terminates is still open.
 
 [uutils coreutils 0.13.0](https://github.com/uutils/coreutils/tree/07b76df463390fd56856725201ae52df5df0a063)
 is an independently maintained Rust implementation of production command-line
@@ -26,6 +27,8 @@ sha256sum "$module"
 expected="$(sha256sum "$module" | cut -d ' ' -f 1)"
 ```
 
+For a checkout-path-independent input on the tested Linux toolchain, use `sh bench/adopt-cat/build-normalized.sh /absolute/path/to/uutils /absolute/path/to/target`. Two same-worker clean builds from different checkout and target directories produced byte-identical output. Its digest is distinct from both non-normalized builds recorded below; do not reuse their certificates for it.
+
 Install the Wasm2Lean wheel in a new virtual environment and change to an empty
 working directory. Install elan first so `lake` is on PATH. No application
 checkout or edits are required to use a built module.
@@ -37,8 +40,10 @@ clean/bin/wasm2lean setup
 printf 'first line\nsecond line\n' > stdin.txt
 clean/bin/wasm2lean wasi-run "$module" --argv0 cat --stdin stdin.txt > stdout.txt
 cmp stdin.txt stdout.txt
-clean/bin/wasm2lean check "$module" --expect-input-sha256 "$expected" \
-  --func _start --keep-custom -d cert --report check.json
+W2L_FN_FILE_BYTES=1400000 W2L_EQ_FILE_BYTES=850000 \
+  clean/bin/wasm2lean check "$module" --expect-input-sha256 "$expected" \
+  --func _start --keep-custom --ready-schedule -j 2 --timeout 2700 \
+  -d cert --report check.json --profile profile.json
 ```
 
 The last command requests a lifting certificate for `_start` and reachable
@@ -54,16 +59,52 @@ The compiled upstream WASI module was 1,220,658 bytes (SHA-256
 for that build). The installed CLI exited normally and exactly reproduced
 empty, 13-byte multiline, and 65,792-byte binary inputs. The last example
 made three modeled reads and two modeled writes. This is smoke evidence only.
-The clean local lifting attempt reached 810 functions and generated 17,560
-candidate equations, but did not finish within its 1,800-second budget. The
-result was not certified and had no final audit. The hosted two-worker job
-uses a separately stated 2,700-second budget; it is a separate experiment.
+The earlier clean lifting attempt reached 810 functions and generated
+17,560 candidate equations but timed out at 1,800 s and left no final
+audit. A fresh same-byte wheel at `7400581` completed a later
+two-worker ready-scheduled run with smaller proof files:
+**810/810 selected functions**, **17,560 equations**, and the exact
+decoder accepted; **40,546 theorems** audited across 132 Lean files.
+The Lean-check phase took 1,068.8 s wall locally and peaked at 2,221 MB
+for the largest process. The runs differ in scheduling and partitioning,
+so this is not a controlled speedup comparison. [Hosted intake](https://github.com/ANRGUSC/wasm2lean/actions/runs/50656601732)
+passed for a distinct 1,219,255-byte digest `d68439763ab7c08cef027d2770f2fe6544974198b248803f3db6732f40702844` (810/810, 17,560 equations, 40,546 audited). Pinned Nanoda accepted all 298,866 declarations with no typechecker errors there, and separately accepted 298,881 declarations for the exact local full lift and its seven original wrapper facts. The locally changed valid module was refused with `input-mismatch`. See the recorded [local](../bench/evidence/campaign3-local-cat-accepted.json) and [hosted](../bench/evidence/campaign3-hosted-cat-accepted.json) artifacts.
 
 `lean/Showcase/WasiStream.lean` checks reusable host-side obligations about
 stdin prefix consumption, scatter order, stdout accumulation, and preservation
 of the complete transcript when the guest transfers exactly the consumed
 prefix. They do not establish that the compiled guest transfers that prefix
 or preserves their memory side conditions.
+
+## Verified guest boundary (scope: four functions)
+
+The exact same compiled module's linked `__wasi_fd_read` and
+`__wasi_fd_write` functions (indices 777 and 778) now have Lean
+theorems in `bench/adopt-cat/CatWrappers.lean`. They forward four
+operands to the intended import. A modeled normal response creates
+one trace event, preserves the host response store, and returns the
+low 16 bits of errno. A modeled trap appends one event while
+preserving input memory, globals, and host state. A negative theorem
+shows that a claim of a successful read without a new trace event
+cannot hold.
+
+The exact compiled POSIX `read` and `write` shims (767 and 768) also have kernel-checked transfer contracts: on the modeled successful path they construct the single I/O descriptor, emit the expected host call, restore the guest stack pointer, and return the transferred count. `lean/Showcase/WasiMemoryBridge.lean` additionally shows that the modeled read’s byte prefix is preserved through intervening descriptor writes when their addresses are disjoint and reaches modeled stdout. It does not prove the guest loop establishes those conditions.
+
+Replay those exact guest boundary contracts with the packaged CLI:
+
+```sh
+WASM2LEAN_CLI=/absolute/path/to/clean/bin/wasm2lean \
+  sh /absolute/path/to/wasm2lean/bench/adopt-cat/check-wrappers.sh "$module" wrapper-cert
+```
+
+The script refuses a binary other than the recorded SHA-256. The scope
+is deliberately four functions, not the full application. It checks 16 generated equations and nine application-boundary statements. The same
+theorems also check when imported against the complete `_start`
+reachability certificate:
+
+```sh
+clean/bin/wasm2lean lean /absolute/path/to/wasm2lean/bench/adopt-cat/CatWrappers.lean -d cert
+```
 
 ## Functional proof gate (open)
 

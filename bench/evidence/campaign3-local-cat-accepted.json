@@ -1,0 +1,134 @@
+{
+  "changed_raw_bytes": {
+    "check": {
+      "certified": false,
+      "status": "input-mismatch"
+    },
+    "expected_input_sha256": "ec74b62f4761012d8d2b55393454eea8a93411553f2d95eedda3f576168dec08",
+    "input_sha256": "7246336807dc711239d4165e4a002ce2e262dd6015fb06e377ff06ffff5a962d"
+  },
+  "full_lifting": {
+    "audit": {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "decode_axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "theorems": 40546
+    },
+    "certified": true,
+    "cpu": 1897.6616540000005,
+    "equations": 17560,
+    "files": 132,
+    "lean_workers": 2,
+    "partitions": {
+      "W2L_EQ_FILE_BYTES": 850000,
+      "W2L_FN_FILE_BYTES": 1400000
+    },
+    "root": "_start",
+    "rss_mb": 2220.98046875,
+    "scheduler": "ready",
+    "t_lift": 5.597760915756226,
+    "timeout_seconds": 2700,
+    "wall": 1068.8435125350952,
+    "scope_count": 810
+  },
+  "full_source_composition": {
+    "proofs": [
+      "CatWrappers.import_read: proved, kernel only (axioms: propext, Classical.choice)",
+      "CatWrappers.import_write: proved, kernel only (axioms: propext, Classical.choice)",
+      "CatWrappers.read_normal: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+      "CatWrappers.write_normal: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+      "CatWrappers.read_trap: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+      "CatWrappers.write_trap: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+      "CatWrappers.read_cannot_preserve_trace: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+      "CatPosix.read_transfer: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+      "CatPosix.write_transfer: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)"
+    ],
+    "required_source_functions": [
+      767,
+      768,
+      777,
+      778
+    ],
+    "scope": "raw-link WASI wrappers and successful POSIX shims, not whole-program correctness",
+    "statement_sha256": "f2eb9e8ca35af67a2fc8c76a4b3c4796890ff93ef22028fd27607cd7abe61b0b"
+  },
+  "input": {
+    "certified_bytes": 1220658,
+    "certified_bytes_sha256": "ec74b62f4761012d8d2b55393454eea8a93411553f2d95eedda3f576168dec08",
+    "raw_bytes": 1220658,
+    "raw_sha256": "ec74b62f4761012d8d2b55393454eea8a93411553f2d95eedda3f576168dec08",
+    "stripped_custom_sections": false
+  },
+  "package_commit": "740058135b9b72a3b613558b981c1e03ffdeb027",
+  "stronger_claim_control": "read_cannot_preserve_trace is a checked negation for the exact guest wrapper",
+  "wheel_sha256": "f08b78a9372e506739adec1c50d03f8b489440a65d42e466130cc21c03241fc1",
+  "whole_guest_functional_proof": "open",
+  "full_local_independent_replay_seven_original_wrapper_facts": {
+    "module": "CatWrappers",
+    "export_bytes": 1312659178,
+    "t_export": 120.1,
+    "t_check": 582.3,
+    "rc": 0,
+    "ok": true,
+    "declarations": 298881,
+    "output": "Checked 298881 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"
+  },
+  "scoped_four_functions": {
+    "input_identity": {
+      "raw_sha256": "ec74b62f4761012d8d2b55393454eea8a93411553f2d95eedda3f576168dec08",
+      "certified_bytes_sha256": "ec74b62f4761012d8d2b55393454eea8a93411553f2d95eedda3f576168dec08",
+      "raw_bytes": 1220658,
+      "certified_bytes": 1220658,
+      "stripped_custom_sections": false
+    },
+    "equations": 16,
+    "files": 57,
+    "audit": {
+      "theorems": 8957,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "decode_axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "scope": [
+      767,
+      768,
+      777,
+      778
+    ],
+    "certified": true,
+    "lean_wall_seconds": 295.9,
+    "lean_cpu_seconds": 513.1,
+    "largest_process_mb": 2191,
+    "theorems": [
+      "CatWrappers.import_read: proved, kernel only (axioms: propext, Classical.choice)",
+      "CatWrappers.import_write: proved, kernel only (axioms: propext, Classical.choice)",
+      "CatWrappers.read_normal: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+      "CatWrappers.write_normal: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+      "CatWrappers.read_trap: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+      "CatWrappers.write_trap: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+      "CatWrappers.read_cannot_preserve_trace: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+      "CatPosix.read_transfer: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+      "CatPosix.write_transfer: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)"
+    ]
+  },
+  "build_normalization": {
+    "sha256": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+    "bytes": 1218610,
+    "same_worker_two_source_checkouts_and_cargo_target_dirs_byte_identical": true,
+    "scope": "neither of the separately verified non-normalized builds; no proof coverage asserted here"
+  }
+}

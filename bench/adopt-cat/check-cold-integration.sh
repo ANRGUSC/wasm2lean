@@ -17,7 +17,7 @@ lake build Showcase.InitialDataBounds Showcase.WasiFrameWrites Showcase.WasiCatA
 export LEAN_PATH="$out:$top/lean/.lake/build/lib/lean"
 for mod in CatInitialMachine CatStartupPrefix CatMainEntryByte CatThreadBootstrap CatMainFirstStep \
            CatArgvFirstStep CatFirstAllocation CatArgvColdIntegration CatArgvWarmIntegration CatArgvBridge \
-           CatArgvActualWriteback CatArgvDirectFirst CatArgvExactInitialCalls; do
+           CatArgvActualWriteback CatArgvDirectFirst CatArgvExactInitialCalls CatMainArgCopy; do
   lean -j 1 -o "$out/$mod.olean" "$here/$mod.lean" > "$out/$mod-axioms.log"
   cat "$out/$mod-axioms.log"
 done
@@ -36,4 +36,8 @@ continuation = (d / "CatArgvExactInitialCalls-axioms.log").read_text()
 m = re.search(r"^'CatArgvExactInitialCalls\.thunk_reads_frozen_argv' depends on axioms: \[([^\]]+)\]$", continuation, re.M)
 if not m or not set(map(str.strip, m[1].split(","))) <= {"Classical.choice", "Quot.sound", "propext"}:
     raise SystemExit("canonical startup argv continuation kernel-only gate failed")
+main_copy = (d / "CatMainArgCopy-axioms.log").read_text()
+m = re.search(r"^\x27CatMainArgCopy\.main_copies_argv0\x27 depends on axioms: \[([^\]]+)\]$", main_copy, re.M)
+if not m or not set(map(str.strip, m[1].split(","))) <= {"Classical.choice", "Quot.sound", "propext"}:
+    raise SystemExit("compiled main argv copy kernel-only gate failed")
 PY

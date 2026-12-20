@@ -65,7 +65,7 @@ LINK = ['trap-mutants', 'spec-link', 'spec-link-cps', 'multi-heldout', 'multi-de
 QUICK = ['controls', 'trap-store', 'inplace', 'spec', 'spec-cps', 'heldout', 'dev', 'fuzz', 'floats-dev', 'floats-heldout', 'wild',
          'summaries-dev', 'summaries-heldout']
 
-HEAD = re.compile(r'ALL THREE|^modules \d+ +functions |all as expected|agree and every|FAILED|^total|^all +\d|^TOTAL|pass.*fail.*skip|not as expected|functions fully|agree with both|mutants, \d+ killed|proved equivalent: \d+ of \d+ \(\d|trap condition \(fN.trapsx\)', re.M)
+HEAD = re.compile(r'ALL THREE|^\d+ programs, \d+ disagreements with the runtime of the same kind|^modules \d+ +functions |all as expected|agree and every|FAILED|^total|^all +\d|^TOTAL|pass.*fail.*skip|not as expected|functions fully|agree with both|mutants, \d+ killed|proved equivalent: \d+ of \d+ \(\d|trap condition \(fN.trapsx\)', re.M)
 
 
 def one(cmd, log):

@@ -1,0 +1,11 @@
+direct style on 257 pages: answer, seconds, peak resident MB;  cps*: resident MB of the compiled
+reference definition for 2000 iterations on one page
+case                 n  answer (257 pages)      seconds   peak MB   cps* MB   verdict
+fill            200000  ok i32:117835012           0.19       159       181   ok
+fill_callee     200000  ok i32:117835012           0.18       159       181   ok
+call_each        50000  ok i32:147459              0.12       159       182   ok
+mfill            20000  ok i32:185207048           0.08       159       181   ok
+mcopy              200  ok i32:67372036            0.30       159        28   ok
+trap_after        1000  trap                       0.05       159        98   ok
+grow              4096  ok i32:4097001             0.40       657        24   ok
+in-place writes on a memory of 257 pages, growth by 4096 pages: all as expected

@@ -1,0 +1,47 @@
+[1/20] ok   wasi/c_hello/wasisdk-O2  
+[2/20] ok   wasi/c_hello/zigcc-Os  
+[3/20] ok   wasi/c_hexdump/wasisdk-O2  
+[4/20] ok   wasi/c_hexdump/zigcc-Os  
+[5/20] ok   wasi/c_matrix/wasisdk-O2  
+[6/20] ok   wasi/c_matrix/zigcc-Os  
+[7/20] ok   wasi/c_rot13/wasisdk-O2  
+[8/20] ok   wasi/c_rot13/zigcc-Os  
+[9/20] FAIL wasi/c_stat/wasisdk-O2  node: stdout differs (249 bytes, model 246); wasmtime: stdout differs (249 bytes, model 246); node: stdout differs (261 bytes, model 258); wasmtime: stdout differs (261 bytes, model 258)
+[10/20] FAIL wasi/c_stat/zigcc-Os  node: stdout differs (249 bytes, model 246); wasmtime: stdout differs (249 bytes, model 246); node: stdout differs (261 bytes, model 258); wasmtime: stdout differs (261 bytes, model 258)
+[11/20] ok   wasi/r_cat/rustc-O3  
+[12/20] ok   wasi/r_cat/rustc-Os-lto  
+[13/20] ok   wasi/r_json/rustc-O3  
+[14/20] ok   wasi/r_json/rustc-Os-lto  
+[15/20] ok   wasi/r_time_rand/rustc-O3  
+[16/20] ok   wasi/r_time_rand/rustc-Os-lto  
+[17/20] ok   wasi/z_cat/zig-ReleaseSmall  
+[18/20] ok   wasi/z_cat/zig-ReleaseSafe  
+[19/20] ok   wasi/w_clock/wat  
+[20/20] ok   wasi/w_grow/wat  
+== wasi heldout, run c2-I-wasi-heldout, commit ad05520 ==
+modules: 20   programs: 11   programs whose every run agrees with Node and wasmtime: 10
+items (module x case): 62
+  lifted completely           62  100.00%
+  kernel-certified            62  100.00%
+  agree with both runtimes    58  93.55%
+    the two runtimes agree with each other on 62; the model agrees with Node on 58, with wasmtime on 58
+  ALL THREE                   58  93.55%
+  c     wasisdk-O2               14/16  
+  c     zigcc-Os                 14/16  
+  rust  rustc-O3                 10/10  
+  rust  rustc-Os-lto             10/10  
+  wat   wat                       2/2   
+  zig   zig-ReleaseSafe           4/4   
+  zig   zig-ReleaseSmall          4/4   
+functions: 1960   equations checked: 21785   wasm instructions lifted: 245011
+frame contracts, nothing assumed about the imports (effect other than "anything"): 598 of 1960 functions  30.51%
+frame contracts for every host that satisfies the WASI interface contract: 1960 of 1960 functions  100.00%   [pure 271, writes 314, writes+globals 291, writes+grows 24, writes+grows+globals 1060]
+host-interaction report: 26 exported functions; of 154 (export, import) pairs, 0 are proved "never called"
+time: lean 832s (cpu 856s)   differential runs 9s
+outcomes on the model: exit 62
+host calls on the model: 737   calls that were given a pointer out of bounds: 0
+  FAIL wasi/c_stat/wasisdk-O2 [with-data] node: stdout differs (249 bytes, model 246); wasmtime: stdout differs (249 bytes, model 246)
+  FAIL wasi/c_stat/wasisdk-O2 [without] node: stdout differs (261 bytes, model 258); wasmtime: stdout differs (261 bytes, model 258)
+  FAIL wasi/c_stat/zigcc-Os [with-data] node: stdout differs (249 bytes, model 246); wasmtime: stdout differs (249 bytes, model 246)
+  FAIL wasi/c_stat/zigcc-Os [without] node: stdout differs (261 bytes, model 258); wasmtime: stdout differs (261 bytes, model 258)
+wall time: 428s

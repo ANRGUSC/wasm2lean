@@ -1,0 +1,28 @@
+ok   callee-writes                      instantiated | ok i32:0 i32:0 | trap | ok i32:7 i32:9
+ok   three-levels-overlapping           instantiated | ok i32:0 i32:0 i32:0 i32:0 i64:0 | trap | ok i32:30 i32:2 i32:3 i32:11 i64:222 | ok | ok i32:99 i32:22 i32:33 i32:99 i64:222 | trap | ok i32:30 i32:2 i32:3 i32:11 i64:222
+ok   trap-after-trap                    instantiated | trap | trap | trap | ok i32:5 i32:6 i32:7
+ok   loop-some-iterations               instantiated | trap | ok i32:104 i32:5 | ok i32:0 i32:5 | ok | ok i32:107 i32:13
+ok   import-returns-then-trap           instantiated | trap | ok i32:7 i32:8 i32:42 | trap | ok i32:7 i32:8 i32:42 | ok | ok i32:7 i32:8 i32:42
+ok   import-traps                       instantiated | ok i32:0 i32:0 i32:0 | trap | ok i32:7 i32:0 i32:9
+ok   call-indirect                      instantiated | ok | trap | trap | trap | ok i32:40 i32:1 i32:1
+ok   grow-then-trap                     instantiated | trap | trap | ok i32:2 i32:7 | trap | ok i32:3 i32:14 | ok i32:1 | trap | ok i32:4 i32:28
+ok   partly-out-of-bounds               instantiated | ok | trap | ok i32:0 i32:0 | trap | ok i32:0 i32:0 | trap | ok i32:0 i32:0
+ok   recursion                          instantiated | trap | ok i32:56 i32:0 | ok i32:50 i32:0 | ok i32:0 i32:0
+ok   start-function-traps               insttrap | noinstance
+ok   shared-memory-and-global           ok i32:0 i32:0 i32:0 | trap | ok i32:7 i32:0 i32:9 | ok i32:9 | ok | ok i32:3 i32:0 i32:3 | trap | ok i32:7 i32:0 i32:9 | trap | ok i32:50 i32:51 i32:50 | ok i32:50
+ok   chain-three-levels-overlapping     trap | ok i32:30 i32:2 i32:3 i32:300 | ok i32:33 | ok i32:22 | ok i32:1 | ok | ok i32:30 i32:222 i32:333 i32:111 | ok i32:3333 | ok i32:2222 | ok i32:11 | trap | ok i32:30 i32:2 i32:3 i32:300 | ok i32:33 | ok i32:22 | ok i32:1
+ok   indirect-and-reentrant             ok | ok i32:5 i32:99 i32:0 i32:1 | ok i32:2 | trap | ok i32:6 i32:1 i32:0 i32:2 | ok i32:4 | trap | ok i32:77 i32:1 i32:0 i32:3 | ok i32:5 | trap | ok i32:1 i32:1 i32:0 i32:3 | trap | ok i32:1 i32:1 i32:8 i32:3 | trap | ok i32:1 i32:1 i32:8 i32:3 | ok i32:5
+ok   start-function-traps-owner-survives ok i32:7 i32:42 i32:9 | ok i32:9 | ok i32:123 | noinstance
+ok   second-data-segment-does-not-fit   ok i32:5 i32:0 i32:0 | ok i32:0
+ok   imported-host-function-traps-in-callee trap | ok i32:7 i32:4 i32:9
+ok   wasi-two-instances-app-exits       exit 3, output 'lib\napp\nlib\n', then ok i32:2 i32:0 i32:11 i32:4 | ok | ok i32:2 i32:0 i32:12 i32:4
+ok   wasi-two-instances-app-traps       trap, output 'lib\napp\nlib\n', then ok i32:2 i32:0 i32:11 i32:4 | ok | ok i32:2 i32:0 i32:12 i32:4
+ok   wasi-two-instances-library-exits   exit 4, output 'lib\napp\nlib\n', then ok i32:2 i32:5 i32:111 i32:4 | ok | ok i32:2 i32:5 i32:112 i32:4
+ok   wasi-two-instances-library-traps   trap, output 'lib\napp\nlib\n', then ok i32:2 i32:5 i32:111 i32:4 | ok | ok i32:2 i32:5 i32:112 i32:4
+ok   wasi-two-instances-outside-refuses exit 7, output 'lib\nlib\n', then ok i32:2 i32:0 i32:11 i32:4 | ok | ok i32:2 i32:0 i32:12 i32:4
+ok   wasi-output-then-trap              trap, output 'before\n', then ok i32:7 i32:0 i32:9 i32:7
+ok   wasi-output-then-exit              exit 5, output 'before\n', then ok i32:11 i32:0 i32:3 i32:7
+ok   wasi-exit-in-callee                exit 2, output 'before\n', then ok i32:1 i32:2 i32:8 i32:7
+ok   wasi-host-write-then-callee-trap   trap, output 'before\n', then ok i32:3 i32:10 i32:0 i32:7
+ok   wasi-readers-that-trap             trap, output 'before\nbefore\n', then trap | ok i32:1 i32:10 i32:1 i32:7 | trap | ok i32:1 i32:20 i32:2 i32:7
+27 cases (11 of one instance, 6 of several, 5 WASI, 5 WASI of several), 163 steps: all of direct, cps, link, link-cps, node, wasmtime agree and every stated expectation holds

@@ -42,6 +42,12 @@ class WheelSetup(unittest.TestCase):
             self.assertIn(b'already exists but is not a Lean project', result.stderr)
             self.assertEqual((unexpected / 'keep').read_text(), 'do not replace')
 
+            (w / 'runtime/WasiMain.lean').write_text('modified')
+            failed = subprocess.run([cli, 'setup', '--source-only'], cwd=w, capture_output=True, env=env)
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertIn(b'does not match', failed.stderr)
+            self.assertEqual((w / 'runtime/WasiMain.lean').read_text(), 'modified')
+
 
 if __name__ == '__main__':
     unittest.main()

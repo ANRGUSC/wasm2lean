@@ -6,7 +6,7 @@ resource bounds remain unchanged. New runs are repeats, not new first touches.
 
 | Track | Frozen target | Current evidence |
 |---|---|---|
-| WASI held-out | 62 cases with complete lift, certificate, and runtime agreement | Campaign 2: 58/62 agreed; the 4 c_stat disagreements are under re-evaluation |
+| WASI held-out | 62 cases with complete lift, certificate, and runtime agreement | Campaign 2 first touch: 58/62. [Campaign 3 rerun](https://github.com/ANRGUSC/wasm2lean/actions/runs/50645400959): 62/62 at c26893e (all c_stat differences closed on that run). |
 | WASI developer | 292 preview-1 cases | Campaign 2: 292/292; candidate repeat pending |
 | Rust WASI development / held-out | 408 / 105 | Campaign 2: 407/408 in the final run; one unoptimized allocator long case timed out at 120 s; 105/105 held-out |
 | Full regression | 31 steps | Campaign 2: 30/31 final; no claim yet for Campaign 3 |

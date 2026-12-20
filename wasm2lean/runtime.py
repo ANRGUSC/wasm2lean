@@ -57,6 +57,8 @@ def setup(*, source_only=False):
     pin = dest / 'lean-toolchain'
     if not pin.is_file():
         raise RuntimeError(f'no Lean project at {dest}; install the packaged CLI or set WASM2LEAN_LEAN_DIR')
+    if (_BUNDLED / 'lean-toolchain').is_file() and _fingerprint(dest) != _fingerprint(_BUNDLED):
+        raise RuntimeError(f'{dest} does not match this wheel’s Lean sources; configure a fresh cache directory')
     if not source_only:
         pool = os.environ.get('LEAN_BIN')
         lake = str(Path(pool) / 'lake') if pool else shutil.which('lake')

@@ -121,7 +121,9 @@ WASM2LEAN_CLI=/absolute/path/to/clean/bin/wasm2lean \
 sh bench/adopt-cat/check-byte-progress.sh loop-cert
 ```
 
-The acceptance gate still requires proving entry from actual `_start`, preservation of the needed memory invariants through the full application, and normal completion through the EOF continuation. The selected-scope lift does not certify every call reachable from f17.
+The induction theorem `CatByteProgress.drains_to_exact_eof` reaches the exact compiled EOF continuation with empty stdin and stdout equal to original stdout followed by the entire original stdin. It covers arbitrary finite input from the established loop header under the same descriptor/stack bounds, provided the loop budget is strictly larger than ceil(input bytes / 65,536); the added unit accounts for EOF. Positive and zero reads are both discharged using actual modeled WASI instead of assumed return values. The earlier exact control and single-iteration proofs replayed independently in Nanoda; this newer loop induction has a separate replay in progress.
+
+The acceptance gate still requires proving entry from actual `_start`, establishing the memory/fd invariants there, and normal completion through the EOF continuation. The next compiled operation closes the input descriptor through f770 and its libc preopen helper before returning to outer input-list control. The selected-scope lift does not certify every call reachable from f17.
 
 ## Functional proof gate (open)
 

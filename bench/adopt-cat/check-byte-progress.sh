@@ -34,7 +34,9 @@ import sys
 
 p = Path(sys.argv[1])
 s = (p / "CatByteProgress-axioms.log").read_text()
-m = re.search(r"^'CatByteProgress\.positive_progress' depends on axioms: \[([^\]]+)\]$", s, re.M)
-if not m or not set(map(str.strip, m[1].split(","))) <= {"Classical.choice", "Quot.sound", "propext"}:
-    raise SystemExit("exact byte progress theorem did not pass the kernel-only axiom gate")
+required = ("positive_progress", "observed_eof", "drains_to_exact_eof")
+for name in required:
+    m = re.search(r"^'CatByteProgress\." + name + r"' depends on axioms: \[([^\]]+)\]$", s, re.M)
+    if not m or not set(map(str.strip, m[1].split(","))) <= {"Classical.choice", "Quot.sound", "propext"}:
+        raise SystemExit("exact guest kernel-only gate failed: " + name)
 PY

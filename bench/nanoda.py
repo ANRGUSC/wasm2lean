@@ -79,9 +79,20 @@ def write_controls(base):
     for name, thm in CONTROLS.items():
         src = os.path.join(GEN, name + '.lean')
         open(src, 'w').write('import %s\nopen Wasm2Lean\n%s' % (base, thm % base))
-        subprocess.run([shutil.which('lean') or tool('lean'), '-o', name + '.olean', name + '.lean'], cwd=GEN, env=env,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        target = os.path.join(GEN, name + '.olean')
+        if os.path.exists(target):
+            os.remove(target)
+        subprocess.run([tool('lean'), '-o', name + '.olean', name + '.lean'], cwd=GEN, env=env, check=True)
     return list(CONTROLS)
+
+
+def refused_as_expected(row):
+    """An export error, a signal or an unrelated type error is not a negative control."""
+    ns = row['module']
+    marker = {'NanodaCtlSorry': 'false_claim depends on sorryAx',
+              'NanodaCtlNative': 'claim depends on NanodaCtlNative.claim._native.native_decide.'}[ns]
+    return (not row['ok'] and row.get('rc', 0) > 0 and
+            ('declaration ' + ns + '.' + marker) in row.get('output', ''))
 
 
 def main():
@@ -91,6 +102,11 @@ def main():
     ap.add_argument('--name', default='nanoda-' + time.strftime('%Y%m%d-%H%M%S'))
     ap.add_argument('--threads', type=int, default=1)
     a = ap.parse_args()
+    if a.controls and len(a.modules) != 1:
+        ap.error('--controls takes one base module')
+    for ns in a.modules:
+        if not os.path.isfile(os.path.join(GEN, ns.replace('.', os.sep) + '.olean')):
+            ap.error('missing compiled module %s. Run wasm2lean check first.' % ns)
     out = os.path.join(ROOT, 'results', a.name)
     os.makedirs(out, exist_ok=True)
     rows = []
@@ -98,6 +114,8 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         for ns in mods:
             r = check(ns, a.threads, tmp)
+            if a.controls:
+                r['expected_refusal'] = refused_as_expected(r)
             rows.append(r)
             print('%-44s %s  %s declarations  export %.0f MB in %.0f s, checked in %s s' % (
                 ns, 'ACCEPTED' if r['ok'] else 'NOT ACCEPTED', format(r.get('declarations') or 0, ','),
@@ -105,9 +123,10 @@ def main():
             json.dump(rows, open(os.path.join(out, 'nanoda.json'), 'w'), indent=1)
     bad = [r['module'] for r in rows if not r['ok']]
     if a.controls:
-        good = not [r for r in rows if r['ok']]
-        print('negative controls: %s' % ('both refused, as expected' if good else 'NOT AS EXPECTED: %s accepted'
-                                          % ', '.join(r['module'] for r in rows if r['ok'])))
+        unexpected = [r['module'] for r in rows if not r['expected_refusal']]
+        good = not unexpected
+        print('negative controls: %s' % ('both refused, as expected' if good else 'NOT AS EXPECTED: %s'
+                                          % ', '.join(unexpected)))
         sys.exit(0 if good else 1)
     print('%d of %d modules accepted by nanoda (permitted axioms: %s)' % (len(rows) - len(bad), len(rows), ', '.join(AXIOMS)))
     sys.exit(1 if bad else 0)

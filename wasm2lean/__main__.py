@@ -21,7 +21,7 @@ exception: its exit status is the program's.
 
 `lift` only writes Lean text.  `check` also runs Lean on it and reports whether the
 decode certificate and every equation were accepted by the kernel and which axioms
-they use; its exit status is 0 only for a fully certified module.
+they use. A skipped or partial function in the requested set makes the check fail.
 
 Common options: -n NAMESPACE, --func NAME_OR_INDEX (repeatable), --no-callees,
 --strip-custom | --keep-custom, --report report.json.
@@ -83,8 +83,12 @@ def common(ap):
 
 
 def load(a):
+    if not os.path.isfile(a.wasm):
+        sys.exit('wasm2lean: no such file: %s' % a.wasm)
     data = open(a.wasm, 'rb').read()
     name = a.name or re.sub(r'[^A-Za-z0-9_]', '_', a.wasm.split('/')[-1].rsplit('.', 1)[0])
+    if not name or os.path.basename(name) != name:
+        sys.exit('wasm2lean: expected a namespace, not a path')
     if not name[0].isalpha():
         name = 'M_' + name
     name = name[0].upper() + name[1:]
@@ -103,6 +107,9 @@ def load(a):
                 roots.add(int(f))
             else:
                 sys.exit('wasm2lean: no function named %r (exports: %s)' % (f, ', '.join(sorted(byname))))
+        for f in roots:
+            if not m.n_imported_funcs <= f < m.n_imported_funcs + len(m.funcs):
+                sys.exit('wasm2lean: function %d is an import or does not exist' % f)
         only = roots if a.no_callees else callees(m, roots)
     return ml, only
 
@@ -153,26 +160,46 @@ def cmd_check(argv):
     ml, only = load(a)
     out = a.dir or os.path.join(C.LEAN_DIR, 'Generated')
     out = os.path.abspath(out)
-    ck = C.check(ml, out, jobs=a.jobs, timeout=a.timeout or None, split=a.split, only=only)
+    # Retain an importable root even for a small, single-file module.
+    # A failed earlier split level must not leave an old root available for import.
+    root = os.path.join(out, ml.name + '.olean')
+    if os.path.isfile(root):
+        os.remove(root)
+    ck = C.check(ml, out, jobs=a.jobs, timeout=a.timeout or None, split=a.split, only=only, olean=True)
+    partial = [k for k, info in ml.report['functions'].items() if info['partial']]
+    complete = not partial and not ml.report['skipped']
+    ok = ck['ok'] and complete
+    if not ok and os.path.isfile(root):
+        os.remove(root)
+    ml.report['check'] = dict(certified=ok, audit=ck['audit'], partial=partial,
+                              timed_out=ck['timed_out'], errors=ck['bad'],
+                              scope='module' if only is None else sorted(only))
     summary(ml, a)
-    bad_funcs, decode_ok, other = C.classify(ck['bad'])
+    _, decode_ok, other = C.classify(ck['bad'])
     au = ck['audit']
     print('%d Lean files (%d bytes) in %s' % (len(ck['files']), ck['lean_bytes'], out))
     print('checked in %.1f s (%.1f CPU-seconds, largest process %.0f MB)' % (ck['wall'], ck['cpu'], ck['rss_mb']))
-    print('decode certificate: %s' % ('accepted by the kernel' if decode_ok and not ck['timed_out'] else 'NOT accepted'))
+    print('decode certificate: %s' % ('accepted by the kernel' if decode_ok and not other and au
+                                      and not ck['timed_out'] else 'NOT confirmed'))
     nf = len(ml.report['functions'])
-    print('equations: %d of %d functions fully accepted' % (nf - len(bad_funcs), nf))
+    if ck['ok']:
+        print('equations: %d of %d functions fully accepted' % (nf - len(partial), nf + len(ml.report['skipped'])))
+    else:
+        print('equations: certification incomplete')
     if au:
         print('audit: %d theorems; axioms of the equations: %s; of the decode certificate: %s' % (
             au['theorems'], ', '.join(sorted(au['axioms'])) or 'none', ', '.join(sorted(au['decode_axioms'])) or 'none'))
     else:
         print('audit: missing')
-    ok = ck['ok'] and not ck['bad'] and C.audit_clean(au)
+    if not complete:
+        print('coverage: partial or skipped function in the requested set')
     if not ok:
         for line in ck['out'].split('\n'):
             if 'error' in line:
                 print('  ' + line[:300])
                 break
+    if only is not None:
+        print('scope: selected functions only (%d)' % len(only))
     print('RESULT: %s' % ('certified' if ok else 'NOT certified'))
     sys.exit(0 if ok else 1)
 
@@ -289,7 +316,7 @@ def cmd_lean(argv):
     shown = re.sub('(?:%s|%s)\n?' % (DEP, NODEP), '', out, flags=re.M)
     if shown.strip():
         print(shown.rstrip())
-    bad = r['rc'] != 0 or r['timed_out'] or ': error' in out
+    bad = r['rc'] != 0 or r['timed_out'] or ': error' in out or 'declaration uses `sorry`' in out
     for name, axs in re.findall(DEP, out, flags=re.M):
         ax = [x.strip() for x in axs.replace('\n', ' ').split(',') if x.strip()]
         extra = [x for x in ax if x not in C.STD_AXIOMS]

@@ -33,6 +33,7 @@ step "2  lean library and runners"
 (cd lean && lake build Wasm2Lean w2lrun w2lspec w2lwasi w2llink) || { echo "the Lean build failed"; exit 1; }
 
 step "3  regression subset"
+python3 bench/test_cli.py || fail=1
 python3 bench/ci_build.py || fail=1          # the five corpus binaries the controls mutate
 python3 bench/spec.py fetch || fail=1
 python3 bench/regress.py --name ci --steps inplace,trap-store,spec,spec-cps,controls || fail=1

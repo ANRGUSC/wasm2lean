@@ -6,6 +6,7 @@ import Wasm2Lean.Tactics
 import Wasm2Lean.Decode
 import Wasm2Lean.Lemmas
 import Wasm2Lean.Direct
+import Wasm2Lean.Fuel
 import Wasm2Lean.LoopSimulation
 import Wasm2Lean.Slice
 import Wasm2Lean.Cert

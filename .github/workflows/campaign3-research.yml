@@ -77,8 +77,8 @@ jobs:
           work="$RUNNER_TEMP/frozen-rust"
           export W2L_RUST_WORK="$work"
           sh bench/rust-frozen/run.sh
-          python3 bench/nanoda.py EvenPair AnyAllFull --build-dir "$work" --name "$RUN-rustproof" --threads 2
-          cp "$work/EvenO1.json" "$work/EvenO3.json" "$work/AnyAllO3.json" "bench/results/$RUN-rustproof/"
+          python3 bench/nanoda.py EvenCompleted AnyAllFull ArrayProof --build-dir "$work" --name "$RUN-rustproof" --threads 2
+          cp "$work/EvenO1.json" "$work/EvenO3.json" "$work/AnyAllO3.json" "$work/ArrayO3.json" "bench/results/$RUN-rustproof/"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

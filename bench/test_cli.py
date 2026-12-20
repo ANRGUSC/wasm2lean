@@ -70,6 +70,14 @@ class CommandLine(unittest.TestCase):
             self.assertEqual(len(measured['per_file']), len(lean_files[-1]))
         self.assertEqual(reports[0], reports[1])
         self.assertEqual(lean_files[0], lean_files[1])
+        original = self.wasm.read_bytes()
+        self.assertIn('cannot replace the Wasm input', self.cli(
+            'check', self.wasm, '--profile', self.wasm, code=2))
+        self.assertEqual(self.wasm.read_bytes(), original)
+        self.assertIn('input SHA-256 mismatch', self.cli(
+            'check', self.wasm, '--profile', profile, '--report', self.report,
+            '--expect-input-sha256', '0' * 64, code=1))
+        self.assertFalse(json.loads(profile.read_text())['certified'])
 
     def test_unaudited_admission(self):
         snippet = self.tmp / 'Unproved.lean'

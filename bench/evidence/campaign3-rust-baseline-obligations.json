@@ -1,0 +1,57 @@
+{
+  "rust-dev": {
+    "claims": {
+      "no_trap": {
+        "failed": 384,
+        "proved-under-premises:kernel": 153,
+        "proved-under-premises:native-or-other": 7,
+        "proved:kernel": 225,
+        "proved:native-or-other": 9,
+        "residual-formula:conditional:kernel": 1086,
+        "residual-formula:kernel": 908,
+        "unattempted": 569
+      },
+      "terminates": {
+        "failed": 384,
+        "proved-under-premises:kernel": 1215,
+        "proved:kernel": 1138,
+        "residual-formula:conditional:kernel": 31,
+        "residual-formula:kernel": 4,
+        "unattempted": 569
+      }
+    },
+    "functions": 3341,
+    "unattempted_reasons": {
+      "calls a function without summary": 450,
+      "indirect call that may reach more than 16 functions": 76,
+      "more than 64 paths": 42,
+      "recursion": 1
+    }
+  },
+  "rust-heldout": {
+    "claims": {
+      "no_trap": {
+        "failed": 6,
+        "proved-under-premises:kernel": 43,
+        "proved-under-premises:native-or-other": 1,
+        "proved:kernel": 108,
+        "residual-formula:conditional:kernel": 230,
+        "residual-formula:kernel": 218,
+        "unattempted": 124
+      },
+      "terminates": {
+        "failed": 6,
+        "proved-under-premises:kernel": 264,
+        "proved:kernel": 314,
+        "residual-formula:conditional:kernel": 10,
+        "residual-formula:kernel": 12,
+        "unattempted": 124
+      }
+    },
+    "functions": 730,
+    "unattempted_reasons": {
+      "calls a function without summary": 112,
+      "more than 64 paths": 12
+    }
+  }
+}

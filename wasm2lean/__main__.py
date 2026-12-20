@@ -186,6 +186,13 @@ def cmd_check(argv):
                     help='schedule split files as their actual dependencies finish (experimental)')
     ap.add_argument('--profile', metavar='PATH', help='write per-file check durations and incomplete work as JSON')
     a = ap.parse_args(argv)
+    if a.profile:
+        reserved = [a.wasm] + ([a.report] if a.report else [])
+        if os.path.realpath(a.profile) in map(os.path.realpath, reserved):
+            ap.error('--profile cannot replace the Wasm input or certificate report')
+        # An early refusal or interruption must not leave an old positive profile.
+        with open(a.profile, 'w', encoding='utf-8') as profile:
+            json.dump({'certified': False, 'status': 'started-not-certified'}, profile)
     ml, only = load(a)
     out = a.dir or os.path.join(C.LEAN_DIR, 'Generated')
     out = os.path.abspath(out)

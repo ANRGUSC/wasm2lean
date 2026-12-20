@@ -31,6 +31,8 @@ def shape(source, function):
     if len(headers) != 1 or not {".eq_zero", ".eq_succ"}.issubset(eqs):
         raise ValueError("not a single certified loop header")
     header, = headers
+    if header + '.eq_succ' not in eqs:
+        raise ValueError('loop header has no successor equation')
     params = BINDER.findall(eqs[header + ".eq_zero"][0])
     entry = BINDER.findall(eqs[".eq_zero"][0])
     for suffix, (sig, equality) in eqs.items():

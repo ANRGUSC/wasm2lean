@@ -31,7 +31,9 @@ theorem stdin_read_from_modeled_fd
     (ip : Nat) (ia ib : Bool)
     (fits : 1623792 ≤ m.size)
     (unlocked : m.load8 1623772 = some 0#8)
-    (cap : m.load32 1623780 = some 0#32)
+    (capacity : BitVec 32)
+    (cap : m.load32 1623780 = some capacity)
+    (capBound : capacity.ule 65536#32 = true)
     (cursor : m.load32 1623784 = some 0#32)
     (ending : m.load32 1623788 = some 0#32)
     (input : getFd s 0 = some ⟨.stdin, ip, ia, ib⟩) :
@@ -70,7 +72,7 @@ theorem stdin_read_from_modeled_fd
   refine CatStdinLoop.stdin_read_success (Wasi.host Coreutils.module nan strict) (fuel+2)
     m m2 m3 p (readMem m s) (recordMem m s) (unlockedMem m s)
     ⟨s, trace⟩ ⟨readState s, readTrace m trace⟩ 982368#32 g1 982528#32
-    982688#32 65536#32 0#32 0#32 n unlocked ?_ ?_ ?_ ?_ ?_ (by decide) ?_ call ?_ ?_ ?_
+    982688#32 65536#32 capacity 0#32 n unlocked ?_ ?_ ?_ ?_ ?_ capBound ?_ call ?_ ?_ ?_
   · exact byte_store_matches m 1623772 1#8 (by omega)
   · exact byte_store_matches m2 982367 0#8 (by rw [s2]; omega)
   · rw [show m3.load32 1623780 = m2.load32 1623780 from load32_after_away _ _ _ _ (Or.inr (by decide)),
@@ -179,7 +181,9 @@ theorem actual_iteration
     (l0 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) (l5 : BitVec 32) (l6 : BitVec 32) (l7 : BitVec 32) (l8 : BitVec 32) (l9 : BitVec 32) (l10 : BitVec 32) (l11 : BitVec 64) (l12 : BitVec 32) (l13 : BitVec 32) (l14 : BitVec 32) (l15 : BitVec 32) (l16 : BitVec 64) (l17 : BitVec 32) (l18 : BitVec 32) (l19 : BitVec 32) (l20 : BitVec 64) (l21 : BitVec 64) (l22 : BitVec 64) (l23 : BitVec 64) (l24 : BitVec 64) (l25 : BitVec 32) (l26 : BitVec 32) (l27 : BitVec 32) (l28 : BitVec 64) (l29 : BitVec 32) (l30 : BitVec 64) (l31 : BitVec 32) (l32 : BitVec 32) (l33 : BitVec 32) (l34 : BitVec 32) (l35 : BitVec 64) (l36 : BitVec 32) (l37 : BitVec 64)
     (fits : 1623792 ≤ m.size)
     (unlocked : m.load8 1623772 = some 0#8)
-    (cap : m.load32 1623780 = some 0#32)
+    (capacity : BitVec 32)
+    (cap : m.load32 1623780 = some capacity)
+    (capBound : capacity.ule 65536#32 = true)
     (cursor : m.load32 1623784 = some 0#32)
     (ending : m.load32 1623788 = some 0#32)
     (input : getFd s 0 = some ⟨.stdin, ip, ia, ib⟩)
@@ -190,7 +194,7 @@ theorem actual_iteration
       m ⟨s, trace⟩ 982368#32 g1 l0 982368#32 l2 l3 l4 l5 l6 l7 l8 l9 l10 l11 l12 l13 l14 l15 l16 l17 l18 l19 l20 l21 l22 l23 l24 l25 l26 l27 l28 l29 l30 l31 l32 l33 l34 l35 l36 l37 =
     Coreutils.f17.n175 (Wasi.host Coreutils.module nan strict) (fuel+3) lf0 lf1
       (writeMem m s) ⟨afterCopy s, writeTrace m s trace⟩ 982368#32 g1 (copyOutputCount s) 982368#32 l2 l3 (982688#32 + copyOutputCount s) l5 0#32 l7 l8 l9 l10 l11 l12 l13 l14 l15 l16 l17 l18 l19 l20 l21 l22 l23 l24 l25 l26 l27 l28 l29 l30 l31 l32 l33 l34 l35 l36 l37 := by
-  have rd := stdin_read_from_modeled_fd strict nan fuel m s trace g1 ip ia ib fits unlocked cap cursor ending input
+  have rd := stdin_read_from_modeled_fd strict nan fuel m s trace g1 ip ia ib fits unlocked capacity cap capBound cursor ending input
   have wr := stdout_write_from_modeled_fd strict nan (fuel+1) m s trace g1 op oa ob fits output
   obtain ⟨tag, count⟩ := result_fields m s fits
   have bound : (copyOutputCount s).toNat ≤ 65536 := by
@@ -211,7 +215,9 @@ theorem actual_eof
     (l0 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) (l5 : BitVec 32) (l6 : BitVec 32) (l7 : BitVec 32) (l8 : BitVec 32) (l9 : BitVec 32) (l10 : BitVec 32) (l11 : BitVec 64) (l12 : BitVec 32) (l13 : BitVec 32) (l14 : BitVec 32) (l15 : BitVec 32) (l16 : BitVec 64) (l17 : BitVec 32) (l18 : BitVec 32) (l19 : BitVec 32) (l20 : BitVec 64) (l21 : BitVec 64) (l22 : BitVec 64) (l23 : BitVec 64) (l24 : BitVec 64) (l25 : BitVec 32) (l26 : BitVec 32) (l27 : BitVec 32) (l28 : BitVec 64) (l29 : BitVec 32) (l30 : BitVec 64) (l31 : BitVec 32) (l32 : BitVec 32) (l33 : BitVec 32) (l34 : BitVec 32) (l35 : BitVec 64) (l36 : BitVec 32) (l37 : BitVec 64)
     (fits : 1623792 ≤ m.size)
     (unlocked : m.load8 1623772 = some 0#8)
-    (cap : m.load32 1623780 = some 0#32)
+    (capacity : BitVec 32)
+    (cap : m.load32 1623780 = some capacity)
+    (capBound : capacity.ule 65536#32 = true)
     (cursor : m.load32 1623784 = some 0#32)
     (ending : m.load32 1623788 = some 0#32)
     (input : getFd s 0 = some ⟨.stdin, ip, ia, ib⟩)
@@ -220,7 +226,7 @@ theorem actual_eof
       m ⟨s, trace⟩ 982368#32 g1 l0 982368#32 l2 l3 l4 l5 l6 l7 l8 l9 l10 l11 l12 l13 l14 l15 l16 l17 l18 l19 l20 l21 l22 l23 l24 l25 l26 l27 l28 l29 l30 l31 l32 l33 l34 l35 l36 l37 =
     Coreutils.f17.n108 (Wasi.host Coreutils.module nan strict) (fuel+3) lf0
       (unlockedMem m s) ⟨readState s, readTrace m trace⟩ 982368#32 g1 4294967295#32 982368#32 l2 l3 l4 l5 0#32 l7 l8 l9 l10 l11 l12 l13 l14 l15 l16 l17 l18 l19 l20 l21 l22 l23 l24 l25 l26 l27 l28 l29 l30 l31 l32 l33 l34 l35 l36 l37 := by
-  have rd := stdin_read_from_modeled_fd strict nan fuel m s trace g1 ip ia ib fits unlocked cap cursor ending input
+  have rd := stdin_read_from_modeled_fd strict nan fuel m s trace g1 ip ia ib fits unlocked capacity cap capBound cursor ending input
   obtain ⟨tag, count⟩ := result_fields m s fits
   have zero : copyOutputCount s = 0#32 := by simp [copyOutputCount, empty]
   rw [zero] at count

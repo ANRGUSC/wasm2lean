@@ -38,7 +38,7 @@ required = ("stdin_read_from_modeled_fd", "result_fields", "copied_prefix_at_wri
             "stdout_write_from_modeled_fd", "actual_iteration", "actual_eof",
             "next_ready", "drains_to_actual_outer_eof", "quiet_frame_byte_after_read",
             "quiet_frame_byte_after_write", "outer_done_to_cleanup", "drains_to_cleanup",
-            "drains_from_buffer_initialization")
+            "drains_from_buffer_initialization", "cleanup_return_zero_given_drop")
 for name in required:
     m = re.search(r"^'CatStdin(?:Concrete|Drain)\." + name + r"' depends on axioms: \[([^\]]+)\]$", s, re.M)
     if not m or not set(map(str.strip, m[1].split(","))) <= {"Classical.choice", "Quot.sound", "propext"}:

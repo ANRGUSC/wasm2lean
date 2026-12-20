@@ -26,9 +26,10 @@ from pathlib import Path
 out = Path(sys.argv[1])
 allowed = {"Classical.choice", "Quot.sound", "propext"}
 required = {
-    "CatInitialMachine": ["guard_zero", "initial_stdin_fields"],
+    "CatInitialMachine": ["guard_zero", "initial_stdin_fields", "allocator_first_words_zero"],
     "CatStartupPrefix": ["initialise", "constructors", "from_initial_memory"],
     "CatThreadBootstrap": ["first_thread", "first_thread_from_initial", "destructors",
+                           "main_preserves_heap_word", "allocator_first_words_before_trampoline",
                            "first_thread_main_return", "exact_root_conditional_main",
                            "first_thread_default_shutdown", "exact_root_conditional_default_shutdown",
                            "main_flag_before_trampoline", "ctor_slot_before_trampoline"],

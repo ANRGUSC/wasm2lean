@@ -280,4 +280,24 @@ theorem exact_root_conditional_default_shutdown (strict : Bool) (nan : NanChoice
 #print axioms first_thread
 #print axioms first_thread_from_initial
 #print axioms destructors
+/-- Every actual CRT and TLS write below the allocator's header is disjoint
+    from the two cold-start allocator words. -/
+theorem main_preserves_heap_word (m : Mem) (a : Nat) (above : 1624084 ≤ a) :
+    (mainThreadMem (initAlloc (initGuarded m))).load32 a = m.load32 a := by
+  have leave (q : Mem) (b : Nat) (xs : List UInt8) (below : b + xs.length ≤ a) :
+      (writeBytes q b xs).load32 a = q.load32 a :=
+    load32_after_away _ _ _ _ (Or.inr below)
+  dsimp only [mainThreadMem, initAlloc, initGuarded, word, oneStore]
+  repeat' first | rw [leave _ _ _ (by simp [oneBytes, le]; omega)] | rfl
+
+theorem allocator_first_words_before_trampoline (stdin : List UInt8) :
+    let m := Coreutils.module.initStore (catInitial stdin)
+    let ready := mainThreadMem (initAlloc (initGuarded m.mem))
+    ready.load32 1624184 = some 0#32 ∧ ready.load32 1624632 = some 0#32 := by
+  dsimp only
+  rw [main_preserves_heap_word _ _ (by decide), main_preserves_heap_word _ _ (by decide)]
+  exact CatInitialMachine.allocator_first_words_zero stdin
+
+#print axioms main_preserves_heap_word
+#print axioms allocator_first_words_before_trampoline
 end CatThreadBootstrap

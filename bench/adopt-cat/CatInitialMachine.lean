@@ -108,4 +108,20 @@ theorem initial_stdin_fields (stdin : List UInt8) :
 
 #print axioms initial_stdin_fields
 
+/-- Allocator metadata is initially zero because both words lie beyond the
+    final active data initializer. This does not assume that bytes read from
+    within the actual guest are zero after arbitrary calls. -/
+theorem allocator_first_words_zero (stdin : List UInt8) :
+    let mem := (Coreutils.module.initStore (Wasi.catInitial stdin)).mem
+    mem.load32 1624184 = some 0#32 ∧ mem.load32 1624632 = some 0#32 := by
+  let mem := (Coreutils.module.initStore (Wasi.catInitial stdin)).mem
+  have hsize : mem.size = 1638400 := by
+    rw [show mem.size = _ from init_memory_size _ _, exact_mem_pages]
+    rfl
+  have h (a : Nat) (lo : 1623668 ≤ a) (hi : a+4 ≤ 1638400) : mem.load32 a = some 0#32 :=
+    zero_load32_of_tail mem a (by omega)
+      (fun i ge => zero_byte_after_data stdin i (by omega))
+  exact ⟨h 1624184 (by decide) (by decide), h 1624632 (by decide) (by decide)⟩
+
+#print axioms allocator_first_words_zero
 end CatInitialMachine

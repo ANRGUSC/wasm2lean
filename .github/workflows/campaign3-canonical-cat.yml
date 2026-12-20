@@ -31,7 +31,30 @@ jobs:
           python3 -m pip install --quiet 'setuptools>=77' wheel
       - name: Build the pinned upstream module
         run: |
-          sh bench/adopt-cat/build-normalized.sh "$PWD/vendor-cat" "$RUNNER_TEMP/cat-target"
+          p="$RUNNER_TEMP/adoption-evidence"
+          mkdir -p "$p"
+          {
+            rustc +1.97.0 -vV
+            cargo +1.97.0 -vV
+            rustup target list --installed --toolchain 1.97.0
+            git -C vendor-cat rev-parse HEAD
+            git -C vendor-cat rev-parse --is-shallow-repository
+            git -C vendor-cat status --porcelain
+            sha256sum vendor-cat/Cargo.lock vendor-cat/Cargo.toml
+            uname -m
+            cat /etc/os-release
+            printf 'CARGO_HOME=%s\nRUSTUP_HOME=%s\n' "${CARGO_HOME-}" "${RUSTUP_HOME-}"
+          } > "$p/build-provenance.txt"
+          cat "$p/build-provenance.txt"
+          status=0
+          sh bench/adopt-cat/build-normalized.sh "$PWD/vendor-cat" "$RUNNER_TEMP/cat-target" || status=$?
+          built="$RUNNER_TEMP/cat-target/wasm32-wasip1/release/coreutils.wasm"
+          if test -s "$built"; then
+            cp "$built" "$p/rebuilt-exact-output.wasm"
+            sha256sum "$built" > "$p/rebuilt.sha256"
+            cat "$p/rebuilt.sha256"
+          fi
+          test "$status" -eq 0
           wasm="$RUNNER_TEMP/cat-target/wasm32-wasip1/release/coreutils.wasm"
           test -s "$wasm"
           echo "ADOPTION_WASM=$wasm" >> "$GITHUB_ENV"
@@ -113,4 +136,6 @@ jobs:
             ${{ runner.temp }}/adoption-evidence/*.json
             ${{ runner.temp }}/adoption-evidence/*.sha256
             ${{ runner.temp }}/adoption-evidence/*.txt
+            ${{ runner.temp }}/adoption-evidence/rebuilt-exact-output.wasm
           if-no-files-found: ignore
+

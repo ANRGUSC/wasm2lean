@@ -44,6 +44,68 @@ theorem run_synchronous
     | next inv => simpa only [run, ha, hb] using ih _ _ inv
     | done obs => simpa only [run, ha, hb] using ResultRel.done obs
 
+/-- Take a fixed chunk of steps, stopping permanently when a result is reached. -/
+def advance (step : S → Action S R) : Nat → S → Action S R
+  | 0, s => .next s
+  | n+1, s =>
+    match step s with
+    | .next s' => advance step n s'
+    | .done r => .done r
+
+theorem run_advance (step : S → Action S R) (chunk rest : Nat) (s : S) :
+    run step (chunk + rest) s =
+      match advance step chunk s with
+      | .next s' => run step rest s'
+      | .done r => some r := by
+  induction chunk generalizing s with
+  | zero => simp only [Nat.zero_add, advance]
+  | succ n ih =>
+    cases hs : step s with
+    | next s' => simpa only [Nat.succ_add, advance, run, hs] using ih s'
+    | done r => simp only [Nat.succ_add, advance, run, hs]
+
+theorem persists (step : S → Action S R) (fuel extra : Nat) (s : S) (r : R)
+    (hr : run step fuel s = some r) : run step (fuel + extra) s = some r := by
+  have h := run_advance step fuel 0 s
+  rw [Nat.add_zero, hr] at h
+  rw [run_advance]
+  cases ha : advance step fuel s with
+  | next s' =>
+    simp only [ha, run] at h
+    contradiction
+  | done r' => simpa only [ha] using h.symm
+
+/-- Ranked stuttering simulation: the two machines may advance by different
+    chunks. Every nonterminal paired advance decreases the supplied rank.
+    The claim is independent adequate budgets, not equal-budget convergence. -/
+theorem terminate_chunked
+    (stepA : S₁ → Action S₁ R₁) (stepB : S₂ → Action S₂ R₂)
+    (I : S₁ → S₂ → Prop) (O : R₁ → R₂ → Prop)
+    (rank costA costB : S₁ → S₂ → Nat)
+    (progress : ∀ a b, I a b →
+      (∃ x y, advance stepA (costA a b) a = .done x ∧
+        advance stepB (costB a b) b = .done y ∧ O x y) ∨
+      (∃ a' b', advance stepA (costA a b) a = .next a' ∧
+        advance stepB (costB a b) b = .next b' ∧ I a' b' ∧ rank a' b' < rank a b))
+    (a : S₁) (b : S₂) (entry : I a b) :
+    ∃ fA fB x y, run stepA fA a = some x ∧ run stepB fB b = some y ∧ O x y := by
+  have main : ∀ n a b, rank a b = n → I a b →
+      ∃ fA fB x y, run stepA fA a = some x ∧ run stepB fB b = some y ∧ O x y := by
+    intro n
+    induction n using Nat.strongRecOn
+    rename_i n ih
+    intro a b hn hab
+    rcases progress a b hab with ⟨x, y, ha, hb, hx⟩ | ⟨a', b', ha, hb, hab', hlt⟩
+    · refine ⟨costA a b + 0, costB a b + 0, x, y, ?_, ?_, hx⟩
+      · simp only [run_advance, ha]
+      · simp only [run_advance, hb]
+    · rw [hn] at hlt
+      obtain ⟨fA, fB, x, y, hA, hB, hxy⟩ := ih (rank a' b') hlt a' b' rfl hab'
+      refine ⟨costA a b + fA, costB a b + fB, x, y, ?_, ?_, hxy⟩
+      · simpa only [run_advance, ha] using hA
+      · simpa only [run_advance, hb] using hB
+  exact main (rank a b) a b rfl entry
+
 /-- Embed loopD's real iteration protocol, including jumps out of the loop,
     abnormal outcomes and the distinction between initial and spent loop fuel. -/
 def wasmStep {σ : Type} (body : Config σ → Res σ) (np nr : Nat)

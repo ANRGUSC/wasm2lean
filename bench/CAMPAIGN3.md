@@ -13,7 +13,7 @@ resource bounds remain unchanged. New runs are repeats, not new first touches.
 | Loop-containing build pairs | Original 1370 dev / 350 held-out; Rust 1454 dev / 319 held-out (3493 total) | Two [manually proved original-development pairs](loop-frozen/) with complete equality under independent sufficient fuel; automated and held-out coverage open |
 | Rust loop-free observational equivalence | 536 dev / 141 held-out (677 total) | Campaign 2: 299/536 and 82/141 |
 | All Rust equivalence pairs | 2450, including loops | Open; the all-pair set includes the preceding Rust comparisons |
-| Rust loop-free per-export properties | 4071 loop-free functions | Open; compare functional summaries, trap, fuel, termination, frame, memory safety by property, not one aggregate |
+| Rust loop-free per-export properties | 4071 loop-free functions | [One compiled Rust development export fully specified](rust-frozen/) with total normal result and preserved state at any positive fuel; systematic 4,071-function coverage open |
 | Third-party clean-run acceptance | Independently maintained Rust/WASI program, proof bound to exact bytes, public instructions and independent replay | [Target fixed and clean CLI smoke passed](../docs/ADOPTION.md); kernel lifting and the guest functional proof are separate gates |
 
 No targets may disappear on retries. An unsupported or legitimately false
@@ -60,3 +60,16 @@ Nanoda accepted the exact scalar fixture proof and dependencies (189,965
 declarations, zero typechecker errors; one axiom pretty-printer warning).
 The Lean audit separately lists only standard axioms. Independent replay of
 the actual frozen `fillInc` proof has its own evidence step.
+
+The Rust development `n_iter` control also proves full-result equivalence of
+the O1/O3 `sum_even` exports at common fuel, across reordered locals and both
+the unrolled and remainder loops. It does **not** yet establish independent
+sufficient fuel, so the stronger frozen pair count is unchanged. The same
+reproducer checks binding of the loop-free O3 `any_all` theorem to the exact
+binary and its complete bit-count and two flag specification.
+
+Both independent sufficient-fuel **AssemblyScript** proofs were accepted by
+[Nanoda](evidence/campaign3-frozen-nanoda.json), with 190,024 and 190,028
+declarations including dependencies and zero typechecker errors. The tool
+noted an axiom pretty-printer warning; both Lean modules audit to the standard
+axioms only.

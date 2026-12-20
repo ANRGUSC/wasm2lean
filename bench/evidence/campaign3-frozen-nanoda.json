@@ -1,0 +1,22 @@
+[
+ {
+  "module": "FillSufficientShared",
+  "export_bytes": 864094587,
+  "t_export": 52.1,
+  "t_check": 141.2,
+  "rc": 0,
+  "ok": true,
+  "declarations": 190024,
+  "output": "Checked 190024 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"
+ },
+ {
+  "module": "SumSufficient",
+  "export_bytes": 864218707,
+  "t_export": 100.1,
+  "t_check": 172.1,
+  "rc": 0,
+  "ok": true,
+  "declarations": 190028,
+  "output": "Checked 190028 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"
+ }
+]

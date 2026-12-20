@@ -1,0 +1,116 @@
+name: Campaign 3 canonical uutils full replay
+on:
+  push:
+    branches: [campaign3/wasi-fidelity]
+    paths: [.github/workflows/campaign3-canonical-cat.yml]
+permissions:
+  contents: read
+jobs:
+  intake:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: uutils/coreutils
+          ref: 07b76df463390fd56856725201ae52df5df0a063
+          path: vendor-cat
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the pinned toolchains
+        run: |
+          rustup toolchain install 1.97.0 --profile minimal --target wasm32-wasip1
+          curl -fsSL --retry 5 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          python3 -m pip install --quiet 'setuptools>=77' wheel
+      - name: Build the pinned upstream module
+        run: |
+          sh bench/adopt-cat/build-normalized.sh "$PWD/vendor-cat" "$RUNNER_TEMP/cat-target"
+          wasm="$RUNNER_TEMP/cat-target/wasm32-wasip1/release/coreutils.wasm"
+          test -s "$wasm"
+          echo "ADOPTION_WASM=$wasm" >> "$GITHUB_ENV"
+      - name: Verify the packaged setup outside the checkout
+        run: |
+          wheel="$RUNNER_TEMP/wheel"
+          envdir="$RUNNER_TEMP/wasm2lean-venv"
+          python3 bench/test_wheel_setup.py
+          python3 -m pip wheel --no-build-isolation --no-deps -w "$wheel" .
+          python3 -m venv "$envdir"
+          "$envdir/bin/python" -m pip install --no-deps --no-index "$wheel"/*.whl
+          work="$RUNNER_TEMP/adoption-evidence"
+          mkdir -p "$work"
+          echo "ADOPTION_WORK=$work" >> "$GITHUB_ENV"
+          echo "ADOPTION_CLI=$envdir/bin/wasm2lean" >> "$GITHUB_ENV"
+          echo "WASM2LEAN_LEAN_DIR=$work/runtime" >> "$GITHUB_ENV"
+          echo "XDG_CACHE_HOME=$RUNNER_TEMP/wasm2lean-cache" >> "$GITHUB_ENV"
+          cd "$work"
+          unset PYTHONPATH
+          XDG_CACHE_HOME="$RUNNER_TEMP/wasm2lean-cache" WASM2LEAN_LEAN_DIR="$work/runtime" "$envdir/bin/wasm2lean" setup
+      - name: Record target identity and runtime smoke tests (not proofs)
+        run: |
+          cd "$ADOPTION_WORK"
+          unset PYTHONPATH
+          sha256sum "$ADOPTION_WASM" > wasm.sha256
+          rustc +1.97.0 --version > toolchain.txt
+          "$ADOPTION_CLI" --version >> toolchain.txt
+          printf 'operational proof status: open\n' > proof-status.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          Path('empty.in').write_bytes(b'')
+          Path('lines.in').write_bytes(b'first\nsecond\n')
+          Path('bulk.in').write_bytes(bytes(range(256)) * 257)
+          PY
+          for input in *.in; do
+            timeout 120 "$ADOPTION_CLI" wasi-run "$ADOPTION_WASM" --argv0 cat --stdin "$input" --report "$input.runtime.json" > "$input.out"
+            cmp "$input" "$input.out"
+          done
+      - name: Check reachable lifting certificates (not functional equivalence)
+        run: |
+          cd "$ADOPTION_WORK"
+          unset PYTHONPATH
+          digest=316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0
+          W2L_FN_FILE_BYTES=1400000 W2L_EQ_FILE_BYTES=850000 \
+            "$ADOPTION_CLI" check "$ADOPTION_WASM" --expect-input-sha256 "$digest" --func _start --keep-custom -d cert -j 2 \
+            --ready-schedule --timeout 2700 --report lift.json --profile profile.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          import os
+          r = json.loads(Path('lift.json').read_text())
+          assert r["check"]["certified"] and len(r["check"]["scope"]) == 810
+          assert r["equations"] == 17560 and r["check"]["audit"]["theorems"] == 40546
+          Path("canonical-run-sha.txt").write_text(os.environ["GITHUB_SHA"] + "\n")
+          PY
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          Path('changed.wasm').write_bytes(Path(os.environ['ADOPTION_WASM']).read_bytes() + b'\x00\x02\x01X')
+          PY
+          if "$ADOPTION_CLI" check changed.wasm --expect-input-sha256 "$digest" --func _start --report changed-input.json; then
+            echo 'The original recorded digest accepted different module bytes.' >&2
+            exit 1
+          fi
+          python3 -c 'import json; assert json.load(open("changed-input.json"))["check"] == {"certified": False, "status": "input-mismatch"}'
+      - name: Replay accepted lifting certificates independently (not functional equivalence)
+        run: |
+          LEAN_BIN="$(cd "$WASM2LEAN_LEAN_DIR" && dirname "$(elan which lean)")"
+          export LEAN_BIN
+          name="c3-adoption-${GITHUB_RUN_ID}"
+          python3 bench/nanoda.py Coreutils --build-dir "$ADOPTION_WORK/cert" \
+            --library-dir "$WASM2LEAN_LEAN_DIR/.lake/build/lib/lean" --threads 2 --name "$name"
+          cp "bench/results/$name/nanoda.json" "$ADOPTION_WORK/independent-lift.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: campaign3-canonical-cat
+          path: |
+            ${{ runner.temp }}/adoption-evidence/*.json
+            ${{ runner.temp }}/adoption-evidence/*.sha256
+            ${{ runner.temp }}/adoption-evidence/*.txt
+          if-no-files-found: ignore

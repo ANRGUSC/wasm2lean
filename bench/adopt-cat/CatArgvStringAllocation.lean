@@ -62,4 +62,69 @@ theorem allocates_actual_string_buffer {σ : Type} (host : Host σ) (fuel : Nat)
     (by rw [builder_size]; omega)
 
 #print axioms allocates_actual_string_buffer
+/-- Exact linear-memory copying preserves reads whose entire interval lies
+outside the destination. No disjointness of source and destination is needed. -/
+theorem read_after_copy_away (m : Mem) (a width d s n : Nat)
+    (src : s+n ≤ m.size) (dst : d+n ≤ m.size)
+    (apart : a+width ≤ d ∨ d+n ≤ a) :
+    (m.copied d s n).readN a width = m.readN a width := by
+  induction width generalizing a with
+  | zero => rfl
+  | succ k ih =>
+    change ((m.copied d s n).byte a).toNat + 256 * (m.copied d s n).readN (a+1) k =
+      (m.byte a).toNat + 256 * m.readN (a+1) k
+    rw [ih _ (by omega), Mem.byte_copied _ _ _ _ _ src dst,
+        if_neg (by omega)]
+
+theorem word_after_copy_away (m : Mem) (a d s n : Nat) (src : s+n ≤ m.size)
+    (dst : d+n ≤ m.size) (apart : a+4 ≤ d ∨ d+n ≤ a) :
+    (m.copied d s n).load32 a = m.load32 a := by
+  by_cases h : a+4 ≤ m.size
+  · rw [Mem.load32_eq_some (by rw [Mem.size_copied _ _ _ _ src dst]; exact h), Mem.load32_eq_some h]
+    unfold Mem.read32
+    rw [read_after_copy_away _ _ _ _ _ _ src dst apart]
+  · rw [Mem.load32_eq_none (by rw [Mem.size_copied _ _ _ _ src dst]; omega),
+        Mem.load32_eq_none (by omega)]
+
+def copiedArgvString (m : Mem) : Mem := (withPayload m).copied 1624720 1624688 3
+
+theorem copied_exact_string_bytes (m : Mem) (fit : 1638352 ≤ m.size) :
+    (withPayload m).copy 1624720 1624688 3 = some (copiedArgvString m) := by
+  have sz : (withPayload m).size = m.size := by
+    simp only [withPayload, splitWarm16, Mem.size_write32, builder_size]
+  exact Mem.copy_eq_some (by rw [sz]; omega) (by rw [sz]; omega)
+
+#print axioms read_after_copy_away
+#print axioms word_after_copy_away
+#print axioms copied_exact_string_bytes
+open Wasm2Lean.Wasi
+theorem with_payload_size (m : Mem) : (withPayload m).size = m.size := by
+  simp only [withPayload, splitWarm16, Mem.size_write32, builder_size]
+
+/-- Every byte of the compiled Rust String payload equals the concrete
+canonical WASI argv byte at the corresponding offset. -/
+theorem copied_payload_byte (m : Mem) (i : Nat) (fit : 1638352 ≤ m.size) (hi : i < 3) :
+    (copiedArgvString m).byte (1624720+i) = ([99,97,116] : List UInt8)[i] := by
+  have src : 1624688+3 ≤ (withPayload m).size := by rw [with_payload_size]; omega
+  have dst : 1624720+3 ≤ (withPayload m).size := by rw [with_payload_size]; omega
+  have inside : 1624720 ≤ 1624720+i ∧ 1624720+i < 1624720+3 := by omega
+  unfold copiedArgvString
+  rw [Mem.byte_copied _ _ _ _ _ src dst, if_pos inside, Nat.add_sub_cancel_left]
+  have same (q : Mem) (b : Nat) (v : BitVec 32) (away : 1624688+i < b ∨ b+4 ≤ 1624688+i) :
+      (q.write32 b v).byte (1624688+i) = q.byte (1624688+i) :=
+    Mem.byte_writeN_of_disjoint _ _ _ _ _ away
+  simp (disch := omega) only [withPayload, vectorBuilderReady, withVectorSlot, splitWarm16,
+    BitVec.reduceAdd, BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod, Nat.reduceAdd, same]
+  unfold withWrittenArgv
+  have within : 1624688+4 ≤ (writeBytes (initialPair m) 1624672 (le 4 1624688)).size := by
+    rw [size_writeBytes, initial_pair_size]; omega
+  have h4 : i < ([99,97,116,0] : List UInt8).length := by simp; omega
+  have w := get_written_byte _ 1624688 [99,97,116,0] i within h4
+  change _ = ([99,97,116] : List UInt8)[i]
+  rw [show (writeBytes (writeBytes (initialPair m) 1624672 (le 4 1624688)) 1624688 [99,97,116,0]).byte
+    (1624688+i) = ([99,97,116,0] : List UInt8)[i] from w]
+  have ho : i = 0 ∨ i = 1 ∨ i = 2 := by omega
+  rcases ho with rfl | rfl | rfl <;> rfl
+
+#print axioms copied_payload_byte
 end CatArgvStringAllocation

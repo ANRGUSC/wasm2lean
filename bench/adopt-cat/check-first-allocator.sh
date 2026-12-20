@@ -11,9 +11,10 @@ digest=316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0
 "$cli" check "$wasm" --expect-input-sha256 "$digest" --keep-custom -n Coreutils \
   --func 813 --func 814 --no-callees --ready-schedule -j 1 \
   -d "$out" --timeout 1500 --report "$out/first-allocator-lift.json"
-(cd "$top/lean" && lake build Showcase.WasiFrameWrites)
+(cd "$top/lean" && lake build Showcase.WasiFrameWrites Showcase.WasiCatArguments)
 export LEAN_PATH="$out:$top/lean/.lake/build/lib/lean"
-for mod in CatFirstAllocation CatArgvWarmIntegration CatArgvStringAllocation; do
+for mod in CatFirstAllocation CatArgvWarmIntegration CatArgvStringAllocation \
+           CatArgvBridge CatArgvActualWriteback CatArgvFinishMemory; do
   lean -j 1 -o "$out/$mod.olean" "$here/$mod.lean" > "$out/$mod-axioms.log"
   cat "$out/$mod-axioms.log"
 done
@@ -37,4 +38,15 @@ for mod, name in (("CatArgvWarmIntegration", "allocates_actual_vector_slot"),
     m = re.search(r"^'" + mod + r"\." + name + r"' depends on axioms: \[([^\]]+)\]$", log, re.M)
     if not m or not set(map(str.strip, m[1].split(","))) <= {"Classical.choice", "Quot.sound", "propext"}:
         raise SystemExit("warm argv kernel-only gate failed: " + name)
+extras = {
+    "CatArgvActualWriteback": ("write_actual_argv_bytes",),
+    "CatArgvStringAllocation": ("read_after_copy_away", "word_after_copy_away", "copied_payload_byte"),
+    "CatArgvFinishMemory": ("before_free_has_actual_string", "before_free_preserves_heap_word"),
+}
+for mod, names in extras.items():
+    log = (d / (mod + "-axioms.log")).read_text()
+    for name in names:
+        m = re.search(r"^'" + mod + r"\." + name + r"' depends on axioms: \[([^\]]+)\]$", log, re.M)
+        if not m or not set(map(str.strip, m[1].split(","))) <= {"Classical.choice", "Quot.sound", "propext"}:
+            raise SystemExit("canonical bytes or frame gate failed: " + name)
 PY

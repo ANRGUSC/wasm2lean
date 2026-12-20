@@ -20,3 +20,16 @@ separate obligations. These results do not establish end-to-end cat execution.
 Reproduce with `bench/adopt-cat/check-first-allocator.sh` and
 `bench/adopt-cat/check-vector-allocator.sh`, each taking the canonical Wasm path
 and a separate output directory.
+
+## Exact writeback, copy and field layout
+
+The same audited scope checks the actual args_get import writing into the two
+concrete allocated pointer/payload regions. The four-byte `cat\0` data survives
+the real allocation and vector-builder writes. The Wasm `memory.copy` result
+contains exactly the three string bytes at the real string buffer, and preserves
+every disjoint word. The exact one-item vector field updates are consistent
+with length 3, pointer 1,624,720, and capacity 3; the builder count becomes 1.
+The copies and field updates preserve the heap header words needed by release.
+All new statements use only the three standard axioms. These are concrete
+memory and execution-result obligations, not yet claim closure for the intervening
+guest program counters or the later release sequence.

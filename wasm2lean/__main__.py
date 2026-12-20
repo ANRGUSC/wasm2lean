@@ -1,5 +1,6 @@
 """wasm2lean command line.
 
+  wasm2lean setup                                    build the pinned Lean project for this installation
   wasm2lean lift  module.wasm -o Module.lean        one Lean file
   wasm2lean lift  module.wasm -o DIR --split        several files, checkable in parallel
   wasm2lean check module.wasm [-d DIR] [-j N]       lift, then let Lean check everything
@@ -237,7 +238,7 @@ def cmd_wasi_run(argv):
     a = ap.parse_args(argv)
     exe = os.path.join(C.LEAN_DIR, '.lake', 'build', 'bin', 'w2lwasi')
     if not os.path.exists(exe):
-        sys.exit('wasm2lean: the runner is not built; run `lake build w2lwasi` in %s' % C.LEAN_DIR)
+        sys.exit('wasm2lean: the runner is not built; run `wasm2lean setup` or build w2lwasi in %s' % C.LEAN_DIR)
     if not os.path.exists(a.wasm):
         sys.exit('wasm2lean: no such file: %s' % a.wasm)
     tmp = None
@@ -348,9 +349,22 @@ def version():
         rev = ''
     return 'wasm2lean %s%s' % (__version__, ' (%s)' % rev if rev else '')
 
+def cmd_setup(argv):
+    from subprocess import CalledProcessError
+    from .runtime import setup
+    ap = argparse.ArgumentParser(prog='wasm2lean setup',
+                                 description='Prepare and build the pinned Lean project for the CLI')
+    ap.add_argument('--source-only', action='store_true', help='stage the Lean sources without compiling them')
+    a = ap.parse_args(argv)
+    try:
+        project = setup(source_only=a.source_only)
+    except (RuntimeError, OSError, CalledProcessError) as e:
+        sys.exit(f'wasm2lean: setup failed: {e}')
+    print(f'Lean project: {project}')
+
 
 COMMANDS = {'lift': cmd_lift, 'check': cmd_check, 'link': cmd_link, 'wasi-run': cmd_wasi_run,
-            'prove': cmd_prove, 'equiv': cmd_equiv, 'lean': cmd_lean}
+            'prove': cmd_prove, 'equiv': cmd_equiv, 'lean': cmd_lean, 'setup': cmd_setup}
 
 
 def main():

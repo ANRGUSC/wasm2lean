@@ -1,7 +1,5 @@
-# `pip install -e .` from a checkout puts the `wasm2lean` command on the PATH.  The install has
-# to be editable: the command works on the Lean library in lean/ next to the Python package
-# (build it once with `lake build` in lean/).  Without installing, `python3 -m wasm2lean` from
-# the repository root is the same command.
+# Editable and wheel installs both use the repository-pinned Lean project.
+# Wheel installations provision the bundled Lean sources with `wasm2lean setup`.
 [build-system]
 requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
@@ -18,7 +16,14 @@ dynamic = ["version"]
 wasm2lean = "wasm2lean.__main__:main"
 
 [tool.setuptools]
-packages = ["wasm2lean"]
+include-package-data = false
+packages = ["wasm2lean", "wasm2lean._lean"]
+
+[tool.setuptools.package-dir]
+"wasm2lean._lean" = "lean"
+
+[tool.setuptools.package-data]
+"wasm2lean._lean" = ["lean-toolchain", "lakefile.toml", "lake-manifest.json", "*.lean", "Wasm2Lean/*.lean"]
 
 [tool.setuptools.dynamic]
 version = { attr = "wasm2lean.__version__" }

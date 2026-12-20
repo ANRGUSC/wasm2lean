@@ -12,9 +12,10 @@ Nothing here is trusted: this module only runs `lean` and reads what it prints.
 import os, re, subprocess, sys, threading, time, resource
 from concurrent.futures import ThreadPoolExecutor
 from . import lift as _lift
+from .runtime import project_dir
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LEAN_DIR = os.path.join(os.path.dirname(HERE), 'lean')
+LEAN_DIR = str(project_dir())
 LIB = os.path.join(LEAN_DIR, '.lake', 'build', 'lib', 'lean')
 STD_AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
 DECL_RE = re.compile(r'(?:theorem|defnode|def)\s+([\w.]+)')
@@ -39,7 +40,10 @@ def run_lean(args, cwd, lean_path, timeout=None):
     # With an external --dir, elan cannot find lean/lean-toolchain from cwd.
     # Respect explicit toolchain overrides, even outside the project.
     if not env.get('LEAN_BIN') and not env.get('ELAN_TOOLCHAIN'):
-        with open(os.path.join(LEAN_DIR, 'lean-toolchain')) as pin:
+        toolchain = os.path.join(LEAN_DIR, 'lean-toolchain')
+        if not os.path.isfile(toolchain):
+            sys.exit('wasm2lean: Lean project unavailable; run `wasm2lean setup` or set WASM2LEAN_LEAN_DIR')
+        with open(toolchain) as pin:
             env['ELAN_TOOLCHAIN'] = pin.read().strip()
     t0 = time.time()
     p = subprocess.Popen([lean_exe()] + list(args), cwd=cwd, env=env, stdout=subprocess.PIPE,

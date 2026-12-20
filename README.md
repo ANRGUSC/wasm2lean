@@ -99,6 +99,17 @@ not model a real filesystem's later allocation decisions, timestamps, rights,
 or link metadata. A reproducible concrete claim must record the initial
 directory sizes rather than assuming they agree across filesystems.
 
+## Install the wheel outside a checkout
+
+From a source checkout, build a wheel with `python3 -m pip wheel --no-deps .`.
+Install the wheel in a virtual environment and run `wasm2lean setup` with Lake
+available through elan. This stages the exact Lean source bundled in the wheel
+in a writable, content-keyed cache and compiles the library and runners. After
+setup, the commands above work without a Wasm2Lean checkout. Set
+`WASM2LEAN_LEAN_DIR` to choose an explicit Lean project path. See the
+[third-party acceptance workflow](docs/ADOPTION.md) for its outstanding proof
+gate and exact-module requirements.
+
 ## What a lifted module contains
 
 For `unsigned gcd(unsigned a, unsigned b)` compiled by `clang -O2`:

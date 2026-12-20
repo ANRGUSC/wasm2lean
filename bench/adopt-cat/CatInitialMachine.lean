@@ -52,4 +52,38 @@ theorem guard_zero (stdin : List UInt8) :
 #print axioms no_start_section
 #print axioms exact_initial_globals
 #print axioms guard_zero
+theorem zero_load32_of_tail (m : Mem) (a : Nat) (fits : a+4 ≤ m.size)
+    (zero : ∀ i, a ≤ i → m.bytes.get! i = 0) : m.load32 a = some 0#32 := by
+  rw [Mem.load32_eq]
+  simp only [Mem.load32Impl, fits, ↓reduceIte, Mem.readLE]
+  rw [zero a (by omega), zero (a+1) (by omega), zero (a+1+1) (by omega),
+    zero (a+1+1+1) (by omega)]
+  rfl
+
+theorem zero_load8_of_byte (m : Mem) (a : Nat) (fits : a+1 ≤ m.size)
+    (zero : m.bytes.get! a = 0) : m.load8 a = some 0#8 := by
+  rw [Mem.load8_eq]
+  simp only [Mem.load8Impl, fits, ↓reduceIte, Mem.readLE, zero]
+  rfl
+
+theorem initial_stdin_fields (stdin : List UInt8) :
+    let mem := (Coreutils.module.initStore (Wasi.catInitial stdin)).mem
+    mem.load8 1623772 = some 0#8 ∧
+    mem.load32 1623780 = some 0#32 ∧
+    mem.load32 1623784 = some 0#32 ∧
+    mem.load32 1623788 = some 0#32 := by
+  let mem := (Coreutils.module.initStore (Wasi.catInitial stdin)).mem
+  have hsize : mem.size = 1638400 := by
+    rw [show mem.size = _ from init_memory_size _ _, exact_mem_pages]
+    rfl
+  have hz (i : Nat) (hi : 1623668 ≤ i) : mem.bytes.get! i = 0 :=
+    zero_byte_after_data stdin i hi
+  change mem.load8 1623772 = _ ∧ mem.load32 1623780 = _ ∧ mem.load32 1623784 = _ ∧ mem.load32 1623788 = _
+  exact ⟨zero_load8_of_byte mem _ (by omega) (hz _ (by omega)),
+    zero_load32_of_tail mem _ (by omega) (fun i hi => hz i (by omega)),
+    zero_load32_of_tail mem _ (by omega) (fun i hi => hz i (by omega)),
+    zero_load32_of_tail mem _ (by omega) (fun i hi => hz i (by omega))⟩
+
+#print axioms initial_stdin_fields
+
 end CatInitialMachine

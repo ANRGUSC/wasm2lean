@@ -35,6 +35,15 @@ theorem load32_after_away (m : Mem) (a b : Nat) (xs : List UInt8)
   rw [readN_after_disjoint_write _ _ _ _ _ apart]
   rfl
 
+theorem load64_after_away (m : Mem) (a b : Nat) (xs : List UInt8)
+    (apart : a+8 ≤ b ∨ b + xs.length ≤ a) :
+    (writeBytes m b xs).load64 a = m.load64 a := by
+  rw [Mem.load64_eq, Mem.load64_eq]
+  simp only [Mem.load64Impl, size_writeBytes]
+  change (if a+8 ≤ m.size then some (BitVec.ofNat 64 ((writeBytes m b xs).readN a 8)) else none) = _
+  rw [readN_after_disjoint_write _ _ _ _ _ apart]
+  rfl
+
 theorem load8_written (m : Mem) (a : Nat) (b : UInt8) (fits : a+1 ≤ m.size) :
     (writeBytes m a [b]).load8 a = some (BitVec.ofNat 8 b.toNat) := by
   simp only [Mem.load8_eq, Mem.load8Impl, size_writeBytes, fits, ↓reduceIte, Mem.readLE,
@@ -71,6 +80,7 @@ theorem cache_zero_word (m : Mem) (a offset : Nat) (fits : a+8 ≤ m.size)
 #print axioms cache_zero_matches
 #print axioms load8_after_away
 #print axioms load32_after_away
+#print axioms load64_after_away
 #print axioms load8_written
 #print axioms cache_zero_word
 end Wasm2Lean.Wasi

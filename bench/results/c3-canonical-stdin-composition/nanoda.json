@@ -1,0 +1,12 @@
+[
+ {
+  "module": "CatStdinConcrete",
+  "export_bytes": 918501972,
+  "t_export": 116.3,
+  "t_check": 470.8,
+  "rc": 0,
+  "ok": true,
+  "declarations": 217118,
+  "output": "Checked 217118 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"
+ }
+]

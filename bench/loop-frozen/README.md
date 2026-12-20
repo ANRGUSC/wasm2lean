@@ -31,3 +31,11 @@ python3 bench/nanoda.py FillSufficient SumSufficient --build-dir /absolute/path/
 Leave out the last line if the independent checker's executables are
 unavailable. The Lean kernel and independent replay outcomes are reported
 separately.
+
+The same script also runs the new lockstep generator on both pairs. It searches
+for a typed pairing of loop operands, then asks Lean to prove whole-result
+equality by induction at common fuel. It rediscovers the counter/accumulator
+swap for `sum` without a hand-supplied mapping. The stronger independent-fuel
+theorems still use handwritten ranking proofs. A changed-store control is
+separately lifted but must not produce a lockstep proof; it does not change any
+frozen denominator.

@@ -49,6 +49,28 @@ class CommandLine(unittest.TestCase):
         self.assertFalse(report['check']['certified'])
         self.assertFalse(root.exists(), 'the previous successful check left a stale import')
 
+    def test_ready_schedule_preserves_exact_sources_and_verdict(self):
+        wat = self.wasm.with_suffix('.wat')
+        wat.write_text('(module (func (export "answer") (result i32) i32.const 42))')
+        subprocess.run(['node', ROOT / 'bench/wat2wasm.js', ROOT / 'tools/node_modules/wabt',
+                        wat, self.wasm], check=True)
+        reports, lean_files = [], []
+        for scheduler, options in [('layers', ()), ('ready', ('--ready-schedule',))]:
+            out = self.tmp / scheduler
+            profile = self.tmp / (scheduler + '.json')
+            self.cli('check', self.wasm, '--split', '--keep-custom', '-d', out, '-j', '2',
+                     '--profile', profile, '--report', self.report, *options)
+            reports.append(json.loads(self.report.read_text()))
+            lean_files.append({p.relative_to(out): p.read_bytes() for p in out.rglob('*.lean')})
+            measured = json.loads(profile.read_text())
+            self.assertTrue(measured['certified'])
+            self.assertEqual(measured['scheduler'], scheduler)
+            self.assertEqual(measured['input_identity'], reports[-1]['input_identity'])
+            self.assertFalse(measured['unstarted'])
+            self.assertEqual(len(measured['per_file']), len(lean_files[-1]))
+        self.assertEqual(reports[0], reports[1])
+        self.assertEqual(lean_files[0], lean_files[1])
+
     def test_unaudited_admission(self):
         snippet = self.tmp / 'Unproved.lean'
         snippet.write_text('theorem unproved : False := by sorry\n')

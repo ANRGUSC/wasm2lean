@@ -1,0 +1,22 @@
+[
+ {
+  "module": "AnyAllFull",
+  "export_bytes": 864111412,
+  "t_export": 56.5,
+  "t_check": 123.5,
+  "rc": 0,
+  "ok": true,
+  "declarations": 190011,
+  "output": "Checked 190011 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"
+ },
+ {
+  "module": "EvenPair",
+  "export_bytes": 864471798,
+  "t_export": 49.4,
+  "t_check": 152.9,
+  "rc": 0,
+  "ok": true,
+  "declarations": 190250,
+  "output": "Checked 190250 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"
+ }
+]

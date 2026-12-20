@@ -1,0 +1,190 @@
+{
+  "layers": {
+    "files": [
+      [
+        "S_num__rustc_O1/Blob.lean",
+        59141
+      ],
+      [
+        "S_num__rustc_O1/C0.lean",
+        244257
+      ],
+      [
+        "S_num__rustc_O1/Module.lean",
+        37630
+      ],
+      [
+        "S_num__rustc_O1/F0.lean",
+        1676583
+      ],
+      [
+        "S_num__rustc_O1.lean",
+        28252
+      ]
+    ],
+    "wall": 49.706149101257324,
+    "cpu": 50.080217,
+    "rss_mb": 2445.84375,
+    "t_lift": 0.15993738174438477,
+    "per_file": [
+      {
+        "path": "S_num__rustc_O1/Blob.lean",
+        "rc": 0,
+        "wall": 1.4110949039459229,
+        "cpu": 1.2755899999999998,
+        "rss_mb": 1465.8046875,
+        "timed_out": false
+      },
+      {
+        "path": "S_num__rustc_O1/C0.lean",
+        "rc": 0,
+        "wall": 12.454432010650635,
+        "cpu": 12.565208,
+        "rss_mb": 1829.30859375,
+        "timed_out": false
+      },
+      {
+        "path": "S_num__rustc_O1/Module.lean",
+        "rc": 0,
+        "wall": 1.5143821239471436,
+        "cpu": 1.519156,
+        "rss_mb": 1515.0390625,
+        "timed_out": false
+      },
+      {
+        "path": "S_num__rustc_O1/F0.lean",
+        "rc": 0,
+        "wall": 31.91232943534851,
+        "cpu": 32.344626,
+        "rss_mb": 2445.84375,
+        "timed_out": false
+      },
+      {
+        "path": "S_num__rustc_O1.lean",
+        "rc": 0,
+        "wall": 2.3901727199554443,
+        "cpu": 2.375637,
+        "rss_mb": 1814.7734375,
+        "timed_out": false
+      }
+    ],
+    "unstarted": [],
+    "timed_out": false,
+    "audit": {
+      "theorems": 1609,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "decode_axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "certified": true,
+    "input_identity": {
+      "raw_sha256": "546d30ad1d4bdf69ef1710148ddbf4ccedb3cf9768b94390c93f25c6097b2f23",
+      "certified_bytes_sha256": "546d30ad1d4bdf69ef1710148ddbf4ccedb3cf9768b94390c93f25c6097b2f23",
+      "raw_bytes": 27567,
+      "certified_bytes": 27567,
+      "stripped_custom_sections": false
+    },
+    "scheduler": "layers"
+  },
+  "ready": {
+    "files": [
+      [
+        "S_num__rustc_O1/Blob.lean",
+        59141
+      ],
+      [
+        "S_num__rustc_O1/C0.lean",
+        244257
+      ],
+      [
+        "S_num__rustc_O1/Module.lean",
+        37630
+      ],
+      [
+        "S_num__rustc_O1/F0.lean",
+        1676583
+      ],
+      [
+        "S_num__rustc_O1.lean",
+        28252
+      ]
+    ],
+    "wall": 54.05753946304321,
+    "cpu": 54.353148000000004,
+    "rss_mb": 2426.09375,
+    "t_lift": 0.1372079849243164,
+    "per_file": [
+      {
+        "path": "S_num__rustc_O1/Blob.lean",
+        "rc": 0,
+        "wall": 0.8050065040588379,
+        "cpu": 0.8148340000000001,
+        "rss_mb": 1469.6953125,
+        "timed_out": false
+      },
+      {
+        "path": "S_num__rustc_O1/C0.lean",
+        "rc": 0,
+        "wall": 15.72347092628479,
+        "cpu": 15.87116,
+        "rss_mb": 1842.60546875,
+        "timed_out": false
+      },
+      {
+        "path": "S_num__rustc_O1/Module.lean",
+        "rc": 0,
+        "wall": 1.4548604488372803,
+        "cpu": 1.4716010000000002,
+        "rss_mb": 1515.33203125,
+        "timed_out": false
+      },
+      {
+        "path": "S_num__rustc_O1/F0.lean",
+        "rc": 0,
+        "wall": 32.999656677246094,
+        "cpu": 33.511102,
+        "rss_mb": 2426.09375,
+        "timed_out": false
+      },
+      {
+        "path": "S_num__rustc_O1.lean",
+        "rc": 0,
+        "wall": 3.0132927894592285,
+        "cpu": 2.684451,
+        "rss_mb": 1800.8515625,
+        "timed_out": false
+      }
+    ],
+    "unstarted": [],
+    "timed_out": false,
+    "audit": {
+      "theorems": 1609,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "decode_axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "certified": true,
+    "input_identity": {
+      "raw_sha256": "546d30ad1d4bdf69ef1710148ddbf4ccedb3cf9768b94390c93f25c6097b2f23",
+      "certified_bytes_sha256": "546d30ad1d4bdf69ef1710148ddbf4ccedb3cf9768b94390c93f25c6097b2f23",
+      "raw_bytes": 27567,
+      "certified_bytes": 27567,
+      "stripped_custom_sections": false
+    },
+    "scheduler": "ready"
+  }
+}

@@ -73,3 +73,10 @@ Both independent sufficient-fuel **AssemblyScript** proofs were accepted by
 declarations including dependencies and zero typechecker errors. The tool
 noted an axiom pretty-printer warning; both Lean modules audit to the standard
 axioms only.
+
+### Full regression and automatic lockstep checkpoint
+
+- [Full 31-step regression](https://github.com/ANRGUSC/wasm2lean/actions/runs/50653432345) started at `d19b205`. It spans all 17 groups, preserves artifact identities, and won’t be canceled by an ordinary later push. No 31/31 result is asserted.
+- The lockstep generator now rediscovered both existing exact AssemblyScript memory-loop comparisons, including the counter/accumulator swap for `sum`. A fresh replay passed all four exact checked lifts, both newly synthesized whole-result shared-fuel theorems, and the two earlier manual independent-fuel theorems. The deliberately changed store control still lifted, but the generator did not issue a certificate. These are the same two frozen pairs as before, not two additional pairs or independent-fuel automation.
+- The ready scheduler is opt-in and changes no generated Lean source. Both schedulers generated identical sources and accepted the same 71 functions and 1,609 audited theorems for the exact Rust `s_num/rustc-O1` control (49.7 s layers, 54.1 s ready, one sequential comparison; no speedup claim). It records individual files and partial completion. An exact-byte `uutils` run with the ready scheduler was started separately; no completed acceptance claim.
+- Independent Nanoda replay locally accepted both exact Rust proof targets (`AnyAllFull`: 190,011 declarations; `EvenPair`: 190,250), with zero typechecker errors and the known pretty-printer warning. This does not change their guarantee scope.

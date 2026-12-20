@@ -129,14 +129,18 @@ def load(a):
     return ml, only
 
 
+def input_identity(ml):
+    return {
+        'raw_sha256': hashlib.sha256(ml.orig).hexdigest(),
+        'certified_bytes_sha256': hashlib.sha256(ml.data).hexdigest(),
+        'raw_bytes': len(ml.orig), 'certified_bytes': len(ml.data),
+        'stripped_custom_sections': ml.stripped,
+    }
+
+
 def summary(ml, a):
     if a.report:
-        ml.report['input_identity'] = {
-            'raw_sha256': hashlib.sha256(ml.orig).hexdigest(),
-            'certified_bytes_sha256': hashlib.sha256(ml.data).hexdigest(),
-            'raw_bytes': len(ml.orig), 'certified_bytes': len(ml.data),
-            'stripped_custom_sections': ml.stripped,
-        }
+        ml.report['input_identity'] = input_identity(ml)
         with open(a.report, 'w', encoding='utf-8') as out:
             json.dump(ml.report, out, indent=1)
     rep = ml.report
@@ -178,6 +182,9 @@ def cmd_check(argv):
     ap.add_argument('-j', '--jobs', type=int, default=max(1, min(4, (os.cpu_count() or 2) - 1)),
                     help='Lean processes in parallel')
     ap.add_argument('--timeout', type=int, default=0, help='seconds (default: none)')
+    ap.add_argument('--ready-schedule', action='store_true',
+                    help='schedule split files as their actual dependencies finish (experimental)')
+    ap.add_argument('--profile', metavar='PATH', help='write per-file check durations and incomplete work as JSON')
     a = ap.parse_args(argv)
     ml, only = load(a)
     out = a.dir or os.path.join(C.LEAN_DIR, 'Generated')
@@ -187,7 +194,8 @@ def cmd_check(argv):
     root = os.path.join(out, ml.name + '.olean')
     if os.path.isfile(root):
         os.remove(root)
-    ck = C.check(ml, out, jobs=a.jobs, timeout=a.timeout or None, split=a.split, only=only, olean=True)
+    ck = C.check(ml, out, jobs=a.jobs, timeout=a.timeout or None, split=a.split, only=only, olean=True,
+                 ready_schedule=a.ready_schedule)
     partial = [k for k, info in ml.report['functions'].items() if info['partial']]
     complete = not partial and not ml.report['skipped']
     ok = ck['ok'] and complete
@@ -196,6 +204,13 @@ def cmd_check(argv):
     ml.report['check'] = dict(certified=ok, audit=ck['audit'], partial=partial,
                               timed_out=ck['timed_out'], errors=ck['bad'],
                               scope='module' if only is None else sorted(only))
+    if a.profile:
+        fields = ('files', 'wall', 'cpu', 'rss_mb', 't_lift', 'per_file', 'unstarted', 'timed_out', 'audit')
+        with open(a.profile, 'w', encoding='utf-8') as profile:
+            json.dump({**{k: ck[k] for k in fields}, 'certified': ok,
+                       'input_identity': input_identity(ml),
+                       'scheduler': 'ready' if a.ready_schedule and ck['split'] else 'layers'},
+                      profile, indent=1)
     summary(ml, a)
     _, decode_ok, other = C.classify(ck['bad'])
     au = ck['audit']

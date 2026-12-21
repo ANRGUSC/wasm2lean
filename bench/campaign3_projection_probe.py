@@ -3,13 +3,30 @@ import json
 from pathlib import Path
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from wasm2lean.prove import STD  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent / 'results'
 BASE = ROOT / 'c2-H-rust-props-heldout/results.json'
 
 
 def items(doc):
-    return {(p['a'], p['b'], v['label']): v
-            for p in doc['pairs'] for v in p['pairs'] if p['prog'] == 's_num'}
+    result = {}
+    for pair in doc['pairs']:
+        if pair['prog'] != 's_num':
+            continue
+        for verdict in pair['pairs']:
+            key = (pair['a'], pair['b'], verdict['label'])
+            if key in result:
+                raise SystemExit(f'duplicate Rust comparison {key}')
+            result[key] = verdict
+    return result
+
+
+def unconditional(row):
+    return (row['status'] == 'proved' and not row['extra_assumptions']
+            and bool(row['theorem']) and row['kernel_only'] is True
+            and isinstance(row['axioms'], list) and set(row['axioms']) <= STD)
 
 
 def main():
@@ -28,6 +45,7 @@ def main():
     def evidence(verdict):
         return dict(status=verdict['status'], derivation=verdict.get('derivation'),
                     theorem=verdict.get('theorem'), axioms=verdict.get('axioms'),
+                    kernel_only=verdict.get('kernel_only'),
                     extra_assumptions={k: verdict[k] for k in fields if verdict.get(k)})
 
     for key in sorted(target):
@@ -36,8 +54,11 @@ def main():
         if 'projection' in v:
             row['conditional_projection'] = evidence(v['projection'])
         out.append(row)
-    closed = sum(x['status'] == 'proved' and not x['extra_assumptions'] for x in out)
-    conditional = sum(x.get('conditional_projection', {}).get('status') == 'proved' for x in out)
+    closed = sum(unconditional(x) for x in out)
+    conditional = sum(not unconditional(x) and x.get('conditional_projection', {}).get('status') == 'proved'
+                      and bool(x['conditional_projection']['extra_assumptions']) for x in out)
+    print(f's_num: {closed}/{len(target)} kernel proofs without extra assumptions, '
+          f'{conditional} conditional only', file=sys.stderr)
     print(json.dumps({'candidate': after_doc['commit'], 'slice': 's_num repeated held-out cases',
                       'baseline_proved_on_slice_targets': 0, 'targets': len(target),
                       'proved_without_added_assumptions': closed,

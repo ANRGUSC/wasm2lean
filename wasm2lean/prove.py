@@ -580,7 +580,7 @@ def data_hyps(PA, PB):
     return binders, names
 
 
-def equiv_command(PA, PB, idx, label, fa, fb):
+def equiv_command(PA, PB, idx, label, fa, fb, *, memory=False):
     """(Lean command, '') for one pair, or (None, reason not attempted)"""
     A, B = PA.ml, PB.ml
     da, db = PA.info[fa], PB.info[fb]
@@ -589,12 +589,34 @@ def equiv_command(PA, PB, idx, label, fa, fb):
     for side, P, f, d in (('first', PA, fa, da), ('second', PB, fb, db)):
         if not d['ok']:
             return None, '%s build: %s' % (side, d['why'])
-    ps, _ = A.m.func_type(fa)
+    ps, rs = A.m.func_type(fa)
     ga = ['g%d' % i for i in range(len(A.gtys))]
     gb = ['h%d' % i for i in range(len(B.gtys))]
     binders = ['{σ : Type} (host : Host σ) (fuel fuel\' : Nat) (mem : Mem) (w : World σ)']
     binders += ['(%s : %s)' % (v, LEAN_TY[t]) for v, t in zip(ga, A.gtys)]
     ka, kb = da['K'], db['K']
+    if memory:
+        # Preserve the branching structure of the .sx trees, before .obsx
+        # simplifies them. Prove equal memory and observations while selecting
+        # NO output globals. Both sets of inputs remain universally quantified.
+        # No extra premises (even data or minimum memory) are offered here.
+        if ka or kb or not any(t in ('f32', 'f64') for t in (*ps, *rs)):
+            return None, 'memory projection targets frameless floating-point signatures'
+        binders += ['(%s : %s)' % (v, LEAN_TY[t]) for v, t in zip(gb, B.gtys)]
+        binders += ['(a%d : %s)' % (i, LEAN_TY[t]) for i, t in enumerate(ps)]
+        args = ['a%d' % i for i in range(len(ps))]
+
+        def side(ml, f, fuel, depth, gs):
+            fn = f'{ml.name}.{ml.lifters[f].F}'
+            call = ' '.join([fn, 'host', f'({fuel} + {depth})', 'mem', 'w', *gs, *args])
+            return f'FRes.state 0 0 [] [] ({call})', fn + '.sx'
+
+        a, sa = side(A, fa, 'fuel', da['D'], ga)
+        b, sb = side(B, fb, "fuel'", db['D'], gb)
+        return (f'set_option maxHeartbeats {HEARTBEATS} in\n'
+                f'w2l_summary eqmem{idx} {" ".join(binders)} :\n'
+                f'    ({a} = {b}) := by\n  w2l_eqs [{sa}, {sb}]\n'
+                f'#print axioms eqmem{idx}'), ''
     if ka > 0 and kb > 0:
         gb[PB.sp] = ga[PA.sp]            # both frames hang below the same stack pointer
     # the globals that correspond start equal (the stack pointer as above, the others as
@@ -753,17 +775,20 @@ def equiv_file(PA, PB, pairs, name, state=True):
     n = sum(x.count('\n') + 1 for x in lines)
     tied, tied_sp = {}, {}
     for idx, (label, fa, fb) in enumerate(pairs):
-        for key, mk in ((idx, equiv_command), (('state', idx), state_command if state else None)):
-            if mk is None:
-                continue
-            cmd, why = mk(PA, PB, idx, label, fa, fb)
+        args = (PA, PB, idx, label, fa, fb)
+        attempts = [(idx, equiv_command(*args))]
+        if state:
+            attempts += [(('state', idx), state_command(*args)),
+                         (('memory', idx), equiv_command(*args, memory=True))]
+        for key, (cmd, why) in attempts:
+            memory = key == ('memory', idx)
             if cmd is None:
                 skipped[key] = why
                 continue
             m = re.search(r'^-- globals that start equal besides the stack pointer \(first build, second build\): (.*)$', cmd, re.M)
             if m:
                 tied[key] = m.group(1)
-            if mk is state_command:
+            if key == ('state', idx):
                 m = re.search(r'globals compared \(first build, second build\): (\[.*?\])', cmd)
                 if m and m.group(1) != '[]':
                     tied[key] = m.group(1)
@@ -774,11 +799,12 @@ def equiv_file(PA, PB, pairs, name, state=True):
             spans[key] = (n + 1, n + k)
             lines += [cmd, '']
             n += k + 1
-            if mk is state_command:
+            if key == ('state', idx) or memory:
                 # An optional, separately audited theorem. Do not let a projection
                 # failure affect the original whole-state verdict.
-                spans['project', idx] = (n + 1, n + 1)
-                lines += ['w2l_project_obs eqs%d as eqobs%d' % (idx, idx), '']
+                check, source, target = ('project_mem', 'eqmem', 'eqmobs') if memory else ('project', 'eqs', 'eqobs')
+                spans[check, idx] = (n + 1, n + 1)
+                lines += [f'w2l_project_obs {source}{idx} as {target}{idx}', '']
                 n += 2
     lines.append('end %s' % name)
     # Each comparison runs in its own worker. Never share the hypotheses of
@@ -786,12 +812,12 @@ def equiv_file(PA, PB, pairs, name, state=True):
     return '\n'.join(lines) + '\n', spans, skipped, tied, tied_sp
 
 
-def promote_observation(direct, whole_state, theorem, axioms):
+def promote_observation(direct, whole_state, theorem, axioms, *, route='whole-state projection'):
     """Keep the two proof routes visible; never silently drop state assumptions."""
     if whole_state.get('status') != 'proved' or not axioms_ok(axioms):
         return direct
     projected = {
-        'status': 'proved', 'derivation': 'whole-state projection',
+        'status': 'proved', 'derivation': route,
         'theorem': theorem, 'axioms': axioms, 'kernel_only': set(axioms) <= STD,
         **{k: whole_state.get(k) or [] for k in ('hyps', 'named', 'data')},
         **{k: whole_state[k] for k in ('tied', 'tied_sp') if whole_state.get(k)},
@@ -869,6 +895,13 @@ def run_equiv(repA, repB, pairs, outdir, timeout=1800, mutate=None, name=None, s
         direct = one(idx, 'eqv%d' % idx)
         if state:
             st = one(('state', idx), 'eqs%d' % idx)
+            scope = spans.get(('project_mem', idx))
+            if (scope and direct['status'] == 'residual'
+                    and not any(scope[0] <= ln <= scope[1] for ln in bad)):
+                mem = one(('memory', idx), f'eqmem{idx}')
+                theorem = f'{name}.eqmobs{idx}'
+                direct = promote_observation(direct, mem, theorem, ax.get(theorem),
+                                             route='independent-globals memory projection')
             scope = spans.get(('project', idx))
             theorem = f'{name}.eqobs{idx}'
             axioms = ax.get(theorem)

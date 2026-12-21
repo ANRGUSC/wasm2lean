@@ -7,6 +7,8 @@ on:
       - lean/Wasm2Lean/IndexedInvoke.lean
       - lean/Wasm2Lean/Props.lean
       - wasm2lean/prove.py
+      - bench/campaign3_projection_probe.py
+      - bench/test_observation_projection.py
       - 'bench/loop-frozen/**'
       - 'bench/rust-frozen/**'
       - 'bench/campaign3_lockstep.py'

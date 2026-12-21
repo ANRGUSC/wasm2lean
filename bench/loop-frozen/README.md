@@ -103,3 +103,29 @@ python3 bench/nanoda.py CaseBundle --build-dir /absolute/path/to/evidence
 
 A bundle covers only the accepted rows in this development slice. It
 provides no evidence for unresolved comparisons or held-out inputs.
+
+### Post-tested C array loops
+
+The [C probe](../evidence/campaign4-c-array.json) rebuilds `c/array_sum` at `clang-O1` and `clang-Os-bulk`
+with the benchmark flags and Lean 4.37.1's Linux Clang and LLD. It checks
+the raw file hashes before lifting. Campaign 4 pins these two binaries.
+The earlier development report establishes which four exports to compare
+and does not preserve the original executable hashes.
+
+```sh
+PYTHONPATH=. python3 bench/campaign4_c_array.py /absolute/path/to/arrays
+python3 bench/nanoda.py ArrayBundle --build-dir /absolute/path/to/arrays
+```
+
+For `sum`, `sum_sq`, `max_elem` and `count_neg`, the generator pairs
+live locals, proves that unused temporaries can be set to zero, and
+normalizes complementary signed entry guards. The back edge tests the
+decremented length after the load. The positive-length invariant rules
+out underflow, even for the extra first read in `max_elem`. A failed
+read can still produce a matched trap.
+
+The statements quantify over all common input arguments, initial memories,
+stack globals and worlds. They compare complete results at shared fuel and
+at independent fuel values of at least `unsigned32(n) + 1`. The receipt
+lists two theorem names for each pair, so eight theorem audits represent
+four comparisons.

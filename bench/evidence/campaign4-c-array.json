@@ -1,0 +1,117 @@
+{
+  "bundle_sha256": "e4790bacc2771e2a8c39e997610b2bad9de31415b9ae307c8a73cfea7b68590f",
+  "cohort": "original-dev",
+  "compiler": "clang version 23.1.3 (https://github.com/llvm/llvm-project 0d261d1ca552c95a8f007e061c787ac7132fbcbc)",
+  "digests": {
+    "c/array_sum/clang-O1": "8877392b30296509a77e30453d8afb028a082dab5ac674ddc1a4d0c05f3cfe61",
+    "c/array_sum/clang-Os-bulk": "e36e287f6760ec62066e14debf6fb974f881a842b431cfde087c59190a5378d6"
+  },
+  "historical_report_sha256": "ac3544f17b16832bca1c5bf478b91aebb87241e44c8f0cfbb6963a277c16b4fd",
+  "pairs": 4,
+  "targets": {
+    "count_neg.CampaignLockstep.whole_result_independent_fuel": {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "identity": [
+        "c/array_sum/clang-O1",
+        "c/array_sum/clang-Os-bulk",
+        "count_neg",
+        "looping"
+      ]
+    },
+    "count_neg.CampaignLockstep.whole_result_shared_fuel": {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "identity": [
+        "c/array_sum/clang-O1",
+        "c/array_sum/clang-Os-bulk",
+        "count_neg",
+        "looping"
+      ]
+    },
+    "max_elem.CampaignLockstep.whole_result_independent_fuel": {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "identity": [
+        "c/array_sum/clang-O1",
+        "c/array_sum/clang-Os-bulk",
+        "max_elem",
+        "looping"
+      ]
+    },
+    "max_elem.CampaignLockstep.whole_result_shared_fuel": {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "identity": [
+        "c/array_sum/clang-O1",
+        "c/array_sum/clang-Os-bulk",
+        "max_elem",
+        "looping"
+      ]
+    },
+    "sum.CampaignLockstep.whole_result_independent_fuel": {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "identity": [
+        "c/array_sum/clang-O1",
+        "c/array_sum/clang-Os-bulk",
+        "sum",
+        "looping"
+      ]
+    },
+    "sum.CampaignLockstep.whole_result_shared_fuel": {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "identity": [
+        "c/array_sum/clang-O1",
+        "c/array_sum/clang-Os-bulk",
+        "sum",
+        "looping"
+      ]
+    },
+    "sum_sq.CampaignLockstep.whole_result_independent_fuel": {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "identity": [
+        "c/array_sum/clang-O1",
+        "c/array_sum/clang-Os-bulk",
+        "sum_sq",
+        "looping"
+      ]
+    },
+    "sum_sq.CampaignLockstep.whole_result_shared_fuel": {
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "identity": [
+        "c/array_sum/clang-O1",
+        "c/array_sum/clang-Os-bulk",
+        "sum_sq",
+        "looping"
+      ]
+    }
+  }
+}

@@ -1,4 +1,4 @@
-# Campaign 3 third-party acceptance: uutils cat
+# Verifying the default uutils cat command
 
 **Current scope.** The canonical guest has a complete reachable lifting
 certificate. Default no-options `cat` uses Rust stdin at `f17.n175`. A
@@ -6,7 +6,14 @@ separate path at `n238` reads a descriptor directly and closes it at EOF.
 The complete application guarantee remains open. The archived results below
 identify the exact binaries and revisions they cover.
 
-The [incremental Lean replay](../bench/evidence/campaign3-default-lean.json)
+The current replay checks 45 selected functions, including the argument
+thunk, locale initialization, the applet entry and the destructors. The
+pinned guest lift has 1,310 equations and 11,321 audited theorems. See
+[the command entry](../bench/adopt-cat/CatExport.lean) for the link from
+the exact bytes to a freshly initialized invocation of exported `_start`.
+The full reachable lift and the application proof have different scopes.
+
+**Earlier evidence.** The [incremental Lean replay](../bench/evidence/campaign3-default-lean.json)
 checked 39 proof files in one environment, with 585 theorems in 40
 namespaces and 10,543 in the scoped guest lift. It used the prebuilt
 `fa18c3d` library and pinned Lean 4.37.1. The [installed CLI replay](../bench/evidence/campaign3-wheel-replay.json)
@@ -36,7 +43,7 @@ python3 -m venv "$work/venv"
 "$work/venv/bin/wasm2lean" setup
 python3 bench/adopt-cat/check-default.py "$module" --cli "$work/venv/bin/wasm2lean" \
   --report "$work/boundaries.json"
-node bench/adopt-cat/check-default-layout.mjs "$module" > "$work/observations.json"
+node bench/adopt-cat/check-default-layout.mjs "$module" --applet-calls > "$work/observations.json"
 (cd lean && lake --version)
 export LEAN_BIN="$(cd lean && dirname "$(elan which lean)")"
 python3 bench/adopt-cat/replay.py "$module" "$work/sections" --independent -j 2
@@ -50,10 +57,10 @@ An existing binary with that exact digest can be used directly.
 | Evidence | What a passing run establishes |
 |---|---|
 | `boundaries.json` | Eleven strict model executions, including 8 KiB and 64 KiB boundaries, produce exactly the input, exit zero, and issue the expected host calls with no faults. |
-| `observations.json` | Six concrete V8 runs check the import order, actual local values, the 11-entry Rust argument structure, and the live writer and deallocation state. This diagnostic uses the pinned binary's instruction offsets. |
-| `sections/lift.json` | One scoped certificate for the 29 selected functions, including the main, applet and cleanup code. Use [claim replay](CERTIFICATE_REPLAY.md) to bind a repeat to the same scope. |
+| `observations.json` | Six V8 runs inspect the operands and returns of 16 main and locale calls and 26 applet calls. They also check all 351 words in the destructor footprint. This diagnostic depends on the exact byte offsets in the pinned guest. |
+| `sections/lift.json` | One scoped certificate for the 45 selected functions, including the main, applet and cleanup code. Use [claim replay](CERTIFICATE_REPLAY.md) to bind a repeat to the same scope. |
 | `sections/lean-sections.json` | The scoped Lean check completed. This receipt survives a later independent checker failure. |
-| `sections/sections.json` | Lean accepts every included proof namespace under the standard axiom policy. With `--independent`, Nanoda has also checked the combined environment. This receipt always records `whole_guest_proved: false`. |
+| `sections/sections.json` | Lean accepts every included proof namespace under the standard axiom policy. With `--independent`, Nanoda has also checked every safe declaration in the audited namespaces and its transitive dependencies. Each namespace must match the theorem count in the Lean audit. This receipt always records `whole_guest_proved: false`. |
 
 ### What is still conditional
 
@@ -65,27 +72,37 @@ an empty environment and finite stdin. For its parameters the root fuel is
 The conclusion specifies zero remaining stdin, exact stdout, the modeled
 read/write trace after the supplied prefix, and a normal root return.
 
-[The main proof](../bench/adopt-cat/CatDefaultArguments.lean) uses the
-actual argument-size query, two initial allocations and argument transfer.
-It derives the Once-cell dispatch, the three-byte name allocation and the
-transition to slot 96 under the following remaining obligations.
+The [vector proof](../bench/adopt-cat/CatArgvComplete.lean) starts at
+`f658.n9` with the memory produced by the two initial allocations and
+`args_get`. It proves the compiled length scan and three-byte copy, the
+temporary releases, the allocation and population of the return vector,
+the old-vector drop and the actual thunk return.
+[Publication](../bench/adopt-cat/CatArgvStartup.lean) derives the
+Once-cell fields and all three command-name bytes in main's memory
+from the frozen initial state. It leaves four obligations for the
+subsequent lookup, selector, locale and sentinel.
 
-- Complete the vector constructor after `f658.n9` and establish the specified
-  vector, heap and memory-copy facts.
+The [dispatch allocator](../bench/adopt-cat/CatDispatchAllocation.lean)
+uses an exact-fit 16-byte chunk at 1658984. The returned pointer is
+1658992. Five heap words and sufficient memory are its preconditions.
+
+The following obligations remain in the original composition.
+
 - Derive the command lookup from `f99.n6` to `n52`, including the selector
   word, and prove the locale call succeeds with the stated sentinel.
 - Derive the applet prefix from `f17` to `n143`. Establish the initial
   stdin cache, frame, iterator, descriptor and writer conditions there.
-- Prove the dispatch allocation, parsed-argument drop, command-name release
+- Establish the dispatch allocator preconditions, parsed-argument drop, command-name release
   and writer-buffer release with the specified memory effects.
 
 The lookup and applet prefix premises equate execution results. They do
 not independently demonstrate that execution reached those instructions.
 The loop bound alone cannot guarantee termination of startup and cleanup.
 
-The [recorded V8 checks](../bench/evidence/campaign3-default-layout.json) compare
+The [recorded V8 checks](../bench/evidence/campaign4-default-layout.json) compare
 every byte of guest memory after publishing the argument vector, after
-copying the command name, at dispatch, after EOF, before the writer
+copying the command name, reserving the dispatch vector, at dispatch,
+after EOF, before the writer
 release and at return. They also check the selector word and locale
 sentinel. In those runs the iterator at EOF is non-null with equal current and end
 pointers (`l3 = l31 = 1676248`). The exact check handles that case and

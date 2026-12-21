@@ -113,6 +113,12 @@ class SynthesisTests(unittest.TestCase):
         self.assertIsNone(checked_axes(audit, "whole_result_independent_fuel"))
         self.assertIsNone(checked_axes(audit.replace("propext", "sorryAx")))
 
+    def test_namespaced_bundle_audit_must_match_the_requested_export(self):
+        audit = "'sum.CampaignLockstep.whole_result_shared_fuel' depends on axioms: [propext]"
+        self.assertEqual(checked_axes(audit, namespace="sum.CampaignLockstep"), ["propext"])
+        self.assertIsNone(checked_axes(audit, namespace="sum_sq.CampaignLockstep"))
+        self.assertIsNone(checked_axes(audit))
+
 
     def test_sweep_rejects_lost_proof_or_erased_condition(self):
         results = []

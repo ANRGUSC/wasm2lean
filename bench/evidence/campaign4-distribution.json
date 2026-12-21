@@ -1,0 +1,48 @@
+{
+  "scope": "Package reproducibility and installed Answer.returns42 only. Each record is specific to its checkout.",
+  "checks": [
+    {
+      "archive_sha256": "40249a4db98bc8f836fdd80325c73afd3d92b0ac504878aa8c78f1a977e9b6da",
+      "artifact_id": 17452305358,
+      "hosted": {
+        "build": {
+          "builder": {
+            "packaging": "26.4",
+            "setuptools": "84.2.1",
+            "wheel": "0.48.0"
+          },
+          "lean": "leanprover/lean4:v4.37.1",
+          "python": "3.12.16",
+          "revision": "ae4c210e9bd283999c64a36c4f31377433e51400",
+          "sha256": {
+            "wasm2lean-0.3.0.dev0-py3-none-any.whl": "4536e83bb85062936c86b5066e79a0d29d20a18806ef9af269aec5b21a75c3cb",
+            "wasm2lean-0.3.0.dev0.tar.gz": "2287b401ca455e580629ae0f6e087e50ea534e91f43605018083eb25b4405f12"
+          },
+          "source_date_epoch": 1797866505,
+          "version": "0.3.0.dev0"
+        },
+        "install": {
+          "claim_sha256": "90feee44de830dc2464b06fb3fec6c34b797ddb8fa5a03369ab480830d3560b0",
+          "input_sha256": "ccf59f0f7a7625ee380ed228905aadfa11072ac14cea1c53d1e7f3953d4d48c6",
+          "project_sha256": "da0e4a82ad5f52b720bde620188686e1a293c5d816e2365e9733d7b986f37c0b",
+          "source_sha256": "1efe35bbf406795377d75be6fdaf3caf41ad7480a61fdd262e03e4e23f6fdc17",
+          "theorem": "Answer.returns42"
+        },
+        "mode": "package-only"
+      },
+      "independent_rebuild": {
+        "build_json_matches": true,
+        "byte_identical": [
+          "wasm2lean-0.3.0.dev0-py3-none-any.whl",
+          "wasm2lean-0.3.0.dev0.tar.gz"
+        ],
+        "checkout": "ae4c210e9bd283999c64a36c4f31377433e51400",
+        "command": "python3 tools/build_release.py DIST_DIRECTORY",
+        "system": "Linux",
+        "machine": "x86_64",
+        "zlib": "1.4"
+      },
+      "run_url": "https://github.com/ANRGUSC/wasm2lean/actions/runs/50832934485"
+    }
+  ]
+}

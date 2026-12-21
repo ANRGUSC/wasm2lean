@@ -27,6 +27,11 @@ SCOPE = [14, 16, 17, 18, 19, 20, 21, 22, 24, 26, 28, 29, 45, 46, 47, 53, 72, 96,
 # Keep these checks independent of the #print commands in the submitted sources.
 REQUIRED = [
     "CatDefaultArguments.main_to_dispatch",
+    "CatExport.command_eq",
+    "CatDispatchAllocation.allocate",
+    "CatArgvComplete.vector_tail",
+    "CatArgvStartup.name_bytes",
+    "CatArgvStartup.publication",
     "CatDefaultReturn.root_after_main",
     "CatDefaultFlow.conditional_copy",
     "CatStdinDrain.outer_exhausted_to_cleanup",

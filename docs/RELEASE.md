@@ -53,6 +53,17 @@ checks the bundled Wasm file and then rechecks
 leave build artifacts. Always require exit status zero and a fresh
 `checks.json`. Treat a report as evidence only when its source is trusted.
 
+## Recorded rebuilds
+
+The [distribution evidence](../bench/evidence/campaign4-distribution.json)
+records the exact commits tested, the GitHub Actions runs and the
+corresponding ZIP archive digests. A separate Linux build compared the
+archived wheel, source distribution and `build.json` byte for byte.
+Each result covers only the revision in its report. To reproduce one,
+check out that commit in a clean tree, use the recorded builder versions
+and run the build command above. Compare both SHA-256 values with the
+corresponding `hosted.build.sha256` map.
+
 ## Production preflight
 
 A package report with `mode = "package-only"` covers the steps above.

@@ -267,8 +267,8 @@ def align(lshape, rshape, limit):
     return neighborhood()
 
 
-def checked_axes(output, theorem="whole_result_shared_fuel"):
-    pattern = r"^'CampaignLockstep\." + re.escape(theorem) + r"' depends on axioms: \[([^\]]*)\]$"
+def checked_axes(output, theorem="whole_result_shared_fuel", *, namespace="CampaignLockstep"):
+    pattern = r"^'" + re.escape(namespace + "." + theorem) + r"' depends on axioms: \[([^\]]*)\]$"
     axes = re.search(pattern, output, re.M)
     if not axes:
         return None

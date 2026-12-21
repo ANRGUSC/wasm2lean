@@ -7,6 +7,8 @@ import { readFileSync } from 'node:fs';
 import { Session } from 'node:inspector';
 import { promisify } from 'node:util';
 
+const heapWords = Object.entries(JSON.parse(readFileSync(new URL('./heap-layout.json', import.meta.url))));
+assert.equal(heapWords.length, 351, 'incomplete destructor footprint');
 const inspectApplet = process.argv.includes('--applet-calls');
 const bytes = readFileSync(process.argv[2]);
 const digest = createHash('sha256').update(bytes).digest('hex');
@@ -199,6 +201,17 @@ function copyName(m) {
   assert.equal(m.subarray(1624672, 1624675).toString(), 'cat');
 }
 
+// The exact-fit victim path in CatDispatchAllocation.allocate.
+function reserveDispatch(m) {
+  assert.ok(m.length >= 1659008);
+  for (const [addr, value] of [
+    [1624184, 1668136], [1624160, 65552], [1624168, 16], [1624180, 1658984], [1659004, 50],
+  ]) assert.equal(m.readUInt32LE(addr), value, 'dispatch allocator word ' + addr);
+  for (const [addr, value] of [
+    [1658988, 19], [1659004, 51], [1624168, 0], [1624180, 0],
+  ]) m.writeUInt32LE(value, addr);
+}
+
 function dispatchMemory(m, local) {
   const vec = local(5);
   assert.ok(vec > 0);
@@ -297,7 +310,10 @@ function run(mod, length) {
       new Uint8Array(memory.buffer, buf, 4).set([99, 97, 116, 0]);
       return 0;
     },
-    environ_sizes_get(n, size) { put(n, 0); put(size, 0); return 0; },
+    environ_sizes_get(n, size) {
+      assert.deepEqual([n, size, view().byteLength], [1047404, 1047400, 25 * 65536]);
+      put(n, 0); put(size, 0); return 0;
+    },
     fd_fdstat_get(fd, p) {
       assert.equal(view().byteLength, 26 * 65536);
       fdStats.push([fd, p]);
@@ -383,11 +399,14 @@ function run(mod, length) {
       }
       if (offset === LOOKUP) {
         const get = locals(params.callFrames[0]);
+        assert.equal(get(5), 1059256, 'selector address');
         assert.deepEqual([get(0), get(3), get(4), v.getUint32(get(5), true)],
           [1048384, 3, 1624672, 96], 'command lookup');
         return;
       }
       if (offset === VECTOR) {
+        check('reserveDispatch');
+        assert.equal(locals(params.callFrames[0])(5), 1658992, 'argument vector');
         expected = snapshot();
         dispatchMemory(expected, locals(params.callFrames[0]));
         return;
@@ -406,6 +425,8 @@ function run(mod, length) {
         } else {
           assert.equal(v.getUint32(1048432, true), 0xffffffff, 'locale result');
           assert.equal(get(5), 0xffffffff, 'locale sentinel in local 5');
+          expected = snapshot();
+          reserveDispatch(expected);
         }
         return;
       }
@@ -413,6 +434,10 @@ function run(mod, length) {
       if (offset === PREHEADER) {
         const get = locals(params.callFrames[0]);
         assert.equal(get(1), 982368);
+        for (const [addr, value] of heapWords) {
+          assert.equal(v.getUint32(Number(addr), true), value, 'cleanup precondition at ' + addr);
+        }
+        assert.deepEqual(writer(v), { capacity: 1024, ptr: 1668400 });
         assert.equal(get(2), get(8), 'no pending input');
         assert.equal(get(19), 0, 'plain stdin');
         expected = snapshot();
@@ -497,7 +522,8 @@ try {
   }
   const observations = [0, 1, 65535, 65536, 65537, 131072].map(n => run(mod, n));
   console.log(JSON.stringify({ digest, node: process.version, evidence: 'runtime only',
-    wholeMemoryChecks: ['publishArguments', 'copyName', 'dispatchMemory', 'dropMem', 'beforeFree', 'finished'],
+    preheaderHeapWords: heapWords.length,
+    wholeMemoryChecks: ['publishArguments', 'copyName', 'reserveDispatch', 'dispatchMemory', 'dropMem', 'beforeFree', 'finished'],
     observations }, null, 2));
 } finally {
   session.disconnect();

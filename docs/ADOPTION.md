@@ -18,13 +18,19 @@ for the link from the exact bytes to a freshly initialized invocation of
 exported `_start`.
 The full reachable lift and the application proof have different scopes.
 
-**Combined kernel check.** The [Campaign 4 receipt](../bench/evidence/campaign4-default-lean.json)
-records 1,437 theorems across 59 proof namespaces in addition to the
-11,321 in the scoped lift. The incremental run at the proof sources
-from `2dab835` checked 33 required names, including both command theorems.
-Nanoda received SIGKILL while checking the 154 MB export. That attempt
-has no independent verdict. The [release preflight](RELEASE.md) requires
-a fresh check of the reviewed unconditional command theorem.
+**Combined kernel check.** The [Campaign 4 receipt](../bench/evidence/campaign4-command.json)
+records 2,160 theorems across 75 proof namespaces in addition to the
+11,321 in the scoped lift. The incremental run on the proof sources
+at `65b0c74` checked 68 required names, including both command theorems.
+It reused the unchanged scoped lift and previously checked Lean objects.
+
+**Independent replay remains open.** Nanoda received SIGKILL during
+[an earlier combined run](../bench/evidence/campaign4-default-lean.json).
+A [smaller replay at `4b74fb1`](../bench/evidence/campaign4-command-scope.json)
+selected the four command theorems and their dependencies. Nanoda also
+received SIGKILL after about 855 seconds of checking the 138 MB export.
+Neither attempt returned a verdict. The [release preflight](RELEASE.md)
+requires a fresh check of the reviewed unconditional command theorem.
 
 **Earlier evidence.** The [incremental Lean replay](../bench/evidence/campaign3-default-lean.json)
 checked 39 proof files in one environment, with 585 theorems in 40
@@ -56,7 +62,8 @@ python3 -m venv "$work/venv"
 "$work/venv/bin/wasm2lean" setup
 python3 bench/adopt-cat/check-default.py "$module" --cli "$work/venv/bin/wasm2lean" \
   --report "$work/boundaries.json"
-node bench/adopt-cat/check-default-layout.mjs "$module" --applet-calls > "$work/observations.json"
+node bench/adopt-cat/check-default-layout.mjs "$module" --applet-calls \
+  --startup-dir "$work/frames" > "$work/observations.json"
 (cd lean && lake --version)
 export LEAN_BIN="$(cd lean && dirname "$(elan which lean)")"
 python3 bench/adopt-cat/replay.py "$module" "$work/sections" --independent -j 2
@@ -75,11 +82,46 @@ An existing binary with that exact digest can be used directly.
 | `sections/lean-sections.json` | The scoped Lean check completed. This receipt survives a later independent checker failure. |
 | `sections/sections.json` | Lean accepts every included proof namespace under the standard axiom policy. With `--independent`, Nanoda has also checked every safe declaration in the audited namespaces and its transitive dependencies. Each namespace must match the theorem count in the Lean audit. This receipt always records `whole_guest_proved: false`. |
 
+### Check the executable command against V8
+
+Once `sections/lean-sections.json` exists, run the following in the same
+checkout. This step also works when Nanoda fails after the Lean build.
+
+```sh
+export ELAN_TOOLCHAIN="$(cat lean/lean-toolchain)"
+export LEAN_PATH="$work/sections:$PWD/lean/.lake/build/lib/lean"
+lean --run bench/adopt-cat/CheckStartup.lean "$module" "$work/frames"
+```
+
+The [runtime check](../bench/adopt-cat/CheckStartup.lean) executes the
+eight pending calls individually from V8 snapshots. It uses the direct
+interpreter, strict WASI, the x86 NaN policy and empty stdin. It compares
+the entire return memory, the globals, the import trace, the return values
+and the WASI state. Each helper also runs out of fuel one unit below
+its measured minimum. V8 checks that all six input lengths give the same
+startup memories.
+
+The [full command test](../bench/evidence/campaign4-command-runtime.json)
+compares the supplied bytes with `Coreutils.bytes` and uses the certified
+decoded module. Lean checks that the entry used by the test agrees with
+`CatExport.command` at every budget and input. For each test the direct
+interpreter starts from the freshly initialized guest. The test compares
+the final store with the prediction in `conditional_command`, using the
+observed locale and preheader memories only to compute expected results.
+It also compares every final memory byte with V8. The interpreter checks
+normal return, exact stdout, consumed stdin, the full trace and globals.
+
+On this guest the command with empty stdin exhausts fuel at 96. All six examples
+complete at 97, corresponding to `fuel = 81` in the theorem. The largest
+startup budget is 92 units at the entry to `f660`.
+These are observations for the recorded inputs. The proof still needs
+a sufficient startup budget and a derivation of the helper results.
+
 ### What is still conditional
 
 [CatCommand.conditional_command](../bench/adopt-cat/CatCommand.lean)
 starts from the exact decoded bytes with `argv = ["cat"]`, an empty
-environment and finite stdin. The budget is `fuel + 16` with `0 < fuel`
+environment and finite stdin. The stated budget is `fuel + 16` with `7 ≤ fuel`
 and `ceil(stdin.length / 65536) < fuel + 11`. EOF costs one extra read.
 The result specifies the exact post-shutdown memory and globals, the
 modeled host trace, and an unchanged WASI state except for consumed

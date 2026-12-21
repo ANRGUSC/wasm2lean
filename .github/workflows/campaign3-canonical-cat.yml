@@ -97,13 +97,24 @@ jobs:
         with:
           node-version: '24.24.0'
       - name: Inspect live guest memory at I/O and deallocation (runtime checks)
-        run: node bench/adopt-cat/check-default-layout.mjs "$ADOPTION_WASM" --applet-calls > "$RUNNER_TEMP/observations.json"
+        run: |
+          node bench/adopt-cat/check-default-layout.mjs "$ADOPTION_WASM" --applet-calls \
+            --startup-dir "$RUNNER_TEMP/frames" > "$RUNNER_TEMP/observations.json"
       - name: Replay the guest proofs in one kernel environment and with Nanoda
         run: |
           (cd lean && lake --version)
           export LEAN_BIN="$(cd lean && dirname "$(elan which lean)")"
           python3 -m unittest bench.test_nanoda bench.test_cat_replay
           python3 -u bench/adopt-cat/replay.py "$ADOPTION_WASM" "$RUNNER_TEMP/sections" --independent -j 2
+      - name: Check all eight startup calls and full final states against V8 (runtime only)
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          test -s "$RUNNER_TEMP/sections/lean-sections.json"
+          export ELAN_TOOLCHAIN="$(cat lean/lean-toolchain)"
+          export LEAN_PATH="$RUNNER_TEMP/sections:$PWD/lean/.lake/build/lib/lean"
+          lean --run bench/adopt-cat/CheckStartup.lean "$ADOPTION_WASM" "$RUNNER_TEMP/frames" \
+            | tee "$RUNNER_TEMP/sections/startup-runtime.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,15 +1,25 @@
 // Observe the exact, unmodified normalized guest on V8. The in-process
 // debugger only reads memory. These concrete witnesses are not proofs.
-// Usage: node bench/adopt-cat/check-default-layout.mjs coreutils.wasm [--applet-calls]
+// Usage: node bench/adopt-cat/check-default-layout.mjs coreutils.wasm [--applet-calls [--startup-dir NEW_DIR]]
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { Session } from 'node:inspector';
 import { promisify } from 'node:util';
 
 const heapWords = Object.entries(JSON.parse(readFileSync(new URL('./heap-layout.json', import.meta.url))));
 assert.equal(heapWords.length, 351, 'incomplete destructor footprint');
 const inspectApplet = process.argv.includes('--applet-calls');
+const startupDir = process.argv.includes('--startup-dir') ?
+  process.argv[process.argv.indexOf('--startup-dir') + 1] : null;
+if (startupDir !== null) {
+  assert.ok(inspectApplet && startupDir, 'use --applet-calls --startup-dir NEW_DIR');
+  mkdirSync(startupDir);
+}
+// Save both sides of each *still assumed* call for separate execution by
+// CheckStartup.lean. Require all other input lengths to give the same frames.
+const pending = new Set([43, 147, 455, 660, 18, 26, 28]);
 const bytes = readFileSync(process.argv[2]);
 const digest = createHash('sha256').update(bytes).digest('hex');
 assert.equal(digest, '316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0',
@@ -520,6 +530,13 @@ function run(mod, length) {
     segments++;
   }
   const observed = [], fdStats = [];
+  function frame(name) {
+    if (!startupDir) return;
+    const path = join(startupDir, name);
+    const live = Buffer.from(memory.buffer);
+    if (length === 0) writeFileSync(path, live, { flag: 'wx' });
+    else assert.ok(readFileSync(path).equals(live), 'input-dependent frame ' + path);
+  }
   const snapshot = () => Buffer.from(new Uint8Array(memory.buffer));
   const check = name => {
     const actual = Buffer.from(memory.buffer);
@@ -592,6 +609,7 @@ function run(mod, length) {
           assert.ok(stack.length >= args.length);
           const cut = stack.length - args.length;
           assert.deepEqual(stack.slice(cut), args, 'call operands at ' + at);
+          if (pending.has(target)) frame(at.toString(16) + '.before');
           if (writesByCall.has(at)) {
             helperMemory = snapshot();
             for (const [a, v] of writesByCall.get(at)) helperMemory.writeUInt32LE(v, a);
@@ -637,6 +655,7 @@ function run(mod, length) {
               args: target === null ? args.slice(0, -1) : args } };
         } else {
           assert.equal(suspended.call.at, at);
+          if (pending.has(suspended.call.target)) frame(at.toString(16) + '.after');
           if (localeOffsets.has(at)) localeMemory = snapshot();
           if (suspended.call.target === 29) {
             assert.ok(flagMemory.equals(new Uint8Array(memory.buffer)), 'flag memory at ' + at);
@@ -708,7 +727,10 @@ function run(mod, length) {
         dispatchMemory(expected, locals(params.callFrames[0]));
         return;
       }
-      if (offset === APPLET) return check('dispatchMemory');
+      if (offset === APPLET) {
+        frame('applet');
+        return check('dispatchMemory');
+      }
       if (offset === MAIN_RESULT) {
         expected = snapshot();
         beforeFree(expected);
@@ -723,12 +745,14 @@ function run(mod, length) {
           assert.equal(v.getUint32(1048432, true), 0xffffffff, 'locale result');
           assert.equal(get(5), 0xffffffff, 'locale sentinel in local 5');
           expected = snapshot();
+          frame('locale');
           reserveDispatch(expected);
         }
         return;
       }
       if (offset === FREE_NAME) return;
       if (offset === PREHEADER) {
+        frame('preheader');
         const get = locals(params.callFrames[0]);
         assert.equal(get(1), 982368);
         for (const [addr, value] of heapWords) {
@@ -804,6 +828,7 @@ function run(mod, length) {
   check('finished');
   assert.equal(view().getUint8(1623768), 3, 'shutdown completed');
   assert.deepEqual(Buffer.concat(output), input);
+  if (startupDir) writeFileSync(join(startupDir, length + '.final'), Buffer.from(memory.buffer), { flag: 'wx' });
   return { length, trace, iterator, args, writer: initialWriter, afterFree,
     ...(inspectApplet ? { startupCalls: observed.slice(0, startupCalls.length),
       appletCalls: observed.slice(startupCalls.length), fdStats } : {}) };

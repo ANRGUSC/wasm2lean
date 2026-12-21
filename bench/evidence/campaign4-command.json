@@ -1,0 +1,820 @@
+{
+  "mode": "Local incremental Lean 4.37.1 audit. Reused the identical 45-function scoped lift and previously checked section objects. No clean installation or unconditional whole-guest claim.",
+  "proof_source_revision": "65b0c741ae3ab40dd328ff28774dc802049f854e",
+  "proof_source_tree": "e8597b8e55409946af5d31b94b3fc9ef0ae731a3",
+  "replay_script_sha256": "20377a1f80b17a6ed2496ea78245dc77d3d5d5452b794453f167b1f20c59ab95",
+  "lean_version": "4.37.1",
+  "proof_namespaces": 75,
+  "proof_theorems": 2160,
+  "raw_sha256": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+  "scope": [
+    14,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    24,
+    26,
+    28,
+    29,
+    45,
+    46,
+    47,
+    53,
+    72,
+    96,
+    97,
+    99,
+    100,
+    101,
+    105,
+    126,
+    127,
+    250,
+    658,
+    767,
+    768,
+    770,
+    773,
+    777,
+    778,
+    784,
+    790,
+    794,
+    798,
+    799,
+    810,
+    813,
+    814,
+    816,
+    817,
+    821,
+    822
+  ],
+  "equations": 1310,
+  "lift_audit": {
+    "theorems": 11321,
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "decode_axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "claim_sha256": "a8bb6215011946d9eb9729d9ab871b83ec7976d94513677ba37968ead782894e",
+  "source_sha256": {
+    "CatPathLift.lean": "67298912f1a54e53022f389bbbd7f4d37b87dcc1686c7cc2bf143469be600556",
+    "CatLanguageLift.lean": "2713380ceb2d11774751907d02a0ef2b4b3768b732c02683a4583b54e719f82e",
+    "CatSearchLift.lean": "44321bcc7a3be891c0e361f8f5337ba2439c319812f3199ff809e02d56808b5b",
+    "CatErrorLift.lean": "32b66772943ebd181b988321dda2ffe2d057db4143b4cc21349ddd2b57dd61fc",
+    "CatAppletInit.lean": "1f4ba24b9bc60fde4462a746e14bb6bee247fb5ecb94d33fee959f0533e52046",
+    "CatAppletCompare.lean": "1d7c609176af14edb081c6078f9433ef0ff5d9ab7d83285e6e1c95c70b15c290",
+    "CatHeapTrace.lean": "2d966628450adb52d85c090461716b0a8ab31d8476b95d99e63546286a2c1596",
+    "CatWordPairs.lean": "ae43209849650a4045bcc61451164d858906f8158ccc0627e3f08236808ad72f",
+    "CatArgvBridge.lean": "73e2ac4d4c2e6e8415d7b51192af66cdb0544ddb8f5ba093388ddc0b1a361a3e",
+    "CatArgvFirstStep.lean": "45ea39605ecadc035e88bb35a1db45215a90266bb51276ef7eac4fa5ec89b135",
+    "CatVectorAllocate.lean": "fc5f64d3ff73044709d7ca3aeac5deb1bda94eb2e9aafbedf23387bc82fcb9ea",
+    "CatArgvLength.lean": "5b2e1fef00a6fbc1b7a4014ede41a226e776cfdf7ec69bb5c1720c350b59bf8e",
+    "CatArgvCleanup.lean": "c4ba62e266952bcf336538d5c2cda581ffcc4860e3e6e4fe8b1a012e3b0ff8be",
+    "CatMainFirstStep.lean": "eeede678a44a7ac0d6a88ca063f3ca509ef3ecafca53ca6f7e2adb9353faad44",
+    "CatFirstAllocation.lean": "85f70fd99551c5f966b2e3dd4f0abb19cdb1f7f4a5776e11b23a6b8afd116b49",
+    "CatArgvReturnTail.lean": "e6cd38f19a5b837868f81221bb8cc2114c582535779e39e7f1c1d3f7be6b1ec0",
+    "CatArgvDirectFirst.lean": "6851e3e42408409a4a8217d7440ac43e58b9dc05b64aae36c846adc77ec83548",
+    "CatArgvRelease.lean": "f2061cea68a6b03563198c5a858dfbc92043775b0e80c9d359f91a879cbe3dc9",
+    "CatArgvReturnAllocate.lean": "3e535b9d5f841f04ed707d59bf982111866502b99baf735f99a48ed8cd47fa36",
+    "CatArgvReturnDrop.lean": "83dbf4cf742214d2d68e28888b08e163762be4d396bcfc02c35e897cfd2a055d",
+    "CatClose.lean": "e31dfaa290b9edab58b141c7829281a8072833f3a50cc0dd104e172eb98de29f",
+    "CatExport.lean": "0a3f3902e5406ab85c88b4e170a3e6f583f2d5472a716d983ac0ce3bccb60102",
+    "CatMainArgAllocate.lean": "7771be138cec56dcf3e48fb8bcfe936c2bf1972391e7de729469b7ad7d5cceab",
+    "CatMainArgCopy.lean": "17237e16649e22dad308497d070f2584422da84fef9c4ffdd64b4ea1f6a1e16b",
+    "CatEntry.lean": "a35d25e2e9cac03a952fbf199f42dcd19ca8d68d4efd7ef97e60860d5a8b4a92",
+    "CatRuntimeShutdown.lean": "cb6da6a43bc7dc12aaf7ef0a40d0d1ea61602ad0cb2cc5c4bca349ce8c8fdd91",
+    "CatRuntimeEmptyFlush.lean": "d33df49ac4e3e3ca607da49e0fe15c0390e9899f167444e3e326545185afbb9c",
+    "CatInitialMachine.lean": "30f8cfbfe909fdbd81bd0051aa9bb9509eb98ef4f51d93a1a945446b6afd9a81",
+    "CatUtilityName.lean": "0d62e36212a82d8eb998fddfc3799ac8f48933ec61a2ab118760c106adf290f3",
+    "CatLoop.lean": "8b3def2cfc23df0451d94e8a074529f6f43efc3ff331b1e598d4c5e1f045b35a",
+    "CatMainEntryByte.lean": "65ce14d18b02be5436f9dd2b2bb2c25aa9ee9d5ca9b05797aefc5e510a8fe023",
+    "CatWrappers.lean": "f2eb9e8ca35af67a2fc8c76a4b3c4796890ff93ef22028fd27607cd7abe61b0b",
+    "CatLocaleSearch.lean": "9660294fd2947da7ca245c989518e1e5cbd80cad8a1bdb50cca4a88b15b1676d",
+    "CatAppletAlloc.lean": "38716ee6331714dd74baed5dda3aff601905ab108647f9838f65097979572b73",
+    "CatAppletFlags.lean": "de02732444007161fcbe0d9aa0210b310168f41e4cdf6f131e0ea152e1560c9f",
+    "CatAppletFree.lean": "c69547f8b3cf180fe64fa2e2e6767f15cbcac25c76f1c67a0475ce0dc6d82f82",
+    "CatLocaleDrop.lean": "72fdc3288c8acd44812f5bca7acd9bff3d48c9e826f83ff48545565ad8c15161",
+    "CatLocaleFree.lean": "80232004809f6f64323e77a16a74290bf87d7a3352b1272d205850f1fd42a9fd",
+    "CatHeapData.lean": "89c2acbda8ab3cfd6ba77df61fef7234f9ab1cb2cf979f2a1040feb1740f3c55",
+    "CatArgvWarmIntegration.lean": "f4f0ba71da6552d428a9ac024726f65d2c5d445d5d807f93543f001860c3a7df",
+    "CatDispatchAllocation.lean": "7afb8a4e2b9e3a081204831910230f599df45d5a895a6c61af4e034515759251",
+    "CatLocaleAlloc.lean": "a5e72a0f5d93d0cc33ee95a28d28278faa01613e2284f9793ae1071dd82af539",
+    "CatImage.lean": "7d36280f759e3a129a8bd2bb33f86812525b13a6beab80258bb87cee423b86c5",
+    "CatStartupPrefix.lean": "69b6b8f2f6977636bbb864436d82d7ea545b44ed5679e39afc54ee4e654f11a8",
+    "CatPathComponent.lean": "5c5084674e6d68ecf56866213250a5087880f3d7fc340c81b113d98f0eb8a9a4",
+    "CatStdinLoop.lean": "8168f98bb88d3cbc8462020bda85f70e217ba0465288d419723da65090861386",
+    "CatWasiLoop.lean": "816ff25b3178c116f177c1d896b8033215ac9284202a31821e8c50cf352027da",
+    "CatHeapFree.lean": "8dbbb8a20fc613c062243f2f5fb0ea9dd66d10fff2b2c4a769cefb68f28db6d1",
+    "CatArgvActualWriteback.lean": "6a95b73a6e8e255564b3be2ae2a404e03a3f7e33d0b21b26eb08534e02748c14",
+    "CatArgvStringAllocation.lean": "3a0d35c9acaa4b164d6522f28071ea8b0fc8964530da3bb05b4c9c550a2c2352",
+    "CatThreadBootstrap.lean": "8207c1e28af4ee178dbc132971c6a9fb8ce78ffac5e1465d34b988fa6a170408",
+    "CatAppletName.lean": "192e68e1f1e74aed2264cc645d4fa81b49728f67ba3fda28e4f4dffb3bfe0a2e",
+    "CatStdinConcrete.lean": "e90ed1b6e16fbdcf4355be8f9a367f5ac6dd7716910a2d4a39a61a592a30faeb",
+    "CatByteProgress.lean": "df990c855440ac794feed39f957dcf985f8e3ec99377e0fb331f827a016b932b",
+    "CatHeapDrop.lean": "dd6b423dd94fab1f5da8ab3dddcbe0ff63718a7800c9051a60c03d2237ffa8ec",
+    "CatArgvFinishMemory.lean": "6f5dd19390777a55fc09ef7aa04512ac9206ed280c7e18184544ebf5f64ffcdb",
+    "CatArgvColdIntegration.lean": "197d52d3673d5bb804319ed491ab46d0e4d2080a27c5933d54990fc4e5ad55a3",
+    "CatDefaultReturn.lean": "fb02ed8eaf79bc1fb23b4de4c02db555fc41bd76aed0e4540a904c7643ab08aa",
+    "CatStdinDrain.lean": "03483238d2ed9519530cf4b38fe618978eed750a5f140e06931e41ef80ce5251",
+    "CatArgvBuild.lean": "75e6827ae73c7ac96676b2565134b79a95a4f9dfee35ba85aa4ccdf2f6fd0960",
+    "CatArgvReleaseMemory.lean": "e50c6cbeda3468073a53f499895fb0abb4314d78a1ed04061325d89762404533",
+    "CatArgvExactInitialCalls.lean": "2cab30e3760e6939605e019452abc54993ef3d2f52c1bed48aaf180c7d30a369",
+    "CatAppletPrefix.lean": "091d1dab29d7a9aff662b76b5a5a953964ab5d9dda43ad4f2e809edf7e91d1f3",
+    "CatArgvHeapState.lean": "18d452883cb46553e98ff594ea881a9a39e3f8b6b8481038fbab09799517996b",
+    "CatDefaultArguments.lean": "5c7fd92dd265c7f503017e359ad019bfa2c8e9e16752d02c63cdbbc133083b66",
+    "CatArgvComplete.lean": "e11e0e177d3aede50b7b9920aae69d6a3b1ba0e6ccb95b0e04f1740e056f8b66",
+    "CatDefaultFlow.lean": "d8402f9d2f7d8ccd20b124c7ad61d03512cd0ecb88fed6fd81c3f740fd90c34a",
+    "CatLookup.lean": "fd64f0c615609a6dee8700e0694f56a6dfbfb72a14a10c9b3888fc962119f99c",
+    "CatArgvStartup.lean": "d051e4785656454464290417e53b4d7e2204b002bea7c066720f54739ab630a2",
+    "CatHeap.lean": "c10898613e883ff840f7f6440d7bcf1d8f994ced9dc81a5f20b03c29f687ab74",
+    "CatReadOnly.lean": "bdebe0e07e36a9ede28539c8f970e387742d1d8bb97ec39d556620ffff673924",
+    "CatFound.lean": "4065e1a9d7afce78a439fd4a8ac9d221c6598bff20b2751dbddd9b32484d1e11",
+    "CatLocale.lean": "1158ee67b93b08a5f0d1deca4bc0d397182483bdfb533cc4b4192c4596e54941",
+    "CatCommand.lean": "6ccabe19f2fe44755f09ba5461870ebcff2b9e82b02798c546f058c706d69c9f",
+    "CatReplay.lean": "c52d1af168ec44b9b3eb9b34bfcaca57d5d91ad5cd607ecca605627656140773"
+  },
+  "namespaces": {
+    "CatPathLift": {
+      "theorems": 38,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatLanguageLift": {
+      "theorems": 26,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatSearchLift": {
+      "theorems": 86,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatErrorLift": {
+      "theorems": 45,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatAppletAlloc": {
+      "theorems": 12,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatAppletCompare": {
+      "theorems": 13,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatAppletFlags": {
+      "theorems": 167,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatAppletFree": {
+      "theorems": 22,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatAppletInit": {
+      "theorems": 26,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatAppletName": {
+      "theorems": 80,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatAppletPrefix": {
+      "theorems": 88,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvActualWriteback": {
+      "theorems": 3,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvBridge": {
+      "theorems": 4,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvBuild": {
+      "theorems": 24,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvCleanup": {
+      "theorems": 3,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvColdIntegration": {
+      "theorems": 6,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvComplete": {
+      "theorems": 13,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvDirectFirst": {
+      "theorems": 2,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvExactInitialCalls": {
+      "theorems": 2,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvFinishMemory": {
+      "theorems": 17,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvFirstStep": {
+      "theorems": 10,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvHeapState": {
+      "theorems": 53,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvLength": {
+      "theorems": 3,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvRelease": {
+      "theorems": 11,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvReleaseMemory": {
+      "theorems": 8,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvReturnAllocate": {
+      "theorems": 7,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvReturnDrop": {
+      "theorems": 5,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvReturnTail": {
+      "theorems": 3,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvStartup": {
+      "theorems": 39,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvStringAllocation": {
+      "theorems": 37,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvWarmIntegration": {
+      "theorems": 15,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatByteProgress": {
+      "theorems": 14,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatClose": {
+      "theorems": 6,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatCommand": {
+      "theorems": 4,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatDefaultArguments": {
+      "theorems": 25,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatDefaultFlow": {
+      "theorems": 10,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatDefaultReturn": {
+      "theorems": 32,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatDispatchAllocation": {
+      "theorems": 11,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatEntry": {
+      "theorems": 19,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatExport": {
+      "theorems": 4,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatFirstAllocation": {
+      "theorems": 43,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatFound": {
+      "theorems": 24,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatHeap": {
+      "theorems": 18,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatHeapTrace": {
+      "theorems": 54,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatImage": {
+      "theorems": 12,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatInitialMachine": {
+      "theorems": 26,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatLocale": {
+      "theorems": 245,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatLocaleAlloc": {
+      "theorems": 27,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatLocaleDrop": {
+      "theorems": 16,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatLocaleFree": {
+      "theorems": 23,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatLocaleSearch": {
+      "theorems": 42,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatLookup": {
+      "theorems": 75,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatLoop": {
+      "theorems": 11,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatMainArgAllocate": {
+      "theorems": 4,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatMainArgCopy": {
+      "theorems": 1,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatMainEntryByte": {
+      "theorems": 7,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatMainFirstStep": {
+      "theorems": 14,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatPathComponent": {
+      "theorems": 69,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatReadOnly": {
+      "theorems": 4,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatRuntimeEmptyFlush": {
+      "theorems": 2,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatRuntimeShutdown": {
+      "theorems": 5,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatStartupPrefix": {
+      "theorems": 18,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatStdinConcrete": {
+      "theorems": 44,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatStdinDrain": {
+      "theorems": 95,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatStdinLoop": {
+      "theorems": 6,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatThreadBootstrap": {
+      "theorems": 56,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatUtilityName": {
+      "theorems": 44,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatVectorAllocate": {
+      "theorems": 1,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatWasiLoop": {
+      "theorems": 5,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatWordPairs": {
+      "theorems": 13,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatWrappers": {
+      "theorems": 9,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatPosix": {
+      "theorems": 2,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatHeapData": {
+      "theorems": 18,
+      "axioms": [
+        "propext"
+      ]
+    },
+    "CatHeapDrop": {
+      "theorems": 49,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatHeapFree": {
+      "theorems": 85,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    }
+  },
+  "checked_names": [
+    "CatDefaultArguments.main_to_dispatch",
+    "CatExport.command_eq",
+    "CatDispatchAllocation.allocate",
+    "CatArgvComplete.vector_tail",
+    "CatArgvStartup.name_bytes",
+    "CatArgvStartup.publication",
+    "CatUtilityName.utility",
+    "CatLookup.lookup",
+    "CatAppletName.component",
+    "CatAppletName.validate",
+    "CatAppletName.allocate",
+    "CatAppletFree.callReleased",
+    "CatAppletFree.callReleasedName",
+    "CatAppletFree.callReleasedArgs",
+    "CatAppletCompare.same",
+    "CatAppletFlags.show_all",
+    "CatAppletFlags.show_nonprinting",
+    "CatAppletPrefix.status",
+    "CatAppletPrefix.ready",
+    "CatAppletPrefix.to_preheader",
+    "CatHeapTrace.Trace.sound",
+    "CatHeapData.verified",
+    "CatHeapFree.freeName",
+    "CatHeapFree.freeWriter",
+    "CatHeapDrop.drop",
+    "CatHeap.copy",
+    "CatCommand.conditional_command",
+    "CatCommand.conditional_io",
+    "CatPathLift.same_body",
+    "CatLanguageLift.same_body",
+    "CatSearchLift.same_body",
+    "CatErrorLift.same_body",
+    "CatLocaleDrop.drop",
+    "CatLocaleAlloc.alloc13",
+    "CatLocaleAlloc.alloc26",
+    "CatLocaleAlloc.alloc49",
+    "CatLocaleFree.callFirst",
+    "CatLocaleFree.callSecond",
+    "CatLocaleFree.parsedLanguage",
+    "CatLocaleSearch.search_eq",
+    "CatLocaleSearch.prepared_layout",
+    "CatLocaleSearch.post",
+    "CatLocale.sentinel",
+    "CatLocale.dispatchLayout",
+    "CatAppletAlloc.vector",
+    "CatAppletAlloc.name",
+    "CatAppletAlloc.buffer",
+    "CatLocale.language_equal",
+    "CatLocale.savedReads",
+    "CatLocale.temporaryReads",
+    "CatPathComponent.component",
+    "CatReadOnly.copied",
+    "CatFound.select",
+    "CatLocale.initial",
+    "CatLocale.locale",
+    "CatDefaultReturn.root_after_main",
+    "CatDefaultFlow.conditional_copy",
+    "CatStdinDrain.outer_exhausted_to_cleanup",
+    "CatStdinDrain.preheader_returns_zero_given_drop",
+    "CatStdinDrain.exhausts_without_eof_budget",
+    "CatArgvExactInitialCalls.thunk_reads_frozen_argv",
+    "CatMainArgCopy.main_copies_argv0",
+    "CatEntry.dispatch_cat",
+    "CatStdinDrain.drains_from_buffer_initialization",
+    "CatStdinDrain.cleanup_return_zero_given_drop",
+    "CatRuntimeEmptyFlush.empty_flush",
+    "CatRuntimeShutdown.shutdown_via_empty_flush_and_release",
+    "CatThreadBootstrap.exact_root_conditional_default_shutdown"
+  ],
+  "whole_guest_proved": false
+}

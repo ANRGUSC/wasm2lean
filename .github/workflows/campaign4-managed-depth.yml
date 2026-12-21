@@ -1,0 +1,100 @@
+name: Campaign 4 Rust conditional table bounds
+on:
+  workflow_dispatch:
+  push:
+    branches: ['campaign3/wasi-fidelity']
+    paths: ['.github/workflows/campaign4-managed-depth.yml']
+# Frozen C3 Rust functions, 3,341 development plus 730 held-out.
+env:
+  COHORT_SHA256: a2f3197d571132ac95e1285fdcdd7909c2c486fa741d98661684b16a85fc1e34
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 200
+    strategy:
+      max-parallel: 4
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    env:
+      RUSTUP_TOOLCHAIN: 1.97.0
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify frozen cohort and registered planner
+        run: |
+          echo "$COHORT_SHA256  bench/campaign3_frozen.json" | sha256sum --check
+          echo "ca044430ccd0fdd5f8c08ea6d9103656824a562a0d6878ab787f57b34e1f8e98  wasm2lean/depth.py" | sha256sum --check
+          echo "23c429aed4d46bdcbbaf7107a7684bd4fb7ff7f31a1d1b61e8f4fba4f6ca8e65  lean/Wasm2Lean/CallDepth.lean" | sha256sum --check
+          echo "621c93e6966779d272fe660b6fc45bde892193c467c8349aee6b7ec6b067dc4f  bench/campaign4_managed_depth.py" | sha256sum --check
+      - name: Prepare pinned tools
+        run: |
+          rustup toolchain install 1.97.0 --profile minimal --target wasm32-unknown-unknown
+          (cd tools && npm ci)
+          curl -fsSL --retry 5 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          cd lean
+          lake build Wasm2Lean
+          echo "LEAN_BIN=$(dirname "$(elan which lean)")" >> "$GITHUB_ENV"
+      - name: Check direct and conditional bounds separately
+        run: |
+          if [ "$SHARD" = 0 ]; then python3 -m unittest bench.test_check_scheduler bench.test_depth_shards bench.test_call_depth; fi
+          python3 -u bench/campaign4_managed_depth.py --shard "$SHARD" --report receipts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: managed-depth-${{ matrix.shard }}
+          path: receipts/
+          if-no-files-found: error
+          overwrite: true
+
+  collect:
+    runs-on: ubuntu-24.04
+    needs: check
+    if: always()
+    steps:
+      - name: Require every kernel replay to pass
+        env:
+          CHECK_STATUS: ${{ needs.check.result }}
+        run: test "$CHECK_STATUS" = success
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: managed-depth-*
+          path: receipts
+          merge-multiple: true
+      - name: Verify frozen inputs, host premises and kernel audits
+        run: |
+          echo "$COHORT_SHA256  bench/campaign3_frozen.json" | sha256sum --check
+          python3 bench/campaign4_managed_depth.py --collect receipts --report depth-summary.json
+          python3 - <<'PYTHON'
+          import json
+          from pathlib import Path
+
+          summary = json.loads(Path('depth-summary.json').read_text())
+          for split, expected in [('dev', (3341, 2779, 562)), ('heldout', (730, 598, 132))]:
+              data = summary[split]
+              actual = data['targets'], data['direct'], data['managed']
+              if data['mode'] != 'kernel-checked' or actual != expected:
+                  raise SystemExit(f'{split} coverage differs from registered proposal {actual} != {expected}')
+              print(split, 'no fuel exhaustion, traps permitted', 'direct', actual[1], 'conditional', actual[2])
+          PYTHON
+      - uses: actions/upload-artifact@v4
+        with:
+          name: conditional-table-summary
+          path: depth-summary.json
+          if-no-files-found: error
+          overwrite: true

@@ -1,0 +1,724 @@
+{
+  "boundary_control": "kernel:fact and sumTo at signed maximum exhaust every budget",
+  "bundle": {
+    "sha256": "94187e213523474c66c71fe5c253893d7d320b7bc037648c763f4584a5123c66",
+    "targets": {
+      "Case00Ranked.CampaignLockstep.whole_result_independent_fuel": [
+        "as/as_globals/asc-O0",
+        "as/as_globals/asc-O3",
+        "accumulate",
+        "looping"
+      ],
+      "Case01Ranked.CampaignLockstep.whole_result_independent_fuel": [
+        "as/as_loops/asc-O0",
+        "as/as_loops/asc-O3",
+        "countDown",
+        "looping"
+      ],
+      "Case02Ranked.CampaignLockstep.whole_result_independent_fuel": [
+        "as/as_loops/asc-O0",
+        "as/as_loops/asc-O3",
+        "fact",
+        "looping"
+      ],
+      "Case03Ranked.CampaignLockstep.whole_result_independent_fuel": [
+        "as/as_loops/asc-O0",
+        "as/as_loops/asc-O3",
+        "fib",
+        "looping"
+      ],
+      "Case04Ranked.CampaignLockstep.whole_result_independent_fuel": [
+        "as/as_loops/asc-O0",
+        "as/as_loops/asc-O3",
+        "sumTo",
+        "looping"
+      ],
+      "Case05Ranked.CampaignLockstep.whole_result_independent_fuel": [
+        "as/as_memory/asc-O0",
+        "as/as_memory/asc-O3",
+        "fillInc",
+        "looping"
+      ],
+      "Case06Ranked.CampaignLockstep.whole_result_independent_fuel": [
+        "as/as_memory/asc-O0",
+        "as/as_memory/asc-O3",
+        "sum",
+        "looping"
+      ],
+      "Case07Ranked.CampaignLockstep.whole_result_independent_fuel": [
+        "as/as_recursion/asc-O0",
+        "as/as_recursion/asc-O3",
+        "ack",
+        "looping"
+      ],
+      "Case08Ranked.CampaignLockstep.whole_result_independent_fuel": [
+        "as/as_recursion/asc-O0",
+        "as/as_recursion/asc-O3",
+        "fibRec",
+        "looping"
+      ],
+      "Case09Ranked.CampaignLockstep.whole_result_independent_fuel": [
+        "as/as_recursion/asc-O0",
+        "as/as_recursion/asc-O3",
+        "gcd",
+        "looping"
+      ],
+      "Case10Ranked.CampaignLockstep.whole_result_independent_fuel": [
+        "as/as_sort/asc-O0",
+        "as/as_sort/asc-O3",
+        "insertionSort",
+        "looping"
+      ],
+      "Case11Ranked.CampaignLockstep.whole_result_independent_fuel": [
+        "as/as_sort/asc-O0",
+        "as/as_sort/asc-O3",
+        "isSorted",
+        "looping"
+      ],
+      "Case12Ranked.CampaignLockstep.whole_result_independent_fuel": [
+        "as/as_crc/asc-O0",
+        "as/as_crc/asc-O3",
+        "adler",
+        "looping"
+      ],
+      "Case13Ranked.CampaignLockstep.whole_result_independent_fuel": [
+        "as/as_crc/asc-O0",
+        "as/as_crc/asc-O3",
+        "crc32",
+        "looping"
+      ]
+    }
+  },
+  "cohort": "original-dev",
+  "compiler": "Version 0.28.21",
+  "counts": {
+    "conditional:kernel:independent-adequate": 2,
+    "proved:kernel:independent-adequate": 12
+  },
+  "digests": {
+    "as/as_crc/asc-O0": "222b9d9833cf10c986426f30c32e4e80b25433cb249888c88ce49c892ce63de0",
+    "as/as_crc/asc-O3": "ce9b092c11e0749e2b553d52c51f5a9fce396e0ed3852a9df547b4b2d0ceb8ba",
+    "as/as_globals/asc-O0": "16359c5b1899a133c9aa97940fc562eeae474857f9c5d1c8fdfc99f1450663fc",
+    "as/as_globals/asc-O3": "8c3aa05506fc1f4ced84c32dbfd4a724451d9f64634a8195941f0d531eee065c",
+    "as/as_loops/asc-O0": "70abd964d3a714bde213f068b7c362e3714ba11428c1480af898cc3cd31e851b",
+    "as/as_loops/asc-O3": "22a9a79faeec562b0c8d9f8c070924e25e0bccc968c7fab662acd2a9afdeaa5e",
+    "as/as_memory/asc-O0": "4dbfcfd056c81c542255a8e5ab4b57c0f5c698fcb47a9844c8e20b6b0bb358c4",
+    "as/as_memory/asc-O3": "75e487df04612f8915ff1a1a4b3260cc7a65d8f83b73d606f45f0e341554a21f",
+    "as/as_recursion/asc-O0": "f697621361c2047a75e47fa6ac9ee0fcbd59af64b3d8ba441e7ac013a3faed31",
+    "as/as_recursion/asc-O3": "147c59714ab1ee583ecd5c964f4a7f6d42f389515ce67048fb5dab49a6c3eeef",
+    "as/as_sort/asc-O0": "14da23a05a2865a5dd18aa4ff4be3de69fc71fe27fac1fd15802b74338b2556d",
+    "as/as_sort/asc-O3": "66f1bac3b893f089b5283fdb0de0ba40530eff5fc92c6332673bef5120362c9a"
+  },
+  "full_cohort_looping": 1370,
+  "historical_report_sha256": "ac3544f17b16832bca1c5bf478b91aebb87241e44c8f0cfbb6963a277c16b4fd",
+  "not_run_in_full_cohort": 1356,
+  "outcomes": [
+    {
+      "exact_lift": "proved:kernel",
+      "identity": [
+        "as/as_globals/asc-O0",
+        "as/as_globals/asc-O3",
+        "accumulate",
+        "looping"
+      ],
+      "ranked": {
+        "assumptions": [],
+        "attempts": 1,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "status": "proved:kernel",
+        "variant": "whole-result-independent-adequate-fuel"
+      },
+      "shared": {
+        "assumptions": [],
+        "attempts": 1,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "status": "proved:kernel",
+        "variant": "whole-result-shared-fuel"
+      },
+      "status": "proved:kernel:independent-adequate"
+    },
+    {
+      "exact_lift": "proved:kernel",
+      "identity": [
+        "as/as_loops/asc-O0",
+        "as/as_loops/asc-O3",
+        "countDown",
+        "looping"
+      ],
+      "ranked": {
+        "assumptions": [],
+        "attempts": 1,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0,
+          2,
+          1
+        ],
+        "status": "proved:kernel",
+        "variant": "whole-result-independent-adequate-fuel"
+      },
+      "shared": {
+        "assumptions": [],
+        "attempts": 1,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0,
+          2,
+          1
+        ],
+        "status": "proved:kernel",
+        "variant": "whole-result-shared-fuel"
+      },
+      "status": "proved:kernel:independent-adequate"
+    },
+    {
+      "exact_lift": "proved:kernel",
+      "identity": [
+        "as/as_loops/asc-O0",
+        "as/as_loops/asc-O3",
+        "fact",
+        "looping"
+      ],
+      "ranked": {
+        "assumptions": [
+          "signed inclusive upper bound < INT_MAX"
+        ],
+        "attempts": 1,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0,
+          2,
+          1
+        ],
+        "status": "conditional:kernel",
+        "variant": "whole-result-independent-adequate-fuel"
+      },
+      "shared": {
+        "assumptions": [],
+        "attempts": 1,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0,
+          2,
+          1
+        ],
+        "status": "proved:kernel",
+        "variant": "whole-result-shared-fuel"
+      },
+      "status": "conditional:kernel:independent-adequate"
+    },
+    {
+      "exact_lift": "proved:kernel",
+      "identity": [
+        "as/as_loops/asc-O0",
+        "as/as_loops/asc-O3",
+        "fib",
+        "looping"
+      ],
+      "ranked": {
+        "assumptions": [],
+        "attempts": 3,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0,
+          2,
+          1,
+          3
+        ],
+        "status": "proved:kernel",
+        "variant": "whole-result-independent-adequate-fuel"
+      },
+      "shared": {
+        "assumptions": [],
+        "attempts": 3,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0,
+          2,
+          1,
+          3
+        ],
+        "status": "proved:kernel",
+        "variant": "whole-result-shared-fuel"
+      },
+      "status": "proved:kernel:independent-adequate"
+    },
+    {
+      "exact_lift": "proved:kernel",
+      "identity": [
+        "as/as_loops/asc-O0",
+        "as/as_loops/asc-O3",
+        "sumTo",
+        "looping"
+      ],
+      "ranked": {
+        "assumptions": [
+          "signed inclusive upper bound < INT_MAX"
+        ],
+        "attempts": 1,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0,
+          2,
+          1
+        ],
+        "status": "conditional:kernel",
+        "variant": "whole-result-independent-adequate-fuel"
+      },
+      "shared": {
+        "assumptions": [],
+        "attempts": 1,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0,
+          2,
+          1
+        ],
+        "status": "proved:kernel",
+        "variant": "whole-result-shared-fuel"
+      },
+      "status": "conditional:kernel:independent-adequate"
+    },
+    {
+      "exact_lift": "proved:kernel",
+      "identity": [
+        "as/as_memory/asc-O0",
+        "as/as_memory/asc-O3",
+        "fillInc",
+        "looping"
+      ],
+      "ranked": {
+        "assumptions": [],
+        "attempts": 1,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "status": "proved:kernel",
+        "variant": "whole-result-independent-adequate-fuel"
+      },
+      "shared": {
+        "assumptions": [],
+        "attempts": 1,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "status": "proved:kernel",
+        "variant": "whole-result-shared-fuel"
+      },
+      "status": "proved:kernel:independent-adequate"
+    },
+    {
+      "exact_lift": "proved:kernel",
+      "identity": [
+        "as/as_memory/asc-O0",
+        "as/as_memory/asc-O3",
+        "sum",
+        "looping"
+      ],
+      "ranked": {
+        "assumptions": [],
+        "attempts": 1,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0,
+          1,
+          3,
+          2
+        ],
+        "status": "proved:kernel",
+        "variant": "whole-result-independent-adequate-fuel"
+      },
+      "shared": {
+        "assumptions": [],
+        "attempts": 1,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0,
+          1,
+          3,
+          2
+        ],
+        "status": "proved:kernel",
+        "variant": "whole-result-shared-fuel"
+      },
+      "status": "proved:kernel:independent-adequate"
+    },
+    {
+      "exact_lift": "proved:kernel",
+      "identity": [
+        "as/as_recursion/asc-O0",
+        "as/as_recursion/asc-O3",
+        "ack",
+        "looping"
+      ],
+      "ranked": {
+        "assumptions": [],
+        "attempts": 1,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0,
+          1
+        ],
+        "status": "proved:kernel",
+        "variant": "whole-result-independent-adequate-fuel"
+      },
+      "shared": {
+        "assumptions": [],
+        "attempts": 1,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0,
+          1
+        ],
+        "status": "proved:kernel",
+        "variant": "whole-result-shared-fuel"
+      },
+      "status": "proved:kernel:independent-adequate"
+    },
+    {
+      "exact_lift": "proved:kernel",
+      "identity": [
+        "as/as_recursion/asc-O0",
+        "as/as_recursion/asc-O3",
+        "fibRec",
+        "looping"
+      ],
+      "ranked": {
+        "assumptions": [],
+        "attempts": 1,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0
+        ],
+        "status": "proved:kernel",
+        "variant": "whole-result-independent-adequate-fuel"
+      },
+      "shared": {
+        "assumptions": [],
+        "attempts": 1,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0
+        ],
+        "status": "proved:kernel",
+        "variant": "whole-result-shared-fuel"
+      },
+      "status": "proved:kernel:independent-adequate"
+    },
+    {
+      "exact_lift": "proved:kernel",
+      "identity": [
+        "as/as_recursion/asc-O0",
+        "as/as_recursion/asc-O3",
+        "gcd",
+        "looping"
+      ],
+      "ranked": {
+        "assumptions": [],
+        "attempts": 1,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0,
+          1
+        ],
+        "status": "proved:kernel",
+        "variant": "whole-result-independent-adequate-fuel"
+      },
+      "shared": {
+        "assumptions": [],
+        "attempts": 1,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0,
+          1
+        ],
+        "status": "proved:kernel",
+        "variant": "whole-result-shared-fuel"
+      },
+      "status": "proved:kernel:independent-adequate"
+    },
+    {
+      "exact_lift": "proved:kernel",
+      "identity": [
+        "as/as_sort/asc-O0",
+        "as/as_sort/asc-O3",
+        "insertionSort",
+        "looping"
+      ],
+      "ranked": {
+        "assumptions": [],
+        "attempts": 1,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0,
+          1,
+          4,
+          2,
+          3
+        ],
+        "status": "proved:kernel",
+        "variant": "whole-result-independent-adequate-fuel"
+      },
+      "shared": {
+        "assumptions": [],
+        "attempts": 1,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0,
+          1,
+          4,
+          2,
+          3
+        ],
+        "status": "proved:kernel",
+        "variant": "whole-result-shared-fuel"
+      },
+      "status": "proved:kernel:independent-adequate"
+    },
+    {
+      "exact_lift": "proved:kernel",
+      "identity": [
+        "as/as_sort/asc-O0",
+        "as/as_sort/asc-O3",
+        "isSorted",
+        "looping"
+      ],
+      "ranked": {
+        "assumptions": [],
+        "attempts": 1,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0,
+          1,
+          2
+        ],
+        "status": "proved:kernel",
+        "variant": "whole-result-independent-adequate-fuel"
+      },
+      "shared": {
+        "assumptions": [],
+        "attempts": 1,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0,
+          1,
+          2
+        ],
+        "status": "proved:kernel",
+        "variant": "whole-result-shared-fuel"
+      },
+      "status": "proved:kernel:independent-adequate"
+    },
+    {
+      "exact_lift": "proved:kernel",
+      "identity": [
+        "as/as_crc/asc-O0",
+        "as/as_crc/asc-O3",
+        "adler",
+        "looping"
+      ],
+      "ranked": {
+        "assumptions": [],
+        "attempts": 1,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0,
+          1,
+          2,
+          4,
+          3
+        ],
+        "status": "proved:kernel",
+        "variant": "whole-result-independent-adequate-fuel"
+      },
+      "shared": {
+        "assumptions": [],
+        "attempts": 1,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0,
+          1,
+          2,
+          4,
+          3
+        ],
+        "status": "proved:kernel",
+        "variant": "whole-result-shared-fuel"
+      },
+      "status": "proved:kernel:independent-adequate"
+    },
+    {
+      "exact_lift": "proved:kernel",
+      "identity": [
+        "as/as_crc/asc-O0",
+        "as/as_crc/asc-O3",
+        "crc32",
+        "looping"
+      ],
+      "ranked": {
+        "assumptions": [],
+        "attempts": 1,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "status": "proved:kernel",
+        "variant": "whole-result-independent-adequate-fuel"
+      },
+      "shared": {
+        "assumptions": [],
+        "attempts": 1,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "mapping": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "status": "proved:kernel",
+        "variant": "whole-result-shared-fuel"
+      },
+      "status": "proved:kernel:independent-adequate"
+    }
+  ],
+  "slice_denominator": 14
+}

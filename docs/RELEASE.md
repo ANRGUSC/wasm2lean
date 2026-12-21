@@ -1,0 +1,104 @@
+# Preparing a Wasm2Lean 0.3 distribution
+
+The CLI is a development build. A successful package test establishes that a
+clean installation can check its first proof. Production approval also
+requires the reviewed end-to-end guest theorem and its independent replay.
+None of the commands below creates a tag, uploads a package or edits the version.
+
+## Check the package
+
+Work in a clean Linux checkout with Git, Python 3.12, a C toolchain and
+[elan](https://github.com/leanprover/elan) on `PATH`. The first Lean build
+downloads the toolchain pinned by [lean-toolchain](../lean/lean-toolchain).
+Use a new output directory for every check. Run these commands at the
+repository root.
+
+```sh
+set -eu
+work=$(mktemp -d)
+python3.12 -m venv "$work/builder"
+. "$work/builder/bin/activate"
+python -m pip install -r tools/release-requirements.txt
+python -m unittest bench.test_release bench.test_wheel_setup bench.test_setup_check
+python -m tools.check_release --package-only "$work/candidate"
+```
+
+[The workflow](../.github/workflows/campaign4-release.yml) also installs
+the exact wheel on Python 3.9 and exercises source staging and lifting.
+It runs the Lean proof on Python 3.12.
+
+| File | Evidence |
+| --- | --- |
+| `wasm2lean-*.tar.gz` | Source distribution with canonical file ordering, owner, permissions and timestamps. |
+| `wasm2lean-*.whl` | Wheel built from the source distribution and compared byte for byte with a direct build. |
+| `build.json` | Git revision, package version, build tool versions, Lean pin, commit timestamp and SHA-256 of both artifacts. |
+| `checks.json` | Created after the checks succeed. Look for the mode and the exact input, Lean project, claim and theorem source digests. |
+
+The [builder](../tools/build_release.py) reads tracked package inputs from
+`git archive HEAD` and runs setuptools twice in fresh directories. It checks
+the source distribution and the wheel against those inputs. It rejects
+omitted, extra or changed package files. The source distribution uses the
+commit timestamp for tar and gzip. The same timestamp sets
+`SOURCE_DATE_EPOCH` for the wheel. To repeat just the build, run
+`python tools/build_release.py "$work/rebuilt"` and compare the `sha256`
+maps in both build reports. Use the same OS, Python, build tools and
+compression libraries for a byte comparison across machines.
+
+The [installation check](../tools/check_release.py) installs the wheel
+without an index or dependencies in a fresh virtual environment outside
+the checkout. It clears project overrides, starts with an empty cache, builds
+all four runners, verifies the active Lean version with `setup --check`,
+checks the bundled Wasm file and then rechecks
+`Answer.returns42` with the tutorial source digest pinned. A failed run may
+leave build artifacts. Always require exit status zero and a fresh
+`checks.json`. Treat a report as evidence only when its source is trusted.
+
+## Recorded rebuilds
+
+The [distribution evidence](../bench/evidence/campaign4-distribution.json)
+records the exact commits tested, the GitHub Actions runs and the
+corresponding ZIP archive digests. A separate Linux build compared the
+archived wheel, source distribution and `build.json` byte for byte.
+Each result covers only the revision in its report. To reproduce one,
+check out that commit in a clean tree, use the recorded builder versions
+and run the build command above. Compare both SHA-256 values with the
+corresponding `hosted.build.sha256` map.
+
+## Production preflight
+
+A package report with `mode = "package-only"` covers the steps above.
+To run the production checks, first complete the following review.
+
+1. Review `CatCanonical.copies_stdin` against the [default no-options
+   specification](ADOPTION.md). Require a statement starting from guest
+   entry through normal completion, with exact stdout and exit status.
+   Check every assumption. In particular, internal allocation, branch and
+   cleanup facts must be derived. Runtime observations or a selected
+   descriptor loop cannot discharge them.
+2. After review, pin the SHA-256 of `bench/adopt-cat/CatCanonical.lean`
+   in `REVIEWED_CAT_SOURCE` in [check_release.py](../tools/check_release.py).
+   Add the theorem to the canonical replay's required declarations. Only
+   set `whole_guest_proved` after the combined proof passes. Review the
+   imported definitions and proof dependencies as well.
+3. Prepare a clean, reviewed commit with Python package version `0.3.0`.
+   Confirm the [core checks](../.github/workflows/ci.yml), the [campaign
+   evidence](../bench/CAMPAIGN3.md) and coverage limits for that revision.
+   Preserve any failures or conditional results in the release notes.
+4. Build the [canonical upstream binary](ADOPTION.md#replay-the-default-guest)
+   and set `module` to its absolute path. Use the pinned Lean toolchain with
+   `leanexport` and `nanoda_bin` available. In the builder shell run
+
+```sh
+(cd lean && lake --version)
+export LEAN_BIN="$(cd lean && dirname "$(elan which lean)")"
+python -m tools.check_release --cat "$module" "$work/production"
+```
+
+The preflight refuses an unreviewed source, a development version or
+different raw Wasm bytes before building. It repeats the package checks and
+runs a fresh canonical replay with `--independent`. It requires the same
+revision, raw input digest, reviewed proof source digest, named theorem,
+positive whole-guest verdict and matching Lean and Nanoda theorem counts.
+Success writes `mode = "production-preflight"` and the guest evidence in
+`checks.json`. Review the evidence and the theorem statement before any
+publication decision.

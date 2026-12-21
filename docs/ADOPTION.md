@@ -1,0 +1,398 @@
+# Verifying the default uutils cat command
+
+**Current scope.** The canonical guest has a complete reachable lifting
+certificate. Default no-options `cat` uses Rust stdin at `f17.n175`. A
+separate path at `n238` reads a descriptor directly and closes it at EOF.
+[CatCommand.conditional_io](../bench/adopt-cat/CatCommand.lean) connects
+the exported command to exact stdout, full consumption of stdin and normal
+return under explicit startup and memory premises. The complete application
+guarantee remains open. The archived results below
+identify the exact binaries and revisions they cover.
+
+The replay checks 45 selected functions. The scoped guest lift has
+1,310 equations and 11,321 audited theorems. The replay also generates
+equations for string search (`f86`), path iteration (`f597`), error cleanup
+(`f637`) and language comparison (`f661`). The kernel checks each of those
+four bodies against the same decoded module. See [the command entry](../bench/adopt-cat/CatExport.lean)
+for the link from the exact bytes to a freshly initialized invocation of
+exported `_start`.
+The full reachable lift and the application proof have different scopes.
+
+**Combined kernel check.** The [Campaign 4 receipt](../bench/evidence/campaign4-command.json)
+records 2,160 theorems across 75 proof namespaces in addition to the
+11,321 in the scoped lift. The incremental run on the proof sources
+at `65b0c74` checked 68 required names, including both command theorems.
+It reused the unchanged scoped lift and previously checked Lean objects.
+
+**Independent replay of the conditional command passed.**
+The [combined Nanoda receipt](../bench/evidence/campaign4-command-nanoda.json)
+covers all 75 proof namespaces (2,161 theorems), the scoped lift and their
+dependencies. Nanoda checked 41,558 declarations with zero typechecker
+errors and one warning while printing axioms. The Lean audit restricts
+axioms to `propext`, `Classical.choice` and `Quot.sound`. A fresh rebuild
+of all sections against the same lift reproduced the incremental audit.
+[The argument entry step](../bench/adopt-cat/CatMainFirstStep.lean)
+now proves the rewrite with the recursive continuation abstracted, then
+specializes it to the original guest equations. All startup and memory
+premises in the command theorem remain in force.
+
+**Earlier attempts.** Nanoda received SIGKILL during
+[an earlier combined run](../bench/evidence/campaign4-default-lean.json).
+A [smaller replay at `4b74fb1`](../bench/evidence/campaign4-command-scope.json)
+selected the four command theorems and their dependencies. Nanoda also
+received SIGKILL after about 855 seconds of checking the 138 MB export.
+Neither attempt returned a verdict. The [release preflight](RELEASE.md)
+requires a fresh check of the reviewed unconditional command theorem.
+
+**Earlier evidence.** The [incremental Lean replay](../bench/evidence/campaign3-default-lean.json)
+checked 39 proof files in one environment, with 585 theorems in 40
+namespaces and 10,543 in the scoped guest lift. It used the prebuilt
+`fa18c3d` library and pinned Lean 4.37.1. The [installed CLI replay](../bench/evidence/campaign3-wheel-replay.json)
+separately checks the newer runtime on the eleven input sizes.
+The installed wheel and the checkout at `92abe1f` regenerated all 57 Lean
+files for the 29-function lift byte for byte, covering 891 equations.
+The local Nanoda process received SIGKILL after the 941 MB export and
+returned no verdict. A clean build with the updated library and independent
+replay of the combined proof are separate gates.
+
+## Replay the default guest
+
+Run from the repository root on Linux with Python 3.9+, elan, Rust 1.97.0
+with the `wasm32-wasip1` target, and Node 24.24.0 for the V8 diagnostic.
+Use a new working directory for each run. Building the guest also needs
+the packages used by its pinned Cargo lockfile.
+
+```sh
+set -eu
+work="$(mktemp -d)"
+git clone https://github.com/uutils/coreutils.git "$work/uutils"
+git -C "$work/uutils" checkout --detach 07b76df463390fd56856725201ae52df5df0a063
+W2L_LOCK_LOCALE_ORDER=1 sh bench/adopt-cat/build-normalized.sh "$work/uutils" "$work/target"
+module="$work/target/wasm32-wasip1/release/coreutils.wasm"
+python3 -m venv "$work/venv"
+"$work/venv/bin/python" -m pip install .
+"$work/venv/bin/wasm2lean" setup
+python3 bench/adopt-cat/check-default.py "$module" --cli "$work/venv/bin/wasm2lean" \
+  --report "$work/boundaries.json"
+node bench/adopt-cat/check-default-layout.mjs "$module" --applet-calls \
+  --startup-dir "$work/frames" > "$work/observations.json"
+(cd lean && lake --version)
+export LEAN_BIN="$(cd lean && dirname "$(elan which lean)")"
+python3 bench/adopt-cat/replay.py "$module" "$work/sections" --independent -j 2
+```
+
+The build script temporarily fixes the locale generator's iteration order
+and restores the source. It refuses bytes that differ from SHA-256
+`316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0`.
+An existing binary with that exact digest can be used directly.
+
+| Evidence | What a passing run establishes |
+|---|---|
+| `boundaries.json` | Eleven strict model executions, including 8 KiB and 64 KiB boundaries, produce exactly the input, exit zero, and issue the expected host calls with no faults. |
+| `observations.json` | Six V8 runs inspect the operands and returns of 16 main and locale calls and 26 applet calls. The inspector checks the literal load premises in the locale and applet proofs and all 351 words in the destructor footprint. This diagnostic depends on the exact byte offsets in the pinned guest. |
+| `sections/lift.json` | One scoped certificate for the 45 selected functions, including the main, applet and cleanup code. Use [claim replay](CERTIFICATE_REPLAY.md) to bind a repeat to the same scope. |
+| `sections/lean-sections.json` | The scoped Lean check completed. This receipt survives a later independent checker failure. |
+| `sections/sections.json` | Lean accepts every included proof namespace under the standard axiom policy. With `--independent`, Nanoda has also checked every safe declaration in the audited namespaces and its transitive dependencies. Each namespace must match the theorem count in the Lean audit. This receipt always records `whole_guest_proved: false`. |
+
+### Check the executable command against V8
+
+Once `sections/lean-sections.json` exists, run the following in the same
+checkout. This step also works when Nanoda fails after the Lean build.
+
+```sh
+export ELAN_TOOLCHAIN="$(cat lean/lean-toolchain)"
+export LEAN_PATH="$work/sections:$PWD/lean/.lake/build/lib/lean"
+lean --run bench/adopt-cat/CheckStartup.lean "$module" "$work/frames"
+```
+
+The [runtime check](../bench/adopt-cat/CheckStartup.lean) executes the
+eight pending calls individually from V8 snapshots. It uses the direct
+interpreter, strict WASI, the x86 NaN policy and empty stdin. It compares
+the entire return memory, the globals, the import trace, the return values
+and the WASI state. Each helper also runs out of fuel one unit below
+its measured minimum. V8 checks that all six input lengths give the same
+startup memories.
+
+The [full command test](../bench/evidence/campaign4-command-runtime.json)
+compares the supplied bytes with `Coreutils.bytes` and uses the certified
+decoded module. Lean checks that the entry used by the test agrees with
+`CatExport.command` at every budget and input. For each test the direct
+interpreter starts from the freshly initialized guest. The test compares
+the final store with the prediction in `conditional_command`, using the
+observed locale and preheader memories only to compute expected results.
+It also compares every final memory byte with V8. The interpreter checks
+normal return, exact stdout, consumed stdin, the full trace and globals.
+
+On this guest the command with empty stdin exhausts fuel at 96. All six examples
+complete at 97, corresponding to `fuel = 81` in the theorem. The largest
+startup budget is 92 units at the entry to `f660`.
+These are observations for the recorded inputs. The proof still needs
+a sufficient startup budget and a derivation of the helper results.
+
+### What is still conditional
+
+[CatCommand.conditional_command](../bench/adopt-cat/CatCommand.lean)
+starts from the exact decoded bytes with `argv = ["cat"]`, an empty
+environment and finite stdin. The stated budget is `fuel + 16` with `7 ≤ fuel`
+and `ceil(stdin.length / 65536) < fuel + 11`. EOF costs one extra read.
+The result specifies the exact post-shutdown memory and globals, the
+modeled host trace, and an unchanged WASI state except for consumed
+stdin and stdout equal to the input. `conditional_io` applies at every
+larger budget with the same premises at the original budget.
+
+The proof derives read and write results, the parsed-argument destructor,
+the command-name and buffer releases, and normal shutdown. The remaining
+assumptions concern startup helper calls, loads and the memory reached
+before the first read. They must be derived from the guest to establish
+the release claim. Neither a V8 snapshot nor a bound for the copy loop
+alone entails those assumptions.
+
+The [vector proof](../bench/adopt-cat/CatArgvComplete.lean) starts at
+`f658.n9` with the memory produced by the two initial allocations and
+`args_get`. It proves the compiled length scan and three-byte copy, the
+temporary releases, the allocation and population of the return vector,
+the old-vector drop and the actual thunk return.
+[Publication](../bench/adopt-cat/CatArgvStartup.lean) derives the
+Once-cell fields and all three command-name bytes in main's memory
+from the frozen initial state.
+
+[Command lookup](../bench/adopt-cat/CatFound.lean) now has no external
+premises. It composes both UTF-8 checks, [path component iteration](../bench/adopt-cat/CatPathComponent.lean)
+and the allocator split. [The data-segment proof](../bench/adopt-cat/CatImage.lean)
+derives the name literal and selector from the original bytes.
+[Memory preservation](../bench/adopt-cat/CatReadOnly.lean) ensures those
+values survive the writes during argument handling.
+
+The [locale proof](../bench/adopt-cat/CatLocale.lean) derives all 86
+stores and three memory copies along the successful path. It checks
+[the search for a period in `en-US`](../bench/adopt-cat/CatLocaleSearch.lean),
+the language comparison, [three allocations](../bench/adopt-cat/CatLocaleAlloc.lean),
+[two buffer releases](../bench/adopt-cat/CatLocaleFree.lean) and
+[cleanup of the formatted message](../bench/adopt-cat/CatLocaleDrop.lean).
+It derives 43 of the 83 original caller reads. The final sentinel and
+the [dispatch allocator](../bench/adopt-cat/CatDispatchAllocation.lean)
+layout follow from earlier steps. The exact-fit chunk at 1658984
+returns the pointer 1658992.
+
+The [applet proof](../bench/adopt-cat/CatAppletPrefix.lean) follows 41
+steps to the loop preheader at `f17.n143`. It checks the [second path
+search and UTF-8 validation](../bench/adopt-cat/CatAppletName.lean),
+[three allocations](../bench/adopt-cat/CatAppletAlloc.lean) and
+[three frees](../bench/adopt-cat/CatAppletFree.lean). It derives the
+initial stdin cache, plain output mode and empty error and allocation
+fields. The [compiled flag checks](../bench/adopt-cat/CatAppletFlags.lean)
+cover 13 calls to `f29` for nine distinct flag names, using 131 read
+facts after parsing and a minimum fuel bound of seven.
+
+### Remaining proof obligations
+
+Eight call results still appear in the two startup input structures.
+The same compiled language parser runs twice with different pointers.
+
+| Caller | Calls whose effects still need proofs |
+|---|---|
+| [Locale setup](../bench/adopt-cat/CatLocale.lean) | Format the message (`f43`), look up the environment variable (`f147`), parse both language identifiers (`f455` twice) and build the embedded WASI language bundle (`f660`). |
+| [Applet entry](../bench/adopt-cat/CatAppletPrefix.lean) | Build the cat command (`f18`), parse arguments (`f26`) and drop the parser command (`f28`). |
+
+Those call proofs must establish the intermediate memories, bounds,
+load values and host effects at the indicated fuel. Separate command
+premises still require the stdout writer state, zero exit word and
+the preheader heap footprint. The input-dependent budget must also
+cover the EOF read.
+
+The [heap checker](../bench/adopt-cat/CatHeapTrace.lean) validates the
+reads and writes of the compiled allocator against a finite map. Running
+[the generator](../bench/adopt-cat/generate-heap.py) on the exact binary
+produces three Lean files. They cover the data and trace checks, all 82
+calls to the compiled deallocator, and the parsed-argument destructor,
+including its indirect call. The replay creates these files in a fresh
+directory and records each digest. The 351 initial heap words remain a
+precondition until derived from execution before the first read.
+
+With `--applet-calls` the inspector reads the declared memory loads
+from the Lean files. For each helper it starts with the memory observed
+on return, applies the subsequent stores and copies to a private snapshot
+and checks the expected loads. It then compares the snapshot with guest
+memory at the next call. The report gives the number of load premises
+checked and records 13 locale and 12 applet comparisons. For each of
+the 13 flag calls it also checks the predicted full memory on return.
+Sixteen additional whole-memory comparisons cover the string search,
+language comparison, applet path search, UTF-8 validation, allocations
+and cleanup. The 128 locale, 66 applet and 131 flag checks include
+both assumed and derived reads. This diagnostic
+is tied to the spelling of the current Lean definitions. It rejects
+unrecognized steps or a mismatch in the number of loads.
+
+The [recorded V8 checks](../bench/evidence/campaign4-default-layout.json) compare
+every byte of guest memory after publishing the argument vector, after
+copying the command name, before and after path iteration, after selecting the utility,
+after reserving the dispatch vector, at dispatch,
+after EOF, before the writer
+release and at return. They also check the selector word and locale
+sentinel. In those runs the iterator at EOF is non-null with equal current and end
+pointers (`l3 = l31 = 1676248`). The exact check handles that case and
+the null alternative. The observed main also frees a three-byte name at
+1624672. Treating either release as a skipped call would miss the default
+path. A runtime witness does not establish a premise for arbitrary input.
+
+## Upstream source and earlier build records
+
+[uutils coreutils 0.13.0](https://github.com/uutils/coreutils/tree/07b76df463390fd56856725201ae52df5df0a063)
+is an independently maintained Rust implementation of production command-line
+utilities. The upstream README at that revision documents target
+`wasm32-wasip1`. Select only the `cat` feature; no cryptographic utilities
+or application source patches are in this target.
+
+## Reproducible input
+
+Build from the pinned upstream source with its committed Cargo lockfile. Keep
+the resulting binary and record the build command, toolchain and SHA-256
+before verification. These are artifact identifiers, not proofs.
+
+```sh
+git clone https://github.com/uutils/coreutils.git uutils
+git -C uutils checkout --detach 07b76df463390fd56856725201ae52df5df0a063
+rustup toolchain install 1.97.0 --profile minimal --target wasm32-wasip1
+(cd uutils && cargo +1.97.0 build --locked --release --target wasm32-wasip1 \
+  --no-default-features --features cat --bin coreutils)
+module="$PWD/uutils/target/wasm32-wasip1/release/coreutils.wasm"
+sha256sum "$module"
+expected="$(sha256sum "$module" | cut -d ' ' -f 1)"
+```
+
+For a checkout-path-independent input on the tested Linux toolchain, use `W2L_LOCK_LOCALE_ORDER=1 sh bench/adopt-cat/build-normalized.sh /absolute/path/to/uutils /absolute/path/to/target`. Two same-worker clean builds from different checkout and target directories produced byte-identical output. The normalized bytes also received their own four-function exact certificate and the same nine checked boundary statements. Their digest is distinct from both non-normalized builds recorded below; do not reuse those certificates for it. See the [normalized build evidence](../bench/evidence/campaign3-normalized-cat-shims.json).
+
+Install the Wasm2Lean wheel in a new virtual environment and change to an empty
+working directory. Install elan first so `lake` is on PATH. No application
+checkout or edits are required to use a built module.
+
+```sh
+python3 -m venv clean
+clean/bin/python -m pip install --no-deps /absolute/path/to/wasm2lean.whl
+clean/bin/wasm2lean setup
+printf 'first line\nsecond line\n' > stdin.txt
+clean/bin/wasm2lean wasi-run "$module" --argv0 cat --stdin stdin.txt > stdout.txt
+cmp stdin.txt stdout.txt
+W2L_FN_FILE_BYTES=1400000 W2L_EQ_FILE_BYTES=850000 \
+  clean/bin/wasm2lean check "$module" --expect-input-sha256 "$expected" \
+  --func _start --keep-custom --ready-schedule -j 2 --timeout 2700 \
+  -d cert --report check.json --profile profile.json
+```
+
+The last command requests a lifting certificate for `_start` and reachable
+functions with the exact input bytes. Do not count a partial or unavailable
+certificate as a verified run. That certificate, even if accepted, is also not
+the semantic correctness theorem below.
+
+## Evidence so far
+
+A clean local wheel installation built all 90 Lean and executable setup jobs.
+The compiled upstream WASI module was 1,220,658 bytes (SHA-256
+`ec74b62f4761012d8d2b55393454eea8a93411553f2d95eedda3f576168dec08`
+for that build). The installed CLI exited normally and exactly reproduced
+empty, 13-byte multiline, and 65,792-byte binary inputs. The last example
+made three modeled reads and two modeled writes. This is smoke evidence only.
+The earlier clean lifting attempt reached 810 functions and generated
+17,560 candidate equations but timed out at 1,800 s and left no final
+audit. A fresh same-byte wheel at `7400581` completed a later
+two-worker ready-scheduled run with smaller proof files:
+**810/810 selected functions**, **17,560 equations**, and the exact
+decoder accepted; **40,546 theorems** audited across 132 Lean files.
+The Lean-check phase took 1,068.8 s wall locally and peaked at 2,221 MB
+for the largest process. The runs differ in scheduling and partitioning,
+so this is not a controlled speedup comparison. [Hosted intake](https://github.com/ANRGUSC/wasm2lean/actions/runs/50656601732)
+passed for a distinct 1,219,255-byte digest `d68439763ab7c08cef027d2770f2fe6544974198b248803f3db6732f40702844` (810/810, 17,560 equations, 40,546 audited). Pinned Nanoda accepted all 298,866 declarations with no typechecker errors there, and separately accepted 298,881 declarations for the exact local full lift and its seven original wrapper facts. The locally changed valid module was refused with `input-mismatch`. See the recorded [local](../bench/evidence/campaign3-local-cat-accepted.json) and [hosted](../bench/evidence/campaign3-hosted-cat-accepted.json) artifacts.
+
+`lean/Showcase/WasiStream.lean` checks reusable host-side obligations about
+stdin prefix consumption, scatter order, stdout accumulation, and preservation
+of the complete transcript when the guest transfers exactly the consumed
+prefix. They do not establish that the compiled guest transfers that prefix
+or preserves their memory side conditions.
+
+## Verified guest boundary (scope: four functions)
+
+The exact same compiled module's linked `__wasi_fd_read` and
+`__wasi_fd_write` functions (indices 777 and 778) now have Lean
+theorems in `bench/adopt-cat/CatWrappers.lean`. They forward four
+operands to the intended import. A modeled normal response creates
+one trace event, preserves the host response store, and returns the
+low 16 bits of errno. A modeled trap appends one event while
+preserving input memory, globals, and host state. A negative theorem
+shows that a claim of a successful read without a new trace event
+cannot hold.
+
+The exact compiled POSIX `read` and `write` shims (767 and 768) also have kernel-checked transfer contracts: on the modeled successful path they construct the single I/O descriptor, emit the expected host call, restore the guest stack pointer, and return the transferred count. `lean/Showcase/WasiMemoryBridge.lean` additionally shows that the modeled read’s byte prefix is preserved through intervening descriptor writes when their addresses are disjoint and reaches modeled stdout. It does not prove the guest loop establishes those conditions.
+
+Replay those exact guest boundary contracts with the packaged CLI:
+
+```sh
+WASM2LEAN_CLI=/absolute/path/to/clean/bin/wasm2lean \
+  sh /absolute/path/to/wasm2lean/bench/adopt-cat/check-wrappers.sh "$module" wrapper-cert local
+# For the module built with build-normalized.sh, use normalized instead of local.
+```
+
+The script refuses a binary other than the recorded SHA-256. The scope
+is deliberately four functions, not the full application. It checks 16 generated equations and nine application-boundary statements. The same
+theorems also check when imported against the complete `_start`
+reachability certificate:
+
+```sh
+clean/bin/wasm2lean lean /absolute/path/to/wasm2lean/bench/adopt-cat/CatWrappers.lean -d cert
+```
+
+## Exact guest-loop progress: direct-descriptor branch
+
+This section proves the exact direct-descriptor loop `f17.n238`, not the default no-options stdin loop. On the canonical normalized digest, `check-loop.sh` certifies the exact compiled guest function 17 and its four POSIX/WASI boundary functions (5/5 selected, 377 equations, 9,617 audited theorems). The checked loop equations distinguish a zero read (EOF continuation), a successful full write (returns to the read header), and a positive short write (advances the pointer, reduces remaining count, and retries). The short-write result is conditional on the actual call returning a positive short count; the standard modeled stdout always returns the entire requested count.
+
+The stronger `CatByteProgress.positive_progress` theorem removes the assumed successful read/write results for the modeled full-write case: at the exact compiled read-loop header, with in-bounds nonaliasing descriptor/count locations and descriptors 0 and 1 mapped to stdin and stdout, any nonempty input causes a real modeled WASI read and write. The next at most 65,536 bytes are appended byte-for-byte, consumed from stdin, and the exact header is re-entered with one less loop-fuel unit. The theorem accounts for the two host events and the final memory. The existing byte binding and negative controls apply to the canonical build independently of the other exact binaries.
+
+```sh
+# The module here is the normalized build from build-normalized.sh.
+WASM2LEAN_CLI=/absolute/path/to/clean/bin/wasm2lean \
+  sh bench/adopt-cat/check-loop.sh "$module" loop-cert
+# The repository checkout and pinned Lean are required for the host-memory lemmas.
+sh bench/adopt-cat/check-byte-progress.sh loop-cert
+```
+
+The induction theorem `CatByteProgress.drains_to_exact_eof` reaches the exact compiled EOF continuation with empty stdin and stdout equal to original stdout followed by the entire original stdin. It covers arbitrary finite input from the established loop header under the same descriptor/stack bounds, provided the loop budget is strictly larger than ceil(input bytes / 65,536); the added unit accounts for EOF. Positive and zero reads are both discharged using actual modeled WASI instead of assumed return values. The exact control, single-iteration, and complete loop-induction proofs replayed independently in Nanoda. The loop-induction replay checked 216,995 declarations with no typechecker errors.
+
+The acceptance gate still requires proving entry from actual `_start`, establishing the memory/fd invariants there, and normal completion through the EOF continuation. The next compiled operation closes the input descriptor through f770 and its libc preopen helper before returning to outer input-list control. `CatClose.eof_close_to_outer_loop` verifies that exact path when the libc preopen flag is set and fd 0 is live: memory and stdout are unchanged, fd 0 is removed, and one close event is added. `CatClose.outer_done_to_cleanup` then verifies the exact cleanup branch if there are no pending inputs or buffered output. These premises still need to be established from startup and the remaining cleanup must return normally. Replay this additional scope with `sh bench/adopt-cat/check-close.sh "$module" close-cert`. The selected-scope lift does not certify every call reachable from f17.
+
+## Typed startup dispatch
+
+The exact compiled startup trampoline at function 97 resolves table slot 31 to coreutils main (99), and the typed applet table resolves slot 96 to cat (17). Lean checks both table signatures and the trampoline's actual propagation of a typed main result. Other checked compositions cover the one-time restart guard, normal root return under explicit constructor/main/destructor results, locale sentinel and selector fetch, `cat` argument-frame allocation/stores and dispatch, and the prepared main return. The unchanged normalized guest also passed empty, 13-byte, and 65,792-byte no-options smoke inputs separately; these are tests, not proofs. This establishes the direct typed targets, not that no-options argv chooses slot 96 or that startup establishes all loop-header invariants. `sh bench/adopt-cat/check-entry.sh "$module" entry-cert` replays the canonical four-function intake.
+
+## Observed default no-options route
+
+The checked `Showcase.WasiCatArguments` model establishes descriptors 0–3, successful in-bounds argument counts (`argc = 1`, four bytes including NUL), the exact `cat\0` bytes and pointer, and empty-environment behavior for arbitrary stdin. This does not yet prove the guest startup consumes these results correctly.
+
+A diagnostic run of the canonical bytes with `argv = ["cat"]`, empty environment and modeled standard descriptors followed `_start` → `__main_void` → trampoline → coreutils main → `f17`. Its reads call Rust's `Stdin::read` helper (47), which delegates to POSIX 767. Its writes use 768 directly, and this run never calls `fd_close`. Comparing the unique 65,536-byte f47 call with the selected lift identifies `f17.n175` as the distinct candidate for the default branch. See the [pinned observation](../bench/evidence/campaign3-canonical-default-route.json). This is a concrete trace, not a proof that every admissible no-options execution follows it. The verified `n238` copy and post-EOF close theorems are not evidence that the default guest makes a close call.
+
+The exact `n175` branch itself is now kernel-checked for positive-return loop-back and the EOF transition to outer control without a close. Its Rust `f47` helper has an exact success theorem under a free lock and an empty cached buffer, with concrete memory, POSIX return and result-record premises. The host's stdin/out fdstat and the compiled success-record encoding are independently stated. The exact decoded root has initial globals `[1048576, 0]`, no implicit start section, and a zero restart guard because the actual active data segments end before it. The `n175` proof does not yet establish or preserve all those premises from the actual `_start` sequence. Replay its six-function exact scope with `sh bench/adopt-cat/check-stdin.sh "$module" stdin-cert`.
+
+## Functional proof gate (open)
+
+Prove byte-for-byte preservation and normal completion for default `cat`
+without options or inputs other than stdin, for the specified finite streams
+under the documented WASI host assumptions and a justified sufficient fuel
+bound. The proof must cover actual guest loop behavior, its memory accesses,
+and repeated host I/O. The exact proof statement must state its valid input
+bounds, host assumptions and sufficient fuel; neither a one-input run nor a
+finite set of traces counts.
+
+Separately replay on a pinned independent checker when supported, and reject
+use of the original certificate after any change to the supplied bytes or the
+claim that certificate was issued to prove. Report any conditional proof,
+unproven host behavior, or unsupported feature explicitly.
+
+### Exact modeled iteration on the default Rust stdin branch
+
+Replay `sh bench/adopt-cat/check-stdin.sh "$module" stdin-cert`, then run `sh bench/adopt-cat/check-stdin-concrete.sh stdin-cert` from the checked-out source using the pinned toolchain. The new proof runs the exact Rust helper and nested read shim at the observed fixed frame, derives successful modeled input, verifies the tag/count record and nonaliasing writes, and uses the actual compiled stdout shim to append the same bytes. The positive branch re-enters n175 with one less loop-fuel unit; EOF reaches n108 without a write. The model assumes standard descriptors and a valid unlocked, empty-cache state at the header; individual direction-specific I/O calls are derived, not assumed. The initial module has a zero lock, cache cap and cursors, but startup still must be shown to preserve these facts when it reaches n175. Neither clean-runner adoption nor default guest normal termination is established by these theorems.
+
+### Corrected default buffer and exit path
+
+The compiled prefix/EOF/drain certificates now admit any fixed cache capacity up to 65,536 bytes and prove it remains fixed across the loop. The diagnostic no-options run observes a capacity of 8,192 (not the initial unbootstrapped zero), with empty cache cursors. The exact n165 buffer-clear node, reachable n130 cleanup entry under the stated conditions, and the post-drop applet zero return are all checked against the exact binary. That final theorem still needs a successful concrete ArgMatches drop call f72 and a zero exit word. The observed runtime subsequently takes f127 before the empty destructors; the previously checked flag-3 shortcut is not asserted to be the default path. Neither the diagnostics nor these sectional theorems certify full guest startup and normal return yet.
+
+### Clean hosted replay of the exact normalized input
+
+[Run 50667042953](https://github.com/ANRGUSC/wasm2lean/actions/runs/50667042953) at `57df8a1fbaf9939992ebf6bc6220bf64acc0c7cc` rebuilt the frozen exact raw bytes with the recorded build-only locale-order lock. All 810 reachable lifting functions passed the official Lean kernel (17,560 equations, 40,546 audited theorems). Nanoda independently checked 298,866 declarations with no typechecking errors, reporting one unrelated axiom pretty-printer warning. The changed input failed the strict identity gate. The installed wheel on a clean runner also copied empty, single-chunk, and multi-chunk smoke inputs, with no modeled memory faults. These are distinct kinds of evidence; neither lifting nor smokes alone prove normal completion of the whole guest for arbitrary input.

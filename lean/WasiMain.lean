@@ -17,6 +17,7 @@
       --fuel N          bound on calls and loop iterations (default 10^11)
       --strict          a call with a pointer out of bounds, or a value outside an enumeration,
                         traps (as wasmtime does) instead of returning an error number (as Node does)
+      --indexed         use the proved equivalent indexed direct runner for profiling
       --cps             run the continuation-passing semantics itself instead of the direct-style
                         interpreter that is proved equal to it (`invoke_eq`); slow, deep native stack
       --nan x86|arm|canonical
@@ -29,8 +30,9 @@
   differential testing against production runtimes.
 -/
 import Wasm2Lean.Run
-import Wasm2Lean.Wasi
+import Wasm2Lean.WasiSnapshot
 import Wasm2Lean.Direct
+import Wasm2Lean.IndexedInvoke
 open Wasm2Lean
 
 structure Opts where
@@ -44,6 +46,7 @@ structure Opts where
   thens : List String := []
   fuel : Nat := 100000000000
   cps : Bool := false
+  indexed : Bool := false
   strict : Bool := false
   nan : NanChoice := nanX86
   rest : List String := []
@@ -58,6 +61,7 @@ partial def parseOpts (o : Opts) : List String → Except String Opts
   | "--report" :: f :: r => parseOpts { o with report := some f } r
   | "--then" :: e :: r => parseOpts { o with thens := o.thens ++ [e] } r
   | "--cps" :: r => parseOpts { o with cps := true } r
+  | "--indexed" :: r => parseOpts { o with indexed := true } r
   | "--strict" :: r => parseOpts { o with strict := true } r
   | "--fuel" :: n :: r =>
     match n.toNat? with
@@ -94,22 +98,6 @@ def countCalls (m : Module) (trace : List Event) : List (String × Nat) :=
     let c : Nat := counts.getD f 0
     if c > 0 then some (importName m f, c) else none
 
-/-- the files and directories below `d`, as the model names them -/
-partial def loadTree (d : System.FilePath) (pre : Wasi.Path) : IO (List Wasi.File × List Wasi.Path) := do
-  let ents ← System.FilePath.readDir d
-  let ents := ents.qsort (fun a b => a.fileName < b.fileName)
-  let mut fs : List Wasi.File := []
-  let mut ds : List Wasi.Path := []
-  for e in ents do
-    let p := pre ++ [bytesOf e.fileName]
-    if (← e.path.isDir) then
-      let (f2, d2) ← loadTree e.path p
-      ds := ds ++ [p] ++ d2
-      fs := fs ++ f2
-    else
-      fs := fs ++ [⟨p, (← IO.FS.readBinFile e.path).toList, true⟩]
-  pure (fs, ds)
-
 def pathStr (root : System.FilePath) (p : Wasi.Path) : System.FilePath :=
   p.foldl (fun acc c => acc / String.fromUTF8! (ByteArray.mk c.toArray)) root
 
@@ -117,6 +105,9 @@ def main (argv : List String) : IO UInt32 := do
   match parseOpts {} argv with
   | .error e => IO.eprintln e; return 2
   | .ok o =>
+  if o.cps && o.indexed then
+    IO.eprintln "w2lwasi: choose at most one of --cps and --indexed"
+    return 2
   match o.rest with
   | [] => IO.eprintln "usage: w2lwasi [options] prog.wasm [args...]"; return 2
   | wasm :: args =>
@@ -127,17 +118,20 @@ def main (argv : List String) : IO UInt32 := do
       let stdin ← match o.stdin with
         | some f => do pure (← IO.FS.readBinFile f).toList
         | none => pure []
-      let (files, dirs) ← match o.dir with
-        | some d => loadTree d []
-        | none => pure ([], [])
+      let snap ← match o.dir with
+        | some d => Wasi.loadSnapshot d
+        | none => pure ({} : Wasi.Snapshot)
       let argv0 := o.argv0.getD ((System.FilePath.mk wasm).fileName.getD wasm)
-      let hs := Wasi.State.init ((argv0 :: args).map bytesOf) (o.env.map bytesOf) stdin files dirs (bytesOf o.preopen)
+      let hs := Wasi.State.init ((argv0 :: args).map bytesOf) (o.env.map bytesOf) stdin snap.files snap.dirs (bytesOf o.preopen)
+        (directorySizes := snap.directorySizes)
       let host := Wasi.host m o.nan o.strict
       let st0 : Store Wasi.State := m.initStore hs
       let unknown := (List.range m.nImportedFuncs).filter (fun f => (Wasi.fnOf m f).isNone) |>.map (importName m)
       -- the start function, then `_start`
-      let run : Nat → List Value → Store Wasi.State → FRes Wasi.State := fun f as st =>
-        if o.cps then invoke host o.fuel m f as st else invokeD host o.fuel m f as st
+      let run : Nat → List Value → Store Wasi.State → FRes Wasi.State :=
+        if o.cps then invoke host o.fuel m
+        else if o.indexed then invokeIndexed host m (InvokeIndex.build m) o.fuel
+        else invokeD host o.fuel m
       let r0 : FRes Wasi.State := match m.start with
         | none => .ok [] st0
         | some f => run f [] st0

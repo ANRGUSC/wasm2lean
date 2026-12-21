@@ -10,6 +10,54 @@ Start with the [six-function tutorial](docs/TUTORIAL.md). It proves that a
 guarded division never traps, gives the exact trap condition for ordinary
 division, and compares two optimization levels.
 
+## Try the 0.3 development branch
+
+On Linux or WSL, install Python 3.9+ and [elan](https://github.com/leanprover/elan).
+Run these commands from the checkout. The first setup builds the bundled
+Lean library and runners. The example creates its own Wasm file and needs
+no C or Rust compiler.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install .
+wasm2lean setup
+wasm2lean quickstart -d my-example
+```
+
+The example checks [Answer.returns42](docs/tutorial/Answer.lean) against
+the generated equations. It proves that the export returns 42 for any
+positive fuel budget and preserves memory and the host world. The new
+`my-example` directory contains the exact bytes, generated Lean files,
+proof and JSON report. Omit `-d my-example` for a fresh temporary directory.
+After installation you can work outside the checkout. To replay the proof
+from the directory that contains `my-example`, run
+
+```sh
+wasm2lean lean my-example/Answer.lean -d my-example/cert --require-kernel Answer.returns42
+```
+
+For your own module, replace `program.wasm` with the path to the file.
+
+```sh
+wasm2lean check program.wasm --keep-custom -d cert --report lift.json
+wasm2lean prove terminates --exports program.wasm -d bounds --report bounds.json
+```
+
+| Question | What to check |
+|---|---|
+| Did Lean accept the exact bytes and selected equations? | Require exit code 0 from `check`, `check.certified` true and the intended scope in the report. |
+| Can I replay a reviewed claim? | [Pin the input, generated sources, and theorem](docs/CERTIFICATE_REPLAY.md). |
+| Can this export run out of fuel? | For eligible acyclic code, `prove terminates` certifies a call-depth bound over the decoded module. Traps and unsupported results still count as completing within the budget. |
+| Which Rust functions have an unconditional fuel bound? | The [Rust coverage report](docs/RUST_COVERAGE.md) records 3,377 of 4,071 frozen functions. It separates those proofs from conditional bounds for host-managed tables and from trap freedom. |
+| Can I compare two loops? | See the [frozen loop comparison results](bench/loop-frozen/README.md#automatic-proof-sweep). Compare the fuel assumptions, traps and final state in the exact theorem. |
+| Does a whole program implement its intended behavior? | This requires a separate theorem about the guest. The [Rust/WASI cat case study](docs/ADOPTION.md) proves copying and shutdown under explicit startup and memory assumptions. The unconditional command proof remains open. |
+
+See the [Campaign 3 ledger](bench/CAMPAIGN3.md) for repeated measurements
+and failures. For example, the WASI held-out replay reached 62/62 after
+the original 58/62 shown below. The [release checks](docs/RELEASE.md)
+separate installation evidence from the whole-guest proof required for 0.3.
+
 ## Campaign 2 results
 
 **24,034 of 24,047 benchmark items** passed all three checks. These are complete
@@ -41,10 +89,10 @@ and 82 of 141. Some proofs require a data segment to remain in memory. See
 [benchmark results](bench/RESULTS.md#campaign-2) for exact hypotheses, open
 cases, the large-module scaling measurements and third-party results.
 
-## Quick start
+## Working from a checkout
 
-New here? [docs/TUTORIAL.md](docs/TUTORIAL.md) goes from one C file to theorems about
-its compiled binary in about ten minutes; `sh docs/tutorial/run.sh` replays it.
+The [C tutorial](docs/TUTORIAL.md) goes from one C file to theorems about
+its compiled binary. Run `sh docs/tutorial/run.sh` to replay it.
 
 ```sh
 (cd lean && lake build Wasm2Lean w2lrun w2lspec w2lwasi w2llink)
@@ -87,6 +135,51 @@ python3 bench/wasi.py eval --split dev       # WASI track: lift, certify, compar
 python3 bench/regress.py --list              # all regression steps and their individual commands
 python3 bench/campaign_totals.py             # recompute the table from the recorded data
 ```
+
+### WASI file and descriptor assumptions
+
+The Preview 1 model supports `fd_renumber` between two open slots. It uses
+stable synthetic inode numbers for regular files within one run. A write
+to an append descriptor goes to EOF, including a positional write. Growth
+is limited to 16 MiB per file by default. An initially larger snapshot
+can still be read or overwritten within its existing size. See the
+[comparison with Node and Wasmtime](bench/evidence/campaign3-ood-wasi-files.json)
+for remaining disagreements.
+
+### WASI directory-size assumptions
+
+With `wasi-run --dir DIR`, the runner copies files and records the host-reported
+sizes of the initial directories, including the preopen. Both path and
+descriptor stat see that snapshot value; regular file size still comes from
+modeled contents. An abstract host without snapshot metadata uses zero, as do
+newly created directories and directories whose membership changes. This does
+not model a real filesystem's later allocation decisions, timestamps, rights,
+or link metadata. A reproducible concrete claim must record the initial
+directory sizes rather than assuming they agree across filesystems.
+
+## Install the wheel outside a checkout
+
+From a source checkout, build a wheel with `python3 -m pip wheel --no-deps .`.
+Install the wheel in a virtual environment and run `wasm2lean setup` with Lake
+available through elan. This stages the exact Lean source bundled in the wheel
+in a writable, content-keyed cache and compiles the library and runners. After
+setup, the commands above work without a Wasm2Lean checkout. Set
+`WASM2LEAN_LEAN_DIR` to a new path if you want to choose the project
+location. Run `wasm2lean setup --check` for a JSON report of the Lean
+version, project directory, source digest and installed runners. It
+checks that the library is present and the four runners are executable.
+Run `wasm2lean quickstart` to verify a proof.
+
+| Symptom | Resolution |
+|---|---|
+| Active Lean version differs from the pin | Check `LEAN_BIN` and `ELAN_TOOLCHAIN` for overrides. Use elan on `PATH` and rerun setup. |
+| Lake is unavailable | Install elan, ensure `lake` and `lean` are on `PATH`, and rerun `wasm2lean setup`. |
+| The Lean library or a runner is missing | Run `wasm2lean setup` in the active virtual environment. The `--source-only` option skips compilation. |
+| The project differs from the bundled sources | Keep local edits. Unset `WASM2LEAN_LEAN_DIR` to use the content-keyed cache or select a new path, then rerun setup. |
+
+The default cache is under `$XDG_CACHE_HOME/wasm2lean`, or
+`~/.cache/wasm2lean` when the variable is unset. The [release guide](docs/RELEASE.md)
+explains how to rebuild and compare the wheel and source distribution.
 
 ## What a lifted module contains
 
@@ -269,7 +362,7 @@ every held-out run is appended to `bench/results/HELDOUT_TOUCHES.log`.
   loop-free functions. A termination argument for a loop still requires a
   separate proof (see `gcd_correct`).
 - **Host model.** Imports are an arbitrary `Host σ`, universally quantified in every
-  lifting theorem. The WASI preview 1 model covers 32 functions; `poll_oneoff`, the
+  lifting theorem. The WASI preview 1 model covers 34 functions; `poll_oneoff`, the
   socket functions, symbolic and hard links, timestamps and rights have none, and a
   program that calls one stops with `unsupported` there. One preopened directory.
 - **Custom sections.** The byte literal includes names and debug information
@@ -279,6 +372,9 @@ every held-out run is appended to `bench/results/HELDOUT_TOUCHES.log`.
   every size. Peak memory and time still depend on the program.
 - **Indirect calls.** The lifted code keeps the table lookup symbolic.
   Automatic property proofs have additional table and target-count limits.
+  Use `prove terminates --managed-table` only when the host provides the
+  dispatch operation and you can establish that it never returns `.oof`.
+  Check for the conditional verdict and review its hypotheses before use.
 - **Rust.** The Rust tracks exercise `wasm32-unknown-unknown` and `wasm32-wasip1`.
   Unwinding, custom allocation failure handlers and WASI components remain open.
 

@@ -1,0 +1,192 @@
+{
+  "mode": "Runtime comparison, strict WASI, nanX86, canonical command. All helper checks use empty stdin and observed input memory. Full invocations start from the bytes.",
+  "whole_guest_proved": false,
+  "proof_source_revision": "65b0c741ae3ab40dd328ff28774dc802049f854e",
+  "raw_sha256": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+  "lean_version": "4.37.1",
+  "node_version": "v24.24.0",
+  "runtime_source_sha256": {
+    "CheckStartup.lean": "851c9edfec17d6b0fe660c5797745b1834c2720c4fe6e352cd76e55a9cffb46b",
+    "check-default-layout.mjs": "672ec34820b086b9f4a6e17eec287bc241cf27464eb8afe56f6c51a51de86e73"
+  },
+  "fuel": 81,
+  "entry_budget": 97,
+  "empty_input_exhausted_at": 96,
+  "helpers": [
+    {
+      "function": 43,
+      "offset": "0x1463a",
+      "invoke_fuel": 8,
+      "exhausted_at": 7,
+      "before": {
+        "bytes": 1638400,
+        "sha256": "bd027b9be4e772c1596b9360f3991615502342c41ec061fd506eb3ef4616c3cd"
+      },
+      "after": {
+        "bytes": 1638400,
+        "sha256": "25df47dde59c46149f6962b566f8b0ca42d75639ea3f64470d44899e92450340"
+      }
+    },
+    {
+      "function": 147,
+      "offset": "0x1478a",
+      "invoke_fuel": 5,
+      "exhausted_at": 4,
+      "before": {
+        "bytes": 1638400,
+        "sha256": "ed3ba0bc3f753f1f14cc4110e47c860982b657f42111162c43b61869b7a0978f"
+      },
+      "after": {
+        "bytes": 1638400,
+        "sha256": "b9f3d81ad96a6bd212fae7f7d8819798e6ac5e6c72b3d62d324ae7aabd453296"
+      }
+    },
+    {
+      "function": 455,
+      "offset": "0x149f4",
+      "invoke_fuel": 4,
+      "exhausted_at": 3,
+      "before": {
+        "bytes": 1638400,
+        "sha256": "2ca1b78646c39f0341e3d16dc3f30141af4285ba1d010de8e776abb5c395900e"
+      },
+      "after": {
+        "bytes": 1638400,
+        "sha256": "5efed8a5cf373aab03e142df18127049a9d583ed0e00ddc7124b8322bb9cf631"
+      }
+    },
+    {
+      "function": 455,
+      "offset": "0x14b45",
+      "invoke_fuel": 4,
+      "exhausted_at": 3,
+      "before": {
+        "bytes": 1638400,
+        "sha256": "5cd0129de7f7046921545422739d0ce8c1d6d5d1131d60eda04b0646c182190c"
+      },
+      "after": {
+        "bytes": 1638400,
+        "sha256": "5cd0129de7f7046921545422739d0ce8c1d6d5d1131d60eda04b0646c182190c"
+      }
+    },
+    {
+      "function": 660,
+      "offset": "0x14bc1",
+      "invoke_fuel": 92,
+      "exhausted_at": 91,
+      "before": {
+        "bytes": 1638400,
+        "sha256": "8876ce0ed4d3b4fcde24e36797f59b73de73fc6ce81e08fec4583c9f5985343e"
+      },
+      "after": {
+        "bytes": 1703936,
+        "sha256": "fb4afe19923acd9886fb12a49b2f6a44712d9a24623d810c18bc473a010c4866"
+      }
+    },
+    {
+      "function": 18,
+      "offset": "0x954",
+      "invoke_fuel": 34,
+      "exhausted_at": 33,
+      "before": {
+        "bytes": 1703936,
+        "sha256": "6a4b768a32f62462a1a8e32c0e4f6d0c480565ecd4e4c553e9f0bd7fb4ac5068"
+      },
+      "after": {
+        "bytes": 1703936,
+        "sha256": "f41b980d9f221080017b276079b010dfd4acf0ecb26909275c752799a4b4c312"
+      }
+    },
+    {
+      "function": 26,
+      "offset": "0x140e",
+      "invoke_fuel": 23,
+      "exhausted_at": 22,
+      "before": {
+        "bytes": 1703936,
+        "sha256": "62a0d6523c42670f2337e22ef8ce2389a945a1342cf76721a73cf722447c9fb4"
+      },
+      "after": {
+        "bytes": 1703936,
+        "sha256": "6a81243cfa30357d755f276be2dc9366726ca81f480b65feb5e35c27e3b33b8d"
+      }
+    },
+    {
+      "function": 28,
+      "offset": "0x1473",
+      "invoke_fuel": 14,
+      "exhausted_at": 13,
+      "before": {
+        "bytes": 1703936,
+        "sha256": "16bae91b4e8a47c3714ef2f3108f48a2d1057f366675fa899b8e017bf063e90c"
+      },
+      "after": {
+        "bytes": 1703936,
+        "sha256": "5c2f46d0ea8e7cefa6ee2543dda1d8e78e9f002040ea881867611087a363320b"
+      }
+    }
+  ],
+  "commands": [
+    {
+      "stdin_bytes": 0,
+      "events": 6,
+      "final_memory": {
+        "bytes": 1703936,
+        "sha256": "5b27a528f85a1c46042b3a671db512a67af2197a263c2041850d6ae167c91d23"
+      }
+    },
+    {
+      "stdin_bytes": 1,
+      "events": 8,
+      "final_memory": {
+        "bytes": 1703936,
+        "sha256": "84edb1719da8f8da57ab00eb6eacf5121e46545a5d28059d74ee598e2b814638"
+      }
+    },
+    {
+      "stdin_bytes": 65535,
+      "events": 8,
+      "final_memory": {
+        "bytes": 1703936,
+        "sha256": "2092b50c0ed27ebdee2737ae7c5c29b0f75825fb4424dee70d983e9473977117"
+      }
+    },
+    {
+      "stdin_bytes": 65536,
+      "events": 8,
+      "final_memory": {
+        "bytes": 1703936,
+        "sha256": "0fc1311e8ea8bcd4ed87a9fd2a3feaefdedf43115580c83b2c0bb785d81ddadb"
+      }
+    },
+    {
+      "stdin_bytes": 65537,
+      "events": 10,
+      "final_memory": {
+        "bytes": 1703936,
+        "sha256": "132e785159c054a5513af1c760cf860ee880aeac04b8bd862c9aa4ddfce24993"
+      }
+    },
+    {
+      "stdin_bytes": 131072,
+      "events": 10,
+      "final_memory": {
+        "bytes": 1703936,
+        "sha256": "0fc1311e8ea8bcd4ed87a9fd2a3feaefdedf43115580c83b2c0bb785d81ddadb"
+      }
+    }
+  ],
+  "locale": {
+    "bytes": 1703936,
+    "sha256": "2e049e36f4b2b230d242863249ce22b7e66e06f2545bfd21b62dbcfb44c8f187"
+  },
+  "applet": {
+    "bytes": 1703936,
+    "sha256": "6a4b768a32f62462a1a8e32c0e4f6d0c480565ecd4e4c553e9f0bd7fb4ac5068"
+  },
+  "preheader": {
+    "bytes": 1703936,
+    "sha256": "8f4eebe7bae49a2c9b6ae79f2474ead22e6b305e2d703ec6d3636fb7692f3eaa"
+  },
+  "negative_control": "Flipping bit 0 of byte 1048192 in 1463a.after produced the expected f43 return memory mismatch."
+}

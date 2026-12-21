@@ -1,0 +1,642 @@
+{
+  "adequate_bound_proved": false,
+  "independent": "requires both invocations to complete without fuel exhaustion",
+  "library_sha256": "4283089af734d010df18ec779f303b117adf1c1c7c6cb9dc65f5b0ee0ef094c2",
+  "relation": "equal complete results at every common fuel, same arguments and store",
+  "results": [
+    {
+      "cohort": "rust-dev",
+      "cohort_looping": 1454,
+      "compiler": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+      "counts": {
+        "open": 9,
+        "proved:kernel:shared": 11
+      },
+      "decode_theorems": 472,
+      "historical_digests": true,
+      "kernel_module": "RustMatches",
+      "outcomes": [
+        {
+          "functions": [
+            0,
+            0
+          ],
+          "identity": [
+            "rust/n_ascii/rustc-O3",
+            "rust/n_ascii/rustc-Os-lto",
+            "atoi",
+            "looping"
+          ],
+          "reason": "body or type mismatch",
+          "status": "open"
+        },
+        {
+          "functions": [
+            1,
+            1
+          ],
+          "identity": [
+            "rust/n_ascii/rustc-O3",
+            "rust/n_ascii/rustc-Os-lto",
+            "count_upper",
+            "looping"
+          ],
+          "reason": "body or type mismatch",
+          "status": "open"
+        },
+        {
+          "decoded_completed": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "functions": [
+            2,
+            2
+          ],
+          "graph": [
+            [
+              2,
+              2
+            ],
+            [
+              10,
+              9
+            ]
+          ],
+          "identity": [
+            "rust/n_ascii/rustc-O3",
+            "rust/n_ascii/rustc-Os-lto",
+            "find_byte",
+            "looping"
+          ],
+          "missing_helper_control": "rejected",
+          "namespace": "RustMatches.Pair002",
+          "shared": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "status": "proved:kernel:shared"
+        },
+        {
+          "functions": [
+            3,
+            3
+          ],
+          "identity": [
+            "rust/n_ascii/rustc-O3",
+            "rust/n_ascii/rustc-Os-lto",
+            "is_palindrome",
+            "looping"
+          ],
+          "reason": "body or type mismatch",
+          "status": "open"
+        },
+        {
+          "functions": [
+            4,
+            4
+          ],
+          "identity": [
+            "rust/n_ascii/rustc-O3",
+            "rust/n_ascii/rustc-Os-lto",
+            "itoa_len",
+            "looping"
+          ],
+          "reason": "body or type mismatch",
+          "status": "open"
+        },
+        {
+          "functions": [
+            5,
+            6
+          ],
+          "identity": [
+            "rust/n_ascii/rustc-O3",
+            "rust/n_ascii/rustc-Os-lto",
+            "to_lower_sum",
+            "looping"
+          ],
+          "reason": "body or type mismatch",
+          "status": "open"
+        },
+        {
+          "functions": [
+            6,
+            7
+          ],
+          "identity": [
+            "rust/n_ascii/rustc-O3",
+            "rust/n_ascii/rustc-Os-lto",
+            "utf8_ok",
+            "looping"
+          ],
+          "reason": "body or type mismatch",
+          "status": "open"
+        },
+        {
+          "decoded_completed": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "functions": [
+            5,
+            5
+          ],
+          "graph": [
+            [
+              5,
+              5
+            ],
+            [
+              7,
+              7
+            ],
+            [
+              8,
+              8
+            ],
+            [
+              9,
+              9
+            ],
+            [
+              10,
+              10
+            ],
+            [
+              12,
+              12
+            ]
+          ],
+          "identity": [
+            "rust/n_fixed/rustc-O1",
+            "rust/n_fixed/rustc-O3",
+            "udiv128",
+            "looping"
+          ],
+          "missing_helper_control": "rejected",
+          "namespace": "RustMatches.Pair007",
+          "shared": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "status": "proved:kernel:shared"
+        },
+        {
+          "decoded_completed": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "functions": [
+            6,
+            6
+          ],
+          "graph": [
+            [
+              6,
+              6
+            ],
+            [
+              7,
+              7
+            ],
+            [
+              8,
+              8
+            ],
+            [
+              9,
+              9
+            ],
+            [
+              11,
+              11
+            ],
+            [
+              12,
+              12
+            ]
+          ],
+          "identity": [
+            "rust/n_fixed/rustc-O1",
+            "rust/n_fixed/rustc-O3",
+            "umod128",
+            "looping"
+          ],
+          "missing_helper_control": "rejected",
+          "namespace": "RustMatches.Pair008",
+          "shared": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "status": "proved:kernel:shared"
+        },
+        {
+          "decoded_completed": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "functions": [
+            5,
+            5
+          ],
+          "graph": [
+            [
+              5,
+              5
+            ],
+            [
+              7,
+              7
+            ],
+            [
+              8,
+              8
+            ],
+            [
+              9,
+              9
+            ],
+            [
+              10,
+              10
+            ],
+            [
+              12,
+              12
+            ]
+          ],
+          "identity": [
+            "rust/n_fixed/rustc-O1",
+            "rust/n_fixed/rustc-Os-lto",
+            "udiv128",
+            "looping"
+          ],
+          "missing_helper_control": "rejected",
+          "namespace": "RustMatches.Pair009",
+          "shared": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "status": "proved:kernel:shared"
+        },
+        {
+          "decoded_completed": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "functions": [
+            6,
+            6
+          ],
+          "graph": [
+            [
+              6,
+              6
+            ],
+            [
+              7,
+              7
+            ],
+            [
+              8,
+              8
+            ],
+            [
+              9,
+              9
+            ],
+            [
+              11,
+              11
+            ],
+            [
+              12,
+              12
+            ]
+          ],
+          "identity": [
+            "rust/n_fixed/rustc-O1",
+            "rust/n_fixed/rustc-Os-lto",
+            "umod128",
+            "looping"
+          ],
+          "missing_helper_control": "rejected",
+          "namespace": "RustMatches.Pair010",
+          "shared": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "status": "proved:kernel:shared"
+        },
+        {
+          "decoded_completed": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "functions": [
+            5,
+            5
+          ],
+          "graph": [
+            [
+              5,
+              5
+            ],
+            [
+              7,
+              7
+            ],
+            [
+              8,
+              8
+            ],
+            [
+              9,
+              9
+            ],
+            [
+              10,
+              10
+            ],
+            [
+              12,
+              12
+            ]
+          ],
+          "identity": [
+            "rust/n_fixed/rustc-O3",
+            "rust/n_fixed/rustc-Os-lto",
+            "udiv128",
+            "looping"
+          ],
+          "missing_helper_control": "rejected",
+          "namespace": "RustMatches.Pair011",
+          "shared": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "status": "proved:kernel:shared"
+        },
+        {
+          "decoded_completed": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "functions": [
+            6,
+            6
+          ],
+          "graph": [
+            [
+              6,
+              6
+            ],
+            [
+              7,
+              7
+            ],
+            [
+              8,
+              8
+            ],
+            [
+              9,
+              9
+            ],
+            [
+              11,
+              11
+            ],
+            [
+              12,
+              12
+            ]
+          ],
+          "identity": [
+            "rust/n_fixed/rustc-O3",
+            "rust/n_fixed/rustc-Os-lto",
+            "umod128",
+            "looping"
+          ],
+          "missing_helper_control": "rejected",
+          "namespace": "RustMatches.Pair012",
+          "shared": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "status": "proved:kernel:shared"
+        },
+        {
+          "decoded_completed": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "functions": [
+            5,
+            4
+          ],
+          "graph": [
+            [
+              1,
+              0
+            ],
+            [
+              5,
+              4
+            ]
+          ],
+          "identity": [
+            "rust/n_recur/rustc-O3",
+            "rust/n_recur/rustc-Os-lto",
+            "ackermann",
+            "looping"
+          ],
+          "missing_helper_control": "rejected",
+          "namespace": "RustMatches.Pair013",
+          "shared": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "status": "proved:kernel:shared"
+        },
+        {
+          "decoded_completed": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "functions": [
+            6,
+            5
+          ],
+          "graph": [
+            [
+              2,
+              1
+            ],
+            [
+              6,
+              5
+            ]
+          ],
+          "identity": [
+            "rust/n_recur/rustc-O3",
+            "rust/n_recur/rustc-Os-lto",
+            "binomial",
+            "looping"
+          ],
+          "missing_helper_control": "rejected",
+          "namespace": "RustMatches.Pair014",
+          "shared": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "status": "proved:kernel:shared"
+        },
+        {
+          "functions": [
+            7,
+            6
+          ],
+          "identity": [
+            "rust/n_recur/rustc-O3",
+            "rust/n_recur/rustc-Os-lto",
+            "count_digits",
+            "looping"
+          ],
+          "reason": "body or type mismatch",
+          "status": "open"
+        },
+        {
+          "decoded_completed": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "functions": [
+            8,
+            8
+          ],
+          "graph": [
+            [
+              4,
+              3
+            ],
+            [
+              8,
+              8
+            ]
+          ],
+          "identity": [
+            "rust/n_recur/rustc-O3",
+            "rust/n_recur/rustc-Os-lto",
+            "fib",
+            "looping"
+          ],
+          "missing_helper_control": "rejected",
+          "namespace": "RustMatches.Pair016",
+          "shared": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "status": "proved:kernel:shared"
+        },
+        {
+          "functions": [
+            9,
+            9
+          ],
+          "identity": [
+            "rust/n_recur/rustc-O3",
+            "rust/n_recur/rustc-Os-lto",
+            "fib_iter",
+            "looping"
+          ],
+          "reason": "body or type mismatch",
+          "status": "open"
+        },
+        {
+          "decoded_completed": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "functions": [
+            10,
+            10
+          ],
+          "graph": [
+            [
+              3,
+              2
+            ],
+            [
+              10,
+              10
+            ]
+          ],
+          "identity": [
+            "rust/n_recur/rustc-O3",
+            "rust/n_recur/rustc-Os-lto",
+            "hanoi_moves",
+            "looping"
+          ],
+          "missing_helper_control": "rejected",
+          "namespace": "RustMatches.Pair018",
+          "shared": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ],
+          "status": "proved:kernel:shared"
+        },
+        {
+          "functions": [
+            11,
+            11
+          ],
+          "identity": [
+            "rust/n_recur/rustc-O3",
+            "rust/n_recur/rustc-Os-lto",
+            "parity_mutual",
+            "looping"
+          ],
+          "reason": "body or type mismatch",
+          "status": "open"
+        }
+      ],
+      "proof_sha256": "974f3a6f4361b413991a1bcb7f16bb999cc425fba7b782330af61ae557b6aa46",
+      "raw_sha256": {
+        "rust/n_ascii/rustc-O3": "2b0cec9174a4e3414d38807ebd2ca392c910e1981cc166dc9a8428c419a71afb",
+        "rust/n_ascii/rustc-Os-lto": "91d244f899312544df980bb37d0ae47139a188513f57f16576ef3e35fbeb408f",
+        "rust/n_fixed/rustc-O1": "45f4de9b22dade9d63d50d167c9e07be8fafc9a8dacc0010ede395fee96c594c",
+        "rust/n_fixed/rustc-O3": "83d9a1b36654d4c8b4a0e1ce4e426a40aeaf5c4fe5dec7440a951e04a43a48f1",
+        "rust/n_fixed/rustc-Os-lto": "49832f6bdef3ef417fdb05792b48061b4dbfac7d88d9cf6ccff87bafdc3aa0eb",
+        "rust/n_recur/rustc-O3": "b4d083141e9176a5bf2446bd09c3bc27685bc90c1203e9bcdebd7b686a7ba8a8",
+        "rust/n_recur/rustc-Os-lto": "d1bb37c7a60e88c304fcf752e8f53b1d77a945d21654b6794f732028f5aa56f9"
+      },
+      "report_sha256": "b940490b3f5e5f518a764319dd9b3d62b7ec69d254659b0f6eef27818429d286",
+      "separate_decode_sha256": {},
+      "slice": 20
+    }
+  ]
+}

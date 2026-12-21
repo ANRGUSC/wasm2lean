@@ -1,0 +1,445 @@
+{
+  "mode": "Local incremental Lean 4.37.1 replay with the starting revision's prebuilt library and the exact scoped Coreutils equations. No clean-install or independent replay claim.",
+  "library_revision": "fa18c3da6b295bb689c999116affe58ff5405c46",
+  "raw_sha256": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+  "scope": [
+    14,
+    16,
+    17,
+    22,
+    47,
+    53,
+    97,
+    99,
+    100,
+    126,
+    127,
+    658,
+    767,
+    768,
+    770,
+    773,
+    777,
+    778,
+    790,
+    794,
+    798,
+    799,
+    810,
+    813,
+    814,
+    816,
+    817,
+    821,
+    822
+  ],
+  "core_audit": {
+    "theorems": 10543,
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "source_sha256": {
+    "CatArgvBridge.lean": "73e2ac4d4c2e6e8415d7b51192af66cdb0544ddb8f5ba093388ddc0b1a361a3e",
+    "CatArgvCleanup.lean": "c4ba62e266952bcf336538d5c2cda581ffcc4860e3e6e4fe8b1a012e3b0ff8be",
+    "CatMainFirstStep.lean": "eeede678a44a7ac0d6a88ca063f3ca509ef3ecafca53ca6f7e2adb9353faad44",
+    "CatArgvFirstStep.lean": "45ea39605ecadc035e88bb35a1db45215a90266bb51276ef7eac4fa5ec89b135",
+    "CatFirstAllocation.lean": "85f70fd99551c5f966b2e3dd4f0abb19cdb1f7f4a5776e11b23a6b8afd116b49",
+    "CatArgvDirectFirst.lean": "6851e3e42408409a4a8217d7440ac43e58b9dc05b64aae36c846adc77ec83548",
+    "CatArgvLength.lean": "5b2e1fef00a6fbc1b7a4014ede41a226e776cfdf7ec69bb5c1720c350b59bf8e",
+    "CatArgvRelease.lean": "f2061cea68a6b03563198c5a858dfbc92043775b0e80c9d359f91a879cbe3dc9",
+    "CatArgvReturnAllocate.lean": "3e535b9d5f841f04ed707d59bf982111866502b99baf735f99a48ed8cd47fa36",
+    "CatArgvReturnDrop.lean": "83dbf4cf742214d2d68e28888b08e163762be4d396bcfc02c35e897cfd2a055d",
+    "CatArgvReturnTail.lean": "e6cd38f19a5b837868f81221bb8cc2114c582535779e39e7f1c1d3f7be6b1ec0",
+    "CatClose.lean": "e31dfaa290b9edab58b141c7829281a8072833f3a50cc0dd104e172eb98de29f",
+    "CatMainArgAllocate.lean": "7771be138cec56dcf3e48fb8bcfe936c2bf1972391e7de729469b7ad7d5cceab",
+    "CatMainArgCopy.lean": "17237e16649e22dad308497d070f2584422da84fef9c4ffdd64b4ea1f6a1e16b",
+    "CatEntry.lean": "a35d25e2e9cac03a952fbf199f42dcd19ca8d68d4efd7ef97e60860d5a8b4a92",
+    "CatRuntimeShutdown.lean": "cb6da6a43bc7dc12aaf7ef0a40d0d1ea61602ad0cb2cc5c4bca349ce8c8fdd91",
+    "CatRuntimeEmptyFlush.lean": "d33df49ac4e3e3ca607da49e0fe15c0390e9899f167444e3e326545185afbb9c",
+    "CatInitialMachine.lean": "30f8cfbfe909fdbd81bd0051aa9bb9509eb98ef4f51d93a1a945446b6afd9a81",
+    "CatLoop.lean": "8b3def2cfc23df0451d94e8a074529f6f43efc3ff331b1e598d4c5e1f045b35a",
+    "CatMainEntryByte.lean": "65ce14d18b02be5436f9dd2b2bb2c25aa9ee9d5ca9b05797aefc5e510a8fe023",
+    "CatWrappers.lean": "f2eb9e8ca35af67a2fc8c76a4b3c4796890ff93ef22028fd27607cd7abe61b0b",
+    "CatVectorAllocate.lean": "fc5f64d3ff73044709d7ca3aeac5deb1bda94eb2e9aafbedf23387bc82fcb9ea",
+    "CatArgvWarmIntegration.lean": "f4f0ba71da6552d428a9ac024726f65d2c5d445d5d807f93543f001860c3a7df",
+    "CatStartupPrefix.lean": "69b6b8f2f6977636bbb864436d82d7ea545b44ed5679e39afc54ee4e654f11a8",
+    "CatStdinLoop.lean": "8168f98bb88d3cbc8462020bda85f70e217ba0465288d419723da65090861386",
+    "CatWasiLoop.lean": "816ff25b3178c116f177c1d896b8033215ac9284202a31821e8c50cf352027da",
+    "CatArgvActualWriteback.lean": "6a95b73a6e8e255564b3be2ae2a404e03a3f7e33d0b21b26eb08534e02748c14",
+    "CatArgvStringAllocation.lean": "3a0d35c9acaa4b164d6522f28071ea8b0fc8964530da3bb05b4c9c550a2c2352",
+    "CatThreadBootstrap.lean": "8207c1e28af4ee178dbc132971c6a9fb8ce78ffac5e1465d34b988fa6a170408",
+    "CatStdinConcrete.lean": "e90ed1b6e16fbdcf4355be8f9a367f5ac6dd7716910a2d4a39a61a592a30faeb",
+    "CatByteProgress.lean": "df990c855440ac794feed39f957dcf985f8e3ec99377e0fb331f827a016b932b",
+    "CatArgvFinishMemory.lean": "6f5dd19390777a55fc09ef7aa04512ac9206ed280c7e18184544ebf5f64ffcdb",
+    "CatArgvColdIntegration.lean": "197d52d3673d5bb804319ed491ab46d0e4d2080a27c5933d54990fc4e5ad55a3",
+    "CatDefaultReturn.lean": "fb02ed8eaf79bc1fb23b4de4c02db555fc41bd76aed0e4540a904c7643ab08aa",
+    "CatStdinDrain.lean": "03483238d2ed9519530cf4b38fe618978eed750a5f140e06931e41ef80ce5251",
+    "CatArgvReleaseMemory.lean": "e50c6cbeda3468073a53f499895fb0abb4314d78a1ed04061325d89762404533",
+    "CatArgvExactInitialCalls.lean": "2cab30e3760e6939605e019452abc54993ef3d2f52c1bed48aaf180c7d30a369",
+    "CatDefaultArguments.lean": "5c7fd92dd265c7f503017e359ad019bfa2c8e9e16752d02c63cdbbc133083b66",
+    "CatDefaultFlow.lean": "d8402f9d2f7d8ccd20b124c7ad61d03512cd0ecb88fed6fd81c3f740fd90c34a",
+    "CatReplay.lean": "9b5d0e7fa0e8c5d4b23bc9848d84e63accc40aec7037a59c998ccac812e872c5"
+  },
+  "checked_names": [
+    "CatDefaultArguments.main_to_dispatch",
+    "CatDefaultReturn.root_after_main",
+    "CatDefaultFlow.conditional_copy",
+    "CatStdinDrain.outer_exhausted_to_cleanup",
+    "CatStdinDrain.preheader_returns_zero_given_drop",
+    "CatStdinDrain.exhausts_without_eof_budget",
+    "CatArgvExactInitialCalls.thunk_reads_frozen_argv",
+    "CatMainArgCopy.main_copies_argv0",
+    "CatEntry.dispatch_cat",
+    "CatStdinDrain.drains_from_buffer_initialization",
+    "CatStdinDrain.cleanup_return_zero_given_drop",
+    "CatRuntimeEmptyFlush.empty_flush",
+    "CatRuntimeShutdown.shutdown_via_empty_flush_and_release",
+    "CatThreadBootstrap.exact_root_conditional_default_shutdown"
+  ],
+  "namespaces": {
+    "CatArgvActualWriteback": {
+      "theorems": 3,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvBridge": {
+      "theorems": 4,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvCleanup": {
+      "theorems": 3,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvColdIntegration": {
+      "theorems": 6,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvDirectFirst": {
+      "theorems": 2,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvExactInitialCalls": {
+      "theorems": 2,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvFinishMemory": {
+      "theorems": 16,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvFirstStep": {
+      "theorems": 10,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvLength": {
+      "theorems": 3,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvRelease": {
+      "theorems": 10,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvReleaseMemory": {
+      "theorems": 8,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvReturnAllocate": {
+      "theorems": 6,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvReturnDrop": {
+      "theorems": 4,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvReturnTail": {
+      "theorems": 3,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvStringAllocation": {
+      "theorems": 36,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatArgvWarmIntegration": {
+      "theorems": 15,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatByteProgress": {
+      "theorems": 14,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatClose": {
+      "theorems": 6,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatDefaultArguments": {
+      "theorems": 25,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatDefaultFlow": {
+      "theorems": 10,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatDefaultReturn": {
+      "theorems": 32,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatEntry": {
+      "theorems": 19,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatFirstAllocation": {
+      "theorems": 43,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatInitialMachine": {
+      "theorems": 26,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatLoop": {
+      "theorems": 11,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatMainArgAllocate": {
+      "theorems": 3,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatMainArgCopy": {
+      "theorems": 1,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatMainEntryByte": {
+      "theorems": 7,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatMainFirstStep": {
+      "theorems": 14,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatRuntimeEmptyFlush": {
+      "theorems": 2,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatRuntimeShutdown": {
+      "theorems": 5,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatStartupPrefix": {
+      "theorems": 18,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatStdinConcrete": {
+      "theorems": 44,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatStdinDrain": {
+      "theorems": 95,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatStdinLoop": {
+      "theorems": 6,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatThreadBootstrap": {
+      "theorems": 56,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatVectorAllocate": {
+      "theorems": 1,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatWasiLoop": {
+      "theorems": 5,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatWrappers": {
+      "theorems": 9,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "CatPosix": {
+      "theorems": 2,
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    }
+  },
+  "whole_guest_proved": false,
+  "source_comparison": {
+    "lean_version": "4.37.1",
+    "generator_revision": "92abe1fa0b2aaac2f2a5a1b858f357698f88d4e1",
+    "mode": "The installed wheel and the checkout independently regenerated byte-identical files. Every generated Lean file matched the incremental proof build. This is source comparison only. The updated library still requires a fresh kernel check.",
+    "files": 57,
+    "equations": 891,
+    "claim_sha256": "8373ed5a45b3a1c33db0b5e1a8e889bc87b7266f8ba5b32cb0b31e70c9b4b23f",
+    "project_sha256": "e118fee0f232a43f96f809736e78ea6bcc4036c37fdaf07d9c3a9cb7cc3af6f0"
+  },
+  "independent_attempt": {
+    "module": "CatReplay",
+    "export_bytes": 940567235,
+    "t_export": 58.8,
+    "t_check": 439.9,
+    "rc": -9,
+    "ok": false,
+    "declarations": null,
+    "output": ""
+  },
+  "independent_status": "No verdict. The local checker received SIGKILL after export. Its empty output did not identify a type error. The replay command preserves the Lean audit separately."
+}

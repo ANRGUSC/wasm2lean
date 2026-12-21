@@ -1,0 +1,201 @@
+"""The canonical guest controls must fail closed before publishing evidence."""
+from hashlib import sha256
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
+import json
+import re
+import subprocess
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+import unittest
+
+HERE = Path(__file__).resolve().parent / "adopt-cat"
+spec = spec_from_file_location("canonical_replay", HERE / "replay.py")
+replay = module_from_spec(spec)
+spec.loader.exec_module(replay)
+
+
+class Replay(unittest.TestCase):
+    def test_scripts_pin_one_normalized_guest(self):
+        for script in HERE.glob("*.sh"):
+            for digest in re.findall(r"(?:digest|expected)=([0-9a-f]+)", script.read_text()):
+                if digest.startswith("31619"):
+                    self.assertEqual(digest, replay.DIGEST, script.name)
+        modules, namespaces = replay.sources()
+        self.assertTrue(set(modules) <= set(namespaces))
+        for name in replay.REQUIRED:
+            self.assertIn(name.split(".")[0], namespaces)
+
+    @staticmethod
+    def heap_fixture(directory):
+        directory.mkdir()
+        for module, deps in replay.HEAP_MODULES.items():
+            imports = "".join(f"import {dep}\n" for dep in deps)
+            (directory / f"{module}.lean").write_text(f"{imports}namespace {module}\nend {module}\n")
+
+    def test_generated_sources_staged_hashed_and_audited(self):
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            wasm = out / "canonical.wasm"
+            wasm.write_bytes(b"fixture")
+
+            def run(command, **opts):
+                if command[0] == replay.sys.executable:
+                    self.assertEqual(Path(command[1]), HERE / "generate-heap.py")
+                    self.assertEqual(Path(command[2]), wasm)
+                    self.assertTrue(opts["check"])
+                    self.heap_fixture(Path(command[3]))
+                    return
+                source = (out / command[-1]).read_text()
+                log = "w2l_audit theorems=1 axioms=[] decode_axioms=[]\n" * source.count("#w2l_audit ")
+                return subprocess.CompletedProcess(command, 0, stdout=log)
+
+            supplemental = b"import Coreutils\nnamespace CatPathLift\nend CatPathLift\n"
+            with patch.object(replay, "path_lift", return_value=supplemental), \
+                    patch.object(replay, "DIGEST", sha256(b"fixture").hexdigest()), \
+                    patch.object(replay.subprocess, "run", side_effect=run), patch("builtins.print"):
+                receipt = replay.compile_sections(out, wasm)
+                with self.assertRaisesRegex(ValueError, "stale"):
+                    replay.compile_sections(out, wasm)
+            bundle = (out / "CatReplay.lean").read_text()
+            self.assertEqual((out / "CatPathLift.lean").read_bytes(), supplemental)
+            for name, deps in {**replay.HEAP_MODULES, **dict.fromkeys(replay.SUPPLEMENTAL, ())}.items():
+                filename = name + ".lean"
+                digest = sha256((out / filename).read_bytes()).hexdigest()
+                self.assertEqual(receipt["source_sha256"][filename], digest)
+                self.assertEqual(receipt["namespaces"][name]["theorems"], 1)
+                self.assertEqual(bundle.count(f"#w2l_audit {name}\n"), 1)
+                for dep in deps:
+                    self.assertLess(bundle.index(f"import {dep}\n"), bundle.index(f"import {name}\n"))
+            self.assertFalse(receipt["whole_guest_proved"])
+
+    def test_reject_partial_duplicate_and_stale_heap_sources(self):
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            directory = base / "generated"
+            self.heap_fixture(directory)
+            (base / "CatHeapData.olean").touch()
+            with self.assertRaisesRegex(ValueError, "stale"):
+                replay.prepare_sections(base, base / "absent.wasm")
+            with self.assertRaisesRegex(ValueError, "fresh directory"):
+                replay.generate_heap(base / "absent.wasm", directory)
+            data = directory / "CatHeapData.lean"
+            original = data.read_bytes()
+            data.unlink()
+            with self.assertRaises(ValueError):
+                replay.sources(directory)
+            data.symlink_to(directory / "CatHeapFree.lean")
+            with self.assertRaises(ValueError):
+                replay.sources(directory)
+            data.unlink()
+            data.write_bytes(original)
+            extra = directory / "stray.lean"
+            extra.write_text("namespace CatStray\n")
+            with self.assertRaises(ValueError):
+                replay.sources(directory)
+            extra.unlink()
+            (base / data.name).write_bytes(original)
+            with patch.object(replay, "HERE", base), self.assertRaisesRegex(ValueError, "collides"):
+                replay.sources(directory)
+            for bad in (b"namespace CatHeapTrace\n", b"import CatAbsent\n", b"namespace CatHeapData\n"):
+                data.write_bytes(original + bad)
+                with self.assertRaises(ValueError):
+                    replay.sources(directory)
+            data.write_bytes(b"namespace CatHeapData\nend CatHeapData\n")
+            with self.assertRaisesRegex(ValueError, "missing generated dependency"):
+                replay.sources(directory)
+
+    def test_changed_generated_digest_rejected_before_lean(self):
+        def changed(wasm, directory):
+            self.heap_fixture(directory)
+            return {name + ".lean": "0" * 64 for name in replay.HEAP_MODULES}
+
+        with TemporaryDirectory() as tmp, patch.object(replay, "path_lift", return_value=b""), \
+                patch.object(replay, "generate_heap", side_effect=changed), \
+                patch.object(replay.subprocess, "run") as run:
+            with self.assertRaisesRegex(ValueError, "changed generated source"):
+                replay.compile_sections(Path(tmp), Path("unused"))
+            run.assert_not_called()
+
+    def test_path_lift_preserves_original_entry(self):
+        # 662 void functions, each containing one nop. Exercise the actual
+        # lifter without the 1.2 MB adoption guest or optional tools.
+        raw = (bytes.fromhex("0061736d01000000 010401600000 0398059605") + bytes(662)
+               + bytes.fromhex("0ada149605") + 662 * bytes.fromhex("0300010b"))
+        self.assertEqual(replay.SUPPLEMENTAL, {
+            "CatPathLift": (597, "path"), "CatLanguageLift": (661, "language"),
+            "CatSearchLift": (86, "search"), "CatErrorLift": (637, "dropError"),
+        })
+        with TemporaryDirectory() as tmp, patch.object(replay, "DIGEST", sha256(raw).hexdigest()):
+            wasm = Path(tmp) / "guest.wasm"
+            wasm.write_bytes(raw)
+            for ns, (index, prefix) in replay.SUPPLEMENTAL.items():
+                with self.subTest(namespace=ns):
+                    source = replay.path_lift(wasm, ns).decode()
+                    self.assertEqual(re.findall(r"^namespace (\w+)", source, re.M), [ns])
+                    self.assertIn(f"theorem same_body : {prefix}.c0 = Coreutils.f{index}.c0 := by kernel_rfl", source)
+                    self.assertIn(f"theorem {prefix}.eq_succ ", source)
+                    self.assertIn(f"f{index} host (fuel + 1) mem w =", source)
+                    self.assertIn(f"invoke_succ_at host fuel module {index} ", source)
+                    self.assertNotIn(f"def f{index} ", source)
+
+    def test_path_lift_rejects_other_guests_and_checked_in_override(self):
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            stale = base / "CatPathLift.lean"
+            stale.write_text("namespace CatPathLift\nend CatPathLift\n")
+            with self.assertRaisesRegex(ValueError, "wrong canonical path input"):
+                replay.path_lift(stale)
+            with patch.object(replay, "HERE", base), self.assertRaisesRegex(ValueError, "duplicate section"):
+                replay.sources()
+
+    def test_missing_or_unsafe_namespace(self):
+        ok = "w2l_audit theorems=7 axioms=[Classical.choice, propext] decode_axioms=[]"
+        self.assertEqual(replay.audit(ok, ["N"])["N"]["theorems"], 7)
+        for bad in ("", ok + "\n" + ok, ok.replace("=7", "=0"),
+                    ok.replace("propext", "sorryAx"), ok.replace("[]", "[extra]")):
+            with self.assertRaises(ValueError):
+                replay.audit(bad, ["N"])
+
+    def test_independent_failure_keeps_only_the_lean_receipt(self):
+        receipt = dict(whole_guest_proved=False, lift_audit={"theorems": 11}, namespaces={"Guest": {"theorems": 7}})
+        with TemporaryDirectory() as tmp, patch.object(replay.subprocess, "run") as run:
+            out = Path(tmp)
+            run.side_effect = subprocess.CalledProcessError(-9, ["nanoda_bin"])
+            with self.assertRaises(subprocess.CalledProcessError):
+                replay.finish_replay(out, receipt, True)
+            self.assertEqual(json.loads((out / "lean-sections.json").read_text()), receipt)
+            self.assertFalse((out / "sections.json").exists())
+            run.side_effect = None
+            ok = dict(module="CatReplay", ok=True, rc=0, declarations=100,
+                      namespace_theorems={"Coreutils": 11, "Guest": 7})
+            for rows in ([], [ok, ok], [dict(ok, module="Other")], [dict(ok, rc=-9)],
+                         [dict(ok, declarations=17)], [dict(ok, ok=False)],
+                         [dict(ok, namespace_theorems={"Guest": 7})],
+                         [dict(ok, namespace_theorems={"Coreutils": 11, "Guest": 6})]):
+                (out / "nanoda.json").write_text(json.dumps(rows))
+                with self.assertRaises(ValueError):
+                    replay.finish_replay(out, receipt, True)
+                self.assertFalse((out / "sections.json").exists())
+            (out / "nanoda.json").write_text(json.dumps([ok]))
+            replay.finish_replay(out, receipt, True)
+            self.assertEqual(run.call_args.args[0][-4:],
+                             ["--namespace-count", "Coreutils=11", "--namespace-count", "Guest=7"])
+            self.assertEqual(json.loads((out / "sections.json").read_text()),
+                             dict(receipt, nanoda=[ok]))
+            self.assertNotIn("nanoda", json.loads((out / "lean-sections.json").read_text()))
+
+    def test_incomplete_lift(self):
+        identity = dict(raw_sha256=replay.DIGEST, certified_bytes_sha256=replay.DIGEST)
+        check = dict(certified=True, scope=replay.SCOPE)
+        replay.verify_lift(dict(input_identity=identity, check=check))
+        for bad in (dict(check, certified=False), dict(check, scope=replay.SCOPE[:-1])):
+            with self.assertRaises(ValueError):
+                replay.verify_lift(dict(input_identity=identity, check=bad))
+        for key in identity:
+            with self.assertRaises(ValueError):
+                replay.verify_lift(dict(input_identity={**identity, key: "0" * 64}, check=check))
+
+
+if __name__ == "__main__":
+    unittest.main()

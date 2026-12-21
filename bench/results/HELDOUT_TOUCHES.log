@@ -79,3 +79,8 @@
 2026-12-20 07:02:59 run=full-50593723134-heldout commit=72bc76bd7d50ade37356a3912259e7f581451619 dirty=no filter=None modules=85
 2026-12-20 07:11:53 run=full-50593723134-summaries-heldout commit=72bc76bd7d50ade37356a3912259e7f581451619 dirty=no filter=None modules=85 kind=summaries
 2026-12-20 07:31:11 run=full-50593723134-rust-heldout commit=72bc76bd7d50ade37356a3912259e7f581451619 dirty=no filter=None modules=35 track=rust
+2026-12-21 00:13:56 run=local-float-replay commit=fcc39155b159e3a8ba918ac1e167081aee02bcc2 dirty=no filter=^rust/s_num/ modules=5 track=rust kind=properties outcome=interrupted-before-pair-comparisons
+2026-12-21 00:18:13 run=local-float-call-rule-O0 filter=^rust/s_num/ modules=1 track=rust kind=targeted-call-rule-test outcome=exploratory
+2026-12-21 00:19:28 run=local-float-call-rule-O1 filter=^rust/s_num/ modules=1 track=rust kind=targeted-call-rule-test outcome=interrupted
+2026-12-21 00:30:53 run=local-optimized-float commit=c24b5ffb8ad8776b462f0e262c254987a4b00af0 dirty=no filter=^rust/s_num/rustc-(O1|O3|Os-lto)$ modules=3 track=rust kind=focused-properties exports=f32_mix,rounding
+2026-12-21 07:19:14 run=campaign4-managed-heldout-plan commit=38051ae34122a97d7cd24f7570d8a4af54cb56b1 dirty=no modules=35 track=rust kind=managed-depth-plan

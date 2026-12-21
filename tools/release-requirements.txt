@@ -1,0 +1,4 @@
+# Builder only. Users installing a wheel need none of these packages.
+setuptools==84.2.1
+wheel==0.48.0
+packaging==26.4

@@ -10,11 +10,12 @@ file is compiled to an `.olean` that later levels import.
 Nothing here is trusted: this module only runs `lean` and reads what it prints.
 """
 import os, re, subprocess, sys, threading, time, resource
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from . import lift as _lift
+from .runtime import project_dir
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LEAN_DIR = os.path.join(os.path.dirname(HERE), 'lean')
+LEAN_DIR = str(project_dir())
 LIB = os.path.join(LEAN_DIR, '.lake', 'build', 'lib', 'lean')
 STD_AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
 DECL_RE = re.compile(r'(?:theorem|defnode|def)\s+([\w.]+)')
@@ -39,7 +40,10 @@ def run_lean(args, cwd, lean_path, timeout=None):
     # With an external --dir, elan cannot find lean/lean-toolchain from cwd.
     # Respect explicit toolchain overrides, even outside the project.
     if not env.get('LEAN_BIN') and not env.get('ELAN_TOOLCHAIN'):
-        with open(os.path.join(LEAN_DIR, 'lean-toolchain')) as pin:
+        toolchain = os.path.join(LEAN_DIR, 'lean-toolchain')
+        if not os.path.isfile(toolchain):
+            sys.exit('wasm2lean: Lean project unavailable; run `wasm2lean setup` or set WASM2LEAN_LEAN_DIR')
+        with open(toolchain) as pin:
             env['ELAN_TOOLCHAIN'] = pin.read().strip()
     t0 = time.time()
     p = subprocess.Popen([lean_exe()] + list(args), cwd=cwd, env=env, stdout=subprocess.PIPE,
@@ -55,7 +59,8 @@ def run_lean(args, cwd, lean_path, timeout=None):
     timer = threading.Timer(timeout, kill) if timeout else None
     if timer:
         timer.start()
-    out = p.stdout.read().decode('utf8', 'replace')
+    with p.stdout as pipe:
+        out = pipe.read().decode('utf8', 'replace')
     _, status, ru = os.wait4(p.pid, 0)
     if timer:
         timer.cancel()
@@ -73,8 +78,11 @@ def decl_errors(text, out):
         if mm:
             decl_at.append((i, mm.group(1)))
     bad = []
-    for mm in re.finditer(r'^[^\n:]*:(\d+):\d+: error', out, re.M):
-        ln = int(mm.group(1))
+    # #print axioms emits declaration names verbatim, including e.g. s_error.
+    # Recognize diagnostic headers, including Lean's named error codes.
+    for mm in re.finditer(r'^(?:[^\n]*?:(\d+):\d+:[ \t]*)?(?:fatal )?error'
+                          r'(?:\([^\n)]*\))?(?:[ \t]*:|[ \t]*$)', out, re.M):
+        ln = int(mm.group(1) or 0)
         name = None
         for i, nm in decl_at:
             if i <= ln:
@@ -82,16 +90,66 @@ def decl_errors(text, out):
             else:
                 break
         bad.append(name)
-    if 'error' in out and not bad:
-        bad.append(None)
     return bad
 
 
-def check(ml, outdir, jobs=1, timeout=900, split=None, only=None, keep_going=False, mutate=None, olean=False):
+def generated_dependencies(files, levels):
+    """Read actual generated imports and fail if the stated dependency order is wrong.
+
+    Generated modules have one import per line, before the options and namespace.
+    Ignore the external library import, not any dependency in the generated graph.
+    """
+    layers = {p: i for i, level in enumerate(levels) for p in level}
+    if len(layers) != sum(len(level) for level in levels) or set(layers) != set(files):
+        raise ValueError('generated schedule does not cover each file exactly once')
+    by_module = {p[:-5].replace('/', '.'): p for p in files}
+    result = {}
+    for path, source in files.items():
+        imports = re.findall(r'^import ([A-Za-z0-9_.]+)\s*$', source.split('set_option', 1)[0], re.M)
+        deps = {by_module[name] for name in imports if name in by_module}
+        if any(layers[dep] >= layers[path] for dep in deps):
+            raise ValueError('generated import is not in an earlier layer: ' + path)
+        result[path] = deps
+    return result
+
+
+def schedule_ready(dependencies, run, good, jobs, *, keep_going, weight, alive):
+    """Run a file only after every generated import succeeded in this run.
+
+    Prioritize larger ready inputs; this is a heuristic, not a proof assumption.
+    Failure stops new work by default. Explicit recovery can continue independent
+    work, but never falls back to a pre-existing object for a failed import.
+    """
+    pending, completed, accepted, active = set(dependencies), {}, set(), {}
+    stop = False
+    with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
+        while active or pending:
+            ready = (() if stop or not alive() else
+                     sorted((p for p in pending if dependencies[p] <= accepted),
+                            key=lambda p: (-weight[p], p)))
+            for path in ready[:max(0, jobs - len(active))]:
+                pending.remove(path)
+                active[pool.submit(run, path)] = path
+            if not active:
+                break
+            done, _ = wait(active, return_when=FIRST_COMPLETED)
+            for future in done:
+                path = active.pop(future)
+                result = future.result()
+                completed[path] = result
+                if good(result):
+                    accepted.add(path)
+                elif not keep_going:
+                    stop = True
+    return completed, pending
+
+def check(ml, outdir, jobs=1, timeout=900, split=None, only=None, keep_going=False, mutate=None,
+          olean=False, ready_schedule=False, before_write=None):
     """Lift module `ml` (a ModuleLifter) into `outdir` and check it with Lean.
 
     split: True / False, or None to decide by size.  mutate: a function applied to
-    the dict of lifted files before they are written.  Returns a dict:
+    the dict of lifted files before they are written.  before_write: validate the
+    actual generated files before creating any paths or starting Lean. Returns a dict:
       files      [(path, bytes)] written, in checking order
       out        everything Lean printed
       bad        names of declarations with errors (None for an error elsewhere)
@@ -100,7 +158,6 @@ def check(ml, outdir, jobs=1, timeout=900, split=None, only=None, keep_going=Fal
       wall, cpu, rss_mb (largest process), timed_out, lean_bytes
       per_file   [dict(path, rc, wall, cpu, rss_mb)]
     """
-    os.makedirs(outdir, exist_ok=True)
     if split is None:
         split = len(ml.data) > _lift.SPLIT_THRESHOLD
     t0 = time.time()
@@ -112,14 +169,16 @@ def check(ml, outdir, jobs=1, timeout=900, split=None, only=None, keep_going=Fal
     t_lift = time.time() - t0
     if mutate is not None:
         mutate(files)        # negative controls tamper with the lifted text here
+    if before_write is not None:
+        before_write(files)
     for path, text in files.items():
         full = os.path.join(outdir, path)
         os.makedirs(os.path.dirname(full), exist_ok=True)
-        with open(full, 'w') as f:
+        with open(full, 'w', encoding='utf-8', newline='\n') as f:
             f.write(text)
     lean_path = LIB + os.pathsep + outdir
     res = dict(files=[(p, len(files[p])) for lv in levels for p in lv], out='', bad=[], audit=None, ok=False,
-               wall=0.0, cpu=0.0, rss_mb=0.0, timed_out=False, lean_bytes=sum(len(t) for t in files.values()),
+               wall=0.0, cpu=0.0, rss_mb=0.0, timed_out=False, unstarted=[], lean_bytes=sum(len(t) for t in files.values()),
                per_file=[], t_lift=t_lift, split=bool(split))
     deadline = time.time() + timeout if timeout else None
     t0 = time.time()
@@ -137,25 +196,44 @@ def check(ml, outdir, jobs=1, timeout=900, split=None, only=None, keep_going=Fal
         r = run_lean(args, outdir, lean_path, left)
         r['path'] = path
         return r
-    for level in levels:
-        if failed and not keep_going:
-            break
-        with ThreadPoolExecutor(max_workers=max(1, jobs)) as ex:
-            rs = list(ex.map(one, level))
-        for r in rs:
-            res['out'] += r['out']
-            res['cpu'] += r['cpu']
-            res['rss_mb'] = max(res['rss_mb'], r['rss_mb'])
-            res['per_file'].append(dict(path=r['path'], rc=r['rc'], wall=r['wall'], cpu=r['cpu'], rss_mb=r['rss_mb']))
-            if r['timed_out']:
-                res['timed_out'] = True
-                failed = True
-            bad = decl_errors(files[r['path']], r['out'])
-            if r['rc'] != 0 and not bad:
-                bad = [None]
-            if bad:
-                failed = True
-            res['bad'].extend(bad)
+    def record(r):
+        res['out'] += r['out']
+        res['cpu'] += r['cpu']
+        res['rss_mb'] = max(res['rss_mb'], r['rss_mb'])
+        res['per_file'].append({k: r[k] for k in ('path', 'rc', 'wall', 'cpu', 'rss_mb', 'timed_out')})
+        res['timed_out'] |= r['timed_out']
+        bad = decl_errors(files[r['path']], r['out'])
+        if r['rc'] != 0 and not bad:
+            bad = [None]
+        res['bad'].extend(bad)
+        return not bad and not r['timed_out']
+
+    if ready_schedule and split:
+        deps = generated_dependencies(files, levels)
+
+        def ready_good(r):
+            return r['rc'] == 0 and not r['timed_out'] and not decl_errors(files[r['path']], r['out'])
+
+        results, pending = schedule_ready(deps, one, ready_good, max(1, jobs),
+                                          keep_going=keep_going,
+                                          weight={p: len(source) for p, source in files.items()},
+                                          alive=lambda: deadline is None or time.time() < deadline)
+        for path in (p for level in levels for p in level):
+            if path in results:
+                failed = not record(results[path]) or failed
+        res['unstarted'] = sorted(pending)
+        res['timed_out'] |= bool(pending and deadline is not None and time.time() >= deadline)
+        failed |= bool(pending)
+    else:
+        for level in levels:
+            if failed and not keep_going:
+                break
+            with ThreadPoolExecutor(max_workers=max(1, jobs)) as ex:
+                rs = list(ex.map(one, level))
+            for r in rs:
+                failed = not record(r) or failed
+        ran = {r['path'] for r in res['per_file']}
+        res['unstarted'] = sorted(set(files) - ran)
     res['wall'] = time.time() - t0
     am = AUDIT_RE.search(res['out'])
     if am:

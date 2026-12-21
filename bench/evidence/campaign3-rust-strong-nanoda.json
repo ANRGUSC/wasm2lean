@@ -1,0 +1,26 @@
+{
+  "c3-rust-sufficient-replay": [
+    {
+      "module": "EvenCompleted",
+      "export_bytes": 865774671,
+      "t_export": 68.2,
+      "t_check": 84.8,
+      "rc": 0,
+      "ok": true,
+      "declarations": 190322,
+      "output": "Checked 190322 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"
+    }
+  ],
+  "c3-rust-new-properties-replay": [
+    {
+      "module": "ArrayProof",
+      "export_bytes": 867635220,
+      "t_export": 54.2,
+      "t_check": 69.8,
+      "rc": 0,
+      "ok": true,
+      "declarations": 190040,
+      "output": "Checked 190040 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"
+    }
+  ]
+}

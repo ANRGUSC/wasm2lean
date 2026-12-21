@@ -1,16 +1,16 @@
-# `pip install -e .` from a checkout puts the `wasm2lean` command on the PATH.  The install has
-# to be editable: the command works on the Lean library in lean/ next to the Python package
-# (build it once with `lake build` in lean/).  Without installing, `python3 -m wasm2lean` from
-# the repository root is the same command.
+# Editable and wheel installs both use the repository-pinned Lean project.
+# Wheel installations provision the bundled Lean sources with `wasm2lean setup`.
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "wasm2lean"
 description = "WebAssembly binaries as Lean 4 definitions, with certificates decided by the Lean kernel"
 readme = "README.md"
-license = { text = "BSD-3-Clause" }
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+classifiers = ["Operating System :: POSIX"]
 requires-python = ">=3.9"
 dynamic = ["version"]
 
@@ -18,7 +18,16 @@ dynamic = ["version"]
 wasm2lean = "wasm2lean.__main__:main"
 
 [tool.setuptools]
-packages = ["wasm2lean"]
+include-package-data = false
+packages = ["wasm2lean", "wasm2lean._lean", "wasm2lean._example"]
+
+[tool.setuptools.package-dir]
+"wasm2lean._example" = "docs/tutorial"
+"wasm2lean._lean" = "lean"
+
+[tool.setuptools.package-data]
+"wasm2lean._example" = ["Answer.lean"]
+"wasm2lean._lean" = ["lean-toolchain", "lakefile.toml", "lake-manifest.json", "*.lean", "Wasm2Lean/*.lean"]
 
 [tool.setuptools.dynamic]
 version = { attr = "wasm2lean.__version__" }

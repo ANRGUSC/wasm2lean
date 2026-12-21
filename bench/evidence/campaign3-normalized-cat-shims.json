@@ -1,0 +1,40 @@
+{
+  "input_identity": {
+    "raw_sha256": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+    "certified_bytes_sha256": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+    "raw_bytes": 1218610,
+    "certified_bytes": 1218610,
+    "stripped_custom_sections": false
+  },
+  "scope": [
+    767,
+    768,
+    777,
+    778
+  ],
+  "generated_equations": 16,
+  "files": 57,
+  "audited_theorems": 8957,
+  "permitted_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "checked_boundary_statements": [
+    "CatWrappers.import_read",
+    "CatWrappers.import_write",
+    "CatWrappers.read_normal",
+    "CatWrappers.write_normal",
+    "CatWrappers.read_trap",
+    "CatWrappers.write_trap",
+    "CatWrappers.read_cannot_preserve_trace",
+    "CatPosix.read_transfer",
+    "CatPosix.write_transfer"
+  ],
+  "lean_wall_s": 421.8,
+  "lean_cpu_s": 423.1,
+  "largest_process_mb": 2218,
+  "independent_checker": "not run on this digest",
+  "whole_guest_lift": "not run on this digest",
+  "whole_guest_functional_proof": "open"
+}

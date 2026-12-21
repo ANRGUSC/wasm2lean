@@ -1,0 +1,99 @@
+{
+  "cohort": "rust-dev",
+  "builds": {
+    "rustc-O1": "47061d1be29f827340912cd87a8925af10f19e1703f550f6f7430b95f43846d1",
+    "rustc-O3": "63a2c30f577442c97967dea45a8fdfe4f910eb586e0256520ce085b142f12773"
+  },
+  "program": "n_iter",
+  "new_proofs": 0,
+  "rows": {
+    "any_all": {
+      "indices": [
+        "f1",
+        "f1"
+      ],
+      "live": [],
+      "shape_errors": [
+        "unrecognized equation parameters",
+        "not a single certified loop header"
+      ]
+    },
+    "find_first": {
+      "indices": [
+        "f2",
+        "f2"
+      ],
+      "live": [],
+      "shape_errors": [
+        "another generated function needs a separate relation",
+        "not a single certified loop header"
+      ]
+    },
+    "scan_max": {
+      "indices": [
+        "f3",
+        "f3"
+      ],
+      "live": [],
+      "shape_errors": [
+        "not a single certified loop header",
+        "not a single certified loop header"
+      ]
+    },
+    "step_sum": {
+      "indices": [
+        "f4",
+        "f4"
+      ],
+      "live": [],
+      "shape_errors": [
+        "not a single certified loop header",
+        "not a single certified loop header"
+      ]
+    },
+    "sum_even": {
+      "indices": [
+        "f5",
+        "f5"
+      ],
+      "live": [],
+      "shape_errors": [
+        "not a single certified loop header",
+        "not a single certified loop header"
+      ]
+    },
+    "take_while_lt": {
+      "indices": [
+        "f7",
+        "f7"
+      ],
+      "live": [
+        6,
+        6
+      ],
+      "same": {
+        "status": "unresolved",
+        "variant": "whole-result-shared-fuel",
+        "attempts": 8
+      },
+      "ranked": {
+        "status": "unresolved",
+        "variant": "whole-result-independent-adequate-fuel",
+        "attempts": 1,
+        "reason": "no supported signed or unsigned countdown guard"
+      }
+    },
+    "zip_dot": {
+      "indices": [
+        "f8",
+        "f8"
+      ],
+      "live": [
+        12
+      ],
+      "shape_errors": [
+        "not a single certified loop header"
+      ]
+    }
+  }
+}

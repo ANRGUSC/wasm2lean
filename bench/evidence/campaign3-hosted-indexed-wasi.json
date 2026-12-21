@@ -1,0 +1,87 @@
+{
+  "run": 50656601733,
+  "job": 156309807916,
+  "artifact": 17377769792,
+  "revision": "740058135b9b72a3b613558b981c1e03ffdeb027",
+  "evidence": {
+    "module": "w_alloc_stress__rustc-O0.wasm",
+    "sha256": "3f2383ea99d844f206ad1c4aea8e7cc13245361fa04f5160abc644187092a11c",
+    "case": {
+      "name": "long",
+      "args": [
+        "3000",
+        "42"
+      ]
+    },
+    "timeout_seconds": 120,
+    "trials": [
+      {
+        "repeat": 1,
+        "runner": "direct",
+        "seconds": 104.287,
+        "status": "exit",
+        "code": 0,
+        "agree": {
+          "node": true,
+          "wasmtime": true
+        }
+      },
+      {
+        "repeat": 1,
+        "runner": "indexed",
+        "seconds": 76.745,
+        "status": "exit",
+        "code": 0,
+        "agree": {
+          "node": true,
+          "wasmtime": true
+        }
+      },
+      {
+        "repeat": 2,
+        "runner": "indexed",
+        "seconds": 74.454,
+        "status": "exit",
+        "code": 0,
+        "agree": {
+          "node": true,
+          "wasmtime": true
+        }
+      },
+      {
+        "repeat": 2,
+        "runner": "direct",
+        "seconds": 99.67,
+        "status": "exit",
+        "code": 0,
+        "agree": {
+          "node": true,
+          "wasmtime": true
+        }
+      },
+      {
+        "repeat": 3,
+        "runner": "direct",
+        "seconds": 103.303,
+        "status": "exit",
+        "code": 0,
+        "agree": {
+          "node": true,
+          "wasmtime": true
+        }
+      },
+      {
+        "repeat": 3,
+        "runner": "indexed",
+        "seconds": 76.061,
+        "status": "exit",
+        "code": 0,
+        "agree": {
+          "node": true,
+          "wasmtime": true
+        }
+      }
+    ],
+    "refs_agree": true
+  }
+}

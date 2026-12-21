@@ -1,0 +1,50 @@
+{
+  "input_identity": {
+    "raw_sha256": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+    "certified_bytes_sha256": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+    "raw_bytes": 1218610,
+    "certified_bytes": 1218610,
+    "stripped_custom_sections": false
+  },
+  "scope": [
+    16,
+    97,
+    99,
+    126
+  ],
+  "equations": 134,
+  "files": 57,
+  "audit": {
+    "theorems": 9179,
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "decode_axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "lean_wall_s": 246.7802402973175,
+  "kernel_assertions": [
+    "CatEntry.main_slot: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+    "CatEntry.applet_slot: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+    "CatEntry.trampoline_main: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+    "CatEntry.start_guard: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+    "CatEntry.start_zero_return: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+    "CatEntry.dispatch_cat: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+    "CatEntry.main_ready_return: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)",
+    "CatEntry.select_cat_after_locale: proved, kernel only (axioms: propext, Classical.choice, Quot.sound)"
+  ],
+  "note": "Explicit conditional stages: _start initial guard and normal root return; typed trampoline; locale-aware selector fetch and argument-frame applet dispatch; prepared Rust main return. A proof that no-options argv establishes all these premises and the loop/header plus normal shutdown remains open.",
+  "smoke_only": {
+    "same_canonical_hash": true,
+    "successful_exact_stdout_input_sizes": [
+      0,
+      13,
+      65792
+    ]
+  }
+}

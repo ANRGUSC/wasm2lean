@@ -6,11 +6,14 @@ import Wasm2Lean.Tactics
 import Wasm2Lean.Decode
 import Wasm2Lean.Lemmas
 import Wasm2Lean.Direct
+import Wasm2Lean.Fuel
+import Wasm2Lean.LoopSimulation
 import Wasm2Lean.Slice
 import Wasm2Lean.Cert
 import Wasm2Lean.MemCore
 import Wasm2Lean.MemLemmas
 import Wasm2Lean.Frame
+import Wasm2Lean.CallDepth
 import Wasm2Lean.SummaryAttr
 import Wasm2Lean.Summary
 import Wasm2Lean.Props

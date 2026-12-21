@@ -1,0 +1,111 @@
+name: Campaign 3 research probes
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/campaign3-research.yml
+      - lean/Wasm2Lean/IndexedInvoke.lean
+      - lean/Wasm2Lean/Props.lean
+      - lean/Wasm2Lean/Summary.lean
+      - lean/Showcase/ObservationProjection.lean
+      - wasm2lean/prove.py
+      - bench/campaign3_projection_probe.py
+      - bench/test_observation_projection.py
+      - 'bench/loop-frozen/**'
+      - 'bench/rust-frozen/**'
+      - 'bench/campaign3_lockstep.py'
+      - 'bench/campaign3_as_ranked_sweep.py'
+      - 'bench/campaign4_c_array.py'
+      - 'bench/campaign4_relocate.py'
+      - 'bench/test_campaign4_relocate.py'
+      - 'bench/nanoda.py'
+      - 'bench/ExportNamespaces.lean'
+      - 'bench/test_campaign3_lockstep.py'
+permissions:
+  contents: read
+concurrency:
+  group: c3-research-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    if: github.event_name != 'pull_request' || github.head_ref == 'campaign3/wasi-fidelity'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 145
+    strategy:
+      fail-fast: false
+      matrix:
+        probe: [rust-float-projection, wasi-indexed-invoke, frozen-fill-loop, frozen-rust-proofs]
+    env:
+      PROBE: ${{ matrix.probe }}
+      RUN: c3-probe-${{ github.run_id }}
+      RUSTUP_TOOLCHAIN: 1.97.0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare pinned tools
+        run: |
+          rustup toolchain install 1.97.0 --profile minimal --target wasm32-unknown-unknown,wasm32-wasip1
+          (cd tools && npm ci)
+          curl -fsSL --retry 5 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          cd lean
+          lake build Wasm2Lean w2lwasi Showcase.RelationalLoop Showcase.WasiAllocate Showcase.WasiStream Showcase.ObservationProjection
+          echo "LEAN_BIN=$(dirname "$(elan which lean)")" >> "$GITHUB_ENV"
+      - name: Probe Rust observation projection
+        if: matrix.probe == 'rust-float-projection'
+        run: |
+          python3 -m unittest bench.test_observation_projection bench.test_equiv_report
+          python3 bench/tracks/rust/build.py --programs s_num
+          python3 -u bench/prove_run.py --split heldout --track rust --filter '^rust/s_num/' --name "$RUN-rust" -j 2
+          python3 bench/campaign3_projection_probe.py "bench/results/$RUN-rust/results.json" > "bench/results/$RUN-rust/projection.json"
+      - name: Probe the original 120-second WASI case
+        if: matrix.probe == 'wasi-indexed-invoke'
+        run: |
+          sh tools/fetch_wasi_tools.sh
+          python3 bench/tracks/rustwasi/build.py
+          mkdir -p "bench/results/$RUN-wasi"
+          python3 bench/test_wasi_metadata.py
+          python3 -u bench/wasi_index_probe.py > "bench/results/$RUN-wasi/comparison.json"
+      - name: Replay the AssemblyScript, C and Rust development loops
+        if: matrix.probe == 'frozen-fill-loop'
+        run: |
+          python3 -m unittest bench.test_campaign3_lockstep bench.test_campaign4_relocate
+          work="$RUNNER_TEMP/frozen-fill"
+          export W2L_FILL_WORK="$work"
+          sh bench/loop-frozen/run.sh
+          python3 bench/nanoda.py FillSufficient SumSufficient --build-dir "$work" --name "$RUN-loop" --threads 2
+          PYTHONPATH=. python3 -u bench/campaign3_as_ranked_sweep.py "$work/sweep" --seconds 12 --all-as-dev
+          PYTHONPATH=. python3 bench/campaign4_c_array.py "$work/sweep"
+          cp bench/loop-frozen/LoopCampaign.lean "$work/sweep/"
+          (cd "$work/sweep" && LEAN_PATH="$GITHUB_WORKSPACE/lean/.lake/build/lib/lean:$PWD" \
+            "$LEAN_BIN/lean" -o LoopCampaign.olean LoopCampaign.lean)
+          sh bench/loop-frozen/replay.sh --build-dir "$work/sweep" --name "$RUN-loop-bundle" --threads 2
+          cp "$work/sweep/sweep.json" "$work/sweep/array-sweep.json" "bench/results/$RUN-loop/"
+          PYTHONPATH=. python3 bench/campaign4_relocate.py "$work/relocation" --cohort rust-dev
+          cp "$work/relocation/relocation.json" "bench/results/$RUN-loop/"
+          cp "$work/FillO0.json" "$work/FillO3.json" "$work/SumO0.json" "$work/SumO3.json" "bench/results/$RUN-loop/"
+      - name: Replay the exact Rust functional and synchronized-loop examples
+        if: matrix.probe == 'frozen-rust-proofs'
+        run: |
+          work="$RUNNER_TEMP/frozen-rust"
+          export W2L_RUST_WORK="$work"
+          sh bench/rust-frozen/run.sh
+          python3 bench/nanoda.py EvenCompleted AnyAllFull ArrayProof --build-dir "$work" --name "$RUN-rustproof" --threads 2
+          cp "$work/EvenO1.json" "$work/EvenO3.json" "$work/AnyAllO3.json" "$work/ArrayO3.json" "bench/results/$RUN-rustproof/"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: campaign3-${{ env.PROBE }}
+          path: |
+            bench/results/${{ env.RUN }}-*/*.json
+            bench/results/${{ env.RUN }}-*/*.txt
+          if-no-files-found: ignore

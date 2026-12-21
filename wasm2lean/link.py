@@ -279,6 +279,8 @@ def main(argv):
         for f in write_only(mods, a.out, ns, a.import_prefix):
             print('wrote', f)
         return 0
+    from .runtime import require_library
+    require_library()
     res = link_and_check(mods, a.out, ns, jobs=a.jobs, timeout=a.timeout)
     for m in res['modules']:
         print('module %-12s %s: %d functions, %d equations, %s (%.0f s)' % (

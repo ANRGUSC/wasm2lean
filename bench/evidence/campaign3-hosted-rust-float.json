@@ -1,0 +1,197 @@
+{
+  "candidate": "4e6514e17f8aa77a0431fe5af8181c8360edf7a6",
+  "slice": "s_num repeated held-out cases",
+  "baseline_proved_on_slice_targets": 0,
+  "targets": 6,
+  "proved_without_added_assumptions": 6,
+  "proved_only_with_added_assumptions": 0,
+  "rows": [
+    {
+      "a": "rust/s_num/rustc-O1",
+      "b": "rust/s_num/rustc-O3",
+      "export": "f32_mix",
+      "status": "proved",
+      "derivation": null,
+      "theorem": "Equiv_E_rust_s_num_rustc_O1__E_rust_s_num_rustc_O3.eqv0",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "kernel_only": true,
+      "extra_assumptions": {},
+      "conditional_projection": {
+        "status": "proved",
+        "derivation": "whole-state projection",
+        "theorem": "Equiv_E_rust_s_num_rustc_O1__E_rust_s_num_rustc_O3.eqobs0",
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "kernel_only": true,
+        "extra_assumptions": {
+          "tied": "[(0, 0), (1, 1)]"
+        }
+      }
+    },
+    {
+      "a": "rust/s_num/rustc-O1",
+      "b": "rust/s_num/rustc-O3",
+      "export": "rounding",
+      "status": "proved",
+      "derivation": null,
+      "theorem": "Equiv_E_rust_s_num_rustc_O1__E_rust_s_num_rustc_O3.eqv6",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "kernel_only": true,
+      "extra_assumptions": {},
+      "conditional_projection": {
+        "status": "proved",
+        "derivation": "whole-state projection",
+        "theorem": "Equiv_E_rust_s_num_rustc_O1__E_rust_s_num_rustc_O3.eqobs6",
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "kernel_only": true,
+        "extra_assumptions": {
+          "tied": "[(0, 0), (1, 1)]"
+        }
+      }
+    },
+    {
+      "a": "rust/s_num/rustc-O1",
+      "b": "rust/s_num/rustc-Os-lto",
+      "export": "f32_mix",
+      "status": "proved",
+      "derivation": null,
+      "theorem": "Equiv_E_rust_s_num_rustc_O1__E_rust_s_num_rustc_Os_lto.eqv0",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "kernel_only": true,
+      "extra_assumptions": {},
+      "conditional_projection": {
+        "status": "proved",
+        "derivation": "whole-state projection",
+        "theorem": "Equiv_E_rust_s_num_rustc_O1__E_rust_s_num_rustc_Os_lto.eqobs0",
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "kernel_only": true,
+        "extra_assumptions": {
+          "tied": "[(0, 0), (1, 1)]"
+        }
+      }
+    },
+    {
+      "a": "rust/s_num/rustc-O1",
+      "b": "rust/s_num/rustc-Os-lto",
+      "export": "rounding",
+      "status": "proved",
+      "derivation": null,
+      "theorem": "Equiv_E_rust_s_num_rustc_O1__E_rust_s_num_rustc_Os_lto.eqv6",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "kernel_only": true,
+      "extra_assumptions": {},
+      "conditional_projection": {
+        "status": "proved",
+        "derivation": "whole-state projection",
+        "theorem": "Equiv_E_rust_s_num_rustc_O1__E_rust_s_num_rustc_Os_lto.eqobs6",
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "kernel_only": true,
+        "extra_assumptions": {
+          "tied": "[(0, 0), (1, 1)]"
+        }
+      }
+    },
+    {
+      "a": "rust/s_num/rustc-O3",
+      "b": "rust/s_num/rustc-Os-lto",
+      "export": "f32_mix",
+      "status": "proved",
+      "derivation": null,
+      "theorem": "Equiv_E_rust_s_num_rustc_O3__E_rust_s_num_rustc_Os_lto.eqv0",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "kernel_only": true,
+      "extra_assumptions": {},
+      "conditional_projection": {
+        "status": "proved",
+        "derivation": "whole-state projection",
+        "theorem": "Equiv_E_rust_s_num_rustc_O3__E_rust_s_num_rustc_Os_lto.eqobs0",
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "kernel_only": true,
+        "extra_assumptions": {
+          "tied": "[(0, 0), (1, 1)]"
+        }
+      }
+    },
+    {
+      "a": "rust/s_num/rustc-O3",
+      "b": "rust/s_num/rustc-Os-lto",
+      "export": "rounding",
+      "status": "proved",
+      "derivation": null,
+      "theorem": "Equiv_E_rust_s_num_rustc_O3__E_rust_s_num_rustc_Os_lto.eqv6",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "kernel_only": true,
+      "extra_assumptions": {},
+      "conditional_projection": {
+        "status": "proved",
+        "derivation": "whole-state projection",
+        "theorem": "Equiv_E_rust_s_num_rustc_O3__E_rust_s_num_rustc_Os_lto.eqobs6",
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "kernel_only": true,
+        "extra_assumptions": {
+          "tied": "[(0, 0), (1, 1)]"
+        }
+      }
+    }
+  ],
+  "job": "https://github.com/ANRGUSC/wasm2lean/actions/runs/50760962050/job/156640120395",
+  "pr_head": "de0c3fd54a39286fd2b8d8bb467ef677b010c336",
+  "artifact_id": 17421027018,
+  "archive_sha256": "f905b99d0c1c76f9ba2f3fb3650b9de12cd4d579ee4f9845c902bf58c242812d",
+  "scope": "Repeated held-out s_num comparisons. candidate is the GitHub Actions merge revision. The probe checks all 80 identities and gates the six optimized targets only.",
+  "lifts_certified": 5,
+  "comparisons": {
+    "unconditional": 6,
+    "stack_and_memory_premises": 3,
+    "residual": 11,
+    "looping_not_attempted": 60
+  },
+  "remaining": "O0 helper f77 exceeded the simplifier step limit. The retry omitted this helper from property generation. Its lift was certified."
+}

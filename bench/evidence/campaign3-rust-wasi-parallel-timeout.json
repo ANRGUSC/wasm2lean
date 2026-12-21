@@ -1,0 +1,79 @@
+{
+  "failure": "w_alloc_stress/rustc-O0 long exceeded 120 seconds in full parallel direct and indexed jobs despite six separately gated direct/indexed isolated runs passing",
+  "frozen_wasm_sha256": "3f2383ea99d844f206ad1c4aea8e7cc13245361fa04f5160abc644187092a11c",
+  "direct_protected": {
+    "sha": "d19b20502cde14eb29cc1008b9188304e16c5f9c",
+    "run": 50653432345,
+    "dev": [
+      407,
+      408
+    ],
+    "heldout": [
+      105,
+      105
+    ]
+  },
+  "indexed_parallel_protected": {
+    "sha": "41349a6c4e77178699031f2cc79b776171bfeb93",
+    "run": 50658686194,
+    "dev": [
+      407,
+      408
+    ],
+    "heldout": [
+      105,
+      105
+    ],
+    "dev_kernel_certified": [
+      408,
+      408
+    ],
+    "strict_status": "failed dev"
+  },
+  "rerun": {
+    "matrix": [
+      "dev",
+      "heldout"
+    ],
+    "parallel_modules": 1,
+    "seconds_per_case": 120,
+    "changes": "disable concurrent module runs; frozen module and case identities and strict acceptance guard unmodified",
+    "status": "passed",
+    "source": "GitHub Actions job logs, including complete-verdict output and uploaded artifact digests",
+    "run": 50668849801,
+    "results": [
+      {
+        "commit": "0d685e444b288e7731deb332b41e1c8013c78807",
+        "runner": "indexed",
+        "split": "dev",
+        "score": [
+          408,
+          408
+        ],
+        "failed": [],
+        "job": "https://github.com/ANRGUSC/wasm2lean/actions/runs/50668849801/job/156348042108",
+        "artifactId": 17389194061,
+        "published_zip_sha256": "4c08d5b5176e37623b7ccb51600bb26d94784ff96708c5c9a233ff180245d012",
+        "kernel_certified": 408,
+        "all_three": 408,
+        "wall_seconds": 6210
+      },
+      {
+        "commit": "0d685e444b288e7731deb332b41e1c8013c78807",
+        "runner": "indexed",
+        "split": "heldout",
+        "score": [
+          105,
+          105
+        ],
+        "failed": [],
+        "job": "https://github.com/ANRGUSC/wasm2lean/actions/runs/50668849801/job/156348041609",
+        "artifactId": 17386227252,
+        "published_zip_sha256": "2aca88fe02881813f943afe1b079cebfca9d58f96a11efacc27d3ee4f54258d1",
+        "kernel_certified": 105,
+        "all_three": 105,
+        "wall_seconds": 1898
+      }
+    ]
+  }
+}

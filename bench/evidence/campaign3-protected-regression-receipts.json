@@ -1,0 +1,244 @@
+{
+  "freeze_commit": "d19b20502cde14eb29cc1008b9188304e16c5f9c",
+  "run": 50653432345,
+  "artifact_receipts": 17,
+  "recorded_passed": 31,
+  "steps": {
+    "inplace": {
+      "headline": [
+        "in-place writes on a memory of 257 pages, growth by 4096 pages: all as expected"
+      ],
+      "generated_fixture_changes": false
+    },
+    "trap-store": {
+      "headline": [
+        "27 cases (11 of one instance, 6 of several, 5 WASI, 5 WASI of several), 163 steps: all of direct, cps, link, link-cps, node, wasmtime agree and every stated expectation holds"
+      ],
+      "generated_fixture_changes": false
+    },
+    "spec": {
+      "headline": [
+        "files 260  commands 65529  pass 27177  fail 0  skip 38352   (9s)"
+      ],
+      "generated_fixture_changes": false
+    },
+    "spec-cps": {
+      "headline": [
+        "files 260  commands 65529  pass 27177  fail 0  skip 38352   (9s)"
+      ],
+      "generated_fixture_changes": false
+    },
+    "controls": {
+      "headline": [
+        "controls and stress cases: all as expected"
+      ],
+      "generated_fixture_changes": false
+    },
+    "dev": {
+      "headline": [
+        "ALL THREE              1133  100.00%"
+      ],
+      "generated_fixture_changes": false
+    },
+    "heldout": {
+      "headline": [
+        "ALL THREE               228  100.00%"
+      ],
+      "generated_fixture_changes": false
+    },
+    "floats-ood": {
+      "headline": [
+        "modules 10   functions 2543   lifted 2542 (100.0%)   certified 2542 (100.0%)"
+      ],
+      "generated_fixture_changes": false
+    },
+    "floats-dev": {
+      "headline": [
+        "ALL THREE              1049  100.00%"
+      ],
+      "generated_fixture_changes": true
+    },
+    "floats-heldout": {
+      "headline": [
+        "ALL THREE               266  100.00%"
+      ],
+      "generated_fixture_changes": true
+    },
+    "fuzz": {
+      "headline": [
+        "ALL THREE              1348  100.00%"
+      ],
+      "generated_fixture_changes": false
+    },
+    "large-dev": {
+      "headline": [
+        "ALL THREE             15586  100.00%"
+      ],
+      "generated_fixture_changes": false
+    },
+    "trap-mutants": {
+      "headline": [
+        "ok   none                                     passes         27 cases (11 of one instance, 6 of several, 5 WASI, 5 WASI of several), 163 steps: all of direct, cps, link, link-cps agree and every stated expectation holds",
+        "13 mutants, 13 killed by bench/trap_store.py; the unmodified copy passes  (56 s)"
+      ],
+      "generated_fixture_changes": true
+    },
+    "spec-link": {
+      "headline": [
+        "files 260  commands 65529  pass 27590  fail 0  skip 37939   (8s)",
+        "files that link instances 34  commands 6720  pass 761  fail 0  skip 5959"
+      ],
+      "generated_fixture_changes": true
+    },
+    "spec-link-cps": {
+      "headline": [
+        "files 260  commands 65529  pass 27590  fail 0  skip 37939   (8s)",
+        "files that link instances 34  commands 6720  pass 761  fail 0  skip 5959"
+      ],
+      "generated_fixture_changes": true
+    },
+    "multi-heldout": {
+      "headline": [
+        "agree with both runtimes                            73  100.00%",
+        "ALL THREE                                           73  100.00%"
+      ],
+      "generated_fixture_changes": true
+    },
+    "multi-dev": {
+      "headline": [
+        "agree with both runtimes                           257  98.47%",
+        "ALL THREE                                          253  96.93%"
+      ],
+      "generated_fixture_changes": true
+    },
+    "fuzz-link": {
+      "headline": [
+        "agree with both runtimes                          3940  99.95%",
+        "ALL THREE                                         2852  72.35%"
+      ],
+      "generated_fixture_changes": true
+    },
+    "props-dev": {
+      "headline": [
+        "frame contract (theorem fN.frame, checked with the module): 1250 of 1251 (99.9%)",
+        "proved equivalent: 1018 of 1060 (96.0%)  (kernel only 732, with bv_decide 286)",
+        "proved equivalent on the whole state (FRes.state: also the memory outside the stack frames and the globals, after a return, a trap or an exit): 761 of 1060 (71.8%)  (kernel only 584, with bv_decide 177; under a data-segment hypothesis 8)"
+      ],
+      "generated_fixture_changes": false
+    },
+    "props-heldout": {
+      "headline": [
+        "frame contract (theorem fN.frame, checked with the module): 235 of 235 (100.0%)",
+        "proved equivalent: 126 of 141 (89.4%)  (kernel only 114, with bv_decide 12)",
+        "proved equivalent on the whole state (FRes.state: also the memory outside the stack frames and the globals, after a return, a trap or an exit): 96 of 141 (68.1%)  (kernel only 88, with bv_decide 8; under a data-segment hypothesis 0)"
+      ],
+      "generated_fixture_changes": false
+    },
+    "rust-dev": {
+      "headline": [
+        "ALL THREE               995  100.00%"
+      ],
+      "generated_fixture_changes": false
+    },
+    "rust-heldout": {
+      "headline": [
+        "ALL THREE               230  100.00%"
+      ],
+      "generated_fixture_changes": false
+    },
+    "rustwasi-dev": {
+      "headline": [
+        "agree with both runtimes   407  99.75%",
+        "ALL THREE                  407  99.75%"
+      ],
+      "generated_fixture_changes": false
+    },
+    "rustwasi-heldout": {
+      "headline": [
+        "agree with both runtimes   105  100.00%",
+        "ALL THREE                  105  100.00%"
+      ],
+      "generated_fixture_changes": false
+    },
+    "summaries-dev": {
+      "headline": [
+        "all                    355      1251      595      43        8  110/265   call to an import 1, calls a function without summary 15, indirect call 18, loop 549, more than 64 paths 1, recursion 64"
+      ],
+      "generated_fixture_changes": false
+    },
+    "summaries-heldout": {
+      "headline": [
+        "all                     85       235       78      21        7   10/50    calls a function without summary 5, loop 145"
+      ],
+      "generated_fixture_changes": false
+    },
+    "wasi-divergent": {
+      "headline": [
+        "3 programs, 0 disagreements with the runtime of the same kind"
+      ],
+      "generated_fixture_changes": true
+    },
+    "wasi-dev": {
+      "headline": [
+        "agree with both runtimes   292  100.00%",
+        "ALL THREE                  292  100.00%"
+      ],
+      "generated_fixture_changes": true
+    },
+    "wasi-heldout": {
+      "headline": [
+        "agree with both runtimes    62  100.00%",
+        "ALL THREE                   62  100.00%"
+      ],
+      "generated_fixture_changes": true
+    },
+    "wasi-ood": {
+      "headline": [
+        "agree with both runtimes    42  58.33%",
+        "ALL THREE                   42  58.33%"
+      ],
+      "generated_fixture_changes": false
+    },
+    "wild": {
+      "headline": [
+        "modules 27   functions 427   lifted 423 (99.1%)   certified 423 (99.1%)"
+      ],
+      "generated_fixture_changes": false
+    }
+  },
+  "generated_fixture_manifest_changes": {
+    "full-regression-floats": [
+      "a/bench/tracks/floats/manifest.json b/bench/tracks/floats/manifest.json"
+    ],
+    "full-regression-link": [
+      "a/bench/fuzz_manifest.json b/bench/fuzz_manifest.json",
+      "a/bench/tracks/multi/manifest.json b/bench/tracks/multi/manifest.json"
+    ],
+    "full-regression-wasi-dev": [
+      "a/bench/tracks/wasi/manifest.json b/bench/tracks/wasi/manifest.json"
+    ],
+    "full-regression-wasi-heldout": [
+      "a/bench/tracks/wasi/manifest.json b/bench/tracks/wasi/manifest.json"
+    ]
+  },
+  "artifact_zip_sha256": {
+    "full-regression-core": "7e618e902a73ef0b6e7a7d8924895d93f57b6a181aa768aa161bd6952cfa0bce",
+    "full-regression-corpus": "bbf15c4f7baf51ac6a5ed464a5bb44282e06ad2d5804ea5730d6b7e04a21aa9a",
+    "full-regression-floats-ood": "783b2e5a7dd3c2f42583125787e166bbe2271804ccb1652cd52c4bf5219f462b",
+    "full-regression-floats": "0c9b0e7b97c4fa8cd530f0082e785bb8de23691d072b7b42df63b2fab0952946",
+    "full-regression-generated": "2a7e449c1630c97010352c119cc0acecc3c48d9580b058cff0cbf5376bfe4f62",
+    "full-regression-large-dev": "753663b4854d7c66f40a3c6d05dbab925c2a5b9bd043213bb069e71a0977393b",
+    "full-regression-link": "43a37c5d44b82a44526b8fcc984464465f6633d02b8fe9a74735167f7a1694fc",
+    "full-regression-props-dev": "ccc5e5c69668e257fda828a30e25619b228b014b352c7419b55653ac98a7970f",
+    "full-regression-props-heldout": "6e675edaf01dcbc355bd9dd49d6189372a06c913a66cbe22ee8f03d0d36778a5",
+    "full-regression-rust": "f7b4d01534be312d17f716af398436588d7b702386ef8ef6c7c85a75a7cd6784",
+    "full-regression-rustwasi-dev": "ef680ca4150ad5afa101ad96f5988d2030a1cf1a0447aa553e38f109245d87db",
+    "full-regression-rustwasi-heldout": "7acf016c32ee753278a0eeb0c6fe56c3f2a87d8e0d9307ba9c084ab209ba9329",
+    "full-regression-summaries": "8ac9e96fd9aa6f7a6d368588a8f4b16a407e37dd11a26fc49509fc8ad041a524",
+    "full-regression-wasi-dev": "08e7dc6ac521dee9c24f7242aa2f82201bcf67abe3c3740f35aa0c63f9be4fd6",
+    "full-regression-wasi-heldout": "9f985b9df963684709aa7cdc868c6e8bebdd26057de76ed4c5cf93f12df4ee6b",
+    "full-regression-wasi-ood": "11bb273e8cd70f08e2cafb1db4c60050c0b507427d33478679608ea393c7bf80",
+    "full-regression-wild": "e73070df9ee58b15ce61be1a4c5cae54f4f7e1d3da9b841a90b1aff465c19bdb"
+  },
+  "semantic_caveat": "Original direct Rust/WASI dev was 407/408 under unchanged 120 s; w_alloc_stress O0 long timed out despite successful step rc."
+}

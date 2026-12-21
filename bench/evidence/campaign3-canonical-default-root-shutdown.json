@@ -1,0 +1,34 @@
+{
+  "canonical_wasm": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+  "root_logic": "Exact first-thread path with actual zero shutdown flag; theorem executes exact call setup, stack writes and return decoding, leaving a successful real f97 and f127 result as explicit contracts.",
+  "theorems": [
+    "first_thread_default_shutdown",
+    "exact_root_conditional_default_shutdown"
+  ],
+  "proofs_kernel_checked": true,
+  "actual_path_diagnostics": {
+    "lengths": [
+      0,
+      4,
+      65792
+    ],
+    "stdout_equal_at_each": true,
+    "stdin_cached_capacity_at_first_f47": 8192,
+    "buffered_output_flag_at_first_f47": 0,
+    "stdin_lock_at_first_f47": 0,
+    "cursors_zero": true,
+    "shutdown_flag_at_f127_entry": 0
+  },
+  "independent_older_snapshot": {
+    "module": "CatStdinDrain",
+    "declarations": 217168,
+    "typechecker_errors": 0,
+    "scope": "previous zero-capacity drain and outer cleanup-entry theorem, prior to generalization and applet epilogue"
+  },
+  "not_discharged": [
+    "applet main startup reachability",
+    "f72 heap cleanup",
+    "f127 and f97 call contracts",
+    "independent replay of latest general capacity checker"
+  ]
+}

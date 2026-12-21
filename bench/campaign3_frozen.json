@@ -1,0 +1,116 @@
+{
+  "original-dev": {
+    "baseline_observations": {
+      "loop-free:failed": 14,
+      "loop-free:not attempted": 1,
+      "loop-free:proved": 1018,
+      "loop-free:residual": 27,
+      "looping:not attempted": 1370
+    },
+    "baseline_whole_state": {
+      "loop-free:failed": 14,
+      "loop-free:not attempted": 1,
+      "loop-free:proved": 761,
+      "loop-free:residual": 284,
+      "looping:not attempted": 1370
+    },
+    "functions_loopfree": {
+      "identity_sha256": "aab3c518b0a08b8dae6e41269c478839d0ab1fc2ccdacbee9fe8aed059e5e65a",
+      "items": 623
+    },
+    "pairs_loopfree": {
+      "identity_sha256": "8a23e8fab97a9a2225e2aea27736cbf0d081986cc961734190fcbb6ccbca4264",
+      "items": 1060
+    },
+    "pairs_looping": {
+      "identity_sha256": "a1502d02241698e23b13d27b2b53915bdd2cd53f29af4249da334554fb5a82d9",
+      "items": 1370
+    },
+    "report_sha256": "ac3544f17b16832bca1c5bf478b91aebb87241e44c8f0cfbb6963a277c16b4fd",
+    "source": "bench/results/full-50593723134-props-dev/results.json"
+  },
+  "original-heldout": {
+    "baseline_observations": {
+      "loop-free:proved": 126,
+      "loop-free:residual": 15,
+      "looping:not attempted": 350
+    },
+    "baseline_whole_state": {
+      "loop-free:proved": 96,
+      "loop-free:residual": 45,
+      "looping:not attempted": 350
+    },
+    "functions_loopfree": {
+      "identity_sha256": "3ba33eb1fe25fafb123d8f796391394b089fde0637fc52cf848968ed9710bd62",
+      "items": 85
+    },
+    "pairs_loopfree": {
+      "identity_sha256": "f43faa62a9e55c1309e18a4d7fa558d07e92fb617a5911f89b88301e85b85bdc",
+      "items": 141
+    },
+    "pairs_looping": {
+      "identity_sha256": "cffff69413b592db18a1d0bbdf461cbea000c8a34f209123c58f4864220b5c49",
+      "items": 350
+    },
+    "report_sha256": "fc2006c3f223168df94acae669cf3b7e46683a7e48d698b37240276acb155021",
+    "source": "bench/results/full-50593723134-props-heldout/results.json"
+  },
+  "rust-dev": {
+    "baseline_observations": {
+      "loop-free:failed": 105,
+      "loop-free:not attempted": 4,
+      "loop-free:proved": 299,
+      "loop-free:residual": 128,
+      "looping:not attempted": 1454
+    },
+    "baseline_whole_state": {
+      "loop-free:failed": 105,
+      "loop-free:not attempted": 4,
+      "loop-free:proved": 299,
+      "loop-free:residual": 128,
+      "looping:not attempted": 1454
+    },
+    "functions_loopfree": {
+      "identity_sha256": "6d589c852bf3b25c691daeab2044c9df1db113abf366b5449663123f465ceab0",
+      "items": 3341
+    },
+    "pairs_loopfree": {
+      "identity_sha256": "74af89d1515502ce07f83f765cff255f3e3b45f7c071499ed3b5ad4d4977b849",
+      "items": 536
+    },
+    "pairs_looping": {
+      "identity_sha256": "3af723b84aa061be2919a6767df7b2b17b1a5249e687c34a5bb82bb079136bee",
+      "items": 1454
+    },
+    "report_sha256": "b940490b3f5e5f518a764319dd9b3d62b7ec69d254659b0f6eef27818429d286",
+    "source": "bench/results/c2-H-rust-props-dev/results.json"
+  },
+  "rust-heldout": {
+    "baseline_observations": {
+      "loop-free:not attempted": 20,
+      "loop-free:proved": 82,
+      "loop-free:residual": 39,
+      "looping:not attempted": 319
+    },
+    "baseline_whole_state": {
+      "loop-free:not attempted": 20,
+      "loop-free:proved": 88,
+      "loop-free:residual": 33,
+      "looping:not attempted": 319
+    },
+    "functions_loopfree": {
+      "identity_sha256": "bd0fda3e696eb7721dde6c21b0cdd3b468b4b15e37812ea5b063abb8da5bfe34",
+      "items": 730
+    },
+    "pairs_loopfree": {
+      "identity_sha256": "ee1c1a77007a564204ecf361d7c4b20460040463330b58363ab84141c4af44f0",
+      "items": 141
+    },
+    "pairs_looping": {
+      "identity_sha256": "cd3e86494f00cd8034d9afeb451234d8df2684ff92ef6afe6fb66db3484f1556",
+      "items": 319
+    },
+    "report_sha256": "1b9849b0ab0a05cd82f895a926f3f7a896d4b1b841e8bf07fb8be0ed817ff947",
+    "source": "bench/results/c2-H-rust-props-heldout/results.json"
+  }
+}

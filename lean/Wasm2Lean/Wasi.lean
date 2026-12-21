@@ -30,7 +30,9 @@
 
   What is modelled is listed in `Fn`.  A call of any other import has no semantics
   (`unsupported`), it is never guessed.  Not modelled: symbolic and hard links, file
-  times, permissions and rights (every descriptor has every right), sockets, polling.
+  times, permissions and general rights enforcement, sockets, polling.
+  File growth is bounded by State.maxFileAllocationBytes (16 MiB by default).
+  This is a per-file model policy, not a bound on total host memory.
   A path is resolved lexically (`a/../b` is `b` even when `a` does not exist).
 
   This file is trusted for theorems stated against the model, and for nothing else:
@@ -49,6 +51,7 @@ def EACCES : Nat := 2
 def EBADF : Nat := 8
 def EEXIST : Nat := 20
 def EFAULT : Nat := 21
+def EFBIG : Nat := 22
 def EINVAL : Nat := 28
 def EISDIR : Nat := 31
 def ENAMETOOLONG : Nat := 37
@@ -99,6 +102,13 @@ structure State where
   files : List File
   /-- the directories below the preopened one -/
   dirs : List Path
+  /-- Host-observed directory sizes at the snapshot boundary, including `[]` for
+      the preopen. No POSIX filesystem allocation rule is assumed. -/
+  directorySizes : List (Path × Nat) := []
+  /-- Upper bound on each regular file's size after growth by write, pwrite,
+      set-size or allocate. A larger snapshot file can be read, overwritten
+      within its current length or shrunk without first raising the limit. -/
+  maxFileAllocationBytes : Nat := 16 * 1024 * 1024
   /-- the descriptor table: `fds[n]` is descriptor `n` -/
   fds : List (Option Fd)
   /-- name of the preopened directory (descriptor 3) -/
@@ -114,8 +124,10 @@ structure State where
 /-- The initial state: descriptors 0, 1, 2 are the standard streams and 3 is the
     preopened directory. -/
 def State.init (args env : List (List UInt8)) (stdin : List UInt8) (files : List File) (dirs : List Path := [])
-    (preopen : List UInt8 := [47]) (clock : Nat := 1700000000000000000) (rng : Nat := 0x9E3779B97F4A7C15) : State :=
+    (preopen : List UInt8 := [47]) (clock : Nat := 1700000000000000000) (rng : Nat := 0x9E3779B97F4A7C15)
+    (directorySizes : List (Path × Nat) := []) : State :=
   { args := args, env := env, stdin := stdin, stdout := [], stderr := [], files := files, dirs := dirs,
+    directorySizes := directorySizes,
     fds := [some ⟨.stdin, 0, false, false⟩, some ⟨.stdout, 0, false, false⟩, some ⟨.stderr, 0, false, false⟩,
             some ⟨.dir [], 0, false, true⟩],
     preopen := preopen, clock := clock, rng := rng, faults := 0 }
@@ -213,7 +225,11 @@ def pathOf (m : Mem) (s : State) (dirfd path n : Nat) : Except Nat Path :=
   match getFd s dirfd with
   | some ⟨.dir base, _, _, _⟩ =>
     match resolve base (splitPath ((List.range n).map fun i => m.byte (path + i))) with
-    | some p => .ok p
+    | some p =>
+      -- Splitting paths discards trailing separators. A final slash still
+      -- requires a directory, so e.g. unlink("file/") cannot delete "file".
+      if n > 0 ∧ m.byte (path + n - 1) = 47 ∧ (findFile s p).isSome then .error ENOTDIR
+      else .ok p
     | none => .error ENOTCAPABLE
   | some _ => .error ENOTDIR
   | none => .error EBADF
@@ -247,6 +263,11 @@ def fileWrite (s : State) (i at_ : Nat) (d : List UInt8) : State :=
   | some f => { s with files := s.files.set i { f with data := spliceAt f.data at_ d } }
   | none => s
 
+/-- Growth is checked on natural numbers, before materializing a sparse gap.
+    An already larger snapshot need not be copied or truncated on import. -/
+def growthAllowed (s : State) (f : File) (endPos : Nat) : Bool :=
+  decide (endPos ≤ s.maxFileAllocationBytes ∨ endPos ≤ f.data.length)
+
 /-- `fd_write(fd, iovs, iovs_len, nwritten)` -/
 def fdWrite (m : Mem) (s : State) (fd iovs n nw : Nat) : Out :=
   let d := gather m (iovecs m iovs n)
@@ -256,18 +277,26 @@ def fdWrite (m : Mem) (s : State) (fd iovs n nw : Nat) : Out :=
   | some ⟨.file i, pos, app, pre⟩ =>
     match s.files[i]? with
     | some f =>
+      if d.isEmpty then ⟨ESUCCESS, [(nw, le 4 0)], s, false⟩ else
       let at_ := if app then f.data.length else pos
+      if !growthAllowed s f (at_ + d.length) then fail s EFBIG else
       ⟨ESUCCESS, [(nw, le 4 d.length)], setFd (fileWrite s i at_ d) fd (some ⟨.file i, at_ + d.length, app, pre⟩), false⟩
     | none => fail s EBADF
   | _ => fail s EBADF
 
-/-- `fd_pwrite(fd, iovs, iovs_len, offset, nwritten)`: the position of the descriptor stays -/
+/-- `fd_pwrite(fd, iovs, iovs_len, offset, nwritten)`: the position of the descriptor stays.
+    Use the Linux append convention: for an append descriptor place the
+    bytes at EOF even when an explicit offset was supplied. -/
 def fdPwrite (m : Mem) (s : State) (fd iovs n off nw : Nat) : Out :=
   let d := gather m (iovecs m iovs n)
   match getFd s fd with
-  | some ⟨.file i, _, _, _⟩ =>
+  | some ⟨.file i, _, app, _⟩ =>
     match s.files[i]? with
-    | some _ => ⟨ESUCCESS, [(nw, le 4 d.length)], fileWrite s i off d, false⟩
+    | some f =>
+      if d.isEmpty then ⟨ESUCCESS, [(nw, le 4 0)], s, false⟩ else
+      let at_ := if app then f.data.length else off
+      if !growthAllowed s f (at_ + d.length) then fail s EFBIG else
+      ⟨ESUCCESS, [(nw, le 4 d.length)], fileWrite s i at_ d, false⟩
     | none => fail s EBADF
   | some ⟨.dir _, _, _, _⟩ => fail s EBADF
   | some _ => fail s ESPIPE
@@ -333,6 +362,16 @@ def fdClose (s : State) (fd : Nat) : Out :=
   | some _ => ⟨ESUCCESS, [], setFd s fd none, false⟩
   | none => fail s EBADF
 
+/-- `fd_renumber(from, to)` requires two open slots. Move the entire
+    descriptor, including its position, append flag and preopen metadata.
+    Replacing an open descriptor never unlinks its file. -/
+def fdRenumber (s : State) (src dst : Nat) : Out :=
+  match getFd s src, getFd s dst with
+  | some d, some _ =>
+    if src = dst then ⟨ESUCCESS, [], s, false⟩
+    else ⟨ESUCCESS, [], setFd (setFd s src none) dst (some d), false⟩
+  | _, _ => fail s EBADF
+
 /-- file types of the standard: unknown 0, directory 3, regular file 4 -/
 def filetype : FdKind → Nat
   | .dir _ => 3
@@ -346,7 +385,12 @@ def allRights : Nat := 0x3FFFFFFF
 def fdFdstatGet (s : State) (fd p : Nat) : Out :=
   match getFd s fd with
   | some d =>
-    ⟨ESUCCESS, [(p, le 2 (filetype d.kind) ++ le 2 (if d.append then 1 else 0) ++ le 4 0 ++ le 8 allRights ++ le 8 allRights)], s, false⟩
+    -- Directory descriptors reject seek and tell. Keep these two bits
+    -- available for inheritance by regular files opened below them.
+    let rights := match d.kind with
+      | .dir _ => allRights - (2 ^ 2 + 2 ^ 5)
+      | _ => allRights
+    ⟨ESUCCESS, [(p, le 2 (filetype d.kind) ++ le 2 (if d.append then 1 else 0) ++ le 4 0 ++ le 8 rights ++ le 8 allRights)], s, false⟩
   | none => fail s EBADF
 
 /-- `fd_fdstat_set_flags(fd, flags)`: only the append flag has a meaning in the model -/
@@ -355,17 +399,33 @@ def fdFdstatSetFlags (s : State) (fd flags : Nat) : Out :=
   | some d => ⟨ESUCCESS, [], setFd s fd (some { d with append := flags % 2 = 1 }), false⟩
   | none => fail s EBADF
 
-/-- a `filestat` record (64 bytes): device and inode 0, one link, times 0 -/
-def filestat (ft size : Nat) : List UInt8 :=
-  le 8 0 ++ le 8 0 ++ le 8 ft ++ le 8 1 ++ le 8 size ++ le 8 0 ++ le 8 0 ++ le 8 0
+/-- The synthetic filesystem uses zero for a directory without host metadata.
+    A provided size is a snapshot, not a claim about the backing filesystem's
+    allocation algorithm. -/
+def dirSize (s : State) (p : Path) : Nat :=
+  ((s.directorySizes.find? (fun e => e.1 == p)).map Prod.snd).getD 0
+
+/-- Drop snapshot sizes for directories whose membership changed. -/
+def forgetDirSizes (s : State) (ps : List Path) : State :=
+  { s with directorySizes := s.directorySizes.filter (fun e => !(ps.contains e.1)) }
+
+/-- Regular file slots are append-only, including after unlink. A slot plus
+    one is thus a persistent synthetic inode within this snapshot, including
+    across renames. Directories and streams still use zero. -/
+def fileInode (i : Nat) : Nat := i + 1
+
+/-- a `filestat` record (64 bytes): device 0, one link, times 0 -/
+def filestat (ft size : Nat) (inode : Nat := 0) : List UInt8 :=
+  le 8 0 ++ le 8 inode ++ le 8 ft ++ le 8 1 ++ le 8 size ++ le 8 0 ++ le 8 0 ++ le 8 0
 
 /-- `fd_filestat_get(fd, buf)` -/
 def fdFilestatGet (s : State) (fd p : Nat) : Out :=
   match getFd s fd with
   | some ⟨.file i, _, _, _⟩ =>
     match s.files[i]? with
-    | some f => ⟨ESUCCESS, [(p, filestat 4 f.data.length)], s, false⟩
+    | some f => ⟨ESUCCESS, [(p, filestat 4 f.data.length (fileInode i))], s, false⟩
     | none => fail s EBADF
+  | some ⟨.dir q, _, _, _⟩ => ⟨ESUCCESS, [(p, filestat 3 (dirSize s q))], s, false⟩
   | some d => ⟨ESUCCESS, [(p, filestat (filetype d.kind) 0)], s, false⟩
   | none => fail s EBADF
 
@@ -375,10 +435,30 @@ def fdFilestatSetSize (s : State) (fd size : Nat) : Out :=
   | some ⟨.file i, _, _, _⟩ =>
     match s.files[i]? with
     | some f =>
+      if !growthAllowed s f size then fail s EFBIG else
       ⟨ESUCCESS, [], { s with files := s.files.set i { f with data := f.data.take size ++ List.replicate (size - f.data.length) 0 } }, false⟩
     | none => fail s EBADF
   | some ⟨.dir _, _, _, _⟩ => fail s EBADF
   | some _ => fail s EINVAL
+  | none => fail s EBADF
+
+/-- `fd_allocate` on a virtual regular file. The allocated extent becomes part
+    of the logical file, zero-filled where it extends the file. Existing bytes
+    and the position of the descriptor are preserved. The model does not
+    reserve physical disk blocks; the bound is an explicit host resource policy. -/
+def fdAllocate (s : State) (fd off len : Nat) : Out :=
+  match getFd s fd with
+  | some ⟨.file i, _, _, _⟩ =>
+    match s.files[i]? with
+    | some f =>
+      let last := off + len
+      if len = 0 then fail s EINVAL
+      else if last ≤ f.data.length then ⟨ESUCCESS, [], s, false⟩
+      else if last ≤ s.maxFileAllocationBytes then fdFilestatSetSize s fd last
+      else fail s EFBIG
+    | none => fail s EBADF
+  | some ⟨.dir _, _, _, _⟩ => fail s EBADF
+  | some _ => fail s ESPIPE
   | none => fail s EBADF
 
 /-- `fd_prestat_get(fd, buf)`: tag 0 (directory) and the length of its name -/
@@ -419,7 +499,7 @@ def pathOpen (m : Mem) (s : State) (dirfd path n oflags fdflags p : Nat) : Out :
     | .none =>
       if ¬ creat ∨ wantDir ∨ ¬ isDir s q.dropLast then fail s ENOENT else
       let i := s.files.length
-      let s0 := { s with files := s.files ++ [⟨q, [], true⟩] }
+      let s0 := forgetDirSizes { s with files := s.files ++ [⟨q, [], true⟩] } [q.dropLast]
       let (fd, s1) := allocFd s0 ⟨.file i, 0, app, false⟩
       ⟨ESUCCESS, [(p, le 4 fd)], s1, false⟩
 
@@ -429,8 +509,8 @@ def pathFilestatGet (m : Mem) (s : State) (dirfd path n p : Nat) : Out :=
   | .error e => fail s e
   | .ok q =>
     match lookup s q with
-    | .dir => ⟨ESUCCESS, [(p, filestat 3 0)], s, false⟩
-    | .file i => ⟨ESUCCESS, [(p, filestat 4 ((s.files.getD i ⟨[], [], false⟩).data.length))], s, false⟩
+    | .dir => ⟨ESUCCESS, [(p, filestat 3 (dirSize s q))], s, false⟩
+    | .file i => ⟨ESUCCESS, [(p, filestat 4 ((s.files.getD i ⟨[], [], false⟩).data.length) (fileInode i))], s, false⟩
     | .none => fail s ENOENT
 
 /-- `path_unlink_file(fd, path, path_len)` -/
@@ -439,7 +519,9 @@ def pathUnlinkFile (m : Mem) (s : State) (dirfd path n : Nat) : Out :=
   | .error e => fail s e
   | .ok q =>
     match lookup s q with
-    | .file i => ⟨ESUCCESS, [], { s with files := s.files.set i { (s.files.getD i ⟨[], [], false⟩) with live := false } }, false⟩
+    | .file i =>
+      let st := { s with files := s.files.set i { (s.files.getD i ⟨[], [], false⟩) with live := false } }
+      ⟨ESUCCESS, [], forgetDirSizes st [q.dropLast], false⟩
     | .dir => fail s EISDIR
     | .none => fail s ENOENT
 
@@ -449,7 +531,9 @@ def pathCreateDirectory (m : Mem) (s : State) (dirfd path n : Nat) : Out :=
   | .error e => fail s e
   | .ok q =>
     match lookup s q with
-    | .none => if isDir s q.dropLast then ⟨ESUCCESS, [], { s with dirs := s.dirs ++ [q] }, false⟩ else fail s ENOENT
+    | .none => if isDir s q.dropLast then
+        ⟨ESUCCESS, [], forgetDirSizes { s with dirs := s.dirs ++ [q] } [q, q.dropLast], false⟩
+      else fail s ENOENT
     | _ => fail s EEXIST
 
 /-- `path_remove_directory(fd, path, path_len)` -/
@@ -461,13 +545,15 @@ def pathRemoveDirectory (m : Mem) (s : State) (dirfd path n : Nat) : Out :=
     | .dir =>
       if q = [] then fail s EINVAL else
       if nonEmpty s q then fail s ENOTEMPTY else
-      ⟨ESUCCESS, [], { s with dirs := s.dirs.filter fun d => !(d == q) }, false⟩
+      ⟨ESUCCESS, [], forgetDirSizes { s with dirs := s.dirs.filter fun d => !(d == q) } [q, q.dropLast], false⟩
     | .file _ => fail s ENOTDIR
     | .none => fail s ENOENT
 
 /-- everything named below `old` is named below `new` -/
 def moveTree (s : State) (old new : Path) : State :=
   { s with dirs := s.dirs.map (rebase old new),
+           directorySizes := (s.directorySizes.filter (fun e => e.1 != new)).map
+             (fun e => (rebase old new e.1, e.2)),
            files := s.files.map (fun f => if f.live then { f with path := rebase old new f.path } else f),
            fds := s.fds.map (fun d => match d with
              | some ⟨.dir p, a, b, c⟩ => some ⟨.dir (rebase old new p), a, b, c⟩
@@ -487,10 +573,12 @@ def pathRename (m : Mem) (s : State) (ofd opath on nfd npath nn : Nat) : Out :=
       | .file j =>
         if i = j then ⟨ESUCCESS, [], s, false⟩ else
         let fs := s.files.set j { (s.files.getD j ⟨[], [], false⟩) with live := false }
-        ⟨ESUCCESS, [], { s with files := fs.set i { (fs.getD i ⟨[], [], false⟩) with path := q } }, false⟩
+        ⟨ESUCCESS, [], forgetDirSizes
+          { s with files := fs.set i { (fs.getD i ⟨[], [], false⟩) with path := q } } [p.dropLast, q.dropLast], false⟩
       | .none =>
         if ¬ isDir s q.dropLast then fail s ENOENT else
-        ⟨ESUCCESS, [], { s with files := s.files.set i { (s.files.getD i ⟨[], [], false⟩) with path := q } }, false⟩
+        ⟨ESUCCESS, [], forgetDirSizes
+          { s with files := s.files.set i { (s.files.getD i ⟨[], [], false⟩) with path := q } } [p.dropLast, q.dropLast], false⟩
     | .dir =>
       if p = [] ∨ q = [] ∨ below p q then fail s EINVAL else
       match lookup s q with
@@ -498,22 +586,26 @@ def pathRename (m : Mem) (s : State) (ofd opath on nfd npath nn : Nat) : Out :=
       | .dir =>
         if p = q then ⟨ESUCCESS, [], s, false⟩ else
         if nonEmpty s q then fail s ENOTEMPTY else
-        ⟨ESUCCESS, [], moveTree { s with dirs := s.dirs.filter fun d => !(d == q) } p q, false⟩
+        ⟨ESUCCESS, [], forgetDirSizes
+          (moveTree { s with dirs := s.dirs.filter fun d => !(d == q) } p q) [p.dropLast, q.dropLast], false⟩
       | .none =>
-        if ¬ isDir s q.dropLast then fail s ENOENT else ⟨ESUCCESS, [], moveTree s p q, false⟩
+        if ¬ isDir s q.dropLast then fail s ENOENT else
+        ⟨ESUCCESS, [], forgetDirSizes (moveTree s p q) [p.dropLast, q.dropLast], false⟩
 
-/-- the entries of directory `d`: (name, file type), directories first, each kind in
-    the order of creation -/
-def entries (s : State) (d : Path) : List (List UInt8 × Nat) :=
-  ((s.dirs.filter fun p => p.dropLast == d && p != []).map fun p => (p.getLastD [], 3)) ++
-  ((s.files.filter fun f => f.live && f.path.dropLast == d && f.path != []).map fun f => (f.path.getLastD [], 4))
+/-- The entries of directory `d`: (name, file type, inode), directories
+    first, each kind in the order of creation. Assign inodes before filtering. -/
+def entries (s : State) (d : Path) : List (List UInt8 × Nat × Nat) :=
+  ((s.dirs.filter fun p => p.dropLast == d && p != []).map fun p => (p.getLastD [], 3, 0)) ++
+  (s.files.zipIdx.filterMap fun (f, i) =>
+    if f.live && f.path.dropLast == d && f.path != [] then some (f.path.getLastD [], 4, fileInode i)
+    else none)
 
 /-- the directory entries from number `k` on, as the standard lays them out: the number
     of the next entry (8 bytes), an inode (8), the length of the name (4), the type (1),
     three bytes of padding, the name -/
-def dirents : Nat → List (List UInt8 × Nat) → List UInt8
+def dirents : Nat → List (List UInt8 × Nat × Nat) → List UInt8
   | _, [] => []
-  | k, (name, ty) :: r => le 8 (k + 1) ++ le 8 (k + 1) ++ le 4 name.length ++ le 1 ty ++ [0, 0, 0] ++ name ++ dirents (k + 1) r
+  | k, (name, ty, inode) :: r => le 8 (k + 1) ++ le 8 inode ++ le 4 name.length ++ le 1 ty ++ [0, 0, 0] ++ name ++ dirents (k + 1) r
 
 /-- `fd_readdir(fd, buf, buf_len, cookie, bufused)`: as many entries as fit, the last
     one cut when the buffer ends -/
@@ -575,8 +667,8 @@ def fdNop (s : State) (fd : Nat) : Out :=
 
 inductive Fn
   | argsGet | argsSizesGet | environGet | environSizesGet | clockResGet | clockTimeGet
-  | fdAdvise | fdClose | fdDatasync | fdFdstatGet | fdFdstatSetFlags | fdFilestatGet | fdFilestatSetSize
-  | fdPread | fdPrestatGet | fdPrestatDirName | fdPwrite | fdRead | fdReaddir | fdSeek | fdSync | fdTell | fdWrite
+  | fdAdvise | fdAllocate | fdClose | fdDatasync | fdFdstatGet | fdFdstatSetFlags | fdFilestatGet | fdFilestatSetSize
+  | fdPread | fdPrestatGet | fdPrestatDirName | fdPwrite | fdRead | fdReaddir | fdRenumber | fdSeek | fdSync | fdTell | fdWrite
   | pathCreateDirectory | pathFilestatGet | pathOpen | pathRemoveDirectory | pathRename | pathUnlinkFile
   | procExit | randomGet | schedYield
   deriving DecidableEq, Repr
@@ -584,11 +676,11 @@ inductive Fn
 def Fn.names : List (String × Fn) :=
   [("args_get", .argsGet), ("args_sizes_get", .argsSizesGet), ("environ_get", .environGet),
    ("environ_sizes_get", .environSizesGet), ("clock_res_get", .clockResGet), ("clock_time_get", .clockTimeGet),
-   ("fd_advise", .fdAdvise), ("fd_close", .fdClose), ("fd_datasync", .fdDatasync), ("fd_fdstat_get", .fdFdstatGet),
+   ("fd_advise", .fdAdvise), ("fd_allocate", .fdAllocate), ("fd_close", .fdClose), ("fd_datasync", .fdDatasync), ("fd_fdstat_get", .fdFdstatGet),
    ("fd_fdstat_set_flags", .fdFdstatSetFlags), ("fd_filestat_get", .fdFilestatGet),
    ("fd_filestat_set_size", .fdFilestatSetSize), ("fd_pread", .fdPread),
    ("fd_prestat_get", .fdPrestatGet), ("fd_prestat_dir_name", .fdPrestatDirName), ("fd_pwrite", .fdPwrite),
-   ("fd_read", .fdRead), ("fd_readdir", .fdReaddir),
+   ("fd_read", .fdRead), ("fd_readdir", .fdReaddir), ("fd_renumber", .fdRenumber),
    ("fd_seek", .fdSeek), ("fd_sync", .fdSync), ("fd_tell", .fdTell), ("fd_write", .fdWrite),
    ("path_create_directory", .pathCreateDirectory), ("path_filestat_get", .pathFilestatGet),
    ("path_open", .pathOpen), ("path_remove_directory", .pathRemoveDirectory), ("path_rename", .pathRename),
@@ -607,6 +699,7 @@ def Fn.table : List (List Nat × Fn) :=
    ([99, 108, 111, 99, 107, 95, 114, 101, 115, 95, 103, 101, 116], .clockResGet),
    ([99, 108, 111, 99, 107, 95, 116, 105, 109, 101, 95, 103, 101, 116], .clockTimeGet),
    ([102, 100, 95, 97, 100, 118, 105, 115, 101], .fdAdvise),
+   ([102, 100, 95, 97, 108, 108, 111, 99, 97, 116, 101], .fdAllocate),
    ([102, 100, 95, 99, 108, 111, 115, 101], .fdClose),
    ([102, 100, 95, 100, 97, 116, 97, 115, 121, 110, 99], .fdDatasync),
    ([102, 100, 95, 102, 100, 115, 116, 97, 116, 95, 103, 101, 116], .fdFdstatGet),
@@ -619,6 +712,7 @@ def Fn.table : List (List Nat × Fn) :=
    ([102, 100, 95, 112, 119, 114, 105, 116, 101], .fdPwrite),
    ([102, 100, 95, 114, 101, 97, 100], .fdRead),
    ([102, 100, 95, 114, 101, 97, 100, 100, 105, 114], .fdReaddir),
+   ([102, 100, 95, 114, 101, 110, 117, 109, 98, 101, 114], .fdRenumber),
    ([102, 100, 95, 115, 101, 101, 107], .fdSeek),
    ([102, 100, 95, 115, 121, 110, 99], .fdSync),
    ([102, 100, 95, 116, 101, 108, 108], .fdTell),
@@ -672,6 +766,7 @@ def access (fn : Fn) (args : List Value) (m : Mem) (s : State) : Option Access :
   | .clockResGet, [.i32 _, .i32 p] => some { writes := [(p.toNat, 8)] }
   | .clockTimeGet, [.i32 _, .i64 _, .i32 p] => some { writes := [(p.toNat, 8)] }
   | .fdAdvise, [.i32 _, .i64 _, .i64 _, .i32 _] => some {}
+  | .fdAllocate, [.i32 _, .i64 _, .i64 _] => some {}
   | .fdClose, [.i32 _] => some {}
   | .fdDatasync, [.i32 _] => some {}
   | .fdFdstatGet, [.i32 _, .i32 p] => some { writes := [(p.toNat, 24)] }
@@ -693,6 +788,7 @@ def access (fn : Fn) (args : List Value) (m : Mem) (s : State) : Option Access :
       some { reads := [(iovs.toNat, 8 * n.toNat)], writes := iovecs m iovs.toNat n.toNat ++ [(nr.toNat, 4)] }
     else some { reads := [(iovs.toNat, 8 * n.toNat)] }
   | .fdReaddir, [.i32 _, .i32 buf, .i32 len, .i64 _, .i32 used] => some { writes := [(buf.toNat, len.toNat), (used.toNat, 4)] }
+  | .fdRenumber, [.i32 _, .i32 _] => some {}
   | .fdSeek, [.i32 _, .i64 _, .i32 _, .i32 p] => some { writes := [(p.toNat, 8)] }
   | .fdSync, [.i32 _] => some {}
   | .fdTell, [.i32 _, .i32 p] => some { writes := [(p.toNat, 8)] }
@@ -724,6 +820,7 @@ def call (fn : Fn) (args : List Value) (m : Mem) (s : State) : Option Out :=
   | .clockResGet, [.i32 id, .i32 p] => some (clockResGet s id.toNat p.toNat)
   | .clockTimeGet, [.i32 id, .i64 _, .i32 p] => some (clockTimeGet s id.toNat p.toNat)
   | .fdAdvise, [.i32 fd, .i64 _, .i64 _, .i32 _] => some (fdNop s fd.toNat)
+  | .fdAllocate, [.i32 fd, .i64 off, .i64 len] => some (fdAllocate s fd.toNat off.toNat len.toNat)
   | .fdClose, [.i32 fd] => some (fdClose s fd.toNat)
   | .fdDatasync, [.i32 fd] => some (fdNop s fd.toNat)
   | .fdFdstatGet, [.i32 fd, .i32 p] => some (fdFdstatGet s fd.toNat p.toNat)
@@ -739,6 +836,7 @@ def call (fn : Fn) (args : List Value) (m : Mem) (s : State) : Option Out :=
   | .fdRead, [.i32 fd, .i32 iovs, .i32 n, .i32 nr] => some (fdRead m s fd.toNat iovs.toNat n.toNat nr.toNat)
   | .fdReaddir, [.i32 fd, .i32 buf, .i32 len, .i64 ck, .i32 used] =>
     some (fdReaddir s fd.toNat buf.toNat len.toNat ck.toNat used.toNat)
+  | .fdRenumber, [.i32 src, .i32 dst] => some (fdRenumber s src.toNat dst.toNat)
   | .fdSeek, [.i32 fd, .i64 off, .i32 wh, .i32 p] => some (fdSeek s fd.toNat off wh.toNat p.toNat)
   | .fdSync, [.i32 fd] => some (fdNop s fd.toNat)
   | .fdTell, [.i32 fd, .i32 p] => some (fdTell s fd.toNat p.toNat)

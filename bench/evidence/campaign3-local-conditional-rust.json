@@ -1,0 +1,172 @@
+{
+  "candidate": "d73caa50567f411e60aa49a39dfe4360dea76e4f",
+  "slice": "s_num repeated held-out cases",
+  "baseline_proved_on_slice_targets": 0,
+  "targets": 6,
+  "proved_without_added_assumptions": 0,
+  "proved_only_with_added_assumptions": 6,
+  "rows": [
+    {
+      "a": "rust/s_num/rustc-O1",
+      "b": "rust/s_num/rustc-O3",
+      "export": "f32_mix",
+      "status": "residual",
+      "derivation": null,
+      "theorem": "Equiv_E_rust_s_num_rustc_O1__E_rust_s_num_rustc_O3.eqv0",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "extra_assumptions": {},
+      "conditional_projection": {
+        "status": "proved",
+        "derivation": "whole-state projection",
+        "theorem": "Equiv_E_rust_s_num_rustc_O1__E_rust_s_num_rustc_O3.eqobs0",
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "extra_assumptions": {
+          "tied": "[(0, 0), (1, 1)]"
+        }
+      }
+    },
+    {
+      "a": "rust/s_num/rustc-O1",
+      "b": "rust/s_num/rustc-O3",
+      "export": "rounding",
+      "status": "residual",
+      "derivation": null,
+      "theorem": "Equiv_E_rust_s_num_rustc_O1__E_rust_s_num_rustc_O3.eqv6",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "extra_assumptions": {},
+      "conditional_projection": {
+        "status": "proved",
+        "derivation": "whole-state projection",
+        "theorem": "Equiv_E_rust_s_num_rustc_O1__E_rust_s_num_rustc_O3.eqobs6",
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "extra_assumptions": {
+          "tied": "[(0, 0), (1, 1)]"
+        }
+      }
+    },
+    {
+      "a": "rust/s_num/rustc-O1",
+      "b": "rust/s_num/rustc-Os-lto",
+      "export": "f32_mix",
+      "status": "residual",
+      "derivation": null,
+      "theorem": "Equiv_E_rust_s_num_rustc_O1__E_rust_s_num_rustc_Os_lto.eqv0",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "extra_assumptions": {},
+      "conditional_projection": {
+        "status": "proved",
+        "derivation": "whole-state projection",
+        "theorem": "Equiv_E_rust_s_num_rustc_O1__E_rust_s_num_rustc_Os_lto.eqobs0",
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "extra_assumptions": {
+          "tied": "[(0, 0), (1, 1)]"
+        }
+      }
+    },
+    {
+      "a": "rust/s_num/rustc-O1",
+      "b": "rust/s_num/rustc-Os-lto",
+      "export": "rounding",
+      "status": "residual",
+      "derivation": null,
+      "theorem": "Equiv_E_rust_s_num_rustc_O1__E_rust_s_num_rustc_Os_lto.eqv6",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "extra_assumptions": {},
+      "conditional_projection": {
+        "status": "proved",
+        "derivation": "whole-state projection",
+        "theorem": "Equiv_E_rust_s_num_rustc_O1__E_rust_s_num_rustc_Os_lto.eqobs6",
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "extra_assumptions": {
+          "tied": "[(0, 0), (1, 1)]"
+        }
+      }
+    },
+    {
+      "a": "rust/s_num/rustc-O3",
+      "b": "rust/s_num/rustc-Os-lto",
+      "export": "f32_mix",
+      "status": "residual",
+      "derivation": null,
+      "theorem": "Equiv_E_rust_s_num_rustc_O3__E_rust_s_num_rustc_Os_lto.eqv0",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "extra_assumptions": {},
+      "conditional_projection": {
+        "status": "proved",
+        "derivation": "whole-state projection",
+        "theorem": "Equiv_E_rust_s_num_rustc_O3__E_rust_s_num_rustc_Os_lto.eqobs0",
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "extra_assumptions": {
+          "tied": "[(0, 0), (1, 1)]"
+        }
+      }
+    },
+    {
+      "a": "rust/s_num/rustc-O3",
+      "b": "rust/s_num/rustc-Os-lto",
+      "export": "rounding",
+      "status": "residual",
+      "derivation": null,
+      "theorem": "Equiv_E_rust_s_num_rustc_O3__E_rust_s_num_rustc_Os_lto.eqv6",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "extra_assumptions": {},
+      "conditional_projection": {
+        "status": "proved",
+        "derivation": "whole-state projection",
+        "theorem": "Equiv_E_rust_s_num_rustc_O3__E_rust_s_num_rustc_Os_lto.eqobs6",
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "extra_assumptions": {
+          "tied": "[(0, 0), (1, 1)]"
+        }
+      }
+    }
+  ]
+}

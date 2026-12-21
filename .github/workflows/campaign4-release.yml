@@ -1,0 +1,83 @@
+name: Distribution and installed proof
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, campaign3/wasi-fidelity]
+    paths:
+      - .github/workflows/campaign4-release.yml
+      - tools/build_release.py
+      - tools/check_release.py
+      - tools/release-requirements.txt
+      - bench/test_release.py
+      - bench/test_wheel_setup.py
+      - bench/test_setup_check.py
+      - docs/tutorial/Answer.lean
+      - README.md
+      - LICENSE
+      - pyproject.toml
+      - 'wasm2lean/**'
+      - 'lean/*.lean'
+      - 'lean/Wasm2Lean/**'
+      - 'lean/lean-toolchain'
+      - 'lean/lake*'
+  pull_request:
+    paths:
+      - .github/workflows/campaign4-release.yml
+      - 'tools/*release*'
+      - 'bench/test_release.py'
+      - 'bench/test_wheel_setup.py'
+      - 'bench/test_setup_check.py'
+      - 'docs/tutorial/Answer.lean'
+      - 'README.md'
+      - 'LICENSE'
+      - 'pyproject.toml'
+      - 'wasm2lean/**'
+      - 'lean/**'
+permissions:
+  contents: read
+concurrency:
+  group: package-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  package:
+    if: github.event_name != 'pull_request' || github.head_ref != 'campaign3/wasi-fidelity'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check payload, repeatability and failure handling
+        run: |
+          python3 -m pip install -r tools/release-requirements.txt
+          python3 -m unittest bench.test_release bench.test_wheel_setup bench.test_setup_check
+      - name: Install elan
+        run: |
+          curl -fsSL --retry 5 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build from source and prove the example from a clean installation
+        run: python3 -m tools.check_release --package-only "$RUNNER_TEMP/package"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+      - name: Exercise the minimum supported Python outside the checkout
+        run: |
+          cd "$RUNNER_TEMP"
+          unset PYTHONPATH
+          python3 -m venv oldest
+          oldest/bin/python -m pip install --no-index --no-deps package/*.whl
+          oldest/bin/wasm2lean --version
+          export XDG_CACHE_HOME="$RUNNER_TEMP/oldest-cache"
+          oldest/bin/wasm2lean setup --source-only
+          printf '\000asm\001\000\000\000' > empty.wasm
+          oldest/bin/wasm2lean lift empty.wasm -o Empty.lean
+          test -s Empty.lean
+      - uses: actions/upload-artifact@v4
+        with:
+          name: distribution-${{ github.sha }}
+          path: ${{ runner.temp }}/package/
+          if-no-files-found: error

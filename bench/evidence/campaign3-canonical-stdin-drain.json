@@ -1,0 +1,39 @@
+{
+  "toolchain": "Lean 4.37.1",
+  "raw_sha256": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+  "scope": [
+    17,
+    47,
+    767,
+    768,
+    777,
+    778
+  ],
+  "proofs": [
+    "next_ready",
+    "quiet_frame_byte_after_read",
+    "quiet_frame_byte_after_write",
+    "drains_to_actual_outer_eof",
+    "outer_done_to_cleanup",
+    "drains_to_cleanup"
+  ],
+  "allowed_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "max_read_chunk_bytes": 65536,
+  "proves": "finite input is copied byte-for-byte by exact default n175 through n108; if no outer inputs remain and the original buffered flag is zero, the checked result reaches n130 with the flag preserved and stdout exact",
+  "premises": [
+    "ready fixed header",
+    "modeled successful stdin/stdout descriptors",
+    "fuel budget greater than ceil(input bytes / 65536)",
+    "cleanup continuation requires no remaining input and zero buffered flag"
+  ],
+  "open": [
+    "prove startup establishes ready header and outer premises",
+    "run cleanup and top-level normal return",
+    "stdout short write/error beyond modeled stdout",
+    "independent replay of new composition"
+  ]
+}

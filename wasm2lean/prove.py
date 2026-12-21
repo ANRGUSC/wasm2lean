@@ -580,7 +580,7 @@ def data_hyps(PA, PB):
     return binders, names
 
 
-def equiv_command(PA, PB, idx, label, fa, fb):
+def equiv_command(PA, PB, idx, label, fa, fb, *, memory=False):
     """(Lean command, '') for one pair, or (None, reason not attempted)"""
     A, B = PA.ml, PB.ml
     da, db = PA.info[fa], PB.info[fb]
@@ -589,12 +589,34 @@ def equiv_command(PA, PB, idx, label, fa, fb):
     for side, P, f, d in (('first', PA, fa, da), ('second', PB, fb, db)):
         if not d['ok']:
             return None, '%s build: %s' % (side, d['why'])
-    ps, _ = A.m.func_type(fa)
+    ps, rs = A.m.func_type(fa)
     ga = ['g%d' % i for i in range(len(A.gtys))]
     gb = ['h%d' % i for i in range(len(B.gtys))]
     binders = ['{σ : Type} (host : Host σ) (fuel fuel\' : Nat) (mem : Mem) (w : World σ)']
     binders += ['(%s : %s)' % (v, LEAN_TY[t]) for v, t in zip(ga, A.gtys)]
     ka, kb = da['K'], db['K']
+    if memory:
+        # Preserve the branching structure of the .sx trees, before .obsx
+        # simplifies them. Prove equal memory and observations while selecting
+        # NO output globals. Both sets of inputs remain universally quantified.
+        # No extra premises (even data or minimum memory) are offered here.
+        if ka or kb or not any(t in ('f32', 'f64') for t in (*ps, *rs)):
+            return None, 'memory projection targets frameless floating-point signatures'
+        binders += ['(%s : %s)' % (v, LEAN_TY[t]) for v, t in zip(gb, B.gtys)]
+        binders += ['(a%d : %s)' % (i, LEAN_TY[t]) for i, t in enumerate(ps)]
+        args = ['a%d' % i for i in range(len(ps))]
+
+        def side(ml, f, fuel, depth, gs):
+            fn = f'{ml.name}.{ml.lifters[f].F}'
+            call = ' '.join([fn, 'host', f'({fuel} + {depth})', 'mem', 'w', *gs, *args])
+            return f'FRes.state 0 0 [] [] ({call})', fn + '.sx'
+
+        a, sa = side(A, fa, 'fuel', da['D'], ga)
+        b, sb = side(B, fb, "fuel'", db['D'], gb)
+        return (f'set_option maxHeartbeats {HEARTBEATS} in\n'
+                f'w2l_summary eqmem{idx} {" ".join(binders)} :\n'
+                f'    ({a} = {b}) := by\n  w2l_eqs [{sa}, {sb}]\n'
+                f'#print axioms eqmem{idx}'), ''
     if ka > 0 and kb > 0:
         gb[PB.sp] = ga[PA.sp]            # both frames hang below the same stack pointer
     # the globals that correspond start equal (the stack pointer as above, the others as
@@ -753,17 +775,20 @@ def equiv_file(PA, PB, pairs, name, state=True):
     n = sum(x.count('\n') + 1 for x in lines)
     tied, tied_sp = {}, {}
     for idx, (label, fa, fb) in enumerate(pairs):
-        for key, mk in ((idx, equiv_command), (('state', idx), state_command if state else None)):
-            if mk is None:
-                continue
-            cmd, why = mk(PA, PB, idx, label, fa, fb)
+        args = (PA, PB, idx, label, fa, fb)
+        attempts = [(idx, equiv_command(*args))]
+        if state:
+            attempts += [(('state', idx), state_command(*args)),
+                         (('memory', idx), equiv_command(*args, memory=True))]
+        for key, (cmd, why) in attempts:
+            memory = key == ('memory', idx)
             if cmd is None:
                 skipped[key] = why
                 continue
             m = re.search(r'^-- globals that start equal besides the stack pointer \(first build, second build\): (.*)$', cmd, re.M)
             if m:
                 tied[key] = m.group(1)
-            if mk is state_command:
+            if key == ('state', idx):
                 m = re.search(r'globals compared \(first build, second build\): (\[.*?\])', cmd)
                 if m and m.group(1) != '[]':
                     tied[key] = m.group(1)
@@ -774,10 +799,36 @@ def equiv_file(PA, PB, pairs, name, state=True):
             spans[key] = (n + 1, n + k)
             lines += [cmd, '']
             n += k + 1
+            if key == ('state', idx) or memory:
+                # An optional, separately audited theorem. Do not let a projection
+                # failure affect the original whole-state verdict.
+                check, source, target = ('project_mem', 'eqmem', 'eqmobs') if memory else ('project', 'eqs', 'eqobs')
+                spans[check, idx] = (n + 1, n + 1)
+                lines += [f'w2l_project_obs {source}{idx} as {target}{idx}', '']
+                n += 2
     lines.append('end %s' % name)
     # Each comparison runs in its own worker. Never share the hypotheses of
     # concurrent comparisons via attributes on the function object.
     return '\n'.join(lines) + '\n', spans, skipped, tied, tied_sp
+
+
+def promote_observation(direct, whole_state, theorem, axioms, *, route='whole-state projection'):
+    """Keep the two proof routes visible; never silently drop state assumptions."""
+    if whole_state.get('status') != 'proved' or not axioms_ok(axioms):
+        return direct
+    projected = {
+        'status': 'proved', 'derivation': route,
+        'theorem': theorem, 'axioms': axioms, 'kernel_only': set(axioms) <= STD,
+        **{k: whole_state.get(k) or [] for k in ('hyps', 'named', 'data')},
+        **{k: whole_state[k] for k in ('tied', 'tied_sp') if whole_state.get(k)},
+    }
+    # In this narrowly safe case the whole-state proof has no extra constraint
+    # or tied initial globals, so the projection can replace the direct verdict.
+    # Otherwise provide the valid conditional theorem alongside the original result.
+    scope_fields = ('hyps', 'named', 'data', 'tied', 'tied_sp')
+    if direct.get('status') != 'proved' and all(not projected.get(k) for k in scope_fields):
+        return {**projected, 'direct': direct}
+    return {**direct, 'projection': projected}
 
 
 def run_equiv(repA, repB, pairs, outdir, timeout=1800, mutate=None, name=None, state=True):
@@ -841,9 +892,24 @@ def run_equiv(repA, repB, pairs, outdir, timeout=1800, mutate=None, name=None, s
     for idx, (label, fa, fb) in enumerate(pairs):
         e = {'label': label, 'a': fa, 'b': fb,
              'kind': 'looping' if (PA.loops.get(fa) or PB.loops.get(fb)) else 'loop-free'}
-        e.update(one(idx, 'eqv%d' % idx))
+        direct = one(idx, 'eqv%d' % idx)
         if state:
-            e['state'] = one(('state', idx), 'eqs%d' % idx)
+            st = one(('state', idx), 'eqs%d' % idx)
+            scope = spans.get(('project_mem', idx))
+            if (scope and direct['status'] == 'residual'
+                    and not any(scope[0] <= ln <= scope[1] for ln in bad)):
+                mem = one(('memory', idx), f'eqmem{idx}')
+                theorem = f'{name}.eqmobs{idx}'
+                direct = promote_observation(direct, mem, theorem, ax.get(theorem),
+                                             route='independent-globals memory projection')
+            scope = spans.get(('project', idx))
+            theorem = f'{name}.eqobs{idx}'
+            axioms = ax.get(theorem)
+            if (scope and usable and not timed_out and not any(scope[0] <= ln <= scope[1] for ln in bad)
+                    and axioms is not None):
+                direct = promote_observation(direct, st, theorem, axioms)
+            e['state'] = st
+        e.update(direct)
         out['pairs'].append(e)
     return out
 
@@ -988,6 +1054,11 @@ def say_function(a, ml, rep, f, props):
                 if v.get('why'):
                     print('  ' + v['why'][:1200].replace('\n', '\n  '))
             continue
+        if prop == 'terminates' and e.get(key, {}).get('derivation') == 'call-depth':
+            from .depth import describe
+            describe(shown, e[key])
+            cells[prop] = 'proved'
+            continue
         if not e['attempted']:
             ok = False
             cells[prop] = 'not attempted'
@@ -1044,13 +1115,21 @@ def main_prove(argv):
     ap.add_argument('-d', '--dir', default=os.path.join(C.LEAN_DIR, 'Generated'), help='where the Lean files go')
     ap.add_argument('-j', '--jobs', type=int, default=2)
     ap.add_argument('--timeout', type=int, default=1800)
+    ap.add_argument('--managed-table', action='store_true',
+                    help='terminates only. Assume the host handles indirect calls without returning .oof')
     ap.add_argument('--report', default=None, help='write a JSON report here')
     a = ap.parse_args(argv)
+    if a.managed_table and a.prop != 'terminates':
+        ap.error('--managed-table requires terminates')
     if not os.path.exists(a.wasm):
         ap.error('no such file: %s' % a.wasm)
     if (a.func is None) != bool(a.exports):
         ap.error('name a function, or give --exports for every exported function')
-    ml = ModuleLifter(open(a.wasm, 'rb').read(), a.name or lean_name(a.wasm))
+    from . import depth
+    cls = depth.DepthLifter if a.prop in ('terminates', 'all') else ModuleLifter
+    with open(a.wasm, 'rb') as stream:
+        kwargs = {'managed_table': True} if a.managed_table else {}
+        ml = cls(stream.read(), a.name or lean_name(a.wasm), **kwargs)
     nimp = ml.m.n_imported_funcs
     if a.exports:
         fs = sorted(set(i for n, k, i in ml.m.exports if k == 0 and i >= nimp))
@@ -1061,6 +1140,18 @@ def main_prove(argv):
     for f in fs:
         if not nimp <= f < nimp + len(ml.m.funcs):
             sys.exit('wasm2lean: function %d is an import or does not exist' % f)
+    from .runtime import require_library
+    require_library()
+    if isinstance(ml, depth.DepthLifter):
+        ml.candidates = depth.select(ml.candidates, fs)
+        if a.managed_table and not all(f in ml.candidates for f in fs):
+            sys.exit('NOT PROVED: managed table bounds require acyclic direct calls without loops or imports')
+        if a.prop == 'terminates' and all(f in ml.candidates for f in fs):
+            report, ok = depth.cli(ml, fs, os.path.abspath(a.dir), a.jobs, a.timeout)
+            if a.report:
+                with open(a.report, 'w') as stream:
+                    json.dump(dict(report, module=a.wasm), stream, indent=1)
+            sys.exit(0 if ok else 1)
     only = set()
     for f in fs:
         only |= closure(ml.m, f)
@@ -1068,6 +1159,12 @@ def main_prove(argv):
     if not rep['certified']:
         print('NOT PROVED: the lifted module was not certified, nothing is claimed')
         sys.exit(1)
+    if isinstance(ml, depth.DepthLifter):
+        for f, bound in depth.verdicts(ml, rep['check']).items():
+            row = rep['functions'][f]
+            row['symbolic_termination'] = row.get('terminates', {'status': 'not attempted'})
+            row['terminates'] = bound
+            row['fuel'] = bound['fuel']
     props = ['no-trap', 'terminates', 'frame'] if a.prop == 'all' else [a.prop]
     allok, table = True, []
     for f in fs:
@@ -1093,12 +1190,16 @@ def report_equiv(pairs):
     """Report the two independent proof attempts. Exit status uses observations."""
     for e in pairs:
         print('  %s' % e['label'])
-        for label, v in [('Observations', e), ('Whole state', e.get('state'))]:
+        rows = [('Observations', e), ('Whole state', e.get('state'))]
+        if e['status'] != 'proved':
+            rows.append(('Observation projection (whole-state assumptions)', e.get('projection')))
+        for label, v in rows:
             if not v:
                 continue
             status = v['status']
             if status == 'proved':
-                print('    %s: PROVED; %s' % (label, say_axioms(v)))
+                route = ' via ' + v['derivation'] if v.get('derivation') else ''
+                print('    %s: PROVED%s; %s' % (label, route, say_axioms(v)))
             elif status == 'not attempted':
                 print('    %s: NOT ATTEMPTED (%s)' % (label, v['why']))
                 continue
@@ -1155,6 +1256,8 @@ def main_equiv(argv):
         pairs = [p for p in pairs if p[0] in a.func]
     if not pairs:
         sys.exit('wasm2lean: the two modules export no function under the same name')
+    from .runtime import require_library
+    require_library()
     reps = []
     for ml, col in zip(mls, (1, 2)):
         only = set()

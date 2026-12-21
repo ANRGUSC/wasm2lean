@@ -1,0 +1,127 @@
+"""Rebuild and exercise the distribution. Production also requires fresh canonical cat replay."""
+import argparse
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import venv
+
+from tools.build_release import ROOT, build, git, require
+from wasm2lean import __version__
+from wasm2lean.runtime import _fingerprint
+
+EXAMPLE = 'ccf59f0f7a7625ee380ed228905aadfa11072ac14cea1c53d1e7f3953d4d48c6'
+CAT = '316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0'
+THEOREM = 'CatCanonical.copies_stdin'
+# Fill this only after reviewing the exact theorem statement and its host assumptions.
+REVIEWED_CAT_SOURCE = None
+
+
+def digest(file):
+    return sha256(file.read_bytes()).hexdigest()
+
+
+def prerequisites(version, wasm):
+    failures = []
+    if version != '0.3.0':
+        failures.append(f'expected final version 0.3.0, found {version}')
+    proof = ROOT / 'bench/adopt-cat/CatCanonical.lean'
+    if not REVIEWED_CAT_SOURCE or not proof.is_file() or digest(proof) != REVIEWED_CAT_SOURCE:
+        failures.append(f'no matching reviewed source for {THEOREM}')
+    if not wasm or not wasm.is_file() or digest(wasm) != CAT:
+        failures.append(f'provide --cat with canonical Wasm SHA-256 {CAT}')
+    return failures
+
+
+def check_guest(receipt, revision):
+    require(receipt['revision'] == revision and receipt['raw_sha256'] == CAT,
+            'guest replay used a different revision or input')
+    require(receipt['whole_guest_proved'] is True and THEOREM in receipt['checked_names']
+            and REVIEWED_CAT_SOURCE and receipt['source_sha256']['CatCanonical.lean'] == REVIEWED_CAT_SOURCE,
+            'missing reviewed whole-guest proof')
+    counts = {'Coreutils': receipt['lift_audit']['theorems']}
+    counts.update({ns: row['theorems'] for ns, row in receipt['namespaces'].items()})
+    require('CatCanonical' in counts and all(type(n) is int and n > 0 for n in counts.values()),
+            'missing Lean namespace audit')
+    row, = receipt['nanoda']
+    require(row['module'] == 'CatReplay' and row['ok'] is True and type(row['rc']) is int and row['rc'] == 0
+            and type(row['declarations']) is int and row['declarations'] >= sum(counts.values())
+            and row['namespace_theorems'] == counts, 'incomplete independent replay')
+
+
+def install(out, report):
+    """The default wheel cache and working directory must both start empty."""
+    with tempfile.TemporaryDirectory(prefix='wasm2lean-install-') as tmp:
+        work = Path(tmp)
+        env = {k: v for k, v in os.environ.items() if k not in
+               ('PYTHONPATH', 'PYTHONHOME', 'WASM2LEAN_LEAN_DIR', 'LEAN_PATH', 'ELAN_TOOLCHAIN')}
+        env.update(XDG_CACHE_HOME=str(work / 'cache'), PYTHONNOUSERSITE='1')
+        venv.EnvBuilder(with_pip=True).create(work / 'env')
+        python, cli = work / 'env/bin/python', work / 'env/bin/wasm2lean'
+        wheel, = out.glob('*.whl')
+        for name, expected in report['sha256'].items():
+            require(digest(out / name) == expected, f'changed distribution file {name}')
+
+        def run(*args):
+            subprocess.run(args, cwd=work, env=env, check=True)
+
+        run(python, '-Im', 'pip', 'install', '--no-index', '--no-deps', wheel)
+        run(python, '-Im', 'pip', 'check')
+        actual = subprocess.check_output([cli, '--version'], cwd=work, env=env, text=True)
+        require(actual.strip() == 'wasm2lean ' + report['version'], 'wrong installed version')
+        run(cli, 'setup')
+        project_hash = _fingerprint(ROOT / 'lean')
+        runtime = work / 'cache/wasm2lean' / project_hash
+        setup = json.loads(subprocess.check_output([cli, 'setup', '--check'], cwd=work, env=env))
+        require(Path(setup['project']) == runtime.resolve() and setup['toolchain'] == report['lean']
+                and setup['project_sha256'] == project_hash, 'wrong Lean cache payload or toolchain')
+        run(cli, 'quickstart', '-d', 'first proof')
+        example = work / 'first proof'
+        lift = json.loads((example / 'lift.json').read_text())
+        require(digest(example / 'example.wasm') == EXAMPLE and lift['check']['certified'] is True
+                and lift['check']['scope'] == 'module' and lift['input_identity']['raw_sha256'] == EXAMPLE
+                and lift['claim']['project_sha256'] == project_hash, 'wrong quickstart certificate')
+        source = digest(ROOT / 'docs/tutorial/Answer.lean')
+        run(cli, 'lean', example / 'Answer.lean', '-d', example / 'cert',
+            '--expect-source-sha256', source, '--require-kernel', 'Answer.returns42')
+        return dict(theorem='Answer.returns42', source_sha256=source, input_sha256=EXAMPLE,
+                    claim_sha256=lift['claim_sha256'], project_sha256=project_hash,
+                    lean_version=setup['lean_version'], runners=setup['runners'])
+
+
+def check(out, package_only, wasm):
+    if not package_only:
+        failures = prerequisites(__version__, wasm)
+        if failures:
+            raise ValueError('\n'.join(failures))
+    build(out)
+    report = json.loads((out / 'build.json').read_text())
+    require(report['version'] == __version__, 'checkout and wheel versions differ')
+    result = dict(build=report, install=install(out, report), mode='package-only')
+    if not package_only:
+        replay = ROOT / 'bench/adopt-cat/replay.py'
+        subprocess.run([sys.executable, str(replay), str(wasm), str(out / 'cat'), '--independent'],
+                       cwd=ROOT, check=True)
+        receipt = json.loads((out / 'cat/sections.json').read_text())
+        check_guest(receipt, report['revision'])
+        result.update(mode='production-preflight', guest=receipt)
+    require(git('rev-parse', 'HEAD').decode().strip() == report['revision']
+            and not git('status', '--porcelain', '--untracked-files=no'), 'checkout changed while checking')
+    (out / 'checks.json').write_text(json.dumps(result, sort_keys=True, indent=2) + '\n')
+    print(f"Passed {result['mode']}. Evidence in {out / 'checks.json'}")
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('output', type=Path, help='new artifact directory')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--package-only', action='store_true', help='test packaging only, skipping production gates')
+    mode.add_argument('--cat', type=Path, help='exact canonical binary to replay for production')
+    args = parser.parse_args()
+    try:
+        check(args.output.resolve(), args.package_only, args.cat.resolve() if args.cat else None)
+    except (OSError, TypeError, KeyError, ValueError, subprocess.CalledProcessError) as exc:
+        parser.exit(1, f'check failed: {exc}\n')

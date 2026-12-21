@@ -1,0 +1,39 @@
+{
+  "canonical_wasm": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+  "observed_only": {
+    "fixture": "61 0a 62 0a",
+    "args": [
+      "cat"
+    ],
+    "rust_stdin_cached_capacity": 8192,
+    "cache_cursor": 0,
+    "cache_end": 0,
+    "stdin_lock": 0,
+    "buffered_output_flag": 0,
+    "optional_outer_allocation_flag": 0,
+    "error_payload_flag": 0,
+    "runtime_shutdown_flag_at_f127_entry": 0,
+    "runtime_shutdown_argument": 1048575,
+    "post_eof_call_order": [
+      72,
+      127,
+      799,
+      798,
+      798
+    ],
+    "linked_heap_releases_occurred": true
+  },
+  "kernel_checked": [
+    "CatStdinConcrete.actual_iteration",
+    "CatStdinConcrete.actual_eof",
+    "CatStdinDrain.drains_to_actual_outer_eof",
+    "CatStdinDrain.drains_from_buffer_initialization",
+    "CatStdinDrain.cleanup_return_zero_given_drop"
+  ],
+  "scope": "Any preserved cache capacity <=65536 including the observed 8192; cleanup returns normally given decoded flag fields, successful exact f72 ArgMatches drop preserving world, and exit word 0.",
+  "independent_replay": "Earlier zero-capacity specialization passed Nanoda; generalized theorem has official Lean kernel evidence so far",
+  "open": [
+    "Prove canonical main reaches header and establishes observed fields for arbitrary input",
+    "Verify actual f72 heap cleanup, f127 shutdown and applet trampoline composition"
+  ]
+}

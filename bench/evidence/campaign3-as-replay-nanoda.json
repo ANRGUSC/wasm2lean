@@ -1,0 +1,12 @@
+[
+ {
+  "module": "CaseBundle",
+  "export_bytes": 869704466,
+  "t_export": 74.4,
+  "t_check": 84.6,
+  "rc": 0,
+  "ok": true,
+  "declarations": 191475,
+  "output": "Checked 191475 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"
+ }
+]

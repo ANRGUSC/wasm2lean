@@ -1,0 +1,92 @@
+{
+  "input": {
+    "raw_sha256": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+    "certified_bytes_sha256": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+    "raw_bytes": 1218610,
+    "certified_bytes": 1218610,
+    "stripped_custom_sections": false
+  },
+  "equations": 377,
+  "files": 57,
+  "audit": {
+    "theorems": 9617,
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "decode_axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "scope": [
+    17,
+    767,
+    768,
+    777,
+    778
+  ],
+  "wall_s": 215.07699990272522,
+  "cpu_s": 405.13073,
+  "largest_process_mb": 2536.67578125,
+  "kernel_replay": [
+    "'CatWrappers.import_read' depends on axioms: [propext, Classical.choice]",
+    "'CatWrappers.import_write' depends on axioms: [propext, Classical.choice]",
+    "'CatWrappers.read_normal' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'CatWrappers.write_normal' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'CatWrappers.read_trap' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'CatWrappers.write_trap' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'CatWrappers.read_cannot_preserve_trace' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'CatPosix.read_transfer' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'CatPosix.write_transfer' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'CatLoop.whole_write_iteration' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'CatLoop.eof_branch' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'CatLoop.short_write_retry' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'CatWasiLoop.whole_write_iteration_wasi' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'CatByteProgress.drains_to_exact_eof' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'CatByteProgress.observed_eof' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "'CatByteProgress.positive_progress' depends on axioms: [propext, Classical.choice, Quot.sound]"
+  ],
+  "whole_guest_functional_proof": "open: establish _start-to-header reachability/invariants and the exact normal EOF cleanup after n254",
+  "base_checkout": "8051d8ddd1eb2456ec7adbd8e45dcc0253849cf4",
+  "changed_valid_custom_section": {
+    "certified": false,
+    "status": "input-mismatch",
+    "sha256": "75ee735fc3828c5182f5b2d4838cba03797288640ba82da406282005cf4086d2"
+  },
+  "independent_replays_prior_proof_artifacts": [
+    {
+      "module": "CatWasiLoop",
+      "export_bytes": 915045814,
+      "t_export": 49.7,
+      "t_check": 218.2,
+      "rc": 0,
+      "ok": true,
+      "declarations": 216791,
+      "output": "Checked 216791 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"
+    },
+    {
+      "module": "CatByteProgress",
+      "export_bytes": 917068479,
+      "t_export": 52.7,
+      "t_check": 236.1,
+      "rc": 0,
+      "ok": true,
+      "declarations": 216988,
+      "output": "Checked 216988 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"
+    }
+  ],
+  "independent_replay_scope": "Complete exact-byte loop-to-EOF theorem and observed EOF for the recorded canonical module; separately listed prior smaller proof clusters.",
+  "independent_replay_complete_loop": {
+    "module": "CatByteProgress",
+    "export_bytes": 917519217,
+    "t_export": 61.2,
+    "t_check": 275.3,
+    "rc": 0,
+    "ok": true,
+    "declarations": 216995,
+    "output": "Checked 216995 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"
+  }
+}

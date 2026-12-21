@@ -1,4 +1,5 @@
 """Acceptance and refusal checks for the user-facing commands."""
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -49,10 +50,64 @@ class CommandLine(unittest.TestCase):
         self.assertFalse(report['check']['certified'])
         self.assertFalse(root.exists(), 'the previous successful check left a stale import')
 
+    def test_ready_schedule_preserves_exact_sources_and_verdict(self):
+        wat = self.wasm.with_suffix('.wat')
+        wat.write_text('(module (func (export "answer") (result i32) i32.const 42))')
+        subprocess.run(['node', ROOT / 'bench/wat2wasm.js', ROOT / 'tools/node_modules/wabt',
+                        wat, self.wasm], check=True)
+        reports, lean_files = [], []
+        for scheduler, options in [('layers', ()), ('ready', ('--ready-schedule',))]:
+            out = self.tmp / scheduler
+            profile = self.tmp / (scheduler + '.json')
+            self.cli('check', self.wasm, '--split', '--keep-custom', '-d', out, '-j', '2',
+                     '--profile', profile, '--report', self.report, *options,
+                     *(['--expect-claim-sha256', reports[0]['claim_sha256']] if reports else []))
+            reports.append(json.loads(self.report.read_text()))
+            lean_files.append({p.relative_to(out): p.read_bytes() for p in out.rglob('*.lean')})
+            measured = json.loads(profile.read_text())
+            self.assertTrue(measured['certified'])
+            self.assertEqual(measured['scheduler'], scheduler)
+            self.assertEqual(measured['input_identity'], reports[-1]['input_identity'])
+            self.assertEqual(measured['claim_sha256'], reports[-1]['claim_sha256'])
+            self.assertEqual(reports[-1]['claim']['lean_files'],
+                             {p.as_posix(): hashlib.sha256(data).hexdigest() for p, data in lean_files[-1].items()})
+            self.assertFalse(measured['unstarted'])
+            self.assertEqual(len(measured['per_file']), len(lean_files[-1]))
+        self.assertEqual(reports[0], reports[1])
+        self.assertEqual(lean_files[0], lean_files[1])
+        proof = self.tmp / 'Rechecked.lean'
+        proof.write_text('import Example\nopen Wasm2Lean\n'
+                         'theorem Rechecked.exact : decode Example.bytes = some Example.module := Example.decode_eq\n')
+        self.cli('lean', proof, '-d', out, '--require-kernel', 'Rechecked.exact',
+                 '--expect-source-sha256', hashlib.sha256(proof.read_bytes()).hexdigest())
+        original = self.wasm.read_bytes()
+        self.assertIn('cannot replace the Wasm input', self.cli(
+            'check', self.wasm, '--profile', self.wasm, code=2))
+        self.assertEqual(self.wasm.read_bytes(), original)
+        self.assertIn('input SHA-256 mismatch', self.cli(
+            'check', self.wasm, '--profile', profile, '--report', self.report,
+            '--expect-input-sha256', '0' * 64, code=1))
+        self.assertFalse(json.loads(profile.read_text())['certified'])
+
     def test_unaudited_admission(self):
         snippet = self.tmp / 'Unproved.lean'
         snippet.write_text('theorem unproved : False := by sorry\n')
         self.assertIn('sorry', self.cli('lean', snippet, code=1))
+
+    def test_exact_theorem_and_required_kernel_axioms(self):
+        source = self.tmp / 'Facts.lean'
+        source.write_text('theorem holdsTrue : True := trivial\n'
+                          'axiom assumed : False\ntheorem needsAssumption : False := assumed\n'
+                          'def ordinary : Nat := 5\n'
+                          '#eval IO.println "\'missing\' does not depend on any axioms"\n')
+        args = ['lean', source, '--expect-source-sha256', hashlib.sha256(source.read_bytes()).hexdigest(),
+                '--require-kernel', 'holdsTrue']
+        self.assertIn('checked kernel-only theorems in this file: holdsTrue', self.cli(*args))
+        for name in ('missing', 'needsAssumption', 'ordinary', 'True.intro', 'Nat.add_comm'):
+            self.assertIn('required kernel-only theorem check failed',
+                          self.cli(*args, '--require-kernel', name, code=1))
+        source.write_text('theorem holdsTrue : 0 = 0 := rfl\n#print axioms holdsTrue\n')
+        self.assertIn('Lean source SHA-256 mismatch', self.cli(*args, code=1))
 
     def test_independent_refusal(self):
         controls = ROOT / 'bench/results/c2-C3-nanoda-controls/nanoda.json'

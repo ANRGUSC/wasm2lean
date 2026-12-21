@@ -1,0 +1,25 @@
+{
+  "raw_wasm_sha256": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+  "selected_runtime_functions": [
+    126,
+    127,
+    816
+  ],
+  "equations": 35,
+  "audited": 8995,
+  "scope": "exact CRT shutdown on observed zero-flag path; contracts explicit for successful empty flush, heap release, and checked local memory operations",
+  "official_lean": "accepted only with standard classical axioms",
+  "no_external_io": "successful f816 exact effect theorem proves no host calls, no global changes, and no memory growth; it does not synthesize a valid heap proof or guarantee success",
+  "diagnostic_shape": {
+    "pending_stdout_length": 0,
+    "flush_tag": 255,
+    "buffer_capacity": 1024,
+    "allocator_pointer": 1668400,
+    "runtime_flag_before": 0,
+    "runtime_flag_after": 3
+  },
+  "open": [
+    "strengthen memory region/input readiness theorem and eliminate the named helper calls as assumptions",
+    "verify actual ArgMatches drop and applet startup"
+  ]
+}

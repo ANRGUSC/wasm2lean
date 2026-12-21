@@ -1,0 +1,319 @@
+#!/usr/bin/env python3
+"""Rebuild and audit the canonical guest sections against one exact lift.
+
+Run from a checkout. Output directories must be new so an old object or
+receipt cannot turn a failed run into an apparent pass.
+"""
+import argparse
+from graphlib import TopologicalSorter
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT))
+from wasm2lean.check import AUDIT_RE, STD_AXIOMS  # noqa: E402
+from wasm2lean.lift import ModuleLifter  # noqa: E402
+
+DIGEST = "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0"
+SCOPE = [14, 16, 17, 18, 19, 20, 21, 22, 24, 26, 28, 29, 45, 46, 47, 53, 72, 96, 97, 99,
+         100, 101, 105, 126, 127, 250, 658, 767, 768, 770, 773, 777, 778, 784, 790, 794,
+         798, 799, 810, 813, 814, 816, 817, 821, 822]
+# Keep these checks independent of the #print commands in the submitted sources.
+REQUIRED = [
+    "CatDefaultArguments.main_to_dispatch",
+    "CatExport.command_eq",
+    "CatDispatchAllocation.allocate",
+    "CatArgvComplete.vector_tail",
+    "CatArgvStartup.name_bytes",
+    "CatArgvStartup.publication",
+    "CatUtilityName.utility",
+    "CatLookup.lookup",
+    "CatAppletName.component",
+    "CatAppletName.validate",
+    "CatAppletName.allocate",
+    "CatAppletFree.callReleased",
+    "CatAppletFree.callReleasedName",
+    "CatAppletFree.callReleasedArgs",
+    "CatAppletCompare.same",
+    "CatAppletFlags.show_all",
+    "CatAppletFlags.show_nonprinting",
+    "CatAppletPrefix.status",
+    "CatAppletPrefix.ready",
+    "CatAppletPrefix.to_preheader",
+    "CatHeapTrace.Trace.sound",
+    "CatHeapData.verified",
+    "CatHeapFree.freeName",
+    "CatHeapFree.freeWriter",
+    "CatHeapDrop.drop",
+    "CatHeap.copy",
+    "CatCommand.conditional_command",
+    "CatCommand.conditional_io",
+    "CatPathLift.same_body",
+    "CatLanguageLift.same_body",
+    "CatSearchLift.same_body",
+    "CatErrorLift.same_body",
+    "CatLocaleDrop.drop",
+    "CatLocaleAlloc.alloc13",
+    "CatLocaleAlloc.alloc26",
+    "CatLocaleAlloc.alloc49",
+    "CatLocaleFree.callFirst",
+    "CatLocaleFree.callSecond",
+    "CatLocaleFree.parsedLanguage",
+    "CatLocaleSearch.search_eq",
+    "CatLocaleSearch.prepared_layout",
+    "CatLocaleSearch.post",
+    "CatLocale.sentinel",
+    "CatLocale.dispatchLayout",
+    "CatAppletAlloc.vector",
+    "CatAppletAlloc.name",
+    "CatAppletAlloc.buffer",
+    "CatLocale.language_equal",
+    "CatLocale.savedReads",
+    "CatLocale.temporaryReads",
+    "CatPathComponent.component",
+    "CatReadOnly.copied",
+    "CatFound.select",
+    "CatLocale.initial",
+    "CatLocale.locale",
+    "CatDefaultReturn.root_after_main",
+    "CatDefaultFlow.conditional_copy",
+    "CatStdinDrain.outer_exhausted_to_cleanup",
+    "CatStdinDrain.preheader_returns_zero_given_drop",
+    "CatStdinDrain.exhausts_without_eof_budget",
+    "CatArgvExactInitialCalls.thunk_reads_frozen_argv",
+    "CatMainArgCopy.main_copies_argv0",
+    "CatEntry.dispatch_cat",
+    "CatStdinDrain.drains_from_buffer_initialization",
+    "CatStdinDrain.cleanup_return_zero_given_drop",
+    "CatRuntimeEmptyFlush.empty_flush",
+    "CatRuntimeShutdown.shutdown_via_empty_flush_and_release",
+    "CatThreadBootstrap.exact_root_conditional_default_shutdown",
+]
+
+
+def verify_lift(report):
+    identity = report["input_identity"]
+    if (report["check"]["certified"] is not True or report["check"]["scope"] != SCOPE
+            or any(identity[k] != DIGEST for k in ("raw_sha256", "certified_bytes_sha256"))):
+        raise ValueError("incomplete or mismatched canonical lift")
+
+
+def audit(log, namespaces):
+    rows = AUDIT_RE.findall(log)
+    if len(rows) != len(namespaces) or len(set(namespaces)) != len(namespaces):
+        raise ValueError("missing or duplicate namespace audit")
+    result = {}
+    for name, (count, axioms, decode) in zip(namespaces, rows):
+        used = {x.strip() for group in (axioms, decode) for x in group.split(",") if x.strip()}
+        if int(count) < 1 or not used <= STD_AXIOMS:
+            raise ValueError(f"empty or nonstandard proof namespace {name}: {used}")
+        result[name] = dict(theorems=int(count), axioms=sorted(used))
+    return result
+
+
+# The inventory without a binary is only for source discovery. Compilation
+# always checks the actual generated imports, bytes and namespace declarations.
+HEAP_MODULES = {
+    "CatHeapData": ("CatHeapTrace",),
+    "CatHeapFree": ("CatHeapData",),
+    "CatHeapDrop": ("CatHeapFree", "CatEntry"),
+}
+
+
+def generated_paths(directory):
+    expected = {name + ".lean" for name in HEAP_MODULES}
+    if directory.is_symlink() or not directory.is_dir() or {p.name for p in directory.iterdir()} != expected:
+        raise ValueError("missing or unexpected heap generator output")
+    paths = [directory / name for name in sorted(expected)]
+    if any(p.is_symlink() or not p.is_file() or p.stat().st_nlink != 1 for p in paths):
+        raise ValueError("expected distinct regular heap sources")
+    return paths
+
+
+def generate_heap(wasm, directory):
+    """Never adopt output from a previous generator invocation."""
+    if directory.exists() or directory.is_symlink():
+        raise ValueError("heap generator requires a fresh directory")
+    if sha256(wasm.read_bytes()).hexdigest() != DIGEST:
+        raise ValueError("wrong canonical heap input")
+    subprocess.run([sys.executable, str(HERE / "generate-heap.py"), str(wasm.resolve()),
+                    str(directory.resolve())], check=True, cwd=ROOT)
+    return {p.name: sha256(p.read_bytes()).hexdigest() for p in generated_paths(directory)}
+
+
+SUPPLEMENTAL = {
+    "CatPathLift": (597, "path"),
+    "CatLanguageLift": (661, "language"),
+    "CatSearchLift": (86, "search"),
+    "CatErrorLift": (637, "dropError"),
+}
+
+
+def path_lift(wasm, namespace="CatPathLift"):
+    """Supplement the scoped lift with byte-bound helper equations.
+
+    Only local code fragments and continuations are renamed. The entry
+    theorem applies invoke_succ_at to the original module. The body is
+    independently compared with the corresponding decoded guest function.
+    """
+    index, prefix = SUPPLEMENTAL[namespace]
+    data = wasm.read_bytes()
+    if sha256(data).hexdigest() != DIGEST:
+        raise ValueError("wrong canonical path input")
+    ml = ModuleLifter(data, "Coreutils", strip_custom=False)
+    ml.build({index})
+    parts = [*ml.lifters[index].code_defs(), *ml.parts["fn"][index]]
+    renamed = [re.sub(rf"\bf{index}\.", f"{prefix}.", line) for line in parts]
+    return "\n".join([
+        "import Coreutils", "open Coreutils", *ml.OPTIONS, "set_option Elab.async false",
+        f"namespace {namespace}", ml.NONCOMP, *renamed,
+        f"theorem same_body : {prefix}.c0 = Coreutils.f{index}.c0 := by kernel_rfl",
+        "end", f"end {namespace}", "",
+    ]).encode()
+
+
+def sources(generated_dir=None):
+    graph, namespaces = dict.fromkeys(SUPPLEMENTAL, ()), list(SUPPLEMENTAL)
+    paths = sorted(HERE.glob("Cat*.lean"))
+    if any(p.stem in HEAP_MODULES for p in paths):
+        raise ValueError("generated heap source collides with a checked-in section")
+    if generated_dir is None:
+        graph.update(HEAP_MODULES)
+        namespaces.extend(HEAP_MODULES)
+    else:
+        paths.extend(generated_paths(generated_dir))
+    for path in paths:
+        if (path.is_symlink() or not path.is_file() or path.stem == "CatReplay"
+                or path.stem in graph or not re.fullmatch(r"Cat\w+", path.stem)):
+            raise ValueError(f"invalid or duplicate section {path}")
+        src = path.read_text()
+        graph[path.stem] = re.findall(r"^import (Cat\w+)[ \t]*$", src, re.M)
+        if not set(HEAP_MODULES.get(path.stem, ())) <= set(graph[path.stem]):
+            raise ValueError(f"missing generated dependency for {path.name}")
+        declared = re.findall(r"^namespace (Cat\w+)[ \t]*$", src, re.M)
+        if path.stem not in declared:
+            raise ValueError(f"missing namespace for {path.name}")
+        namespaces.extend(declared)
+    missing = {dep for deps in graph.values() for dep in deps} - graph.keys()
+    if missing:
+        raise ValueError(f"missing section dependencies: {sorted(missing)}")
+    if len(namespaces) != len(set(namespaces)):
+        raise ValueError("duplicate audited namespace")
+    return list(TopologicalSorter(graph).static_order()), namespaces
+
+
+def bundle_source(modules, namespaces):
+    return ("".join(f"import {m}\n" for m in modules)
+            + "open Lean\n"
+            + "".join(f"run_cmd do\n  let some (.thmInfo _) := (← getEnv).checked.get.find? `{fact} "
+                      f'| throwError "missing theorem {fact}"\n  pure ()\n' for fact in REQUIRED)
+            + "".join(f"#w2l_audit {ns}\n" for ns in namespaces))
+
+
+def prepare_sections(out, wasm):
+    if any(out.glob("Cat*")):
+        raise ValueError("stale canonical section output")
+    with TemporaryDirectory(dir=out) as tmp:
+        directory = Path(tmp) / "heap"
+        generated = generate_heap(wasm, directory)
+        modules, namespaces = sources(directory)
+        hashes = {}
+        for name in modules + ["CatReplay"]:
+            path = out / (name + ".lean")
+            if name in SUPPLEMENTAL:
+                data = path_lift(wasm, name)
+            elif name == "CatReplay":
+                data = bundle_source(modules, namespaces).encode()
+            else:
+                base = directory if name in HEAP_MODULES else HERE
+                data = (base / path.name).read_bytes()
+            hashes[path.name] = sha256(data).hexdigest()
+            if name in HEAP_MODULES and generated[path.name] != hashes[path.name]:
+                raise ValueError(f"changed generated source {path.name}")
+            with path.open("xb") as stream:
+                stream.write(data)
+    return modules, namespaces, hashes
+
+
+def compile_sections(out, wasm):
+    modules, namespaces, hashes = prepare_sections(out, wasm)
+    env = dict(os.environ, LEAN_PATH=os.pathsep.join([str(out), str(ROOT / "lean/.lake/build/lib/lean")]),
+               ELAN_TOOLCHAIN=(ROOT / "lean/lean-toolchain").read_text().strip())
+    for name in modules + ["CatReplay"]:
+        path = out / (name + ".lean")
+        print("Checking", name, flush=True)
+        p = subprocess.run(["lean", "-j", "1", "-o", name + ".olean", path.name], cwd=out,
+                           env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        (out / (name + ".log")).write_text(p.stdout)
+        if p.returncode:
+            print(p.stdout, file=sys.stderr)
+            p.check_returncode()
+    for filename, digest in hashes.items():
+        if sha256((out / filename).read_bytes()).hexdigest() != digest:
+            raise ValueError(f"section changed during replay: {filename}")
+    return dict(source_sha256=hashes, namespaces=audit(p.stdout, namespaces),
+                checked_names=REQUIRED, whole_guest_proved=False)
+
+
+def finish_replay(out, receipt, independent):
+    """Keep the completed Lean audit even when the separate checker is interrupted."""
+    (out / "lean-sections.json").write_text(json.dumps(receipt, indent=2) + "\n")
+    if independent:
+        counts = {"Coreutils": receipt["lift_audit"]["theorems"]}
+        counts.update({ns: row["theorems"] for ns, row in receipt["namespaces"].items()})
+        command = [sys.executable, str(ROOT / "bench/nanoda.py"), "CatReplay", "--build-dir",
+                   str(out), "--threads", "1", "--name", str(out)]
+        for name, count in counts.items():
+            command.extend(["--namespace-count", f"{name}={count}"])
+        subprocess.run(command, cwd=ROOT, check=True)
+        rows = json.loads((out / "nanoda.json").read_text())
+        if not (isinstance(rows, list) and len(rows) == 1 and isinstance(rows[0], dict)
+                and rows[0].get("module") == "CatReplay" and rows[0].get("ok") is True
+                and rows[0].get("rc") == 0 and type(rows[0].get("declarations")) is int
+                and rows[0]["declarations"] >= sum(counts.values())
+                and rows[0].get("namespace_theorems") == counts):
+            raise ValueError("missing or failed independent CatReplay verdict")
+        receipt = dict(receipt, nanoda=rows)
+    (out / "sections.json").write_text(json.dumps(receipt, indent=2) + "\n")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("wasm", type=Path)
+    parser.add_argument("out", type=Path)
+    parser.add_argument("--independent", action="store_true", help="also replay all audited namespaces and dependencies with Nanoda")
+    parser.add_argument("-j", type=int, default=1, choices=range(1, 17))
+    args = parser.parse_args()
+    wasm, out = args.wasm.resolve(), args.out.resolve()
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    if sha256(wasm.read_bytes()).hexdigest() != DIGEST:
+        parser.error("wrong raw Wasm digest for canonical cat")
+    if out.exists():
+        parser.error("choose a new output directory")
+    out.mkdir(parents=True)
+    subprocess.run(["lake", "build", "Wasm2Lean", "Showcase.InitialDataBounds", "Showcase.WasiFrameWrites",
+                    "Showcase.WasiCatArguments", "Showcase.WasiCopyStep", "Showcase.AbstractCalls"], cwd=ROOT / "lean", check=True)
+    command = [sys.executable, "-m", "wasm2lean", "check", str(wasm), "--expect-input-sha256", DIGEST,
+               "--keep-custom", "-n", "Coreutils", "--no-callees", "--ready-schedule",
+               "-j", str(args.j), "-d", str(out), "--timeout", "2400", "--report", str(out / "lift.json")]
+    for f in SCOPE:
+        command.extend(["--func", str(f)])
+    subprocess.run(command, cwd=ROOT, check=True, env=dict(os.environ, WASM2LEAN_LEAN_DIR=str(ROOT / "lean")))
+    lift = json.loads((out / "lift.json").read_text())
+    verify_lift(lift)
+    receipt = dict(revision=revision, raw_sha256=DIGEST, scope=SCOPE, equations=lift["equations"],
+                   lift_audit=lift["check"]["audit"], claim_sha256=lift["claim_sha256"],
+                   **compile_sections(out, wasm))
+    finish_replay(out, receipt, args.independent)
+    print(f"Audited {len(receipt['namespaces'])} namespaces. Whole guest correctness remains open.")
+
+
+if __name__ == "__main__":
+    main()

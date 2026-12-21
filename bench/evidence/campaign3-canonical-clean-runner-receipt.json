@@ -1,0 +1,97 @@
+{
+  "run": 50667042953,
+  "artifact": {
+    "id": 17382998965,
+    "zip_sha256": "sha256:2707b4cac565545f08b12be4498a076a12ea43a3d6aefcb2fe481651fde6eb3e",
+    "verified_on_download": true
+  },
+  "tested_sha": "57df8a1fbaf9939992ebf6bc6220bf64acc0c7cc",
+  "raw_sha256": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+  "raw_bytes": 1218610,
+  "lift_input_identity": {
+    "raw_sha256": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+    "certified_bytes_sha256": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+    "raw_bytes": 1218610,
+    "certified_bytes": 1218610,
+    "stripped_custom_sections": false
+  },
+  "scope_functions": 810,
+  "equations": 17560,
+  "audit": {
+    "theorems": 40546,
+    "axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "decode_axioms": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "negative": {
+    "certified": false,
+    "status": "input-mismatch"
+  },
+  "independent": {
+    "module": "Coreutils",
+    "export_bytes": 1312516025,
+    "t_export": 54,
+    "t_check": 310.1,
+    "rc": 0,
+    "ok": true,
+    "declarations": 298866,
+    "output": "Checked 298866 declarations with no typechecker errors, 1 pretty printer errors: [\n    \"Unable to print axioms\",\n]\n"
+  },
+  "smoke": {
+    "empty": {
+      "status": "exit",
+      "code": 0,
+      "host_calls": 6,
+      "faults": 0,
+      "calls": {
+        "wasi_snapshot_preview1.args_sizes_get": 1,
+        "wasi_snapshot_preview1.args_get": 1,
+        "wasi_snapshot_preview1.environ_sizes_get": 1,
+        "wasi_snapshot_preview1.fd_fdstat_get": 2,
+        "wasi_snapshot_preview1.fd_read": 1
+      },
+      "then": [],
+      "imports_without_model": []
+    },
+    "lines": {
+      "status": "exit",
+      "code": 0,
+      "host_calls": 8,
+      "faults": 0,
+      "calls": {
+        "wasi_snapshot_preview1.args_sizes_get": 1,
+        "wasi_snapshot_preview1.args_get": 1,
+        "wasi_snapshot_preview1.environ_sizes_get": 1,
+        "wasi_snapshot_preview1.fd_fdstat_get": 2,
+        "wasi_snapshot_preview1.fd_read": 2,
+        "wasi_snapshot_preview1.fd_write": 1
+      },
+      "then": [],
+      "imports_without_model": []
+    },
+    "bulk": {
+      "status": "exit",
+      "code": 0,
+      "host_calls": 10,
+      "faults": 0,
+      "calls": {
+        "wasi_snapshot_preview1.args_sizes_get": 1,
+        "wasi_snapshot_preview1.args_get": 1,
+        "wasi_snapshot_preview1.environ_sizes_get": 1,
+        "wasi_snapshot_preview1.fd_fdstat_get": 2,
+        "wasi_snapshot_preview1.fd_read": 3,
+        "wasi_snapshot_preview1.fd_write": 2
+      },
+      "then": [],
+      "imports_without_model": []
+    }
+  },
+  "functional_correctness_status": "open"
+}

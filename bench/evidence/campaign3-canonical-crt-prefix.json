@@ -1,0 +1,29 @@
+{
+  "wasm_sha256": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+  "toolchain": "Lean 4.37.1",
+  "selected_crt_functions": [
+    14,
+    16,
+    794
+  ],
+  "equations": 13,
+  "audited": 8953,
+  "theorems": [
+    "CatStartupPrefix.initialise",
+    "CatStartupPrefix.constructors",
+    "CatMainEntryByte.flag_zero"
+  ],
+  "separate_loop_theorem": "CatStdinDrain.drains_from_buffer_initialization, exact n165 through n130 given in-bounds ready frame and no remaining outer input",
+  "separate_independent_replay": {
+    "artifact": "bench/results/c3-canonical-stdin-composition/nanoda.json",
+    "module": "CatStdinConcrete",
+    "declarations": 217118,
+    "typechecker_errors": 0,
+    "display_warnings": 1
+  },
+  "not_yet_established": [
+    "actual no-options startup reaches n165",
+    "outer cleanup and return",
+    "independent replay of finite-input drain/outer/specialized entry"
+  ]
+}

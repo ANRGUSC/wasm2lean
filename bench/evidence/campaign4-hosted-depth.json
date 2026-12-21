@@ -1,0 +1,31 @@
+{
+  "run": "https://github.com/ANRGUSC/wasm2lean/actions/runs/50831351134",
+  "commit": "168476803a8c94cc4a65ab286ba41a3086d30c38",
+  "property": "exclusion of fuel exhaustion",
+  "scope": "All 20 hosted Lean shards and the collector succeeded. Both splits match campaign4-rust-depth.json on every verified function and budget, unresolved identity and aggregate count. No trap freedom is inferred.",
+  "artifact_id": 17457455490,
+  "archive_sha256": "7e532d16c6bd8c34b08e3e699e25ac1ee289611bd9d2d807680e4ed70d7ef756",
+  "summary_sha256": "b8ec3e4719359b54e404f087309ace37f89e57da0164e7875ac152fee84c0a76",
+  "splits": {
+    "dev": {
+      "modules": 145,
+      "targets": 3341,
+      "verified": 2779,
+      "unresolved": 562,
+      "new": 1641,
+      "historical_kernel": 1138,
+      "verified_budgets_sha256": "bf9277f1813b686d8a443c790578126243553b76d048fa3f42bcf310fe58f109",
+      "unresolved_sha256": "a352bebf832396c3fba2b09d37b7091b215228fef1b84623ff952c635cbad2e5"
+    },
+    "heldout": {
+      "modules": 35,
+      "targets": 730,
+      "verified": 598,
+      "unresolved": 132,
+      "new": 284,
+      "historical_kernel": 314,
+      "verified_budgets_sha256": "f0b73beaba8bac056c62e8d5c84f2791aee14a6644e6e1c1ad86c16496185b72",
+      "unresolved_sha256": "d8f3c4b7fb01bd8837b2b78415e8bd256391135178b4cce26032720c2a899634"
+    }
+  }
+}

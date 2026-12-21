@@ -24,7 +24,19 @@ records 2,160 theorems across 75 proof namespaces in addition to the
 at `65b0c74` checked 68 required names, including both command theorems.
 It reused the unchanged scoped lift and previously checked Lean objects.
 
-**Independent replay remains open.** Nanoda received SIGKILL during
+**Independent replay of the conditional command passed.**
+The [combined Nanoda receipt](../bench/evidence/campaign4-command-nanoda.json)
+covers all 75 proof namespaces (2,161 theorems), the scoped lift and their
+dependencies. Nanoda checked 41,558 declarations with zero typechecker
+errors and one warning while printing axioms. The Lean audit restricts
+axioms to `propext`, `Classical.choice` and `Quot.sound`. A fresh rebuild
+of all sections against the same lift reproduced the incremental audit.
+[The argument entry step](../bench/adopt-cat/CatMainFirstStep.lean)
+now proves the rewrite with the recursive continuation abstracted, then
+specializes it to the original guest equations. All startup and memory
+premises in the command theorem remain in force.
+
+**Earlier attempts.** Nanoda received SIGKILL during
 [an earlier combined run](../bench/evidence/campaign4-default-lean.json).
 A [smaller replay at `4b74fb1`](../bench/evidence/campaign4-command-scope.json)
 selected the four command theorems and their dependencies. Nanoda also

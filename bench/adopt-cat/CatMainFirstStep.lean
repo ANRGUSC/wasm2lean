@@ -1,5 +1,6 @@
 /- Exact compiled coreutils main entry on the initial argument Once-cell path. -/
 import Coreutils
+import Showcase.AbstractCalls
 import Showcase.WasiWordBridge
 import Showcase.WasiFrameWrites
 
@@ -19,14 +20,15 @@ theorem main_enters_initialized_arguments {σ : Type} (host : Host σ) (fuel : N
       Coreutils.f99.n1 host fuel mi wi 1048384#32 g1 1048384#32
         0#32 0#32 0#32 0#32 0#32 0#32 0#32 0#32 0#32 0#32 0#32 0#32 0#64 := by
   have cb := stored_word_matches_host m 1048512 1623424#32 frame
-  rw [Coreutils.f99.eq_succ, Coreutils.f99.n0.eq]
-  simp only [BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod, Nat.zero_add, Nat.reduceAdd,
-    BitVec.reduceSub, BitVec.reduceAdd, startupFlag, optK,
-    (show BitVec.setWidth 32 0#8 = 0#32 from rfl), BitVec.reduceBEq,
-    I32.ofBool, I32.isZero_eq, sealv_eq, Bool.cond_true, Bool.cond_false, cb]
   change Coreutils.f100 _ _ (writeBytes m 1048512 (le 4 1623424)) _ _ _ _ = _ at initialized
-  rw [initialized]
-  simp only [callRetK, decodeTuple, decodeVal]
+  -- Keep Nanoda from reducing the recursive f99 continuation during rewriting.
+  abstract_calls [@Coreutils.f99.eq_succ, @Coreutils.f99.n0.eq, initialized, cb, startupFlag]
+  as_aux_lemma =>
+    simp only [*, BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod, Nat.zero_add, Nat.reduceAdd,
+      BitVec.reduceSub, BitVec.reduceAdd, optK,
+      (show BitVec.setWidth 32 0#8 = 0#32 from rfl), BitVec.reduceBEq,
+      I32.ofBool, I32.isZero_eq, Bool.cond_true, Bool.cond_false,
+      callRetK, decodeTuple, decodeVal]
 
 def oncePrepared (m : Mem) : Mem :=
   writeBytes (writeBytes m 1623436 [2]) 1048512 (le 4 0)

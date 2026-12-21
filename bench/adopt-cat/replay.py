@@ -55,6 +55,7 @@ REQUIRED = [
     "CatHeap.copy",
     "CatCommand.conditional_command",
     "CatCommand.conditional_io",
+    "CatBudget.conditional_io",
     "CatPathLift.same_body",
     "CatLanguageLift.same_body",
     "CatSearchLift.same_body",
@@ -149,6 +150,9 @@ def generate_heap(wasm, directory):
 
 
 SUPPLEMENTAL = {
+    "CatParse455Lift": (455, "parse455"),
+    "CatParse468Lift": (468, "parse468"),
+    **{f"CatEnvironmentLift{n}": (n, f"env{n}") for n in (147, 772, 795, 796, 797, 802)},
     "CatPathLift": (597, "path"),
     "CatLanguageLift": (661, "language"),
     "CatSearchLift": (86, "search"),

@@ -6,6 +6,13 @@ separate path at `n238` reads a descriptor directly and closes it at EOF.
 The complete application guarantee remains open. The archived results below
 identify the exact binaries and revisions they cover.
 
+The [incremental Lean replay](../bench/evidence/campaign3-default-lean.json)
+checked 39 proof files in one environment, with 585 theorems in 40
+namespaces and 10,543 in the scoped guest lift. It used the prebuilt
+`fa18c3d` library and pinned Lean 4.37.1. The [installed CLI replay](../bench/evidence/campaign3-wheel-replay.json)
+separately checks the newer runtime on the eleven input sizes.
+A clean build and independent replay of the combined proof are separate gates.
+
 ## Replay the default guest
 
 Run from the repository root on Linux with Python 3.9+, elan, Rust 1.97.0
@@ -48,19 +55,28 @@ An existing binary with that exact digest can be used directly.
 The copy theorem in [CatDefaultFlow](../bench/adopt-cat/CatDefaultFlow.lean)
 uses the actual entry function and the initialized memory for `argv = ["cat"]`,
 an empty environment and finite stdin. For its parameters the root fuel is
-`fuel + 8` and the inner budget must satisfy
-`ceil(stdin.length / 65536) < fuel + 3`. EOF costs one extra read.
+`fuel + 16` and the inner budget must satisfy
+`ceil(stdin.length / 65536) < fuel + 11`. EOF costs one extra read.
 The conclusion specifies zero remaining stdin, exact stdout, the modeled
 read/write trace after the supplied prefix, and a normal root return.
 
-The outstanding premises matter. The two continuation equalities must still
-be derived for the compiled main up to slot 96 and for the compiled applet
-up to `n143`. They specify equality of execution results, not an independent
-record of which instructions ran. Startup must establish the frame,/cache
-and descriptor conditions at that point. Allocation, the parsed-argument
-drop, the command-name release, and the writer-buffer release still have
-explicit success and memory obligations. Consequently the loop bound
-alone is insufficient to guarantee termination of startup and cleanup.
+[The main proof](../bench/adopt-cat/CatDefaultArguments.lean) uses the
+actual argument-size query, two initial allocations and argument transfer.
+It derives the Once-cell dispatch, the three-byte name allocation and the
+transition to slot 96 under the following remaining obligations.
+
+- Complete the vector constructor after `f658.n9` and establish the specified
+  vector, heap and memory-copy facts.
+- Derive the command lookup from `f99.n6` to `n52`, including the selector
+  word, and prove the locale call succeeds with the stated sentinel.
+- Derive the applet prefix from `f17` to `n143`. Establish the initial
+  stdin cache, frame, iterator, descriptor and writer conditions there.
+- Prove the dispatch allocation, parsed-argument drop, command-name release
+  and writer-buffer release with the specified memory effects.
+
+The lookup and applet prefix premises equate execution results. They do
+not independently demonstrate that execution reached those instructions.
+The loop bound alone cannot guarantee termination of startup and cleanup.
 
 The [recorded V8 checks](../bench/evidence/campaign3-default-layout.json) compare every byte of guest memory at dispatch, after EOF, before the writer release and at return. In those runs the iterator at EOF is non-null with equal current and end
 pointers (`l3 = l31 = 1676248`). The exact check handles that case and

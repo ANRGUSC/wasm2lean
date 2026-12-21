@@ -14,13 +14,25 @@ division, and compares two optimization levels.
 
 On Linux or WSL, install Python 3.9+ and [elan](https://github.com/leanprover/elan).
 Run these commands from the checkout. The first setup builds the bundled
-Lean library and runners. No Rust compiler is needed to check an existing binary.
+Lean library and runners. The example creates its own Wasm file and needs
+no C or Rust compiler.
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
 python3 -m pip install .
 wasm2lean setup
+sh docs/tutorial/quickstart.sh
+```
+
+The example checks [Answer.returns42](docs/tutorial/Answer.lean) against
+the generated equations. It proves that the export returns 42 for any
+positive fuel budget and preserves memory and the host world. The printed
+directory contains the exact bytes, generated Lean files and JSON report.
+
+For your own module, replace `program.wasm` with the path to the file.
+
+```sh
 wasm2lean check program.wasm --keep-custom -d cert --report lift.json
 wasm2lean prove terminates --exports program.wasm -d bounds --report bounds.json
 ```

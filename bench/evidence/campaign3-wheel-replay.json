@@ -1,0 +1,156 @@
+{
+  "mode": "Linux virtual environment outside the checkout with the locally built development wheel. Reused the local Lake cache during setup. The wheel hash identifies this build only.",
+  "runtime_sources": "https://github.com/ANRGUSC/wasm2lean/commit/8db4d86125e7f97d0d5a96462378ef23fb6d1bb9",
+  "lean": "4.37.1",
+  "wheel": "wasm2lean-0.3.0.dev0-py3-none-any.whl",
+  "wheel_sha256": "f3ec87dc4ebbeb6cb8dcc4fe5e422f23cd0a05552f8f614d21bf2b5265ab4f5d",
+  "rust": {
+    "input": "n_assert/rustc-O3",
+    "claim": {
+      "kind": "wasm2lean.lift.v1",
+      "input_identity": {
+        "raw_sha256": "9775801964c01038ef8f046fc3822aead992923489aa25b7ecd86c577e4bb76f",
+        "certified_bytes_sha256": "9775801964c01038ef8f046fc3822aead992923489aa25b7ecd86c577e4bb76f",
+        "raw_bytes": 3262,
+        "certified_bytes": 3262,
+        "stripped_custom_sections": false
+      },
+      "namespace": "ArrayO3",
+      "roots": [
+        1
+      ],
+      "include_callees": true,
+      "scope": [
+        1
+      ],
+      "project_sha256": "e118fee0f232a43f96f809736e78ea6bcc4036c37fdaf07d9c3a9cb7cc3af6f0",
+      "lean_files": {
+        "ArrayO3.lean": "a137f8c995d6b0a4e32ca7b3b3ccae69bee556c4220792a3d8f6c35f43fe0dbc"
+      }
+    },
+    "claim_sha256": "e2ab3b415b1458a18de93eeb6d87166bbd36c3b9447f70488b3b888a843dcbe6",
+    "equations": 4,
+    "check": {
+      "certified": true,
+      "audit": {
+        "theorems": 84,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "decode_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ]
+      },
+      "partial": [],
+      "timed_out": false,
+      "errors": [],
+      "scope": [
+        1
+      ]
+    },
+    "matched_replay": true,
+    "same_bytes_with_no_callees": {
+      "certified": false,
+      "status": "claim-mismatch"
+    },
+    "required_kernel_theorem": "ArrayProof.exact_array_result",
+    "source_sha256": "9c3f252ba0c8c9e74bf76e4f078d1c6e672b7677178318ef761f04f104515cd4",
+    "call_depth_fuel_by_export": {
+      "array_from": 1,
+      "assert_small": 3,
+      "debug_only": 1,
+      "expect_some": 4,
+      "first_two": 3,
+      "never_panics": 1,
+      "sub_overflow": 1,
+      "unreachable_arm": 4
+    }
+  },
+  "cat": {
+    "mode": "strict runtime execution only",
+    "raw_sha256": "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0",
+    "cases": [
+      {
+        "size": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "host_calls": 6,
+        "code": 0,
+        "faults": 0
+      },
+      {
+        "size": 1,
+        "sha256": "2ea970ff63aec5d7a014ca6447ec743d3ba37450b85ebdcbb582b089b0194fa2",
+        "host_calls": 8,
+        "code": 0,
+        "faults": 0
+      },
+      {
+        "size": 8191,
+        "sha256": "2515462a4fc795b53b0eba9af9b16696e340e19e57a07a626223f2099d01152f",
+        "host_calls": 8,
+        "code": 0,
+        "faults": 0
+      },
+      {
+        "size": 8192,
+        "sha256": "3d6868795c50901cad00a20b253fd45bb77a006d556ae842af3ac7e41ba6e060",
+        "host_calls": 8,
+        "code": 0,
+        "faults": 0
+      },
+      {
+        "size": 8193,
+        "sha256": "7d89f9b211fff87864a6f9ca6eba68e7515ae69f3e1788978a48ad14d1e8776e",
+        "host_calls": 8,
+        "code": 0,
+        "faults": 0
+      },
+      {
+        "size": 65535,
+        "sha256": "e04ecd18d5e7f2f98a3f214ddab468efe34da3e38faa02c46374fca880c2c9c4",
+        "host_calls": 8,
+        "code": 0,
+        "faults": 0
+      },
+      {
+        "size": 65536,
+        "sha256": "e2fa9ed43360809a1677a0dc8582fbdd7bb5793acb97cd3ebee504c4959863a6",
+        "host_calls": 8,
+        "code": 0,
+        "faults": 0
+      },
+      {
+        "size": 65537,
+        "sha256": "cc700b4ddf33edc9ada82130091c8bc9e92141578bb3041254e871a8c0b707f3",
+        "host_calls": 10,
+        "code": 0,
+        "faults": 0
+      },
+      {
+        "size": 131071,
+        "sha256": "5503ff0f3813c74b0e2d9c370c412d81c6cbe8bb45ac0a0836d22cda78250304",
+        "host_calls": 10,
+        "code": 0,
+        "faults": 0
+      },
+      {
+        "size": 131072,
+        "sha256": "6c77b49e9c4e38b61765ae1d6083b4a7367d611dc8cda072a8c844419fbfa793",
+        "host_calls": 10,
+        "code": 0,
+        "faults": 0
+      },
+      {
+        "size": 131073,
+        "sha256": "b27138f005020c410e2a166317e59d9c14513332ff0b9b62e86ad0885dfe961a",
+        "host_calls": 12,
+        "code": 0,
+        "faults": 0
+      }
+    ]
+  }
+}

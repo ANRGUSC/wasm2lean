@@ -25,6 +25,7 @@ SCOPE = [14, 16, 17, 22, 47, 53, 97, 99, 100, 126, 127, 658, 767, 768,
          770, 773, 777, 778, 790, 794, 798, 799, 810, 813, 814, 816, 817, 821, 822]
 # Keep these checks independent of the #print commands in the submitted sources.
 REQUIRED = [
+    "CatDefaultArguments.main_to_dispatch",
     "CatDefaultReturn.root_after_main",
     "CatDefaultFlow.conditional_copy",
     "CatStdinDrain.outer_exhausted_to_cleanup",
@@ -72,6 +73,14 @@ def sources():
     return list(TopologicalSorter(graph).static_order()), namespaces
 
 
+def bundle_source(modules, namespaces):
+    return ("".join(f"import {m}\n" for m in modules)
+            + "open Lean\n"
+            + "".join(f"run_cmd do\n  let some (.thmInfo _) := (← getEnv).checked.get.find? `{fact} "
+                      f'| throwError "missing theorem {fact}"\n  pure ()\n' for fact in REQUIRED)
+            + "".join(f"#w2l_audit {ns}\n" for ns in namespaces))
+
+
 def compile_sections(out):
     modules, namespaces = sources()
     env = dict(os.environ, LEAN_PATH=os.pathsep.join([str(out), str(ROOT / "lean/.lake/build/lib/lean")]),
@@ -80,11 +89,7 @@ def compile_sections(out):
     for name in modules + ["CatReplay"]:
         path = out / (name + ".lean")
         if name == "CatReplay":
-            path.write_text("".join(f"import {m}\n" for m in modules)
-                            + "open Lean\n"
-                            + "".join(f"run_cmd do\n  let some (.thmInfo _) := (← getEnv).checked.get.find? `{fact} "
-                                      f'| throwError "missing theorem {fact}"\n  pure ()\n' for fact in REQUIRED)
-                            + "".join(f"#w2l_audit {ns}\n" for ns in namespaces))
+            path.write_text(bundle_source(modules, namespaces))
         else:
             shutil.copyfile(HERE / path.name, path)
         hashes[path.name] = sha256(path.read_bytes()).hexdigest()

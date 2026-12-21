@@ -5,6 +5,8 @@ on:
     paths:
       - .github/workflows/campaign3-adoption.yml
       - pyproject.toml
+      - 'docs/tutorial/quickstart.sh'
+      - 'docs/tutorial/Answer.lean'
       - 'wasm2lean/**'
       - 'lean/**'
 permissions:
@@ -62,6 +64,11 @@ jobs:
           cd "$work"
           unset PYTHONPATH
           XDG_CACHE_HOME="$RUNNER_TEMP/wasm2lean-cache" WASM2LEAN_LEAN_DIR="$work/runtime" "$envdir/bin/wasm2lean" setup
+      - name: Prove the documented first example with the installed CLI
+        run: |
+          unset PYTHONPATH
+          export PATH="$(dirname "$ADOPTION_CLI"):$PATH"
+          sh docs/tutorial/quickstart.sh
       - name: Record target identity and runtime smoke tests (not proofs)
         run: |
           cd "$ADOPTION_WORK"

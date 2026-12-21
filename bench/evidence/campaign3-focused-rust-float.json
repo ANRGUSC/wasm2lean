@@ -1,0 +1,194 @@
+{
+  "scope": "Focused local repeat of the six state-only s_num targets. Four functions per binary including direct callees. This is separate from the full five-build, 80-comparison probe.",
+  "local_commit": "c24b5ffb8ad8776b462f0e262c254987a4b00af0",
+  "tree": "454997f6d31d2053fd8c9690b0dd40a02eceb701",
+  "lean": "leanprover/lean4:v4.37.1",
+  "rustc": "1.97.0 (2d8144b78 2026-07-07)",
+  "split": "heldout",
+  "build": "python3 bench/tracks/rust/build.py --programs s_num",
+  "observations": "The builds use the same arguments, memory, host and initial world, with independently quantified globals and independent fuel budgets each at least 2. The whole-state theorems additionally tie initial globals 0 and 1.",
+  "replay": "Run the CLI comparison for each listed pair after the build and Lean setup. Generated namespaces depend on the CLI filenames. The focused run used the Python run_module and run_equiv APIs with the same closures and the displayed namespaces.",
+  "allowed_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "modules": [
+    {
+      "cfg": "rustc-O1",
+      "namespace": "Target_rustc_O1",
+      "raw_bytes": 27567,
+      "raw_sha256": "546d30ad1d4bdf69ef1710148ddbf4ccedb3cf9768b94390c93f25c6097b2f23",
+      "certified_bytes_sha256": "546d30ad1d4bdf69ef1710148ddbf4ccedb3cf9768b94390c93f25c6097b2f23",
+      "functions": [
+        0,
+        6,
+        68,
+        70
+      ],
+      "audit_theorems": 399,
+      "exports": {
+        "f32_mix": {
+          "function": 0,
+          "fuel": 2,
+          "no_trap": true,
+          "no_fuel_exhaustion": true,
+          "extra_assumptions": []
+        },
+        "rounding": {
+          "function": 6,
+          "fuel": 2,
+          "no_trap": true,
+          "no_fuel_exhaustion": true,
+          "extra_assumptions": []
+        }
+      }
+    },
+    {
+      "cfg": "rustc-O3",
+      "namespace": "Target_rustc_O3",
+      "raw_bytes": 27043,
+      "raw_sha256": "59b0d4ca62c005178cae97a9afdc0b5a1b49cdda371385d4ff4ce446919451b0",
+      "certified_bytes_sha256": "59b0d4ca62c005178cae97a9afdc0b5a1b49cdda371385d4ff4ce446919451b0",
+      "functions": [
+        0,
+        6,
+        68,
+        70
+      ],
+      "audit_theorems": 375,
+      "exports": {
+        "f32_mix": {
+          "function": 0,
+          "fuel": 2,
+          "no_trap": true,
+          "no_fuel_exhaustion": true,
+          "extra_assumptions": []
+        },
+        "rounding": {
+          "function": 6,
+          "fuel": 2,
+          "no_trap": true,
+          "no_fuel_exhaustion": true,
+          "extra_assumptions": []
+        }
+      }
+    },
+    {
+      "cfg": "rustc-Os-lto",
+      "namespace": "Target_rustc_Os_lto",
+      "raw_bytes": 22017,
+      "raw_sha256": "7480002011633d1a0393a0d5824011e0f4bdda29c8002e4e762f0376e7c9fe92",
+      "certified_bytes_sha256": "7480002011633d1a0393a0d5824011e0f4bdda29c8002e4e762f0376e7c9fe92",
+      "functions": [
+        6,
+        13,
+        52,
+        54
+      ],
+      "audit_theorems": 293,
+      "exports": {
+        "f32_mix": {
+          "function": 6,
+          "fuel": 2,
+          "no_trap": true,
+          "no_fuel_exhaustion": true,
+          "extra_assumptions": []
+        },
+        "rounding": {
+          "function": 13,
+          "fuel": 2,
+          "no_trap": true,
+          "no_fuel_exhaustion": true,
+          "extra_assumptions": []
+        }
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "a": "rustc-O1",
+      "b": "rustc-O3",
+      "replay": "python3 -m wasm2lean equiv bench/build/rust/std/s_num__rustc-O1.wasm bench/build/rust/std/s_num__rustc-O3.wasm --func f32_mix --func rounding -j 1",
+      "exports": {
+        "f32_mix": {
+          "observation": "Equiv_Target_rustc_O1__Target_rustc_O3.eqv0.holds",
+          "independent_globals_memory": "Equiv_Target_rustc_O1__Target_rustc_O3.eqmem0.holds",
+          "extra_assumptions": [],
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "rounding": {
+          "observation": "Equiv_Target_rustc_O1__Target_rustc_O3.eqv1.holds",
+          "independent_globals_memory": "Equiv_Target_rustc_O1__Target_rustc_O3.eqmem1.holds",
+          "extra_assumptions": [],
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        }
+      }
+    },
+    {
+      "a": "rustc-O1",
+      "b": "rustc-Os-lto",
+      "replay": "python3 -m wasm2lean equiv bench/build/rust/std/s_num__rustc-O1.wasm bench/build/rust/std/s_num__rustc-Os-lto.wasm --func f32_mix --func rounding -j 1",
+      "exports": {
+        "f32_mix": {
+          "observation": "Equiv_Target_rustc_O1__Target_rustc_Os_lto.eqv0.holds",
+          "independent_globals_memory": "Equiv_Target_rustc_O1__Target_rustc_Os_lto.eqmem0.holds",
+          "extra_assumptions": [],
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "rounding": {
+          "observation": "Equiv_Target_rustc_O1__Target_rustc_Os_lto.eqv1.holds",
+          "independent_globals_memory": "Equiv_Target_rustc_O1__Target_rustc_Os_lto.eqmem1.holds",
+          "extra_assumptions": [],
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        }
+      }
+    },
+    {
+      "a": "rustc-O3",
+      "b": "rustc-Os-lto",
+      "replay": "python3 -m wasm2lean equiv bench/build/rust/std/s_num__rustc-O3.wasm bench/build/rust/std/s_num__rustc-Os-lto.wasm --func f32_mix --func rounding -j 1",
+      "exports": {
+        "f32_mix": {
+          "observation": "Equiv_Target_rustc_O3__Target_rustc_Os_lto.eqv0.holds",
+          "independent_globals_memory": "Equiv_Target_rustc_O3__Target_rustc_Os_lto.eqmem0.holds",
+          "extra_assumptions": [],
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        },
+        "rounding": {
+          "observation": "Equiv_Target_rustc_O3__Target_rustc_Os_lto.eqv1.holds",
+          "independent_globals_memory": "Equiv_Target_rustc_O3__Target_rustc_Os_lto.eqmem1.holds",
+          "extra_assumptions": [],
+          "axioms": [
+            "Classical.choice",
+            "Quot.sound",
+            "propext"
+          ]
+        }
+      }
+    }
+  ],
+  "proved_without_added_assumptions": 6,
+  "proof_sources": "https://github.com/ANRGUSC/wasm2lean/commit/8db4d86125e7f97d0d5a96462378ef23fb6d1bb9",
+  "provenance": "The local development commit and tree identify the run in HELDOUT_TOUCHES.log. The linked GitHub commit contains the same proof generator and runtime."
+}

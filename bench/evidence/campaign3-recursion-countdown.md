@@ -30,8 +30,11 @@ The live sweep separately rediscovered `accumulate`, `countDown` and the
 existing conditional `fact` case. Both signed-maximum divergence witnesses
 in `FactBoundary.lean` passed.
 
-The local 12-row sweep was interrupted during the `fib` search after
-resource contention. These individual kernel checks do not establish
-the full automatic sweep score or independent replay. Use the
-[registered replay commands](../loop-frozen/README.md#automatic-proof-sweep)
-to test those gates. None of these checks use held-out input.
+The [integrated 12-row sweep](campaign3-as-replay.json) on
+[`de0c3fd`](https://github.com/ANRGUSC/wasm2lean/commit/de0c3fd54a39286fd2b8d8bb467ef677b010c336)
+finished at the original 12 seconds per mapping. Lean accepted nine
+unconditional proofs, two conditional proofs and both divergence witnesses.
+The nested `insertionSort` comparison is unresolved. The separate local
+Nanoda export was interrupted under memory pressure. The
+[registered commands](../loop-frozen/README.md#automatic-proof-sweep)
+replay both stages. No held-out input was used for this sweep.

@@ -11,7 +11,11 @@ checked 39 proof files in one environment, with 585 theorems in 40
 namespaces and 10,543 in the scoped guest lift. It used the prebuilt
 `fa18c3d` library and pinned Lean 4.37.1. The [installed CLI replay](../bench/evidence/campaign3-wheel-replay.json)
 separately checks the newer runtime on the eleven input sizes.
-A clean build and independent replay of the combined proof are separate gates.
+The installed wheel and the checkout at `92abe1f` regenerated all 57 Lean
+files for the 29-function lift byte for byte, covering 891 equations.
+The local Nanoda process received SIGKILL after the 941 MB export and
+returned no verdict. A clean build with the updated library and independent
+replay of the combined proof are separate gates.
 
 ## Replay the default guest
 
@@ -48,6 +52,7 @@ An existing binary with that exact digest can be used directly.
 | `boundaries.json` | Eleven strict model executions, including 8 KiB and 64 KiB boundaries, produce exactly the input, exit zero, and issue the expected host calls with no faults. |
 | `observations.json` | Six concrete V8 runs check the import order, actual local values, the 11-entry Rust argument structure, and the live writer and deallocation state. This diagnostic uses the pinned binary's instruction offsets. |
 | `sections/lift.json` | One scoped certificate for the 29 selected functions, including the main, applet and cleanup code. Use [claim replay](CERTIFICATE_REPLAY.md) to bind a repeat to the same scope. |
+| `sections/lean-sections.json` | The scoped Lean check completed. This receipt survives a later independent checker failure. |
 | `sections/sections.json` | Lean accepts every included proof namespace under the standard axiom policy. With `--independent`, Nanoda has also checked the combined environment. This receipt always records `whole_guest_proved: false`. |
 
 ### What is still conditional
@@ -78,7 +83,11 @@ The lookup and applet prefix premises equate execution results. They do
 not independently demonstrate that execution reached those instructions.
 The loop bound alone cannot guarantee termination of startup and cleanup.
 
-The [recorded V8 checks](../bench/evidence/campaign3-default-layout.json) compare every byte of guest memory at dispatch, after EOF, before the writer release and at return. In those runs the iterator at EOF is non-null with equal current and end
+The [recorded V8 checks](../bench/evidence/campaign3-default-layout.json) compare
+every byte of guest memory after publishing the argument vector, after
+copying the command name, at dispatch, after EOF, before the writer
+release and at return. They also check the selector word and locale
+sentinel. In those runs the iterator at EOF is non-null with equal current and end
 pointers (`l3 = l31 = 1676248`). The exact check handles that case and
 the null alternative. The observed main also frees a three-byte name at
 1624672. Treating either release as a skipped call would miss the default

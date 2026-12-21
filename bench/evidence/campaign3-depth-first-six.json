@@ -1,0 +1,92 @@
+{
+  "scope": "Development shards 0\u20135 only. No held-out results. No extrapolation to the remaining shards. The checked property excludes fuel exhaustion and permits traps.",
+  "run": "https://github.com/ANRGUSC/wasm2lean/actions/runs/50759599214",
+  "commit": "8db4d86125e7f97d0d5a96462378ef23fb6d1bb9",
+  "receipt_check": "Each downloaded archive matched its GitHub digest. campaign3_depth_shards.validate_report rechecked the archived binaries, frozen function identities, budgets, audits and counts. Lean ran on the hosted jobs.",
+  "shards": [
+    {
+      "shard": 0,
+      "programs": [
+        "s_map"
+      ],
+      "artifact_id": 17421206890,
+      "archive_sha256": "a7d40b9cba49f168488748f6e8fad1a6be08b7102c467661fe47c0c06fe50ab7",
+      "report_sha256": "19694f24459c8959ead0025b5832f7b3a44667055d753aa8221749346629a75e",
+      "verified": 228,
+      "targets": 272,
+      "historical_kernel": 11,
+      "new": 217
+    },
+    {
+      "shard": 1,
+      "programs": [
+        "s_text"
+      ],
+      "artifact_id": 17419873850,
+      "archive_sha256": "292c3f084a9f578fd7322fb6f00a40655ce3ecd67bb0c734bcdd2cbf9e328dbf",
+      "report_sha256": "b32764324d4041954a7928488df20d72085a40ffa24d52bc29d573a672c93d89",
+      "verified": 167,
+      "targets": 219,
+      "historical_kernel": 22,
+      "new": 145
+    },
+    {
+      "shard": 2,
+      "programs": [
+        "s_fmt"
+      ],
+      "artifact_id": 17419664273,
+      "archive_sha256": "a07aeaecf64e2ac3fa78da2eccec6767aeb445aebff29717ba98e81502388bbd",
+      "report_sha256": "3bd10b2693204dfdcdf812c77edb926c3d2a7e3ba2c09236a27b8a26cb4a21e9",
+      "verified": 87,
+      "targets": 152,
+      "historical_kernel": 45,
+      "new": 42
+    },
+    {
+      "shard": 3,
+      "programs": [
+        "s_parse"
+      ],
+      "artifact_id": 17419668985,
+      "archive_sha256": "a8931a8f87695a10e62b231dc5cff668a53cd4d790477474e59a666bd88951c1",
+      "report_sha256": "a2942cad4908e24b91e0ca6b8b0cc61ae30f00afcad361e863a41b54c8cf5ce0",
+      "verified": 89,
+      "targets": 147,
+      "historical_kernel": 45,
+      "new": 44
+    },
+    {
+      "shard": 4,
+      "programs": [
+        "s_iter"
+      ],
+      "artifact_id": 17421707508,
+      "archive_sha256": "c5a676760b95ba8d9d27396ee53dca47a91f2e8e017af1dbb58260a5ed6bcf91",
+      "report_sha256": "78904b422daa685be36089fecc676eb99adb2b8b0b30ae0fc2f415de952b8a1f",
+      "verified": 156,
+      "targets": 186,
+      "historical_kernel": 85,
+      "new": 71
+    },
+    {
+      "shard": 5,
+      "programs": [
+        "s_heap"
+      ],
+      "artifact_id": 17420074958,
+      "archive_sha256": "54127ef91c35f6cc9d6048f7acebbb089dc28b134b243f6120d95ef822d73c24",
+      "report_sha256": "af06e394cabcddc4bad1875c2a5974cfc19eb3ac63db6ac591338c954bb301dc",
+      "verified": 141,
+      "targets": 170,
+      "historical_kernel": 95,
+      "new": 46
+    }
+  ],
+  "totals": {
+    "targets": 1146,
+    "verified": 868,
+    "historical_kernel": 303,
+    "new": 565
+  }
+}

@@ -12,13 +12,14 @@ const digest = createHash('sha256').update(bytes).digest('hex');
 assert.equal(digest, '316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0',
   'byte offsets apply only to the canonical normalized cat');
 
-// Byte offsets in this module. The last two stop on the call to f816
-// in f127 and on the next executable instruction following its block.
+// Offsets in the exact binary. Inspect f100 after the argument thunk,
+// then f99 after publication, after the name copy and at lookup.
+const THUNK_RETURN = 0x14201, ARGV = 0x13234, COPIED = 0x132b1, LOOKUP = 0x13c32;
 const READ = 52301, DROP = 61283, SHUTDOWN = 94226, RELEASE = 94776, RETURN = 94783;
 const DISPATCH = 81693, PREHEADER = 8267, TAIL = 82241, FREE_NAME = 82247;
 const VECTOR = 81706, APPLET = 2363, MAIN_RESULT = 82256;
-const offsets = [DISPATCH, VECTOR, APPLET, PREHEADER, READ, DROP, TAIL, FREE_NAME,
-  MAIN_RESULT, SHUTDOWN, RELEASE, RETURN];
+const offsets = [THUNK_RETURN, ARGV, COPIED, LOOKUP, DISPATCH, VECTOR, APPLET,
+  PREHEADER, READ, DROP, TAIL, FREE_NAME, MAIN_RESULT, SHUTDOWN, RELEASE, RETURN];
 
 // Reading the V8 Wasm locals while paused distinguishes an absent
 // iterator (null) from an exhausted one (cursor equals end).
@@ -88,8 +89,34 @@ function heap(v) {
   return { entries: 11, base };
 }
 
-// Reconstruct the memory expressions used in CatDefaultFlow, CatStdinDrain,
-// and CatDefaultReturn. Work on a snapshot, never on live guest memory.
+// Reconstruct the memory expressions used in the guest proofs. Each
+// transformation operates on a snapshot and leaves guest memory untouched.
+function publishArguments(m) {
+  assert.equal(m.readUInt32LE(1048380), 1, 'argument count');
+  m.writeUInt32LE(m.readUInt32LE(1048380), 1623432);
+  m.writeBigUInt64LE(m.readBigUInt64LE(1048372), 1623424);
+  m[1623436] = 3;
+}
+
+// The stores of splitReusedArgv followed by the three-byte memory.copy.
+function copyName(m) {
+  assert.equal(m[1623436], 3);
+  const words = [
+    [1623432, 1], [1623428, 1624736], [1624744, 3], [1624740, 1624720],
+    [1624184, 1624792], [1624160, 64], [1624168, 0], [1624256, 1624664],
+    [1624672, 1624248],
+  ];
+  for (const [addr, value] of words) {
+    assert.equal(m.readUInt32LE(addr), value, 'argv or heap word at ' + addr);
+  }
+  for (const [addr, value] of [
+    [1624160, 0], [1624668, 19], [1624712, 32], [1624684, 33],
+    [1624180, 1624680], [1624168, 32],
+  ]) m.writeUInt32LE(value, addr);
+  m.copyWithin(1624672, 1624720, 1624723);
+  assert.equal(m.subarray(1624672, 1624675).toString(), 'cat');
+}
+
 function dispatchMemory(m, local) {
   const vec = local(5);
   assert.ok(vec > 0);
@@ -229,6 +256,31 @@ function run(mod, length) {
       stops.push(offset);
       const v = view();
       assert.equal(v.getUint32(1623968, true), 0, 'exit status');
+      if (offset === THUNK_RETURN) {
+        assert.deepEqual(trace, [0, 1], 'args_sizes_get and args_get');
+        expected = snapshot();
+        publishArguments(expected);
+        return;
+      }
+      if (offset === ARGV) {
+        check('publishArguments');
+        expected = snapshot();
+        copyName(expected);
+        return;
+      }
+      if (offset === COPIED) {
+        check('copyName');
+        const get = locals(params.callFrames[0]);
+        assert.deepEqual(Array.from({ length: 13 }, (_, i) => get(i)),
+          [1048384, 1, 1624736, 3, 1624672, 1624720, 0, 0, 0, 0, 0, 0, 0]);
+        return;
+      }
+      if (offset === LOOKUP) {
+        const get = locals(params.callFrames[0]);
+        assert.deepEqual([get(0), get(3), get(4), v.getUint32(get(5), true)],
+          [1048384, 3, 1624672, 96], 'command lookup');
+        return;
+      }
       if (offset === VECTOR) {
         expected = snapshot();
         dispatchMemory(expected, locals(params.callFrames[0]));
@@ -243,7 +295,12 @@ function run(mod, length) {
       if (offset === DISPATCH || offset === TAIL) {
         const get = locals(params.callFrames[0]);
         assert.deepEqual([get(0), get(3), get(4), get(6)], [1048384, 3, 1624672, 96]);
-        if (offset === TAIL) assert.equal(get(5), 0, 'applet status');
+        if (offset === TAIL) {
+          assert.equal(get(5), 0, 'applet status');
+        } else {
+          assert.equal(v.getUint32(1048432, true), 0xffffffff, 'locale result');
+          assert.equal(get(5), 0xffffffff, 'locale sentinel in local 5');
+        }
         return;
       }
       if (offset === FREE_NAME) return;
@@ -301,8 +358,8 @@ function run(mod, length) {
   if (failure) throw failure;
   const chunks = Math.ceil(length / 65536);
   assert.deepEqual(trace, [0, 1, 4, 6, 6, ...Array(chunks).fill([9, 10]).flat(), 9]);
-  assert.deepEqual(stops, [DISPATCH, VECTOR, APPLET, PREHEADER, ...Array(chunks + 1).fill(READ),
-    DROP, TAIL, FREE_NAME, MAIN_RESULT, SHUTDOWN, RELEASE, RETURN]);
+  assert.deepEqual(stops, [THUNK_RETURN, ARGV, COPIED, LOOKUP, DISPATCH, VECTOR, APPLET,
+    PREHEADER, ...Array(chunks + 1).fill(READ), DROP, TAIL, FREE_NAME, MAIN_RESULT, SHUTDOWN, RELEASE, RETURN]);
   check('finished');
   assert.equal(view().getUint8(1623768), 3, 'shutdown completed');
   assert.deepEqual(Buffer.concat(output), input);
@@ -327,7 +384,8 @@ try {
   }
   const observations = [0, 1, 65535, 65536, 65537, 131072].map(n => run(mod, n));
   console.log(JSON.stringify({ digest, node: process.version, evidence: 'runtime only',
-    wholeMemoryChecks: ['dispatchMemory', 'dropMem', 'beforeFree', 'finished'], observations }, null, 2));
+    wholeMemoryChecks: ['publishArguments', 'copyName', 'dispatchMemory', 'dropMem', 'beforeFree', 'finished'],
+    observations }, null, 2));
 } finally {
   session.disconnect();
 }

@@ -3,6 +3,8 @@
   "node": "v24.24.0",
   "evidence": "runtime only",
   "wholeMemoryChecks": [
+    "publishArguments",
+    "copyName",
     "dispatchMemory",
     "dropMem",
     "beforeFree",

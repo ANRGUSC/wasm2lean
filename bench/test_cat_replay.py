@@ -1,7 +1,11 @@
 """The canonical guest controls must fail closed before publishing evidence."""
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
+import json
 import re
+import subprocess
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 import unittest
 
 HERE = Path(__file__).resolve().parent / "adopt-cat"
@@ -28,6 +32,29 @@ class Replay(unittest.TestCase):
                     ok.replace("propext", "sorryAx"), ok.replace("[]", "[extra]")):
             with self.assertRaises(ValueError):
                 replay.audit(bad, ["N"])
+
+    def test_independent_failure_keeps_only_the_lean_receipt(self):
+        receipt = dict(whole_guest_proved=False, namespaces={"Guest": {"theorems": 7}})
+        with TemporaryDirectory() as tmp, patch.object(replay.subprocess, "run") as run:
+            out = Path(tmp)
+            run.side_effect = subprocess.CalledProcessError(-9, ["nanoda_bin"])
+            with self.assertRaises(subprocess.CalledProcessError):
+                replay.finish_replay(out, receipt, True, 2)
+            self.assertEqual(json.loads((out / "lean-sections.json").read_text()), receipt)
+            self.assertFalse((out / "sections.json").exists())
+            run.side_effect = None
+            ok = dict(module="CatReplay", ok=True, rc=0, declarations=100)
+            for rows in ([], [ok, ok], [dict(ok, module="Other")], [dict(ok, rc=-9)],
+                         [dict(ok, declarations=0)], [dict(ok, ok=False)]):
+                (out / "nanoda.json").write_text(json.dumps(rows))
+                with self.assertRaises(ValueError):
+                    replay.finish_replay(out, receipt, True, 2)
+                self.assertFalse((out / "sections.json").exists())
+            (out / "nanoda.json").write_text(json.dumps([ok]))
+            replay.finish_replay(out, receipt, True, 2)
+            self.assertEqual(json.loads((out / "sections.json").read_text()),
+                             dict(receipt, nanoda=[ok]))
+            self.assertNotIn("nanoda", json.loads((out / "lean-sections.json").read_text()))
 
     def test_incomplete_lift(self):
         identity = dict(raw_sha256=replay.DIGEST, certified_bytes_sha256=replay.DIGEST)

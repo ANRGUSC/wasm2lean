@@ -34,7 +34,10 @@ The [integrated 12-row sweep](campaign3-as-replay.json) on
 [`de0c3fd`](https://github.com/ANRGUSC/wasm2lean/commit/de0c3fd54a39286fd2b8d8bb467ef677b010c336)
 finished at the original 12 seconds per mapping. Lean accepted nine
 unconditional proofs, two conditional proofs and both divergence witnesses.
-The nested `insertionSort` comparison is unresolved. The separate local
-Nanoda export was interrupted under memory pressure. The
-[registered commands](../loop-frozen/README.md#automatic-proof-sweep)
+The nested `insertionSort` comparison is unresolved. An initial Nanoda
+export stalled under memory pressure. On a disk-backed retry, [Nanoda
+accepted the entire bundle](campaign3-as-replay-nanoda.json), including the
+conditional statements and both boundary controls. It checked 191,475
+declarations with no type-checking errors and one warning while printing
+axioms. The [registered commands](../loop-frozen/README.md#automatic-proof-sweep)
 replay both stages. No held-out input was used for this sweep.

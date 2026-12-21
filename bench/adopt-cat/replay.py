@@ -104,6 +104,22 @@ def compile_sections(out):
                 checked_names=REQUIRED, whole_guest_proved=False)
 
 
+def finish_replay(out, receipt, independent, jobs):
+    """Keep the completed Lean audit even when the separate checker is interrupted."""
+    (out / "lean-sections.json").write_text(json.dumps(receipt, indent=2) + "\n")
+    if independent:
+        subprocess.run([sys.executable, str(ROOT / "bench/nanoda.py"), "CatReplay", "--build-dir",
+                        str(out), "--threads", str(jobs), "--name", str(out)], cwd=ROOT, check=True)
+        rows = json.loads((out / "nanoda.json").read_text())
+        if not (isinstance(rows, list) and len(rows) == 1 and isinstance(rows[0], dict)
+                and rows[0].get("module") == "CatReplay" and rows[0].get("ok") is True
+                and rows[0].get("rc") == 0 and type(rows[0].get("declarations")) is int
+                and rows[0]["declarations"] > 0):
+            raise ValueError("missing or failed independent CatReplay verdict")
+        receipt = dict(receipt, nanoda=rows)
+    (out / "sections.json").write_text(json.dumps(receipt, indent=2) + "\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("wasm", type=Path)
@@ -130,11 +146,7 @@ def main():
     receipt = dict(raw_sha256=DIGEST, scope=SCOPE, equations=lift["equations"],
                    lift_audit=lift["check"]["audit"], claim_sha256=lift["claim_sha256"],
                    **compile_sections(out))
-    if args.independent:
-        subprocess.run([sys.executable, str(ROOT / "bench/nanoda.py"), "CatReplay", "--build-dir",
-                        str(out), "--threads", str(args.j), "--name", str(out)], cwd=ROOT, check=True)
-        receipt["nanoda"] = json.loads((out / "nanoda.json").read_text())
-    (out / "sections.json").write_text(json.dumps(receipt, indent=2) + "\n")
+    finish_replay(out, receipt, args.independent, args.j)
     print(f"Audited {len(receipt['namespaces'])} namespaces. Whole guest correctness remains open.")
 
 

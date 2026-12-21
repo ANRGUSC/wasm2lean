@@ -5,6 +5,8 @@
   "preheaderHeapWords": 351,
   "localeLoadChecks": 83,
   "localeMemoryComparisons": 13,
+  "flagLoadChecks": 131,
+  "flagMemoryComparisons": 13,
   "appletLoadPremises": 56,
   "appletMemoryComparisons": 12,
   "wholeMemoryChecks": [

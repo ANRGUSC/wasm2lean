@@ -123,6 +123,11 @@ the 41 steps from entry to the loop preheader at `f17.n143`. Its inputs
 specify the results of individual calls and loads, including command
 construction, option parsing and allocation. It proves the initial stdin
 cache is ready and derives the local variables used by the loop.
+The [compiled flag checks](../bench/adopt-cat/CatAppletFlags.lean)
+cover 13 calls to `f29` for nine distinct flag names. They derive the
+dispatch, byte comparisons, boolean type tests and resulting memory
+from 131 reads after parsing and a minimum fuel bound of seven.
+The parsed representation still has to be established by execution.
 
 The [heap checker](../bench/adopt-cat/CatHeapTrace.lean) validates the
 reads and writes of the compiled allocator against a finite map. Running
@@ -138,7 +143,8 @@ from the Lean files. For each helper it starts with the memory observed
 on return, applies the subsequent stores and copies to a private snapshot
 and checks the expected loads. It then compares the snapshot with guest
 memory at the next call. The report gives the number of load premises
-checked and records 13 locale and 12 applet comparisons. This diagnostic
+checked and records 13 locale and 12 applet comparisons. For each of
+the 13 flag calls it also checks the predicted full memory on return. This diagnostic
 is tied to the spelling of the current Lean definitions. It rejects
 unrecognized steps or a mismatch in the number of loads.
 

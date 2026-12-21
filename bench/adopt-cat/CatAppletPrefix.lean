@@ -3,6 +3,7 @@
    only the external calls, size bounds and reads used along this path. -/
 import Coreutils
 import CatAppletInit
+import CatAppletFlags
 import CatWordPairs
 import CatStdinDrain
 
@@ -134,9 +135,23 @@ abbrev wasi (strict : Bool) (nan : NanChoice) : Host Wasi.State :=
 abbrev mid (start : Mem) (stdin : List UInt8) (prior : List Event) : World Wasi.State :=
   ⟨Wasi.catInitial stdin, stdoutTrace start prior⟩
 
+def after1 (base : Mem) : Mem := CatAppletFlags.checked base 1111769#32 15#32
+def after2 (base : Mem) : Mem := CatAppletFlags.checked (after1 base) 1111806#32 6#32
+def after3 (base : Mem) : Mem := CatAppletFlags.checked (after2 base) 1111812#32 8#32
+def after4 (base : Mem) : Mem := CatAppletFlags.checked (after3 base) 1111800#32 1#32
+def after5 (base : Mem) : Mem := CatAppletFlags.checked (after4 base) 1111801#32 1#32
+def after6 (base : Mem) : Mem := CatAppletFlags.checked (after5 base) 1111784#32 16#32
+def after7 (base : Mem) : Mem := CatAppletFlags.checked (after6 base) 1111829#32 9#32
+def after8 (base : Mem) : Mem := CatAppletFlags.checked (after7 base) 1111812#32 8#32
+def after9 (base : Mem) : Mem := CatAppletFlags.checked (after8 base) 1111800#32 1#32
+def after10 (base : Mem) : Mem := CatAppletFlags.checked (after9 base) 1111812#32 8#32
+def after11 (base : Mem) : Mem := CatAppletFlags.checked (after10 base) 1111838#32 9#32
+def after12 (base : Mem) : Mem := CatAppletFlags.checked (after11 base) 1111801#32 1#32
+def after13 (base : Mem) : Mem := CatAppletFlags.checked (after12 base) 1111756#32 13#32
+
 /-- Input snapshots are outputs of the listed callees. Every intervening
     store and the memory.copy operation are reconstructed above. The
-    13 flag queries, including repeated queries, are separate obligations.
+    flag-query block uses only read facts in CatAppletFlags.Layout.
     No branch or control-flow equality for f17 is an input. -/
 structure Inputs (strict : Bool) (nan : NanChoice) (fuel : Nat) (start m : Mem)
     (stdin : List UInt8) (prior : List Event) where
@@ -150,19 +165,8 @@ structure Inputs (strict : Bool) (nan : NanChoice) (fuel : Nat) (start m : Mem)
   releasedName : Mem
   releasedArgs : Mem
   parsedMatches : Mem
-  flag1 : Mem
-  flag2 : Mem
-  flag3 : Mem
-  flag4 : Mem
-  flag5 : Mem
-  flag6 : Mem
-  flag7 : Mem
-  flag8 : Mem
-  flag9 : Mem
-  flag10 : Mem
-  flag11 : Mem
-  flag12 : Mem
-  flag13 : Mem
+  layout : CatAppletFlags.Layout (argMatches parsedMatches)
+  compareFuel : 7 ≤ fuel
   bufferMem : Mem
   bufferPtr : BitVec 32
   nonzero : bufferPtr ≠ 0#32
@@ -225,72 +229,33 @@ structure Inputs (strict : Bool) (nan : NanChoice) (fuel : Nat) (start m : Mem)
   load982444At42 : Mem.load64 parsedMatches 982444 = some 7213139875594256#64
   load982452At42 : Mem.load64 (matchA parsedMatches) 982452 = some 11#64
   load982440At42 : Mem.load32 (matchB parsedMatches) 982440 = some 11#32
-  getFlag1 : f29 (wasi strict nan) (fuel+11) (argMatches parsedMatches) (mid start stdin prior) 982368#32
-      0#32 982396#32 1111769#32 15#32 =
-    .ok [.i32 0#32] ⟨flag1, [.i32 982368#32, .i32 0#32], (mid start stdin prior)⟩
-  getFlag2 : f29 (wasi strict nan) (fuel+11) flag1 (mid start stdin prior) 982368#32 0#32 982396#32
-      1111806#32 6#32 =
-    .ok [.i32 0#32] ⟨flag2, [.i32 982368#32, .i32 0#32], (mid start stdin prior)⟩
-  getFlag3 : f29 (wasi strict nan) (fuel+11) flag2 (mid start stdin prior) 982368#32 0#32 982396#32
-      1111812#32 8#32 =
-    .ok [.i32 0#32] ⟨flag3, [.i32 982368#32, .i32 0#32], (mid start stdin prior)⟩
-  getFlag4 : f29 (wasi strict nan) (fuel+11) flag3 (mid start stdin prior) 982368#32 0#32 982396#32
-      1111800#32 1#32 =
-    .ok [.i32 0#32] ⟨flag4, [.i32 982368#32, .i32 0#32], (mid start stdin prior)⟩
-  getFlag5 : f29 (wasi strict nan) (fuel+11) flag4 (mid start stdin prior) 982368#32 0#32 982396#32
-      1111801#32 1#32 =
-    .ok [.i32 0#32] ⟨flag5, [.i32 982368#32, .i32 0#32], (mid start stdin prior)⟩
-  getFlag6 : f29 (wasi strict nan) (fuel+11) flag5 (mid start stdin prior) 982368#32 0#32 982396#32
-      1111784#32 16#32 =
-    .ok [.i32 0#32] ⟨flag6, [.i32 982368#32, .i32 0#32], (mid start stdin prior)⟩
-  getFlag7 : f29 (wasi strict nan) (fuel+11) flag6 (mid start stdin prior) 982368#32 0#32 982396#32
-      1111829#32 9#32 =
-    .ok [.i32 0#32] ⟨flag7, [.i32 982368#32, .i32 0#32], (mid start stdin prior)⟩
-  getFlag8 : f29 (wasi strict nan) (fuel+11) flag7 (mid start stdin prior) 982368#32 0#32 982396#32
-      1111812#32 8#32 =
-    .ok [.i32 0#32] ⟨flag8, [.i32 982368#32, .i32 0#32], (mid start stdin prior)⟩
-  getFlag9 : f29 (wasi strict nan) (fuel+11) flag8 (mid start stdin prior) 982368#32 0#32 982396#32
-      1111800#32 1#32 =
-    .ok [.i32 0#32] ⟨flag9, [.i32 982368#32, .i32 0#32], (mid start stdin prior)⟩
-  getFlag10 : f29 (wasi strict nan) (fuel+11) flag9 (mid start stdin prior) 982368#32 0#32 982396#32
-      1111812#32 8#32 =
-    .ok [.i32 0#32] ⟨flag10, [.i32 982368#32, .i32 0#32], (mid start stdin prior)⟩
-  getFlag11 : f29 (wasi strict nan) (fuel+11) flag10 (mid start stdin prior) 982368#32 0#32 982396#32
-      1111838#32 9#32 =
-    .ok [.i32 0#32] ⟨flag11, [.i32 982368#32, .i32 0#32], (mid start stdin prior)⟩
-  getFlag12 : f29 (wasi strict nan) (fuel+11) flag11 (mid start stdin prior) 982368#32 0#32 982396#32
-      1111801#32 1#32 =
-    .ok [.i32 0#32] ⟨flag12, [.i32 982368#32, .i32 0#32], (mid start stdin prior)⟩
-  getFlag13 : f29 (wasi strict nan) (fuel+11) flag12 (mid start stdin prior) 982368#32 0#32 982396#32
-      1111756#32 13#32 =
-    .ok [.i32 0#32] ⟨flag13, [.i32 982368#32, .i32 0#32], (mid start stdin prior)⟩
-  load1679300At89 : Mem.load32 flag13 1679300 = some 4#32
-  load1679296At89 : Mem.load32 flag13 1679296 = some 1111802#32
-  load1111802At89 : Mem.load32 flag13 1111802 = some 1701603686#32
-  load982416At97 : Mem.load32 flag13 982416 = some 11#32
-  load982412At97 : Mem.load32 flag13 982412 = some 1679440#32
-  load1679440At97 : Mem.load32 flag13 1679440 = some 1#32
-  load1679444At102 : Mem.load64 flag13 1679444 = some 16768734776706384730#64
-  load1679452At102 : Mem.load64 flag13 1679452 = some 1601765980019928199#64
-  load1679476At103 : Mem.load32 flag13 1679476 = some 1670768#32
-  load1679480At103 : Mem.load32 flag13 1679480 = some 1#32
-  load1111704At103 : Mem.load32 (options flag13) 1111704 = some 538976288#32
-  load1111707At103 : Mem.load32 (lineHead flag13) 1111707 = some 154214432#32
-  load1112064At103 : Mem.load64 (iterator flag13) 1112064 = some 4776226971451394#64
-  load1109464At103 : Mem.load64 (iterator flag13) 1109464 = some 4765042876612610#64
-  load1670776At114 : Mem.load32 (iterator flag13) 1670776 = some 1#32
-  load1670772At120 : Mem.load32 (iterator flag13) 1670772 = some 1676224#32
-  load1676224At112 : Mem.load32 (iterator flag13) 1676224 = some 1670912#32
-  load1676228At112 : Mem.load32 (iterator flag13) 1676228 = some 1060356#32
-  load1060364At112 : Mem.load32 (iterator flag13) 1060364 = some 4#32
-  load1060368At112 : Mem.load32 (iterator flag13) 1060368 = some 108#32
-  typeHi : Mem.load64 (iterator flag13) 1060348 = some 1601765980019928199#64
-  typeLo : Mem.load64 (iterator flag13) 1060340 = some 16768734776706384730#64
-  load1670924At112 : Mem.load32 (typed (iterator flag13)) 1670924 = some 1670896#32
-  load1670928At112 : Mem.load32 (typed (iterator flag13)) 1670928 = some 1#32
-  load1670896At116 : Mem.load8 (typed (iterator flag13)) 1670896 = some 45#8
-  load1623796At121 : Mem.load8 (typed (iterator flag13)) 1623796 = some 0#8
-  malloc : f813 (wasi strict nan) (fuel+10) (initializing (typed (iterator flag13))) (mid start stdin prior)
+  load1679300At89 : Mem.load32 (after13 (argMatches parsedMatches)) 1679300 = some 4#32
+  load1679296At89 : Mem.load32 (after13 (argMatches parsedMatches)) 1679296 = some 1111802#32
+  load1111802At89 : Mem.load32 (after13 (argMatches parsedMatches)) 1111802 = some 1701603686#32
+  load982416At97 : Mem.load32 (after13 (argMatches parsedMatches)) 982416 = some 11#32
+  load982412At97 : Mem.load32 (after13 (argMatches parsedMatches)) 982412 = some 1679440#32
+  load1679440At97 : Mem.load32 (after13 (argMatches parsedMatches)) 1679440 = some 1#32
+  load1679444At102 : Mem.load64 (after13 (argMatches parsedMatches)) 1679444 = some 16768734776706384730#64
+  load1679452At102 : Mem.load64 (after13 (argMatches parsedMatches)) 1679452 = some 1601765980019928199#64
+  load1679476At103 : Mem.load32 (after13 (argMatches parsedMatches)) 1679476 = some 1670768#32
+  load1679480At103 : Mem.load32 (after13 (argMatches parsedMatches)) 1679480 = some 1#32
+  load1111704At103 : Mem.load32 (options (after13 (argMatches parsedMatches))) 1111704 = some 538976288#32
+  load1111707At103 : Mem.load32 (lineHead (after13 (argMatches parsedMatches))) 1111707 = some 154214432#32
+  load1112064At103 : Mem.load64 (iterator (after13 (argMatches parsedMatches))) 1112064 = some 4776226971451394#64
+  load1109464At103 : Mem.load64 (iterator (after13 (argMatches parsedMatches))) 1109464 = some 4765042876612610#64
+  load1670776At114 : Mem.load32 (iterator (after13 (argMatches parsedMatches))) 1670776 = some 1#32
+  load1670772At120 : Mem.load32 (iterator (after13 (argMatches parsedMatches))) 1670772 = some 1676224#32
+  load1676224At112 : Mem.load32 (iterator (after13 (argMatches parsedMatches))) 1676224 = some 1670912#32
+  load1676228At112 : Mem.load32 (iterator (after13 (argMatches parsedMatches))) 1676228 = some 1060356#32
+  load1060364At112 : Mem.load32 (iterator (after13 (argMatches parsedMatches))) 1060364 = some 4#32
+  load1060368At112 : Mem.load32 (iterator (after13 (argMatches parsedMatches))) 1060368 = some 108#32
+  typeHi : Mem.load64 (iterator (after13 (argMatches parsedMatches))) 1060348 = some 1601765980019928199#64
+  typeLo : Mem.load64 (iterator (after13 (argMatches parsedMatches))) 1060340 = some 16768734776706384730#64
+  load1670924At112 : Mem.load32 (typed (iterator (after13 (argMatches parsedMatches)))) 1670924 = some 1670896#32
+  load1670928At112 : Mem.load32 (typed (iterator (after13 (argMatches parsedMatches)))) 1670928 = some 1#32
+  load1670896At116 : Mem.load8 (typed (iterator (after13 (argMatches parsedMatches)))) 1670896 = some 45#8
+  load1623796At121 : Mem.load8 (typed (iterator (after13 (argMatches parsedMatches)))) 1623796 = some 0#8
+  malloc : f813 (wasi strict nan) (fuel+10) (initializing (typed (iterator (after13 (argMatches parsedMatches))))) (mid start stdin prior)
     982368#32 0#32 8192#32 =
     .ok [.i32 bufferPtr] ⟨bufferMem, [.i32 982368#32, .i32 0#32], (mid start stdin prior)⟩
   post : preheader (initialized bufferMem bufferPtr) = m
@@ -322,7 +287,7 @@ private theorem Inputs.parsedMatchesFits (h : Inputs strict nan fuel start m std
   Nat.le_trans (by decide) (Mem.load64_eq_some_iff.mp h.load982444At42).1
 
 private theorem Inputs.flag13Fits (h : Inputs strict nan fuel start m stdin prior) :
-    982720 ≤ h.flag13.size :=
+    982720 ≤ (after13 (argMatches h.parsedMatches)).size :=
   Nat.le_trans (by decide) (Mem.load32_eq_some_iff.mp h.load1679300At89).1
 
 theorem ready (h : Inputs strict nan fuel start m stdin prior) :
@@ -429,38 +394,38 @@ private theorem stores26 (h : Inputs strict nan fuel start m stdin prior) :
     simp only [Mem.size_write8, Mem.size_write16, Mem.size_write32, Mem.size_write64] <;> omega
 
 private theorem stores44 (h : Inputs strict nan fuel start m stdin prior) :
-    let m45 := h.flag13.write8 982430 0#8
+    let m45 := (after13 (argMatches h.parsedMatches)).write8 982430 0#8
     let m46 := m45.write8 982428 0#8
     let m47 := m46.write8 982427 0#8
     let m48 := m47.write8 982431 0#8
-    let m50 := (options h.flag13).write32 982713 538976288#32
-    let m52 := (lineHead h.flag13).write32 982716 154214432#32
+    let m50 := (options (after13 (argMatches h.parsedMatches))).write32 982713 538976288#32
+    let m52 := (lineHead (after13 (argMatches h.parsedMatches))).write32 982716 154214432#32
     let m53 := m52.write64 982432 3472328296227680304#64
     let m54 := m53.write64 982440 3472328296227680304#64
     let m55 := m54.write64 982448 3472328296227680304#64
     let m56 := m55.write64 982464 128849018905#64
-    let m58 := (lineTail h.flag13).write64 982456 662345942550192176#64
+    let m58 := (lineTail (after13 (argMatches h.parsedMatches))).write64 982456 662345942550192176#64
     let m59 := m58.write8 982478 0#8
     let m60 := m59.write16 982476 1#16
     let m61 := m60.write32 982492 0#32
-    Mem.store8 h.flag13 982430 0#8 = some m45 ∧
+    Mem.store8 (after13 (argMatches h.parsedMatches)) 982430 0#8 = some m45 ∧
     Mem.store8 m45 982428 0#8 = some m46 ∧
     Mem.store8 m46 982427 0#8 = some m47 ∧
     Mem.store8 m47 982431 0#8 = some m48 ∧
-    Mem.store8 m48 982429 0#8 = some (options h.flag13) ∧
-    Mem.store32 (options h.flag13) 982713 538976288#32 = some m50 ∧
-    Mem.store8 m50 982712 48#8 = some (lineHead h.flag13) ∧
-    Mem.store32 (lineHead h.flag13) 982716 154214432#32 = some m52 ∧
+    Mem.store8 m48 982429 0#8 = some (options (after13 (argMatches h.parsedMatches))) ∧
+    Mem.store32 (options (after13 (argMatches h.parsedMatches))) 982713 538976288#32 = some m50 ∧
+    Mem.store8 m50 982712 48#8 = some (lineHead (after13 (argMatches h.parsedMatches))) ∧
+    Mem.store32 (lineHead (after13 (argMatches h.parsedMatches))) 982716 154214432#32 = some m52 ∧
     Mem.store64 m52 982432 3472328296227680304#64 = some m53 ∧
     Mem.store64 m53 982440 3472328296227680304#64 = some m54 ∧
     Mem.store64 m54 982448 3472328296227680304#64 = some m55 ∧
     Mem.store64 m55 982464 128849018905#64 = some m56 ∧
-    Mem.store32 m56 982472 31#32 = some (lineTail h.flag13) ∧
-    Mem.store64 (lineTail h.flag13) 982456 662345942550192176#64 = some m58 ∧
+    Mem.store32 m56 982472 31#32 = some (lineTail (after13 (argMatches h.parsedMatches))) ∧
+    Mem.store64 (lineTail (after13 (argMatches h.parsedMatches))) 982456 662345942550192176#64 = some m58 ∧
     Mem.store8 m58 982478 0#8 = some m59 ∧
     Mem.store16 m59 982476 1#16 = some m60 ∧
     Mem.store32 m60 982492 0#32 = some m61 ∧
-    Mem.store64 m61 982484 17179869184#64 = some (iterator h.flag13) := by
+    Mem.store64 m61 982484 17179869184#64 = some (iterator (after13 (argMatches h.parsedMatches))) := by
   have fit := h.flag13Fits
   simp only [options, lineHead, lineTail, iterator]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -645,7 +610,7 @@ private theorem read_options (h : Inputs strict nan fuel start m stdin prior) :
       1624688#32 1#32 1679296#32 1658992#32 16#32 1669904#32 1#32 6977981826203651#64 0#32 0#32 0#32
       0#32 0#64 0#32 0#32 0#32 0#64 0#64 0#64 0#64 0#64 0#32 0#32 0#32 0#64 0#32 0#64 0#32 0#32 0#32
       0#32 0#64 0#32 0#64 =
-    f17.n89 (wasi strict nan) (fuel+11) (fuel+11) h.flag13 (mid start stdin prior) 982368#32 0#32 0#32
+    f17.n89 (wasi strict nan) (fuel+11) (fuel+11) (after13 (argMatches h.parsedMatches)) (mid start stdin prior) 982368#32 0#32 0#32
       982368#32 1624748#32 0#32
       1624688#32 1#32 1679296#32 1658992#32 88#32 0#32 1#32 6977981826203651#64 0#32 0#32 0#32 0#32
       0#64 0#32 0#32 0#32 0#64 0#64 0#64 0#64 0#64 0#32 0#32 0#32 0#64 0#32 0#64 0#32 0#32 0#32 0#32
@@ -655,19 +620,83 @@ private theorem read_options (h : Inputs strict nan fuel start m stdin prior) :
   have e64 := @f17.n64.eq Wasi.State
   have e73 := @f17.n73.eq Wasi.State
   have e81 := @f17.n81.eq Wasi.State
-  have getFlag1 := h.getFlag1
-  have getFlag2 := h.getFlag2
-  have getFlag3 := h.getFlag3
-  have getFlag4 := h.getFlag4
-  have getFlag5 := h.getFlag5
-  have getFlag6 := h.getFlag6
-  have getFlag7 := h.getFlag7
-  have getFlag8 := h.getFlag8
-  have getFlag9 := h.getFlag9
-  have getFlag10 := h.getFlag10
-  have getFlag11 := h.getFlag11
-  have getFlag12 := h.getFlag12
-  have getFlag13 := h.getFlag13
+  have high0 : CatAppletFlags.Above (argMatches h.parsedMatches) (argMatches h.parsedMatches) := Mem.EqOn.refl _ _
+  have getFlag1 : f29 (wasi strict nan) (fuel+11) (argMatches h.parsedMatches) (mid start stdin prior)
+      982368#32 0#32 982396#32 1111769#32 15#32 =
+      .ok [.i32 0#32] ⟨after1 (argMatches h.parsedMatches), [.i32 982368#32, .i32 0#32], mid start stdin prior⟩ :=
+    CatAppletFlags.number_nonblank strict nan fuel _ h.layout high0 h.compareFuel
+  have high1 : CatAppletFlags.Above (argMatches h.parsedMatches) (after1 (argMatches h.parsedMatches)) :=
+    (high0.trans (CatAppletFlags.enter _ 1111769#32 15#32)).trans (CatAppletFlags.leave _)
+  have getFlag2 : f29 (wasi strict nan) (fuel+11) (after1 (argMatches h.parsedMatches)) (mid start stdin prior)
+      982368#32 0#32 982396#32 1111806#32 6#32 =
+      .ok [.i32 0#32] ⟨after2 (argMatches h.parsedMatches), [.i32 982368#32, .i32 0#32], mid start stdin prior⟩ :=
+    CatAppletFlags.number strict nan fuel _ h.layout high1 h.compareFuel
+  have high2 : CatAppletFlags.Above (argMatches h.parsedMatches) (after2 (argMatches h.parsedMatches)) :=
+    (high1.trans (CatAppletFlags.enter _ 1111806#32 6#32)).trans (CatAppletFlags.leave _)
+  have getFlag3 : f29 (wasi strict nan) (fuel+11) (after2 (argMatches h.parsedMatches)) (mid start stdin prior)
+      982368#32 0#32 982396#32 1111812#32 8#32 =
+      .ok [.i32 0#32] ⟨after3 (argMatches h.parsedMatches), [.i32 982368#32, .i32 0#32], mid start stdin prior⟩ :=
+    CatAppletFlags.show_all strict nan fuel _ h.layout high2 h.compareFuel
+  have high3 : CatAppletFlags.Above (argMatches h.parsedMatches) (after3 (argMatches h.parsedMatches)) :=
+    (high2.trans (CatAppletFlags.enter _ 1111812#32 8#32)).trans (CatAppletFlags.leave _)
+  have getFlag4 : f29 (wasi strict nan) (fuel+11) (after3 (argMatches h.parsedMatches)) (mid start stdin prior)
+      982368#32 0#32 982396#32 1111800#32 1#32 =
+      .ok [.i32 0#32] ⟨after4 (argMatches h.parsedMatches), [.i32 982368#32, .i32 0#32], mid start stdin prior⟩ :=
+    CatAppletFlags.e strict nan fuel _ h.layout high3 h.compareFuel
+  have high4 : CatAppletFlags.Above (argMatches h.parsedMatches) (after4 (argMatches h.parsedMatches)) :=
+    (high3.trans (CatAppletFlags.enter _ 1111800#32 1#32)).trans (CatAppletFlags.leave _)
+  have getFlag5 : f29 (wasi strict nan) (fuel+11) (after4 (argMatches h.parsedMatches)) (mid start stdin prior)
+      982368#32 0#32 982396#32 1111801#32 1#32 =
+      .ok [.i32 0#32] ⟨after5 (argMatches h.parsedMatches), [.i32 982368#32, .i32 0#32], mid start stdin prior⟩ :=
+    CatAppletFlags.t strict nan fuel _ h.layout high4 h.compareFuel
+  have high5 : CatAppletFlags.Above (argMatches h.parsedMatches) (after5 (argMatches h.parsedMatches)) :=
+    (high4.trans (CatAppletFlags.enter _ 1111801#32 1#32)).trans (CatAppletFlags.leave _)
+  have getFlag6 : f29 (wasi strict nan) (fuel+11) (after5 (argMatches h.parsedMatches)) (mid start stdin prior)
+      982368#32 0#32 982396#32 1111784#32 16#32 =
+      .ok [.i32 0#32] ⟨after6 (argMatches h.parsedMatches), [.i32 982368#32, .i32 0#32], mid start stdin prior⟩ :=
+    CatAppletFlags.show_nonprinting strict nan fuel _ h.layout high5 h.compareFuel
+  have high6 : CatAppletFlags.Above (argMatches h.parsedMatches) (after6 (argMatches h.parsedMatches)) :=
+    (high5.trans (CatAppletFlags.enter _ 1111784#32 16#32)).trans (CatAppletFlags.leave _)
+  have getFlag7 : f29 (wasi strict nan) (fuel+11) (after6 (argMatches h.parsedMatches)) (mid start stdin prior)
+      982368#32 0#32 982396#32 1111829#32 9#32 =
+      .ok [.i32 0#32] ⟨after7 (argMatches h.parsedMatches), [.i32 982368#32, .i32 0#32], mid start stdin prior⟩ :=
+    CatAppletFlags.show_ends strict nan fuel _ h.layout high6 h.compareFuel
+  have high7 : CatAppletFlags.Above (argMatches h.parsedMatches) (after7 (argMatches h.parsedMatches)) :=
+    (high6.trans (CatAppletFlags.enter _ 1111829#32 9#32)).trans (CatAppletFlags.leave _)
+  have getFlag8 : f29 (wasi strict nan) (fuel+11) (after7 (argMatches h.parsedMatches)) (mid start stdin prior)
+      982368#32 0#32 982396#32 1111812#32 8#32 =
+      .ok [.i32 0#32] ⟨after8 (argMatches h.parsedMatches), [.i32 982368#32, .i32 0#32], mid start stdin prior⟩ :=
+    CatAppletFlags.show_all strict nan fuel _ h.layout high7 h.compareFuel
+  have high8 : CatAppletFlags.Above (argMatches h.parsedMatches) (after8 (argMatches h.parsedMatches)) :=
+    (high7.trans (CatAppletFlags.enter _ 1111812#32 8#32)).trans (CatAppletFlags.leave _)
+  have getFlag9 : f29 (wasi strict nan) (fuel+11) (after8 (argMatches h.parsedMatches)) (mid start stdin prior)
+      982368#32 0#32 982396#32 1111800#32 1#32 =
+      .ok [.i32 0#32] ⟨after9 (argMatches h.parsedMatches), [.i32 982368#32, .i32 0#32], mid start stdin prior⟩ :=
+    CatAppletFlags.e strict nan fuel _ h.layout high8 h.compareFuel
+  have high9 : CatAppletFlags.Above (argMatches h.parsedMatches) (after9 (argMatches h.parsedMatches)) :=
+    (high8.trans (CatAppletFlags.enter _ 1111800#32 1#32)).trans (CatAppletFlags.leave _)
+  have getFlag10 : f29 (wasi strict nan) (fuel+11) (after9 (argMatches h.parsedMatches)) (mid start stdin prior)
+      982368#32 0#32 982396#32 1111812#32 8#32 =
+      .ok [.i32 0#32] ⟨after10 (argMatches h.parsedMatches), [.i32 982368#32, .i32 0#32], mid start stdin prior⟩ :=
+    CatAppletFlags.show_all strict nan fuel _ h.layout high9 h.compareFuel
+  have high10 : CatAppletFlags.Above (argMatches h.parsedMatches) (after10 (argMatches h.parsedMatches)) :=
+    (high9.trans (CatAppletFlags.enter _ 1111812#32 8#32)).trans (CatAppletFlags.leave _)
+  have getFlag11 : f29 (wasi strict nan) (fuel+11) (after10 (argMatches h.parsedMatches)) (mid start stdin prior)
+      982368#32 0#32 982396#32 1111838#32 9#32 =
+      .ok [.i32 0#32] ⟨after11 (argMatches h.parsedMatches), [.i32 982368#32, .i32 0#32], mid start stdin prior⟩ :=
+    CatAppletFlags.show_tabs strict nan fuel _ h.layout high10 h.compareFuel
+  have high11 : CatAppletFlags.Above (argMatches h.parsedMatches) (after11 (argMatches h.parsedMatches)) :=
+    (high10.trans (CatAppletFlags.enter _ 1111838#32 9#32)).trans (CatAppletFlags.leave _)
+  have getFlag12 : f29 (wasi strict nan) (fuel+11) (after11 (argMatches h.parsedMatches)) (mid start stdin prior)
+      982368#32 0#32 982396#32 1111801#32 1#32 =
+      .ok [.i32 0#32] ⟨after12 (argMatches h.parsedMatches), [.i32 982368#32, .i32 0#32], mid start stdin prior⟩ :=
+    CatAppletFlags.t strict nan fuel _ h.layout high11 h.compareFuel
+  have high12 : CatAppletFlags.Above (argMatches h.parsedMatches) (after12 (argMatches h.parsedMatches)) :=
+    (high11.trans (CatAppletFlags.enter _ 1111801#32 1#32)).trans (CatAppletFlags.leave _)
+  have getFlag13 : f29 (wasi strict nan) (fuel+11) (after12 (argMatches h.parsedMatches)) (mid start stdin prior)
+      982368#32 0#32 982396#32 1111756#32 13#32 =
+      .ok [.i32 0#32] ⟨after13 (argMatches h.parsedMatches), [.i32 982368#32, .i32 0#32], mid start stdin prior⟩ :=
+    CatAppletFlags.squeeze_blank strict nan fuel _ h.layout high12 h.compareFuel
   generalize @f17.n42 Wasi.State = n42, @f17.n55 Wasi.State = n55, @f17.n64 Wasi.State = n64,
     @f17.n73 Wasi.State = n73, @f17.n81 Wasi.State = n81, @f17.n89 Wasi.State = n89,
     @f29 Wasi.State = f29
@@ -683,12 +712,12 @@ private theorem read_options (h : Inputs strict nan fuel start m stdin prior) :
     applet_step [e81, getFlag13]
 
 private theorem find_files (h : Inputs strict nan fuel start m stdin prior) :
-    f17.n89 (wasi strict nan) (fuel+11) (fuel+11) h.flag13 (mid start stdin prior) 982368#32 0#32 0#32
+    f17.n89 (wasi strict nan) (fuel+11) (fuel+11) (after13 (argMatches h.parsedMatches)) (mid start stdin prior) 982368#32 0#32 0#32
       982368#32 1624748#32 0#32
       1624688#32 1#32 1679296#32 1658992#32 88#32 0#32 1#32 6977981826203651#64 0#32 0#32 0#32 0#32
       0#64 0#32 0#32 0#32 0#64 0#64 0#64 0#64 0#64 0#32 0#32 0#32 0#64 0#32 0#64 0#32 0#32 0#32 0#32
       0#64 0#32 0#64 =
-    f17.n103 (wasi strict nan) (fuel+11) h.flag13 (mid start stdin prior) 982368#32 0#32 0#32 982368#32
+    f17.n103 (wasi strict nan) (fuel+11) (after13 (argMatches h.parsedMatches)) (mid start stdin prior) 982368#32 0#32 0#32 982368#32
       1624748#32 0#32 1624688#32
       1679440#32 11#32 1658992#32 88#32 0#32 1#32 16768734776706384730#64 0#32 0#32 0#32 0#32
       1601765980019928199#64 0#32 0#32 0#32 0#64 0#64 0#64 0#64 0#64 0#32 0#32 0#32 0#64 0#32 0#64
@@ -705,12 +734,12 @@ private theorem find_files (h : Inputs strict nan fuel start m stdin prior) :
     applet_step [e102, h.load1679444At102, h.load1679452At102]
 
 private theorem setup_iterator (h : Inputs strict nan fuel start m stdin prior) :
-    f17.n103 (wasi strict nan) (fuel+11) h.flag13 (mid start stdin prior) 982368#32 0#32 0#32 982368#32
+    f17.n103 (wasi strict nan) (fuel+11) (after13 (argMatches h.parsedMatches)) (mid start stdin prior) 982368#32 0#32 0#32 982368#32
       1624748#32 0#32 1624688#32
       1679440#32 11#32 1658992#32 88#32 0#32 1#32 16768734776706384730#64 0#32 0#32 0#32 0#32
       1601765980019928199#64 0#32 0#32 0#32 0#64 0#64 0#64 0#64 0#64 0#32 0#32 0#32 0#64 0#32 0#64
       0#32 0#32 0#32 0#32 0#64 0#32 0#64 =
-    f17.n108 (wasi strict nan) (fuel+11) (fuel+11) (iterator h.flag13) (mid start stdin prior) 982368#32
+    f17.n108 (wasi strict nan) (fuel+11) (fuel+11) (iterator (after13 (argMatches h.parsedMatches))) (mid start stdin prior) 982368#32
       0#32 0#32 982368#32
       1670780#32 0#32 1624688#32 1679440#32 1#32 1658992#32 1670768#32 982431#32 1#32
       16768734776706384730#64 0#32 0#32 0#32 0#32 1601765980019928199#64 1113540#32 1#32 0#32
@@ -729,14 +758,14 @@ private theorem setup_iterator (h : Inputs strict nan fuel start m stdin prior) 
       s54, s55, s56, s57, s58, s59, s60, s61, s62]
 
 private theorem downcast (h : Inputs strict nan fuel start m stdin prior) :
-    f17.n108 (wasi strict nan) (fuel+11) (fuel+11) (iterator h.flag13) (mid start stdin prior) 982368#32
+    f17.n108 (wasi strict nan) (fuel+11) (fuel+11) (iterator (after13 (argMatches h.parsedMatches))) (mid start stdin prior) 982368#32
       0#32 0#32 982368#32
       1670780#32 0#32 1624688#32 1679440#32 1#32 1658992#32 1670768#32 982431#32 1#32
       16768734776706384730#64 0#32 0#32 0#32 0#32 1601765980019928199#64 1113540#32 1#32 0#32
       4295949980#64 982512#64 8590917104#64 982528#64 12885884416#64 982688#32 0#32 0#32
       4776226971451394#64 982536#32 4765042876612610#64 1381155674#32 982521#32 982523#32 0#32 0#64
       0#32 0#64 =
-    f17.n116 (wasi strict nan) (fuel+11) (fuel+10) (typed (iterator h.flag13)) (mid start stdin prior)
+    f17.n116 (wasi strict nan) (fuel+11) (fuel+10) (typed (iterator (after13 (argMatches h.parsedMatches)))) (mid start stdin prior)
       982368#32 0#32 1060356#32 982368#32 1670780#32
       1676248#32 1624688#32 1679440#32 1670912#32 1#32 1670780#32 982431#32 1670896#32
       16768734776706384730#64 1#32 0#32 0#32 0#32 1601765980019928199#64 1113540#32 1#32 0#32
@@ -756,14 +785,14 @@ private theorem downcast (h : Inputs strict nan fuel start m stdin prior) :
     applet_step [e111]
     applet_step [e114, h.load1670776At114]
     applet_step [e120, h.load1670772At120]
-    have call := downcast_type strict nan (fuel+10) (iterator h.flag13) (mid start stdin prior) h.typeHi h.typeLo
+    have call := downcast_type strict nan (fuel+10) (iterator (after13 (argMatches h.parsedMatches))) (mid start stdin prior) h.typeHi h.typeLo
     have words := type_words _ h.typeHi
     applet_step [e112, h.load1676224At112, h.load1676228At112, h.load1060364At112, h.load1060368At112,
       call, words.1, words.2, h.load1670924At112, h.load1670928At112]
 
 private theorem select_stdin (h : Inputs strict nan fuel start m stdin prior)
     (writerReady : m.load8 1623728 = some 3#8) :
-    f17.n116 (wasi strict nan) (fuel+11) (fuel+10) (typed (iterator h.flag13)) (mid start stdin prior)
+    f17.n116 (wasi strict nan) (fuel+11) (fuel+10) (typed (iterator (after13 (argMatches h.parsedMatches)))) (mid start stdin prior)
       982368#32 0#32 1060356#32 982368#32 1670780#32
       1676248#32 1624688#32 1679440#32 1670912#32 1#32 1670780#32 982431#32 1670896#32
       16768734776706384730#64 1#32 0#32 0#32 0#32 1601765980019928199#64 1113540#32 1#32 0#32
@@ -786,7 +815,7 @@ private theorem select_stdin (h : Inputs strict nan fuel start m stdin prior)
   have probe := isatty strict nan (fuel+9) (initialized h.bufferMem h.bufferPtr) stdin
     (stdoutTrace start prior) (by simp only [initialized, Wasi.size_writeBytes]; exact h.bufferFit)
   rw [h.post] at probe
-  change f45 (wasi strict nan) (fuel+11) (typed (iterator h.flag13)) (mid start stdin prior)
+  change f45 (wasi strict nan) (fuel+11) (typed (iterator (after13 (argMatches h.parsedMatches)))) (mid start stdin prior)
     982368#32 0#32 =
     .ok [] ⟨initialized h.bufferMem h.bufferPtr, [.i32 982368#32, .i32 0#32],
       mid start stdin prior⟩ at init

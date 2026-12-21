@@ -60,6 +60,13 @@ Recompute the breakdown with
 
 ### Direct fuel receipts
 
+The [full hosted repeat](https://github.com/ANRGUSC/wasm2lean/actions/runs/50831351134)
+at `1684768` passed all 20 shards, including `s_error`, and the collector.
+Lean established fuel bounds for 2,779 of 3,341 development functions
+and 598 of 730 held-out functions. The [archive comparison](../bench/evidence/campaign4-hosted-depth.json)
+matches every verified identity and budget and every unresolved identity
+in both splits against the earlier mixed run. These results allow traps.
+
 The [reconciliation](../bench/evidence/campaign4-rust-depth.json) covers all
 180 frozen modules. It adds 1,925 unconditional fuel bounds to the previous
 1,452. The original [hosted run](https://github.com/ANRGUSC/wasm2lean/actions/runs/50759599214)

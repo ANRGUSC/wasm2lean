@@ -42,7 +42,6 @@ theorem conditional_command (strict : Bool) (nan : NanChoice) (fuel : Nat)
     (noAlloc : m.load32 982484 = some 0#32)
     (exitStatus : m.load32 1623968 = some 0#32)
     (layout : CatHeap.Layout m)
-    (positive : 0 < fuel)
     (adequate : (stdin.length + 65535) / 65536 < fuel+11) :
     CatExport.command Coreutils.bytes strict nan (fuel+16) stdin =
       some (.ok [] ⟨finished (CatHeap.released m (catInitial stdin)), [.i32 1048576#32, .i32 0#32],
@@ -75,7 +74,7 @@ theorem conditional_command (strict : Bool) (nan : NanChoice) (fuel : Nat)
     12885884416#64 982688#32 0#32 0#32 4776226971451394#64 982536#32 4765042876612610#64
     1676248#32 982521#32 982523#32 1670924#32 0#64 0#32 0#64
     startup (by decide) alloc vectorFits stackFits prefixStep (CatAppletPrefix.ready applet)
-    adequate rfl rfl quiet rfl writer noError noAlloc exitStatus positive layout
+    adequate rfl rfl quiet rfl writer noError noAlloc exitStatus (Nat.lt_of_lt_of_le (by decide : 0 < 7) applet.compareFuel) layout
 
 #print axioms conditional_command
 
@@ -118,7 +117,6 @@ theorem conditional_io (strict : Bool) (nan : NanChoice) (fuel : Nat)
     (noAlloc : m.load32 982484 = some 0#32)
     (exitStatus : m.load32 1623968 = some 0#32)
     (layout : CatHeap.Layout m)
-    (positive : 0 < fuel)
     (adequate : (stdin.length + 65535) / 65536 < fuel+11) (budget : Nat)
     (enough : fuel+16 ≤ budget) :
     ∃ finalMem events, CatExport.command Coreutils.bytes strict nan budget stdin =
@@ -126,7 +124,7 @@ theorem conditional_io (strict : Bool) (nan : NanChoice) (fuel : Nat)
         ⟨{catInitial stdin with stdin := [], stdout := stdin}, events⟩⟩) :=
   ⟨_, _, return_stable enough (conditional_command strict nan fuel stdin mem m
     locale sentinel allocator applet writer quiet noError noAlloc exitStatus
-    layout positive adequate)⟩
+    layout adequate)⟩
 
 #print axioms conditional_io
 end CatCommand

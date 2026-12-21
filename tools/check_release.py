@@ -11,7 +11,7 @@ import venv
 
 from tools.build_release import ROOT, build, git, require
 from wasm2lean import __version__
-from wasm2lean.runtime import _TARGETS, _fingerprint
+from wasm2lean.runtime import _fingerprint
 
 EXAMPLE = 'ccf59f0f7a7625ee380ed228905aadfa11072ac14cea1c53d1e7f3953d4d48c6'
 CAT = '316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0'
@@ -75,10 +75,9 @@ def install(out, report):
         run(cli, 'setup')
         project_hash = _fingerprint(ROOT / 'lean')
         runtime = work / 'cache/wasm2lean' / project_hash
-        require(_fingerprint(runtime) == project_hash, 'wrong Lean cache payload')
-        for runner in _TARGETS[1:]:
-            path = runtime / '.lake/build/bin' / runner
-            require(path.is_file() and os.access(path, os.X_OK), f'missing executable {runner}')
+        setup = json.loads(subprocess.check_output([cli, 'setup', '--check'], cwd=work, env=env))
+        require(Path(setup['project']) == runtime.resolve() and setup['toolchain'] == report['lean']
+                and setup['project_sha256'] == project_hash, 'wrong Lean cache payload or toolchain')
         run(cli, 'quickstart', '-d', 'first proof')
         example = work / 'first proof'
         lift = json.loads((example / 'lift.json').read_text())
@@ -89,7 +88,8 @@ def install(out, report):
         run(cli, 'lean', example / 'Answer.lean', '-d', example / 'cert',
             '--expect-source-sha256', source, '--require-kernel', 'Answer.returns42')
         return dict(theorem='Answer.returns42', source_sha256=source, input_sha256=EXAMPLE,
-                    claim_sha256=lift['claim_sha256'], project_sha256=project_hash)
+                    claim_sha256=lift['claim_sha256'], project_sha256=project_hash,
+                    lean_version=setup['lean_version'], runners=setup['runners'])
 
 
 def check(out, package_only, wasm):

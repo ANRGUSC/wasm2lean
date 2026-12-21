@@ -2,6 +2,7 @@
 import hashlib
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -53,12 +54,33 @@ def require_library():
                          'choose a fresh WASM2LEAN_LEAN_DIR and run `wasm2lean setup`')
 
 
+def check_setup():
+    """Diagnose a completed setup using the same Lean selection as 'check'."""
+    from .check import run_lean
+    require_library()
+    dest = project_dir()
+    pin = (dest / 'lean-toolchain').read_text(encoding='utf-8').strip()
+    runners = _TARGETS[1:]
+    for name in runners:
+        exe = dest / '.lake/build/bin' / name
+        if not exe.is_file() or not os.access(exe, os.X_OK):
+            raise RuntimeError(f'missing executable {exe}, run `wasm2lean setup`')
+    result = run_lean(['--version'], str(dest), str(dest / '.lake/build/lib/lean'), timeout=30)
+    match = re.search(r'^Lean \(version ([^, )]+)', result['out'], re.M)
+    if result['timed_out'] or result['rc'] != 0 or not match:
+        raise RuntimeError('unable to read the active Lean version, check PATH and LEAN_BIN')
+    if pin != 'leanprover/lean4:v' + match[1]:
+        raise RuntimeError(f'expected {pin}, found Lean {match[1]}. Check LEAN_BIN and ELAN_TOOLCHAIN')
+    return dict(project=str(dest), project_sha256=_fingerprint(dest), toolchain=pin,
+                lean_version=match[1], runners=list(runners))
+
+
 def setup(*, source_only=False):
     """Prepare the source payload in a writable cache; optionally build through Lake."""
     dest = project_dir()
     if (_BUNDLED / 'lean-toolchain').is_file() and not (dest / 'lean-toolchain').is_file():
         if dest.exists():
-            raise RuntimeError(f'{dest} already exists but is not a Lean project; choose an empty path')
+            raise RuntimeError(f'{dest} already exists but is not a Lean project; choose a new path')
         dest.parent.mkdir(parents=True, exist_ok=True)
         # Commit the copy atomically, so an interrupted setup cannot leave a partial payload.
         with tempfile.TemporaryDirectory(prefix='.setup-', dir=dest.parent) as tmp:

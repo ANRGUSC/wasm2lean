@@ -97,7 +97,7 @@ jobs:
         with:
           node-version: '24.24.0'
       - name: Inspect live guest memory at I/O and deallocation (runtime checks)
-        run: node bench/adopt-cat/check-default-layout.mjs "$ADOPTION_WASM" > "$RUNNER_TEMP/observations.json"
+        run: node bench/adopt-cat/check-default-layout.mjs "$ADOPTION_WASM" --applet-calls > "$RUNNER_TEMP/observations.json"
       - name: Replay the guest proofs in one kernel environment and with Nanoda
         run: |
           (cd lean && lake --version)

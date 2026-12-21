@@ -42,14 +42,23 @@ frozen denominator.
 
 ### Automatic proof sweep
 
-Run the registered benign original-development AssemblyScript slice (five
-programs, 12 frozen pair identities, no held-out inputs):
+For the complete AssemblyScript portion of the original development cohort,
+run the following command from the repository root after preparing the tools
+above. It selects six programs and all 14 looping pair identities from the
+pinned report. Leave out `--all-as-dev` to rerun just the original five
+programs and 12 comparisons. Neither mode touches held-out inputs.
 
 ```sh
-PYTHONPATH=. python3 bench/campaign3_as_ranked_sweep.py /absolute/path/to/evidence
+PYTHONPATH=. python3 bench/campaign3_as_ranked_sweep.py /absolute/path/to/evidence --all-as-dev --seconds 12
 ```
 
-The sweep pins all ten binary digests and the original results file. Lean
+The [Campaign 4 kernel replay](../evidence/campaign4-as-replay.json) records
+12 unconditional ranked proofs and two conditional ones. All 14 also have
+unconditional shared-fuel proofs.
+
+The original slice pins ten binary digests. Campaign 4 also pins both
+reconstructed `as_crc` builds. The historical report records the pair
+identities and compiler configurations, without executable digests. Lean
 checks each proposed local mapping, including dropped temporaries and
 single-block leaf calls eliminated by inlining. The generator ranks signed
 increments, countdowns and direct recursion. Recursive call depth can
@@ -57,6 +66,23 @@ decrease by a remainder, a signed-guarded decrement, or a lexicographic
 pair of unsigned words. The pair bound uses a radix of 2^32, so it remains
 valid even when one argument is the arbitrary result of a nested call.
 These sufficient bounds can be much larger than the actual depth.
+
+Two nested-loop cases use separate inductions over the outer and inner
+budgets. Each entry into the inner loop resets its budget, so the bounds
+cover the maximum nesting cost. Write `N = max(0, signed32(n))`.
+
+- For `insertionSort`, the optimized code reorders three locals and skips
+  an intermediate node. The outer index increases up to the signed limit.
+  The inner index starts one below it and can reach −1. The signed rank
+  lemmas prove that neither update wraps. Both budgets can be chosen
+  independently at or above `N + 2`.
+- For `crc32`, the inner index runs from zero to eight. The proof uses
+  `max(N, 8) + 2` and normalizes reordered bitwise expressions. The
+  `adler` comparison also matches reordered locals across byte loads.
+
+These statements compare the complete results of the two compiled exports.
+They do not establish that a sorting or checksum algorithm satisfies its
+source-level specification.
 
 A successful ranked proof implies equality of the full results with
 independent budgets above the bound and rules out fuel exhaustion.

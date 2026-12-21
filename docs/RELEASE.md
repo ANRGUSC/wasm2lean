@@ -19,7 +19,7 @@ work=$(mktemp -d)
 python3.12 -m venv "$work/builder"
 . "$work/builder/bin/activate"
 python -m pip install -r tools/release-requirements.txt
-python -m unittest bench.test_release bench.test_wheel_setup
+python -m unittest bench.test_release bench.test_wheel_setup bench.test_setup_check
 python -m tools.check_release --package-only "$work/candidate"
 ```
 
@@ -47,7 +47,8 @@ compression libraries for a byte comparison across machines.
 The [installation check](../tools/check_release.py) installs the wheel
 without an index or dependencies in a fresh virtual environment outside
 the checkout. It clears project overrides, starts with an empty cache, builds
-all four runners, checks the bundled Wasm file and then rechecks
+all four runners, verifies the active Lean version with `setup --check`,
+checks the bundled Wasm file and then rechecks
 `Answer.returns42` with the tutorial source digest pinned. A failed run may
 leave build artifacts. Always require exit status zero and a fresh
 `checks.json`. Treat a report as evidence only when its source is trusted.

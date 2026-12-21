@@ -55,10 +55,32 @@ const calls = [
   [0x2023, 45, [], []],
   [0x202c, 784, [0], [0]],
 ];
+// Direct calls within f99's utility lookup and f105's locale setup.
+// Check the children of f105 separately, so no observation spans another.
+const startupCalls = [
+  [0x132ba, 101, [1048400, 1624672, 3], []],
+  [0x1367c, 813, [3], [1624688]],
+  [0x136b5, 21, [1048512, 1624688, 3], []],
+  [0x1463a, 43, [1048192, 1049237, 1048048], []],
+  [0x1478a, 147, [1047928, 1613996, 4], []],
+  [0x1481e, 813, [5], [1624704]],
+  [0x148c9, 86, [1048048, 1048192], []],
+  [0x14984, 813, [5], [1624928]],
+  [0x149e3, 816, [1624704], []],
+  [0x149f4, 455, [1048192, 1624928, 5], []],
+  [0x14a85, 816, [1624928], []],
+  [0x14b45, 455, [1048192, 1112780, 5], []],
+  [0x14bc1, 660, [1048192, 1047928, 1624688, 3], []],
+  [0x14d3c, 661, [1047856, 1047928], [1]],
+  [0x152b6, 813, [3], [1624704]],
+  [0x1535b, 637, [1047808], []],
+];
 const callStops = new Map();
 if (inspectApplet) {
-  for (const [at, target, args, results] of calls) {
-    const resume = target === null ? 0x1a5f : at + 6;
+  for (const [at, target, args, results] of [...startupCalls, ...calls]) {
+    let resume = target === null ? 0x1a5f : at + 6;
+    // V8 resumes at the first executable instruction after empty block headers.
+    while (bytes[resume] === 0x02 && bytes[resume + 1] === 0x40) resume += 2;
     assert.equal(bytes[at], target === null ? 0x11 : 0x10);
     if (target !== null) {
       assert.deepEqual([...bytes.subarray(at + 1, at + 6)],
@@ -253,7 +275,7 @@ function run(mod, length) {
   const output = [], stops = [], trace = [];
   let cursor = 0, memory, failure, initialWriter, args, afterFree, iterator;
   let expected, suspended;
-  const appletCalls = [];
+  const observed = [], fdStats = [];
   const snapshot = () => Buffer.from(new Uint8Array(memory.buffer));
   const check = name => {
     const actual = Buffer.from(memory.buffer);
@@ -277,7 +299,8 @@ function run(mod, length) {
     },
     environ_sizes_get(n, size) { put(n, 0); put(size, 0); return 0; },
     fd_fdstat_get(fd, p) {
-      assert.ok(fd === 0 || fd === 1);
+      assert.equal(view().byteLength, 26 * 65536);
+      fdStats.push([fd, p]);
       view().setBigUint64(p, 0n, true);
       view().setBigUint64(p + 8, 0x3fffffffn, true);
       view().setBigUint64(p + 16, 0x3fffffffn, true);
@@ -321,16 +344,17 @@ function run(mod, length) {
           assert.equal(suspended, undefined);
           assert.ok(stack.length >= args.length);
           const cut = stack.length - args.length;
-          assert.deepEqual(stack.slice(cut), args, 'f17 operands at ' + at);
+          assert.deepEqual(stack.slice(cut), args, 'call operands at ' + at);
           suspended = { base: stack.slice(0, cut), results, imports: trace.length,
             call: { at, ...(target === null ? { slot: args.at(-1) } : { target }),
               args: target === null ? args.slice(0, -1) : args } };
         } else {
           assert.equal(suspended.call.at, at);
-          assert.deepEqual(stack, [...suspended.base, ...suspended.results], 'f17 result at ' + at);
+          assert.deepEqual(stack, [...suspended.base, ...suspended.results], 'call result at ' + at);
           const imports = trace.slice(suspended.imports);
-          assert.deepEqual(imports, [18, 784].includes(suspended.call.target) ? [6] : []);
-          appletCalls.push({ ...suspended.call, results: suspended.results, imports });
+          const expectedImports = { 147: [4], 18: [6], 784: [6] };
+          assert.deepEqual(imports, expectedImports[suspended.call.target] ?? []);
+          observed.push({ ...suspended.call, results: suspended.results, imports });
           suspended = undefined;
         }
         return;
@@ -440,8 +464,9 @@ function run(mod, length) {
   if (failure) throw failure;
   if (inspectApplet) {
     assert.equal(suspended, undefined);
-    assert.deepEqual(appletCalls.map(x => x.at), calls.map(x => x[0]));
+    assert.deepEqual(observed.map(x => x.at), [...startupCalls, ...calls].map(x => x[0]));
   }
+  assert.deepEqual(fdStats, [[1, 980936], [0, 982344]]);
   const chunks = Math.ceil(length / 65536);
   assert.deepEqual(trace, [0, 1, 4, 6, 6, ...Array(chunks).fill([9, 10]).flat(), 9]);
   assert.deepEqual(stops, [THUNK_RETURN, ARGV, COPIED, LOOKUP, DISPATCH, VECTOR, APPLET,
@@ -450,7 +475,8 @@ function run(mod, length) {
   assert.equal(view().getUint8(1623768), 3, 'shutdown completed');
   assert.deepEqual(Buffer.concat(output), input);
   return { length, trace, iterator, args, writer: initialWriter, afterFree,
-    ...(inspectApplet ? { appletCalls } : {}) };
+    ...(inspectApplet ? { startupCalls: observed.slice(0, startupCalls.length),
+      appletCalls: observed.slice(startupCalls.length), fdStats } : {}) };
 }
 
 const session = new Session();

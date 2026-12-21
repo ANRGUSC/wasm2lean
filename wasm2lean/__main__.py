@@ -440,12 +440,18 @@ def version():
 
 def cmd_setup(argv):
     from subprocess import CalledProcessError
-    from .runtime import setup
+    from .runtime import check_setup, setup
     ap = argparse.ArgumentParser(prog='wasm2lean setup',
                                  description='Prepare and build the pinned Lean project for the CLI')
-    ap.add_argument('--source-only', action='store_true', help='stage the Lean sources without compiling them')
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument('--source-only', action='store_true', help='stage the Lean sources without compiling them')
+    mode.add_argument('--check', action='store_true',
+                      help='check the installed library, runners and active Lean version, and print JSON')
     a = ap.parse_args(argv)
     try:
+        if a.check:
+            print(json.dumps(check_setup(), indent=2))
+            return
         project = setup(source_only=a.source_only)
     except (RuntimeError, OSError, CalledProcessError) as e:
         sys.exit(f'wasm2lean: setup failed: {e}')

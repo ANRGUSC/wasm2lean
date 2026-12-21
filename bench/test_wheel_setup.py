@@ -78,6 +78,10 @@ class WheelSetup(unittest.TestCase):
                 subprocess.run([cli, 'setup', '--source-only'], cwd=w, env=env, check=True)
             subprocess.run([cli, 'lift', module, '-o', w / 'Empty.lean', '--expect-claim-sha256', pin],
                            cwd=w, env=env, check=True)
+            failed = subprocess.run([cli, 'setup', '--check'], cwd=w, capture_output=True, env=env)
+            self.assertEqual(failed.returncode, 1)
+            self.assertIn(b'Lean library unavailable', failed.stderr)
+            self.assertFalse((w / 'runtime/.lake').exists())
             for file in ('lean-toolchain', 'lakefile.toml', 'lake-manifest.json', 'WasiMain.lean',
                          'Wasm2Lean/Wasi.lean', 'Wasm2Lean/LoopSimulation.lean'):
                 self.assertEqual((w / 'runtime' / file).read_bytes(),

@@ -49,6 +49,7 @@ wasm2lean prove terminates --exports program.wasm -d bounds --report bounds.json
 | Did Lean accept the exact bytes and selected equations? | Require exit code 0 from `check`, `check.certified` true and the intended scope in the report. |
 | Can I replay a reviewed claim? | [Pin the input, generated sources, and theorem](docs/CERTIFICATE_REPLAY.md). |
 | Can this export run out of fuel? | For eligible acyclic code, `prove terminates` certifies a call-depth bound over the decoded module. Traps and unsupported results still count as completing within the budget. |
+| Which Rust functions have an unconditional fuel bound? | The [Rust coverage report](docs/RUST_COVERAGE.md) records 3,377 of 4,071 frozen functions. It separates those proofs from conditional bounds for host-managed tables and from trap freedom. |
 | Can I compare two loops? | See the [frozen loop comparison results](bench/loop-frozen/README.md#automatic-proof-sweep). Compare the fuel assumptions, traps and final state in the exact theorem. |
 | Does a whole program implement its intended behavior? | This requires a separate theorem about the guest. The [Rust/WASI cat case study](docs/ADOPTION.md) lists outstanding assumptions and replay commands. |
 
@@ -164,10 +165,14 @@ available through elan. This stages the exact Lean source bundled in the wheel
 in a writable, content-keyed cache and compiles the library and runners. After
 setup, the commands above work without a Wasm2Lean checkout. Set
 `WASM2LEAN_LEAN_DIR` to a new path if you want to choose the project
-location. To verify the installation, run `wasm2lean quickstart`.
+location. Run `wasm2lean setup --check` for a JSON report of the Lean
+version, project directory, source digest and installed runners. It
+checks that the library is present and the four runners are executable.
+Run `wasm2lean quickstart` to verify a proof.
 
 | Symptom | Resolution |
 |---|---|
+| Active Lean version differs from the pin | Check `LEAN_BIN` and `ELAN_TOOLCHAIN` for overrides. Use elan on `PATH` and rerun setup. |
 | Lake is unavailable | Install elan, ensure `lake` and `lean` are on `PATH`, and rerun `wasm2lean setup`. |
 | The Lean library or a runner is missing | Run `wasm2lean setup` in the active virtual environment. The `--source-only` option skips compilation. |
 | The project differs from the bundled sources | Keep local edits. Unset `WASM2LEAN_LEAN_DIR` to use the content-keyed cache or select a new path, then rerun setup. |
@@ -367,6 +372,9 @@ every held-out run is appended to `bench/results/HELDOUT_TOUCHES.log`.
   every size. Peak memory and time still depend on the program.
 - **Indirect calls.** The lifted code keeps the table lookup symbolic.
   Automatic property proofs have additional table and target-count limits.
+  Use `prove terminates --managed-table` only when the host provides the
+  dispatch operation and you can establish that it never returns `.oof`.
+  Check for the conditional verdict and review its hypotheses before use.
 - **Rust.** The Rust tracks exercise `wasm32-unknown-unknown` and `wasm32-wasip1`.
   Unwinding, custom allocation failure handlers and WASI components remain open.
 

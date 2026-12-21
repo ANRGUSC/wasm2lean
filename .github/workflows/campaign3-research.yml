@@ -76,7 +76,7 @@ jobs:
           export W2L_FILL_WORK="$work"
           sh bench/loop-frozen/run.sh
           python3 bench/nanoda.py FillSufficient SumSufficient --build-dir "$work" --name "$RUN-loop" --threads 2
-          PYTHONPATH=. python3 -u bench/campaign3_as_ranked_sweep.py "$work/sweep" --seconds 12
+          PYTHONPATH=. python3 -u bench/campaign3_as_ranked_sweep.py "$work/sweep" --seconds 12 --all-as-dev
           python3 bench/nanoda.py CaseBundle --build-dir "$work/sweep" --name "$RUN-loop-bundle" --threads 2
           cp "$work/sweep/sweep.json" "bench/results/$RUN-loop/"
           cp "$work/FillO0.json" "$work/FillO3.json" "$work/SumO0.json" "$work/SumO3.json" "bench/results/$RUN-loop/"

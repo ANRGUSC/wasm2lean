@@ -1,0 +1,166 @@
+{
+  "commit": "1a5a54a7228e8e5255016ed024ab7eb08eace402",
+  "direct": 63,
+  "managed": 26,
+  "managed_requires": "A host-managed table whose dispatch never returns .oof",
+  "mode": "kernel-checked",
+  "modules": [
+    {
+      "audit": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "decode_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 460
+      },
+      "conditional_budgets": {
+        "51": 2,
+        "52": 1,
+        "70": 4,
+        "71": 3,
+        "80": 2,
+        "89": 5,
+        "97": 1,
+        "99": 1
+      },
+      "direct": 19,
+      "id": "rust/s_box/rustc-O0",
+      "managed": 8,
+      "namespace": "Managed_s_box_rustc_O0",
+      "sha256": "14cbdfc132dd2d6d701139a41bb11994ee788da98a0f5e1756a6e371fe1b62e1",
+      "targets": 27,
+      "unresolved": []
+    },
+    {
+      "audit": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "decode_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 318
+      },
+      "conditional_budgets": {
+        "19": 2,
+        "20": 1,
+        "37": 4,
+        "38": 3,
+        "47": 2,
+        "56": 5,
+        "64": 1
+      },
+      "direct": 13,
+      "id": "rust/s_box/rustc-O1",
+      "managed": 7,
+      "namespace": "Managed_s_box_rustc_O1",
+      "sha256": "7291645e34fa7888a92e3ee286a83ce5d94c24769d9fb096decac23391e40408",
+      "targets": 20,
+      "unresolved": []
+    },
+    {
+      "audit": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "decode_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 318
+      },
+      "conditional_budgets": {
+        "19": 2,
+        "20": 1,
+        "37": 4,
+        "38": 3,
+        "47": 2,
+        "56": 5,
+        "64": 1
+      },
+      "direct": 13,
+      "id": "rust/s_box/rustc-O3",
+      "managed": 7,
+      "namespace": "Managed_s_box_rustc_O3",
+      "sha256": "8c3f109fd10f73b1469da28684d39f5254818c26faf2a18ea495f522cbb18bc7",
+      "targets": 20,
+      "unresolved": []
+    },
+    {
+      "audit": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "decode_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 255
+      },
+      "conditional_budgets": {
+        "45": 1
+      },
+      "direct": 11,
+      "id": "rust/s_box/rustc-Os-lto",
+      "managed": 1,
+      "namespace": "Managed_s_box_rustc_Os_lto",
+      "sha256": "69dd1013798c92e4ab947ffc4887550b3bf6a2cc645de892824243f7bf70166d",
+      "targets": 12,
+      "unresolved": []
+    },
+    {
+      "audit": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "decode_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 290
+      },
+      "conditional_budgets": {
+        "37": 1,
+        "45": 1,
+        "50": 1
+      },
+      "direct": 7,
+      "id": "rust/s_box/wopt-O3",
+      "managed": 3,
+      "namespace": "Managed_s_box_wopt_O3",
+      "sha256": "e38e2ef5bd3685cffebd93a398e00746cc8bc42712f098b8e1889f694276d225",
+      "targets": 10,
+      "unresolved": []
+    }
+  ],
+  "property": "invoke excludes .oof from the guest budget onward. Traps remain possible.",
+  "source": "b940490b3f5e5f518a764319dd9b3d62b7ec69d254659b0f6eef27818429d286",
+  "source_files": {
+    "bench/campaign4_managed_depth.py": "621c93e6966779d272fe660b6fc45bde892193c467c8349aee6b7ec6b067dc4f",
+    "lean/Wasm2Lean/CallDepth.lean": "23c429aed4d46bdcbbaf7107a7684bd4fb7ff7f31a1d1b61e8f4fba4f6ca8e65",
+    "wasm2lean/check.py": "68c3d75b2efa387a6d28e37f853a47c3b332c1be290cd998c4c222e9c69ce5fe",
+    "wasm2lean/depth.py": "ca044430ccd0fdd5f8c08ea6d9103656824a562a0d6878ab787f57b34e1f8e98",
+    "wasm2lean/lift.py": "dd0147682069526536783bd1764e319973dedde19720f680559e45f50770b823"
+  },
+  "split": "dev",
+  "targets": 89
+}

@@ -10,6 +10,7 @@ on:
       - tools/release-requirements.txt
       - bench/test_release.py
       - bench/test_wheel_setup.py
+      - bench/test_setup_check.py
       - docs/tutorial/Answer.lean
       - README.md
       - LICENSE
@@ -25,6 +26,7 @@ on:
       - 'tools/*release*'
       - 'bench/test_release.py'
       - 'bench/test_wheel_setup.py'
+      - 'bench/test_setup_check.py'
       - 'docs/tutorial/Answer.lean'
       - 'README.md'
       - 'LICENSE'
@@ -51,7 +53,7 @@ jobs:
       - name: Check payload, repeatability and failure handling
         run: |
           python3 -m pip install -r tools/release-requirements.txt
-          python3 -m unittest bench.test_release bench.test_wheel_setup
+          python3 -m unittest bench.test_release bench.test_wheel_setup bench.test_setup_check
       - name: Install elan
         run: |
           curl -fsSL --retry 5 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"

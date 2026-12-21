@@ -24,6 +24,37 @@ class CallDepth(unittest.TestCase):
                   [('unreachable',)], [('if', 0, [('call', 7)], [('call', 2)])], imports=1)
         self.assertEqual(depth.plan(m), {7: depth.Candidate(1, ())})
 
+    def test_managed_table_does_not_admit_imports_loops_or_recursion(self):
+        indirect = ('call_indirect', 0, 0)
+        m = graph([('call', 0)], [('call', 2)], [('loop', 0, [])], [],
+                  [('if', 0, [], [indirect])], [('call', 4), ('call', 5)], imports=1)
+        self.assertEqual(depth.plan(m), {4: depth.Candidate(1, ())})
+        self.assertEqual(depth.plan(m, managed_table=True), {
+            4: depth.Candidate(1, ()), 5: depth.Candidate(1, (), True),
+            6: depth.Candidate(2, (4, 5), True),
+        })
+
+    @unittest.skipUnless((Path(depth.C.LIB) / 'Wasm2Lean.olean').is_file(), 'build Wasm2Lean first')
+    def test_managed_depth_is_conditional_and_cannot_be_promoted(self):
+        # f0 is a leaf. f1 calls it and dispatches through table 0. f2 calls f1.
+        raw = bytes.fromhex('0061736d01000000 010401600000 030403000000 040401700001 '
+                            '0a1303 02000b 0900100041001100000b 040010010b')
+        ml = depth.DepthLifter(raw, 'ManagedTest', managed_table=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            checked, proofs = depth.check(ml, [2], tmp)
+            self.assertEqual({f: v['fuel'] for f, v in proofs.items()}, {0: 1, 1: 2, 2: 3}, checked['out'])
+            self.assertEqual(proofs[0]['status'], 'proved')
+            for f in (1, 2):
+                self.assertEqual(proofs[f]['status'], 'conditional')
+                self.assertEqual(proofs[f]['hyps'], ['Wasm2Lean.CallDepth.ManagedTable host'])
+            # The parser must not interpret a managed audit as an unconditional theorem.
+            ml.candidates[1] = depth.Candidate(2, (0,))
+            self.assertFalse(depth.verdicts(ml, checked))
+            # Lean must reject the fabricated direct-only plan itself.
+            rejected, proofs = depth.check(ml, [1], tmp)
+            self.assertFalse(rejected['ok'], rejected['out'])
+            self.assertFalse(proofs)
+
     def test_counts_require_complete_audit(self):
         ml = SimpleNamespace(candidates={1: depth.Candidate(1, ())}, name='X')
         checked = dict(ok=True, timed_out=False, bad=[], unstarted=[], audit=dict(axioms=[], decode_axioms=[]),

@@ -1,12 +1,13 @@
 // Observe the exact, unmodified normalized guest on V8. The in-process
 // debugger only reads memory. These concrete witnesses are not proofs.
-// Usage: node bench/adopt-cat/check-default-layout.mjs coreutils.wasm
+// Usage: node bench/adopt-cat/check-default-layout.mjs coreutils.wasm [--applet-calls]
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { Session } from 'node:inspector';
 import { promisify } from 'node:util';
 
+const inspectApplet = process.argv.includes('--applet-calls');
 const bytes = readFileSync(process.argv[2]);
 const digest = createHash('sha256').update(bytes).digest('hex');
 assert.equal(digest, '316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0',
@@ -21,19 +22,78 @@ const VECTOR = 81706, APPLET = 2363, MAIN_RESULT = 82256;
 const offsets = [THUNK_RETURN, ARGV, COPIED, LOOKUP, DISPATCH, VECTOR, APPLET,
   PREHEADER, READ, DROP, TAIL, FREE_NAME, MAIN_RESULT, SHUTDOWN, RELEASE, RETURN];
 
+// Every call from f17 on the no-options path, through stdin initialization.
+// The normalized guest uses a five-byte padded function index. The indirect
+// type-id call returns across a branch, so its next stop is the join point.
+// Each row names the opcode offset, direct target (or slot), arguments and
+// expected results. Never use these values to supply a guest response.
+const calls = [
+  [0x954, 18, [982688], []],
+  [0xa08, 813, [12], [1669904]],
+  [0xaf5, 816, [1658992], []],
+  [0x1346, 20, [1048232, 982528], []],
+  [0x136c, 21, [982528, 1624688, 3], []],
+  [0x13b0, 22, [3, 1], [1658992]],
+  [0x140e, 26, [982432, 982688, 982496, 1], []],
+  [0x1441, 816, [1624688], []],
+  [0x1466, 816, [1669904], []],
+  [0x1473, 28, [982688], []],
+  [0x151e, 29, [982396, 1111769, 15], [0]],
+  [0x1537, 29, [982396, 1111806, 6], [0]],
+  [0x1550, 29, [982396, 1111812, 8], [0]],
+  [0x1569, 29, [982396, 1111800, 1], [0]],
+  [0x1582, 29, [982396, 1111801, 1], [0]],
+  [0x1597, 29, [982396, 1111784, 16], [0]],
+  [0x15b7, 29, [982396, 1111829, 9], [0]],
+  [0x15d0, 29, [982396, 1111812, 8], [0]],
+  [0x15e5, 29, [982396, 1111800, 1], [0]],
+  [0x15fd, 29, [982396, 1111812, 8], [0]],
+  [0x1612, 29, [982396, 1111838, 9], [0]],
+  [0x1627, 29, [982396, 1111801, 1], [0]],
+  [0x163d, 29, [982396, 1111756, 13], [0]],
+  [0x1a18, null, [982688, 1670920, 108], []],
+  [0x2023, 45, [], []],
+  [0x202c, 784, [0], [0]],
+];
+const callStops = new Map();
+if (inspectApplet) {
+  for (const [at, target, args, results] of calls) {
+    const resume = target === null ? 0x1a5f : at + 6;
+    assert.equal(bytes[at], target === null ? 0x11 : 0x10);
+    if (target !== null) {
+      assert.deepEqual([...bytes.subarray(at + 1, at + 6)],
+        [(target & 127) | 128, (target >> 7) | 128, 128, 128, 0]);
+    }
+    callStops.set(at, { at, target, args, results });
+    callStops.set(resume, { at });
+  }
+  offsets.push(...callStops.keys());
+}
+
 // Reading the V8 Wasm locals while paused distinguishes an absent
 // iterator (null) from an exhausted one (cursor equals end).
+function properties(object) {
+  let result, error;
+  session.post('Runtime.getProperties', { objectId: object.objectId }, (err, response) => {
+    error = err;
+    result = response?.result;
+  });
+  if (error) throw error;
+  assert.ok(result, 'V8 local inspection must finish before resuming the guest');
+  return result;
+}
+
+function operandStack(frame) {
+  const scope = frame.scopeChain.find(s => s.type === 'wasm-expression-stack');
+  const stack = properties(scope.object).find(x => x.name === 'stack');
+  return properties(stack.value).map(x => {
+    const entry = properties(x.value).find(y => y.name === 'value');
+    assert.ok(Number.isInteger(entry.value.value));
+    return entry.value.value >>> 0;
+  });
+}
+
 function locals(frame) {
-  function properties(object) {
-    let result, error;
-    session.post('Runtime.getProperties', { objectId: object.objectId }, (err, response) => {
-      error = err;
-      result = response?.result;
-    });
-    if (error) throw error;
-    assert.ok(result, 'V8 local inspection must finish before resuming the guest');
-    return result;
-  }
   const scope = frame.scopeChain.find(s => s.type === 'local');
   const vars = properties(scope.object);
   return i => {
@@ -192,7 +252,8 @@ function run(mod, length) {
   const input = Buffer.from(Array.from({ length }, (_, i) => i % 256));
   const output = [], stops = [], trace = [];
   let cursor = 0, memory, failure, initialWriter, args, afterFree, iterator;
-  let expected;
+  let expected, suspended;
+  const appletCalls = [];
   const snapshot = () => Buffer.from(new Uint8Array(memory.buffer));
   const check = name => {
     const actual = Buffer.from(memory.buffer);
@@ -253,6 +314,27 @@ function run(mod, length) {
   function paused({ params }) {
     try {
       const offset = params.callFrames[0].location.columnNumber;
+      if (callStops.has(offset)) {
+        const { at, target, args, results } = callStops.get(offset);
+        const stack = operandStack(params.callFrames[0]);
+        if (offset === at) {
+          assert.equal(suspended, undefined);
+          assert.ok(stack.length >= args.length);
+          const cut = stack.length - args.length;
+          assert.deepEqual(stack.slice(cut), args, 'f17 operands at ' + at);
+          suspended = { base: stack.slice(0, cut), results, imports: trace.length,
+            call: { at, ...(target === null ? { slot: args.at(-1) } : { target }),
+              args: target === null ? args.slice(0, -1) : args } };
+        } else {
+          assert.equal(suspended.call.at, at);
+          assert.deepEqual(stack, [...suspended.base, ...suspended.results], 'f17 result at ' + at);
+          const imports = trace.slice(suspended.imports);
+          assert.deepEqual(imports, [18, 784].includes(suspended.call.target) ? [6] : []);
+          appletCalls.push({ ...suspended.call, results: suspended.results, imports });
+          suspended = undefined;
+        }
+        return;
+      }
       stops.push(offset);
       const v = view();
       assert.equal(v.getUint32(1623968, true), 0, 'exit status');
@@ -356,6 +438,10 @@ function run(mod, length) {
     session.off('Debugger.paused', paused);
   }
   if (failure) throw failure;
+  if (inspectApplet) {
+    assert.equal(suspended, undefined);
+    assert.deepEqual(appletCalls.map(x => x.at), calls.map(x => x[0]));
+  }
   const chunks = Math.ceil(length / 65536);
   assert.deepEqual(trace, [0, 1, 4, 6, 6, ...Array(chunks).fill([9, 10]).flat(), 9]);
   assert.deepEqual(stops, [THUNK_RETURN, ARGV, COPIED, LOOKUP, DISPATCH, VECTOR, APPLET,
@@ -363,7 +449,8 @@ function run(mod, length) {
   check('finished');
   assert.equal(view().getUint8(1623768), 3, 'shutdown completed');
   assert.deepEqual(Buffer.concat(output), input);
-  return { length, trace, iterator, args, writer: initialWriter, afterFree };
+  return { length, trace, iterator, args, writer: initialWriter, afterFree,
+    ...(inspectApplet ? { appletCalls } : {}) };
 }
 
 const session = new Session();

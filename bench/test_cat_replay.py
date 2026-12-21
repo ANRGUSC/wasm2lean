@@ -34,24 +34,29 @@ class Replay(unittest.TestCase):
                 replay.audit(bad, ["N"])
 
     def test_independent_failure_keeps_only_the_lean_receipt(self):
-        receipt = dict(whole_guest_proved=False, namespaces={"Guest": {"theorems": 7}})
+        receipt = dict(whole_guest_proved=False, lift_audit={"theorems": 11}, namespaces={"Guest": {"theorems": 7}})
         with TemporaryDirectory() as tmp, patch.object(replay.subprocess, "run") as run:
             out = Path(tmp)
             run.side_effect = subprocess.CalledProcessError(-9, ["nanoda_bin"])
             with self.assertRaises(subprocess.CalledProcessError):
-                replay.finish_replay(out, receipt, True, 2)
+                replay.finish_replay(out, receipt, True)
             self.assertEqual(json.loads((out / "lean-sections.json").read_text()), receipt)
             self.assertFalse((out / "sections.json").exists())
             run.side_effect = None
-            ok = dict(module="CatReplay", ok=True, rc=0, declarations=100)
+            ok = dict(module="CatReplay", ok=True, rc=0, declarations=100,
+                      namespace_theorems={"Coreutils": 11, "Guest": 7})
             for rows in ([], [ok, ok], [dict(ok, module="Other")], [dict(ok, rc=-9)],
-                         [dict(ok, declarations=0)], [dict(ok, ok=False)]):
+                         [dict(ok, declarations=17)], [dict(ok, ok=False)],
+                         [dict(ok, namespace_theorems={"Guest": 7})],
+                         [dict(ok, namespace_theorems={"Coreutils": 11, "Guest": 6})]):
                 (out / "nanoda.json").write_text(json.dumps(rows))
                 with self.assertRaises(ValueError):
-                    replay.finish_replay(out, receipt, True, 2)
+                    replay.finish_replay(out, receipt, True)
                 self.assertFalse((out / "sections.json").exists())
             (out / "nanoda.json").write_text(json.dumps([ok]))
-            replay.finish_replay(out, receipt, True, 2)
+            replay.finish_replay(out, receipt, True)
+            self.assertEqual(run.call_args.args[0][-4:],
+                             ["--namespace-count", "Coreutils=11", "--namespace-count", "Guest=7"])
             self.assertEqual(json.loads((out / "sections.json").read_text()),
                              dict(receipt, nanoda=[ok]))
             self.assertNotIn("nanoda", json.loads((out / "lean-sections.json").read_text()))

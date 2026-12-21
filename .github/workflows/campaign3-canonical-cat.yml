@@ -6,6 +6,8 @@ on:
     paths:
       - .github/workflows/campaign3-canonical-cat.yml
       - 'bench/adopt-cat/**'
+      - bench/ExportNamespaces.lean
+      - bench/nanoda.py
       - 'lean/Showcase/Wasi*.lean'
       - 'lean/Showcase/InitialDataBounds.lean'
 permissions:
@@ -100,6 +102,7 @@ jobs:
         run: |
           (cd lean && lake --version)
           export LEAN_BIN="$(cd lean && dirname "$(elan which lean)")"
+          python3 -m unittest bench.test_nanoda bench.test_cat_replay
           python3 -u bench/adopt-cat/replay.py "$ADOPTION_WASM" "$RUNNER_TEMP/sections" --independent -j 2
       - uses: actions/upload-artifact@v4
         if: always()
@@ -216,7 +219,8 @@ jobs:
           export LEAN_BIN
           name="c3-adoption-${GITHUB_RUN_ID}"
           python3 bench/nanoda.py Coreutils --build-dir "$ADOPTION_WORK/cert" \
-            --library-dir "$WASM2LEAN_LEAN_DIR/.lake/build/lib/lean" --threads 2 --name "$name"
+            --library-dir "$WASM2LEAN_LEAN_DIR/.lake/build/lib/lean" --threads 1 --name "$name" \
+            --namespace-count Coreutils=40546
           cp "bench/results/$name/nanoda.json" "$ADOPTION_WORK/independent-lift.json"
       - uses: actions/upload-artifact@v4
         if: always()

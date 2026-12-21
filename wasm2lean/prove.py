@@ -1115,8 +1115,12 @@ def main_prove(argv):
     ap.add_argument('-d', '--dir', default=os.path.join(C.LEAN_DIR, 'Generated'), help='where the Lean files go')
     ap.add_argument('-j', '--jobs', type=int, default=2)
     ap.add_argument('--timeout', type=int, default=1800)
+    ap.add_argument('--managed-table', action='store_true',
+                    help='terminates only. Assume the host handles indirect calls without returning .oof')
     ap.add_argument('--report', default=None, help='write a JSON report here')
     a = ap.parse_args(argv)
+    if a.managed_table and a.prop != 'terminates':
+        ap.error('--managed-table requires terminates')
     if not os.path.exists(a.wasm):
         ap.error('no such file: %s' % a.wasm)
     if (a.func is None) != bool(a.exports):
@@ -1124,7 +1128,8 @@ def main_prove(argv):
     from . import depth
     cls = depth.DepthLifter if a.prop in ('terminates', 'all') else ModuleLifter
     with open(a.wasm, 'rb') as stream:
-        ml = cls(stream.read(), a.name or lean_name(a.wasm))
+        kwargs = {'managed_table': True} if a.managed_table else {}
+        ml = cls(stream.read(), a.name or lean_name(a.wasm), **kwargs)
     nimp = ml.m.n_imported_funcs
     if a.exports:
         fs = sorted(set(i for n, k, i in ml.m.exports if k == 0 and i >= nimp))
@@ -1139,6 +1144,8 @@ def main_prove(argv):
     require_library()
     if isinstance(ml, depth.DepthLifter):
         ml.candidates = depth.select(ml.candidates, fs)
+        if a.managed_table and not all(f in ml.candidates for f in fs):
+            sys.exit('NOT PROVED: managed table bounds require acyclic direct calls without loops or imports')
         if a.prop == 'terminates' and all(f in ml.candidates for f in fs):
             report, ok = depth.cli(ml, fs, os.path.abspath(a.dir), a.jobs, a.timeout)
             if a.report:

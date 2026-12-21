@@ -11,6 +11,12 @@ independently of Lean's kernel, checks every declaration of it again.  Only `pro
 `Classical.choice` and `Quot.sound` are permitted: a declaration that uses any other axiom
 is an error.  Results: bench/results/RUN/nanoda.json.
 
+  python3 bench/nanoda.py MODULE --namespace-count NAME=COUNT [--namespace-count ...]
+
+For large certificates, replay every safe declaration in the listed top-level namespaces
+and their transitive dependencies. Each COUNT must match the kernel's theorem count
+for that namespace. This avoids independently rechecking unrelated tooling.
+
   python3 bench/nanoda.py --controls BASE [--name RUN]
 
 writes two negative controls on top of the checked module BASE and expects nanoda to refuse
@@ -41,25 +47,44 @@ def tool(name):
     sys.exit('%s not found' % name)
 
 
-def check(ns, threads, tmp):
+def namespace_counts(specs):
+    counts = {}
+    for spec in specs:
+        ns, _, count = spec.partition('=')
+        if not ns.isidentifier() or ns in counts or not re.fullmatch('[1-9][0-9]*', count):
+            raise ValueError('expected a unique top-level namespace and positive theorem count: ' + spec)
+        counts[ns] = int(count)
+    return counts
+
+
+def check(ns, threads, tmp, counts=None):
     env = dict(os.environ, LEAN_PATH=LIB + os.pathsep + GEN)
     if os.environ.get('LEAN_BIN'):
         env['PATH'] = os.environ['LEAN_BIN'] + os.pathsep + env.get('PATH', '')
     exp = os.path.join(tmp, ns + '.export')
+    if counts:
+        cmd = [tool('lean'), '--run', os.path.join(ROOT, 'ExportNamespaces.lean'), ns]
+        cmd.extend(f'{name}={n}' for name, n in counts.items())
+    else:
+        cmd = [tool('leanexport'), ns]
     t0 = time.time()
     with open(exp, 'wb') as f:
-        p = subprocess.run([tool('leanexport'), ns], cwd=GEN, env=env, stdout=f, stderr=subprocess.PIPE)
+        p = subprocess.run(cmd, cwd=GEN, env=env, stdout=f, stderr=subprocess.PIPE)
     t_export = time.time() - t0
     size = os.path.getsize(exp)
     row = dict(module=ns, export_bytes=size, t_export=round(t_export, 1))
+    if counts:
+        row['namespace_theorems'] = counts
     if p.returncode != 0:
         row.update(ok=False, error='leanexport: ' + p.stderr.decode(errors='replace')[:300])
         return row
     cfg = os.path.join(tmp, ns + '.json')
-    json.dump({'export_file_path': exp, 'use_stdin': False, 'num_threads': threads,
+    config = {'export_file_path': exp, 'use_stdin': False, 'num_threads': threads,
                'stack_size_bytes': 1 << 30, 'permitted_axioms': AXIOMS,
-               'unpermitted_axiom_hard_error': False, 'nat_extension': True, 'string_extension': True,
-               'print_success_message': True}, open(cfg, 'w'))
+               'unpermitted_axiom_hard_error': bool(counts), 'nat_extension': True, 'string_extension': True,
+               'print_success_message': True}
+    with open(cfg, 'w') as f:
+        json.dump(config, f)
     t0 = time.time()
     q = subprocess.run([tool('nanoda_bin'), cfg], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     out = q.stdout.decode(errors='replace')
@@ -67,6 +92,8 @@ def check(ns, threads, tmp):
     m = re.search(r'Checked (\d+) declarations with no typechecker errors', out)
     row.update(t_check=round(time.time() - t0, 1), rc=q.returncode, ok=bool(m) and q.returncode == 0,
                declarations=int(m.group(1)) if m else None, output=out[-600:])
+    if counts and row['ok'] and row['declarations'] < sum(counts.values()):
+        row.update(ok=False, error='Nanoda did not report enough checked declarations')
     return row
 
 
@@ -101,6 +128,8 @@ def main():
     global GEN, LIB
     ap = argparse.ArgumentParser()
     ap.add_argument('modules', nargs='+')
+    ap.add_argument('--namespace-count', action='append', default=[], metavar='NAME=COUNT',
+                    help='export each audited namespace plus dependencies (single module only)')
     ap.add_argument('--controls', action='store_true', help='MODULES is one checked module; check the two controls on it')
     ap.add_argument('--name', default='nanoda-' + time.strftime('%Y%m%d-%H%M%S'))
     ap.add_argument('--threads', type=int, default=1)
@@ -110,6 +139,12 @@ def main():
     GEN, LIB = os.path.abspath(a.build_dir), os.path.abspath(a.library_dir)
     if not os.path.isdir(GEN) or not os.path.isdir(LIB):
         ap.error('the requested certificate and Lean library directories must exist')
+    if a.namespace_count and (a.controls or len(a.modules) != 1):
+        ap.error('--namespace-count requires one module and no --controls')
+    try:
+        counts = namespace_counts(a.namespace_count)
+    except ValueError as e:
+        ap.error(str(e))
     if a.controls and len(a.modules) != 1:
         ap.error('--controls takes one base module')
     for ns in a.modules:
@@ -123,14 +158,17 @@ def main():
     mods = write_controls(a.modules[0]) if a.controls else a.modules
     with tempfile.TemporaryDirectory() as tmp:
         for ns in mods:
-            r = check(ns, a.threads, tmp)
+            r = check(ns, a.threads, tmp, counts)
             if a.controls:
                 r['expected_refusal'] = refused_as_expected(r)
             rows.append(r)
             print('%-44s %s  %s declarations  export %.0f MB in %.0f s, checked in %s s' % (
                 ns, 'ACCEPTED' if r['ok'] else 'NOT ACCEPTED', format(r.get('declarations') or 0, ','),
                 r['export_bytes'] / 1e6, r['t_export'], r.get('t_check')), flush=True)
-            json.dump(rows, open(os.path.join(out, 'nanoda.json'), 'w'), indent=1)
+            if not r['ok']:
+                print(r.get('error') or r.get('output'), file=sys.stderr)
+            with open(os.path.join(out, 'nanoda.json'), 'w') as f:
+                json.dump(rows, f, indent=1)
     bad = [r['module'] for r in rows if not r['ok']]
     if a.controls:
         unexpected = [r['module'] for r in rows if not r['expected_refusal']]

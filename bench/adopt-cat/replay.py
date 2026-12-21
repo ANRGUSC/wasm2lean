@@ -21,8 +21,9 @@ sys.path.insert(0, str(ROOT))
 from wasm2lean.check import AUDIT_RE, STD_AXIOMS  # noqa: E402
 
 DIGEST = "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0"
-SCOPE = [14, 16, 17, 22, 47, 53, 97, 99, 100, 126, 127, 658, 767, 768,
-         770, 773, 777, 778, 790, 794, 798, 799, 810, 813, 814, 816, 817, 821, 822]
+SCOPE = [14, 16, 17, 18, 19, 20, 21, 22, 24, 26, 28, 29, 45, 46, 47, 53, 72, 96, 97, 99,
+         100, 101, 105, 126, 127, 250, 658, 767, 768, 770, 773, 777, 778, 784, 790, 794,
+         798, 799, 810, 813, 814, 816, 817, 821, 822]
 # Keep these checks independent of the #print commands in the submitted sources.
 REQUIRED = [
     "CatDefaultArguments.main_to_dispatch",
@@ -104,17 +105,23 @@ def compile_sections(out):
                 checked_names=REQUIRED, whole_guest_proved=False)
 
 
-def finish_replay(out, receipt, independent, jobs):
+def finish_replay(out, receipt, independent):
     """Keep the completed Lean audit even when the separate checker is interrupted."""
     (out / "lean-sections.json").write_text(json.dumps(receipt, indent=2) + "\n")
     if independent:
-        subprocess.run([sys.executable, str(ROOT / "bench/nanoda.py"), "CatReplay", "--build-dir",
-                        str(out), "--threads", str(jobs), "--name", str(out)], cwd=ROOT, check=True)
+        counts = {"Coreutils": receipt["lift_audit"]["theorems"]}
+        counts.update({ns: row["theorems"] for ns, row in receipt["namespaces"].items()})
+        command = [sys.executable, str(ROOT / "bench/nanoda.py"), "CatReplay", "--build-dir",
+                   str(out), "--threads", "1", "--name", str(out)]
+        for name, count in counts.items():
+            command.extend(["--namespace-count", f"{name}={count}"])
+        subprocess.run(command, cwd=ROOT, check=True)
         rows = json.loads((out / "nanoda.json").read_text())
         if not (isinstance(rows, list) and len(rows) == 1 and isinstance(rows[0], dict)
                 and rows[0].get("module") == "CatReplay" and rows[0].get("ok") is True
                 and rows[0].get("rc") == 0 and type(rows[0].get("declarations")) is int
-                and rows[0]["declarations"] > 0):
+                and rows[0]["declarations"] >= sum(counts.values())
+                and rows[0].get("namespace_theorems") == counts):
             raise ValueError("missing or failed independent CatReplay verdict")
         receipt = dict(receipt, nanoda=rows)
     (out / "sections.json").write_text(json.dumps(receipt, indent=2) + "\n")
@@ -124,10 +131,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("wasm", type=Path)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--independent", action="store_true", help="also replay the combined environment with Nanoda")
+    parser.add_argument("--independent", action="store_true", help="also replay all audited namespaces and dependencies with Nanoda")
     parser.add_argument("-j", type=int, default=1, choices=range(1, 17))
     args = parser.parse_args()
     wasm, out = args.wasm.resolve(), args.out.resolve()
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     if sha256(wasm.read_bytes()).hexdigest() != DIGEST:
         parser.error("wrong raw Wasm digest for canonical cat")
     if out.exists():
@@ -143,10 +151,10 @@ def main():
     subprocess.run(command, cwd=ROOT, check=True, env=dict(os.environ, WASM2LEAN_LEAN_DIR=str(ROOT / "lean")))
     lift = json.loads((out / "lift.json").read_text())
     verify_lift(lift)
-    receipt = dict(raw_sha256=DIGEST, scope=SCOPE, equations=lift["equations"],
+    receipt = dict(revision=revision, raw_sha256=DIGEST, scope=SCOPE, equations=lift["equations"],
                    lift_audit=lift["check"]["audit"], claim_sha256=lift["claim_sha256"],
                    **compile_sections(out))
-    finish_replay(out, receipt, args.independent, args.j)
+    finish_replay(out, receipt, args.independent)
     print(f"Audited {len(receipt['namespaces'])} namespaces. Whole guest correctness remains open.")
 
 

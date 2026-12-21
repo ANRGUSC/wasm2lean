@@ -22,13 +22,20 @@ python3 -m venv .venv
 . .venv/bin/activate
 python3 -m pip install .
 wasm2lean setup
-sh docs/tutorial/quickstart.sh
+wasm2lean quickstart
 ```
 
 The example checks [Answer.returns42](docs/tutorial/Answer.lean) against
 the generated equations. It proves that the export returns 42 for any
 positive fuel budget and preserves memory and the host world. The printed
-directory contains the exact bytes, generated Lean files and JSON report.
+directory contains the exact bytes, generated Lean files, proof and JSON report.
+Both commands work outside the checkout after installation. Use
+`wasm2lean quickstart -d my-example` to choose a new directory. To replay
+the theorem there, run the following command.
+
+```sh
+wasm2lean lean my-example/Answer.lean -d my-example/cert --require-kernel Answer.returns42
+```
 
 For your own module, replace `program.wasm` with the path to the file.
 

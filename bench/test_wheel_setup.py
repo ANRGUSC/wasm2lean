@@ -25,6 +25,8 @@ class WheelSetup(unittest.TestCase):
             with ZipFile(wheels[0]) as wheel:
                 dist = next(p.rsplit('/', 1)[0] for p in wheel.namelist() if p.endswith('.dist-info/METADATA'))
                 metadata = BytesParser().parsebytes(wheel.read(dist + '/METADATA'))
+                self.assertEqual(wheel.read('wasm2lean/_example/Answer.lean'),
+                                 (ROOT / 'docs/tutorial/Answer.lean').read_bytes())
                 self.assertEqual(metadata['License-Expression'], 'BSD-3-Clause')
                 self.assertEqual(wheel.read(dist + '/licenses/LICENSE'), (ROOT / 'LICENSE').read_bytes())
                 self.assertIn('Operating System :: POSIX', metadata.get_all('Classifier', []))
@@ -49,6 +51,11 @@ class WheelSetup(unittest.TestCase):
             self.assertIn(b'wasm2lean setup', result.stderr)
             self.assertFalse(json.loads(report.read_text())['check']['certified'])
             self.assertFalse((w / 'runtime').exists())
+            example = w / 'quickstart'
+            failed = subprocess.run([cli, 'quickstart', '-d', example], cwd=w, capture_output=True, env=env)
+            self.assertEqual(failed.returncode, 1)
+            self.assertIn(b'wasm2lean setup', failed.stderr)
+            self.assertFalse(example.exists())
             # Exercise both the symbolic prover and the independent depth path.
             exported = w / 'example.wasm'
             exported.write_bytes(bytes.fromhex(

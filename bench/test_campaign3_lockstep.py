@@ -4,7 +4,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from campaign3_lockstep import align, checked_axes, proof, shape
+from campaign3_lockstep import align, checked_axes, proof, shape, loop_headers
 from campaign3_as_ranked_sweep import check_regressions
 
 
@@ -20,6 +20,16 @@ def emitted_source(stack, extra=""):
                    for law, params in laws)
 
 
+def nested_source(inner_depth=1):
+    frame = "{σ : Type} (host : Host σ) (fuel : Nat)"
+    fields = "(mem : Mem) (w : World σ) (g0 : BitVec 32) (l0 : BitVec 32)"
+    def header(depth):
+        return " ".join([frame, *(f"(lf{i} : Nat)" for i in range(depth)), fields])
+    return emitted_source("s0") + (
+        f"theorem f1.n3.eq_zero {header(inner_depth)} :\n    x = x := by kernel_rfl\n"
+        f"theorem f1.n3.eq_succ {header(inner_depth+1)} :\n    x = x := by kernel_rfl\n")
+
+
 class BinderTests(unittest.TestCase):
     def test_preserves_emitted_stack_operand(self):
         eqs, header, _, _, _ = shape(emitted_source("s0"), "f1")
@@ -32,6 +42,24 @@ class BinderTests(unittest.TestCase):
 
 
 class SynthesisTests(unittest.TestCase):
+    def test_nested_induction_uses_distinct_budgets(self):
+        pair = shape(nested_source(), "f1")
+        self.assertEqual(loop_headers(pair[0]), [".n1", ".n3"])
+        source = proof("A.f1", "B.f1", pair, pair, (1, 0))
+        self.assertIn("B.f1.n1 host fuel lf mem w l0 g0", source)
+        self.assertIn("B.f1.n3 host fuel lf k mem w l0 g0", source)
+        self.assertIn("induction k with", source)
+
+    def test_sibling_loops_are_not_nested(self):
+        with self.assertRaisesRegex(ValueError, "expected nested loops"):
+            shape(nested_source(inner_depth=0), "f1")
+
+    def test_reject_different_depths(self):
+        pair = shape(nested_source(), "f1")
+        single = shape(emitted_source("s0"), "f1")
+        with self.assertRaisesRegex(ValueError, "loop depths differ"):
+            proof("A.f1", "B.f1", pair, single, (0, 1))
+
     def test_dropped_locals_are_universally_quantified(self):
         source = emitted_source("s0")
         bigger = emitted_source("s0", " (l1 : BitVec 32)")
@@ -75,7 +103,7 @@ class SynthesisTests(unittest.TestCase):
 
     def test_sweep_rejects_lost_proof_or_erased_condition(self):
         results = []
-        for name in ("accumulate", "countDown", "fib", "fillInc", "sum", "isSorted",
+        for name in ("accumulate", "countDown", "fib", "fillInc", "sum", "isSorted", "insertionSort",
                      "fibRec", "gcd", "ack", "sumTo", "fact"):
             conditional = name in {"fact", "sumTo"}
             results.append({"identity": ["a", "b", name, "looping"], "ranked": {
@@ -84,6 +112,8 @@ class SynthesisTests(unittest.TestCase):
         check_regressions(results)
         with self.assertRaisesRegex(RuntimeError, "missing"):
             check_regressions(results[1:])
+        with self.assertRaisesRegex(RuntimeError, "insertionSort"):
+            check_regressions([r for r in results if r["identity"][2] != "insertionSort"])
         results[-1]["ranked"] = results[0]["ranked"]
         with self.assertRaisesRegex(RuntimeError, "incorrectly classified"):
             check_regressions(results)

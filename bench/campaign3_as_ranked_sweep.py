@@ -65,7 +65,7 @@ def compile_bundle(d, results, lean, env):
 
 def check_regressions(results):
     """Prevent success on a smaller proof set or an erased rank condition."""
-    expected = {"accumulate", "countDown", "fib", "fillInc", "sum", "isSorted",
+    expected = {"accumulate", "countDown", "fib", "fillInc", "sum", "isSorted", "insertionSort",
                 "fibRec", "gcd", "ack"}
     conditional = {"sumTo", "fact"}
     closed, bounded = set(), set()

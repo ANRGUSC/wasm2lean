@@ -1,6 +1,7 @@
 """wasm2lean command line.
 
   wasm2lean setup                                    build the pinned Lean project for this installation
+  wasm2lean quickstart [-d NEW_DIR]                 check the bundled example and prove Answer.returns42
   wasm2lean lift  module.wasm -o Module.lean        one Lean file
   wasm2lean lift  module.wasm -o DIR --split        several files, checkable in parallel
   wasm2lean check module.wasm [-d DIR] [-j N]       lift, then let Lean check everything
@@ -253,7 +254,8 @@ def cmd_check(argv):
     if only is not None:
         print('scope: selected functions only (%d)' % len(only))
     print('RESULT: %s' % ('certified' if ok else 'NOT certified'))
-    sys.exit(0 if ok else 1)
+    if not ok:
+        sys.exit(1)
 
 
 def cmd_link(argv):
@@ -397,7 +399,9 @@ def cmd_lean(argv):
             print(out.rstrip())
         if not bad:
             print('wasm2lean: checked kernel-only theorems in this file: ' + ', '.join(a.require_kernel))
-        sys.exit(1 if bad else 0)
+        if bad:
+            sys.exit(1)
+        return
     DEP = r"^'(.+)' depends on axioms: \[([^\]]*)\]"
     NODEP = r"^'(.+)' does not depend on any axioms"
     shown = re.sub('(?:%s|%s)\n?' % (DEP, NODEP), '', out, flags=re.M)
@@ -448,8 +452,48 @@ def cmd_setup(argv):
     print(f'Lean project: {project}')
 
 
+def cmd_quickstart(argv):
+    """Run the same two checks as a user would, retaining every input and report."""
+    import tempfile
+    from .runtime import require_library
+    ap = argparse.ArgumentParser(prog='wasm2lean quickstart',
+                                 description='Check a bundled Wasm module and prove Answer.returns42')
+    ap.add_argument('-d', '--dir', type=Path, help='new directory for the example (default: fresh temporary directory)')
+    a = ap.parse_args(argv)
+    require_library()
+    package = Path(__file__).resolve().parent
+    source = package / '_example' / 'Answer.lean'
+    if not source.is_file() and not (package / '_lean').exists():
+        source = package.parent / 'docs' / 'tutorial' / 'Answer.lean'
+    proof = source.read_bytes()
+    if a.dir is None:
+        work = Path(tempfile.mkdtemp(prefix='wasm2lean-'))
+    else:
+        work = a.dir.resolve()
+        work.mkdir(parents=True, exist_ok=False)
+    print(f'Checking the example in {work}')
+    # (module (func (export "answer") (result i32) i32.const 42))
+    module = work / 'example.wasm'
+    module.write_bytes(bytes.fromhex(
+        '0061736d01000000 0105016000017f 03020100 070a0106616e737765720000 0a06010400412a0b'))
+    theorem = work / 'Answer.lean'
+    theorem.write_bytes(proof)
+    cert = str(work / 'cert')
+    report = work / 'lift.json'
+    cmd_check([str(module), '--keep-custom', '-d', cert, '--report', str(report)])
+    lift = json.loads(report.read_text(encoding='utf-8'))
+    if (lift['check']['certified'] is not True or lift['exports'] != {'answer': 0}
+            or lift['check']['scope'] != 'module' or lift['stripped_custom']):
+        sys.exit('wasm2lean: unexpected certificate scope')
+    cmd_lean([str(theorem), '-d', cert, '--expect-source-sha256', replay.sha256(proof),
+              '--require-kernel', 'Answer.returns42'])
+    print('Verified Answer.returns42 for', lift['input_identity']['raw_sha256'])
+    print('Inspect the proof and report in', work)
+
+
 COMMANDS = {'lift': cmd_lift, 'check': cmd_check, 'link': cmd_link, 'wasi-run': cmd_wasi_run,
-            'prove': cmd_prove, 'equiv': cmd_equiv, 'lean': cmd_lean, 'setup': cmd_setup}
+            'prove': cmd_prove, 'equiv': cmd_equiv, 'lean': cmd_lean, 'setup': cmd_setup,
+            'quickstart': cmd_quickstart}
 
 
 def main():

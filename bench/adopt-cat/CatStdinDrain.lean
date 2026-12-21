@@ -309,16 +309,39 @@ theorem drains_to_actual_outer_eof
 #print axioms drains_with_exact_trace
 #print axioms drains_to_actual_outer_eof
 
+/-- The compiled outer iterator is finished either when absent or when
+    its cursor is at the end. The observed default path takes the latter
+    branch with a nonzero cursor. -/
+theorem outer_exhausted_to_cleanup {σ : Type} (host : Host σ) (fuel lf0 : Nat)
+    (mem : Mem) (w : World σ) (g0 g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) (l5 : BitVec 32) (l6 : BitVec 32) (l7 : BitVec 32) (l8 : BitVec 32) (l9 : BitVec 32) (l11 : BitVec 64) (l12 : BitVec 32) (l13 : BitVec 32) (l14 : BitVec 32) (l15 : BitVec 32) (l16 : BitVec 64) (l17 : BitVec 32) (l18 : BitVec 32) (l19 : BitVec 32) (l20 : BitVec 64) (l21 : BitVec 64) (l22 : BitVec 64) (l23 : BitVec 64) (l24 : BitVec 64) (l25 : BitVec 32) (l26 : BitVec 32) (l27 : BitVec 32) (l28 : BitVec 64) (l29 : BitVec 32) (l30 : BitVec 64) (l31 : BitVec 32) (l32 : BitVec 32) (l33 : BitVec 32) (l34 : BitVec 32) (l35 : BitVec 64) (l36 : BitVec 32) (l37 : BitVec 64) (l10 : BitVec 32)
+    (noPending : l8 = l2) (finished : l3 = 0#32 ∨ l3 = l31)
+    (noBuffered : mem.load8 (l1.toNat+109) = some 0#8) :
+    Coreutils.f17.n108 host (fuel+1) (lf0+1) mem w g0 g1 l0 l1 l2 l3 l4 l5 l6 l7 l8 l9 l10 l11 l12 l13 l14 l15 l16 l17 l18 l19 l20 l21 l22 l23 l24 l25 l26 l27 l28 l29 l30 l31 l32 l33 l34 l35 l36 l37 =
+    Coreutils.f17.n130 host (fuel+1) mem w g0 g1 l0 l1 l2 l3 l4 l5 l8 l7 l8 l9 l10 l11 l12 l13 l14 l15 l16 l17 l18 l19 l20 l21 l22 l23 l24 l25 l26 l27 l28 l29 l30 l31 l32 l33 l34 l35 l36 l37 := by
+  have exhausted (x y : FRes σ) :
+      (bif I32.isZero (I32.ofBool (l3 == 0#32)) then
+        (bif I32.isZero (I32.ofBool (l3 != l31)) then x else y) else x) = x := by
+    rcases finished with hz | he
+    · rw [hz]
+      simp only [I32.ofBool, I32.isZero_eq, BitVec.reduceBEq, Bool.cond_false, Bool.cond_true]
+    · rw [he, show (l31 != l31) = false from by simp]
+      cases (l31 == 0#32) <;>
+        simp only [I32.ofBool, I32.isZero_eq, BitVec.reduceBEq, Bool.cond_false, Bool.cond_true]
+  rw [Coreutils.f17.n108.eq_succ, exhausted, noPending]
+  simp only [Coreutils.f17.n111.eq, Coreutils.f17.n114.eq_succ, Coreutils.f17.n119.eq,
+    beq_self_eq_true, I32.ofBool, I32.isZero_eq, BitVec.reduceBEq, sealv_eq,
+    Bool.cond_false, Bool.cond_true, noBuffered, optK, BitVec.setWidth_zero]
+#print axioms outer_exhausted_to_cleanup
+
 theorem outer_done_to_cleanup {σ : Type} (host : Host σ) (fuel lf0 : Nat)
     (mem : Mem) (w : World σ) (g0 g1 : BitVec 32) (l0 : BitVec 32) (l1 : BitVec 32) (l2 : BitVec 32) (l3 : BitVec 32) (l4 : BitVec 32) (l5 : BitVec 32) (l6 : BitVec 32) (l7 : BitVec 32) (l8 : BitVec 32) (l9 : BitVec 32) (l11 : BitVec 64) (l12 : BitVec 32) (l13 : BitVec 32) (l14 : BitVec 32) (l15 : BitVec 32) (l16 : BitVec 64) (l17 : BitVec 32) (l18 : BitVec 32) (l19 : BitVec 32) (l20 : BitVec 64) (l21 : BitVec 64) (l22 : BitVec 64) (l23 : BitVec 64) (l24 : BitVec 64) (l25 : BitVec 32) (l26 : BitVec 32) (l27 : BitVec 32) (l28 : BitVec 64) (l29 : BitVec 32) (l30 : BitVec 64) (l31 : BitVec 32) (l32 : BitVec 32) (l33 : BitVec 32) (l34 : BitVec 32) (l35 : BitVec 64) (l36 : BitVec 32) (l37 : BitVec 64) (l10 : BitVec 32)
     (noPending : l8 = l2) (finished : l3 = 0#32)
     (noBuffered : mem.load8 (l1.toNat+109) = some 0#8) :
     Coreutils.f17.n108 host (fuel+1) (lf0+1) mem w g0 g1 l0 l1 l2 l3 l4 l5 l6 l7 l8 l9 l10 l11 l12 l13 l14 l15 l16 l17 l18 l19 l20 l21 l22 l23 l24 l25 l26 l27 l28 l29 l30 l31 l32 l33 l34 l35 l36 l37 =
     Coreutils.f17.n130 host (fuel+1) mem w g0 g1 l0 l1 l2 l3 l4 l5 l8 l7 l8 l9 l10 l11 l12 l13 l14 l15 l16 l17 l18 l19 l20 l21 l22 l23 l24 l25 l26 l27 l28 l29 l30 l31 l32 l33 l34 l35 l36 l37 := by
-  rw [Coreutils.f17.n108.eq_succ, finished, noPending]
-  simp only [Coreutils.f17.n111.eq, Coreutils.f17.n114.eq_succ, Coreutils.f17.n119.eq,
-    beq_self_eq_true, I32.ofBool, I32.isZero_eq, BitVec.reduceBEq, sealv_eq,
-    Bool.cond_false, Bool.cond_true, noBuffered, optK, BitVec.setWidth_zero]
+  exact outer_exhausted_to_cleanup host fuel lf0 mem w g0 g1 l0 l1 l2 l3 l4 l5 l6 l7 l8 l9
+    l11 l12 l13 l14 l15 l16 l17 l18 l19 l20 l21 l22 l23 l24 l25 l26 l27 l28 l29 l30 l31 l32 l33
+    l34 l35 l36 l37 l10 noPending (.inl finished) noBuffered
 #print axioms outer_done_to_cleanup
 theorem drains_to_cleanup
     (strict : Bool) (nan : NanChoice) (fuel lf0 budget : Nat)
@@ -494,7 +517,7 @@ theorem preheader_to_cleanup
     (output : getFd s 1 = some ⟨.stdout, op, oa, ob⟩)
     (capacity : BitVec 32) (ready : Ready m capacity)
     (adequate : (s.stdin.length + 65535) / 65536 < fuel+3)
-    (pendingDone : l8 = l2) (remainingZero : l3 = 0#32)
+    (pendingDone : l8 = l2) (remainingDone : l3 = 0#32 ∨ l3 = l31)
     (quiet : m.load8 982477 = some 0#8)
     (plain : l19 = 0#32) (stdoutReady : m.load8 1623728 = some 3#8) :
     ∃ finalPtr,
@@ -517,10 +540,10 @@ theorem preheader_to_cleanup
   have fill := clearBuf_is_guest_fill m ready
   simp only [BitVec.reduceAdd, BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod, fill, optK]
   refine edge.trans ?_
-  exact outer_done_to_cleanup (Wasi.host Coreutils.module nan strict) (fuel+2) lf0
+  exact outer_exhausted_to_cleanup (Wasi.host Coreutils.module nan strict) (fuel+2) lf0
     (dropMem m s) (dropWorld m s trace) 982368#32 g1
     4294967295#32 982368#32 l2 l3 ptr l5 0#32 l7 l8 l9 l11 l12 l13 l14 l15 l16 l17 l18 l19 l20 l21 l22 l23 l24 l25 l26 l27 l28 l29 l30 l31 l32 l33 l34 l35 l36 l37 l10
-    pendingDone remainingZero flag
+    pendingDone remainingDone flag
 
 /-- The only remaining call obligation from this preheader is the actual
     f72 ArgMatches drop on the computed post-EOF store. Both cleanup
@@ -535,7 +558,7 @@ theorem preheader_returns_zero_given_drop
     (output : getFd s 1 = some ⟨.stdout, op, oa, ob⟩)
     (capacity : BitVec 32) (ready : Ready m capacity)
     (adequate : (s.stdin.length + 65535) / 65536 < fuel+3)
-    (pendingDone : l8 = l2) (remainingZero : l3 = 0#32)
+    (pendingDone : l8 = l2) (remainingDone : l3 = 0#32 ∨ l3 = l31)
     (quiet : m.load8 982477 = some 0#8)
     (plain : l19 = 0#32) (stdoutReady : m.load8 1623728 = some 3#8)
     (noErrorPayload : m.load32 982492 = some 0#32)
@@ -552,7 +575,7 @@ theorem preheader_returns_zero_given_drop
         ⟨{s with stdin := [], stdout := s.stdout ++ s.stdin}, drainTrace m.pages (chunks s) trace⟩⟩ := by
   obtain ⟨ptr, edge⟩ := preheader_to_cleanup strict nan fuel lf0 m s trace g1
     l0 l2 l3 l4 l5 l6 l7 l8 l9 l10 l11 l12 l13 l14 l15 l16 l17 l18 l19 l20 l21 l22 l23 l24 l25 l26 l27 l28 l29 l30 l31 l32 l33 l34 l35 l36 l37
-    ip op ia ib oa ob input output capacity ready adequate pendingDone remainingZero
+    ip op ia ib oa ob input output capacity ready adequate pendingDone remainingDone
     quiet plain stdoutReady
   refine edge.trans ?_
   exact cleanup_return_zero_given_drop (Wasi.host Coreutils.module nan strict) (fuel+3)

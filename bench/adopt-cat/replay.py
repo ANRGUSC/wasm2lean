@@ -25,6 +25,11 @@ SCOPE = [14, 16, 17, 22, 47, 53, 97, 99, 100, 126, 127, 658, 767, 768,
          770, 773, 777, 778, 790, 794, 798, 799, 810, 813, 814, 816, 817, 821, 822]
 # Keep these checks independent of the #print commands in the submitted sources.
 REQUIRED = [
+    "CatDefaultReturn.root_after_main",
+    "CatDefaultFlow.conditional_copy",
+    "CatStdinDrain.outer_exhausted_to_cleanup",
+    "CatStdinDrain.preheader_returns_zero_given_drop",
+    "CatStdinDrain.exhausts_without_eof_budget",
     "CatArgvExactInitialCalls.thunk_reads_frozen_argv",
     "CatMainArgCopy.main_copies_argv0",
     "CatEntry.dispatch_cat",
@@ -67,9 +72,7 @@ def sources():
     return list(TopologicalSorter(graph).static_order()), namespaces
 
 
-def sections(out):
-    lift = json.loads((out / "lift.json").read_text())
-    verify_lift(lift)
+def compile_sections(out):
     modules, namespaces = sources()
     env = dict(os.environ, LEAN_PATH=os.pathsep.join([str(out), str(ROOT / "lean/.lake/build/lib/lean")]),
                ELAN_TOOLCHAIN=(ROOT / "lean/lean-toolchain").read_text().strip())
@@ -78,7 +81,9 @@ def sections(out):
         path = out / (name + ".lean")
         if name == "CatReplay":
             path.write_text("".join(f"import {m}\n" for m in modules)
-                            + "".join(f"#check {fact}\n" for fact in REQUIRED)
+                            + "open Lean\n"
+                            + "".join(f"run_cmd do\n  let some (.thmInfo _) := (← getEnv).checked.get.find? `{fact} "
+                                      f'| throwError "missing theorem {fact}"\n  pure ()\n' for fact in REQUIRED)
                             + "".join(f"#w2l_audit {ns}\n" for ns in namespaces))
         else:
             shutil.copyfile(HERE / path.name, path)
@@ -90,9 +95,7 @@ def sections(out):
         if p.returncode:
             print(p.stdout, file=sys.stderr)
             p.check_returncode()
-    proofs = audit(p.stdout, namespaces)
-    return dict(raw_sha256=DIGEST, scope=SCOPE, equations=lift["equations"],
-                lift_audit=lift["check"]["audit"], source_sha256=hashes, namespaces=proofs,
+    return dict(source_sha256=hashes, namespaces=audit(p.stdout, namespaces),
                 checked_names=REQUIRED, whole_guest_proved=False)
 
 
@@ -117,7 +120,11 @@ def main():
     for f in SCOPE:
         command.extend(["--func", str(f)])
     subprocess.run(command, cwd=ROOT, check=True, env=dict(os.environ, WASM2LEAN_LEAN_DIR=str(ROOT / "lean")))
-    receipt = sections(out)
+    lift = json.loads((out / "lift.json").read_text())
+    verify_lift(lift)
+    receipt = dict(raw_sha256=DIGEST, scope=SCOPE, equations=lift["equations"],
+                   lift_audit=lift["check"]["audit"], claim_sha256=lift["claim_sha256"],
+                   **compile_sections(out))
     if args.independent:
         subprocess.run([sys.executable, str(ROOT / "bench/nanoda.py"), "CatReplay", "--build-dir",
                         str(out), "--threads", str(args.j), "--name", str(out)], cwd=ROOT, check=True)

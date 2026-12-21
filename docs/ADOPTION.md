@@ -1,8 +1,74 @@
 # Campaign 3 third-party acceptance: uutils cat
 
-Status: the pinned binary’s declared `_start` reachability slice is
-kernel-certified, and four compiled WASI boundary/POSIX functions have checked contracts.
-The claim that the entire guest copies stdin to stdout and terminates is still open.
+**Current scope.** The canonical guest has a complete reachable lifting
+certificate. Default no-options `cat` uses Rust stdin at `f17.n175`. A
+separate path at `n238` reads a descriptor directly and closes it at EOF.
+The complete application guarantee remains open. The archived results below
+identify the exact binaries and revisions they cover.
+
+## Replay the default guest
+
+Run from the repository root on Linux with Python 3.9+, elan, Rust 1.97.0
+with the `wasm32-wasip1` target, and Node 24.24.0 for the V8 diagnostic.
+Use a new working directory for each run. Building the guest also needs
+the packages used by its pinned Cargo lockfile.
+
+```sh
+set -eu
+work="$(mktemp -d)"
+git clone https://github.com/uutils/coreutils.git "$work/uutils"
+git -C "$work/uutils" checkout --detach 07b76df463390fd56856725201ae52df5df0a063
+W2L_LOCK_LOCALE_ORDER=1 sh bench/adopt-cat/build-normalized.sh "$work/uutils" "$work/target"
+module="$work/target/wasm32-wasip1/release/coreutils.wasm"
+python3 -m venv "$work/venv"
+"$work/venv/bin/python" -m pip install .
+"$work/venv/bin/wasm2lean" setup
+python3 bench/adopt-cat/check-default.py "$module" --cli "$work/venv/bin/wasm2lean" \
+  --report "$work/boundaries.json"
+node bench/adopt-cat/check-default-layout.mjs "$module" > "$work/observations.json"
+(cd lean && lake --version)
+export LEAN_BIN="$(cd lean && dirname "$(elan which lean)")"
+python3 bench/adopt-cat/replay.py "$module" "$work/sections" --independent -j 2
+```
+
+The build script temporarily fixes the locale generator's iteration order
+and restores the source. It refuses bytes that differ from SHA-256
+`316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0`.
+An existing binary with that exact digest can be used directly.
+
+| Evidence | What a passing run establishes |
+|---|---|
+| `boundaries.json` | Eleven strict model executions, including 8 KiB and 64 KiB boundaries, produce exactly the input, exit zero, and issue the expected host calls with no faults. |
+| `observations.json` | Six concrete V8 runs check the import order, actual local values, the 11-entry Rust argument structure, and the live writer and deallocation state. This diagnostic uses the pinned binary's instruction offsets. |
+| `sections/lift.json` | One scoped certificate for the 29 selected functions, including the main, applet and cleanup code. Use [claim replay](CERTIFICATE_REPLAY.md) to bind a repeat to the same scope. |
+| `sections/sections.json` | Lean accepts every included proof namespace under the standard axiom policy. With `--independent`, Nanoda has also checked the combined environment. This receipt always records `whole_guest_proved: false`. |
+
+### What is still conditional
+
+The copy theorem in [CatDefaultFlow](../bench/adopt-cat/CatDefaultFlow.lean)
+uses the actual entry function and the initialized memory for `argv = ["cat"]`,
+an empty environment and finite stdin. For its parameters the root fuel is
+`fuel + 8` and the inner budget must satisfy
+`ceil(stdin.length / 65536) < fuel + 3`. EOF costs one extra read.
+The conclusion specifies zero remaining stdin, exact stdout, the modeled
+read/write trace after the supplied prefix, and a normal root return.
+
+The outstanding premises matter. The two continuation equalities must still
+be derived for the compiled main up to slot 96 and for the compiled applet
+up to `n143`. They specify equality of execution results, not an independent
+record of which instructions ran. Startup must establish the frame,/cache
+and descriptor conditions at that point. Allocation, the parsed-argument
+drop, the command-name release, and the writer-buffer release still have
+explicit success and memory obligations. Consequently the loop bound
+alone is insufficient to guarantee termination of startup and cleanup.
+
+The [recorded V8 checks](../bench/evidence/campaign3-default-layout.json) compare every byte of guest memory at dispatch, after EOF, before the writer release and at return. In those runs the iterator at EOF is non-null with equal current and end
+pointers (`l3 = l31 = 1676248`). The exact check handles that case and
+the null alternative. The observed main also frees a three-byte name at
+1624672. Treating either release as a skipped call would miss the default
+path. A runtime witness does not establish a premise for arbitrary input.
+
+## Upstream source and earlier build records
 
 [uutils coreutils 0.13.0](https://github.com/uutils/coreutils/tree/07b76df463390fd56856725201ae52df5df0a063)
 is an independently maintained Rust implementation of production command-line
@@ -27,7 +93,7 @@ sha256sum "$module"
 expected="$(sha256sum "$module" | cut -d ' ' -f 1)"
 ```
 
-For a checkout-path-independent input on the tested Linux toolchain, use `sh bench/adopt-cat/build-normalized.sh /absolute/path/to/uutils /absolute/path/to/target`. Two same-worker clean builds from different checkout and target directories produced byte-identical output. The normalized bytes also received their own four-function exact certificate and the same nine checked boundary statements. Their digest is distinct from both non-normalized builds recorded below; do not reuse those certificates for it. See the [normalized build evidence](../bench/evidence/campaign3-normalized-cat-shims.json).
+For a checkout-path-independent input on the tested Linux toolchain, use `W2L_LOCK_LOCALE_ORDER=1 sh bench/adopt-cat/build-normalized.sh /absolute/path/to/uutils /absolute/path/to/target`. Two same-worker clean builds from different checkout and target directories produced byte-identical output. The normalized bytes also received their own four-function exact certificate and the same nine checked boundary statements. Their digest is distinct from both non-normalized builds recorded below; do not reuse those certificates for it. See the [normalized build evidence](../bench/evidence/campaign3-normalized-cat-shims.json).
 
 Install the Wasm2Lean wheel in a new virtual environment and change to an empty
 working directory. Install elan first so `lake` is on PATH. No application

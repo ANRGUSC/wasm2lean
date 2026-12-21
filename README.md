@@ -10,6 +10,31 @@ Start with the [six-function tutorial](docs/TUTORIAL.md). It proves that a
 guarded division never traps, gives the exact trap condition for ordinary
 division, and compares two optimization levels.
 
+## Try the 0.3 development branch
+
+On Linux or WSL, install Python 3.9+ and [elan](https://github.com/leanprover/elan).
+Run these commands from the checkout. The first setup builds the bundled
+Lean library and runners. No Rust compiler is needed to check an existing binary.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install .
+wasm2lean setup
+wasm2lean check program.wasm --keep-custom -d cert --report lift.json
+wasm2lean prove terminates --exports program.wasm -d bounds --report bounds.json
+```
+
+| Question | What to check |
+|---|---|
+| Did Lean accept the exact bytes and selected equations? | Require exit code 0 from `check`, `check.certified` true and the intended scope in the report. |
+| Can I replay a reviewed claim? | [Pin the input, generated sources, and theorem](docs/CERTIFICATE_REPLAY.md). |
+| Can this export run out of fuel? | For eligible acyclic code, `prove terminates` certifies a call-depth bound over the decoded module. Traps and unsupported results still count as completing within the budget. |
+| Does a whole program implement its intended behavior? | This requires a separate theorem about the guest. The [Rust/WASI cat case study](docs/ADOPTION.md) lists outstanding assumptions and replay commands. |
+
+See the [Campaign 3 ledger](bench/CAMPAIGN3.md) for repeated measurements,
+including failures. The figures below preserve the original evaluation.
+
 ## Campaign 2 results
 
 **24,034 of 24,047 benchmark items** passed all three checks. These are complete
@@ -87,6 +112,16 @@ python3 bench/wasi.py eval --split dev       # WASI track: lift, certify, compar
 python3 bench/regress.py --list              # all regression steps and their individual commands
 python3 bench/campaign_totals.py             # recompute the table from the recorded data
 ```
+
+### WASI file and descriptor assumptions
+
+The Preview 1 model supports `fd_renumber` between two open slots. It uses
+stable synthetic inode numbers for regular files within one run. A write
+to an append descriptor goes to EOF, including a positional write. Growth
+is limited to 16 MiB per file by default. An initially larger snapshot
+can still be read or overwritten within its existing size. See the
+[comparison with Node and Wasmtime](bench/evidence/campaign3-ood-wasi-files.json)
+for remaining disagreements.
 
 ### WASI directory-size assumptions
 
@@ -291,7 +326,7 @@ every held-out run is appended to `bench/results/HELDOUT_TOUCHES.log`.
   loop-free functions. A termination argument for a loop still requires a
   separate proof (see `gcd_correct`).
 - **Host model.** Imports are an arbitrary `Host σ`, universally quantified in every
-  lifting theorem. The WASI preview 1 model covers 32 functions; `poll_oneoff`, the
+  lifting theorem. The WASI preview 1 model covers 34 functions; `poll_oneoff`, the
   socket functions, symbolic and hard links, timestamps and rights have none, and a
   program that calls one stops with `unsupported` there. One preopened directory.
 - **Custom sections.** The byte literal includes names and debug information

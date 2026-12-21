@@ -1,0 +1,471 @@
+{
+  "complete": true,
+  "denominator": 219,
+  "historical_kernel": 67,
+  "modules": [
+    {
+      "audit": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "decode_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 157
+      },
+      "historical_kernel": 3,
+      "id": "rust/n_assert/rustc-O0",
+      "new": 25,
+      "sha256": "a173ce1566ac292ab709183d8ba2c6bba838008bd7a79c459414c5dfaf525c04",
+      "targets": 28,
+      "unresolved": [],
+      "verified": {
+        "0": 2,
+        "1": 1,
+        "10": 1,
+        "11": 2,
+        "12": 1,
+        "13": 7,
+        "14": 5,
+        "15": 4,
+        "16": 6,
+        "17": 7,
+        "18": 5,
+        "19": 5,
+        "2": 6,
+        "20": 5,
+        "21": 4,
+        "22": 3,
+        "26": 4,
+        "27": 3,
+        "28": 4,
+        "29": 4,
+        "3": 5,
+        "30": 4,
+        "4": 2,
+        "5": 1,
+        "6": 5,
+        "7": 1,
+        "8": 4,
+        "9": 1
+      }
+    },
+    {
+      "audit": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "decode_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 90
+      },
+      "historical_kernel": 5,
+      "id": "rust/n_assert/rustc-O1",
+      "new": 7,
+      "sha256": "9f0a0d26efb7008b5de648056a2fb8529946795de3cbf0911c0cec81f4b93286",
+      "targets": 12,
+      "unresolved": [],
+      "verified": {
+        "0": 1,
+        "1": 1,
+        "10": 2,
+        "14": 3,
+        "2": 3,
+        "3": 1,
+        "4": 4,
+        "5": 3,
+        "6": 1,
+        "7": 1,
+        "8": 4,
+        "9": 3
+      }
+    },
+    {
+      "audit": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "decode_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 90
+      },
+      "historical_kernel": 5,
+      "id": "rust/n_assert/rustc-O3",
+      "new": 7,
+      "sha256": "9775801964c01038ef8f046fc3822aead992923489aa25b7ecd86c577e4bb76f",
+      "targets": 12,
+      "unresolved": [],
+      "verified": {
+        "0": 1,
+        "1": 1,
+        "10": 2,
+        "14": 3,
+        "2": 3,
+        "3": 1,
+        "4": 4,
+        "5": 3,
+        "6": 1,
+        "7": 1,
+        "8": 4,
+        "9": 3
+      }
+    },
+    {
+      "audit": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "decode_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 69
+      },
+      "historical_kernel": 10,
+      "id": "rust/n_assert/rustc-Os-lto",
+      "new": 0,
+      "sha256": "242e9f5f4733444b5fed5cab06315e326533ecec8af7f50cf3b59b603440b5fe",
+      "targets": 10,
+      "unresolved": [],
+      "verified": {
+        "0": 1,
+        "1": 2,
+        "2": 1,
+        "3": 1,
+        "4": 3,
+        "5": 2,
+        "6": 2,
+        "7": 1,
+        "8": 1,
+        "9": 3
+      }
+    },
+    {
+      "audit": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "decode_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 77
+      },
+      "historical_kernel": 0,
+      "id": "rust/n_assert/wopt-O3",
+      "new": 11,
+      "sha256": "eaccaf9f4b3c4ff650f37619eba4947638da7abfe7c3df834147535702966f56",
+      "targets": 11,
+      "unresolved": [],
+      "verified": {
+        "0": 2,
+        "1": 3,
+        "10": 1,
+        "2": 2,
+        "3": 2,
+        "4": 2,
+        "5": 3,
+        "6": 3,
+        "7": 2,
+        "8": 3,
+        "9": 2
+      }
+    },
+    {
+      "audit": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "decode_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 643
+      },
+      "historical_kernel": 36,
+      "id": "rust/n_iter/rustc-O0",
+      "new": 76,
+      "sha256": "19d544ba6701ce5b00bfa5d16487ac00bd634b58ea4bc88dad39a8df8caace41",
+      "targets": 112,
+      "unresolved": [],
+      "verified": {
+        "0": 4,
+        "1": 3,
+        "100": 1,
+        "101": 1,
+        "102": 1,
+        "103": 6,
+        "104": 5,
+        "105": 2,
+        "106": 1,
+        "107": 1,
+        "108": 1,
+        "109": 6,
+        "110": 5,
+        "111": 1,
+        "112": 4,
+        "113": 4,
+        "114": 1,
+        "115": 2,
+        "116": 3,
+        "118": 2,
+        "119": 5,
+        "120": 1,
+        "121": 2,
+        "122": 6,
+        "123": 5,
+        "124": 6,
+        "125": 5,
+        "126": 6,
+        "127": 5,
+        "128": 1,
+        "129": 1,
+        "130": 7,
+        "131": 5,
+        "132": 1,
+        "133": 7,
+        "144": 4,
+        "145": 3,
+        "146": 3,
+        "147": 4,
+        "148": 4,
+        "149": 4,
+        "150": 4,
+        "151": 4,
+        "152": 1,
+        "21": 1,
+        "22": 1,
+        "23": 5,
+        "24": 7,
+        "25": 1,
+        "26": 4,
+        "27": 4,
+        "28": 1,
+        "29": 4,
+        "30": 4,
+        "31": 7,
+        "32": 8,
+        "33": 4,
+        "34": 2,
+        "36": 1,
+        "37": 2,
+        "38": 1,
+        "39": 1,
+        "42": 2,
+        "45": 1,
+        "49": 7,
+        "5": 1,
+        "50": 8,
+        "51": 7,
+        "52": 1,
+        "53": 1,
+        "54": 1,
+        "55": 7,
+        "56": 1,
+        "57": 1,
+        "58": 1,
+        "59": 6,
+        "60": 1,
+        "61": 1,
+        "62": 1,
+        "63": 6,
+        "64": 7,
+        "65": 1,
+        "66": 1,
+        "67": 1,
+        "68": 1,
+        "69": 6,
+        "70": 8,
+        "71": 1,
+        "72": 1,
+        "73": 1,
+        "75": 1,
+        "76": 1,
+        "79": 8,
+        "81": 6,
+        "82": 5,
+        "83": 6,
+        "84": 5,
+        "85": 6,
+        "86": 5,
+        "87": 7,
+        "88": 1,
+        "89": 1,
+        "90": 7,
+        "91": 5,
+        "92": 5,
+        "93": 5,
+        "94": 6,
+        "95": 5,
+        "96": 5,
+        "97": 6,
+        "98": 1,
+        "99": 1
+      }
+    },
+    {
+      "audit": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "decode_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 76
+      },
+      "historical_kernel": 2,
+      "id": "rust/n_iter/rustc-O1",
+      "new": 4,
+      "sha256": "47061d1be29f827340912cd87a8925af10f19e1703f550f6f7430b95f43846d1",
+      "targets": 6,
+      "unresolved": [],
+      "verified": {
+        "0": 1,
+        "10": 2,
+        "11": 3,
+        "12": 1,
+        "6": 2,
+        "9": 3
+      }
+    },
+    {
+      "audit": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "decode_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 77
+      },
+      "historical_kernel": 3,
+      "id": "rust/n_iter/rustc-O3",
+      "new": 4,
+      "sha256": "63a2c30f577442c97967dea45a8fdfe4f910eb586e0256520ce085b142f12773",
+      "targets": 7,
+      "unresolved": [],
+      "verified": {
+        "0": 1,
+        "1": 1,
+        "10": 2,
+        "11": 3,
+        "12": 1,
+        "6": 2,
+        "9": 3
+      }
+    },
+    {
+      "audit": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "decode_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 64
+      },
+      "historical_kernel": 3,
+      "id": "rust/n_iter/rustc-Os-lto",
+      "new": 1,
+      "sha256": "1c110824fc09d4bcd40a0e857bfc525522cec24e1f9621ceb09f684bfd772ec8",
+      "targets": 4,
+      "unresolved": [],
+      "verified": {
+        "10": 1,
+        "2": 2,
+        "6": 2,
+        "9": 1
+      }
+    },
+    {
+      "audit": {
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "decode_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "theorems": 155
+      },
+      "historical_kernel": 0,
+      "id": "rust/n_iter/wopt-O3",
+      "new": 17,
+      "sha256": "044eecb11ac20683ad60113e6c11bef2436a24f0a9eceb3b68870b1924cb77f4",
+      "targets": 17,
+      "unresolved": [],
+      "verified": {
+        "0": 2,
+        "1": 2,
+        "10": 1,
+        "11": 1,
+        "2": 1,
+        "20": 1,
+        "21": 1,
+        "22": 2,
+        "23": 2,
+        "24": 2,
+        "3": 3,
+        "4": 1,
+        "5": 1,
+        "6": 3,
+        "7": 3,
+        "8": 2,
+        "9": 3
+      }
+    }
+  ],
+  "new": 152,
+  "programs": [
+    "n_assert",
+    "n_iter"
+  ],
+  "property": "invoke \u2260 .oof at every fuel \u2265 indicated depth",
+  "provenance": "Lean 4.37.1, rustc 1.97.0. Original uncommitted generator and checker. All ten raw module digests and all reported depths subsequently revalidated against the frozen report and current planner. The replay script now checks digests before running Lean.",
+  "replay": [
+    "python3 bench/tracks/rust/build.py --programs n_assert n_iter",
+    "python3 bench/campaign3_rust_depth.py --programs n_assert n_iter --require-all --report bounds.json"
+  ],
+  "scope": "Local pre-commit development repeat. No held-out data. Kernel only. Call-depth bounds do not establish trap-freedom, normal return or functional correctness.",
+  "source": "b940490b3f5e5f518a764319dd9b3d62b7ec69d254659b0f6eef27818429d286",
+  "split": "dev",
+  "verified": 219
+}

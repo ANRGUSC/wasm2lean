@@ -40,7 +40,7 @@ s = (p / "CatStdinConcrete-axioms.log").read_text() + (p / "CatStdinDrain-axioms
 required = ("stdin_read_from_modeled_fd", "result_fields", "copied_prefix_at_write",
             "stdout_write_from_modeled_fd", "actual_iteration", "actual_eof",
             "next_ready", "drains_to_actual_outer_eof", "quiet_frame_byte_after_read",
-            "quiet_frame_byte_after_write", "outer_done_to_cleanup", "drains_to_cleanup",
+            "quiet_frame_byte_after_write", "outer_exhausted_to_cleanup", "outer_done_to_cleanup", "drains_to_cleanup",
             "drains_from_buffer_initialization", "cleanup_return_zero_given_drop", "ready_stdout_preheader",
             "drop_preserves_byte", "drop_preserves_long", "drop_preserves_size",
             "drainTrace_length", "drain_preserves_word", "drains_with_exact_trace",

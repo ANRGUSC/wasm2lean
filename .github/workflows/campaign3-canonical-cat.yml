@@ -1,12 +1,17 @@
 name: Campaign 3 canonical uutils full replay
 on:
+  workflow_dispatch:
   push:
     branches: [campaign3/wasi-fidelity]
-    paths: [.github/workflows/campaign3-canonical-cat.yml]
+    paths:
+      - .github/workflows/campaign3-canonical-cat.yml
+      - 'bench/adopt-cat/**'
+      - 'lean/Showcase/Wasi*.lean'
+      - 'lean/Showcase/InitialDataBounds.lean'
 permissions:
   contents: read
 jobs:
-  intake:
+  build:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -25,10 +30,6 @@ jobs:
       - name: Install the pinned toolchains
         run: |
           rustup toolchain install 1.97.0 --profile minimal --target wasm32-wasip1
-          curl -fsSL --retry 5 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
-          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-          python3 -m pip install --quiet 'setuptools>=77' wheel
       - name: Build the pinned upstream module
         run: |
           p="$RUNNER_TEMP/adoption-evidence"
@@ -57,6 +58,84 @@ jobs:
           test "$status" -eq 0
           wasm="$RUNNER_TEMP/cat-target/wasm32-wasip1/release/coreutils.wasm"
           test -s "$wasm"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: canonical-build
+          path: ${{ runner.temp }}/adoption-evidence/
+          if-no-files-found: error
+
+  sections:
+    needs: build
+    timeout-minutes: 120
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the pinned toolchains
+        run: |
+          curl -fsSL --retry 5 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          python3 -m pip install --quiet 'setuptools>=77' wheel
+      - uses: actions/download-artifact@v4
+        with:
+          name: canonical-build
+          path: ${{ runner.temp }}/adoption-evidence
+      - name: Require the exact upstream artifact
+        run: |
+          wasm="$RUNNER_TEMP/adoption-evidence/rebuilt-exact-output.wasm"
+          echo "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0  $wasm" | sha256sum -c
+          echo "ADOPTION_WASM=$wasm" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Inspect live guest memory at I/O and deallocation (runtime checks)
+        run: node bench/adopt-cat/check-default-layout.mjs "$ADOPTION_WASM" > "$RUNNER_TEMP/observations.json"
+      - name: Replay the guest proofs in one kernel environment and with Nanoda
+        run: |
+          (cd lean && lake --version)
+          export LEAN_BIN="$(cd lean && dirname "$(elan which lean)")"
+          python3 -u bench/adopt-cat/replay.py "$ADOPTION_WASM" "$RUNNER_TEMP/sections" --independent -j 2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: canonical-guest-sections
+          path: |
+            ${{ runner.temp }}/observations.json
+            ${{ runner.temp }}/sections/*.json
+            ${{ runner.temp }}/sections/*.log
+          if-no-files-found: warn
+
+  intake:
+    needs: build
+    timeout-minutes: 90
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the pinned toolchains
+        run: |
+          curl -fsSL --retry 5 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          python3 -m pip install --quiet 'setuptools>=77' wheel
+      - uses: actions/download-artifact@v4
+        with:
+          name: canonical-build
+          path: ${{ runner.temp }}/adoption-evidence
+      - name: Require the exact upstream artifact
+        run: |
+          wasm="$RUNNER_TEMP/adoption-evidence/rebuilt-exact-output.wasm"
+          echo "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0  $wasm" | sha256sum -c
           echo "ADOPTION_WASM=$wasm" >> "$GITHUB_ENV"
       - name: Verify the packaged setup outside the checkout
         run: |
@@ -80,7 +159,7 @@ jobs:
           cd "$ADOPTION_WORK"
           unset PYTHONPATH
           sha256sum "$ADOPTION_WASM" > wasm.sha256
-          rustc +1.97.0 --version > toolchain.txt
+          head -1 build-provenance.txt > toolchain.txt
           "$ADOPTION_CLI" --version >> toolchain.txt
           printf 'operational proof status: open\n' > proof-status.txt
           python3 - <<'PY'
@@ -93,6 +172,8 @@ jobs:
             timeout 120 "$ADOPTION_CLI" wasi-run "$ADOPTION_WASM" --argv0 cat --stdin "$input" --report "$input.runtime.json" > "$input.out"
             cmp "$input" "$input.out"
           done
+          python3 "$GITHUB_WORKSPACE/bench/adopt-cat/check-default.py" "$ADOPTION_WASM" \
+            --cli "$ADOPTION_CLI" --report default-boundaries.json
       - name: Check reachable lifting certificates (not functional equivalence)
         run: |
           cd "$ADOPTION_WORK"
@@ -120,6 +201,14 @@ jobs:
             exit 1
           fi
           python3 -c 'import json; assert json.load(open("changed-input.json"))["check"] == {"certified": False, "status": "input-mismatch"}'
+          claim="$(python3 -c 'import json;print(json.load(open("lift.json"))["claim_sha256"])')"
+          if "$ADOPTION_CLI" check "$ADOPTION_WASM" --expect-input-sha256 "$digest" \
+              --expect-claim-sha256 "$claim" --func _start --no-callees --keep-custom \
+              -d changed-scope --report changed-claim.json; then
+            echo 'Changed lifting scope was accepted.' >&2
+            exit 1
+          fi
+          python3 -c 'import json; assert json.load(open("changed-claim.json"))["check"] == {"certified": False, "status": "claim-mismatch"}'
       - name: Replay accepted lifting certificates independently (not functional equivalence)
         run: |
           LEAN_BIN="$(cd "$WASM2LEAN_LEAN_DIR" && dirname "$(elan which lean)")"

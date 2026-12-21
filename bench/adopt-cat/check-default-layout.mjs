@@ -1,0 +1,333 @@
+// Observe the exact, unmodified normalized guest on V8. The in-process
+// debugger only reads memory. These concrete witnesses are not proofs.
+// Usage: node bench/adopt-cat/check-default-layout.mjs coreutils.wasm
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { Session } from 'node:inspector';
+import { promisify } from 'node:util';
+
+const bytes = readFileSync(process.argv[2]);
+const digest = createHash('sha256').update(bytes).digest('hex');
+assert.equal(digest, '316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0',
+  'byte offsets apply only to the canonical normalized cat');
+
+// Byte offsets in this module. The last two stop on the call to f816
+// in f127 and on the next executable instruction following its block.
+const READ = 52301, DROP = 61283, SHUTDOWN = 94226, RELEASE = 94776, RETURN = 94783;
+const DISPATCH = 81693, PREHEADER = 8267, TAIL = 82241, FREE_NAME = 82247;
+const VECTOR = 81706, APPLET = 2363, MAIN_RESULT = 82256;
+const offsets = [DISPATCH, VECTOR, APPLET, PREHEADER, READ, DROP, TAIL, FREE_NAME,
+  MAIN_RESULT, SHUTDOWN, RELEASE, RETURN];
+
+// Reading the V8 Wasm locals while paused distinguishes an absent
+// iterator (null) from an exhausted one (cursor equals end).
+function locals(frame) {
+  function properties(object) {
+    let result, error;
+    session.post('Runtime.getProperties', { objectId: object.objectId }, (err, response) => {
+      error = err;
+      result = response?.result;
+    });
+    if (error) throw error;
+    assert.ok(result, 'V8 local inspection must finish before resuming the guest');
+    return result;
+  }
+  const scope = frame.scopeChain.find(s => s.type === 'local');
+  const vars = properties(scope.object);
+  return i => {
+    const entry = vars.find(x => x.name === '$var' + i);
+    assert.ok(entry, 'missing local ' + i);
+    const value = properties(entry.value).find(x => x.name === 'value').value.value;
+    assert.ok(Number.isInteger(value));
+    return value >>> 0;
+  };
+}
+
+function writer(v) {
+  assert.equal(v.getUint8(1623768), 0);
+  assert.equal(v.getUint8(1623728), 3);
+  assert.equal(v.getBigUint64(1623752, true), 1n);
+  assert.equal(v.getBigUint64(1623688, true), 0n);
+  assert.equal(v.getUint8(1623700), 0);
+  assert.equal(v.getUint32(1623704, true), 0);
+  assert.equal(v.getUint8(1623720), 0);
+  assert.equal(v.getUint32(1623716, true), 0);
+  const capacity = v.getUint32(1623708, true), ptr = v.getUint32(1623712, true);
+  assert.ok(capacity > 0 && ptr > 0 && ptr + capacity <= v.byteLength);
+  return { capacity, ptr };
+}
+
+function heap(v) {
+  const word = a => v.getUint32(a, true);
+  const region = (p, size) => {
+    assert.ok(p >= 1623792 && p + size <= v.byteLength, 'heap range');
+    return p;
+  };
+  const vector = (p, stride) => {
+    assert.equal(word(p), 4);
+    assert.equal(word(p + 8), 1);
+    return region(word(p + 4), 4 * stride);
+  };
+  assert.equal(word(982396), 16);
+  region(word(982400), 16 * 8);
+  assert.equal(word(982408), 16);
+  const base = region(word(982412), 16 * 60);
+  assert.equal(word(982416), 11);
+  assert.equal(word(982420), 0);
+  for (let i = 0; i < 11; ++i) {
+    const entry = base + 60 * i;
+    vector(entry + 20, 4);
+    const objects = vector(vector(entry + 32, 12), 24);
+    const object = region(word(objects), 4);
+    assert.equal(word(object), 1, 'reference count');
+    const strings = vector(vector(entry + 44, 12), 12);
+    assert.ok(word(strings) > 0);
+    region(word(strings + 4), word(strings));
+  }
+  return { entries: 11, base };
+}
+
+// Reconstruct the memory expressions used in CatDefaultFlow, CatStdinDrain,
+// and CatDefaultReturn. Work on a snapshot, never on live guest memory.
+function dispatchMemory(m, local) {
+  const vec = local(5);
+  assert.ok(vec > 0);
+  m.writeUInt32LE(local(8), vec + 8);
+  m.writeUInt32LE(local(7), vec + 4);
+  m.writeUInt32LE(local(8), vec);
+  m.writeUInt32LE(local(10), 1048532);
+  m.writeUInt32LE(local(9), 1048528);
+  m.writeUInt32LE(1, 1048520);
+  m.writeUInt32LE(vec, 1048516);
+  m.writeUInt32LE(vec, 1048512);
+  m.writeUInt32LE(vec + 12, 1048524);
+}
+
+function dropMem(m, input) {
+  m.fill(0, 982688, 982688 + 65536);
+  for (let pos = 0; ; pos += 65536) {
+    const chunk = input.subarray(pos, pos + 65536);
+    m[982367] = 0;
+    m.writeBigUInt64LE(0n, 1623784);
+    m.writeUInt32LE(982688, 982344);
+    m.writeUInt32LE(65536, 982348);
+    chunk.copy(m, 982688);
+    m.writeUInt32LE(chunk.length, 982340);
+    m.writeUInt32LE(255, 982528);
+    m.writeUInt32LE(chunk.length, 982532);
+    m[1623772] = 0;
+    if (!chunk.length) break;
+    m.writeUInt32LE(982688, 982360);
+    m.writeUInt32LE(chunk.length, 982364);
+    m.writeUInt32LE(chunk.length, 982356);
+  }
+}
+
+function beforeFree(m) {
+  m[1623768] = 2;
+  m[1048575] = 0;
+  m[1048551] = 0;
+  m[1623700] = 1;
+  m.writeBigUInt64LE(1n, 1623688);
+  m.writeUInt32LE(1, 1623696);
+  m.writeUInt32LE(0xffffffff, 1623704);
+  m[1048552] = 255;
+}
+
+// Record the observed allocator footprint without assuming the same
+// free-list placement or number of changed words on another guest.
+function releaseChanges(before, after) {
+  assert.equal(after.length, before.length);
+  const changes = [];
+  for (let address = 0; address < before.length; address += 4) {
+    const oldValue = before.readUInt32LE(address);
+    const newValue = after.readUInt32LE(address);
+    if (oldValue !== newValue) changes.push([address, oldValue, newValue]);
+  }
+  return changes;
+}
+
+function finished(m) {
+  m.writeBigUInt64LE(4294967296n, 1623708);
+  m.writeUInt32LE(0, 1623704);
+  m.writeUInt32LE(0, 1623696);
+  m[1623720] = 0;
+  m.writeUInt32LE(0, 1623716);
+  m.writeBigUInt64LE(0n, 1623688);
+  m[1623700] = 0;
+  m[1623768] = 3;
+}
+
+// Minimal deterministic WASI Preview 1 fixture matching catInitial. Any
+// import outside the observed path fails, including fd_close and proc_exit.
+function run(mod, length) {
+  const input = Buffer.from(Array.from({ length }, (_, i) => i % 256));
+  const output = [], stops = [], trace = [];
+  let cursor = 0, memory, failure, initialWriter, args, afterFree, iterator;
+  let expected;
+  const snapshot = () => Buffer.from(new Uint8Array(memory.buffer));
+  const check = name => {
+    const actual = Buffer.from(memory.buffer);
+    assert.equal(actual.length, expected.length, name + ': memory size changed');
+    if (!actual.equals(expected)) {
+      const index = actual.findIndex((x, i) => x !== expected[i]);
+      assert.fail(name + ': first differing byte at ' + index +
+        ', expected ' + expected[index] + ', got ' + actual[index]);
+    }
+  };
+  const view = () => new DataView(memory.buffer);
+  const put = (a, x) => view().setUint32(a, x, true);
+  const imports = Object.fromEntries(WebAssembly.Module.imports(mod).map(({ name }) =>
+    [name, () => { throw Error('unexpected import ' + name); }]));
+  Object.assign(imports, {
+    args_sizes_get(n, size) { put(n, 1); put(size, 4); return 0; },
+    args_get(ptr, buf) {
+      put(ptr, buf);
+      new Uint8Array(memory.buffer, buf, 4).set([99, 97, 116, 0]);
+      return 0;
+    },
+    environ_sizes_get(n, size) { put(n, 0); put(size, 0); return 0; },
+    fd_fdstat_get(fd, p) {
+      assert.ok(fd === 0 || fd === 1);
+      view().setBigUint64(p, 0n, true);
+      view().setBigUint64(p + 8, 0x3fffffffn, true);
+      view().setBigUint64(p + 16, 0x3fffffffn, true);
+      return 0;
+    },
+    fd_read(fd, iv, n, count) {
+      assert.deepEqual([fd, iv, n, count], [0, 982344, 1, 982340]);
+      assert.equal(view().getUint32(iv, true), 982688);
+      assert.equal(view().getUint32(iv + 4, true), 65536);
+      const chunk = input.subarray(cursor, cursor + 65536);
+      new Uint8Array(memory.buffer, 982688, chunk.length).set(chunk);
+      put(count, chunk.length);
+      cursor += chunk.length;
+      return 0;
+    },
+    fd_write(fd, iv, n, count) {
+      assert.deepEqual([fd, iv, n, count], [1, 982360, 1, 982356]);
+      assert.equal(view().getUint32(iv, true), 982688);
+      const size = view().getUint32(iv + 4, true);
+      output.push(Buffer.from(new Uint8Array(memory.buffer, 982688, size)));
+      put(count, size);
+      return 0;
+    },
+  });
+  WebAssembly.Module.imports(mod).forEach(({ name }, index) => {
+    const call = imports[name];
+    imports[name] = (...args) => {
+      trace.push(index);
+      return call(...args);
+    };
+  });
+  const instance = new WebAssembly.Instance(mod, { wasi_snapshot_preview1: imports });
+  memory = instance.exports.memory;
+  function paused({ params }) {
+    try {
+      const offset = params.callFrames[0].location.columnNumber;
+      stops.push(offset);
+      const v = view();
+      assert.equal(v.getUint32(1623968, true), 0, 'exit status');
+      if (offset === VECTOR) {
+        expected = snapshot();
+        dispatchMemory(expected, locals(params.callFrames[0]));
+        return;
+      }
+      if (offset === APPLET) return check('dispatchMemory');
+      if (offset === MAIN_RESULT) {
+        expected = snapshot();
+        beforeFree(expected);
+        return;
+      }
+      if (offset === DISPATCH || offset === TAIL) {
+        const get = locals(params.callFrames[0]);
+        assert.deepEqual([get(0), get(3), get(4), get(6)], [1048384, 3, 1624672, 96]);
+        if (offset === TAIL) assert.equal(get(5), 0, 'applet status');
+        return;
+      }
+      if (offset === FREE_NAME) return;
+      if (offset === PREHEADER) {
+        const get = locals(params.callFrames[0]);
+        assert.equal(get(1), 982368);
+        assert.equal(get(2), get(8), 'no pending input');
+        assert.equal(get(19), 0, 'plain stdin');
+        expected = snapshot();
+        dropMem(expected, input);
+        iterator = { cursor: get(3), end: get(31) };
+        assert.ok(iterator.cursor !== 0 && iterator.cursor === iterator.end,
+          'default iterator must be non-null and exhausted');
+      }
+      if (offset === PREHEADER || offset === READ || offset === DROP) {
+        assert.equal(v.getUint8(982477), 0, 'buffered output flag');
+        assert.equal(v.getUint32(982484, true), 0, 'optional allocation');
+        assert.equal(v.getUint32(982492, true), 0, 'error payload');
+        assert.equal(v.getUint8(1623772), 0, 'stdin lock');
+        assert.equal(v.getUint32(1623780, true), 8192);
+        assert.equal(v.getUint32(1623784, true), 0);
+        assert.equal(v.getUint32(1623788, true), 0);
+        if (offset === DROP) {
+          check('dropMem');
+          args = heap(v);
+        }
+      }
+      if (offset === PREHEADER || offset === READ || offset === DROP || offset === SHUTDOWN) {
+        initialWriter ??= writer(v);
+        assert.deepEqual(writer(v), initialWriter);
+      } else {
+        const borrow = v.getUint32(1623704, true), readers = v.getUint32(1623696, true);
+        assert.deepEqual([borrow, readers], [0xffffffff, 1]);
+        assert.equal(v.getUint32(1623712, true), initialWriter.ptr);
+        if (offset === RELEASE) check('beforeFree');
+        if (offset === RETURN) {
+          afterFree = { borrow, readers,
+            changedWords: releaseChanges(expected, Buffer.from(memory.buffer)) };
+          expected = snapshot();
+          finished(expected);
+        }
+      }
+    } catch (e) {
+      failure ??= e;
+    } finally {
+      session.post('Debugger.resume');
+    }
+  }
+  session.on('Debugger.paused', paused);
+  try {
+    instance.exports._start();
+  } finally {
+    session.off('Debugger.paused', paused);
+  }
+  if (failure) throw failure;
+  const chunks = Math.ceil(length / 65536);
+  assert.deepEqual(trace, [0, 1, 4, 6, 6, ...Array(chunks).fill([9, 10]).flat(), 9]);
+  assert.deepEqual(stops, [DISPATCH, VECTOR, APPLET, PREHEADER, ...Array(chunks + 1).fill(READ),
+    DROP, TAIL, FREE_NAME, MAIN_RESULT, SHUTDOWN, RELEASE, RETURN]);
+  check('finished');
+  assert.equal(view().getUint8(1623768), 3, 'shutdown completed');
+  assert.deepEqual(Buffer.concat(output), input);
+  return { length, trace, iterator, args, writer: initialWriter, afterFree };
+}
+
+const session = new Session();
+session.connect();
+const post = promisify(session.post.bind(session));
+try {
+  await post('Debugger.enable');
+  let scriptId;
+  session.on('Debugger.scriptParsed', ({ params }) => {
+    if (params.scriptLanguage === 'WebAssembly') scriptId = params.scriptId;
+  });
+  const mod = new WebAssembly.Module(bytes);
+  assert.ok(scriptId, 'V8 did not report the Wasm script');
+  for (const columnNumber of offsets) {
+    const location = { scriptId, lineNumber: 0, columnNumber };
+    const { actualLocation } = await post('Debugger.setBreakpoint', { location });
+    assert.deepEqual(actualLocation, location);
+  }
+  const observations = [0, 1, 65535, 65536, 65537, 131072].map(n => run(mod, n));
+  console.log(JSON.stringify({ digest, node: process.version, evidence: 'runtime only',
+    wholeMemoryChecks: ['dispatchMemory', 'dropMem', 'beforeFree', 'finished'], observations }, null, 2));
+} finally {
+  session.disconnect();
+}

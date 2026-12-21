@@ -18,27 +18,31 @@ set_option maxRecDepth 50000
 set_option linter.unusedSimpArgs false
 set_option Elab.async false
 
-
 variable {σ : Type} {host : Host σ} {fuel : Nat} {m : Mem} {w : World σ}
 
 def bytes (m : Mem) : Prop :=
   m.load8 1624672 = some 99#8 ∧ m.load8 1624673 = some 97#8 ∧ m.load8 1624674 = some 116#8
 
-def descriptor (m : Mem) : Mem :=
-  ((m.write32 1048360 3#32).write32 1048356 1624672#32).write32 1048352 0#32
+def descriptorAt (m : Mem) (dst : Nat) (src : BitVec 32) : Mem :=
+  ((m.write32 (dst+8) 3#32).write32 (dst+4) src).write32 dst 0#32
+
+def descriptor (m : Mem) : Mem := descriptorAt m 1048352 1624672#32
 
 /-- Check the aligned three-byte UTF-8 success path and all three stores. -/
-theorem ascii (host : Host σ) (fuel : Nat) (w : World σ) (name : bytes m) :
-    f21 host (fuel+11) m w 1048320#32 0#32 1048352#32 1624672#32 3#32 =
-    .ok [] ⟨descriptor m, [.i32 1048320#32, .i32 0#32], w⟩ := by
+theorem ascii_at (host : Host σ) (fuel : Nat) (w : World σ) (g dst src : BitVec 32)
+    (fit : dst.toNat + 12 ≤ m.size)
+    (aligned : ((src + 3#32) &&& 4294967292#32) - src = 0#32)
+    (c : m.load8 (src + 0#32).toNat = some 99#8)
+    (a : m.load8 (src + 1#32).toNat = some 97#8)
+    (t : m.load8 (src + 2#32).toNat = some 116#8) :
+    f21 host (fuel+11) m w g 0#32 dst src 3#32 =
+    .ok [] ⟨descriptorAt m dst.toNat src, [.i32 g, .i32 0#32], w⟩ := by
   abstract_calls [@f21.eq_succ, @f21.n0.eq, @f21.n2.eq_succ, @f21.n5.eq,
     @f21.n12.eq_succ, @f21.n1.eq]
   rename_i step step0 step2 step5 step12 step1
   as_aux_lemma =>
-    obtain ⟨c, a, t⟩ := name
-    have bound := (Mem.load8_eq_some_iff.mp t).1
     rw [step]
-    name_step step0
+    name_step step0, aligned
     rw [step2]
     name_step c
     name_step step5
@@ -56,7 +60,15 @@ theorem ascii (host : Host σ) (fuel : Nat) (w : World σ) (name : bytes m) :
     rw [Mem.store32_eq_some (by simp only [Mem.size_write32]; omega)]
     rfl
 
+theorem ascii (host : Host σ) (fuel : Nat) (w : World σ) (name : bytes m) :
+    f21 host (fuel+11) m w 1048320#32 0#32 1048352#32 1624672#32 3#32 =
+    .ok [] ⟨descriptor m, [.i32 1048320#32, .i32 0#32], w⟩ := by
+  have bound := (Mem.load8_eq_some_iff.mp name.2.2).1
+  have fit : 1048352 + 12 ≤ m.size := by omega
+  exact ascii_at host fuel w 1048320#32 1048352#32 1624672#32 fit rfl name.1 name.2.1 name.2.2
+
 #print axioms ascii
+
 def frame (m : Mem) : Mem :=
   ((((m.write8 1048382 0#8).write32 1048356 3#32).write32 1048352 1624672#32).write16
     1048380 513#16).write8 1048360 255#8
@@ -80,7 +92,7 @@ theorem descriptor_fields (name : bytes m) :
     (descriptor m).load32 1048352 = some 0#32 ∧
     (descriptor m).load32 1048360 = some 3#32 := by
   have bound := (Mem.load8_eq_some_iff.mp name.2.2).1
-  simp only [descriptor, Mem.load32_eq_some_iff, Mem.size_write32]
+  simp only [descriptor, descriptorAt, Nat.reduceAdd, Mem.load32_eq_some_iff, Mem.size_write32]
   refine ⟨⟨by omega, ?_⟩, ⟨by omega, ?_⟩, ⟨by omega, ?_⟩⟩
   · rw [Mem.read32_write32_disjoint (by decide), Mem.read32_write32_same (by simp only [Mem.size_write32]; omega)]
   · exact Mem.read32_write32_same (by simp only [Mem.size_write32]; omega)
@@ -123,9 +135,9 @@ theorem utility {copied : Mem} (initial : bytes copied)
     rw [step7]
     obtain ⟨ptr, ok, len⟩ := descriptor_fields h.name
     name_step step5, valid, ptr, ok, len, step6
-    rw [Mem.store32_eq_some (by simp only [descriptor, Mem.size_write32]; omega)]
+    rw [Mem.store32_eq_some (by simp only [descriptor, descriptorAt, Nat.reduceAdd, Mem.size_write32]; omega)]
     simp only [optK]
-    rw [Mem.store32_eq_some (by simp only [descriptor, Mem.size_write32]; omega)]
+    rw [Mem.store32_eq_some (by simp only [descriptor, descriptorAt, Nat.reduceAdd, Mem.size_write32]; omega)]
     rfl
 
 
@@ -148,7 +160,7 @@ theorem result_fields (name : bytes m) :
     (result m).load16 1624672 = some 24931#16 ∧
     (result m).load8 1624674 = some 116#8 := by
   obtain ⟨bound, t⟩ := Mem.load8_eq_some_iff.mp name.2.2
-  simp only [result, descriptor, Mem.load32_eq_some_iff, Mem.load16_eq_some_iff,
+  simp only [result, descriptor, descriptorAt, Nat.reduceAdd, Mem.load32_eq_some_iff, Mem.load16_eq_some_iff,
     Mem.load8_eq_some_iff, Mem.size_write32]
   refine ⟨⟨by omega, ?_⟩, ⟨by omega, ?_⟩, ⟨by omega, ?_⟩, ⟨bound, ?_⟩⟩
   · rw [Mem.read32_write32_disjoint (by decide), Mem.read32_write32_same (by simp only [Mem.size_write32]; omega)]

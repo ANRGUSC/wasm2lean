@@ -18,10 +18,11 @@ assert.equal(digest, '316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7
 // Offsets in the exact binary. Inspect f100 after the argument thunk,
 // then f99 after publication, after the name copy and at lookup.
 const THUNK_RETURN = 0x14201, ARGV = 0x13234, COPIED = 0x132b1, LOOKUP = 0x13c32;
+const ITERATE = 0x1428d, COMPONENT = 0x14297;
 const READ = 52301, DROP = 61283, SHUTDOWN = 94226, RELEASE = 94776, RETURN = 94783;
 const DISPATCH = 81693, PREHEADER = 8267, TAIL = 82241, FREE_NAME = 82247;
 const VECTOR = 81706, APPLET = 2363, MAIN_RESULT = 82256;
-const offsets = [THUNK_RETURN, ARGV, COPIED, LOOKUP, DISPATCH, VECTOR, APPLET,
+const offsets = [THUNK_RETURN, ARGV, COPIED, ITERATE, COMPONENT, LOOKUP, DISPATCH, VECTOR, APPLET,
   PREHEADER, READ, DROP, TAIL, FREE_NAME, MAIN_RESULT, SHUTDOWN, RELEASE, RETURN];
 
 // Every call from f17 on the no-options path, through stdin initialization.
@@ -199,6 +200,36 @@ function copyName(m) {
   ]) m.writeUInt32LE(value, addr);
   m.copyWithin(1624672, 1624720, 1624723);
   assert.equal(m.subarray(1624672, 1624675).toString(), 'cat');
+}
+
+// The input to the path iterator in CatUtilityName.frame.
+function pathFrame(m) {
+  m[1048382] = 0;
+  m.writeUInt32LE(3, 1048356);
+  m.writeUInt32LE(1624672, 1048352);
+  m.writeUInt16LE(513, 1048380);
+  m[1048360] = 255;
+}
+
+// Start at the iterator return, whose behavior is a premise. Reconstruct
+// all later writes through the selector, with no intervening resampling.
+function selectUtility(m) {
+  assert.deepEqual([m[1048324], m.readUInt32LE(1048328), m.readUInt32LE(1048332)],
+    [9, 1624672, 3], 'normal path component');
+  assert.equal(m.subarray(1624672, 1624675).toString(), 'cat');
+  const write = (pairs) => {
+    for (const [addr, value] of pairs) m.writeUInt32LE(value, addr);
+  };
+  write([[1048360, 3], [1048356, 1624672], [1048352, 0], [1048404, 3], [1048400, 1624672]]);
+  assert.ok(m.length >= 1624716);
+  for (const [addr, value] of [
+    [1624184, 1624792], [1624160, 0], [1624168, 32], [1624180, 1624680],
+  ]) assert.equal(m.readUInt32LE(addr), value, 'name allocator word ' + addr);
+  write([[1624700, 17], [1624712, 16], [1624684, 19], [1624168, 16], [1624180, 1624696]]);
+  assert.equal(m.subarray(1111441, 1111444).toString(), 'cat');
+  m[1624690] = m[1111443];
+  m.writeUInt16LE(m.readUInt16LE(1111441), 1624688);
+  write([[1048520, 3], [1048516, 1624688], [1048512, 0], [1048512, 1059248], [1048432, 1059256]]);
 }
 
 // The exact-fit victim path in CatDispatchAllocation.allocate.
@@ -392,12 +423,25 @@ function run(mod, length) {
       }
       if (offset === COPIED) {
         check('copyName');
+        pathFrame(expected);
         const get = locals(params.callFrames[0]);
         assert.deepEqual(Array.from({ length: 13 }, (_, i) => get(i)),
           [1048384, 1, 1624736, 3, 1624672, 1624720, 0, 0, 0, 0, 0, 0, 0]);
         return;
       }
+      if (offset === ITERATE) {
+        check('pathFrame');
+        assert.deepEqual(operandStack(params.callFrames[0]), [1048324, 1048352]);
+        return;
+      }
+      if (offset === COMPONENT) {
+        assert.deepEqual(trace, [0, 1]);
+        expected = snapshot();
+        selectUtility(expected);
+        return;
+      }
       if (offset === LOOKUP) {
+        check('selectUtility');
         const get = locals(params.callFrames[0]);
         assert.equal(get(5), 1059256, 'selector address');
         assert.deepEqual([get(0), get(3), get(4), v.getUint32(get(5), true)],
@@ -494,7 +538,7 @@ function run(mod, length) {
   assert.deepEqual(fdStats, [[1, 980936], [0, 982344]]);
   const chunks = Math.ceil(length / 65536);
   assert.deepEqual(trace, [0, 1, 4, 6, 6, ...Array(chunks).fill([9, 10]).flat(), 9]);
-  assert.deepEqual(stops, [THUNK_RETURN, ARGV, COPIED, LOOKUP, DISPATCH, VECTOR, APPLET,
+  assert.deepEqual(stops, [THUNK_RETURN, ARGV, COPIED, ITERATE, COMPONENT, LOOKUP, DISPATCH, VECTOR, APPLET,
     PREHEADER, ...Array(chunks + 1).fill(READ), DROP, TAIL, FREE_NAME, MAIN_RESULT, SHUTDOWN, RELEASE, RETURN]);
   check('finished');
   assert.equal(view().getUint8(1623768), 3, 'shutdown completed');
@@ -523,7 +567,7 @@ try {
   const observations = [0, 1, 65535, 65536, 65537, 131072].map(n => run(mod, n));
   console.log(JSON.stringify({ digest, node: process.version, evidence: 'runtime only',
     preheaderHeapWords: heapWords.length,
-    wholeMemoryChecks: ['publishArguments', 'copyName', 'reserveDispatch', 'dispatchMemory', 'dropMem', 'beforeFree', 'finished'],
+    wholeMemoryChecks: ['publishArguments', 'copyName', 'pathFrame', 'selectUtility', 'reserveDispatch', 'dispatchMemory', 'dropMem', 'beforeFree', 'finished'],
     observations }, null, 2));
 } finally {
   session.disconnect();

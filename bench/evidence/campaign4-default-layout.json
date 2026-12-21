@@ -6,6 +6,8 @@
   "wholeMemoryChecks": [
     "publishArguments",
     "copyName",
+    "pathFrame",
+    "selectUtility",
     "reserveDispatch",
     "dispatchMemory",
     "dropMem",

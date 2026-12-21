@@ -82,6 +82,13 @@ Once-cell fields and all three command-name bytes in main's memory
 from the frozen initial state. It leaves four obligations for the
 subsequent lookup, selector, locale and sentinel.
 
+The [lookup proof](../bench/adopt-cat/CatLookup.lean) checks both UTF-8
+conversions and the allocation for the selected utility. It requires the
+path component, allocator metadata and name literal. The
+[locale proof](../bench/adopt-cat/CatLocale.lean) derives all 86 stores
+and three memory copies along the successful path. The 13 calls within
+the initializer and the observed loads are still premises.
+
 The [dispatch allocator](../bench/adopt-cat/CatDispatchAllocation.lean)
 uses an exact-fit 16-byte chunk at 1658984. The returned pointer is
 1658992. Five heap words and sufficient memory are its preconditions.
@@ -101,7 +108,8 @@ The loop bound alone cannot guarantee termination of startup and cleanup.
 
 The [recorded V8 checks](../bench/evidence/campaign4-default-layout.json) compare
 every byte of guest memory after publishing the argument vector, after
-copying the command name, reserving the dispatch vector, at dispatch,
+copying the command name, before path iteration, after selecting the utility,
+after reserving the dispatch vector, at dispatch,
 after EOF, before the writer
 release and at return. They also check the selector word and locale
 sentinel. In those runs the iterator at EOF is non-null with equal current and end

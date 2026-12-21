@@ -16,6 +16,8 @@ on:
       - 'bench/campaign3_lockstep.py'
       - 'bench/campaign3_as_ranked_sweep.py'
       - 'bench/campaign4_c_array.py'
+      - 'bench/nanoda.py'
+      - 'bench/ExportNamespaces.lean'
       - 'bench/test_campaign3_lockstep.py'
 permissions:
   contents: read
@@ -84,7 +86,7 @@ jobs:
           cp bench/loop-frozen/LoopCampaign.lean "$work/sweep/"
           (cd "$work/sweep" && LEAN_PATH="$GITHUB_WORKSPACE/lean/.lake/build/lib/lean:$PWD" \
             "$LEAN_BIN/lean" -o LoopCampaign.olean LoopCampaign.lean)
-          python3 bench/nanoda.py LoopCampaign --build-dir "$work/sweep" --name "$RUN-loop-bundle" --threads 2
+          sh bench/loop-frozen/replay.sh --build-dir "$work/sweep" --name "$RUN-loop-bundle" --threads 2
           cp "$work/sweep/sweep.json" "$work/sweep/array-sweep.json" "bench/results/$RUN-loop/"
           cp "$work/FillO0.json" "$work/FillO3.json" "$work/SumO0.json" "$work/SumO3.json" "bench/results/$RUN-loop/"
       - name: Replay the exact Rust functional and synchronized-loop examples

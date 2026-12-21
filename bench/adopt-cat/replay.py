@@ -32,6 +32,8 @@ REQUIRED = [
     "CatArgvComplete.vector_tail",
     "CatArgvStartup.name_bytes",
     "CatArgvStartup.publication",
+    "CatLookup.lookup",
+    "CatLocale.locale",
     "CatDefaultReturn.root_after_main",
     "CatDefaultFlow.conditional_copy",
     "CatStdinDrain.outer_exhausted_to_cleanup",
@@ -147,7 +149,7 @@ def main():
         parser.error("choose a new output directory")
     out.mkdir(parents=True)
     subprocess.run(["lake", "build", "Wasm2Lean", "Showcase.InitialDataBounds", "Showcase.WasiFrameWrites",
-                    "Showcase.WasiCatArguments", "Showcase.WasiCopyStep"], cwd=ROOT / "lean", check=True)
+                    "Showcase.WasiCatArguments", "Showcase.WasiCopyStep", "Showcase.AbstractCalls"], cwd=ROOT / "lean", check=True)
     command = [sys.executable, "-m", "wasm2lean", "check", str(wasm), "--expect-input-sha256", DIGEST,
                "--keep-custom", "-n", "Coreutils", "--no-callees", "--ready-schedule",
                "-j", str(args.j), "-d", str(out), "--timeout", "2400", "--report", str(out / "lift.json")]

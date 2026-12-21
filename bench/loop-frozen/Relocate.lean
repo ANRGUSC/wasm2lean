@@ -55,6 +55,8 @@ variable (calls : ∀ f, member g f = true →
   a.funcType f = b.funcType (dest g f) ∧
   callFn (mkEnv a host fuel) f = callFn (mkEnv b host fuel) (dest g f))
 
+-- code_eq passes both hypotheses through mutual recursion to instr_eq.
+set_option linter.unusedSectionVars false
 include globals calls
 mutual
   theorem code_eq : ∀ code, closed g code = true →

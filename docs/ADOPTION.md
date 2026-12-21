@@ -62,7 +62,7 @@ An existing binary with that exact digest can be used directly.
 | Evidence | What a passing run establishes |
 |---|---|
 | `boundaries.json` | Eleven strict model executions, including 8 KiB and 64 KiB boundaries, produce exactly the input, exit zero, and issue the expected host calls with no faults. |
-| `observations.json` | Six V8 runs inspect the operands and returns of 16 main and locale calls and 26 applet calls. They also check all 351 words in the destructor footprint. This diagnostic depends on the exact byte offsets in the pinned guest. |
+| `observations.json` | Six V8 runs inspect the operands and returns of 16 main and locale calls and 26 applet calls. The inspector checks the literal load premises in the locale and applet proofs and all 351 words in the destructor footprint. This diagnostic depends on the exact byte offsets in the pinned guest. |
 | `sections/lift.json` | One scoped certificate for the 45 selected functions, including the main, applet and cleanup code. Use [claim replay](CERTIFICATE_REPLAY.md) to bind a repeat to the same scope. |
 | `sections/lean-sections.json` | The scoped Lean check completed. This receipt survives a later independent checker failure. |
 | `sections/sections.json` | Lean accepts every included proof namespace under the standard axiom policy. With `--independent`, Nanoda has also checked every safe declaration in the audited namespaces and its transitive dependencies. Each namespace must match the theorem count in the Lean audit. This receipt always records `whole_guest_proved: false`. |
@@ -120,6 +120,15 @@ calls to the compiled deallocator, and the parsed-argument destructor,
 including its indirect call. The replay creates these files in a fresh
 directory and records each digest. The 351 initial heap words remain a
 precondition until derived from execution before the first read.
+
+With `--applet-calls` the inspector reads the declared memory loads
+from the Lean files. For each helper it starts with the memory observed
+on return, applies the subsequent stores and copies to a private snapshot
+and checks the expected loads. It then compares the snapshot with guest
+memory at the next call. The report gives the number of load premises
+checked and records 13 locale and 12 applet comparisons. This diagnostic
+is tied to the spelling of the current Lean definitions. It rejects
+unrecognized steps or a mismatch in the number of loads.
 
 The [recorded V8 checks](../bench/evidence/campaign4-default-layout.json) compare
 every byte of guest memory after publishing the argument vector, after

@@ -3,6 +3,10 @@
   "node": "v24.24.0",
   "evidence": "runtime only",
   "preheaderHeapWords": 351,
+  "localeLoadPremises": 83,
+  "localeMemoryComparisons": 13,
+  "appletLoadPremises": 56,
+  "appletMemoryComparisons": 12,
   "wholeMemoryChecks": [
     "publishArguments",
     "copyName",

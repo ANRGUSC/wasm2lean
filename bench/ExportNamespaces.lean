@@ -25,9 +25,9 @@ def main (args : List String) : IO Unit := do
     let ns := c.getRoot
     if let some (expected, found) := counts.find? ns then
       -- The compiler also generates partial _unsafe_rec implementations for
-    -- total recursive definitions. Never request those as proof roots.
-    -- dumpEnv still traverses every dependency of all selected declarations.
-    if info.isUnsafe || info.isPartial then continue
+      -- total recursive definitions. Never request those as proof roots.
+      -- dumpEnv still traverses every dependency of all selected declarations.
+      if info.isUnsafe || info.isPartial then continue
       match info with
       | .axiomInfo _ => throw <| IO.userError s!"axiom in replay namespace: {c}"
       | .thmInfo _ => counts := counts.insert ns (expected, found + 1)

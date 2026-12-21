@@ -158,3 +158,37 @@ sh bench/loop-frozen/replay.sh --threads 1 --build-dir "$work"
 The two kernel reports are `sweep.json` and `array-sweep.json` in the
 work directory. Nanoda writes its separate result under `bench/results/`.
 An accepted replay preserves every assumption in the checked theorem.
+
+### Direct-call relocation across compiler builds
+
+Some compiler configurations leave a loop's instructions intact and move
+its helpers to different indices. [Relocate.lean](Relocate.lean) proves
+when that change preserves the complete result. The Python search proposes
+a finite map of function indices. Lean checks every reachable direct call
+against the map, including back edges in recursive graphs, and compares
+the transformed code, signatures, locals, global types and result arities.
+It rejects imported functions, indirect calls and type-indexed blocks.
+These restrictions define the proof method's current scope.
+
+For every accepted comparison the kernel checks both original file decodes,
+the unique exported name and index on each side, and equality of invocations
+at every common fuel value for the same host, arguments and initial store.
+This includes matched traps and matched fuel exhaustion. A second theorem
+allows independent budgets **if both invocations finish without exhausting
+fuel**. The method does not derive a sufficient budget. The ranking proofs
+above remain a separate category of evidence.
+
+Rebuild the development comparisons on Linux using the same Lean and Rust
+toolchains as CI. Rust 1.97.0 must include the wasm32-unknown-unknown target.
+
+```sh
+export LEAN_BIN="$(cd lean && lean --print-prefix)/bin"
+export RUSTUP_TOOLCHAIN=1.97.0
+PYTHONPATH=. python3 bench/campaign4_relocate.py /absolute/path/to/relocation
+```
+
+Add `--cohort rust-dev` or `--cohort original-dev` to limit the run.
+The selected programs include known structural matches. The report includes
+all looping exports for the selected build pairs, including open comparisons.
+This is a focused development experiment. It does not estimate held-out
+performance or change an earlier score.

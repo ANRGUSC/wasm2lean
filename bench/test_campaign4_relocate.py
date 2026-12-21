@@ -3,9 +3,10 @@ from pathlib import Path
 import sys
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from campaign4_relocate import audit_decodes, exported, frozen, proof, propose
+from campaign4_relocate import audit_decodes, decode_batches, exported, frozen, proof, propose
 
 
 def module(*bodies):
@@ -61,6 +62,17 @@ class GraphTests(unittest.TestCase):
             audit_decodes(audit, ["left", "right"])
         with self.assertRaisesRegex(RuntimeError, "unexpected"):
             audit_decodes(audit.replace("Quot.sound", "sorryAx"), ["left"])
+
+    def test_decode_batches_are_stable_and_complete(self):
+        keys = [f"id_{n:02}" for n in reversed(range(12))]
+        binaries = {key: b"module" for key in keys}
+        with patch("campaign4_relocate.decode_parts", side_effect=lambda batch: sorted(batch)):
+            batches = list(decode_batches(binaries))
+        self.assertEqual([name for name, _, _ in batches], ["CBatch0", "CBatch1", "CBatch2"])
+        self.assertEqual([len(batch) for _, batch, _ in batches], [5, 5, 2])
+        self.assertEqual([k for _, batch, _ in batches for k in batch], sorted(keys))
+        for _, batch, source in batches:
+            self.assertEqual(source.splitlines(), ["import Wasm2Lean", *batch])
 
     def test_frozen_development_rows(self):
         for name, builds, pairs in [("rust-dev", 7, 20), ("original-dev", 35, 65)]:

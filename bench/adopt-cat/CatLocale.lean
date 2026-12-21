@@ -1,6 +1,7 @@
 /- The compiled setup_localization success path for the selected utility.
    Helper-call results and memory observations are explicit premises. -/
 import CatDefaultArguments
+import CatFound
 import Showcase.AbstractCalls
 
 open Wasm2Lean Coreutils
@@ -271,11 +272,60 @@ def Frames.timeline {found : Mem} (h : Frames found) : Nat → Room :=
 
 def Frames.snap {found : Mem} (h : Frames found) (i : Nat) := (h.timeline i).mem
 
-structure Inputs {σ : Type} (host : Host σ) (fuel : Nat) (found mem : Mem) (w w' : World σ) where
-  frames : Frames found
+/-- Values at the point where f105 acquires the locale flag. -/
+structure Initial (found : Mem) : Prop where
+  unlocked : found.read32 1623952 = 0#32
+  sentinel : found.read32 1623652 = 4294967295#32
+  message : found.read64 1112472 = 4777962138238978#64
+
+theorem initial (stdin : List UInt8) : Initial (CatFound.found stdin) := by
+  have eq := CatFound.readOnly stdin
+  have tail := CatInitialMachine.zero_load32_of_tail
+    (Coreutils.module.initStore (Wasi.catInitial stdin)).mem 1623952
+    (by rw [init_memory_size, CatInitialMachine.exact_mem_pages]; decide)
+    (fun i hi => CatInitialMachine.zero_byte_after_data stdin i (by omega))
+  constructor
+  · exact (eq.read32 _ (by intro i hi; unfold CatReadOnly.region; omega)).trans
+      (Mem.load32_eq_some_iff.mp tail).2
+  · exact (eq.read32 _ (by intro i hi; unfold CatReadOnly.region; omega)).trans
+      (CatImage.localeSentinel _)
+  · exact (eq.read64 _ (by intro i hi; unfold CatReadOnly.region; omega)).trans
+      (CatImage.localeRecord _)
+
+theorem exitStatus (stdin : List UInt8) : (CatFound.found stdin).load32 1623968 = some 0#32 := by
+  have tail := CatInitialMachine.zero_load32_of_tail
+    (Coreutils.module.initStore (Wasi.catInitial stdin)).mem 1623968
+    (by rw [init_memory_size, CatInitialMachine.exact_mem_pages]; decide)
+    (fun i hi => CatInitialMachine.zero_byte_after_data stdin i (by omega))
+  exact Mem.load32_eq_some_iff.mpr ⟨by rw [CatFound.size]; decide,
+    ((CatFound.readOnly stdin).read32 1623968 (by intro i hi; unfold CatReadOnly.region; omega)).trans
+      (Mem.load32_eq_some_iff.mp tail).2⟩
+
+/-- The first three reads are consequences of the initial memory and
+    the compiled writes. The V8 layout check also reads these field types. -/
+structure FirstReads {found : Mem} (frames : Frames found) : Prop where
   load32_n0_2 : Mem.load32 (frames.snap 2) 1623952 = some 0#32
   load32_n0_4 : Mem.load32 (frames.snap 3) 1623652 = some 4294967295#32
   load64_n4_0 : Mem.load64 (frames.snap 4) 1112472 = some 4777962138238978#64
+
+theorem Initial.firstReads {found : Mem} (start : Initial found) (frames : Frames found) :
+    FirstReads frames := by
+  let m := (found.write32 1047804 3#32).write32 1047800 1624688#32
+  have two : frames.snap 2 = m := by kernel_rfl
+  have three : frames.snap 3 = m.write32 1623952 1#32 := by kernel_rfl
+  have four : frames.snap 4 = (m.write32 1623952 1#32).write32 1623952 0#32 := by kernel_rfl
+  have fit := frames.fit
+  constructor
+  all_goals simp (disch := decide) only [two, three, four, m, Mem.load32_eq_some_iff, Mem.load64_eq_some_iff,
+    Mem.size_write32, Mem.read32_write32_disjoint, Mem.read64_write32_disjoint,
+    start.unlocked, start.sentinel, start.message]
+  all_goals exact ⟨by omega, True.intro⟩
+
+#print axioms initial
+#print axioms exitStatus
+
+structure Inputs {σ : Type} (host : Host σ) (fuel : Nat) (found mem : Mem) (w w' : World σ) where
+  frames : Frames found
   f43_n4_3 : f43 host (fuel+11) (frames.snap 6) w 1047792#32 0#32 1048192#32 1049237#32 1048048#32 =
     .ok [] ⟨frames.snap 7, [.i32 1047792#32, .i32 0#32], w⟩
   load8_n4_4 : Mem.load8 (frames.snap 7) 1047928 = some 2#8
@@ -747,13 +797,13 @@ private theorem Inputs.store32_n56_4 (h : Inputs host fuel found mem w w') :
     Mem.store32 (h.snap 100) 1623952 0#32 = some (h.snap 101) :=
   Mem.store32_eq_some (enough h 100 (1623952+4) (by decide))
 
-theorem step0 (h : Inputs host fuel found mem w w') :
+theorem step0 (h : Inputs host fuel found mem w w') (start : Initial found) :
     f105.n0 host (fuel+11) found w 1048384#32 0#32 1048432#32 1624688#32
       3#32 0#32 0#32 0#32 0#64 0#64 0#32 0#32 0#32 =
     f105.n2 host (fuel+11) (h.snap 3) w 1047792#32 0#32 1048432#32 1624688#32
       3#32 1047792#32 0#32 0#32 0#64 0#64 0#32 0#32 0#32 := by
-  followLocale @f105.n0.eq, h.store32_n0_0, h.store32_n0_1, h.load32_n0_2,
-    h.store32_n0_3, h.load32_n0_4
+  followLocale @f105.n0.eq, h.store32_n0_0, h.store32_n0_1, (start.firstReads h.frames).load32_n0_2,
+    h.store32_n0_3, (start.firstReads h.frames).load32_n0_4
 
 theorem step2 (h : Inputs host fuel found mem w w') :
     f105.n2 host (fuel+11) (h.snap 3) w 1047792#32 0#32 1048432#32 1624688#32
@@ -762,12 +812,12 @@ theorem step2 (h : Inputs host fuel found mem w w') :
       3#32 1047792#32 0#32 0#32 0#64 0#64 0#32 0#32 0#32 := by
   followLocale @f105.n2.eq, h.store32_n2_0
 
-theorem step4 (h : Inputs host fuel found mem w w') :
+theorem step4 (h : Inputs host fuel found mem w w') (start : Initial found) :
     f105.n4 host (fuel+11) (h.snap 4) w 1047792#32 0#32 1048432#32 1624688#32
       3#32 1047792#32 0#32 0#32 0#64 0#64 0#32 0#32 0#32 =
     f105.n6 host (fuel+11) (h.snap 7) w 1047792#32 0#32 1048432#32 1624688#32
       3#32 1047792#32 0#32 0#32 0#64 0#64 0#32 0#32 0#32 := by
-  followLocale @f105.n4.eq, h.load64_n4_0, h.store64_n4_1, h.store64_n4_2,
+  followLocale @f105.n4.eq, (start.firstReads h.frames).load64_n4_0, h.store64_n4_1, h.store64_n4_2,
     h.f43_n4_3, h.load8_n4_4
 
 theorem step6 (h : Inputs host fuel found mem w w') :
@@ -1003,14 +1053,14 @@ theorem step8 (_h : Inputs host fuel found mem w w') :
 /-- All calls except f147 preserve the world. This proves the exact
     f105 return and stack restoration, conditional on the individual calls,
     loads and page bounds recorded in Inputs. All 86 writes and three copies are derived. -/
-theorem locale (h : Inputs host fuel found mem w w') :
+theorem locale (h : Inputs host fuel found mem w w') (start : Initial found) :
     f105 host (fuel+12) found w 1048384#32 0#32 1048432#32 1624688#32 3#32 =
     .ok [] ⟨mem, [.i32 1048384#32, .i32 0#32], w'⟩ := by
   rw [f105.eq_succ]
   calc
-    _ = _ := step0 h
+    _ = _ := step0 h start
     _ = _ := step2 h
-    _ = _ := step4 h
+    _ = _ := step4 h start
     _ = _ := step6 h
     _ = _ := step9 h
     _ = _ := step13 h

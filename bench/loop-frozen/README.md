@@ -192,3 +192,21 @@ The selected programs include known structural matches. The report includes
 all looping exports for the selected build pairs, including open comparisons.
 This is a focused development experiment. It does not estimate held-out
 performance or change an earlier score.
+
+### Campaign 4 coverage
+
+The [Rust relocation report](../evidence/campaign4-relocations.json) records
+all 20 looping comparisons across the seven selected builds of `n_ascii`,
+`n_fixed` and `n_recur`. All seven file hashes match the historical Rust
+build shards. The Lean kernel checked 11 shared-fuel proofs and rejected
+each corresponding graph with its helpers removed. Nine comparisons
+remain open. To reproduce this report, use `--cohort rust-dev`. The Clang
+relocation experiment is separate and has no result counted here.
+
+These 11 comparisons are disjoint from the 14 AssemblyScript pairs, four
+C array pairs and the [earlier Rust `sum_even` comparison](../rust-frozen/README.md).
+That gives 30 development identities with shared-fuel proofs in the 3,493-row
+frozen inventory. Twelve AssemblyScript pairs, four C array pairs and
+`sum_even` also have unconditional sufficient-fuel bounds. The two remaining
+AssemblyScript bounds exclude signed maximum. The scoped Nanoda replay
+above covers the AssemblyScript and C array bundles. No held-out score changed.

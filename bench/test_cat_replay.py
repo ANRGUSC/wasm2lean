@@ -117,6 +117,22 @@ class Replay(unittest.TestCase):
                 replay.compile_sections(Path(tmp), Path("unused"))
             run.assert_not_called()
 
+    def test_path_lift_preserves_original_entry(self):
+        # 598 void functions, each containing one nop. Exercise the actual
+        # lifter without the 1.2 MB adoption guest or optional tools.
+        raw = (bytes.fromhex("0061736d01000000 010401600000 03d804d604") + bytes(598)
+               + bytes.fromhex("0ada12d604") + 598 * bytes.fromhex("0300010b"))
+        with TemporaryDirectory() as tmp, patch.object(replay, "DIGEST", sha256(raw).hexdigest()):
+            wasm = Path(tmp) / "guest.wasm"
+            wasm.write_bytes(raw)
+            source = replay.path_lift(wasm).decode()
+        self.assertEqual(re.findall(r"^namespace (\w+)", source, re.M), ["CatPathLift"])
+        self.assertIn("theorem same_body : path.c0 = Coreutils.f597.c0 := by kernel_rfl", source)
+        self.assertIn("theorem path.eq_succ ", source)
+        self.assertIn("f597 host (fuel + 1) mem w =", source)
+        self.assertIn("invoke_succ_at host fuel module 597 ", source)
+        self.assertNotIn("def f597 ", source)
+
     def test_path_lift_rejects_other_guests_and_checked_in_override(self):
         with TemporaryDirectory() as tmp:
             base = Path(tmp)

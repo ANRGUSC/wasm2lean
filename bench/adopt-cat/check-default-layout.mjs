@@ -110,7 +110,7 @@ function localePlan() {
     });
   }
   const count = [...loads.values()].flat().length;
-  assert.ok(count > 0);
+  assert.equal(count, 83);
   assert.equal(count, [...src.matchAll(/^  load\w+ : Mem\.load/gm)].length);
   return { steps, loads, count };
 }
@@ -706,7 +706,7 @@ try {
   const observations = [0, 1, 65535, 65536, 65537, 131072].map(n => run(mod, n));
   console.log(JSON.stringify({ digest, node: process.version, evidence: 'runtime only',
     preheaderHeapWords: heapWords.length,
-    ...(inspectApplet ? { localeLoadPremises: locale.count, localeMemoryComparisons: localeOffsets.size,
+    ...(inspectApplet ? { localeLoadChecks: locale.count, localeMemoryComparisons: localeOffsets.size,
       appletLoadPremises: applet.count, appletMemoryComparisons: applet.regions.size } : {}),
     wholeMemoryChecks: ['publishArguments', 'copyName', 'pathFrame', 'pathComponent', 'selectUtility', 'reserveDispatch', 'dispatchMemory', 'dropMem', 'beforeFree', 'finished'],
     observations }, null, 2));

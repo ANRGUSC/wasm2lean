@@ -6,6 +6,7 @@ import Wasm2Lean.Fuel
 import CatDispatchAllocation
 import CatArgvStartup
 import CatLookup
+import CatFound
 import CatLocale
 import CatAppletPrefix
 import CatHeap
@@ -29,11 +30,8 @@ def dispatch (mem : Mem) : Mem :=
     derived. The preheader includes the writer state and the heap words
     used by the destructor trace. No output or I/O result is a premise. -/
 theorem conditional_command (strict : Bool) (nan : NanChoice) (fuel : Nat)
-    (stdin : List UInt8) (found mem m : Mem)
-    (name : CatLookup.Inputs (Wasi.host Coreutils.module nan strict) fuel
-      (CatArgvStartup.copiedName (readyMalloc stdin)) found (argWorld stdin))
-    (select : found.load32 1059256 = some 96#32)
-    (locale : CatLocale.Inputs (Wasi.host Coreutils.module nan strict) fuel found mem (argWorld stdin)
+    (stdin : List UInt8) (mem m : Mem)
+    (locale : CatLocale.Inputs (Wasi.host Coreutils.module nan strict) fuel (CatFound.found stdin) mem (argWorld stdin)
       ⟨catInitial stdin, prior stdin⟩)
     (sentinel : mem.load32 1048432 = some 4294967295#32)
     (allocator : CatDispatchAllocation.Layout mem)
@@ -51,9 +49,12 @@ theorem conditional_command (strict : Bool) (nan : NanChoice) (fuel : Nat)
         ⟨{catInitial stdin with stdin := [], stdout := stdin},
           drainTrace m.pages (chunks (catInitial stdin)) (CatAppletInit.trace (dispatch mem) m (prior stdin))⟩⟩) := by
   let w : World State := ⟨catInitial stdin, prior stdin⟩
+  let found := CatFound.found stdin
+  let name := CatFound.inputs (Wasi.host Coreutils.module nan strict) fuel (argWorld stdin) stdin
+  have select := CatFound.select stdin
   have startup := CatArgvStartup.startup strict nan fuel stdin found mem (argWorld stdin) w
     3#32 1624688#32 1624688#32 3#32 1624748#32 1624748#32 1059256#32 1048432#32
-    1059256#32 1624672#32 0#64 (CatLookup.lookup name (CatArgvStartup.name_bytes stdin)) select (CatLocale.locale locale) sentinel
+    1059256#32 1624672#32 0#64 (CatLookup.lookup name (CatArgvStartup.name_bytes stdin)) select (CatLocale.locale locale (CatLocale.initial stdin)) sentinel
   have prefixStep := CatAppletPrefix.to_preheader applet writer.ready
   have alloc := CatDispatchAllocation.allocate (Wasi.host Coreutils.module nan strict)
     (fuel+10) mem w allocator
@@ -105,11 +106,8 @@ theorem return_stable {bytes : List Nat} {strict : Bool} {nan : NanChoice}
     budgets consume the complete input, return normally, and change only
     stdin and stdout in the WASI state. No extra startup replay is needed. -/
 theorem conditional_io (strict : Bool) (nan : NanChoice) (fuel : Nat)
-    (stdin : List UInt8) (found mem m : Mem)
-    (name : CatLookup.Inputs (Wasi.host Coreutils.module nan strict) fuel
-      (CatArgvStartup.copiedName (readyMalloc stdin)) found (argWorld stdin))
-    (select : found.load32 1059256 = some 96#32)
-    (locale : CatLocale.Inputs (Wasi.host Coreutils.module nan strict) fuel found mem (argWorld stdin)
+    (stdin : List UInt8) (mem m : Mem)
+    (locale : CatLocale.Inputs (Wasi.host Coreutils.module nan strict) fuel (CatFound.found stdin) mem (argWorld stdin)
       ⟨catInitial stdin, prior stdin⟩)
     (sentinel : mem.load32 1048432 = some 4294967295#32)
     (allocator : CatDispatchAllocation.Layout mem)
@@ -126,8 +124,8 @@ theorem conditional_io (strict : Bool) (nan : NanChoice) (fuel : Nat)
     ∃ finalMem events, CatExport.command Coreutils.bytes strict nan budget stdin =
       some (.ok [] ⟨finalMem, [.i32 1048576#32, .i32 0#32],
         ⟨{catInitial stdin with stdin := [], stdout := stdin}, events⟩⟩) :=
-  ⟨_, _, return_stable enough (conditional_command strict nan fuel stdin found mem m
-    name select locale sentinel allocator applet writer quiet noError noAlloc exitStatus
+  ⟨_, _, return_stable enough (conditional_command strict nan fuel stdin mem m
+    locale sentinel allocator applet writer quiet noError noAlloc exitStatus
     layout positive adequate)⟩
 
 #print axioms conditional_io

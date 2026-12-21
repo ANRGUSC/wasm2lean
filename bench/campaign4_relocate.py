@@ -91,13 +91,13 @@ def lean(directory, name, source):
     out = result["out"]
     path.with_suffix(".log").write_text(out)
     if result["rc"] or result["timed_out"] or "sorryAx" in out or not obj.is_file():
-        raise RuntimeError(f"{name} failed: {out[-1200:]}")
+        raise RuntimeError(f"{name} failed (rc={result['rc']}, timeout={result['timed_out']}, "
+                           f"peak={result['rss_mb']:.0f} MiB): {out[-1200:]}")
     return out
 
 
 def decode_parts(binaries):
     # Check whole file decodes without asking for symbolic node equations.
-    # Amortize the cost of loading Lean across all modules in one cohort.
     for key, data in sorted(binaries.items()):
         source = ModuleLifter(data, namespace(key)).lift(only=set())
         yield source.replace("import Wasm2Lean\n", "", 1)
@@ -112,6 +112,16 @@ def audit_decodes(output, binaries):
                                   for names in (axes, decode)):
             raise RuntimeError("unexpected decode axioms")
     return sum(int(count) for count, _, _ in audits)
+
+
+def decode_batches(binaries):
+    # Bound memory for the larger C cohort. Keep each batch independently
+    # auditable so a missing decode cannot hide behind another batch's output.
+    keys = sorted(binaries)
+    for offset in range(0, len(keys), 5):
+        batch = {k: binaries[k] for k in keys[offset:offset + 5]}
+        source = "\n".join(["import Wasm2Lean", *decode_parts(batch)])
+        yield f"CBatch{offset // 5}", batch, source
 
 
 def structure(code, calls):
@@ -200,9 +210,20 @@ def evaluate(directory, cohort, binaries):
         raise ValueError("module digest or identity mismatch")
     modules = {k: parse(data) for k, data in binaries.items()}
     name = "RustMatches" if cohort == "rust-dev" else "ClangMatches"
-    statements = ["import Relocate", *decode_parts(binaries), "open Wasm2Lean",
-                  "set_option maxHeartbeats 5000000",
-                  "namespace " + name]
+    statements = ["import Relocate"]
+    decode_sources = {}
+    audits = 0
+    if cohort == "original-dev":
+        for batch_name, batch, source in decode_batches(binaries):
+            output = lean(directory, batch_name, source)
+            audits += audit_decodes(output, batch)
+            decode_sources[batch_name] = sha(source.encode())
+            statements.append("import " + batch_name)
+        statements.extend(["set_option maxRecDepth 1000000", "set_option linter.all false",
+                           "set_option autoImplicit false"])
+    else:
+        statements.extend(decode_parts(binaries))
+    statements.extend(["open Wasm2Lean", "set_option maxHeartbeats 5000000", "namespace " + name])
     outcomes = []
     for index, row in enumerate(rows):
         a, b, label, _ = row
@@ -221,7 +242,8 @@ def evaluate(directory, cohort, binaries):
     statements.append("end " + name)
     source = "\n".join(statements) + "\n"
     output = lean(directory, name, source)
-    audits = audit_decodes(output, binaries)
+    if not decode_sources:
+        audits = audit_decodes(output, binaries)
     for result in outcomes:
         if "namespace" not in result:
             continue
@@ -235,6 +257,7 @@ def evaluate(directory, cohort, binaries):
     return dict(cohort=cohort, report_sha256=digest, raw_sha256=pins,
                 historical_digests=cohort == "rust-dev", kernel_module=name,
                 proof_sha256=sha(source.encode()), decode_theorems=audits,
+                separate_decode_sha256=decode_sources,
                 cohort_looping=COUNTS[cohort][1], slice=len(outcomes),
                 counts=counts, outcomes=outcomes)
 

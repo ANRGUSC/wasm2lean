@@ -18,6 +18,14 @@ pinned guest lift has 1,310 equations and 11,321 audited theorems. See
 the exact bytes to a freshly initialized invocation of exported `_start`.
 The full reachable lift and the application proof have different scopes.
 
+**Combined kernel check.** The [Campaign 4 receipt](../bench/evidence/campaign4-default-lean.json)
+records 1,437 theorems across 59 proof namespaces in addition to the
+11,321 in the scoped lift. The incremental run at the proof sources
+from `2dab835` checked 33 required names, including both command theorems.
+Nanoda received SIGKILL while checking the 154 MB export. That attempt
+has no independent verdict. The [release preflight](RELEASE.md) requires
+a fresh check of the reviewed unconditional command theorem.
+
 **Earlier evidence.** The [incremental Lean replay](../bench/evidence/campaign3-default-lean.json)
 checked 39 proof files in one environment, with 585 theorems in 40
 namespaces and 10,543 in the scoped guest lift. It used the prebuilt
@@ -92,15 +100,19 @@ temporary releases, the allocation and population of the return vector,
 the old-vector drop and the actual thunk return.
 [Publication](../bench/adopt-cat/CatArgvStartup.lean) derives the
 Once-cell fields and all three command-name bytes in main's memory
-from the frozen initial state. It leaves four obligations for the
-subsequent lookup, selector, locale and sentinel.
+from the frozen initial state.
 
-The [lookup proof](../bench/adopt-cat/CatLookup.lean) checks both UTF-8
-conversions and the allocation for the selected utility. It requires the
-path component, allocator metadata and name literal. The
-[locale proof](../bench/adopt-cat/CatLocale.lean) derives all 86 stores
-and three memory copies along the successful path. The 13 calls within
-the initializer and the observed loads are still premises.
+[Command lookup](../bench/adopt-cat/CatFound.lean) now has no external
+premises. It composes both UTF-8 checks, [path component iteration](../bench/adopt-cat/CatPathComponent.lean)
+and the allocator split. [The data-segment proof](../bench/adopt-cat/CatImage.lean)
+derives the name literal and selector from the original bytes.
+[Memory preservation](../bench/adopt-cat/CatReadOnly.lean) ensures those
+values survive the writes during argument handling.
+
+The [locale proof](../bench/adopt-cat/CatLocale.lean) derives the initial
+three reads, all 86 stores and three memory copies along the successful
+path. Thirteen helper calls, the remaining 80 loads, memory bounds
+and the successful return sentinel still require justification.
 
 The [dispatch allocator](../bench/adopt-cat/CatDispatchAllocation.lean)
 uses an exact-fit 16-byte chunk at 1658984. The returned pointer is

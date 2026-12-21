@@ -16,6 +16,8 @@ on:
       - 'bench/campaign3_lockstep.py'
       - 'bench/campaign3_as_ranked_sweep.py'
       - 'bench/campaign4_c_array.py'
+      - 'bench/campaign4_relocate.py'
+      - 'bench/test_campaign4_relocate.py'
       - 'bench/nanoda.py'
       - 'bench/ExportNamespaces.lean'
       - 'bench/test_campaign3_lockstep.py'
@@ -73,10 +75,10 @@ jobs:
           mkdir -p "bench/results/$RUN-wasi"
           python3 bench/test_wasi_metadata.py
           python3 -u bench/wasi_index_probe.py > "bench/results/$RUN-wasi/comparison.json"
-      - name: Check both fuel scopes and replay the AssemblyScript and C development loops
+      - name: Replay the AssemblyScript, C and Rust development loops
         if: matrix.probe == 'frozen-fill-loop'
         run: |
-          python3 -m unittest bench.test_campaign3_lockstep
+          python3 -m unittest bench.test_campaign3_lockstep bench.test_campaign4_relocate
           work="$RUNNER_TEMP/frozen-fill"
           export W2L_FILL_WORK="$work"
           sh bench/loop-frozen/run.sh
@@ -88,6 +90,8 @@ jobs:
             "$LEAN_BIN/lean" -o LoopCampaign.olean LoopCampaign.lean)
           sh bench/loop-frozen/replay.sh --build-dir "$work/sweep" --name "$RUN-loop-bundle" --threads 2
           cp "$work/sweep/sweep.json" "$work/sweep/array-sweep.json" "bench/results/$RUN-loop/"
+          PYTHONPATH=. python3 bench/campaign4_relocate.py "$work/relocation" --cohort rust-dev
+          cp "$work/relocation/relocation.json" "bench/results/$RUN-loop/"
           cp "$work/FillO0.json" "$work/FillO3.json" "$work/SumO0.json" "$work/SumO3.json" "bench/results/$RUN-loop/"
       - name: Replay the exact Rust functional and synchronized-loop examples
         if: matrix.probe == 'frozen-rust-proofs'

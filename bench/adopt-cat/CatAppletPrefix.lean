@@ -3,6 +3,7 @@
    only the external calls, size bounds and reads used along this path. -/
 import Coreutils
 import CatAppletFree
+import CatAppletAlloc
 import CatAppletInit
 import CatAppletFlags
 import CatAppletName
@@ -151,25 +152,25 @@ def after11 (base : Mem) : Mem := CatAppletFlags.checked (after10 base) 1111838#
 def after12 (base : Mem) : Mem := CatAppletFlags.checked (after11 base) 1111801#32 1#32
 def after13 (base : Mem) : Mem := CatAppletFlags.checked (after12 base) 1111756#32 13#32
 
-/-- Input snapshots are outputs of the listed callees. Every intervening
-    store and the memory.copy operation are reconstructed above. The
-    flag-query block uses only read facts in CatAppletFlags.Layout.
-    No branch or control-flow equality for f17 is an input. -/
+def validatedName (command : Mem) : Mem :=
+  CatAppletName.validated (args (CatAppletFree.released
+    (copiedArg (CatAppletAlloc.reserveVector command))))
+
+def bufferAfter (parsedMatches : Mem) : Mem :=
+  CatAppletAlloc.reserveBuffer (initializing (typed (iterator (after13 (argMatches parsedMatches)))))
+
+/-- The remaining guest calls are command construction, argument parsing
+    and parser cleanup. The applet's three allocations and three frees
+    are derived from literal reads and bounds. The flag-query block uses
+    the read facts in CatAppletFlags.Layout. -/
 structure Inputs (strict : Bool) (nan : NanChoice) (fuel : Nat) (start m : Mem)
     (stdin : List UInt8) (prior : List Event) where
   command : Mem
-  allocated : Mem
-  nameBuf : Mem
   parsed : Mem
   parsedMatches : Mem
   layout : CatAppletFlags.Layout (argMatches parsedMatches)
   compareFuel : 7 ≤ fuel
-  bufferMem : Mem
-  bufferPtr : BitVec 32
-  nonzero : bufferPtr ≠ 0#32
-  bufferFit : 1623992 ≤ bufferMem.size
-  allocatedFits : 1669916 ≤ allocated.size
-  nameBufFits : 1658995 ≤ nameBuf.size
+  commandFits : 1670940 ≤ command.size
   callCommand : f18 (wasi strict nan) (fuel+11) start ⟨Wasi.catInitial stdin, prior⟩ 982368#32 0#32 982688#32 =
     .ok [] ⟨command, [.i32 982368#32, .i32 0#32], (mid start stdin prior)⟩
   load1048532At0 : Mem.load32 command 1048532 = some 1624748#32
@@ -178,20 +179,18 @@ structure Inputs (strict : Bool) (nan : NanChoice) (fuel : Nat) (start m : Mem)
   load1048520At0 : Mem.load32 command 1048520 = some 1#32
   load1048516At0 : Mem.load32 command 1048516 = some 1658992#32
   load1048512At0 : Mem.load32 command 1048512 = some 1658992#32
-  callAllocated : f813 (wasi strict nan) (fuel+11) command (mid start stdin prior) 982368#32 0#32 12#32 =
-    .ok [.i32 1669904#32] ⟨allocated, [.i32 982368#32, .i32 0#32], (mid start stdin prior)⟩
-  oldString : allocated.load64 1658992 = some 6977981826203651#64
-  oldLength : allocated.load32 1659000 = some 3#32
-  oldHeap : CatAppletFree.Copied allocated
-  commandTag : allocated.load32 983012 = some 136#32
-  nameBytes : CatAppletName.bytes allocated
-  sentinel : allocated.load32 982840 = some 4294967295#32
-  callNameMalloc : f813 (wasi strict nan) (fuel+10)
-      (CatAppletName.validated (args (CatAppletFree.released (copiedArg allocated))))
-      (mid start stdin prior) 982352#32 0#32 3#32 =
-    .ok [.i32 1658992#32] ⟨nameBuf, [.i32 982352#32, .i32 0#32], (mid start stdin prior)⟩
-  callParsed : f26 (wasi strict nan) (fuel+11) (commandName nameBuf) (mid start stdin prior) 982368#32 0#32
-      982432#32 982688#32 982496#32 1#32 =
+  commandTop : Mem.load32 command 1624184 = some 1675960#32
+  victimSize : Mem.load32 command 1624168 = some 1040#32
+  victim : Mem.load32 command 1624180 = some 1669896#32
+  oldString : Mem.load64 command 1658992 = some 6977981826203651#64
+  oldLength : Mem.load32 command 1659000 = some 3#32
+  oldHeap : CatAppletFree.Copied command
+  commandTag : Mem.load32 command 983012 = some 136#32
+  nameBytes : CatAppletName.bytes command
+  sentinel : Mem.load32 command 982840 = some 4294967295#32
+  callParsed : f26 (wasi strict nan) (fuel+11)
+      (commandName (CatAppletAlloc.reserveName (validatedName command))) (mid start stdin prior)
+      982368#32 0#32 982432#32 982688#32 982496#32 1#32 =
     .ok [] ⟨parsed, [.i32 982368#32, .i32 0#32], (mid start stdin prior)⟩
   load982500At14 : Mem.load32 parsed 982500 = some 1669904#32
   load982504At14 : Mem.load32 parsed 982504 = some 1#32
@@ -234,10 +233,13 @@ structure Inputs (strict : Bool) (nan : NanChoice) (fuel : Nat) (start m : Mem)
   load1670928At112 : Mem.load32 (typed (iterator (after13 (argMatches parsedMatches)))) 1670928 = some 1#32
   load1670896At116 : Mem.load8 (typed (iterator (after13 (argMatches parsedMatches)))) 1670896 = some 45#8
   load1623796At121 : Mem.load8 (typed (iterator (after13 (argMatches parsedMatches)))) 1623796 = some 0#8
-  malloc : f813 (wasi strict nan) (fuel+10) (initializing (typed (iterator (after13 (argMatches parsedMatches))))) (mid start stdin prior)
-    982368#32 0#32 8192#32 =
-    .ok [.i32 bufferPtr] ⟨bufferMem, [.i32 982368#32, .i32 0#32], (mid start stdin prior)⟩
-  post : preheader (initialized bufferMem bufferPtr) = m
+  stdinFits : 1689136 ≤ (typed (iterator (after13 (argMatches parsedMatches)))).size
+  stdinTop : Mem.load32 (typed (iterator (after13 (argMatches parsedMatches)))) 1624184 = some 1680920#32
+  trees : Mem.load32 (typed (iterator (after13 (argMatches parsedMatches)))) 1624164 = some 273#32
+  bin : Mem.load32 (typed (iterator (after13 (argMatches parsedMatches)))) 1624504 = some 0#32
+  stdinVictim : Mem.load32 (typed (iterator (after13 (argMatches parsedMatches)))) 1624168 = some 0#32
+  topSize : Mem.load32 (typed (iterator (after13 (argMatches parsedMatches)))) 1624172 = some 22960#32
+  post : preheader (initialized (bufferAfter parsedMatches) 1680928#32) = m
 
 local macro "applet_step " "[" hs:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
   `(tactic| simp only [callRetK, decodeTuple, decodeVal, optK, I32.isZero_eq, I32.ofBool,
@@ -255,16 +257,35 @@ local macro "applet_step " "[" hs:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
 variable {strict : Bool} {nan : NanChoice} {fuel : Nat} {start m : Mem}
   {stdin : List UInt8} {prior : List Event}
 
+abbrev Inputs.allocated (h : Inputs strict nan fuel start m stdin prior) : Mem :=
+  CatAppletAlloc.reserveVector h.command
+
+abbrev Inputs.nameBuf (h : Inputs strict nan fuel start m stdin prior) : Mem :=
+  CatAppletAlloc.reserveName (validatedName h.command)
+
+abbrev Inputs.bufferMem (h : Inputs strict nan fuel start m stdin prior) : Mem :=
+  bufferAfter h.parsedMatches
+
+private theorem Inputs.allocatedFits (h : Inputs strict nan fuel start m stdin prior) :
+    1669916 ≤ h.allocated.size := by
+  rw [Inputs.allocated, CatAppletAlloc.vectorSize]
+  exact Nat.le_trans (by decide) h.commandFits
+
+private theorem Inputs.bufferFit (h : Inputs strict nan fuel start m stdin prior) :
+    1623992 ≤ h.bufferMem.size := by
+  rw [Inputs.bufferMem, bufferAfter, CatAppletAlloc.bufferSize, initializing, Mem.size_write8]
+  exact Nat.le_trans (by decide) h.stdinFits
+
 abbrev Inputs.released (h : Inputs strict nan fuel start m stdin prior) : Mem :=
   CatAppletFree.released (copiedArg h.allocated)
 
-/-- Reads at n29 and the free metadata come from the allocation result.
-    Neither setting stack locals nor copying the string touches them. -/
+/-- Splitting the designated victim, setting the stack locals and copying
+    the string preserve both the source descriptor and the free metadata. -/
 private theorem Inputs.oldVector (h : Inputs strict nan fuel start m stdin prior) :
     (vector h.allocated).load64 1658992 = some 6977981826203651#64 ∧
     (vector h.allocated).load32 1659000 = some 3#32 ∧
     CatAppletFree.Copied (copiedArg h.allocated) := by
-  have fit := h.allocatedFits
+  have fit := h.commandFits
   have c := (Mem.load32_eq_some_iff.mp h.oldHeap.chunk).2
   have n := (Mem.load32_eq_some_iff.mp h.oldHeap.next).2
   have b := (Mem.load32_eq_some_iff.mp h.oldHeap.bins).2
@@ -273,7 +294,7 @@ private theorem Inputs.oldVector (h : Inputs strict nan fuel start m stdin prior
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   all_goals
     simp (disch := simp only [Mem.size_write32, Mem.size_write64]; omega) only
-      [copiedArg, vector, Mem.load64_eq_some, Mem.load32_eq_some]
+      [Inputs.allocated, CatAppletAlloc.reserveVector, copiedArg, vector, Mem.load64_eq_some, Mem.load32_eq_some]
     simp (disch := decide) only [Mem.read64_write32_disjoint, Mem.read32_write32_disjoint,
       Mem.read32_write64_disjoint, str, len, c, n, b]
 
@@ -281,6 +302,50 @@ private theorem Inputs.releasedSize (h : Inputs strict nan fuel start m stdin pr
     h.released.size = h.allocated.size := by
   simp only [Inputs.released, CatAppletFree.released, CatAppletFree.t816_1658992,
     CatHeapTrace.Trace.effect, copiedArg, vector, Mem.size_write32, Mem.size_write64]
+
+private theorem Inputs.nameSize (h : Inputs strict nan fuel start m stdin prior) :
+    (validatedName h.command).size = h.allocated.size := by
+  change (CatAppletName.validated (args h.released)).size = _
+  rw [CatAppletName.validated, CatUtilityName.descriptorAt]
+  simp only [Mem.size_write32, (CatAppletName.preserved (args h.released)).size]
+  simp only [args, Mem.size_write32, Mem.size_write64, h.releasedSize]
+
+private theorem Inputs.nameBufFits (h : Inputs strict nan fuel start m stdin prior) :
+    1658995 ≤ h.nameBuf.size := by
+  rw [Inputs.nameBuf, CatAppletAlloc.nameSize, h.nameSize]
+  exact Nat.le_trans (by decide) h.allocatedFits
+
+/-- The path-component search and UTF-8 validation use only the stack.
+    Their stores preserve the list built by the earlier vector free. -/
+private theorem Inputs.nameWord (h : Inputs strict nan fuel start m stdin prior)
+    (a : Nat) (lo : 1624160 ≤ a) (hi : a+4 ≤ 1669916) :
+    (validatedName h.command).load32 a = some (h.released.read32 a) := by
+  rw [Mem.load32_eq_some (by rw [h.nameSize]; exact Nat.le_trans hi h.allocatedFits)]
+  change some ((CatAppletName.validated (args h.released)).read32 a) = _
+  simp (disch := omega) only [CatAppletName.validated, CatUtilityName.descriptorAt,
+    Mem.read32_write32_disjoint]
+  rw [(CatAppletName.preserved (args h.released)).read32 (by omega)]
+  simp (disch := omega) only [args, Mem.read32_write32_disjoint, Mem.read32_write64_disjoint]
+
+/-- All five reads made by the second malloc follow from the first malloc,
+    the intervening free, and the original pointer to the top chunk. -/
+private theorem Inputs.nameAllocation (h : Inputs strict nan fuel start m stdin prior) :
+    f813 (wasi strict nan) (fuel+10) (CatAppletName.validated (args h.released))
+      (mid start stdin prior) 982352#32 0#32 3#32 =
+    .ok [.i32 1658992#32] ⟨h.nameBuf, [.i32 982352#32, .i32 0#32], mid start stdin prior⟩ := by
+  have fit := h.commandFits
+  apply CatAppletAlloc.name _ _ (validatedName h.command)
+  · rw [h.nameSize]
+    exact Nat.le_trans (by decide) h.allocatedFits
+  all_goals
+    rw [h.nameWord _ (by decide) (by decide)]
+    simp only [Inputs.released, Inputs.allocated, CatAppletFree.released,
+      CatAppletFree.t816_1658992, CatHeapTrace.Trace.effect, copiedArg, vector,
+      CatAppletAlloc.reserveVector]
+    try simp (disch := decide) only [Mem.read32_write32_disjoint, Mem.read32_write64_disjoint,
+      (Mem.load32_eq_some_iff.mp h.commandTop).2]
+  all_goals
+    rw [Mem.read32_write32_same (by simp only [Mem.size_write32, Mem.size_write64]; omega)]
 
 private theorem Inputs.releasedFits (h : Inputs strict nan fuel start m stdin prior) :
     982559 ≤ h.released.size := by
@@ -328,7 +393,7 @@ private theorem Inputs.kept (h : Inputs strict nan fuel start m stdin prior) :
     (args h.released).load32 983012 = some 136#32 ∧
     (args h.released).load32 982840 = some 4294967295#32 ∧
     CatAppletName.bytes (args h.released) := by
-  have fit := h.allocatedFits
+  have fit := h.commandFits
   have tag := (Mem.load32_eq_some_iff.mp h.commandTag).2
   have sent := (Mem.load32_eq_some_iff.mp h.sentinel).2
   have c := (Mem.load8_eq_some_iff.mp h.nameBytes.1).2
@@ -338,7 +403,8 @@ private theorem Inputs.kept (h : Inputs strict nan fuel start m stdin prior) :
   all_goals
     simp (disch := simp only [Mem.size_write32, Mem.size_write64]; omega) only
       [args, Inputs.released, CatAppletFree.released, CatAppletFree.t816_1658992,
-       CatHeapTrace.Trace.effect, copiedArg, vector, Mem.load32_eq_some, Mem.load8_eq_some]
+       CatHeapTrace.Trace.effect, Inputs.allocated, CatAppletAlloc.reserveVector,
+       copiedArg, vector, Mem.load32_eq_some, Mem.load8_eq_some]
     simp (disch := decide) only [Mem.read8_write32_disjoint, Mem.read8_write64_disjoint,
       Mem.read32_write32_disjoint, Mem.read32_write64_disjoint, tag, sent, c, a, t]
 
@@ -352,9 +418,61 @@ private theorem Inputs.flag13Fits (h : Inputs strict nan fuel start m stdin prio
 
 theorem ready (h : Inputs strict nan fuel start m stdin prior) :
     CatStdinDrain.Ready m 8192#32 := by
-  obtain ⟨fit, unlocked, cap, cursor, ending⟩ := ready_words h.bufferMem h.bufferPtr h.bufferFit
+  obtain ⟨fit, unlocked, cap, cursor, ending⟩ := ready_words h.bufferMem 1680928#32 h.bufferFit
   rw [← h.post]
   exact ⟨fit, unlocked, cap, by decide, cursor, ending⟩
+
+private def StatusWords (n : Mem) : Prop :=
+  n.load8 982477 = some 0#8 ∧ n.load32 982492 = some 0#32 ∧ n.load32 982484 = some 0#32
+
+private theorem statusWrites (n : Mem) (h : StatusWords n) :
+    StatusWords (preheader (initialized n 1680928#32)) := by
+  simp (disch := decide) only [StatusWords, preheader, stat, initialized,
+    Wasi.load8_after_away, Wasi.load32_after_away] at h ⊢
+  exact h
+
+private theorem statusMalloc (n : Mem) (h : StatusWords n) :
+    StatusWords (CatAppletAlloc.reserveBuffer (initializing (typed n))) := by
+  simp (disch := decide) only [StatusWords, CatAppletAlloc.reserveBuffer, initializing, typed,
+    Mem.load8_eq_some_iff, Mem.load32_eq_some_iff, Mem.size_write8, Mem.size_write32,
+    Mem.size_write64, Mem.read8_write32_disjoint, Mem.read8_write8_disjoint, Mem.read8_write64_disjoint,
+    Mem.read32_write32_disjoint, Mem.read32_write8_disjoint, Mem.read32_write64_disjoint] at h ⊢
+  exact h
+
+private theorem statusStores (a : Mem) (fit : 982496 ≤ a.size) :
+    StatusWords (((a.write16 982476 1#16).write32 982492 0#32).write64 982484 17179869184#64) := by
+  have quiet : (a.write16 982476 1#16).read8 982477 = 0#8 := by
+    have one := Mem.byte_writeN_in a 982476 2 1 1 (by omega) (by decide)
+    unfold Mem.byte at one
+    simp only [Nat.reduceAdd] at one
+    simp only [Mem.write16, Mem.read8, Mem.readN, Mem.readLE, BitVec.reduceToNat, one]
+    rfl
+  let b := (a.write16 982476 1#16).write32 982492 0#32
+  have pair : (b.write64 982484 17179869184#64).load64 982484 =
+      some (CatWordPairs.pair 0#32 4#32) :=
+    CatWordPairs.long_written b 982484 17179869184#64
+      (by simp only [b, Mem.size_write32, Mem.size_write16]; omega)
+  refine ⟨?_, ?_, (CatWordPairs.split_pair pair).1⟩
+  · rw [Mem.load8_eq_some (by simp only [Mem.size_write16, Mem.size_write32, Mem.size_write64]; omega),
+      Mem.read8_write64_disjoint (by decide), Mem.read8_write32_disjoint (by decide), quiet]
+  · rw [Mem.load32_eq_some (by simp only [Mem.size_write16, Mem.size_write32, Mem.size_write64]; omega),
+      Mem.read32_write64_disjoint (by decide), Mem.read32_write32_same (by rw [Mem.size_write16]; omega)]
+
+/-- The iterator stores all three fields tested at EOF. Neither the subsequent
+    allocation nor stdin initialization and fdstat overlap those fields. -/
+theorem status (h : Inputs strict nan fuel start m stdin prior) :
+    m.load8 982477 = some 0#8 ∧ m.load32 982492 = some 0#32 ∧
+    m.load32 982484 = some 0#32 := by
+  rw [← h.post]
+  apply statusWrites
+  apply statusMalloc
+  unfold iterator
+  apply statusStores
+  have fit := h.flag13Fits
+  simp only [Mem.size_write8, Mem.size_write64, lineTail, lineHead, options, Mem.size_write32]
+  omega
+
+#print axioms status
 
 private theorem stores2 (h : Inputs strict nan fuel start m stdin prior) :
     let m3 := h.allocated.write32 982536 0#32
@@ -551,7 +669,10 @@ private theorem move_argv (h : Inputs strict nan fuel start m stdin prior) :
   have e28 := @f17.n28.eq Wasi.State
   have e27 := @f17.n27.eq Wasi.State
   have callCommand := h.callCommand
-  have callAllocated := h.callAllocated
+  have callAllocated : f813 (wasi strict nan) (fuel+11) h.command (mid start stdin prior)
+      982368#32 0#32 12#32 =
+      .ok [.i32 1669904#32] ⟨h.allocated, [.i32 982368#32, .i32 0#32], mid start stdin prior⟩ :=
+    CatAppletAlloc.vector _ _ _ _ h.commandFits h.commandTop h.oldHeap.bins h.victimSize h.victim
   have callReleased := CatAppletFree.callReleased (wasi strict nan) fuel _
     (mid start stdin prior) 982368#32 0#32 h.oldVector.2.2
   generalize @f17.n0 Wasi.State = n0, @f17.n2 Wasi.State = n2, @f17.n6 Wasi.State = n6,
@@ -625,7 +746,7 @@ private theorem split_name (h : Inputs strict nan fuel start m stdin prior) :
   have callNameBuf : f22 (wasi strict nan) (fuel+11) (CatAppletName.validated (args h.released))
       (mid start stdin prior) 982368#32 0#32 3#32 1#32 =
       .ok [.i32 1658992#32] ⟨h.nameBuf, [.i32 982368#32, .i32 0#32], mid start stdin prior⟩ :=
-    CatAppletName.allocate _ (fuel+10) _ _ _ h.callNameMalloc
+    CatAppletName.allocate _ (fuel+10) _ _ _ h.nameAllocation
   obtain ⟨tag, ptr, len, valid, sentinel, size, src⟩ :=
     CatAppletName.fields _ name h.kept.2.1
   generalize @f17.n23 Wasi.State = n23, @f17.n33 Wasi.State = n33, @f17.n34 Wasi.State = n34,
@@ -658,7 +779,9 @@ private theorem parse_args (h : Inputs strict nan fuel start m stdin prior) :
   have e20 := @f17.n20.eq Wasi.State
   have e31 := @f17.n31.eq Wasi.State
   have e30 := @f17.n30.eq Wasi.State
-  have callParsed := h.callParsed
+  have callParsed : f26 (wasi strict nan) (fuel+11) (commandName h.nameBuf) (mid start stdin prior)
+      982368#32 0#32 982432#32 982688#32 982496#32 1#32 =
+      .ok [] ⟨h.parsed, [.i32 982368#32, .i32 0#32], mid start stdin prior⟩ := h.callParsed
   have callReleasedName := CatAppletFree.callReleasedName (wasi strict nan) fuel _
     (mid start stdin prior) 982368#32 0#32 h.parsedLayout
   have callReleasedArgs := CatAppletFree.callReleasedArgs (wasi strict nan) fuel _
@@ -883,17 +1006,19 @@ private theorem select_stdin (h : Inputs strict nan fuel start m stdin prior)
   have e116 := @f17.n116.eq Wasi.State
   have e121 := @f17.n121.eq Wasi.State
   have e131 := @f17.n131.eq Wasi.State
-  have init := init_stdin (wasi strict nan) (fuel+10) _ _ (mid start stdin prior) h.bufferPtr h.nonzero
+  have init := init_stdin (wasi strict nan) (fuel+10) _ _ (mid start stdin prior) 1680928#32 (by decide)
       h.load1623796At121
-    h.malloc (Nat.le_trans (by decide) h.bufferFit)
-  have probe := isatty strict nan (fuel+9) (initialized h.bufferMem h.bufferPtr) stdin
+    (CatAppletAlloc.buffer _ _ _ _ h.stdinFits h.stdinTop h.trees h.bin h.stdinVictim h.topSize)
+    (Nat.le_trans (by decide) h.bufferFit)
+  have probe := isatty strict nan (fuel+9) (initialized h.bufferMem 1680928#32) stdin
     (stdoutTrace start prior) (by simp only [initialized, Wasi.size_writeBytes]; exact h.bufferFit)
-  rw [h.post] at probe
+  have post : preheader (initialized h.bufferMem 1680928#32) = m := h.post
+  rw [post] at probe
   change f45 (wasi strict nan) (fuel+11) (typed (iterator (after13 (argMatches h.parsedMatches)))) (mid start stdin prior)
     982368#32 0#32 =
-    .ok [] ⟨initialized h.bufferMem h.bufferPtr, [.i32 982368#32, .i32 0#32],
+    .ok [] ⟨initialized h.bufferMem 1680928#32, [.i32 982368#32, .i32 0#32],
       mid start stdin prior⟩ at init
-  change f784 (wasi strict nan) (fuel+11) (initialized h.bufferMem h.bufferPtr)
+  change f784 (wasi strict nan) (fuel+11) (initialized h.bufferMem 1680928#32)
     (mid start stdin prior) 982368#32 0#32 0#32 =
     .ok [.i32 0#32] ⟨m, [.i32 982368#32, .i32 0#32],
       ⟨Wasi.catInitial stdin, CatAppletInit.trace start m prior⟩⟩ at probe

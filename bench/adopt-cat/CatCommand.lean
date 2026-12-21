@@ -33,13 +33,8 @@ theorem conditional_command (strict : Bool) (nan : NanChoice) (fuel : Nat)
     (stdin : List UInt8) (mem m : Mem)
     (locale : CatLocale.Inputs (Wasi.host Coreutils.module nan strict) fuel (CatFound.found stdin) mem (argWorld stdin)
       ⟨catInitial stdin, prior stdin⟩)
-    (sentinel : mem.load32 1048432 = some 4294967295#32)
-    (allocator : CatDispatchAllocation.Layout mem)
     (applet : CatAppletPrefix.Inputs strict nan fuel (dispatch mem) m stdin (prior stdin))
     (writer : Writer m 1024#32 1668400#32)
-    (quiet : m.load8 982477 = some 0#8)
-    (noError : m.load32 982492 = some 0#32)
-    (noAlloc : m.load32 982484 = some 0#32)
     (exitStatus : m.load32 1623968 = some 0#32)
     (layout : CatHeap.Layout m)
     (adequate : (stdin.length + 65535) / 65536 < fuel+11) :
@@ -53,8 +48,10 @@ theorem conditional_command (strict : Bool) (nan : NanChoice) (fuel : Nat)
   have select := CatFound.select stdin
   have startup := CatArgvStartup.startup strict nan fuel stdin found mem (argWorld stdin) w
     3#32 1624688#32 1624688#32 3#32 1624748#32 1624748#32 1059256#32 1048432#32
-    1059256#32 1624672#32 0#64 (CatLookup.lookup name (CatArgvStartup.name_bytes stdin)) select (CatLocale.locale locale (CatLocale.initial stdin)) sentinel
+    1059256#32 1624672#32 0#64 (CatLookup.lookup name (CatArgvStartup.name_bytes stdin)) select (CatLocale.locale locale (CatLocale.initial stdin)) (CatLocale.sentinel locale)
   have prefixStep := CatAppletPrefix.to_preheader applet writer.ready
+  obtain ⟨quiet, noError, noAlloc⟩ := CatAppletPrefix.status applet
+  have allocator := CatLocale.dispatchLayout locale
   have alloc := CatDispatchAllocation.allocate (Wasi.host Coreutils.module nan strict)
     (fuel+10) mem w allocator
   have fits := allocator.fit
@@ -108,13 +105,8 @@ theorem conditional_io (strict : Bool) (nan : NanChoice) (fuel : Nat)
     (stdin : List UInt8) (mem m : Mem)
     (locale : CatLocale.Inputs (Wasi.host Coreutils.module nan strict) fuel (CatFound.found stdin) mem (argWorld stdin)
       ⟨catInitial stdin, prior stdin⟩)
-    (sentinel : mem.load32 1048432 = some 4294967295#32)
-    (allocator : CatDispatchAllocation.Layout mem)
     (applet : CatAppletPrefix.Inputs strict nan fuel (dispatch mem) m stdin (prior stdin))
     (writer : Writer m 1024#32 1668400#32)
-    (quiet : m.load8 982477 = some 0#8)
-    (noError : m.load32 982492 = some 0#32)
-    (noAlloc : m.load32 982484 = some 0#32)
     (exitStatus : m.load32 1623968 = some 0#32)
     (layout : CatHeap.Layout m)
     (adequate : (stdin.length + 65535) / 65536 < fuel+11) (budget : Nat)
@@ -123,7 +115,7 @@ theorem conditional_io (strict : Bool) (nan : NanChoice) (fuel : Nat)
       some (.ok [] ⟨finalMem, [.i32 1048576#32, .i32 0#32],
         ⟨{catInitial stdin with stdin := [], stdout := stdin}, events⟩⟩) :=
   ⟨_, _, return_stable enough (conditional_command strict nan fuel stdin mem m
-    locale sentinel allocator applet writer quiet noError noAlloc exitStatus
+    locale applet writer exitStatus
     layout adequate)⟩
 
 #print axioms conditional_io

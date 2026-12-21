@@ -44,6 +44,7 @@ REQUIRED = [
     "CatAppletCompare.same",
     "CatAppletFlags.show_all",
     "CatAppletFlags.show_nonprinting",
+    "CatAppletPrefix.status",
     "CatAppletPrefix.ready",
     "CatAppletPrefix.to_preheader",
     "CatHeapTrace.Trace.sound",
@@ -56,6 +57,23 @@ REQUIRED = [
     "CatCommand.conditional_io",
     "CatPathLift.same_body",
     "CatLanguageLift.same_body",
+    "CatSearchLift.same_body",
+    "CatErrorLift.same_body",
+    "CatLocaleDrop.drop",
+    "CatLocaleAlloc.alloc13",
+    "CatLocaleAlloc.alloc26",
+    "CatLocaleAlloc.alloc49",
+    "CatLocaleFree.callFirst",
+    "CatLocaleFree.callSecond",
+    "CatLocaleFree.parsedLanguage",
+    "CatLocaleSearch.search_eq",
+    "CatLocaleSearch.prepared_layout",
+    "CatLocaleSearch.post",
+    "CatLocale.sentinel",
+    "CatLocale.dispatchLayout",
+    "CatAppletAlloc.vector",
+    "CatAppletAlloc.name",
+    "CatAppletAlloc.buffer",
     "CatLocale.language_equal",
     "CatLocale.savedReads",
     "CatLocale.temporaryReads",
@@ -130,7 +148,12 @@ def generate_heap(wasm, directory):
     return {p.name: sha256(p.read_bytes()).hexdigest() for p in generated_paths(directory)}
 
 
-SUPPLEMENTAL = {"CatPathLift": (597, "path"), "CatLanguageLift": (661, "language")}
+SUPPLEMENTAL = {
+    "CatPathLift": (597, "path"),
+    "CatLanguageLift": (661, "language"),
+    "CatSearchLift": (86, "search"),
+    "CatErrorLift": (637, "dropError"),
+}
 
 
 def path_lift(wasm, namespace="CatPathLift"):

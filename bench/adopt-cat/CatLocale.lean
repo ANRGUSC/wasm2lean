@@ -3,6 +3,11 @@
 import CatDefaultArguments
 import CatFound
 import CatLanguageLift
+import CatLocaleDrop
+import CatDispatchAllocation
+import CatLocaleAlloc
+import CatLocaleFree
+import CatLocaleSearch
 import Showcase.AbstractCalls
 
 open Wasm2Lean Coreutils
@@ -51,15 +56,9 @@ structure Frames (found : Mem) where
   fit : 1638400 ≤ found.size
   after7 : Room
   after11 : Room
-  after12 : Room
-  after25 : Room
-  after26 : Room
-  after31 : Room
   after32 : Room
-  after37 : Room
   after41 : Room
   after45 : Room
-  after95 : Room
 
 /-- State after each memory-changing instruction or helper, in execution order.
     Indices outside the 101 transitions select the entry memory. -/
@@ -76,7 +75,7 @@ def Frames.timeline {found : Mem} (h : Frames found) : Nat → Room :=
   let m9 := m8.put64 1047812 6978462862540924#64
   let m10 := m9.put32 1047820 71#32
   let m11 := h.after11
-  let m12 := h.after12
+  let m12 : Room := ⟨CatLocaleAlloc.after13 m11.mem, by rw [CatLocaleAlloc.size13]; exact m11.fit⟩
   let m13 := m12.put8 1624708 83#8
   let m14 := m13.put32 1624704 1429040741#32
   let m15 := m14.put16 1048228 1#16
@@ -89,19 +88,19 @@ def Frames.timeline {found : Mem} (h : Frames found) : Nat → Room :=
   let m22 := m21.put32 1048200 5#32
   let m23 := m22.put32 1048196 1624704#32
   let m24 := m23.put32 1048192 46#32
-  let m25 := h.after25
-  let m26 := h.after26
+  let m25 : Room := ⟨CatLocaleSearch.after m24.mem, by rw [CatLocaleSearch.size]; exact m24.fit⟩
+  let m26 : Room := ⟨CatLocaleAlloc.after26 m25.mem, by rw [CatLocaleAlloc.size26]; exact m25.fit⟩
   let m27 := m26.move 1624928 1624704 5 (by decide) (by decide)
   let m28 := m27.put32 1048056 5#32
   let m29 := m28.put32 1048052 1624928#32
   let m30 := m29.put32 1048048 5#32
-  let m31 := h.after31
+  let m31 : Room := ⟨CatLocaleFree.first m30.mem, by rw [CatLocaleFree.first_size]; exact m30.fit⟩
   let m32 := h.after32
   let m33 := m32.put64 1047900 91624537325568#64
   let m34 := m33.put64 1047892 91624537325823#64
   let m35 := m34.put64 1047884 28261#64
   let m36 := m35.put32 1047880 4294967295#32
-  let m37 := h.after37
+  let m37 : Room := ⟨CatLocaleFree.second m36.mem, by rw [CatLocaleFree.second_size]; exact m36.fit⟩
   let m38 := m37.put64 1047872 91624537325568#64
   let m39 := m38.put64 1047864 91624537325823#64
   let m40 := m39.put64 1047856 28261#64
@@ -159,7 +158,7 @@ def Frames.timeline {found : Mem} (h : Frames found) : Nat → Room :=
   let m92 := m91.move 1623560 1048288 92 (by decide) (by decide)
   let m93 := m92.put32 1623456 0#32
   let m94 := m93.put32 1623952 4294967295#32
-  let m95 := h.after95
+  let m95 : Room := ⟨CatLocaleAlloc.after49 m94.mem, by rw [CatLocaleAlloc.size49]; exact m94.fit⟩
   let m96 := m95.move 1624704 1624688 3 (by decide) (by decide)
   let m97 := m96.put32 1623956 1624704#32
   let m98 := m97.put32 1623652 3#32
@@ -600,22 +599,11 @@ structure Inputs {σ : Type} (host : Host σ) (fuel : Nat) (found mem : Mem) (w 
   f147_n9_0 : f147 host (fuel+11) (frames.snap 10) w 1047792#32 0#32 1047928#32 1613996#32 4#32 =
     .ok [] ⟨frames.snap 11, [.i32 1047792#32, .i32 0#32], w'⟩
   load32_n9_1 : Mem.load32 (frames.snap 11) 1047928 = some 4294967295#32
-  f813_n13_0 : f813 host (fuel+11) (frames.snap 11) w' 1047792#32 0#32 5#32 =
-    .ok [.i32 1624704#32] ⟨frames.snap 12, [.i32 1047792#32, .i32 0#32], w'⟩
+  layout11 : CatLocaleAlloc.Layout13 (frames.snap 11)
   load8_n13_1 : Mem.load8 (frames.snap 12) 1112784 = some 83#8
   load32_n13_3 : Mem.load32 (frames.snap 13) 1112780 = some 1429040741#32
-  f86_n17_10 : f86 host (fuel+11) (frames.snap 24) w' 1047792#32 0#32 1048048#32 1048192#32 =
-    .ok [] ⟨frames.snap 25, [.i32 1047792#32, .i32 0#32], w'⟩
-  load32_n17_11 : Mem.load32 (frames.snap 25) 1048048 = some 0#32
-  load8_n19_0 : Mem.load8 (frames.snap 25) 1048229 = some 0#8
-  load8_n19_1 : Mem.load8 (frames.snap 25) 1048228 = some 1#8
-  load32_n19_2 : Mem.load32 (frames.snap 25) 1048224 = some 5#32
-  load32_n19_3 : Mem.load32 (frames.snap 25) 1048220 = some 0#32
-  load32_n23_0 : Mem.load32 (frames.snap 25) 1048196 = some 1624704#32
-  f813_n26_0 : f813 host (fuel+11) (frames.snap 25) w' 1047792#32 0#32 5#32 =
-    .ok [.i32 1624928#32] ⟨frames.snap 26, [.i32 1047792#32, .i32 0#32], w'⟩
-  f816_n27_3 : f816 host (fuel+11) (frames.snap 30) w' 1047792#32 0#32 1624704#32 =
-    .ok [] ⟨frames.snap 31, [.i32 1047792#32, .i32 0#32], w'⟩
+  loadTree : Mem.load32 (frames.snap 11) 1624164 = some 0#32
+  loadCapacity : Mem.load32 (frames.snap 11) 1624172 = some 13424#32
   f455_n29_0 : f455 host (fuel+11) (frames.snap 31) w' 1047792#32 0#32 1048192#32 1624928#32 5#32 =
     .ok [] ⟨frames.snap 32, [.i32 1047792#32, .i32 0#32], w'⟩
   load8_n29_1 : Mem.load8 (frames.snap 32) 1048192 = some 101#8
@@ -623,11 +611,7 @@ structure Inputs {σ : Type} (host : Host σ) (fuel : Nat) (found mem : Mem) (w 
   load64_n30_2 : Mem.load64 (frames.snap 33) 1048200 = some 91624537325823#64
   load64_n30_4 : Mem.load64 (frames.snap 34) 1048192 = some 28261#64
   load32_n31_1 : Mem.load32 (frames.snap 36) 1048052 = some 1624928#32
-  f816_n31_2 : f816 host (fuel+11) (frames.snap 36) w' 1047792#32 0#32 1624928#32 =
-    .ok [] ⟨frames.snap 37, [.i32 1047792#32, .i32 0#32], w'⟩
-  load64_n33_0 : Mem.load64 (frames.snap 37) 1047900 = some 91624537325568#64
-  load64_n33_2 : Mem.load64 (frames.snap 38) 1047892 = some 91624537325823#64
-  load64_n33_4 : Mem.load64 (frames.snap 39) 1047884 = some 28261#64
+  layout36 : CatLocaleFree.Second (frames.snap 36)
   f455_n35_0 : f455 host (fuel+11) (frames.snap 40) w' 1047792#32 0#32 1048192#32 1112780#32 5#32 =
     .ok [] ⟨frames.snap 41, [.i32 1047792#32, .i32 0#32], w'⟩
   load8_n35_1 : Mem.load8 (frames.snap 41) 1048192 = some 101#8
@@ -685,12 +669,14 @@ structure Inputs {σ : Type} (host : Host σ) (fuel : Nat) (found mem : Mem) (w 
   load32_n46_0 : Mem.load32 (frames.snap 93) 1623952 = some 0#32
   load32_n49_0 : Mem.load32 (frames.snap 93) 1047804 = some 3#32
   load32_n49_1 : Mem.load32 (frames.snap 93) 1047800 = some 1624688#32
-  f813_n49_3 : f813 host (fuel+11) (frames.snap 94) w' 1047792#32 0#32 3#32 =
-    .ok [.i32 1624704#32] ⟨frames.snap 95, [.i32 1047792#32, .i32 0#32], w'⟩
+  layout94 : CatLocaleAlloc.Layout49 (frames.snap 94)
+  loadVictimSize : Mem.load32 (frames.snap 94) 1624168 = some 16#32
+  loadVictim : Mem.load32 (frames.snap 94) 1624180 = some 1658984#32
+  loadNext : Mem.load32 (frames.snap 94) 1659004 = some 50#32
   load32_n52_0 : Mem.load32 (frames.snap 96) 1623652 = some 4294967295#32
   load32_n56_5 : Mem.load32 (frames.snap 101) 1047872 = some 0#32
-  f637_n59_0 : f637 host (fuel+11) (frames.snap 101) w' 1047792#32 0#32 1047808#32 =
-    .ok [] ⟨mem, [.i32 1047792#32, .i32 0#32], w'⟩
+  layout101 : CatLocaleDrop.Layout (frames.snap 101)
+  post : CatLocaleDrop.result (frames.snap 101) = mem
 
 variable {σ : Type} {host : Host σ} {fuel : Nat} {found mem : Mem} {w w' : World σ}
 
@@ -1055,6 +1041,177 @@ private theorem Inputs.store32_n56_3 (h : Inputs host fuel found mem w w') :
 private theorem Inputs.store32_n56_4 (h : Inputs host fuel found mem w w') :
     Mem.store32 (h.snap 100) 1623952 0#32 = some (h.snap 101) :=
   Mem.store32_eq_some (enough h 100 (1623952+4) (by decide))
+
+private theorem Inputs.f813_n13_0 (h : Inputs host fuel found mem w w') :
+    f813 host (fuel+11) (h.snap 11) w' 1047792#32 0#32 5#32 =
+    .ok [.i32 1624704#32] ⟨h.snap 12, [.i32 1047792#32, .i32 0#32], w'⟩ := by
+  exact CatLocaleAlloc.alloc13 host fuel (h.snap 11) w' h.layout11
+
+private theorem Inputs.f86_n17_10 (h : Inputs host fuel found mem w w') :
+    f86 host (fuel+11) (h.snap 24) w' 1047792#32 0#32 1048048#32 1048192#32 =
+    .ok [] ⟨h.snap 25, [.i32 1047792#32, .i32 0#32], w'⟩ := by
+  exact CatLocaleSearch.search_eq host fuel (h.snap 24) w' (CatLocaleSearch.prepared_layout (h.snap 12) (h.frames.timeline 12).fit)
+
+/-- The short search accesses the string and stack. It leaves the heap
+    headers of the first allocation untouched until the second allocation. -/
+private theorem Inputs.layout25 (h : Inputs host fuel found mem w w') :
+    CatLocaleAlloc.Layout26 (h.snap 25) := by
+  have state : h.snap 25 = CatLocaleSearch.after
+      (CatLocaleSearch.prepared (CatLocaleAlloc.after13 (h.snap 11))) := by kernel_rfl
+  have fit := enough h 11 1638400 (by decide)
+  refine ⟨enough h 25 1624944 (by decide), ?_, ?_, ?_, ?_, ?_⟩
+  all_goals simp (disch := decide) only [state, CatLocaleSearch.after, CatLocaleSearch.prepared,
+    CatLocaleAlloc.after13, Mem.load32_eq_some_iff, Mem.size_write32, Mem.size_write16, Mem.size_write8,
+    Mem.read32_write32_disjoint, Mem.read32_write16_disjoint, Mem.read32_write8_disjoint]
+  all_goals refine ⟨by omega, ?_⟩
+  · exact (Mem.load32_eq_some_iff.mp h.layout11.top).2
+  · exact (Mem.load32_eq_some_iff.mp h.layout11.bitmap).2
+  · exact (Mem.load32_eq_some_iff.mp h.loadTree).2
+  · rw [Mem.read32_write32_same (by simp only [Mem.size_write32]; omega)]
+  · exact (Mem.load32_eq_some_iff.mp h.loadCapacity).2
+
+/-- The first allocation supplies both 16-byte chunk headers. The second
+    allocation, string copy and descriptor stores leave those words alone. -/
+private theorem Inputs.layout30 (h : Inputs host fuel found mem w w') :
+    CatLocaleFree.First (h.snap 30) := by
+  have s25 : h.snap 25 = CatLocaleSearch.after
+      (CatLocaleSearch.prepared (CatLocaleAlloc.after13 (h.snap 11))) := by kernel_rfl
+  have s26 : h.snap 26 = CatLocaleAlloc.after26 (h.snap 25) := by kernel_rfl
+  have s27 : h.snap 27 = (h.snap 26).copied 1624928 1624704 5 := by kernel_rfl
+  have s30 : h.snap 30 =
+      (((h.snap 27).write32 1048056 5#32).write32 1048052 1624928#32).write32 1048048 5#32 :=
+    by kernel_rfl
+  have preserved (a : Nat) (small : a+4 ≤ 1624928) :
+      (h.snap 27).read32 a = (h.snap 26).read32 a := by
+    apply Mem.read32_congr
+    intro i hi
+    have fit := enough h 26 1638400 (by decide)
+    rw [s27, Mem.byte_copied _ _ _ _ _ (by omega) (by omega), ite_eq_right (by omega)]
+  have fit := enough h 11 1638400 (by decide)
+  have last := enough h 30 1638400 (by decide)
+  constructor
+  all_goals rw [Mem.load32_eq_some (by omega)]
+  all_goals simp (disch := decide) only [s30, preserved, s26, CatLocaleAlloc.after26,
+    s25, CatLocaleSearch.after, CatLocaleSearch.prepared, CatLocaleAlloc.after13,
+    Mem.read32_write32_disjoint, Mem.read32_write16_disjoint, Mem.read32_write8_disjoint]
+  · rw [Mem.read32_write32_same (by omega)]
+  · rw [Mem.read32_write32_same (by simp only [Mem.size_write32]; omega)]
+  · exact congrArg some (Mem.load32_eq_some_iff.mp h.layout11.bitmap).2
+
+private theorem Inputs.f813_n26_0 (h : Inputs host fuel found mem w w') :
+    f813 host (fuel+11) (h.snap 25) w' 1047792#32 0#32 5#32 =
+    .ok [.i32 1624928#32] ⟨h.snap 26, [.i32 1047792#32, .i32 0#32], w'⟩ := by
+  exact CatLocaleAlloc.alloc26 host fuel (h.snap 25) w' h.layout25
+
+private theorem Inputs.f816_n27_3 (h : Inputs host fuel found mem w w') :
+    f816 host (fuel+11) (h.snap 30) w' 1047792#32 0#32 1624704#32 =
+    .ok [] ⟨h.snap 31, [.i32 1047792#32, .i32 0#32], w'⟩ := by
+  exact CatLocaleFree.callFirst host fuel (h.snap 30) w' h.layout30
+
+private theorem Inputs.f816_n31_2 (h : Inputs host fuel found mem w w') :
+    f816 host (fuel+11) (h.snap 36) w' 1047792#32 0#32 1624928#32 =
+    .ok [] ⟨h.snap 37, [.i32 1047792#32, .i32 0#32], w'⟩ := by
+  exact CatLocaleFree.callSecond host fuel (h.snap 36) w' h.layout36
+
+private theorem Inputs.f813_n49_3 (h : Inputs host fuel found mem w w') :
+    f813 host (fuel+11) (h.snap 94) w' 1047792#32 0#32 3#32 =
+    .ok [.i32 1624704#32] ⟨h.snap 95, [.i32 1047792#32, .i32 0#32], w'⟩ := by
+  exact CatLocaleAlloc.alloc49 host fuel (h.snap 94) w' h.layout94
+
+private theorem Inputs.f637_n59_0 (h : Inputs host fuel found mem w w') :
+    f637 host (fuel+11) (h.snap 101) w' 1047792#32 0#32 1047808#32 =
+    .ok [] ⟨mem, [.i32 1047792#32, .i32 0#32], w'⟩ := by
+  have call := CatLocaleDrop.drop host fuel (h.frames.snap 101) w' h.layout101
+  rw [h.post] at call
+  exact call
+
+private theorem Inputs.load32_n17_11 (h : Inputs host fuel found mem w w') :
+    Mem.load32 (h.snap 25) 1048048 = some 0#32 :=
+  (CatLocaleSearch.post (h.snap 12) (h.frames.timeline 12).fit).1
+
+private theorem Inputs.load8_n19_0 (h : Inputs host fuel found mem w w') :
+    Mem.load8 (h.snap 25) 1048229 = some 0#8 :=
+  (CatLocaleSearch.post (h.snap 12) (h.frames.timeline 12).fit).2.1
+
+private theorem Inputs.load8_n19_1 (h : Inputs host fuel found mem w w') :
+    Mem.load8 (h.snap 25) 1048228 = some 1#8 :=
+  (CatLocaleSearch.post (h.snap 12) (h.frames.timeline 12).fit).2.2.1
+
+private theorem Inputs.load32_n19_2 (h : Inputs host fuel found mem w w') :
+    Mem.load32 (h.snap 25) 1048224 = some 5#32 :=
+  (CatLocaleSearch.post (h.snap 12) (h.frames.timeline 12).fit).2.2.2.1
+
+private theorem Inputs.load32_n19_3 (h : Inputs host fuel found mem w w') :
+    Mem.load32 (h.snap 25) 1048220 = some 0#32 :=
+  (CatLocaleSearch.post (h.snap 12) (h.frames.timeline 12).fit).2.2.2.2.1
+
+private theorem Inputs.load32_n23_0 (h : Inputs host fuel found mem w w') :
+    Mem.load32 (h.snap 25) 1048196 = some 1624704#32 :=
+  (CatLocaleSearch.post (h.snap 12) (h.frames.timeline 12).fit).2.2.2.2.2
+
+private theorem Inputs.load64_n33_0 (h : Inputs host fuel found mem w w') :
+    Mem.load64 (h.snap 37) 1047900 = some 91624537325568#64 :=
+  (CatLocaleFree.parsedLanguage (h.snap 32) (h.frames.timeline 32).fit).1
+
+private theorem Inputs.load64_n33_2 (h : Inputs host fuel found mem w w') :
+    Mem.load64 (h.snap 38) 1047892 = some 91624537325823#64 :=
+  (CatLocaleFree.parsedLanguage (h.snap 32) (h.frames.timeline 32).fit).2.1
+
+private theorem Inputs.load64_n33_4 (h : Inputs host fuel found mem w w') :
+    Mem.load64 (h.snap 39) 1047884 = some 28261#64 :=
+  (CatLocaleFree.parsedLanguage (h.snap 32) (h.frames.timeline 32).fit).2.2
+
+/-- The final status store is preserved by the actual error-string deallocation. -/
+theorem sentinel (h : Inputs host fuel found mem w w') :
+    mem.load32 1048432 = some 4294967295#32 := by
+  rw [← h.post]
+  apply CatLocaleDrop.sentinel
+  have earlier : h.frames.snap 101 =
+      ((h.frames.snap 99).write32 1048432 4294967295#32).write32 1623952 0#32 := by kernel_rfl
+  have fit : 1638400 ≤ (h.frames.snap 99).size := (h.frames.timeline 99).fit
+  rw [earlier, Mem.load32_eq_some (by simp only [Mem.size_write32]; omega),
+    Mem.read32_write32_disjoint (by decide), Mem.read32_write32_same (by omega)]
+
+#print axioms sentinel
+
+/-- Only three additional heap words are needed before the last allocation.
+    The top was read by the allocator and the destructor sets the bitmap. -/
+theorem dispatchLayout (h : Inputs host fuel found mem w w') :
+    CatDispatchAllocation.Layout mem := by
+  have last : h.snap 101 =
+      (((((h.snap 96).write32 1623956 1624704#32).write32 1623652 3#32).write32
+        1623960 3#32).write32 1048432 4294967295#32).write32 1623952 0#32 := by kernel_rfl
+  have copy : h.snap 96 = (h.snap 95).copied 1624704 1624688 3 := by kernel_rfl
+  have before : h.snap 95 = CatLocaleAlloc.after49 (h.snap 94) := by kernel_rfl
+  have bound : 1659004 + 4 ≤ (h.snap 94).size := (Mem.load32_eq_some_iff.mp h.loadNext).1
+  have fit : 1659008 ≤ (h.snap 95).size := by rw [before, CatLocaleAlloc.size49]; exact bound
+  have copiedSize : (h.snap 96).size = (h.snap 95).size := by
+    rw [copy, Mem.size_copied _ _ _ _ (by omega) (by omega)]
+  have preserved (a : Nat) (disj : a+4 ≤ 1624704 ∨ 1624707 ≤ a) :
+      (h.snap 96).read32 a = (h.snap 95).read32 a := by
+    apply Mem.read32_congr
+    intro i hi
+    rw [copy, Mem.byte_copied _ _ _ _ _ (by omega) (by omega), ite_eq_right (by omega)]
+  have out : mem = CatLocaleDrop.result (h.snap 101) := h.post.symm
+  have enoughMem : 1659008 ≤ (h.snap 101).size := by
+    rw [last]
+    simp only [Mem.size_write32, copiedSize]
+    exact fit
+  have large : 1659008 ≤ mem.size := by
+    simp only [out, CatLocaleDrop.result, CatLocaleDrop.release, CatHeapTrace.Trace.effect, Mem.size_write32]
+    exact enoughMem
+  refine ⟨large, ?_, ?_, ?_, ?_, ?_⟩
+  all_goals rw [Mem.load32_eq_some (by omega), out]
+  all_goals simp (disch := decide) only [CatLocaleDrop.result, CatLocaleDrop.release,
+    CatHeapTrace.Trace.effect, Mem.read32_write32_disjoint]
+  · simp (disch := decide) only [last, Mem.read32_write32_disjoint, preserved, before,
+      CatLocaleAlloc.after49, (Mem.load32_eq_some_iff.mp h.layout94.top).2]
+  · rw [Mem.read32_write32_same (by simp only [Mem.size_write32]; omega)]
+  all_goals simp (disch := decide) only [last, Mem.read32_write32_disjoint, preserved, before,
+    CatLocaleAlloc.after49, (Mem.load32_eq_some_iff.mp h.loadVictimSize).2,
+    (Mem.load32_eq_some_iff.mp h.loadVictim).2, (Mem.load32_eq_some_iff.mp h.loadNext).2]
+
+#print axioms dispatchLayout
 
 theorem step0 (h : Inputs host fuel found mem w w') (start : Initial found) :
     f105.n0 host (fuel+11) found w 1048384#32 0#32 1048432#32 1624688#32

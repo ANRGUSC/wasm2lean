@@ -9,13 +9,13 @@ return under explicit startup and memory premises. The complete application
 guarantee remains open. The archived results below
 identify the exact binaries and revisions they cover.
 
-The current replay checks 45 selected functions, including the argument
-thunk, locale initialization, the applet entry and the destructors. The replay also generates the
-path helper and language comparison equations for functions 597 and 661
-from the same bytes and checks both bodies against the decoded functions. The
-pinned guest lift has 1,310 equations and 11,321 audited theorems. See
-[the command entry](../bench/adopt-cat/CatExport.lean) for the link from
-the exact bytes to a freshly initialized invocation of exported `_start`.
+The replay checks 45 selected functions. The scoped guest lift has
+1,310 equations and 11,321 audited theorems. The replay also generates
+equations for string search (`f86`), path iteration (`f597`), error cleanup
+(`f637`) and language comparison (`f661`). The kernel checks each of those
+four bodies against the same decoded module. See [the command entry](../bench/adopt-cat/CatExport.lean)
+for the link from the exact bytes to a freshly initialized invocation of
+exported `_start`.
 The full reachable lift and the application proof have different scopes.
 
 **Combined kernel check.** The [Campaign 4 receipt](../bench/evidence/campaign4-default-lean.json)
@@ -109,34 +109,42 @@ derives the name literal and selector from the original bytes.
 [Memory preservation](../bench/adopt-cat/CatReadOnly.lean) ensures those
 values survive the writes during argument handling.
 
-The [locale proof](../bench/adopt-cat/CatLocale.lean) derives the initial
-three reads, 31 subsequent loads from the temporary records and sentinel,
-all 86 stores and three memory copies along the successful path. It
-proves the compiled language comparison returns true and leaves memory
-unchanged. The remaining 12 calls, 49 loads in the caller, 28 comparison
-reads, memory bounds and final return sentinel still require justification.
+The [locale proof](../bench/adopt-cat/CatLocale.lean) derives all 86
+stores and three memory copies along the successful path. It checks
+[the search for a period in `en-US`](../bench/adopt-cat/CatLocaleSearch.lean),
+the language comparison, [three allocations](../bench/adopt-cat/CatLocaleAlloc.lean),
+[two buffer releases](../bench/adopt-cat/CatLocaleFree.lean) and
+[cleanup of the formatted message](../bench/adopt-cat/CatLocaleDrop.lean).
+It derives 43 of the 83 original caller reads. The final sentinel and
+the [dispatch allocator](../bench/adopt-cat/CatDispatchAllocation.lean)
+layout follow from earlier steps. The exact-fit chunk at 1658984
+returns the pointer 1658992.
 
-The [dispatch allocator](../bench/adopt-cat/CatDispatchAllocation.lean)
-uses an exact-fit 16-byte chunk at 1658984. The returned pointer is
-1658992. Five heap words and sufficient memory are its preconditions.
+The [applet proof](../bench/adopt-cat/CatAppletPrefix.lean) follows 41
+steps to the loop preheader at `f17.n143`. It checks the [second path
+search and UTF-8 validation](../bench/adopt-cat/CatAppletName.lean),
+[three allocations](../bench/adopt-cat/CatAppletAlloc.lean) and
+[three frees](../bench/adopt-cat/CatAppletFree.lean). It derives the
+initial stdin cache, plain output mode and empty error and allocation
+fields. The [compiled flag checks](../bench/adopt-cat/CatAppletFlags.lean)
+cover 13 calls to `f29` for nine distinct flag names, using 131 read
+facts after parsing and a minimum fuel bound of seven.
 
-The [applet proof](../bench/adopt-cat/CatAppletPrefix.lean) derives
-the 41 steps from entry to the loop preheader at `f17.n143`. Its inputs
-specify the results of individual calls and loads, including command
-construction, option parsing and allocation. It proves the initial stdin
-cache is ready and derives the local variables used by the loop.
-The [compiled flag checks](../bench/adopt-cat/CatAppletFlags.lean)
-cover 13 calls to `f29` for nine distinct flag names. They derive the
-dispatch, byte comparisons, boolean type tests and resulting memory
-from 131 reads after parsing and a minimum fuel bound of seven.
-The parsed representation still has to be established by execution.
+### Remaining proof obligations
 
-[The second path search](../bench/adopt-cat/CatAppletName.lean) and UTF-8
-validation return the exact descriptor. The [three startup deallocations](../bench/adopt-cat/CatAppletFree.lean)
-use nine allocator words and a size bound. The remaining six applet calls
-are command construction (`f18`), parsing (`f26`), the helper `f28` and
-three allocations (`f813`). The writer, exit status, preheader fields
-and heap layout are additional premises of the command theorem.
+Eight call results still appear in the two startup input structures.
+The same compiled language parser runs twice with different pointers.
+
+| Caller | Calls whose effects still need proofs |
+|---|---|
+| [Locale setup](../bench/adopt-cat/CatLocale.lean) | Format the message (`f43`), look up the environment variable (`f147`), parse both language identifiers (`f455` twice) and build the embedded WASI language bundle (`f660`). |
+| [Applet entry](../bench/adopt-cat/CatAppletPrefix.lean) | Build the cat command (`f18`), parse arguments (`f26`) and drop the parser command (`f28`). |
+
+Those call proofs must establish the intermediate memories, bounds,
+load values and host effects at the indicated fuel. Separate command
+premises still require the stdout writer state, zero exit word and
+the preheader heap footprint. The input-dependent budget must also
+cover the EOF read.
 
 The [heap checker](../bench/adopt-cat/CatHeapTrace.lean) validates the
 reads and writes of the compiled allocator against a finite map. Running
@@ -154,8 +162,10 @@ and checks the expected loads. It then compares the snapshot with guest
 memory at the next call. The report gives the number of load premises
 checked and records 13 locale and 12 applet comparisons. For each of
 the 13 flag calls it also checks the predicted full memory on return.
-Six additional whole-memory comparisons cover the language test, applet
-path search, UTF-8 validation and three startup deallocations. This diagnostic
+Sixteen additional whole-memory comparisons cover the string search,
+language comparison, applet path search, UTF-8 validation, allocations
+and cleanup. The 128 locale, 66 applet and 131 flag checks include
+both assumed and derived reads. This diagnostic
 is tied to the spelling of the current Lean definitions. It rejects
 unrecognized steps or a mismatch in the number of loads.
 

@@ -122,7 +122,10 @@ class Replay(unittest.TestCase):
         # lifter without the 1.2 MB adoption guest or optional tools.
         raw = (bytes.fromhex("0061736d01000000 010401600000 0398059605") + bytes(662)
                + bytes.fromhex("0ada149605") + 662 * bytes.fromhex("0300010b"))
-        self.assertEqual(replay.SUPPLEMENTAL, {"CatPathLift": (597, "path"), "CatLanguageLift": (661, "language")})
+        self.assertEqual(replay.SUPPLEMENTAL, {
+            "CatPathLift": (597, "path"), "CatLanguageLift": (661, "language"),
+            "CatSearchLift": (86, "search"), "CatErrorLift": (637, "dropError"),
+        })
         with TemporaryDirectory() as tmp, patch.object(replay, "DIGEST", sha256(raw).hexdigest()):
             wasm = Path(tmp) / "guest.wasm"
             wasm.write_bytes(raw)

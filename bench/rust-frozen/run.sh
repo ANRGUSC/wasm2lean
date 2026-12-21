@@ -13,6 +13,7 @@ else
 fi
 export RUSTUP_TOOLCHAIN=1.97.0
 python3 bench/tracks/rust/build.py --programs n_iter n_assert
+python3 bench/campaign3_rust_depth.py --programs n_assert n_iter --require-all --report "$work/CallDepth.json"
 for l in 1 3; do
     wasm=bench/build/rust/nostd/n_iter__rustc-O$l.wasm
     case "$l" in

@@ -1054,6 +1054,11 @@ def say_function(a, ml, rep, f, props):
                 if v.get('why'):
                     print('  ' + v['why'][:1200].replace('\n', '\n  '))
             continue
+        if prop == 'terminates' and e.get(key, {}).get('derivation') == 'call-depth':
+            from .depth import describe
+            describe(shown, e[key])
+            cells[prop] = 'proved'
+            continue
         if not e['attempted']:
             ok = False
             cells[prop] = 'not attempted'
@@ -1116,7 +1121,10 @@ def main_prove(argv):
         ap.error('no such file: %s' % a.wasm)
     if (a.func is None) != bool(a.exports):
         ap.error('name a function, or give --exports for every exported function')
-    ml = ModuleLifter(open(a.wasm, 'rb').read(), a.name or lean_name(a.wasm))
+    from . import depth
+    cls = depth.DepthLifter if a.prop in ('terminates', 'all') else ModuleLifter
+    with open(a.wasm, 'rb') as stream:
+        ml = cls(stream.read(), a.name or lean_name(a.wasm))
     nimp = ml.m.n_imported_funcs
     if a.exports:
         fs = sorted(set(i for n, k, i in ml.m.exports if k == 0 and i >= nimp))
@@ -1127,6 +1135,16 @@ def main_prove(argv):
     for f in fs:
         if not nimp <= f < nimp + len(ml.m.funcs):
             sys.exit('wasm2lean: function %d is an import or does not exist' % f)
+    from .runtime import require_library
+    require_library()
+    if isinstance(ml, depth.DepthLifter):
+        ml.candidates = depth.select(ml.candidates, fs)
+        if a.prop == 'terminates' and all(f in ml.candidates for f in fs):
+            report, ok = depth.cli(ml, fs, os.path.abspath(a.dir), a.jobs, a.timeout)
+            if a.report:
+                with open(a.report, 'w') as stream:
+                    json.dump(dict(report, module=a.wasm), stream, indent=1)
+            sys.exit(0 if ok else 1)
     only = set()
     for f in fs:
         only |= closure(ml.m, f)
@@ -1134,6 +1152,12 @@ def main_prove(argv):
     if not rep['certified']:
         print('NOT PROVED: the lifted module was not certified, nothing is claimed')
         sys.exit(1)
+    if isinstance(ml, depth.DepthLifter):
+        for f, bound in depth.verdicts(ml, rep['check']).items():
+            row = rep['functions'][f]
+            row['symbolic_termination'] = row.get('terminates', {'status': 'not attempted'})
+            row['terminates'] = bound
+            row['fuel'] = bound['fuel']
     props = ['no-trap', 'terminates', 'frame'] if a.prop == 'all' else [a.prop]
     allok, table = True, []
     for f in fs:
@@ -1225,6 +1249,8 @@ def main_equiv(argv):
         pairs = [p for p in pairs if p[0] in a.func]
     if not pairs:
         sys.exit('wasm2lean: the two modules export no function under the same name')
+    from .runtime import require_library
+    require_library()
     reps = []
     for ml, col in zip(mls, (1, 2)):
         only = set()

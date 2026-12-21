@@ -1,0 +1,73 @@
+name: Campaign 3 Rust call-depth certificates
+on:
+  workflow_dispatch:
+  push:
+    branches: ['campaign3/wasi-fidelity']
+    paths: ['.github/workflows/campaign3-rust-depth.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 200
+    strategy:
+      max-parallel: 4
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    env:
+      RUSTUP_TOOLCHAIN: 1.97.0
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare pinned tools
+        run: |
+          rustup toolchain install 1.97.0 --profile minimal --target wasm32-unknown-unknown
+          (cd tools && npm ci)
+          curl -fsSL --retry 5 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          cd lean
+          lake build Wasm2Lean
+          echo "LEAN_BIN=$(dirname "$(elan which lean)")" >> "$GITHUB_ENV"
+      - name: Replay against the original bytes and fuel budgets
+        run: |
+          if [ "$SHARD" = 0 ]; then python3 -m unittest bench.test_depth_shards bench.test_call_depth; fi
+          python3 -u bench/campaign3_depth_shards.py run receipts --run "$GITHUB_RUN_ID" --shard "$SHARD"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rust-depth-${{ matrix.shard }}
+          path: receipts/
+          if-no-files-found: error
+          overwrite: true
+
+  collect:
+    runs-on: ubuntu-24.04
+    needs: check
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: rust-depth-*
+          path: receipts
+          merge-multiple: true
+      - name: Verify all 4,071 identities and separate proved from unresolved
+        run: |
+          python3 bench/campaign3_depth_shards.py collect receipts --run "$GITHUB_RUN_ID" --report depth-summary.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: call-depth-summary
+          path: depth-summary.json
+          if-no-files-found: error
+          overwrite: true

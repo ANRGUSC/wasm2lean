@@ -49,12 +49,31 @@ programs, 12 frozen pair identities, no held-out inputs):
 PYTHONPATH=. python3 bench/campaign3_as_ranked_sweep.py /absolute/path/to/evidence
 ```
 
-The generator recognises signed unit-increment guards, proposes a rank and a
-cross-build local mapping, then checks the resulting statements in Lean. The
-independent-fuel theorem includes a non-exhaustion guarantee at the stated
-bound; supported traps do not count as fuel exhaustion. Inclusive upper
-bounds require a separate non-wrapping premise. A compiled boundary theorem
-checks that `fact` at signed maximum exhausts every budget; the conditional
-proof is therefore not counted as an unconditional one. The JSON records each
-checked binary's digest, exact identity, conditional premises and unresolved
-candidates. It is a development slice, not a held-out effectiveness result.
+The sweep pins all ten binary digests and the original results file. Lean
+checks each proposed local mapping, including dropped temporaries and
+single-block leaf calls eliminated by inlining. The generator ranks signed
+increments, countdowns and direct recursion. Recursive call depth can
+decrease by a remainder, a signed-guarded decrement, or a lexicographic
+pair of unsigned words. The pair bound uses a radix of 2^32, so it remains
+valid even when one argument is the arbitrary result of a nested call.
+These sufficient bounds can be much larger than the actual depth.
+
+A successful ranked proof implies equality of the full results with
+independent budgets above the bound and rules out fuel exhaustion.
+Traps remain observable results. The inclusive guards of `sumTo` and
+`fact` require the limit to be below signed maximum. The two checked
+`FactBoundary` witnesses show that the O0 code exhausts every finite
+budget at the excluded input. The sweep fails on loss of a previously
+required proof or misclassification of either conditional case.
+
+Each generated ranked statement is checked separately and again inside
+`CaseBundle`. The JSON maps the bundle's theorem names to frozen identities
+and reports the exact conditions. To independently replay all successful
+proofs, including the conditional statements and both boundary witnesses:
+
+```sh
+python3 bench/nanoda.py CaseBundle --build-dir /absolute/path/to/evidence
+```
+
+A bundle covers only the accepted rows in this development slice. It
+provides no evidence for unresolved comparisons or held-out inputs.

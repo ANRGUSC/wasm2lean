@@ -461,6 +461,8 @@ attribute [w2l_sf] Mem.size_grown Mem.maxPages_grown
       | _, _ => none := rfl
 @[w2l_call] theorem decodeVal_i32 (x : BitVec 32) : decodeVal .i32 (.i32 x) = some x := rfl
 @[w2l_call] theorem decodeVal_i64 (x : BitVec 64) : decodeVal .i64 (.i64 x) = some x := rfl
+@[w2l_call] theorem decodeVal_f32 (x : BitVec 32) : decodeVal .f32 (.f32 x) = some x := rfl
+@[w2l_call] theorem decodeVal_f64 (x : BitVec 64) : decodeVal .f64 (.f64 x) = some x := rfl
 
 /-- the address of a local of the frame, as a number -/
 @[w2l_sf] theorem toNat_sub_add_lit (x : BitVec 32) (n k : Nat) (h : n ≤ x.toNat) (hk : k ≤ n) :

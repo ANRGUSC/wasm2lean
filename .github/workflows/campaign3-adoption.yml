@@ -80,6 +80,8 @@ jobs:
             timeout 120 "$ADOPTION_CLI" wasi-run "$ADOPTION_WASM" --argv0 cat --stdin "$input" --report "$input.runtime.json" > "$input.out"
             cmp "$input" "$input.out"
           done
+          python3 "$GITHUB_WORKSPACE/bench/adopt-cat/check-default.py" "$ADOPTION_WASM" \
+            --cli "$ADOPTION_CLI" --report default-boundaries.json
       - name: Check reachable lifting certificates (not functional equivalence)
         run: |
           cd "$ADOPTION_WORK"
@@ -96,6 +98,14 @@ jobs:
             exit 1
           fi
           python3 -c 'import json; assert json.load(open("changed-input.json"))["check"] == {"certified": False, "status": "input-mismatch"}'
+          claim="$(python3 -c 'import json;print(json.load(open("lift.json"))["claim_sha256"])')"
+          if "$ADOPTION_CLI" check "$ADOPTION_WASM" --expect-input-sha256 "$digest" \
+              --expect-claim-sha256 "$claim" --func _start --no-callees --keep-custom \
+              -d changed-scope --report changed-claim.json; then
+            echo 'Changed lifting scope was accepted.' >&2
+            exit 1
+          fi
+          python3 -c 'import json; assert json.load(open("changed-claim.json"))["check"] == {"certified": False, "status": "claim-mismatch"}'
       - name: Replay accepted lifting certificates independently (not functional equivalence)
         run: |
           LEAN_BIN="$(cd "$WASM2LEAN_LEAN_DIR" && dirname "$(elan which lean)")"

@@ -31,4 +31,19 @@ example {σ : Type} (_a _b : FRes σ) : True := by
   fail_if_success have h : _a.obs = _b.obs := conditionalObs _a _b
   trivial
 
+-- Use the same tuple reducibility as generated summaries. The call simplifier
+-- must consume both tags while preserving the exact bits, including NaNs.
+section
+set_option allowUnsafeReducibility true in
+attribute [local reducible] Wasm2Lean.Tuple Wasm2Lean.ValType.denote
+
+theorem float_return_bits (x : BitVec 32) (y : BitVec 64) :
+    decodeTuple [.f32, .f64] [.f32 x, .f64 y] = some (x, y, ()) := by
+  simp only [w2l_call]
+
+example (x : BitVec 32) : decodeVal .i32 (.f32 x) = none := rfl
+example (x : BitVec 64) : decodeVal .i64 (.f64 x) = none := rfl
+#print axioms float_return_bits
+end
+
 end Wasm2Lean.ProjectionExample

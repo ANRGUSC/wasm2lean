@@ -7,7 +7,7 @@ out=$(CDPATH='' cd -- "$2" && pwd)
 here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 top=$(CDPATH='' cd -- "$here/../.." && pwd)
 cli=${WASM2LEAN_CLI:-wasm2lean}
-digest=316191156f08cebc9c0f3e1046a5e1163a17fc9810c0db82f19ee7f95fa0
+digest=316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0
 "$cli" check "$wasm" --expect-input-sha256 "$digest" --keep-custom -n Coreutils \
   --func 14 --func 16 --func 126 --func 794 --func 798 --func 799 --no-callees --ready-schedule -j 1 \
   -d "$out" --timeout 1500 --report "$out/crt-lift.json"

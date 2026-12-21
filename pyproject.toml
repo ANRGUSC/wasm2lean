@@ -1,14 +1,16 @@
 # Editable and wheel installs both use the repository-pinned Lean project.
 # Wheel installations provision the bundled Lean sources with `wasm2lean setup`.
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "wasm2lean"
 description = "WebAssembly binaries as Lean 4 definitions, with certificates decided by the Lean kernel"
 readme = "README.md"
-license = { text = "BSD-3-Clause" }
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+classifiers = ["Operating System :: POSIX"]
 requires-python = ">=3.9"
 dynamic = ["version"]
 

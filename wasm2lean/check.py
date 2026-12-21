@@ -59,7 +59,8 @@ def run_lean(args, cwd, lean_path, timeout=None):
     timer = threading.Timer(timeout, kill) if timeout else None
     if timer:
         timer.start()
-    out = p.stdout.read().decode('utf8', 'replace')
+    with p.stdout as pipe:
+        out = pipe.read().decode('utf8', 'replace')
     _, status, ru = os.wait4(p.pid, 0)
     if timer:
         timer.cancel()
@@ -141,11 +142,13 @@ def schedule_ready(dependencies, run, good, jobs, *, keep_going, weight, alive):
                     stop = True
     return completed, pending
 
-def check(ml, outdir, jobs=1, timeout=900, split=None, only=None, keep_going=False, mutate=None, olean=False, ready_schedule=False):
+def check(ml, outdir, jobs=1, timeout=900, split=None, only=None, keep_going=False, mutate=None,
+          olean=False, ready_schedule=False, before_write=None):
     """Lift module `ml` (a ModuleLifter) into `outdir` and check it with Lean.
 
     split: True / False, or None to decide by size.  mutate: a function applied to
-    the dict of lifted files before they are written.  Returns a dict:
+    the dict of lifted files before they are written.  before_write: validate the
+    actual generated files before creating any paths or starting Lean. Returns a dict:
       files      [(path, bytes)] written, in checking order
       out        everything Lean printed
       bad        names of declarations with errors (None for an error elsewhere)
@@ -154,7 +157,6 @@ def check(ml, outdir, jobs=1, timeout=900, split=None, only=None, keep_going=Fal
       wall, cpu, rss_mb (largest process), timed_out, lean_bytes
       per_file   [dict(path, rc, wall, cpu, rss_mb)]
     """
-    os.makedirs(outdir, exist_ok=True)
     if split is None:
         split = len(ml.data) > _lift.SPLIT_THRESHOLD
     t0 = time.time()
@@ -166,10 +168,12 @@ def check(ml, outdir, jobs=1, timeout=900, split=None, only=None, keep_going=Fal
     t_lift = time.time() - t0
     if mutate is not None:
         mutate(files)        # negative controls tamper with the lifted text here
+    if before_write is not None:
+        before_write(files)
     for path, text in files.items():
         full = os.path.join(outdir, path)
         os.makedirs(os.path.dirname(full), exist_ok=True)
-        with open(full, 'w') as f:
+        with open(full, 'w', encoding='utf-8', newline='\n') as f:
             f.write(text)
     lean_path = LIB + os.pathsep + outdir
     res = dict(files=[(p, len(files[p])) for lv in levels for p in lv], out='', bad=[], audit=None, ok=False,

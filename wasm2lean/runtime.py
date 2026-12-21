@@ -35,6 +35,24 @@ def project_dir():
     return (cache / 'wasm2lean' / _fingerprint(_BUNDLED)).resolve()
 
 
+def lean_source_id():
+    """Fingerprint a configured project or the wheel's payload before setup."""
+    root = project_dir()
+    if not (root / 'lean-toolchain').is_file():
+        root = _BUNDLED if (_BUNDLED / 'lean-toolchain').is_file() else _CHECKOUT
+    return _fingerprint(root)
+
+
+def require_library():
+    """Never create a generated-files directory inside an unprovisioned cache."""
+    dest = project_dir()
+    if not (dest / '.lake/build/lib/lean/Wasm2Lean.olean').is_file():
+        raise SystemExit(f'wasm2lean: Lean library unavailable in {dest}; run `wasm2lean setup`')
+    if (_BUNDLED / 'lean-toolchain').is_file() and _fingerprint(dest) != _fingerprint(_BUNDLED):
+        raise SystemExit(f'wasm2lean: {dest} does not match this wheel’s Lean sources; '
+                         'choose a fresh WASM2LEAN_LEAN_DIR and run `wasm2lean setup`')
+
+
 def setup(*, source_only=False):
     """Prepare the source payload in a writable cache; optionally build through Lake."""
     dest = project_dir()

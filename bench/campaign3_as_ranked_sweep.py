@@ -5,19 +5,20 @@ from collections import Counter
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
 
 from campaign3_frozen import COUNTS, INPUTS, ROOT
+from campaign3_lockstep import STANDARD
 from wasm2lean.wasmparse import parse
 
 TOP = Path(__file__).resolve().parents[1]
 PROGRAMS = ("as_globals", "as_loops", "as_memory", "as_recursion", "as_sort")
 EXPECTED = {"as_globals": 1, "as_loops": 4, "as_memory": 2,
             "as_recursion": 3, "as_sort": 2}
-PINNED_MEMORY = {"asc-O0": "4dbfcfd056c81c542255a8e5ab4b57c0f5c698fcb47a9844c8e20b6b0bb358c4",
-                 "asc-O3": "75e487df04612f8915ff1a1a4b3260cc7a65d8f83b73d606f45f0e341554a21f"}
+BASELINE = TOP / "bench/evidence/campaign3-as-ranked-sweep.json"
 
 
 def sha(data):
@@ -27,6 +28,58 @@ def sha(data):
 def run(cmd, *, env=None, cwd=TOP, check=True):
     return subprocess.run(cmd, check=check, text=True, env=env, cwd=cwd,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+
+
+def compile_bundle(d, results, lean, env):
+    """Re-elaborate accepted proofs once under separate names for Nanoda."""
+    imports, bodies, targets = {"import FactBoundary"}, [], {}
+    for i, record in enumerate(results):
+        accepted = record.get("ranked", {}).get("status")
+        if accepted not in {"proved:kernel", "conditional:kernel"}:
+            continue
+        namespace = f"Case{i:02}Ranked"
+        lines = (d / (namespace + ".lean")).read_text().splitlines()
+        imports.update(line for line in lines if line.startswith("import "))
+        bodies.append("namespace " + namespace)
+        bodies.extend(line for line in lines if not line.startswith("import "))
+        bodies.append("end " + namespace)
+        target = namespace + ".CampaignLockstep.whole_result_independent_fuel"
+        targets[target] = record["identity"]
+    if not targets:
+        raise RuntimeError("no independently adequate proofs to replay")
+    source = d / "CaseBundle.lean"
+    source.write_text("\n".join([*sorted(imports), *bodies, ""]))
+    obj = source.with_suffix(".olean")
+    obj.unlink(missing_ok=True)
+    built = run([lean, "-o", obj.name, source.name], cwd=d, env=env, check=False)
+    (d / "CaseBundle.log").write_text(built.stdout)
+    if built.returncode or "sorryAx" in built.stdout:
+        raise RuntimeError(built.stdout[-2000:])
+    for target in targets:
+        audit = re.search(r"^'" + re.escape(target) + r"' depends on axioms: \[([^\]]*)\]$",
+                          built.stdout, re.M)
+        if not audit or not set(map(str.strip, audit[1].split(","))) <= STANDARD:
+            raise RuntimeError(f"missing or unexpected axiom audit for {target}")
+    return {"sha256": sha(source.read_bytes()), "targets": targets}
+
+
+def check_regressions(results):
+    """Prevent success on a smaller proof set or an erased rank condition."""
+    expected = {"accumulate", "countDown", "fib", "fillInc", "sum", "isSorted",
+                "fibRec", "gcd", "ack"}
+    conditional = {"sumTo", "fact"}
+    closed, bounded = set(), set()
+    for row in results:
+        name = row["identity"][2]
+        proof = row.get("ranked", {})
+        if proof.get("status") == "proved:kernel" and proof.get("assumptions") == []:
+            closed.add(name)
+        if (proof.get("status") == "conditional:kernel"
+                and proof.get("assumptions") == ["signed inclusive upper bound < INT_MAX"]):
+            bounded.add(name)
+    if not expected <= closed or not conditional <= bounded or conditional & closed:
+        raise RuntimeError(f"ranked regression: missing {expected - closed}, "
+                           f"incorrectly classified {conditional - bounded | (conditional & closed)}")
 
 
 def main():
@@ -42,14 +95,18 @@ def main():
                   for row in task["pairs"] if row["kind"] == "looping"]
     if Counter(t["prog"] for t, _ in candidates) != EXPECTED:
         raise SystemExit("frozen candidate identities changed")
-    ld = d / "SignedLoopRank.lean"
-    ld.write_text((TOP / "bench/loop-frozen/SignedLoopRank.lean").read_text())
+    baseline = json.loads(BASELINE.read_text())
+    if sha(historical) != baseline["historical_report_sha256"]:
+        raise SystemExit("frozen source report differs from the registered sweep")
     lean = str(Path(os.environ["LEAN_BIN"]) / "lean") if os.environ.get("LEAN_BIN") else "lean"
     env = dict(os.environ, LEAN_PATH=f"{TOP}/lean/.lake/build/lib/lean:{d}",
                ELAN_TOOLCHAIN=(TOP / "lean/lean-toolchain").read_text().strip())
-    built = run([lean, "-o", str(ld.with_suffix(".olean")), str(ld)], cwd=d, env=env, check=False)
-    if built.returncode != 0:
-        raise RuntimeError(built.stdout)
+    for name in ("SignedLoopRank", "RecursiveRank"):
+        ld = d / (name + ".lean")
+        ld.write_text((TOP / "bench/loop-frozen" / ld.name).read_text())
+        built = run([lean, "-o", str(ld.with_suffix(".olean")), str(ld)], cwd=d, env=env, check=False)
+        if built.returncode != 0:
+            raise RuntimeError(built.stdout)
     libs, digests, indexes = {}, {}, {}
     for program in PROGRAMS:
         for n in (0, 3):
@@ -60,7 +117,7 @@ def main():
             data = wasm.read_bytes()
             module = f"as/{program}/asc-O{n}"
             digests[module] = sha(data)
-            if program == "as_memory" and digests[module] != PINNED_MEMORY[f"asc-O{n}"]:
+            if digests[module] != baseline["digests"][module]:
                 raise SystemExit(f"{module} differs from its previous pinned artifact")
             decoded = parse(data)
             indexes[module] = {name.decode(): f"f{i}" for name, kind, i in decoded.exports if kind == 0}
@@ -121,13 +178,15 @@ def main():
         results.append(record)
     if len({tuple(row["identity"]) for row in results}) != len(candidates):
         raise SystemExit("a frozen identity was duplicated or omitted")
-    report = dict(cohort="original-dev", historical_report_sha256=sha(historical),
+    bundle = compile_bundle(d, results, lean, env)
+    report = dict(cohort="original-dev", bundle=bundle, historical_report_sha256=sha(historical),
                   full_cohort_looping=COUNTS["original-dev"][1],
                   slice_denominator=len(candidates), not_run_in_full_cohort=COUNTS["original-dev"][1] - len(candidates),
                   compiler=run([TOP / "tools/node_modules/.bin/asc", "--version"]).stdout.strip(),
                   digests=digests, counts=Counter(x["status"] for x in results), outcomes=results,
-                  boundary_control="kernel:fact at signed maximum exhausts every budget")
+                  boundary_control="kernel:fact and sumTo at signed maximum exhaust every budget")
     (d / "sweep.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+    check_regressions(results)
 
 
 if __name__ == "__main__":

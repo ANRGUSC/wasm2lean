@@ -1,5 +1,9 @@
 """Projected proofs may not discard different whole-state assumptions."""
+import tempfile
 import unittest
+from pathlib import Path
+
+from wasm2lean import prove
 
 from wasm2lean.prove import promote_observation
 
@@ -64,6 +68,27 @@ class IndependentGlobals(unittest.TestCase):
         self.assertNotIn(('memory', 0), tied)
         self.assertEqual(tied['state', 0], '[(0, 0), (1, 1)]')
         self.assertNotIn('eqmem', equiv_file(a, b, [('f', 0, 0)], 'Compare', state=False)[0])
+
+    @unittest.skipUnless((Path(prove.C.LIB) / 'Wasm2Lean.olean').is_file(), 'requires built Lean library')
+    def test_lean_keeps_global_dependent_results_conditional(self):
+        # f returns its f32 argument. g reinterprets an i32 global as f32.
+        # The tied-state proofs hold for both, but only f may be projected
+        # from a memory proof with fully independent input globals.
+        binary = bytes.fromhex("0061736d01000000 01060160017d017d 0303020000 "
+                               "060b027f0141000b7f0041010b 0709020166000001670001 "
+                               "0a0c02040020000b05002300be0b")
+        with tempfile.TemporaryDirectory() as work:
+            a, b = [prove.run_module(prove.ModuleLifter(binary, n), work, jobs=1)
+                    for n in ('FPAlpha', 'FPBeta')]
+            pairs = prove.match_exports(a['prover'].m, b['prover'].m)
+            result = prove.run_equiv(a, b, pairs, work)
+        self.assertEqual(result.get('rc'), 0, result['out'])
+        rhs, axioms, _ = prove.parse(result['out'])
+        self.assertEqual(rhs['eqmem0'][0], 'True')
+        self.assertNotEqual(rhs['eqmem1'][0], 'True')
+        self.assertTrue(prove.axioms_ok(axioms.get('Equiv_FPAlpha__FPBeta.eqmobs0')))
+        self.assertNotIn('Equiv_FPAlpha__FPBeta.eqmobs1', axioms)
+        self.assertEqual(result['pairs'][1]['tied_sp'], '[(0, 0)]')
 
     def test_probe_requires_clean_kernel_evidence(self):
         from bench.campaign3_projection_probe import unconditional

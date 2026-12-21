@@ -1,0 +1,149 @@
+{
+  "scope": "Local differential execution only. No guest lifting or certificate scores are inferred.",
+  "suite": "https://github.com/WebAssembly/wasi-testsuite/tree/de056c60895ff589996da758c91200cda41feebe",
+  "modules": 72,
+  "items_per_module": 1,
+  "seconds_per_runtime": 120,
+  "toolchains": {
+    "lean": "4.37.1",
+    "node": "24.24.0",
+    "wasmtime": "45.0.0"
+  },
+  "replay": [
+    "python3 -I bench/wasi_fetch.py",
+    "python3 bench/wasi.py eval --dir bench/build/ood-wasi --no-lift -j 1 --name tmp-ood-direct",
+    "python3 bench/wasi.py eval --dir bench/build/ood-wasi --no-lift -j 1 --name tmp-ood-indexed --indexed"
+  ],
+  "inputs_sha256": "5748d0dfeccd356cef23df78e699f66e4093e984d9cf2e35243f2f8d85639aab",
+  "digest_format": "SHA-256 over sorted UTF-8 lines of id, sha256 and cases_sha256, separated by single spaces and terminated by LF.",
+  "baseline": {
+    "model_source": "fa18c3da6b295bb689c999116affe58ff5405c46",
+    "model_binary_sha256": "27d1480ed7c1d3287b3b482ec44cd86c6cdb409f6d80ac8e2085bd8a1c2035fa",
+    "direct": {
+      "agree_with_both": 42,
+      "reference_agreement": 59,
+      "meet_test_expectation": {
+        "model": 44,
+        "node": 59,
+        "wasmtime": 71
+      },
+      "outcomes": {
+        "exit": 44,
+        "trap": 11,
+        "unsupported": 17
+      }
+    }
+  },
+  "candidate": {
+    "source_sha256": {
+      "lean/Wasm2Lean/Wasi.lean": "8a85dc374e86b00bb9fdadc7471aea9962f35ce5a7c03cb5ee0d587508c5a518",
+      "lean/Wasm2Lean/WasiContract.lean": "b492492523fa3b86e3463d6759db1a1aa19bb46315d377cb6bf93a996b30e5fb",
+      "lean/WasiMain.lean": "4c72a17b5465cd9f6fa28736000c57f12386316ea5e1c5f1c17493f03dc643a2"
+    },
+    "runtime_sha256": {
+      "model": "de6b115173b47e4ce119c0f695e8d8b4c9c95cbc548938a2206594b7c812a341",
+      "node": "564f3d4289b0ce68b048c6ec3555e7b37154ff4419409c7f1319ab211609d9cd",
+      "wasmtime": "d7b7317b34a717f4b809df14657975e2ce83221a697167219abdad6e44c7a12c",
+      "runner": "2851ac91249a16636cb0388891254d96790254bff50e7482d8f9302c87cef378"
+    },
+    "direct": {
+      "agree_with_both": 50,
+      "reference_agreement": 59,
+      "meet_test_expectation": {
+        "model": 51,
+        "node": 59,
+        "wasmtime": 71
+      },
+      "outcomes": {
+        "exit": 51,
+        "unsupported": 14,
+        "trap": 7
+      }
+    },
+    "indexed": {
+      "agree_with_both": 50,
+      "reference_agreement": 59,
+      "meet_test_expectation": {
+        "model": 51,
+        "node": 59,
+        "wasmtime": 71
+      },
+      "outcomes": {
+        "exit": 51,
+        "unsupported": 14,
+        "trap": 7
+      }
+    },
+    "identical_item_reports": true
+  },
+  "gains": [
+    "ood/c__fdopendir-with-access",
+    "ood/c__pwrite-with-append",
+    "ood/c__stat-dev-ino",
+    "ood/rust__directory_seek",
+    "ood/rust__overwrite_preopen",
+    "ood/rust__renumber",
+    "ood/rust__stdio",
+    "ood/rust__unlink_file_trailing_slashes"
+  ],
+  "losses": [],
+  "misses_with_agreeing_references": [
+    "ood/c__sock_shutdown-invalid_fd",
+    "ood/rust__fd_fdstat_set_rights",
+    "ood/rust__fstflags_validate",
+    "ood/rust__path_exists",
+    "ood/rust__path_link",
+    "ood/rust__path_open_read_write",
+    "ood/rust__path_symlink_trailing_slashes",
+    "ood/rust__symlink_create",
+    "ood/rust__symlink_loop"
+  ],
+  "reference_disagreements": [
+    "ood/c__sock_shutdown-not_sock",
+    "ood/rust__dangling_symlink",
+    "ood/rust__dir_fd_op_failures",
+    "ood/rust__fd_filestat_set",
+    "ood/rust__fd_readdir",
+    "ood/rust__interesting_paths",
+    "ood/rust__nofollow_errors",
+    "ood/rust__path_filestat",
+    "ood/rust__path_open_preopen",
+    "ood/rust__poll_oneoff_stdio",
+    "ood/rust__readlink",
+    "ood/rust__symlink_filestat",
+    "ood/rust__truncation_rights"
+  ],
+  "separate_fixture_lift": {
+    "source": "bench/test_wasi_metadata.py FILES",
+    "description": "Exact lifting check of the added WAT fixture with --keep-custom. Separate from the 72 upstream runtime comparisons.",
+    "definitions": 4,
+    "equations": 13,
+    "input_identity": {
+      "raw_sha256": "da6ac5ab212d64a070363362c85137849f3066b90c8e82be67f308d5ff46586b",
+      "certified_bytes_sha256": "da6ac5ab212d64a070363362c85137849f3066b90c8e82be67f308d5ff46586b",
+      "raw_bytes": 699,
+      "certified_bytes": 699,
+      "stripped_custom_sections": false
+    },
+    "check": {
+      "certified": true,
+      "audit": {
+        "theorems": 71,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "decode_axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ]
+      },
+      "partial": [],
+      "timed_out": false,
+      "errors": [],
+      "scope": "module"
+    }
+  }
+}

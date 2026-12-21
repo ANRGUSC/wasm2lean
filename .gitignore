@@ -20,3 +20,8 @@ bench/results/*/done/
 docs/tutorial/*.wasm
 tools/wasm-tools/
 bench/results/ci-*/
+
+# Python wheel build products
+/build/
+/*.egg-info/
+/dist/

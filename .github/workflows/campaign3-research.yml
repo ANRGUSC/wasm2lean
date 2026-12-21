@@ -6,6 +6,8 @@ on:
       - .github/workflows/campaign3-research.yml
       - lean/Wasm2Lean/IndexedInvoke.lean
       - lean/Wasm2Lean/Props.lean
+      - lean/Wasm2Lean/Summary.lean
+      - lean/Showcase/ObservationProjection.lean
       - wasm2lean/prove.py
       - bench/campaign3_projection_probe.py
       - bench/test_observation_projection.py

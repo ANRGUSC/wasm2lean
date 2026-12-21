@@ -1,4 +1,6 @@
 """Smoke the user-facing wheel without the checkout on cwd or Python path."""
+from email.parser import BytesParser
+import json
 from pathlib import Path
 import os
 import subprocess
@@ -6,6 +8,7 @@ import sys
 import tempfile
 import unittest
 import venv
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -19,6 +22,12 @@ class WheelSetup(unittest.TestCase):
                             '--no-build-isolation', '-w', wheelhouse, ROOT], check=True)
             wheels = list(wheelhouse.glob('*.whl'))
             self.assertEqual(len(wheels), 1)
+            with ZipFile(wheels[0]) as wheel:
+                dist = next(p.rsplit('/', 1)[0] for p in wheel.namelist() if p.endswith('.dist-info/METADATA'))
+                metadata = BytesParser().parsebytes(wheel.read(dist + '/METADATA'))
+                self.assertEqual(metadata['License-Expression'], 'BSD-3-Clause')
+                self.assertEqual(wheel.read(dist + '/licenses/LICENSE'), (ROOT / 'LICENSE').read_bytes())
+                self.assertIn('Operating System :: POSIX', metadata.get_all('Classifier', []))
             venv.EnvBuilder(with_pip=True).create(w / 'venv')
             python = w / 'venv/bin/python'
             cli = w / 'venv/bin/wasm2lean'
@@ -27,8 +36,41 @@ class WheelSetup(unittest.TestCase):
             env.update(XDG_CACHE_HOME=str(w / 'cache'), WASM2LEAN_LEAN_DIR=str(w / 'runtime'))
             subprocess.run([python, '-m', 'pip', 'install', '--no-index', '--no-deps', wheels[0]],
                            cwd=w, env=env, check=True)
+            version = subprocess.check_output([cli, '--version'], cwd=w, env=env, text=True).strip()
+            self.assertEqual(version, 'wasm2lean ' + metadata['Version'])
+            # A first check from an empty installation must not create an
+            # incomplete project that then prevents setup from succeeding.
+            module = w / 'empty.wasm'
+            module.write_bytes(b'\0asm\1\0\0\0')
+            report = w / 'report.json'
+            result = subprocess.run([cli, 'check', module, '--report', report],
+                                    cwd=w, capture_output=True, env=env)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn(b'wasm2lean setup', result.stderr)
+            self.assertFalse(json.loads(report.read_text())['check']['certified'])
+            self.assertFalse((w / 'runtime').exists())
+            # Exercise both the symbolic prover and the independent depth path.
+            exported = w / 'example.wasm'
+            exported.write_bytes(bytes.fromhex(
+                '0061736d01000000 010401600000 03020100 07050101660000 0a040102000b'))
+            for args in (['prove', 'all', '--exports', exported], ['prove', 'terminates', 'f', exported],
+                         ['equiv', exported, exported], ['link', f'Example={exported}']):
+                with self.subTest(command=args):
+                    result = subprocess.run([cli, *args], cwd=w, capture_output=True, env=env)
+                    self.assertEqual(result.returncode, 1, result.stderr)
+                    self.assertIn(b'wasm2lean setup', result.stderr)
+                    self.assertFalse((w / 'runtime').exists())
+                    self.assertFalse((w / 'lean/Generated').exists())
+            subprocess.run([cli, 'link', '--no-check', '-o', w / 'unchecked', f'Example={exported}'],
+                           cwd=w, env=env, check=True)
+            self.assertTrue((w / 'unchecked/Link_Example.lean').is_file())
+            subprocess.run([cli, 'lift', module, '-o', w / 'Empty.lean', '--report', report],
+                           cwd=w, env=env, check=True)
+            pin = json.loads(report.read_text())['claim_sha256']
             for _ in range(2):
                 subprocess.run([cli, 'setup', '--source-only'], cwd=w, env=env, check=True)
+            subprocess.run([cli, 'lift', module, '-o', w / 'Empty.lean', '--expect-claim-sha256', pin],
+                           cwd=w, env=env, check=True)
             for file in ('lean-toolchain', 'lakefile.toml', 'lake-manifest.json', 'WasiMain.lean',
                          'Wasm2Lean/Wasi.lean', 'Wasm2Lean/LoopSimulation.lean'):
                 self.assertEqual((w / 'runtime' / file).read_bytes(),

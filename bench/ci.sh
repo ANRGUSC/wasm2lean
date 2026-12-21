@@ -31,12 +31,13 @@ python3 -m compileall -q wasm2lean bench || fail=1
 python3 bench/test_regress.py || fail=1
 ( python3 bench/campaign3_frozen.py | cmp - bench/campaign3_frozen.json ) || fail=1
 python3 bench/test_rust_report.py || fail=1
-python3 -m unittest bench.test_equiv_report bench.test_campaign3_compare bench.test_observation_projection bench.test_check_scheduler || fail=1
+python3 -m unittest bench.test_equiv_report bench.test_campaign3_compare bench.test_observation_projection bench.test_check_scheduler bench.test_campaign3_lockstep bench.test_cat_replay bench.test_input_identity || fail=1
 
 step "2  lean library and runners"
 (cd lean && lake build Wasm2Lean w2lrun w2lspec w2lwasi w2llink Showcase.RelationalLoop) || { echo "the Lean build failed"; exit 1; }
 
 step "3  regression subset"
+python3 -m unittest bench.test_call_depth bench.test_depth_shards bench.test_wasi_evidence || fail=1
 python3 bench/test_cli.py || fail=1
 python3 bench/test_wasi_metadata.py || fail=1
 sh bench/loop-bytes/run.sh || fail=1

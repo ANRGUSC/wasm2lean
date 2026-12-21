@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Synthesize an exact common-fuel theorem for a single-loop certificate pair.
+"""Synthesize exact shared or independently adequate fuel loop proofs.
 
 The proof checker, not shape matching, decides success. The shape filter is
 intentionally incomplete. An unresolved pair is not an inequivalence result.
@@ -28,24 +28,47 @@ def equations(source, function):
             if name.startswith(function + ".")}
 
 
+def callees(eqs, function):
+    return sorted({name for _, body in eqs.values()
+                   for name in re.findall(r"(?<![\w.])f\d+(?=\.|\s)", body)} - {function})
+
+
+def leaf_rules(owner, eqs):
+    module, function = owner.split(".")
+    calls = callees(eqs, function)
+    if not calls:
+        return []
+    return [f"{module}.{f}.{law}" for f in calls for law in ("eq_succ", "n0.eq")] + [
+        "callRetK", "decodeTuple", "decodeVal"]
+
+
 def shape(source, function):
     eqs = equations(source, function)
     headers = [n[:-8] for n in eqs if n.endswith(".eq_zero") and n != ".eq_zero"]
-    if len(headers) != 1 or not {".eq_zero", ".eq_succ"}.issubset(eqs):
-        raise ValueError("not a single certified loop header")
-    header, = headers
+    if len(headers) > 1 or not {".eq_zero", ".eq_succ"}.issubset(eqs):
+        raise ValueError("not a single certified loop or recursion header")
+    # In direct recursion the entry is itself the induction point. Require
+    # an actual self call in a node RHS; a loop-free body is not a target.
+    header = headers[0] if headers else ""
+    if not header and not any(
+            name.endswith(".eq") and re.search(r"\b" + re.escape(function) + r" host fuel ", eq)
+            for name, (_, eq) in eqs.items()):
+        raise ValueError("no loop header or direct recursion")
     if header + '.eq_succ' not in eqs:
         raise ValueError('loop header has no successor equation')
     params = BINDER.findall(eqs[header + ".eq_zero"][0])
     entry = BINDER.findall(eqs[".eq_zero"][0])
-    for suffix, (sig, equality) in eqs.items():
+    # A one-block leaf may disappear under inlining. Its exact successor
+    # equation is usable only at positive call fuel, handled in proof().
+    for other in callees(eqs, function):
+        leaf = equations(source, other)
+        if (not header or set(leaf) != {".eq_succ", ".eq_zero", ".n0.eq"}
+                or "callRetK" in leaf[".n0.eq"][1] or callees(leaf, other)):
+            raise ValueError("another generated function needs a separate relation")
+    for suffix, (sig, _) in eqs.items():
         if suffix not in {".eq_zero", ".eq_succ", header + ".eq_zero", header + ".eq_succ"}:
             if not suffix.endswith(".eq") or not suffix.startswith(".n"):
                 raise ValueError("unexpected node equation")
-        # A same-fuel theorem about this function alone cannot relate other module calls.
-        others = set(re.findall(r"(?<![\w.])f\d+(?=\.|\s)", equality)) - {function}
-        if others:
-            raise ValueError("another generated function needs a separate relation")
         # Account for every explicitly typed operand, not just the recognized indices.
         expected = {"host", "fuel", "lf0", "mem", "w"} | {n for n, _ in BINDER.findall(sig)}
         actual = set(re.findall(r"\(([A-Za-z0-9_]+) : ", sig))
@@ -66,21 +89,56 @@ def proof(left, right, lshape, rshape, permutation):
     rules = ", ".join(owner + n for owner, source in [(left, le), (right, re_)]
                       for n in source if n.startswith(".n") and n.endswith(".eq"))
     rules = ", " + rules if rules else ""
+    if not lh or not rh:
+        if lh != rh:
+            raise ValueError("cannot align recursion with an explicit loop")
+        return f"""{imports}
+open Wasm2Lean
+set_option maxHeartbeats 1000000
+set_option maxRecDepth 4096
+set_option linter.unusedSimpArgs false
+namespace CampaignLockstep
+attribute [local irreducible] {left} {right}
+theorem whole_result_shared_fuel {{σ : Type}} (host : Host σ) :
+    ∀ fuel (mem : Mem) (w : World σ) {binders(la)},
+    {left} host fuel mem w {args(la)} = {right} host fuel mem w {args(la)} := by
+  intro fuel
+  induction fuel with
+  | zero => intros; simp only [{left}.eq_zero, {right}.eq_zero]
+  | succ fuel ih =>
+    intros
+    simp only [{left}.eq_succ, {right}.eq_succ{rules}, ih, I32.isZero_ofBool, Bool.cond_not]
+    all_goals simp only [I32.isZero, sealv_eq]
+end CampaignLockstep
+#print axioms CampaignLockstep.whole_result_shared_fuel
+"""
+    leaves = leaf_rules(left, le) + leaf_rules(right, re_)
+    loop_fuel = "(fuel + 1)" if leaves else "fuel"
+    split = "cases fuel <;> " if leaves else ""
+    if leaves:
+        rules += ", " + ", ".join(dict.fromkeys(leaves))
+        rules += f", {left}{lh}.eq_zero, {right}{rh}.eq_zero"
     return f"""{imports}
 open Wasm2Lean
+set_option linter.unusedSimpArgs false
 set_option maxRecDepth 4096
 set_option maxHeartbeats 1000000
 namespace CampaignLockstep
+private theorem bne_guard (x : BitVec 32) :
+    I32.isZero (I32.ofBool (x != 0#32)) = I32.isZero x := by
+  rw [I32.isZero_ofBool]
+  simp only [I32.isZero, sealv_eq, bne, Bool.not_not]
+
 private theorem header {{σ : Type}} (host : Host σ) (fuel : Nat) :
   ∀ (lf : Nat) (mem : Mem) (w : World σ) {binders(lp)},
-    {left}{lh} host fuel lf mem w {args(lp)} =
-    {right}{rh} host fuel lf mem w {args([lp[i] for i in permutation])} := by
+    {left}{lh} host {loop_fuel} lf mem w {args(lp)} =
+    {right}{rh} host {loop_fuel} lf mem w {args([lp[i] for i in permutation])} := by
   intro lf
   induction lf with
   | zero => intros; simp only [{left}{lh}.eq_zero, {right}{rh}.eq_zero]
   | succ lf ih =>
     intros
-    simp only [{left}{lh}.eq_succ, {right}{rh}.eq_succ{rules}, ih]
+    simp only [{left}{lh}.eq_succ, {right}{rh}.eq_succ{rules}, ih, bne_guard, BitVec.add_comm]
 
 /-- Whole-result equality at shared fuel, not independent-fuel equivalence. -/
 theorem whole_result_shared_fuel {{σ : Type}} (host : Host σ) (fuel : Nat)
@@ -88,7 +146,7 @@ theorem whole_result_shared_fuel {{σ : Type}} (host : Host σ) (fuel : Nat)
     {left} host fuel mem w {args(la)} = {right} host fuel mem w {args(la)} := by
   cases fuel with
   | zero => simp only [{left}.eq_zero, {right}.eq_zero]
-  | succ fuel => simp only [{left}.eq_succ, {right}.eq_succ{rules}, header]
+  | succ fuel => {split}simp only [{left}.eq_succ, {right}.eq_succ{rules}, header]
 end CampaignLockstep
 #print axioms CampaignLockstep.whole_result_shared_fuel
 """
@@ -97,14 +155,24 @@ end CampaignLockstep
 def align(lshape, rshape, limit):
     le, _, lp, la, lc = lshape
     re_, _, rp, ra, rc = rshape
-    if la != ra or len(lp) != len(rp):
+    if la != ra or len(lp) < len(rp):
         raise ValueError("parameter shapes differ")
+    if not lshape[1] or not rshape[1]:
+        if lshape[1] != rshape[1]:
+            raise ValueError("cannot align recursion with an explicit loop")
+        return iter([tuple(range(len(lp)))])
     n = len(lp)
     if n > 48:
         raise ValueError("local correspondence search exceeds 48 live operands")
     lt = [ty for _, ty in lp]
     rt = [ty for _, ty in rp]
-    if Counter(lt) != Counter(rt):
+    # Loop-local temporaries sometimes disappear after optimization. An
+    # injection leaves unmatched left operands universally quantified in
+    # the induction hypothesis. Lean must prove they cannot affect the
+    # matched back edge, return, or trap. Entry parameters still match 1:1.
+    if n != len(rp) and n > 6:
+        raise ValueError("unequal-width search limited to six operands")
+    if Counter(rt) - Counter(lt):
         raise ValueError("typed live-operand histograms differ")
 
     # Contents of a split loop body may appear in successor node equations,
@@ -121,7 +189,7 @@ def align(lshape, rshape, limit):
                 sum(i != j for i, j in enumerate(p)), p)
 
     if n <= 6:
-        candidates = (p for p in permutations(range(n))
+        candidates = (p for p in permutations(range(n), len(rp))
                       if all(lt[j] == rt[i] for i, j in enumerate(p)))
         return islice(sorted(candidates, key=score), limit)
 
@@ -186,10 +254,28 @@ def countdown_ranked_proof(shared_source, left, right, ltext, rtext, lshape):
     """Propose a non-wrapping unsigned decrement rank; Lean checks every edge."""
     eqs, header_name, params, entries, _ = lshape
     eq = eqs[header_name + ".eq_succ"][1]
-    match = re.search(r"I32\.isZero \(I32\.ofBool \((l\d+) == 0#32\)\)", eq)
-    if not match:
+    match = re.search(r"I32\.isZero \(I32\.ofBool \((l\d+) (==|!=) 0#32\)\)", eq)
+    signed = re.search(r"I32\.isZero \(I32\.ofBool \(BitVec\.slt 0#32 (l\d+)\)\)", eq)
+    if signed:
+        counter = signed[1]
+        test = f"BitVec.slt 0#32 {counter}"
+        nonzero = "by intro h; rw [h] at hs; contradiction"
+        stop, step = "false", "true"
+        stop_rules = "I32.isZero_ofBool, hs, Bool.not_false, Bool.cond_true"
+        step_rules = "I32.isZero_ofBool, hs, Bool.not_true, Bool.cond_false"
+    elif match:
+        counter = match[1]
+        test = f"({counter} == 0#32)"
+        nonzero = "beq_eq_false_iff_ne.mp hs"
+        stop, step = "true", "false"
+        if match[2] == "!=":
+            stop_rules = "I32.isZero_ofBool, bne, hs, Bool.not_true, Bool.not_false, Bool.cond_true"
+            step_rules = "I32.isZero_ofBool, bne, hs, Bool.not_true, Bool.not_false, Bool.cond_false"
+        else:
+            stop_rules = "I32.isZero_ofBool, hs, Bool.not_true, Bool.cond_false"
+            step_rules = "I32.isZero_ofBool, hs, Bool.not_false, Bool.cond_true"
+    else:
         raise ValueError("no supported signed or unsigned countdown guard")
-    counter = match[1]
     incoming = "a" + counter[1:]
     if (counter, "BitVec 32") not in params or (incoming, "BitVec 32") not in entries:
         raise ValueError("countdown counter is not a supported incoming word")
@@ -219,11 +305,11 @@ private theorem countdown_aux {{σ : Type}} (host : Host σ) (fuel : Nat) :
     intro mem w {args(params)} bound
     refine (congrArg (fun z : FRes σ => FRes.isOof z)
       ({header}.eq_succ host fuel lf mem w {args(params)})).trans ?_
-    cases hs : ({counter} == 0#32) with
-    | true =>
-      simp only [I32.isZero_ofBool, hs, Bool.not_true, Bool.cond_false{newline_rules}, FRes.isOof]
-    | false =>
-      have nz : {counter} ≠ 0#32 := beq_eq_false_iff_ne.mp hs
+    cases hs : {test} with
+    | {stop} =>
+      simp only [{stop_rules}{newline_rules}, FRes.isOof]
+    | {step} =>
+      have nz : {counter} ≠ 0#32 := {nonzero}
       have one : (1#32).toNat ≤ {counter}.toNat := by
         change 1 ≤ {counter}.toNat
         by_cases h0 : {counter}.toNat = 0
@@ -234,11 +320,11 @@ private theorem countdown_aux {{σ : Type}} (host : Host σ) (fuel : Nat) :
         have hpos : 1 ≤ {counter}.toNat := one
         change {counter}.toNat - 1 < lf
         omega
-      simp only [I32.isZero_ofBool, hs, Bool.not_false, Bool.cond_true{newline_rules}]
+      simp only [{step_rules}{newline_rules}]
       exact ih _ w {after} smaller
 
-/-- Whole-result equivalence at independently adequate fuel for an unsigned
-counts-to-zero loop, including no fuel exhaustion at these bounds. -/
+/-- Whole-result equivalence at independently adequate fuel for a
+decrementing loop, including no fuel exhaustion at these bounds. -/
 theorem whole_result_independent_fuel {{σ : Type}} (host : Host σ) (mem : Mem) (w : World σ)
     {bind(entries)} (a b : Nat)
     (ha : {incoming}.toNat + 2 ≤ a) (hb : {incoming}.toNat + 2 ≤ b) :
@@ -265,6 +351,61 @@ end CampaignLockstep
     return script, []
 
 
+def recursive_ranked_proof(shared, left, right, ltext, rtext, lshape):
+    """Rank self calls in the lifted equations, including calls in continuations."""
+    eqs, _, _, entries, _ = lshape
+    if entries == [("a0", "BitVec 32")]:
+        rank = "a0.toNat"
+    elif entries == [("a0", "BitVec 32"), ("a1", "BitVec 32")]:
+        # Euclidean remainder descends on the second operand alone. In
+        # nested recursion the continuation may use any returned word.
+        remainder = any(" % " in body for _, body in eqs.values())
+        rank = "a1.toNat" if remainder else "a0.toNat * 4294967296 + a1.toNat"
+    else:
+        raise ValueError("recursive ranking requires one or two i32 arguments")
+    lm, li, la, ls = raw_invocation(ltext, left)
+    rm, ri, ra, rs = raw_invocation(rtext, right)
+    args = " ".join(n for n, _ in entries)
+    rules = ", ".join(left + k for k in eqs if k.endswith(".eq"))
+    return "import RecursiveRank\n" + shared + f"""
+namespace CampaignLockstep
+open RecursiveRank
+private theorem adequate {{σ : Type}} (host : Host σ) :
+    ∀ fuel (mem : Mem) (w : World σ) ({args} : BitVec 32),
+     {rank} < fuel → {left} host fuel mem w {args} ≠ .oof := by
+  intro fuel
+  induction fuel with
+  | zero => intros; exact False.elim (Nat.not_lt_zero _ (by assumption))
+  | succ fuel ih =>
+    intro mem w {args} enough
+    simp only [{left}.eq_succ, {rules}, I32.isZero_ofBool, Bool.cond_not]
+    simp only [I32.isZero, sealv_eq, Bool.cond_eq_ite, beq_iff_eq]
+    repeat' first
+      | split
+      | (apply through_call; case' hk => intro vs m gs world)
+      | (apply ih; apply Nat.lt_of_lt_of_le _ (Nat.le_of_lt_succ enough)
+         first
+         | with_reducible apply rem_down; assumption
+         | with_reducible apply signed_down <;> first | assumption | decide
+         | with_reducible apply lex_left; assumption
+         | with_reducible apply lex_right; assumption)
+      | (intro bad; contradiction)
+
+theorem whole_result_independent_fuel {{σ : Type}} (host : Host σ) (mem : Mem) (w : World σ)
+    ({args} : BitVec 32) (a b : Nat)
+    (ha : {rank} + 1 ≤ a) (hb : {rank} + 1 ≤ b) :
+    {left} host a mem w {args} = {right} host b mem w {args} ∧
+    {left} host a mem w {args} ≠ .oof := by
+  let q := {rank}
+  have done := adequate host (q + 1) mem w {args} (Nat.lt_succ_self q)
+  exact ⟨Fuel.equivalent_above host host {lm} {rm} {li} {ri} {la} {ra} {ls} {rs}
+    (fun f => whole_result_shared_fuel host f mem w {args}) (q+1) a b ha hb done,
+    adequate host a mem w {args} ha⟩
+end CampaignLockstep
+#print axioms CampaignLockstep.whole_result_independent_fuel
+""", []
+
+
 def ranked_proof(shared_source, left, right, ltext, rtext, lshape):
     """Emit a signed unit-increment ranking proof, not a guessed certificate.
 
@@ -273,6 +414,8 @@ def ranked_proof(shared_source, left, right, ltext, rtext, lshape):
     control shape is outside this recipe until another proof is implemented.
     """
     eqs, header_name, params, entries, _ = lshape
+    if not header_name:
+        return recursive_ranked_proof(shared_source, left, right, ltext, rtext, lshape)
     match = re.search(r"BitVec\.(slt|sle) (l\d+) (l\d+)", eqs[header_name + ".eq_succ"][1])
     if not match:
         return countdown_ranked_proof(shared_source, left, right, ltext, rtext, lshape)
@@ -291,7 +434,9 @@ def ranked_proof(shared_source, left, right, ltext, rtext, lshape):
     bind = lambda pp: " ".join(f"({name} : {ty})" for name, ty in pp)
     args = lambda pp: " ".join(name for name, _ in pp)
     all_nodes = [left + eq[:-3] for eq in eqs if eq.startswith(".n") and eq.endswith(".eq")]
-    stable_rules = ", ".join(node + ".eq" for node in all_nodes)
+    leaves = leaf_rules(left, eqs)
+    loop_fuel = "(fuel + 1)" if leaves else "fuel"
+    stable_rules = ", ".join([node + ".eq" for node in all_nodes] + leaves)
     hypothesis = f" (nonWrapping : {limit}.toInt < 2147483647) →" if inclusive else ""
     hyp_intro = " nonWrapping" if inclusive else ""
     top_hyp = f" (nonWrapping : {incoming_limit}.toInt < 2147483647)" if inclusive else ""
@@ -312,14 +457,14 @@ attribute [local irreducible] {opaque}
 private theorem rank_aux {{σ : Type}} (host : Host σ) (fuel : Nat) :
     ∀ lf (mem : Mem) (w : World σ) {bind(params)},
      {hypothesis} SignedLoopRank.{rank} {limit} {counter} < lf →
-      FRes.isOof ({header} host fuel lf mem w {args(params)}) = false := by
+      FRes.isOof ({header} host {loop_fuel} lf mem w {args(params)}) = false := by
   intro lf
   induction lf with
   | zero => intros; omega
   | succ lf ih =>
     intro mem w {args(params)}{hyp_intro} enough
     refine (congrArg (fun z : FRes σ => FRes.isOof z)
-      ({header}.eq_succ host fuel lf mem w {args(params)})).trans ?_
+      ({header}.eq_succ host {loop_fuel} lf mem w {args(params)})).trans ?_
     cases hs : BitVec.{guard} {counter} {limit} with
     | false =>
       simp only [I32.isZero_ofBool, hs, Bool.not_false, Bool.cond_true, {stable_rules}, FRes.isOof]

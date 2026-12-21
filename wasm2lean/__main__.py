@@ -25,7 +25,8 @@ decode certificate and every equation were accepted by the kernel and which axio
 they use. A skipped or partial function in the requested set makes the check fail.
 
 Common options: -n NAMESPACE, --func NAME_OR_INDEX (repeatable), --no-callees,
---strip-custom | --keep-custom, --report report.json.
+--strip-custom | --keep-custom, --report report.json, --expect-input-sha256 HEX,
+--expect-claim-sha256 HEX (pin the exact lifting scope and generated Lean sources).
 
 `wasi-run` executes the compiled reference interpreter (not Lean's kernel): the program's
 standard output and error are those of the command, its exit status is the program's
@@ -37,8 +38,11 @@ export on the store the program left, also after a trap or an exit), --report FI
 
 `python3 -m wasm2lean module.wasm -o Module.lean` (no subcommand) is `lift`.
 """
-import sys, json, argparse, os, re, hashlib
-from .lift import ModuleLifter
+import sys, json, argparse, os, re
+from pathlib import Path
+from .lift import ModuleLifter, Unsupported
+from .wasmparse import ParseError
+from . import replay
 
 
 def callees(m, roots):
@@ -77,8 +81,10 @@ def common(ap):
     g.add_argument('--strip-custom', action='store_true', help='certify the module without its custom sections')
     g.add_argument('--keep-custom', action='store_true', help='certify the file byte for byte, whatever its size')
     ap.add_argument('--report', help='write a JSON report here')
-    ap.add_argument('--expect-input-sha256', metavar='HEX',
+    ap.add_argument('--expect-input-sha256', metavar='HEX', type=replay.digest_arg,
                     help='refuse a different raw input before checking or generating proofs')
+    ap.add_argument('--expect-claim-sha256', metavar='HEX', type=replay.digest_arg,
+                    help='require the exact lifting claim from a prior report (claim_sha256)')
     s = ap.add_mutually_exclusive_group()
     s.add_argument('--split', dest='split', action='store_true', default=None,
                    help='write several files (default for modules over 32 KB)')
@@ -88,33 +94,30 @@ def common(ap):
 def load(a):
     if not os.path.isfile(a.wasm):
         sys.exit('wasm2lean: no such file: %s' % a.wasm)
-    data = open(a.wasm, 'rb').read()
+    data = Path(a.wasm).read_bytes()
     if a.expect_input_sha256:
-        expected = a.expect_input_sha256.lower()
-        if not re.fullmatch(r'[0-9a-f]{64}', expected):
-            sys.exit('wasm2lean: expected 64 hexadecimal digits for --expect-input-sha256')
-        actual = hashlib.sha256(data).hexdigest()
+        expected = a.expect_input_sha256
+        actual = replay.sha256(data)
         if actual != expected:
             # Never leave a successful report at the requested path for a mismatched input.
-            if a.report:
-                with open(a.report, 'w', encoding='utf-8') as out:
-                    json.dump({'check': {'certified': False, 'status': 'input-mismatch'},
-                               'input_sha256': actual, 'expected_input_sha256': expected}, out, indent=1)
+            replay.write_report(a.report, {'check': {'certified': False, 'status': 'input-mismatch'},
+                                           'input_sha256': actual, 'expected_input_sha256': expected})
             sys.exit('wasm2lean: input SHA-256 mismatch; no certificate was checked')
     name = a.name or re.sub(r'[^A-Za-z0-9_]', '_', a.wasm.split('/')[-1].rsplit('.', 1)[0])
-    if not name or os.path.basename(name) != name:
-        sys.exit('wasm2lean: expected a namespace, not a path')
+    if not re.fullmatch(r"\w[\w']*(?:\.\w[\w']*)*", name):
+        sys.exit('wasm2lean: expected a Lean namespace')
     if not name[0].isalpha():
         name = 'M_' + name
     name = name[0].upper() + name[1:]
     strip = True if a.strip_custom else False if a.keep_custom else None
     ml = ModuleLifter(data, name, strip_custom=strip)
     only = None
+    a.roots = set()
     if a.func:
         m = ml.m
         byname = {n.decode('utf8', 'replace'): i for n, k, i in m.exports if k == 0}
         byname.update({v: k for k, v in m.func_names.items() if v not in byname})
-        roots = set()
+        roots = a.roots
         for f in a.func:
             if f in byname:
                 roots.add(byname[f])
@@ -129,20 +132,8 @@ def load(a):
     return ml, only
 
 
-def input_identity(ml):
-    return {
-        'raw_sha256': hashlib.sha256(ml.orig).hexdigest(),
-        'certified_bytes_sha256': hashlib.sha256(ml.data).hexdigest(),
-        'raw_bytes': len(ml.orig), 'certified_bytes': len(ml.data),
-        'stripped_custom_sections': ml.stripped,
-    }
-
-
 def summary(ml, a):
-    if a.report:
-        ml.report['input_identity'] = input_identity(ml)
-        with open(a.report, 'w', encoding='utf-8') as out:
-            json.dump(ml.report, out, indent=1)
+    replay.write_report(a.report, ml.report)
     rep = ml.report
     partial = [k for k, v in rep['functions'].items() if v['partial']]
     print('namespace %s: %d functions lifted (%d reach an instruction without semantics), %d skipped, %d equations'
@@ -156,25 +147,32 @@ def cmd_lift(argv):
     common(ap)
     ap.add_argument('-o', '--out', required=True, help='output .lean file, or a directory with --split')
     a = ap.parse_args(argv)
+    replay.start_reports(ap, a)
     ml, only = load(a)
     if a.split:
         files, levels = ml.lift_files(only=only)
+        replay.bind_claim(ml, a, only, files)
+        for path in files:
+            if replay.overlaps(os.path.join(a.out, path), [a.wasm, a.report]):
+                ap.error('generated files cannot replace the Wasm input or report')
         for path, text in files.items():
             full = os.path.join(a.out, path)
             os.makedirs(os.path.dirname(full), exist_ok=True)
-            with open(full, 'w') as f:
+            with open(full, 'w', encoding='utf-8', newline='\n') as f:
                 f.write(text)
         print('%d files in %s; check them level by level:' % (len(files), a.out))
         for lv in levels:
             print('  ' + ' '.join(lv) if len(lv) <= 4 else '  %s … %s (%d files, any order)' % (lv[0], lv[-1], len(lv)))
     else:
-        with open(a.out, 'w') as f:
-            f.write(ml.lift(only=only))
+        source = ml.lift(only=only)
+        replay.bind_claim(ml, a, only, {ml.name + '.lean': source})
+        Path(a.out).write_bytes(source.encode('utf-8'))
     summary(ml, a)
 
 
 def cmd_check(argv):
     from . import check as C
+    from .runtime import require_library
     ap = argparse.ArgumentParser(prog='wasm2lean check',
                                  description='Lift a .wasm module and have Lean check every certificate')
     common(ap)
@@ -186,23 +184,34 @@ def cmd_check(argv):
                     help='schedule split files as their actual dependencies finish (experimental)')
     ap.add_argument('--profile', metavar='PATH', help='write per-file check durations and incomplete work as JSON')
     a = ap.parse_args(argv)
-    if a.profile:
-        reserved = [a.wasm] + ([a.report] if a.report else [])
-        if os.path.realpath(a.profile) in map(os.path.realpath, reserved):
-            ap.error('--profile cannot replace the Wasm input or certificate report')
-        # An early refusal or interruption must not leave an old positive profile.
-        with open(a.profile, 'w', encoding='utf-8') as profile:
-            json.dump({'certified': False, 'status': 'started-not-certified'}, profile)
+    replay.start_reports(ap, a)
+    if a.jobs < 1 or a.timeout < 0:
+        ap.error('--jobs must be positive and --timeout must be nonnegative')
     ml, only = load(a)
     out = a.dir or os.path.join(C.LEAN_DIR, 'Generated')
     out = os.path.abspath(out)
     # Retain an importable root even for a small, single-file module.
     # A failed earlier split level must not leave an old root available for import.
     root = os.path.join(out, ml.name + '.olean')
+    reserved = [a.wasm, a.report, a.profile]
+    if replay.overlaps(root, reserved):
+        ap.error('the generated root cannot replace the Wasm input, report or profile')
     if os.path.isfile(root):
         os.remove(root)
+    if not a.expect_claim_sha256:
+        require_library()
+
+    def before_write(files):
+        replay.bind_claim(ml, a, only, files)
+        for path in files:
+            full = os.path.join(out, path)
+            if replay.overlaps(full, reserved) or replay.overlaps(full[:-5] + '.olean', reserved):
+                ap.error('generated files cannot replace the Wasm input, report or profile')
+        if a.expect_claim_sha256:
+            require_library()
+
     ck = C.check(ml, out, jobs=a.jobs, timeout=a.timeout or None, split=a.split, only=only, olean=True,
-                 ready_schedule=a.ready_schedule)
+                 ready_schedule=a.ready_schedule, before_write=before_write)
     partial = [k for k, info in ml.report['functions'].items() if info['partial']]
     complete = not partial and not ml.report['skipped']
     ok = ck['ok'] and complete
@@ -213,11 +222,10 @@ def cmd_check(argv):
                               scope='module' if only is None else sorted(only))
     if a.profile:
         fields = ('files', 'wall', 'cpu', 'rss_mb', 't_lift', 'per_file', 'unstarted', 'timed_out', 'audit')
-        with open(a.profile, 'w', encoding='utf-8') as profile:
-            json.dump({**{k: ck[k] for k in fields}, 'certified': ok,
-                       'input_identity': input_identity(ml),
-                       'scheduler': 'ready' if a.ready_schedule and ck['split'] else 'layers'},
-                      profile, indent=1)
+        replay.write_report(a.profile, {**{k: ck[k] for k in fields}, 'certified': ok,
+                                        'input_identity': ml.report['input_identity'],
+                                        'claim_sha256': ml.report['claim_sha256'],
+                                        'scheduler': 'ready' if a.ready_schedule and ck['split'] else 'layers'})
     summary(ml, a)
     _, decode_ok, other = C.classify(ck['bad'])
     au = ck['audit']
@@ -340,8 +348,9 @@ def cmd_equiv(argv):
 
 def cmd_lean(argv):
     """run Lean on a file of the user's own theorems about a lifted module"""
-    import re
+    import tempfile
     from . import check as C
+    from .runtime import require_library
     ap = argparse.ArgumentParser(prog='wasm2lean lean',
                                  description='Check a Lean file of your own against the library and the lifted modules; '
                                              'every `#print axioms` in it is classified',
@@ -350,20 +359,50 @@ def cmd_lean(argv):
     ap.add_argument('-d', '--dir', default=os.path.join(C.LEAN_DIR, 'Generated'),
                     help='where the lifted modules are (default: lean/Generated)')
     ap.add_argument('--timeout', type=int, default=0, help='seconds (default: none)')
+    ap.add_argument('--expect-source-sha256', type=replay.digest_arg, metavar='HEX',
+                    help='check only this exact Lean source file')
+    ap.add_argument('--require-kernel', action='append', default=[], metavar='NAME',
+                    help='require a theorem declared in this file with standard axioms only (repeatable)')
     a = ap.parse_args(argv)
-    if not os.path.exists(a.file):
+    if not os.path.isfile(a.file):
         ap.error('no such file: %s' % a.file)
-    if not os.path.isdir(C.LIB):
-        sys.exit('wasm2lean: the library is not built; run `lake build` in %s' % C.LEAN_DIR)
-    # run inside lean/: elan picks the toolchain of lean/lean-toolchain there
-    r = C.run_lean([os.path.abspath(a.file)], C.LEAN_DIR, C.LIB + os.pathsep + os.path.abspath(a.dir), timeout=a.timeout or None)
+    if a.timeout < 0:
+        ap.error('--timeout must be nonnegative')
+    lean_path = C.LIB + os.pathsep + os.path.abspath(a.dir)
+    if any(not re.fullmatch(r"\w[\w']*(?:\.\w[\w']*)*", n) for n in a.require_kernel):
+        ap.error('--require-kernel expects a fully qualified Lean name with simple components')
+    if a.expect_source_sha256 or a.require_kernel:
+        source = Path(a.file).read_bytes()
+        if a.expect_source_sha256 and replay.sha256(source) != a.expect_source_sha256:
+            sys.exit('wasm2lean: Lean source SHA-256 mismatch; no theorem was checked')
+    require_library()
+    if a.require_kernel:
+        r = replay.check_theorems(source, a.require_kernel, lean_path, a.timeout or None)
+    elif a.expect_source_sha256:
+        # Compile a snapshot of the exact bytes that were hashed.
+        with tempfile.TemporaryDirectory() as tmp:
+            snapshot = Path(tmp) / Path(a.file).name
+            snapshot.write_bytes(source)
+            r = C.run_lean([str(snapshot)], C.LEAN_DIR, lean_path, timeout=a.timeout or None)
+    else:
+        r = C.run_lean([os.path.abspath(a.file)], C.LEAN_DIR, lean_path, timeout=a.timeout or None)
     out = r['out']
+    bad = r['rc'] != 0 or r['timed_out'] or ': error' in out or 'declaration uses `sorry`' in out
+    if r['timed_out']:
+        print('wasm2lean: Lean was stopped after %d s' % a.timeout)
+    if a.require_kernel:
+        # Script messages are diagnostics only. Never promote a printed line
+        # to a verdict in the explicit theorem-check mode.
+        if out.strip():
+            print(out.rstrip())
+        if not bad:
+            print('wasm2lean: checked kernel-only theorems in this file: ' + ', '.join(a.require_kernel))
+        sys.exit(1 if bad else 0)
     DEP = r"^'(.+)' depends on axioms: \[([^\]]*)\]"
     NODEP = r"^'(.+)' does not depend on any axioms"
     shown = re.sub('(?:%s|%s)\n?' % (DEP, NODEP), '', out, flags=re.M)
     if shown.strip():
         print(shown.rstrip())
-    bad = r['rc'] != 0 or r['timed_out'] or ': error' in out or 'declaration uses `sorry`' in out
     for name, axs in re.findall(DEP, out, flags=re.M):
         ax = [x.strip() for x in axs.replace('\n', ' ').split(',') if x.strip()]
         extra = [x for x in ax if x not in C.STD_AXIOMS]
@@ -379,8 +418,6 @@ def cmd_lean(argv):
             print('%s: proved from further axioms: %s' % (name, ', '.join(extra)))
     for name in re.findall(NODEP, out, flags=re.M):
         print('%s: proved, kernel only (no axioms)' % name)
-    if r['timed_out']:
-        print('wasm2lean: Lean was stopped after %d s' % a.timeout)
     sys.exit(1 if bad else 0)
 
 
@@ -416,6 +453,15 @@ COMMANDS = {'lift': cmd_lift, 'check': cmd_check, 'link': cmd_link, 'wasi-run': 
 
 
 def main():
+    try:
+        return dispatch()
+    except (ParseError, Unsupported) as e:
+        sys.exit(f'wasm2lean: invalid or unsupported WebAssembly: {e}')
+    except OSError as e:
+        sys.exit(f'wasm2lean: {e}')
+
+
+def dispatch():
     argv = sys.argv[1:]
     if argv and argv[0] in COMMANDS:
         return COMMANDS[argv[0]](argv[1:])

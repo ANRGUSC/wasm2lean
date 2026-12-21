@@ -2,7 +2,25 @@
 from threading import Event
 import unittest
 
-from wasm2lean.check import generated_dependencies, schedule_ready
+from wasm2lean.check import decl_errors, generated_dependencies, schedule_ready
+
+
+class LeanDiagnostics(unittest.TestCase):
+    source = 'import Wasm2Lean\ntheorem f179.depth : True := trivial\n'
+    success = ("'Depth_s_error_rustc_O0.f179.depth' depends on axioms: "
+               "[propext, Classical.choice, Quot.sound]\n")
+
+    def test_error_in_name_is_not_a_diagnostic(self):
+        self.assertEqual(decl_errors(self.source, self.success), [])
+
+    def test_located_plain_and_named_errors(self):
+        for kind in ('error', 'error(lean.unknownIdentifier)'):
+            out = self.success + f'Depth_s_error.lean:2:12: {kind}: unknown identifier'
+            self.assertEqual(decl_errors(self.source, out), ['f179.depth'])
+
+    def test_unlocated_and_import_errors(self):
+        for msg in ('error: failed to load module', 'error', 'Bad.lean:1:0: error: bad import'):
+            self.assertEqual(decl_errors(self.source, self.success + msg), [None])
 
 
 class CheckScheduler(unittest.TestCase):

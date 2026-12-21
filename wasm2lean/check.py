@@ -78,8 +78,11 @@ def decl_errors(text, out):
         if mm:
             decl_at.append((i, mm.group(1)))
     bad = []
-    for mm in re.finditer(r'^[^\n:]*:(\d+):\d+: error', out, re.M):
-        ln = int(mm.group(1))
+    # #print axioms emits declaration names verbatim, including e.g. s_error.
+    # Recognize diagnostic headers, including Lean's named error codes.
+    for mm in re.finditer(r'^(?:[^\n]*?:(\d+):\d+:[ \t]*)?(?:fatal )?error'
+                          r'(?:\([^\n)]*\))?(?:[ \t]*:|[ \t]*$)', out, re.M):
+        ln = int(mm.group(1) or 0)
         name = None
         for i, nm in decl_at:
             if i <= ln:
@@ -87,8 +90,6 @@ def decl_errors(text, out):
             else:
                 break
         bad.append(name)
-    if 'error' in out and not bad:
-        bad.append(None)
     return bad
 
 

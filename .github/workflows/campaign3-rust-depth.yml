@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['campaign3/wasi-fidelity']
-    paths: ['.github/workflows/campaign3-rust-depth.yml']
+    paths: ['.github/workflows/campaign3-rust-depth.yml', 'wasm2lean/check.py']
 permissions:
   contents: read
 jobs:
@@ -40,7 +40,7 @@ jobs:
           echo "LEAN_BIN=$(dirname "$(elan which lean)")" >> "$GITHUB_ENV"
       - name: Replay against the original bytes and fuel budgets
         run: |
-          if [ "$SHARD" = 0 ]; then python3 -m unittest bench.test_depth_shards bench.test_call_depth; fi
+          if [ "$SHARD" = 0 ]; then python3 -m unittest bench.test_check_scheduler bench.test_depth_shards bench.test_call_depth; fi
           python3 -u bench/campaign3_depth_shards.py run receipts --run "$GITHUB_RUN_ID" --shard "$SHARD"
       - uses: actions/upload-artifact@v4
         if: always()

@@ -11,8 +11,8 @@ identify the exact binaries and revisions they cover.
 
 The current replay checks 45 selected functions, including the argument
 thunk, locale initialization, the applet entry and the destructors. The replay also generates the
-path helper equations for function 597 from the same bytes and checks
-its body against the decoded function. The
+path helper and language comparison equations for functions 597 and 661
+from the same bytes and checks both bodies against the decoded functions. The
 pinned guest lift has 1,310 equations and 11,321 audited theorems. See
 [the command entry](../bench/adopt-cat/CatExport.lean) for the link from
 the exact bytes to a freshly initialized invocation of exported `_start`.
@@ -110,9 +110,11 @@ derives the name literal and selector from the original bytes.
 values survive the writes during argument handling.
 
 The [locale proof](../bench/adopt-cat/CatLocale.lean) derives the initial
-three reads, all 86 stores and three memory copies along the successful
-path. Thirteen helper calls, the remaining 80 loads, memory bounds
-and the successful return sentinel still require justification.
+three reads, 31 subsequent loads from the temporary records and sentinel,
+all 86 stores and three memory copies along the successful path. It
+proves the compiled language comparison returns true and leaves memory
+unchanged. The remaining 12 calls, 49 loads in the caller, 28 comparison
+reads, memory bounds and final return sentinel still require justification.
 
 The [dispatch allocator](../bench/adopt-cat/CatDispatchAllocation.lean)
 uses an exact-fit 16-byte chunk at 1658984. The returned pointer is
@@ -129,6 +131,13 @@ dispatch, byte comparisons, boolean type tests and resulting memory
 from 131 reads after parsing and a minimum fuel bound of seven.
 The parsed representation still has to be established by execution.
 
+[The second path search](../bench/adopt-cat/CatAppletName.lean) and UTF-8
+validation return the exact descriptor. The [three startup deallocations](../bench/adopt-cat/CatAppletFree.lean)
+use nine allocator words and a size bound. The remaining six applet calls
+are command construction (`f18`), parsing (`f26`), the helper `f28` and
+three allocations (`f813`). The writer, exit status, preheader fields
+and heap layout are additional premises of the command theorem.
+
 The [heap checker](../bench/adopt-cat/CatHeapTrace.lean) validates the
 reads and writes of the compiled allocator against a finite map. Running
 [the generator](../bench/adopt-cat/generate-heap.py) on the exact binary
@@ -144,7 +153,9 @@ on return, applies the subsequent stores and copies to a private snapshot
 and checks the expected loads. It then compares the snapshot with guest
 memory at the next call. The report gives the number of load premises
 checked and records 13 locale and 12 applet comparisons. For each of
-the 13 flag calls it also checks the predicted full memory on return. This diagnostic
+the 13 flag calls it also checks the predicted full memory on return.
+Six additional whole-memory comparisons cover the language test, applet
+path search, UTF-8 validation and three startup deallocations. This diagnostic
 is tied to the spelling of the current Lean definitions. It rejects
 unrecognized steps or a mismatch in the number of loads.
 

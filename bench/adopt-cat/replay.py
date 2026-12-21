@@ -35,6 +35,12 @@ REQUIRED = [
     "CatArgvStartup.publication",
     "CatUtilityName.utility",
     "CatLookup.lookup",
+    "CatAppletName.component",
+    "CatAppletName.validate",
+    "CatAppletName.allocate",
+    "CatAppletFree.callReleased",
+    "CatAppletFree.callReleasedName",
+    "CatAppletFree.callReleasedArgs",
     "CatAppletCompare.same",
     "CatAppletFlags.show_all",
     "CatAppletFlags.show_nonprinting",
@@ -49,6 +55,10 @@ REQUIRED = [
     "CatCommand.conditional_command",
     "CatCommand.conditional_io",
     "CatPathLift.same_body",
+    "CatLanguageLift.same_body",
+    "CatLocale.language_equal",
+    "CatLocale.savedReads",
+    "CatLocale.temporaryReads",
     "CatPathComponent.component",
     "CatReadOnly.copied",
     "CatFound.select",
@@ -120,30 +130,34 @@ def generate_heap(wasm, directory):
     return {p.name: sha256(p.read_bytes()).hexdigest() for p in generated_paths(directory)}
 
 
-def path_lift(wasm):
-    """Supplement the 45-function lift with audited equations for the path iterator's callee.
+SUPPLEMENTAL = {"CatPathLift": (597, "path"), "CatLanguageLift": (661, "language")}
+
+
+def path_lift(wasm, namespace="CatPathLift"):
+    """Supplement the scoped lift with byte-bound helper equations.
 
     Only local code fragments and continuations are renamed. The entry
-    equation still proves a statement about Coreutils.f597 by invoke_succ_at
-    on the original module. Check body equality explicitly as well.
+    theorem applies invoke_succ_at to the original module. The body is
+    independently compared with the corresponding decoded guest function.
     """
+    index, prefix = SUPPLEMENTAL[namespace]
     data = wasm.read_bytes()
     if sha256(data).hexdigest() != DIGEST:
         raise ValueError("wrong canonical path input")
     ml = ModuleLifter(data, "Coreutils", strip_custom=False)
-    ml.build({597})
-    parts = [*ml.lifters[597].code_defs(), *ml.parts["fn"][597]]
-    renamed = [re.sub(r"\bf597\.", "path.", line) for line in parts]
+    ml.build({index})
+    parts = [*ml.lifters[index].code_defs(), *ml.parts["fn"][index]]
+    renamed = [re.sub(rf"\bf{index}\.", f"{prefix}.", line) for line in parts]
     return "\n".join([
         "import Coreutils", "open Coreutils", *ml.OPTIONS, "set_option Elab.async false",
-        "namespace CatPathLift", ml.NONCOMP, *renamed,
-        "theorem same_body : path.c0 = Coreutils.f597.c0 := by kernel_rfl",
-        "end", "end CatPathLift", "",
+        f"namespace {namespace}", ml.NONCOMP, *renamed,
+        f"theorem same_body : {prefix}.c0 = Coreutils.f{index}.c0 := by kernel_rfl",
+        "end", f"end {namespace}", "",
     ]).encode()
 
 
 def sources(generated_dir=None):
-    graph, namespaces = {"CatPathLift": ()}, ["CatPathLift"]
+    graph, namespaces = dict.fromkeys(SUPPLEMENTAL, ()), list(SUPPLEMENTAL)
     paths = sorted(HERE.glob("Cat*.lean"))
     if any(p.stem in HEAP_MODULES for p in paths):
         raise ValueError("generated heap source collides with a checked-in section")
@@ -190,8 +204,8 @@ def prepare_sections(out, wasm):
         hashes = {}
         for name in modules + ["CatReplay"]:
             path = out / (name + ".lean")
-            if name == "CatPathLift":
-                data = path_lift(wasm)
+            if name in SUPPLEMENTAL:
+                data = path_lift(wasm, name)
             elif name == "CatReplay":
                 data = bundle_source(modules, namespaces).encode()
             else:

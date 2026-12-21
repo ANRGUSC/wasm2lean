@@ -2,6 +2,7 @@
    Helper-call results and memory observations are explicit premises. -/
 import CatDefaultArguments
 import CatFound
+import CatLanguageLift
 import Showcase.AbstractCalls
 
 open Wasm2Lean Coreutils
@@ -58,7 +59,6 @@ structure Frames (found : Mem) where
   after37 : Room
   after41 : Room
   after45 : Room
-  after64 : Room
   after95 : Room
 
 /-- State after each memory-changing instruction or helper, in execution order.
@@ -128,7 +128,7 @@ def Frames.timeline {found : Mem} (h : Frames found) : Nat → Room :=
   let m61 := m60.put64 1048168 1095216660480#64
   let m62 := m61.put64 1048176 21333#64
   let m63 := m62.put64 1048184 1047928#64
-  let m64 := h.after64
+  let m64 := m63
   let m65 := m64.put64 1048040 1047928#64
   let m66 := m65.put64 1048032 21333#64
   let m67 := m66.put64 1048024 1095216660480#64
@@ -324,6 +324,270 @@ theorem Initial.firstReads {found : Mem} (start : Initial found) (frames : Frame
 #print axioms initial
 #print axioms exitStatus
 
+/-- The twelve words installed in the global locale record by block 43
+    come from the temporary record just populated by block 39. Its
+    sentinel is preserved through the final copy from the stack. -/
+structure SavedReads {found : Mem} (frames : Frames found) : Prop where
+  load64_n43_1 : Mem.load64 (frames.snap 78) 1048000 = some 4296592224#64
+  load64_n43_3 : Mem.load64 (frames.snap 79) 1048008 = some 7120849618337796#64
+  load64_n43_5 : Mem.load64 (frames.snap 80) 1048016 = some 121380070752258#64
+  load64_n43_7 : Mem.load64 (frames.snap 81) 1048024 = some 1095216660480#64
+  load64_n43_9 : Mem.load64 (frames.snap 82) 1048032 = some 21333#64
+  load64_n43_11 : Mem.load64 (frames.snap 83) 1048040 = some 1047928#64
+  load64_n43_13 : Mem.load64 (frames.snap 84) 1047952 = some 0#64
+  load64_n43_15 : Mem.load64 (frames.snap 85) 1047960 = some 0#64
+  load64_n43_17 : Mem.load64 (frames.snap 86) 1047968 = some 545462508896#64
+  load64_n43_19 : Mem.load64 (frames.snap 87) 1047976 = some 382252089367#64
+  load64_n43_21 : Mem.load64 (frames.snap 88) 1047984 = some 0#64
+  load32_n43_23 : Mem.load32 (frames.snap 89) 1047992 = some 0#32
+  load32_n43_27 : Mem.load32 (frames.snap 92) 1623456 = some 4294967295#32
+
+theorem savedReads {found : Mem} (frames : Frames found) : SavedReads frames := by
+  have fit (i : Nat) : 1638400 ≤ (frames.snap i).size := (frames.timeline i).fit
+  have s65 : frames.snap 65 = (frames.snap 64).write64 1048040 1047928#64 := by kernel_rfl
+  have s66 : frames.snap 66 = (frames.snap 65).write64 1048032 21333#64 := by kernel_rfl
+  have s67 : frames.snap 67 = (frames.snap 66).write64 1048024 1095216660480#64 := by kernel_rfl
+  have s68 : frames.snap 68 = (frames.snap 67).write64 1048016 121380070752258#64 := by kernel_rfl
+  have s69 : frames.snap 69 = (frames.snap 68).write64 1048008 7120849618337796#64 := by kernel_rfl
+  have s70 : frames.snap 70 = (frames.snap 69).write64 1048000 4296592224#64 := by kernel_rfl
+  have s71 : frames.snap 71 = (frames.snap 70).write64 1047952 0#64 := by kernel_rfl
+  have s72 : frames.snap 72 = (frames.snap 71).write64 1047960 0#64 := by kernel_rfl
+  have s73 : frames.snap 73 = (frames.snap 72).write64 1047968 545462508896#64 := by kernel_rfl
+  have s74 : frames.snap 74 = (frames.snap 73).write64 1047976 382252089367#64 := by kernel_rfl
+  have s75 : frames.snap 75 = (frames.snap 74).write64 1047984 0#64 := by kernel_rfl
+  have s76 : frames.snap 76 = (frames.snap 75).write32 1047992 0#32 := by kernel_rfl
+  have s77 : frames.snap 77 = (frames.snap 76).write32 1623456 4294967295#32 := by kernel_rfl
+  have s78 : frames.snap 78 = (frames.snap 77).write32 1623460 1#32 := by kernel_rfl
+  have s79 : frames.snap 79 = (frames.snap 78).write64 1623464 4296592224#64 := by kernel_rfl
+  have s80 : frames.snap 80 = (frames.snap 79).write64 1623472 7120849618337796#64 := by kernel_rfl
+  have s81 : frames.snap 81 = (frames.snap 80).write64 1623480 121380070752258#64 := by kernel_rfl
+  have s82 : frames.snap 82 = (frames.snap 81).write64 1623488 1095216660480#64 := by kernel_rfl
+  have s83 : frames.snap 83 = (frames.snap 82).write64 1623496 21333#64 := by kernel_rfl
+  have s84 : frames.snap 84 = (frames.snap 83).write64 1623504 1047928#64 := by kernel_rfl
+  have s85 : frames.snap 85 = (frames.snap 84).write64 1623512 0#64 := by kernel_rfl
+  have s86 : frames.snap 86 = (frames.snap 85).write64 1623520 0#64 := by kernel_rfl
+  have s87 : frames.snap 87 = (frames.snap 86).write64 1623528 545462508896#64 := by kernel_rfl
+  have s88 : frames.snap 88 = (frames.snap 87).write64 1623536 382252089367#64 := by kernel_rfl
+  have s89 : frames.snap 89 = (frames.snap 88).write64 1623544 0#64 := by kernel_rfl
+  constructor
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1048000+8 ≤ 1638400)
+        (fit 78))]
+    simp (disch := decide) only [s78, s77, s76, s75, s74, s73, s72, s71, s70,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1048000+8 ≤ 1638400)
+      (fit 69))]
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1048008+8 ≤ 1638400)
+        (fit 79))]
+    simp (disch := decide) only [s79, s78, s77, s76, s75, s74, s73, s72, s71, s70, s69,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1048008+8 ≤ 1638400)
+      (fit 68))]
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1048016+8 ≤ 1638400)
+        (fit 80))]
+    simp (disch := decide) only [s80, s79, s78, s77, s76, s75, s74, s73, s72, s71, s70, s69, s68,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1048016+8 ≤ 1638400)
+      (fit 67))]
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1048024+8 ≤ 1638400)
+        (fit 81))]
+    simp (disch := decide) only [s81, s80, s79, s78, s77, s76, s75, s74, s73, s72, s71, s70, s69, s68, s67,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1048024+8 ≤ 1638400)
+      (fit 66))]
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1048032+8 ≤ 1638400)
+        (fit 82))]
+    simp (disch := decide) only [s82, s81, s80, s79, s78, s77, s76, s75, s74, s73, s72, s71, s70, s69, s68, s67, s66,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1048032+8 ≤ 1638400)
+      (fit 65))]
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1048040+8 ≤ 1638400)
+        (fit 83))]
+    simp (disch := decide) only [s83, s82, s81, s80, s79, s78, s77, s76, s75, s74, s73, s72, s71, s70, s69, s68, s67, s66, s65,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1048040+8 ≤ 1638400)
+      (fit 64))]
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1047952+8 ≤ 1638400)
+        (fit 84))]
+    simp (disch := decide) only [s84, s83, s82, s81, s80, s79, s78, s77, s76, s75, s74, s73, s72, s71,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1047952+8 ≤ 1638400)
+      (fit 70))]
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1047960+8 ≤ 1638400)
+        (fit 85))]
+    simp (disch := decide) only [s85, s84, s83, s82, s81, s80, s79, s78, s77, s76, s75, s74, s73, s72,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1047960+8 ≤ 1638400)
+      (fit 71))]
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1047968+8 ≤ 1638400)
+        (fit 86))]
+    simp (disch := decide) only [s86, s85, s84, s83, s82, s81, s80, s79, s78, s77, s76, s75, s74, s73,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1047968+8 ≤ 1638400)
+      (fit 72))]
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1047976+8 ≤ 1638400)
+        (fit 87))]
+    simp (disch := decide) only [s87, s86, s85, s84, s83, s82, s81, s80, s79, s78, s77, s76, s75, s74,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1047976+8 ≤ 1638400)
+      (fit 73))]
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1047984+8 ≤ 1638400)
+        (fit 88))]
+    simp (disch := decide) only [s88, s87, s86, s85, s84, s83, s82, s81, s80, s79, s78, s77, s76, s75,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1047984+8 ≤ 1638400)
+      (fit 74))]
+  · rw [Mem.load32_eq_some (Nat.le_trans (by decide : 1047992+4 ≤ 1638400)
+        (fit 89))]
+    simp (disch := decide) only [s89, s88, s87, s86, s85, s84, s83, s82, s81, s80, s79, s78, s77, s76,
+      Mem.read32_write32_disjoint, Mem.read32_write64_disjoint]
+    rw [Mem.read32_write32_same (Nat.le_trans (by decide : 1047992+4 ≤ 1638400)
+      (fit 75))]
+
+  · have s90 : frames.snap 90 = (frames.snap 89).write32 1623552 0#32 := by kernel_rfl
+    have s91 : frames.snap 91 = (frames.snap 90).write32 1623556 4294967295#32 := by kernel_rfl
+    have s92 : frames.snap 92 = (frames.snap 91).copied 1623560 1048288 92 := by kernel_rfl
+    have keep : (frames.snap 92).read32 1623456 = (frames.snap 91).read32 1623456 := by
+      apply Mem.read32_congr
+      intro i hi
+      have bound := fit 91
+      rw [s92, Mem.byte_copied _ _ _ _ _ (by omega) (by omega), ite_eq_right (by omega)]
+    rw [Mem.load32_eq_some (Nat.le_trans (by decide : 1623456+4 ≤ 1638400) (fit 92)), keep]
+    simp (disch := decide) only [s91, s90, s89, s88, s87, s86, s85, s84, s83, s82, s81, s80,
+      s79, s78, s77, Mem.read32_write32_disjoint, Mem.read32_write64_disjoint]
+    rw [Mem.read32_write32_same (Nat.le_trans (by decide : 1623456+4 ≤ 1638400) (fit 76))]
+
+#print axioms savedReads
+
+/-- The two preceding transfers only read the temporary words written by
+    the current invocation. Function 661 does not touch either record. -/
+structure TemporaryReads {found : Mem} (frames : Frames found) : Prop where
+  load64_n37_12 : Mem.load64 (frames.snap 57) 1048048 = some 4296592224#64
+  load64_n37_14 : Mem.load64 (frames.snap 58) 1048056 = some 7120849618337796#64
+  load64_n37_16 : Mem.load64 (frames.snap 59) 1048064 = some 121380070752258#64
+  load64_n37_18 : Mem.load64 (frames.snap 60) 1048072 = some 1095216660480#64
+  load64_n37_20 : Mem.load64 (frames.snap 61) 1048080 = some 21333#64
+  load64_n37_22 : Mem.load64 (frames.snap 62) 1048088 = some 1047928#64
+  load64_n39_0 : Mem.load64 (frames.snap 64) 1048184 = some 1047928#64
+  load64_n39_2 : Mem.load64 (frames.snap 65) 1048176 = some 21333#64
+  load64_n39_4 : Mem.load64 (frames.snap 66) 1048168 = some 1095216660480#64
+  load64_n39_6 : Mem.load64 (frames.snap 67) 1048160 = some 121380070752258#64
+  load64_n39_8 : Mem.load64 (frames.snap 68) 1048152 = some 7120849618337796#64
+  load64_n39_10 : Mem.load64 (frames.snap 69) 1048144 = some 4296592224#64
+  load64_n39_12 : Mem.load64 (frames.snap 70) 1048096 = some 0#64
+  load64_n39_14 : Mem.load64 (frames.snap 71) 1048104 = some 0#64
+  load64_n39_16 : Mem.load64 (frames.snap 72) 1048112 = some 545462508896#64
+  load64_n39_18 : Mem.load64 (frames.snap 73) 1048120 = some 382252089367#64
+  load64_n39_20 : Mem.load64 (frames.snap 74) 1048128 = some 0#64
+  load32_n39_22 : Mem.load32 (frames.snap 75) 1048136 = some 0#32
+
+theorem temporaryReads {found : Mem} (frames : Frames found) : TemporaryReads frames := by
+  have fit (i : Nat) : 1638400 ≤ (frames.snap i).size := (frames.timeline i).fit
+  have s46 : frames.snap 46 = (frames.snap 45).write64 1048048 4296592224#64 := by kernel_rfl
+  have s47 : frames.snap 47 = (frames.snap 46).write64 1048056 7120849618337796#64 := by kernel_rfl
+  have s48 : frames.snap 48 = (frames.snap 47).write64 1048064 121380070752258#64 := by kernel_rfl
+  have s49 : frames.snap 49 = (frames.snap 48).write64 1048072 1095216660480#64 := by kernel_rfl
+  have s50 : frames.snap 50 = (frames.snap 49).write64 1048080 21333#64 := by kernel_rfl
+  have s51 : frames.snap 51 = (frames.snap 50).write64 1048088 1047928#64 := by kernel_rfl
+  have s52 : frames.snap 52 = (frames.snap 51).write32 1048136 0#32 := by kernel_rfl
+  have s53 : frames.snap 53 = (frames.snap 52).write64 1048128 0#64 := by kernel_rfl
+  have s54 : frames.snap 54 = (frames.snap 53).write64 1048120 382252089367#64 := by kernel_rfl
+  have s55 : frames.snap 55 = (frames.snap 54).write64 1048112 545462508896#64 := by kernel_rfl
+  have s56 : frames.snap 56 = (frames.snap 55).write64 1048104 0#64 := by kernel_rfl
+  have s57 : frames.snap 57 = (frames.snap 56).write64 1048096 0#64 := by kernel_rfl
+  have s58 : frames.snap 58 = (frames.snap 57).write64 1048144 4296592224#64 := by kernel_rfl
+  have s59 : frames.snap 59 = (frames.snap 58).write64 1048152 7120849618337796#64 := by kernel_rfl
+  have s60 : frames.snap 60 = (frames.snap 59).write64 1048160 121380070752258#64 := by kernel_rfl
+  have s61 : frames.snap 61 = (frames.snap 60).write64 1048168 1095216660480#64 := by kernel_rfl
+  have s62 : frames.snap 62 = (frames.snap 61).write64 1048176 21333#64 := by kernel_rfl
+  have s63 : frames.snap 63 = (frames.snap 62).write64 1048184 1047928#64 := by kernel_rfl
+  have s64 : frames.snap 64 = frames.snap 63 := by kernel_rfl
+  have s65 : frames.snap 65 = (frames.snap 64).write64 1048040 1047928#64 := by kernel_rfl
+  have s66 : frames.snap 66 = (frames.snap 65).write64 1048032 21333#64 := by kernel_rfl
+  have s67 : frames.snap 67 = (frames.snap 66).write64 1048024 1095216660480#64 := by kernel_rfl
+  have s68 : frames.snap 68 = (frames.snap 67).write64 1048016 121380070752258#64 := by kernel_rfl
+  have s69 : frames.snap 69 = (frames.snap 68).write64 1048008 7120849618337796#64 := by kernel_rfl
+  have s70 : frames.snap 70 = (frames.snap 69).write64 1048000 4296592224#64 := by kernel_rfl
+  have s71 : frames.snap 71 = (frames.snap 70).write64 1047952 0#64 := by kernel_rfl
+  have s72 : frames.snap 72 = (frames.snap 71).write64 1047960 0#64 := by kernel_rfl
+  have s73 : frames.snap 73 = (frames.snap 72).write64 1047968 545462508896#64 := by kernel_rfl
+  have s74 : frames.snap 74 = (frames.snap 73).write64 1047976 382252089367#64 := by kernel_rfl
+  have s75 : frames.snap 75 = (frames.snap 74).write64 1047984 0#64 := by kernel_rfl
+  constructor
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1048048+8 ≤ 1638400) (fit 57))]
+    simp (disch := decide) only [s57, s56, s55, s54, s53, s52, s51, s50, s49, s48, s47, s46,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1048048+8 ≤ 1638400) (fit 45))]
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1048056+8 ≤ 1638400) (fit 58))]
+    simp (disch := decide) only [s58, s57, s56, s55, s54, s53, s52, s51, s50, s49, s48, s47,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1048056+8 ≤ 1638400) (fit 46))]
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1048064+8 ≤ 1638400) (fit 59))]
+    simp (disch := decide) only [s59, s58, s57, s56, s55, s54, s53, s52, s51, s50, s49, s48,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1048064+8 ≤ 1638400) (fit 47))]
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1048072+8 ≤ 1638400) (fit 60))]
+    simp (disch := decide) only [s60, s59, s58, s57, s56, s55, s54, s53, s52, s51, s50, s49,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1048072+8 ≤ 1638400) (fit 48))]
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1048080+8 ≤ 1638400) (fit 61))]
+    simp (disch := decide) only [s61, s60, s59, s58, s57, s56, s55, s54, s53, s52, s51, s50,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1048080+8 ≤ 1638400) (fit 49))]
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1048088+8 ≤ 1638400) (fit 62))]
+    simp (disch := decide) only [s62, s61, s60, s59, s58, s57, s56, s55, s54, s53, s52, s51,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1048088+8 ≤ 1638400) (fit 50))]
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1048184+8 ≤ 1638400) (fit 64))]
+    simp (disch := decide) only [s64, s63,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1048184+8 ≤ 1638400) (fit 62))]
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1048176+8 ≤ 1638400) (fit 65))]
+    simp (disch := decide) only [s65, s64, s63, s62,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1048176+8 ≤ 1638400) (fit 61))]
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1048168+8 ≤ 1638400) (fit 66))]
+    simp (disch := decide) only [s66, s65, s64, s63, s62, s61,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1048168+8 ≤ 1638400) (fit 60))]
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1048160+8 ≤ 1638400) (fit 67))]
+    simp (disch := decide) only [s67, s66, s65, s64, s63, s62, s61, s60,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1048160+8 ≤ 1638400) (fit 59))]
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1048152+8 ≤ 1638400) (fit 68))]
+    simp (disch := decide) only [s68, s67, s66, s65, s64, s63, s62, s61, s60, s59,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1048152+8 ≤ 1638400) (fit 58))]
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1048144+8 ≤ 1638400) (fit 69))]
+    simp (disch := decide) only [s69, s68, s67, s66, s65, s64, s63, s62, s61, s60, s59, s58,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1048144+8 ≤ 1638400) (fit 57))]
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1048096+8 ≤ 1638400) (fit 70))]
+    simp (disch := decide) only [s70, s69, s68, s67, s66, s65, s64, s63, s62, s61, s60, s59, s58, s57,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1048096+8 ≤ 1638400) (fit 56))]
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1048104+8 ≤ 1638400) (fit 71))]
+    simp (disch := decide) only [s71, s70, s69, s68, s67, s66, s65, s64, s63, s62, s61, s60, s59, s58, s57, s56,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1048104+8 ≤ 1638400) (fit 55))]
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1048112+8 ≤ 1638400) (fit 72))]
+    simp (disch := decide) only [s72, s71, s70, s69, s68, s67, s66, s65, s64, s63, s62, s61, s60, s59, s58, s57, s56, s55,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1048112+8 ≤ 1638400) (fit 54))]
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1048120+8 ≤ 1638400) (fit 73))]
+    simp (disch := decide) only [s73, s72, s71, s70, s69, s68, s67, s66, s65, s64, s63, s62, s61, s60, s59, s58, s57, s56, s55, s54,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1048120+8 ≤ 1638400) (fit 53))]
+  · rw [Mem.load64_eq_some (Nat.le_trans (by decide : 1048128+8 ≤ 1638400) (fit 74))]
+    simp (disch := decide) only [s74, s73, s72, s71, s70, s69, s68, s67, s66, s65, s64, s63, s62, s61, s60, s59, s58, s57, s56, s55, s54, s53,
+      Mem.read64_write32_disjoint, Mem.read64_write64_disjoint]
+    rw [Mem.read64_write64_same (Nat.le_trans (by decide : 1048128+8 ≤ 1638400) (fit 52))]
+  · rw [Mem.load32_eq_some (Nat.le_trans (by decide : 1048136+4 ≤ 1638400) (fit 75))]
+    simp (disch := decide) only [s75, s74, s73, s72, s71, s70, s69, s68, s67, s66, s65, s64, s63, s62, s61, s60, s59, s58, s57, s56, s55, s54, s53, s52,
+      Mem.read32_write32_disjoint, Mem.read32_write64_disjoint]
+    rw [Mem.read32_write32_same (Nat.le_trans (by decide : 1048136+4 ≤ 1638400) (fit 51))]
+
+#print axioms temporaryReads
+
 structure Inputs {σ : Type} (host : Host σ) (fuel : Nat) (found mem : Mem) (w w' : World σ) where
   frames : Frames found
   f43_n4_3 : f43 host (fuel+11) (frames.snap 6) w 1047792#32 0#32 1048192#32 1049237#32 1048048#32 =
@@ -387,41 +651,36 @@ structure Inputs {σ : Type} (host : Host σ) (fuel : Nat) (found mem : Mem) (w 
   load64_n37_6 : Mem.load64 (frames.snap 54) 1048260 = some 545462508896#64
   load64_n37_8 : Mem.load64 (frames.snap 55) 1048252 = some 0#64
   load64_n37_10 : Mem.load64 (frames.snap 56) 1048244 = some 0#64
-  load64_n37_12 : Mem.load64 (frames.snap 57) 1048048 = some 4296592224#64
-  load64_n37_14 : Mem.load64 (frames.snap 58) 1048056 = some 7120849618337796#64
-  load64_n37_16 : Mem.load64 (frames.snap 59) 1048064 = some 121380070752258#64
-  load64_n37_18 : Mem.load64 (frames.snap 60) 1048072 = some 1095216660480#64
-  load64_n37_20 : Mem.load64 (frames.snap 61) 1048080 = some 21333#64
-  load64_n37_22 : Mem.load64 (frames.snap 62) 1048088 = some 1047928#64
-  f661_n37_24 : f661 host (fuel+11) (frames.snap 63) w' 1047792#32 0#32 1047856#32 1047928#32 =
-    .ok [.i32 1#32] ⟨frames.snap 64, [.i32 1047792#32, .i32 0#32], w'⟩
-  load64_n39_0 : Mem.load64 (frames.snap 64) 1048184 = some 1047928#64
-  load64_n39_2 : Mem.load64 (frames.snap 65) 1048176 = some 21333#64
-  load64_n39_4 : Mem.load64 (frames.snap 66) 1048168 = some 1095216660480#64
-  load64_n39_6 : Mem.load64 (frames.snap 67) 1048160 = some 121380070752258#64
-  load64_n39_8 : Mem.load64 (frames.snap 68) 1048152 = some 7120849618337796#64
-  load64_n39_10 : Mem.load64 (frames.snap 69) 1048144 = some 4296592224#64
-  load64_n39_12 : Mem.load64 (frames.snap 70) 1048096 = some 0#64
-  load64_n39_14 : Mem.load64 (frames.snap 71) 1048104 = some 0#64
-  load64_n39_16 : Mem.load64 (frames.snap 72) 1048112 = some 545462508896#64
-  load64_n39_18 : Mem.load64 (frames.snap 73) 1048120 = some 382252089367#64
-  load64_n39_20 : Mem.load64 (frames.snap 74) 1048128 = some 0#64
-  load32_n39_22 : Mem.load32 (frames.snap 75) 1048136 = some 0#32
+  load8_lang_1047856 : Mem.load8 (frames.snap 63) 1047856 = some 101#8
+  load8_lang_1047857 : Mem.load8 (frames.snap 63) 1047857 = some 110#8
+  load8_lang_1047858 : Mem.load8 (frames.snap 63) 1047858 = some 0#8
+  load8_lang_1047859 : Mem.load8 (frames.snap 63) 1047859 = some 0#8
+  load8_lang_1047860 : Mem.load8 (frames.snap 63) 1047860 = some 0#8
+  load8_lang_1047861 : Mem.load8 (frames.snap 63) 1047861 = some 0#8
+  load8_lang_1047862 : Mem.load8 (frames.snap 63) 1047862 = some 0#8
+  load8_lang_1047863 : Mem.load8 (frames.snap 63) 1047863 = some 0#8
+  load8_lang_1047864 : Mem.load8 (frames.snap 63) 1047864 = some 255#8
+  load8_lang_1047868 : Mem.load8 (frames.snap 63) 1047868 = some 85#8
+  load8_lang_1047869 : Mem.load8 (frames.snap 63) 1047869 = some 83#8
+  load8_lang_1047870 : Mem.load8 (frames.snap 63) 1047870 = some 0#8
+  load8_lang_1047871 : Mem.load8 (frames.snap 63) 1047871 = some 0#8
+  load32_lang_1047872 : Mem.load32 (frames.snap 63) 1047872 = some 0#32
+  load8_lang_1047928 : Mem.load8 (frames.snap 63) 1047928 = some 101#8
+  load8_lang_1047929 : Mem.load8 (frames.snap 63) 1047929 = some 110#8
+  load8_lang_1047930 : Mem.load8 (frames.snap 63) 1047930 = some 0#8
+  load8_lang_1047931 : Mem.load8 (frames.snap 63) 1047931 = some 0#8
+  load8_lang_1047932 : Mem.load8 (frames.snap 63) 1047932 = some 0#8
+  load8_lang_1047933 : Mem.load8 (frames.snap 63) 1047933 = some 0#8
+  load8_lang_1047934 : Mem.load8 (frames.snap 63) 1047934 = some 0#8
+  load8_lang_1047935 : Mem.load8 (frames.snap 63) 1047935 = some 0#8
+  load8_lang_1047936 : Mem.load8 (frames.snap 63) 1047936 = some 255#8
+  load8_lang_1047940 : Mem.load8 (frames.snap 63) 1047940 = some 85#8
+  load8_lang_1047941 : Mem.load8 (frames.snap 63) 1047941 = some 83#8
+  load8_lang_1047942 : Mem.load8 (frames.snap 63) 1047942 = some 0#8
+  load8_lang_1047943 : Mem.load8 (frames.snap 63) 1047943 = some 0#8
+  load32_lang_1047944 : Mem.load32 (frames.snap 63) 1047944 = some 0#32
   load32_n41_0 : Mem.load32 (frames.snap 76) 1623456 = some 0#32
   load32_n41_2 : Mem.load32 (frames.snap 77) 1623460 = some 4294967295#32
-  load64_n43_1 : Mem.load64 (frames.snap 78) 1048000 = some 4296592224#64
-  load64_n43_3 : Mem.load64 (frames.snap 79) 1048008 = some 7120849618337796#64
-  load64_n43_5 : Mem.load64 (frames.snap 80) 1048016 = some 121380070752258#64
-  load64_n43_7 : Mem.load64 (frames.snap 81) 1048024 = some 1095216660480#64
-  load64_n43_9 : Mem.load64 (frames.snap 82) 1048032 = some 21333#64
-  load64_n43_11 : Mem.load64 (frames.snap 83) 1048040 = some 1047928#64
-  load64_n43_13 : Mem.load64 (frames.snap 84) 1047952 = some 0#64
-  load64_n43_15 : Mem.load64 (frames.snap 85) 1047960 = some 0#64
-  load64_n43_17 : Mem.load64 (frames.snap 86) 1047968 = some 545462508896#64
-  load64_n43_19 : Mem.load64 (frames.snap 87) 1047976 = some 382252089367#64
-  load64_n43_21 : Mem.load64 (frames.snap 88) 1047984 = some 0#64
-  load32_n43_23 : Mem.load32 (frames.snap 89) 1047992 = some 0#32
-  load32_n43_27 : Mem.load32 (frames.snap 92) 1623456 = some 4294967295#32
   load32_n43_29 : Mem.load32 (frames.snap 93) 1047944 = some 0#32
   load32_n46_0 : Mem.load32 (frames.snap 93) 1623952 = some 0#32
   load32_n49_0 : Mem.load32 (frames.snap 93) 1047804 = some 3#32
@@ -953,30 +1212,80 @@ theorem step36 (h : Inputs host fuel found mem w w') :
     h.load64_n36_15, h.store64_n36_16, h.load64_n36_17, h.store64_n36_18,
     h.load64_n36_19, h.store64_n36_20, h.load32_n36_21
 
+/-- The two language identifiers have the same language and region,
+    no explicit script and no variants. The comparison returns true
+    without writing memory, so snapshot 64 is exactly snapshot 63. -/
+theorem language_equal (h : Inputs host fuel found mem w w') :
+    f661 host (fuel+11) (h.snap 63) w' 1047792#32 0#32 1047856#32 1047928#32 =
+    .ok [.i32 1#32] ⟨h.snap 64, [.i32 1047792#32, .i32 0#32], w'⟩ := by
+  have same : h.snap 64 = h.snap 63 := by kernel_rfl
+  rw [same]
+  followLocale @CatLanguageLift.language.eq_succ,
+    @CatLanguageLift.language.n0.eq,
+    @CatLanguageLift.language.n1.eq,
+    @CatLanguageLift.language.n2.eq,
+    @CatLanguageLift.language.n3.eq,
+    @CatLanguageLift.language.n5.eq,
+    @CatLanguageLift.language.n6.eq,
+    @CatLanguageLift.language.n7.eq,
+    @CatLanguageLift.language.n8.eq,
+    h.load8_lang_1047856,
+    h.load8_lang_1047857,
+    h.load8_lang_1047858,
+    h.load8_lang_1047859,
+    h.load8_lang_1047860,
+    h.load8_lang_1047861,
+    h.load8_lang_1047862,
+    h.load8_lang_1047863,
+    h.load8_lang_1047864,
+    h.load8_lang_1047868,
+    h.load8_lang_1047869,
+    h.load8_lang_1047870,
+    h.load8_lang_1047871,
+    h.load32_lang_1047872,
+    h.load8_lang_1047928,
+    h.load8_lang_1047929,
+    h.load8_lang_1047930,
+    h.load8_lang_1047931,
+    h.load8_lang_1047932,
+    h.load8_lang_1047933,
+    h.load8_lang_1047934,
+    h.load8_lang_1047935,
+    h.load8_lang_1047936,
+    h.load8_lang_1047940,
+    h.load8_lang_1047941,
+    h.load8_lang_1047942,
+    h.load8_lang_1047943,
+    h.load32_lang_1047944
+
+#print axioms language_equal
+
 theorem step37 (h : Inputs host fuel found mem w w') :
     f105.n37 host (fuel+11) (h.snap 51) w' 1047792#32 0#32 1048432#32 4294967295#32
       5#32 1047792#32 101#32 1#32 0#64 0#64 1624704#32 0#32 0#32 =
     f105.n39 host (fuel+11) (h.snap 64) w' 1047792#32 0#32 1048432#32 4294967295#32
       5#32 1047792#32 101#32 1#32 0#64 0#64 1624704#32 0#32 0#32 := by
+  have tmp := temporaryReads h.frames
   followLocale @f105.n37.eq, h.load32_n37_0, h.store32_n37_1, h.load64_n37_2,
     h.store64_n37_3, h.load64_n37_4, h.store64_n37_5, h.load64_n37_6,
     h.store64_n37_7, h.load64_n37_8, h.store64_n37_9, h.load64_n37_10,
-    h.store64_n37_11, h.load64_n37_12, h.store64_n37_13, h.load64_n37_14,
-    h.store64_n37_15, h.load64_n37_16, h.store64_n37_17, h.load64_n37_18,
-    h.store64_n37_19, h.load64_n37_20, h.store64_n37_21, h.load64_n37_22,
-    h.store64_n37_23, h.f661_n37_24
+    h.store64_n37_11, tmp.load64_n37_12, h.store64_n37_13, tmp.load64_n37_14,
+    h.store64_n37_15, tmp.load64_n37_16, h.store64_n37_17, tmp.load64_n37_18,
+    h.store64_n37_19, tmp.load64_n37_20, h.store64_n37_21, tmp.load64_n37_22,
+    h.store64_n37_23, language_equal h
 
 theorem step39 (h : Inputs host fuel found mem w w') :
     f105.n39 host (fuel+11) (h.snap 64) w' 1047792#32 0#32 1048432#32 4294967295#32
       5#32 1047792#32 101#32 1#32 0#64 0#64 1624704#32 0#32 0#32 =
     f105.n41 host (fuel+11) (h.snap 76) w' 1047792#32 0#32 1048432#32 4294967295#32
       5#32 1047792#32 101#32 1#32 0#64 0#64 4294967295#32 0#32 0#32 := by
-  followLocale @f105.n39.eq, h.load64_n39_0, h.store64_n39_1, h.load64_n39_2,
-    h.store64_n39_3, h.load64_n39_4, h.store64_n39_5, h.load64_n39_6,
-    h.store64_n39_7, h.load64_n39_8, h.store64_n39_9, h.load64_n39_10,
-    h.store64_n39_11, h.load64_n39_12, h.store64_n39_13, h.load64_n39_14,
-    h.store64_n39_15, h.load64_n39_16, h.store64_n39_17, h.load64_n39_18,
-    h.store64_n39_19, h.load64_n39_20, h.store64_n39_21, h.load32_n39_22,
+  have tmp := temporaryReads h.frames
+  followLocale @f105.n39.eq, tmp.load64_n39_0, h.store64_n39_1, tmp.load64_n39_2,
+    h.store64_n39_3, tmp.load64_n39_4, h.store64_n39_5, tmp.load64_n39_6,
+    h.store64_n39_7, tmp.load64_n39_8, h.store64_n39_9, tmp.load64_n39_10,
+    h.store64_n39_11, tmp.load64_n39_12, h.store64_n39_13, tmp.load64_n39_14,
+    h.store64_n39_15, tmp.load64_n39_16, h.store64_n39_17, tmp.load64_n39_18,
+    h.store64_n39_19, tmp.load64_n39_20, h.store64_n39_21, tmp.load32_n39_22,
     h.store32_n39_23
 
 theorem step41 (h : Inputs host fuel found mem w w') :
@@ -991,14 +1300,15 @@ theorem step43 (h : Inputs host fuel found mem w w') :
       4294967295#32 1047792#32 101#32 1#32 0#64 0#64 4294967295#32 0#32 0#32 =
     f105.n46 host (fuel+11) (h.snap 93) w' 1047792#32 0#32 1048432#32 4294967295#32
       0#32 1047792#32 101#32 1#32 0#64 0#64 4294967295#32 0#32 0#32 := by
-  followLocale @f105.n43.eq, h.store32_n43_0, h.load64_n43_1, h.store64_n43_2,
-    h.load64_n43_3, h.store64_n43_4, h.load64_n43_5, h.store64_n43_6,
-    h.load64_n43_7, h.store64_n43_8, h.load64_n43_9, h.store64_n43_10,
-    h.load64_n43_11, h.store64_n43_12, h.load64_n43_13, h.store64_n43_14,
-    h.load64_n43_15, h.store64_n43_16, h.load64_n43_17, h.store64_n43_18,
-    h.load64_n43_19, h.store64_n43_20, h.load64_n43_21, h.store64_n43_22,
-    h.load32_n43_23, h.store32_n43_24, h.store32_n43_25, h.copy_n43_26,
-    h.load32_n43_27, h.store32_n43_28, h.load32_n43_29
+  have saved := savedReads h.frames
+  followLocale @f105.n43.eq, h.store32_n43_0, saved.load64_n43_1, h.store64_n43_2,
+    saved.load64_n43_3, h.store64_n43_4, saved.load64_n43_5, h.store64_n43_6,
+    saved.load64_n43_7, h.store64_n43_8, saved.load64_n43_9, h.store64_n43_10,
+    saved.load64_n43_11, h.store64_n43_12, saved.load64_n43_13, h.store64_n43_14,
+    saved.load64_n43_15, h.store64_n43_16, saved.load64_n43_17, h.store64_n43_18,
+    saved.load64_n43_19, h.store64_n43_20, saved.load64_n43_21, h.store64_n43_22,
+    saved.load32_n43_23, h.store32_n43_24, h.store32_n43_25, h.copy_n43_26,
+    saved.load32_n43_27, h.store32_n43_28, h.load32_n43_29
 
 theorem step46 (h : Inputs host fuel found mem w w') :
     f105.n46 host (fuel+11) (h.snap 93) w' 1047792#32 0#32 1048432#32 4294967295#32

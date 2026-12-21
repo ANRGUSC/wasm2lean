@@ -86,7 +86,7 @@ function localePlan() {
   const steps = [null], loads = new Map();
   for (const [, i, rhs] of src.matchAll(/^  let m(\d+) := (.+)$/gm)) {
     assert.equal(+i, steps.length);
-    if (rhs === 'h.after' + i) { steps.push(null); continue; }
+    if (rhs === 'h.after' + i || (+i === 64 && rhs === 'm63')) { steps.push(null); continue; }
     const op = /^m(\d+)\.(put8|put16|put32|put64|move) (\d+) (\d+)(?:#(\d+)| (\d+) \(by decide\) \(by decide\))$/.exec(rhs);
     assert.ok(op, rhs);
     const [, prev, action, addr, value, width, length] = op;
@@ -110,15 +110,31 @@ function localePlan() {
     });
   }
   const count = [...loads.values()].flat().length;
-  assert.equal(count, 83);
+  assert.equal(count, 111);
   assert.equal(count, [...src.matchAll(/^  load\w+ : Mem\.load/gm)].length);
   return { steps, loads, count };
 }
-// The same check for the applet. The two forms of the last option state
-// correspond to an observed helper return and its derived memory expression.
+// Collect the direct applet reads and the three nested sets of layout facts.
+// Every collected read must be matched by a state observed in the guest.
 function appletPlan() {
   const source = readFileSync(new URL('./CatAppletPrefix.lean', import.meta.url), 'utf8');
-  const input = source.split('structure Inputs ')[1].split('\n\n')[0];
+  const free = readFileSync(new URL('./CatAppletFree.lean', import.meta.url), 'utf8');
+  const names = readFileSync(new URL('./CatAppletName.lean', import.meta.url), 'utf8');
+  const direct = source.split('structure Inputs ')[1].split('\n\n')[0]
+    .replace(/: (allocated|parsed)\.load(\d+) /g, ': Mem.load$2 $1 ');
+  const nested = [];
+  for (const [type, state, count] of [['Copied', 'allocated', 3], ['Parsed', 'parsed', 6]]) {
+    assert.ok(direct.includes('CatAppletFree.' + type + ' ' + state));
+    const fields = free.split('structure ' + type + ' ')[1].split('\n\n')[0];
+    const reads = fields.match(/m\.load32 \d+ = some \d+#32/g);
+    assert.equal(reads.length, count);
+    for (const read of reads) nested.push('  heap : ' + read.replace('m.load32', 'Mem.load32 ' + state));
+  }
+  assert.ok(direct.includes('CatAppletName.bytes allocated'));
+  const name = names.split('def bytes ')[1].split('\n\n')[0].match(/m\.load8 \d+ = some \d+#8/g);
+  assert.equal(name.length, 3);
+  for (const read of name) nested.push('  byte : ' + read.replace('m.load8', 'Mem.load8 allocated'));
+  const input = [direct, ...nested].join('\n');
   const loads = new Map();
   for (const [, width, expr, addr, value, suffix] of input.matchAll(
     /^  \w+ : Mem\.load(\d+) (.+) (\d+) = some (\d+)#(\d+)$/gm)) {
@@ -131,7 +147,7 @@ function appletPlan() {
     });
   }
   const count = [...loads.values()].flat().length;
-  assert.ok(count > 0);
+  assert.equal(count, 58);
   assert.equal(count, [...input.matchAll(/^  \w+ : Mem\.load/gm)].length);
   const steps = new Map();
   for (const [, name, body] of source.matchAll(/^def (\w+) \(m : Mem\) : Mem :=\n((?:  .+\n)+)/gm)) {
@@ -158,7 +174,21 @@ function appletPlan() {
     [0x163d, ['flag13', 'options', 'lineHead', 'lineTail', 'iterator']],
     [0x1a18, ['(typed (iterator flag13))']],
   ]);
-  return { loads, steps, regions, count };
+  // Replay all three allocator traces, including reads of newly written headers.
+  const traces = new Map();
+  for (const address of [1658992, 1624688, 1669904]) {
+    const body = free.split('def t816_' + address + ' : Trace :=')[1].split('\n\n')[0];
+    const ops = [...body.matchAll(/\.(read|write) (\d+) (\d+)/g)];
+    assert.ok(ops.length > 0);
+    assert.equal(body.replace(/\.(read|write) \d+ \d+|\.seq|[()\s]/g, ''), '');
+    traces.set(address, m => {
+      for (const [, op, a, v] of ops) {
+        if (op === 'read') assert.equal(m.readUInt32LE(+a), +v, 'allocator read ' + a);
+        else m.writeUInt32LE(+v, +a);
+      }
+    });
+  }
+  return { loads, steps, regions, count, traces };
 }
 const applet = inspectApplet ? appletPlan() : undefined;
 function flagPlan() {
@@ -448,6 +478,7 @@ function run(mod, length) {
       read('(' + name + ' ' + base + ')');
     }
   }
+  let helperMemory, helperCalls = 0;
   let flagMemory, flagCalls = 0;
   let step = 0, segments = 0;
   function untilHelper() {
@@ -532,6 +563,22 @@ function run(mod, length) {
           assert.ok(stack.length >= args.length);
           const cut = stack.length - args.length;
           assert.deepEqual(stack.slice(cut), args, 'call operands at ' + at);
+          if ([0xaf5, 0x1346, 0x136c, 0x1441, 0x1466, 0x14d3c].includes(at)) {
+            helperMemory = snapshot();
+            if (target === 816) applet.traces.get(args[0])(helperMemory);
+            else if (target === 20) {
+              helperMemory.writeUInt32LE(3, 982348);
+              helperMemory.writeUInt32LE(1624688, 982344);
+              helperMemory.writeUInt8(9, 982340);
+              helperMemory.writeUInt32LE(3, 982336);
+              helperMemory.copyWithin(1048232, 982340, 982368);
+              helperMemory.writeUInt32LE(0, 982532);
+            } else if (target === 21) {
+              helperMemory.writeUInt32LE(3, 982536);
+              helperMemory.writeUInt32LE(1624688, 982532);
+              helperMemory.writeUInt32LE(0, 982528);
+            } else assert.equal(target, 661); // read-only language comparison
+          }
           if (target === 29) {
             flagMemory = snapshot();
             if (!flagCalls) for (const check of flagChecks) check(flagMemory);
@@ -555,6 +602,11 @@ function run(mod, length) {
           if (suspended.call.target === 29) {
             assert.ok(flagMemory.equals(new Uint8Array(memory.buffer)), 'flag memory at ' + at);
             flagCalls++;
+          }
+          if (helperMemory) {
+            assert.ok(helperMemory.equals(new Uint8Array(memory.buffer)), 'helper memory at ' + at);
+            helperCalls++;
+            helperMemory = undefined;
           }
           returned(at);
           assert.deepEqual(stack, [...suspended.base, ...suspended.results], 'call result at ' + at);
@@ -699,6 +751,7 @@ function run(mod, length) {
   }
   if (inspectApplet) {
     assert.equal(flagCalls, 13);
+    assert.equal(helperCalls, 6);
     assert.equal(appletReads, applet.count);
     assert.equal(appletSegments, applet.regions.size);
     assert.equal(step, locale.steps.length);
@@ -737,6 +790,7 @@ try {
   console.log(JSON.stringify({ digest, node: process.version, evidence: 'runtime only',
     preheaderHeapWords: heapWords.length,
     ...(inspectApplet ? { localeLoadChecks: locale.count, localeMemoryComparisons: localeOffsets.size,
+      helperMemoryComparisons: 6,
       flagLoadChecks: flagChecks.length, flagMemoryComparisons: 13,
       appletLoadPremises: applet.count, appletMemoryComparisons: applet.regions.size } : {}),
     wholeMemoryChecks: ['publishArguments', 'copyName', 'pathFrame', 'pathComponent', 'selectUtility', 'reserveDispatch', 'dispatchMemory', 'dropMem', 'beforeFree', 'finished'],

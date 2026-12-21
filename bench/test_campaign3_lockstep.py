@@ -4,7 +4,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from campaign3_lockstep import align, checked_axes, proof, shape, loop_headers
+from campaign3_lockstep import align, checked_axes, loop_headers, nested_rank_aux, proof, shape
 from campaign3_as_ranked_sweep import check_regressions
 
 
@@ -49,6 +49,19 @@ class SynthesisTests(unittest.TestCase):
         self.assertIn("B.f1.n1 host fuel lf mem w l0 g0", source)
         self.assertIn("B.f1.n3 host fuel lf k mem w l0 g0", source)
         self.assertIn("induction k with", source)
+
+    def test_fixed_inner_guard_needs_a_nonnegative_signed_limit(self):
+        eqs, _, params, _, _ = shape(nested_source(), "f1")
+        for literal in (0, 8, 2147483647, 2147483648, 4294967295):
+            eqs[".n3.eq_succ"] = ("", f"BitVec.slt l0 {literal}#32")
+            args = ("A.f1", eqs, params, "l1", "l2", "", "")
+            if literal < 2**31:
+                limit, proof_text = nested_rank_aux(*args)
+                self.assertEqual(limit, literal)
+                self.assertIn(f"max l1.toInt.toNat {literal} < fuel", proof_text)
+            else:
+                with self.assertRaisesRegex(ValueError, "negative"):
+                    nested_rank_aux(*args)
 
     def test_sibling_loops_are_not_nested(self):
         with self.assertRaisesRegex(ValueError, "expected nested loops"):
@@ -110,6 +123,10 @@ class SynthesisTests(unittest.TestCase):
                 "status": "conditional:kernel" if conditional else "proved:kernel",
                 "assumptions": ["signed inclusive upper bound < INT_MAX"] if conditional else []}})
         check_regressions(results)
+        with self.assertRaisesRegex(RuntimeError, "crc32"):
+            check_regressions(results, all_as_dev=True)
+        extras = [dict(results[0], identity=["a", "b", name, "looping"]) for name in ("adler", "crc32")]
+        check_regressions(results + extras, all_as_dev=True)
         with self.assertRaisesRegex(RuntimeError, "missing"):
             check_regressions(results[1:])
         with self.assertRaisesRegex(RuntimeError, "insertionSort"):

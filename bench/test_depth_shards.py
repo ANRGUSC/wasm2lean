@@ -6,6 +6,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from bench.campaign3_depth_shards import collect, validate_report
+from bench.campaign4_managed_depth import proposal, validate as validate_managed
 
 
 class ShardReceipts(unittest.TestCase):
@@ -51,6 +52,22 @@ class ShardReceipts(unittest.TestCase):
         (self.path / 'test.wasm').write_bytes(b'changed bytes')
         with self.assertRaises(ValueError):
             self.validate(self.report)
+
+    def test_managed_receipts_reject_plans_and_promotion(self):
+        data = bytes.fromhex('0061736d01000000 010401600000 030403000000 040401700001 '
+                             '0a1303 02000b 0900100041001100000b 040010010b')
+        module = dict(id='mod', prog='mod', cfg='test', sha256=sha256(data).hexdigest(), bytes=len(data))
+        base = dict(functions={str(i): dict(kind='loop-free', attempted=True, fuel=i+1) for i in range(3)})
+        plan, ml, _, _ = proposal(base, module, data)
+        with self.assertRaises(ValueError):
+            validate_managed(plan, base, module, data)
+        receipt = dict(plan, namespace=ml.name, conditional_budgets={'1': 2, '2': 3},
+                       audit=dict(theorems=4, axioms=['propext'], decode_axioms=[]))
+        validate_managed(receipt, base, module, data)
+        for change in (dict(direct=3, managed=0), dict(conditional_budgets={'1': 2, '2': 2}),
+                       dict(audit=dict(theorems=4, axioms=['sorryAx'], decode_axioms=[]))):
+            with self.assertRaises(ValueError):
+                validate_managed({**receipt, **change}, base, module, data)
 
     def test_incomplete_shard_set(self):
         with self.assertRaises(ValueError):

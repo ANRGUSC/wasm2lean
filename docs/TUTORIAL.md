@@ -1,9 +1,12 @@
 # From a C file to a proved property
 
-This walk-through takes one C file, compiles it to WebAssembly, and ends with theorems
-about the compiled binary that the Lean kernel has checked. Every command and every
-output below is replayed by `sh docs/tutorial/run.sh`, which fails if any of it stops
-being true; CI runs it on every push.
+This walk-through compiles one C file to WebAssembly and proves properties of
+the binary in Lean. CI runs `sh docs/tutorial/run.sh` on each push to check
+the verdicts and selected hypotheses. File sizes, proof counts and timings
+can vary with compiler and library versions.
+
+For a first proof without a C compiler, try the [example bundled with the
+wheel](../README.md#try-the-03-development-branch).
 
 What you need: Python 3.9 or later, Lean 4 through `elan` (the version in
 `lean/lean-toolchain`), and for this tutorial `clang` with the `wasm32` target and

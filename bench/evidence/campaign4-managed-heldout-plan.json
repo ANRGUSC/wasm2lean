@@ -1,0 +1,300 @@
+{
+  "commit": "38051ae34122a97d7cd24f7570d8a4af54cb56b1",
+  "direct": 598,
+  "managed": 132,
+  "managed_requires": "A host-managed table whose dispatch never returns .oof",
+  "mode": "planning-only",
+  "modules": [
+    {
+      "direct": 23,
+      "id": "rust/n_arith/rustc-O0",
+      "managed": 0,
+      "sha256": "093c0b5ecd1ef0da496baee1f670df4f7e951ae3a31b014ae617f3d37748ff1b",
+      "targets": 23,
+      "unresolved": []
+    },
+    {
+      "direct": 14,
+      "id": "rust/n_arith/rustc-O1",
+      "managed": 0,
+      "sha256": "ed3deb6540bcab706ed48775b21953120478c95d872356cedd61dee866cb6c26",
+      "targets": 14,
+      "unresolved": []
+    },
+    {
+      "direct": 14,
+      "id": "rust/n_arith/rustc-O3",
+      "managed": 0,
+      "sha256": "bb2c1bbb33476e3d1435be90d4d4e3575e31b43ca7208dc5c605eed5fd150434",
+      "targets": 14,
+      "unresolved": []
+    },
+    {
+      "direct": 10,
+      "id": "rust/n_arith/rustc-Os-lto",
+      "managed": 0,
+      "sha256": "3b96fe3418e1866cc7230ddcd8432b35dea0636afc1b26c49247fa9858845e72",
+      "targets": 10,
+      "unresolved": []
+    },
+    {
+      "direct": 9,
+      "id": "rust/n_arith/wopt-O3",
+      "managed": 0,
+      "sha256": "8c758d39a839b232be85f94778e77f859261ae9db9942fb8c442b37fd623a5cf",
+      "targets": 9,
+      "unresolved": []
+    },
+    {
+      "direct": 27,
+      "id": "rust/n_checksum/rustc-O0",
+      "managed": 1,
+      "sha256": "ec0efee4f772c060569c3048c28dec71c30d4e796c8e354c40aa8d1686408753",
+      "targets": 28,
+      "unresolved": []
+    },
+    {
+      "direct": 0,
+      "id": "rust/n_checksum/rustc-O1",
+      "managed": 0,
+      "sha256": "8e628a4d0daa71798e5f5c6b10cddc1b2e915f4cd65c3a9abe3b6d73805eebb6",
+      "targets": 0,
+      "unresolved": []
+    },
+    {
+      "direct": 1,
+      "id": "rust/n_checksum/rustc-O3",
+      "managed": 0,
+      "sha256": "1a687e7a91f250908512ef389bbecc3c50f4ca3063269295c6ad6b334d42f581",
+      "targets": 1,
+      "unresolved": []
+    },
+    {
+      "direct": 0,
+      "id": "rust/n_checksum/rustc-Os-lto",
+      "managed": 0,
+      "sha256": "623fcb853541f392154d4ae0e2bd521a44189bbc14cf2b1ac699167c146a0c95",
+      "targets": 0,
+      "unresolved": []
+    },
+    {
+      "direct": 7,
+      "id": "rust/n_checksum/wopt-O3",
+      "managed": 0,
+      "sha256": "d9c08c8fbfb186dc34b88f59163936afae45e3c035caed413e57ca66575dc8e4",
+      "targets": 7,
+      "unresolved": []
+    },
+    {
+      "direct": 8,
+      "id": "rust/n_gcd/rustc-O0",
+      "managed": 0,
+      "sha256": "9daec418556530809616b88c7a510d0c0b67829ff99df682ec82ec9509cf913a",
+      "targets": 8,
+      "unresolved": []
+    },
+    {
+      "direct": 4,
+      "id": "rust/n_gcd/rustc-O1",
+      "managed": 0,
+      "sha256": "be1d0fa19ecf8b7c109394a319a461d701fa6f2f912a04c0ba80b105f00f72a5",
+      "targets": 4,
+      "unresolved": []
+    },
+    {
+      "direct": 4,
+      "id": "rust/n_gcd/rustc-O3",
+      "managed": 0,
+      "sha256": "98bf18f0691c4c72634d96eaee145ac3e1813367a7198f25a48f921a395c78a2",
+      "targets": 4,
+      "unresolved": []
+    },
+    {
+      "direct": 2,
+      "id": "rust/n_gcd/rustc-Os-lto",
+      "managed": 0,
+      "sha256": "0f07df39cfb0f00c6dcdf39ce9d9362fa019dbcca3fa1f88e244a9af6f302651",
+      "targets": 2,
+      "unresolved": []
+    },
+    {
+      "direct": 6,
+      "id": "rust/n_gcd/wopt-O3",
+      "managed": 0,
+      "sha256": "fa710a644e2eaffaf0c0b27d8c3838ed3d7c40cb51a9b5383844b1616b4a86b9",
+      "targets": 6,
+      "unresolved": []
+    },
+    {
+      "direct": 23,
+      "id": "rust/n_traits/rustc-O0",
+      "managed": 4,
+      "sha256": "4cec195a40c732ccd8b9a307ca115082059369a122f35669515e90b1d100e28e",
+      "targets": 27,
+      "unresolved": []
+    },
+    {
+      "direct": 11,
+      "id": "rust/n_traits/rustc-O1",
+      "managed": 4,
+      "sha256": "ee0db67e11eca0f92556a690c7f14a79d8d6329326f846374961626fd8e83c0e",
+      "targets": 15,
+      "unresolved": []
+    },
+    {
+      "direct": 11,
+      "id": "rust/n_traits/rustc-O3",
+      "managed": 4,
+      "sha256": "2695d0a9f791d016fcb204449b4ea1beaae95fba525ca1be0b3a9a2c18e9a372",
+      "targets": 15,
+      "unresolved": []
+    },
+    {
+      "direct": 9,
+      "id": "rust/n_traits/rustc-Os-lto",
+      "managed": 3,
+      "sha256": "27d0c812073ecc1e7fdf8ea001d441d1dae660bbfb32a22de78c5c9240cf73db",
+      "targets": 12,
+      "unresolved": []
+    },
+    {
+      "direct": 11,
+      "id": "rust/n_traits/wopt-O3",
+      "managed": 4,
+      "sha256": "3825e18212d8f7587562b1d8fe01bdbf3c7bbbb8c60d5c77dc1725826c078fdb",
+      "targets": 15,
+      "unresolved": []
+    },
+    {
+      "direct": 58,
+      "id": "rust/s_dyn/rustc-O0",
+      "managed": 19,
+      "sha256": "c8fcb3d75f0868c052c228e548bb310340e3a023b4d0786a38c49cd47d8eb844",
+      "targets": 77,
+      "unresolved": []
+    },
+    {
+      "direct": 29,
+      "id": "rust/s_dyn/rustc-O1",
+      "managed": 9,
+      "sha256": "045859b582bc4e0461aab7950116980d10730dd369679e884246395ed92ad453",
+      "targets": 38,
+      "unresolved": []
+    },
+    {
+      "direct": 28,
+      "id": "rust/s_dyn/rustc-O3",
+      "managed": 8,
+      "sha256": "3ff40725c19afe20ea09e2e13c93c68130f6a9dac9186fcc0409f0acf2d375fb",
+      "targets": 36,
+      "unresolved": []
+    },
+    {
+      "direct": 25,
+      "id": "rust/s_dyn/rustc-Os-lto",
+      "managed": 3,
+      "sha256": "4f677600bda4e3699132b9475978e6712591f0bff701fb99ee07ef07da3ad926",
+      "targets": 28,
+      "unresolved": []
+    },
+    {
+      "direct": 21,
+      "id": "rust/s_dyn/wopt-O3",
+      "managed": 5,
+      "sha256": "55ea6e81fc5fd606c472b3f2f8bb17bf51348ad5098ebfedf58edaf9241fddcd",
+      "targets": 26,
+      "unresolved": []
+    },
+    {
+      "direct": 79,
+      "id": "rust/s_num/rustc-O0",
+      "managed": 8,
+      "sha256": "dfca6aa0ab8f07065241f4bf4152c96d8cddb5e0a8255f4938ea939bb2c923c3",
+      "targets": 87,
+      "unresolved": []
+    },
+    {
+      "direct": 16,
+      "id": "rust/s_num/rustc-O1",
+      "managed": 8,
+      "sha256": "546d30ad1d4bdf69ef1710148ddbf4ccedb3cf9768b94390c93f25c6097b2f23",
+      "targets": 24,
+      "unresolved": []
+    },
+    {
+      "direct": 17,
+      "id": "rust/s_num/rustc-O3",
+      "managed": 8,
+      "sha256": "59b0d4ca62c005178cae97a9afdc0b5a1b49cdda371385d4ff4ce446919451b0",
+      "targets": 25,
+      "unresolved": []
+    },
+    {
+      "direct": 14,
+      "id": "rust/s_num/rustc-Os-lto",
+      "managed": 2,
+      "sha256": "7480002011633d1a0393a0d5824011e0f4bdda29c8002e4e762f0376e7c9fe92",
+      "targets": 16,
+      "unresolved": []
+    },
+    {
+      "direct": 11,
+      "id": "rust/s_num/wopt-O3",
+      "managed": 3,
+      "sha256": "167f0888c0572dcbe4292225d32cdef59f6896b5fb157e98809c5ef70c4ef134",
+      "targets": 14,
+      "unresolved": []
+    },
+    {
+      "direct": 59,
+      "id": "rust/s_string/rustc-O0",
+      "managed": 10,
+      "sha256": "675cf5b10a2bd4867be0df9c586c089340eacc411860ef113afde9214c90eab9",
+      "targets": 69,
+      "unresolved": []
+    },
+    {
+      "direct": 12,
+      "id": "rust/s_string/rustc-O1",
+      "managed": 10,
+      "sha256": "3b200bdef1c7ca319f0fcf4d9951f05a7b43998addff49eea3e373a9d2ffa946",
+      "targets": 22,
+      "unresolved": []
+    },
+    {
+      "direct": 12,
+      "id": "rust/s_string/rustc-O3",
+      "managed": 10,
+      "sha256": "0a2de30f143bdca5e7d6b044462c9039193490a30bb2b06c1e10c93b9a9e2731",
+      "targets": 22,
+      "unresolved": []
+    },
+    {
+      "direct": 11,
+      "id": "rust/s_string/rustc-Os-lto",
+      "managed": 4,
+      "sha256": "392ed0c51b35c3800d1412c07566bf6aa6115bb89ce6d194e299cfdeb66d60f6",
+      "targets": 15,
+      "unresolved": []
+    },
+    {
+      "direct": 12,
+      "id": "rust/s_string/wopt-O3",
+      "managed": 5,
+      "sha256": "de686e3cb33c8f2e68621d9f0f8b3b2a82a9ca5573b27fad547fd8b33cbeab78",
+      "targets": 17,
+      "unresolved": []
+    }
+  ],
+  "property": "invoke excludes .oof from the guest budget onward. Traps remain possible.",
+  "source": "1b9849b0ab0a05cd82f895a926f3f7a896d4b1b841e8bf07fb8be0ed817ff947",
+  "source_files": {
+    "bench/campaign4_managed_depth.py": "621c93e6966779d272fe660b6fc45bde892193c467c8349aee6b7ec6b067dc4f",
+    "lean/Wasm2Lean/CallDepth.lean": "23c429aed4d46bdcbbaf7107a7684bd4fb7ff7f31a1d1b61e8f4fba4f6ca8e65",
+    "wasm2lean/check.py": "68c3d75b2efa387a6d28e37f853a47c3b332c1be290cd998c4c222e9c69ce5fe",
+    "wasm2lean/depth.py": "ca044430ccd0fdd5f8c08ea6d9103656824a562a0d6878ab787f57b34e1f8e98",
+    "wasm2lean/lift.py": "dd0147682069526536783bd1764e319973dedde19720f680559e45f50770b823"
+  },
+  "split": "heldout",
+  "targets": 730
+}

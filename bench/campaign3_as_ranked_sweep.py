@@ -19,6 +19,13 @@ PROGRAMS = ("as_globals", "as_loops", "as_memory", "as_recursion", "as_sort")
 EXPECTED = {"as_globals": 1, "as_loops": 4, "as_memory": 2,
             "as_recursion": 3, "as_sort": 2}
 BASELINE = TOP / "bench/evidence/campaign3-as-ranked-sweep.json"
+# Campaign 4 adds the remaining two original-dev AssemblyScript comparisons.
+# The historical report pins pair identities, not byte digests. These digests
+# pin the reconstructed modules, built with the same locked asc as the slice.
+EXTRA_DIGESTS = {
+    "as/as_crc/asc-O0": "222b9d9833cf10c986426f30c32e4e80b25433cb249888c88ce49c892ce63de0",
+    "as/as_crc/asc-O3": "ce9b092c11e0749e2b553d52c51f5a9fce396e0ed3852a9df547b4b2d0ceb8ba",
+}
 
 
 def sha(data):
@@ -63,10 +70,12 @@ def compile_bundle(d, results, lean, env):
     return {"sha256": sha(source.read_bytes()), "targets": targets}
 
 
-def check_regressions(results):
+def check_regressions(results, *, all_as_dev=False):
     """Prevent success on a smaller proof set or an erased rank condition."""
     expected = {"accumulate", "countDown", "fib", "fillInc", "sum", "isSorted", "insertionSort",
                 "fibRec", "gcd", "ack"}
+    if all_as_dev:
+        expected.update({"adler", "crc32"})
     conditional = {"sumTo", "fact"}
     closed, bounded = set(), set()
     for row in results:
@@ -86,14 +95,20 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("directory", type=Path, help="path for generated source, proof, and result artifacts")
     ap.add_argument("--seconds", type=int, default=20, help="deadline per candidate mapping")
+    ap.add_argument("--all-as-dev", action="store_true",
+                    help="include every looping AssemblyScript export in the original development cohort")
     a = ap.parse_args()
     d = a.directory.resolve()
     d.mkdir(parents=True, exist_ok=True)
     historical = (ROOT / INPUTS["original-dev"] / "results.json").read_bytes()
+    programs = (*PROGRAMS, "as_crc") if a.all_as_dev else PROGRAMS
+    expected = {**EXPECTED, "as_crc": 2} if a.all_as_dev else EXPECTED
     candidates = [(task, row) for task in json.loads(historical)["pairs"]
-                  if task["family"] == "as" and task["prog"] in PROGRAMS
+                  if task["family"] == "as" and (a.all_as_dev or task["prog"] in PROGRAMS)
                   for row in task["pairs"] if row["kind"] == "looping"]
-    if Counter(t["prog"] for t, _ in candidates) != EXPECTED:
+    # Keep original bundle target numbers stable in both modes.
+    candidates.sort(key=lambda candidate: candidate[0]["prog"] not in PROGRAMS)
+    if Counter(t["prog"] for t, _ in candidates) != expected:
         raise SystemExit("frozen candidate identities changed")
     baseline = json.loads(BASELINE.read_text())
     if sha(historical) != baseline["historical_report_sha256"]:
@@ -108,7 +123,8 @@ def main():
         if built.returncode != 0:
             raise RuntimeError(built.stdout)
     libs, digests, indexes = {}, {}, {}
-    for program in PROGRAMS:
+    pinned = {**baseline["digests"], **EXTRA_DIGESTS}
+    for program in programs:
         for n in (0, 3):
             ns = program.replace("_", "").title() + f"O{n}"
             wasm = d / f"{program}__asc-O{n}.wasm"
@@ -117,7 +133,7 @@ def main():
             data = wasm.read_bytes()
             module = f"as/{program}/asc-O{n}"
             digests[module] = sha(data)
-            if digests[module] != baseline["digests"][module]:
+            if digests[module] != pinned[module]:
                 raise SystemExit(f"{module} differs from its previous pinned artifact")
             decoded = parse(data)
             indexes[module] = {name.decode(): f"f{i}" for name, kind, i in decoded.exports if kind == 0}
@@ -186,7 +202,7 @@ def main():
                   digests=digests, counts=Counter(x["status"] for x in results), outcomes=results,
                   boundary_control="kernel:fact and sumTo at signed maximum exhaust every budget")
     (d / "sweep.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
-    check_regressions(results)
+    check_regressions(results, all_as_dev=a.all_as_dev)
 
 
 if __name__ == "__main__":

@@ -22,16 +22,16 @@ python3 -m venv .venv
 . .venv/bin/activate
 python3 -m pip install .
 wasm2lean setup
-wasm2lean quickstart
+wasm2lean quickstart -d my-example
 ```
 
 The example checks [Answer.returns42](docs/tutorial/Answer.lean) against
 the generated equations. It proves that the export returns 42 for any
-positive fuel budget and preserves memory and the host world. The printed
-directory contains the exact bytes, generated Lean files, proof and JSON report.
-Both commands work outside the checkout after installation. Use
-`wasm2lean quickstart -d my-example` to choose a new directory. To replay
-the theorem there, run the following command.
+positive fuel budget and preserves memory and the host world. The new
+`my-example` directory contains the exact bytes, generated Lean files,
+proof and JSON report. Omit `-d my-example` for a fresh temporary directory.
+After installation you can work outside the checkout. To replay the proof
+from the directory that contains `my-example`, run
 
 ```sh
 wasm2lean lean my-example/Answer.lean -d my-example/cert --require-kernel Answer.returns42
@@ -49,10 +49,13 @@ wasm2lean prove terminates --exports program.wasm -d bounds --report bounds.json
 | Did Lean accept the exact bytes and selected equations? | Require exit code 0 from `check`, `check.certified` true and the intended scope in the report. |
 | Can I replay a reviewed claim? | [Pin the input, generated sources, and theorem](docs/CERTIFICATE_REPLAY.md). |
 | Can this export run out of fuel? | For eligible acyclic code, `prove terminates` certifies a call-depth bound over the decoded module. Traps and unsupported results still count as completing within the budget. |
+| Can I compare two loops? | See the [frozen loop comparison results](bench/loop-frozen/README.md#automatic-proof-sweep). Compare the fuel assumptions, traps and final state in the exact theorem. |
 | Does a whole program implement its intended behavior? | This requires a separate theorem about the guest. The [Rust/WASI cat case study](docs/ADOPTION.md) lists outstanding assumptions and replay commands. |
 
-See the [Campaign 3 ledger](bench/CAMPAIGN3.md) for repeated measurements,
-including failures. The figures below preserve the original evaluation.
+See the [Campaign 3 ledger](bench/CAMPAIGN3.md) for repeated measurements
+and failures. For example, the WASI held-out replay reached 62/62 after
+the original 58/62 shown below. The [release checks](docs/RELEASE.md)
+separate installation evidence from the whole-guest proof required for 0.3.
 
 ## Campaign 2 results
 
@@ -85,10 +88,10 @@ and 82 of 141. Some proofs require a data segment to remain in memory. See
 [benchmark results](bench/RESULTS.md#campaign-2) for exact hypotheses, open
 cases, the large-module scaling measurements and third-party results.
 
-## Quick start
+## Working from a checkout
 
-New here? [docs/TUTORIAL.md](docs/TUTORIAL.md) goes from one C file to theorems about
-its compiled binary in about ten minutes; `sh docs/tutorial/run.sh` replays it.
+The [C tutorial](docs/TUTORIAL.md) goes from one C file to theorems about
+its compiled binary. Run `sh docs/tutorial/run.sh` to replay it.
 
 ```sh
 (cd lean && lake build Wasm2Lean w2lrun w2lspec w2lwasi w2llink)
@@ -160,9 +163,18 @@ Install the wheel in a virtual environment and run `wasm2lean setup` with Lake
 available through elan. This stages the exact Lean source bundled in the wheel
 in a writable, content-keyed cache and compiles the library and runners. After
 setup, the commands above work without a Wasm2Lean checkout. Set
-`WASM2LEAN_LEAN_DIR` to choose an explicit Lean project path. See the
-[third-party acceptance workflow](docs/ADOPTION.md) for its outstanding proof
-gate and exact-module requirements.
+`WASM2LEAN_LEAN_DIR` to a new path if you want to choose the project
+location. To verify the installation, run `wasm2lean quickstart`.
+
+| Symptom | Resolution |
+|---|---|
+| Lake is unavailable | Install elan, ensure `lake` and `lean` are on `PATH`, and rerun `wasm2lean setup`. |
+| The Lean library or a runner is missing | Run `wasm2lean setup` in the active virtual environment. The `--source-only` option skips compilation. |
+| The project differs from the bundled sources | Keep local edits. Unset `WASM2LEAN_LEAN_DIR` to use the content-keyed cache or select a new path, then rerun setup. |
+
+The default cache is under `$XDG_CACHE_HOME/wasm2lean`, or
+`~/.cache/wasm2lean` when the variable is unset. The [release guide](docs/RELEASE.md)
+explains how to rebuild and compare the wheel and source distribution.
 
 ## What a lifted module contains
 

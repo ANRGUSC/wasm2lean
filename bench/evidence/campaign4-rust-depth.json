@@ -1,0 +1,284 @@
+{
+  "hosted_commit": "8db4d86125e7f97d0d5a96462378ef23fb6d1bb9",
+  "local_commit": "8959e4286595fc01669bb9afc5bcc2522a6964a9",
+  "local_files_sha256": {
+    "bench/campaign3_depth_shards.py": "384f87b55eaf8e824d9400f41ffba4c730503b51dfc801f02f80b47f5d3a25b5",
+    "bench/campaign3_rust_depth.py": "862b8d0b9c7a4b835965150040f10a05a355db68e332d2cf1967d281c4d58216",
+    "lean/Wasm2Lean/CallDepth.lean": "6e5e06df4fdc13398ae3cc30ed7eb69d497bf04b3c3350aff1798ca9eaa75fe2",
+    "lean/Wasm2Lean/Semantics.lean": "982ab9b3d0d0763a9e09c32a14f6b4f81132af64be490fbeb917c00f4f88ad12",
+    "lean/lean-toolchain": "8fb7c58358b1b6d48fcc33c9b1346e0b3e1e0fca517e1e3c0f8d36860b75c205",
+    "wasm2lean/check.py": "68c3d75b2efa387a6d28e37f853a47c3b332c1be290cd998c4c222e9c69ce5fe",
+    "wasm2lean/depth.py": "49ea23bf45704838e3fbb8d2a27a2ea4665830a31909ec3c448dcce8d92525f0",
+    "wasm2lean/lift.py": "dd0147682069526536783bd1764e319973dedde19720f680559e45f50770b823"
+  },
+  "local_tree": "d20ab1a8f1d592ec64c7e9f827b7d68378e31dfd",
+  "property": "No fuel exhaustion for any host, arguments or store at or above the indicated budget. Traps remain possible.",
+  "receipt_check": "All 20 downloaded archives matched GitHub SHA-256 digests. For the 19 passing shards and local replay, the collector rechecked byte hashes, function identities, budgets, audits and counts.",
+  "run": "https://github.com/ANRGUSC/wasm2lean/actions/runs/50759599214",
+  "scope": "Nineteen archived shard receipts plus one clean local s_error replay. The original hosted run failed on shard 8.",
+  "shards": [
+    {
+      "archive_sha256": "a7d40b9cba49f168488748f6e8fad1a6be08b7102c467661fe47c0c06fe50ab7",
+      "artifact_id": 17421206890,
+      "programs": [
+        "s_map"
+      ],
+      "report_sha256": "19694f24459c8959ead0025b5832f7b3a44667055d753aa8221749346629a75e",
+      "shard": 0,
+      "targets": 272,
+      "verified": 228
+    },
+    {
+      "archive_sha256": "292c3f084a9f578fd7322fb6f00a40655ce3ecd67bb0c734bcdd2cbf9e328dbf",
+      "artifact_id": 17419873850,
+      "programs": [
+        "s_text"
+      ],
+      "report_sha256": "b32764324d4041954a7928488df20d72085a40ffa24d52bc29d573a672c93d89",
+      "shard": 1,
+      "targets": 219,
+      "verified": 167
+    },
+    {
+      "archive_sha256": "a07aeaecf64e2ac3fa78da2eccec6767aeb445aebff29717ba98e81502388bbd",
+      "artifact_id": 17419664273,
+      "programs": [
+        "s_fmt"
+      ],
+      "report_sha256": "3bd10b2693204dfdcdf812c77edb926c3d2a7e3ba2c09236a27b8a26cb4a21e9",
+      "shard": 2,
+      "targets": 152,
+      "verified": 87
+    },
+    {
+      "archive_sha256": "a8931a8f87695a10e62b231dc5cff668a53cd4d790477474e59a666bd88951c1",
+      "artifact_id": 17419668985,
+      "programs": [
+        "s_parse"
+      ],
+      "report_sha256": "a2942cad4908e24b91e0ca6b8b0cc61ae30f00afcad361e863a41b54c8cf5ce0",
+      "shard": 3,
+      "targets": 147,
+      "verified": 89
+    },
+    {
+      "archive_sha256": "c5a676760b95ba8d9d27396ee53dca47a91f2e8e017af1dbb58260a5ed6bcf91",
+      "artifact_id": 17421707508,
+      "programs": [
+        "s_iter"
+      ],
+      "report_sha256": "78904b422daa685be36089fecc676eb99adb2b8b0b30ae0fc2f415de952b8a1f",
+      "shard": 4,
+      "targets": 186,
+      "verified": 156
+    },
+    {
+      "archive_sha256": "54127ef91c35f6cc9d6048f7acebbb089dc28b134b243f6120d95ef822d73c24",
+      "artifact_id": 17420074958,
+      "programs": [
+        "s_heap"
+      ],
+      "report_sha256": "af06e394cabcddc4bad1875c2a5974cfc19eb3ac63db6ac591338c954bb301dc",
+      "shard": 5,
+      "targets": 170,
+      "verified": 141
+    },
+    {
+      "archive_sha256": "bb97c4e9bf9e03898a3c37487e932cae84cd384a797b576de37cebc7fcf1238a",
+      "artifact_id": 17422615058,
+      "programs": [
+        "s_vec"
+      ],
+      "report_sha256": "d8837a79b726b12efc096c161fe53f77a26ee72376686eff9d780a225a3aad83",
+      "shard": 6,
+      "targets": 152,
+      "verified": 119
+    },
+    {
+      "archive_sha256": "1b7756970ca279b9794a436b84398a5b35ccaaf8413e925d7590a1ac3c8393a3",
+      "artifact_id": 17423445293,
+      "programs": [
+        "s_bytes"
+      ],
+      "report_sha256": "01eb70005592f43b3f3f1e8f74b939f3dbd2385a32ef1f638d80c8cd69eb7dc6",
+      "shard": 7,
+      "targets": 161,
+      "verified": 125
+    },
+    {
+      "archive_sha256": "a076490d2fe7dd1f2a0fa3c20e15d042ccf5d651145f347e9aa2d79242aac907",
+      "artifact_id": 17421968784,
+      "local_replay_sha256": "7cc0bfa8fdcd9406d75d913d4279ededba2f79c54a0d4b59803bda2e1a45c8d2",
+      "programs": [
+        "s_error"
+      ],
+      "report_sha256": "64ea4357c50b4112fcb10a076e0f67dacb6782fcd838e1c1b81eb1178908972b",
+      "shard": 8,
+      "targets": 215,
+      "verified": 154
+    },
+    {
+      "archive_sha256": "3b1dcf2978fd50ffbb90c8868d231dc3382f547186313157136aa8720e212ba5",
+      "artifact_id": 17423571533,
+      "programs": [
+        "s_panic"
+      ],
+      "report_sha256": "f87a43a46b1064983bc80a4eb961b47c00b23b316b9f0e58b1e2610a5743378f",
+      "shard": 9,
+      "targets": 144,
+      "verified": 95
+    },
+    {
+      "archive_sha256": "a20dc7bcb358ceeae87adf66e3bacf1a97649f33c77a0b70c35b65cdf443f2c0",
+      "artifact_id": 17423526890,
+      "programs": [
+        "s_alloc"
+      ],
+      "report_sha256": "160a1f555b90ec4f88a19ecb2d472c783ff843523a0aba36e4e6a516c48e249c",
+      "shard": 10,
+      "targets": 169,
+      "verified": 140
+    },
+    {
+      "archive_sha256": "db73c60db861e477192aa4a1c788161d53fbc7fbd5ba597c7b40a3e503dd1292",
+      "artifact_id": 17423259347,
+      "programs": [
+        "s_rc"
+      ],
+      "report_sha256": "893bb4bbcbad6062c83543bb4f48990766dffcb026abd1403f748934054be395",
+      "shard": 11,
+      "targets": 150,
+      "verified": 120
+    },
+    {
+      "archive_sha256": "dd1f88cc81824806c45aaff642e33e2c9958bc80a03a39d51bd4827191846fbd",
+      "artifact_id": 17422639906,
+      "programs": [
+        "s_box",
+        "n_assert",
+        "n_narrow"
+      ],
+      "report_sha256": "0b56f0af36a15ac3003ebad263c1c80d834715c4635eca964052ab1d9f1d0131",
+      "shard": 12,
+      "targets": 214,
+      "verified": 188
+    },
+    {
+      "archive_sha256": "21329507ee8516bae4f3a7e5e3d2b55eaf3d2c321678017fb20a37baaa6a3652",
+      "artifact_id": 17424637591,
+      "programs": [
+        "n_sort",
+        "n_matrix",
+        "n_fixed",
+        "n_bits"
+      ],
+      "report_sha256": "941b8085520a82abb2eac527bd9d7952a434c47ad9f584e4036329fc0b7d7218",
+      "shard": 13,
+      "targets": 278,
+      "verified": 271
+    },
+    {
+      "archive_sha256": "a480ec6df05169c1a59d7276955faba55fd0c6e67c27c0849203548204128164",
+      "artifact_id": 17423712748,
+      "programs": [
+        "n_iter",
+        "n_slices",
+        "n_state",
+        "n_recur",
+        "n_float"
+      ],
+      "report_sha256": "44d44a1e27c2ad00c8f6d92535a89117a6214b03a67e059b37a22704c6fe8b01",
+      "shard": 14,
+      "targets": 365,
+      "verified": 359
+    },
+    {
+      "archive_sha256": "bca577a9f5200829d8507b181ace55eae961a6900663bc461e05988aae53df8b",
+      "artifact_id": 17424777406,
+      "programs": [
+        "n_ascii",
+        "n_copy",
+        "n_limbs",
+        "n_struct",
+        "n_enum"
+      ],
+      "report_sha256": "b5fc8a66fb584410ebdb568445bc11c60df90fa760aa62fe8136141f851d1e7b",
+      "shard": 15,
+      "targets": 347,
+      "verified": 340
+    },
+    {
+      "archive_sha256": "e2e021a0a688e3d5d556b859471de60b8a3040b82e7a245158ae3006c951ea85",
+      "artifact_id": 17424266957,
+      "heldout_repeat": "2026-12-21 09:29:47 run=depth-50759599214-heldout-0 commit=8db4d86125e7f97d0d5a96462378ef23fb6d1bb9 dirty=no modules=5 track=rust kind=depth-repeat",
+      "programs": [
+        "s_string"
+      ],
+      "report_sha256": "d49f9bece4f5a8de3dabee40c76d84f2f480803e6b6b83ea3e759c161f65c156",
+      "shard": 16,
+      "targets": 145,
+      "verified": 106
+    },
+    {
+      "archive_sha256": "ae32642413d7ee11850c3dcae79e89bf6bec538a4881a63dd9e81fa6b9992926",
+      "artifact_id": 17425105733,
+      "heldout_repeat": "2026-12-21 09:31:02 run=depth-50759599214-heldout-1 commit=8db4d86125e7f97d0d5a96462378ef23fb6d1bb9 dirty=no modules=5 track=rust kind=depth-repeat",
+      "programs": [
+        "s_dyn"
+      ],
+      "report_sha256": "30388ef79526e3e7019658b31b02390559a6bf4cc6a84e393440948d865a4888",
+      "shard": 17,
+      "targets": 205,
+      "verified": 161
+    },
+    {
+      "archive_sha256": "074b35429bd1fc705faa7b60c2be1c93485a631b32f96d03079682cefc4d599f",
+      "artifact_id": 17424043256,
+      "heldout_repeat": "2026-12-21 09:31:09 run=depth-50759599214-heldout-2 commit=8db4d86125e7f97d0d5a96462378ef23fb6d1bb9 dirty=no modules=5 track=rust kind=depth-repeat",
+      "programs": [
+        "s_num"
+      ],
+      "report_sha256": "fc60808f040a9e9f0500fb542869ae9ca1fe00e38f46a458736b5c6ade31080f",
+      "shard": 18,
+      "targets": 166,
+      "verified": 137
+    },
+    {
+      "archive_sha256": "ed2ce3dc591f4dcf0b80c84f8cc1bd784089476318f14799348ff5f0867c7f38",
+      "artifact_id": 17423782870,
+      "heldout_repeat": "2026-12-21 09:31:30 run=depth-50759599214-heldout-3 commit=8db4d86125e7f97d0d5a96462378ef23fb6d1bb9 dirty=no modules=20 track=rust kind=depth-repeat",
+      "programs": [
+        "n_traits",
+        "n_checksum",
+        "n_arith",
+        "n_gcd"
+      ],
+      "report_sha256": "8ff04fcbe235a0ebb83aa16ef5cd56d5745c3c62da3d1999bdc3938afd40e5a7",
+      "shard": 19,
+      "targets": 214,
+      "verified": 194
+    }
+  ],
+  "splits": {
+    "dev": {
+      "historical_kernel": 1138,
+      "modules": 145,
+      "new": 1641,
+      "targets": 3341,
+      "unresolved": 562,
+      "unresolved_sha256": "a352bebf832396c3fba2b09d37b7091b215228fef1b84623ff952c635cbad2e5",
+      "verified": 2779,
+      "verified_budgets_sha256": "bf9277f1813b686d8a443c790578126243553b76d048fa3f42bcf310fe58f109"
+    },
+    "heldout": {
+      "historical_kernel": 314,
+      "modules": 35,
+      "new": 284,
+      "targets": 730,
+      "unresolved": 132,
+      "unresolved_sha256": "d8f3c4b7fb01bd8837b2b78415e8bd256391135178b4cce26032720c2a899634",
+      "verified": 598,
+      "verified_budgets_sha256": "f0b73beaba8bac056c62e8d5c84f2791aee14a6644e6e1c1ad86c16496185b72"
+    }
+  }
+}

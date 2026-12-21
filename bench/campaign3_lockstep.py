@@ -144,7 +144,8 @@ end CampaignLockstep
       | zero => intros; simp only [{li}.eq_zero, {ri}.eq_zero]
       | succ k step =>
         intros
-        simp only [{li}.eq_succ, {ri}.eq_succ{rules}, step, ih, bne_guard, BitVec.add_comm]
+        simp only [{li}.eq_succ, {ri}.eq_succ{rules}, step, ih, bne_guard, BitVec.add_comm,
+          BitVec.and_comm, BitVec.xor_comm]
 """
         inner_rule = ", inner"
     leaves = leaf_rules(left, le) + leaf_rules(right, re_)
@@ -442,26 +443,50 @@ end CampaignLockstep
 
 
 def nested_rank_aux(left, eqs, params, limit, counter, rules, outer_next):
-    """An increasing outer index bounds a signed, decreasing inner index.
+    """Rank an outer loop with either reverse or fixed-count inner loop.
 
-    The inner budget resets to the call's loop fuel, so there is no need to
-    multiply ranks. A fall-through from the inner loop must discharge the
-    outer induction hypothesis, including the state after any prior stores.
+    The inner budget resets to the call's loop fuel, so a maximum suffices.
+    A fall-through must discharge the outer induction hypothesis, including
+    the state after any prior stores. Lean verifies the actual initial value,
+    guard, and back edge against the proposed rank in every case.
     """
     outer, inner = loop_headers(eqs)
-    match = re.search(r"BitVec\.sle 0#32 (l\d+)", eqs[inner + ".eq_succ"][1])
+    body = eqs[inner + ".eq_succ"][1]
+    reverse = re.search(r"BitVec\.sle 0#32 (l\d+)", body)
+    fixed = re.search(r"BitVec\.slt (l\d+) (\d+)#32", body)
+    match = reverse or fixed
     if not match or (match[1], "BitVec 32") not in params or match[1] in {limit, counter}:
-        raise ValueError("no independent signed reverse guard on the inner loop")
+        raise ValueError("no independent signed guard on the inner loop")
     j = match[1]
+    if reverse:
+        floor = None
+        guard = f"BitVec.sle 0#32 {j}"
+        rank = f"SignedLoopRank.reverseRank {j}"
+        decrease = f"SignedLoopRank.reverse_down {j} hg"
+        budget = f"{limit}.toInt.toNat"
+        initial, step = f"({counter} - 1#32)", f"({j} - 1#32)"
+        start = f"have start := SignedLoopRank.reverse_start {limit} {counter} pos hs fuel (Nat.le_of_lt budget)"
+    else:
+        floor = int(fixed[2])
+        if floor >= 2**31:
+            raise ValueError("inner signed limit is negative")
+        guard = f"BitVec.slt {j} {floor}#32"
+        rank = f"SignedLoopRank.rank {floor}#32 {j}"
+        decrease = f"SignedLoopRank.rank_down {floor}#32 {j} hg"
+        budget = f"max {limit}.toInt.toNat {floor}"
+        initial, step = "0#32", f"({j} + 1#32)"
+        start = f"""have start : SignedLoopRank.rank {floor}#32 0#32 < fuel := by
+        change {floor} < fuel
+        omega"""
     rest = [(n, t) for n, t in params if n not in {limit, counter}]
     bind = lambda pp: " ".join(f"({n} : {t})" for n, t in pp)
     args = lambda pp: " ".join(n for n, _ in pp)
-    step_args = " ".join(f"({j} - 1#32)" if n == j else "_" for n, _ in rest)
-    start_args = " ".join(f"({counter} - 1#32)" if n == j else "_" for n, _ in rest)
-    return f"""
+    step_args = " ".join(step if n == j else "_" for n, _ in rest)
+    start_args = " ".join(initial if n == j else "_" for n, _ in rest)
+    return floor, f"""
 private theorem rank_aux {{σ : Type}} (host : Host σ) (fuel : Nat) :
     ∀ lf (mem : Mem) (w : World σ) {bind(params)},
-      0 ≤ {counter}.toInt → {limit}.toInt.toNat ≤ fuel →
+      0 ≤ {counter}.toInt → {budget} < fuel →
       SignedLoopRank.rank {limit} {counter} < lf →
       FRes.isOof ({left}{outer} host fuel lf mem w {args(params)}) = false := by
   intro lf
@@ -480,7 +505,7 @@ private theorem rank_aux {{σ : Type}} (host : Host σ) (fuel : Nat) :
       have next := Nat.lt_of_lt_of_le (SignedLoopRank.rank_down {limit} {counter} hs)
         (Nat.le_of_lt_succ enough)
       have inner : ∀ k (m : Mem) {bind(rest)},
-          SignedLoopRank.reverseRank {j} < k →
+          {rank} < k →
           FRes.isOof ({left}{inner} host fuel lf k m w {args(params)}) = false := by
         intro k
         induction k with
@@ -490,12 +515,12 @@ private theorem rank_aux {{σ : Type}} (host : Host σ) (fuel : Nat) :
           refine (congrArg (fun z : FRes σ => FRes.isOof z)
             ({left}{inner}.eq_succ host fuel lf k m w {args(params)})).trans ?_
           have stop : I32.isZero 0#32 = true := by simp [I32.isZero_eq]
-          cases hg : BitVec.sle 0#32 {j} with
+          cases hg : {guard} with
           | false =>
             simp only [I32.isZero_ofBool, hg, Bool.not_false, Bool.cond_true, stop, {rules}, optK]
             repeat' first | exact ih _ w {outer_next} pos' budget next | rfl | split
           | true =>
-            have smaller := Nat.lt_of_lt_of_le (SignedLoopRank.reverse_down {j} hg)
+            have smaller := Nat.lt_of_lt_of_le ({decrease})
               (Nat.le_of_lt_succ bound)
             simp only [I32.isZero_ofBool, hg, Bool.not_true, Bool.cond_false, {rules}, optK,
               Bool.cond_eq_ite, Bool.false_eq_true, ite_false]
@@ -504,7 +529,7 @@ private theorem rank_aux {{σ : Type}} (host : Host σ) (fuel : Nat) :
               | exact step _ {step_args} smaller
               | rfl
               | split
-      have start := SignedLoopRank.reverse_start {limit} {counter} pos hs fuel budget
+      {start}
       simp only [I32.isZero_ofBool, hs, Bool.not_true, Bool.cond_false, optK]
       repeat' first | exact inner fuel _ {start_args} start | rfl | split
 """
@@ -553,12 +578,15 @@ def ranked_proof(shared_source, left, right, ltext, rtext, lshape):
     for _ in range(4):
         close = f"first | exact ih _ w {next_args}{hyp_intro} next_rank | rfl | (split <;> ({close}))"
     share = shared_source.replace("open Wasm2Lean\n", "import SignedLoopRank\nopen Wasm2Lean\n", 1)
+    bound = f"{incoming_limit}.toInt.toNat"
     headers = loop_headers(eqs)
     if len(headers) == 2:
         if inclusive:
             raise ValueError("nested outer loop needs a strict signed guard")
         opaque += " " + left + headers[1]
-        aux = nested_rank_aux(left, eqs, params, limit, counter, stable_rules, next_args)
+        floor, aux = nested_rank_aux(left, eqs, params, limit, counter, stable_rules, next_args)
+        if floor is not None:
+            bound = f"max {bound} {floor}"
     else:
         aux = f"""
 private theorem rank_aux {{σ : Type}} (host : Host σ) (fuel : Nat) :
@@ -591,10 +619,10 @@ attribute [local irreducible] {opaque}
     The fuel bound does not assert successful return: a trap is also a result. -/
 theorem whole_result_independent_fuel {{σ : Type}} (host : Host σ) (mem : Mem) (w : World σ)
     {bind(entries)}{top_hyp} (a b : Nat)
-    (ha : {incoming_limit}.toInt.toNat + 2 ≤ a) (hb : {incoming_limit}.toInt.toNat + 2 ≤ b) :
+    (ha : {bound} + 2 ≤ a) (hb : {bound} + 2 ≤ b) :
     {left} host a mem w {args(entries)} = {right} host b mem w {args(entries)} ∧
     {left} host a mem w {args(entries)} ≠ .oof := by
-  let q := {incoming_limit}.toInt.toNat + 1
+  let q := {bound} + 1
   have hn : FRes.isOof ({left} host (q+1) mem w {args(entries)}) = false := by
     simp only [{left}.eq_succ, {stable_rules}]
     apply rank_aux

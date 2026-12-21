@@ -3,11 +3,16 @@
 **Current scope.** The canonical guest has a complete reachable lifting
 certificate. Default no-options `cat` uses Rust stdin at `f17.n175`. A
 separate path at `n238` reads a descriptor directly and closes it at EOF.
-The complete application guarantee remains open. The archived results below
+[CatCommand.conditional_io](../bench/adopt-cat/CatCommand.lean) connects
+the exported command to exact stdout, full consumption of stdin and normal
+return under explicit startup and memory premises. The complete application
+guarantee remains open. The archived results below
 identify the exact binaries and revisions they cover.
 
 The current replay checks 45 selected functions, including the argument
-thunk, locale initialization, the applet entry and the destructors. The
+thunk, locale initialization, the applet entry and the destructors. The replay also generates the
+path helper equations for function 597 from the same bytes and checks
+its body against the decoded function. The
 pinned guest lift has 1,310 equations and 11,321 audited theorems. See
 [the command entry](../bench/adopt-cat/CatExport.lean) for the link from
 the exact bytes to a freshly initialized invocation of exported `_start`.
@@ -64,13 +69,21 @@ An existing binary with that exact digest can be used directly.
 
 ### What is still conditional
 
-The copy theorem in [CatDefaultFlow](../bench/adopt-cat/CatDefaultFlow.lean)
-uses the actual entry function and the initialized memory for `argv = ["cat"]`,
-an empty environment and finite stdin. For its parameters the root fuel is
-`fuel + 16` and the inner budget must satisfy
-`ceil(stdin.length / 65536) < fuel + 11`. EOF costs one extra read.
-The conclusion specifies zero remaining stdin, exact stdout, the modeled
-read/write trace after the supplied prefix, and a normal root return.
+[CatCommand.conditional_command](../bench/adopt-cat/CatCommand.lean)
+starts from the exact decoded bytes with `argv = ["cat"]`, an empty
+environment and finite stdin. The budget is `fuel + 16` with `0 < fuel`
+and `ceil(stdin.length / 65536) < fuel + 11`. EOF costs one extra read.
+The result specifies the exact post-shutdown memory and globals, the
+modeled host trace, and an unchanged WASI state except for consumed
+stdin and stdout equal to the input. `conditional_io` applies at every
+larger budget with the same premises at the original budget.
+
+The proof derives read and write results, the parsed-argument destructor,
+the command-name and buffer releases, and normal shutdown. The remaining
+assumptions concern startup helper calls, loads and the memory reached
+before the first read. They must be derived from the guest to establish
+the release claim. Neither a V8 snapshot nor a bound for the copy loop
+alone entails those assumptions.
 
 The [vector proof](../bench/adopt-cat/CatArgvComplete.lean) starts at
 `f658.n9` with the memory produced by the two initial allocations and
@@ -93,22 +106,24 @@ The [dispatch allocator](../bench/adopt-cat/CatDispatchAllocation.lean)
 uses an exact-fit 16-byte chunk at 1658984. The returned pointer is
 1658992. Five heap words and sufficient memory are its preconditions.
 
-The following obligations remain in the original composition.
+The [applet proof](../bench/adopt-cat/CatAppletPrefix.lean) derives
+the 41 steps from entry to the loop preheader at `f17.n143`. Its inputs
+specify the results of individual calls and loads, including command
+construction, option parsing and allocation. It proves the initial stdin
+cache is ready and derives the local variables used by the loop.
 
-- Derive the command lookup from `f99.n6` to `n52`, including the selector
-  word, and prove the locale call succeeds with the stated sentinel.
-- Derive the applet prefix from `f17` to `n143`. Establish the initial
-  stdin cache, frame, iterator, descriptor and writer conditions there.
-- Establish the dispatch allocator preconditions, parsed-argument drop, command-name release
-  and writer-buffer release with the specified memory effects.
-
-The lookup and applet prefix premises equate execution results. They do
-not independently demonstrate that execution reached those instructions.
-The loop bound alone cannot guarantee termination of startup and cleanup.
+The [heap checker](../bench/adopt-cat/CatHeapTrace.lean) validates the
+reads and writes of the compiled allocator against a finite map. Running
+[the generator](../bench/adopt-cat/generate-heap.py) on the exact binary
+produces three Lean files. They cover the data and trace checks, all 82
+calls to the compiled deallocator, and the parsed-argument destructor,
+including its indirect call. The replay creates these files in a fresh
+directory and records each digest. The 351 initial heap words remain a
+precondition until derived from execution before the first read.
 
 The [recorded V8 checks](../bench/evidence/campaign4-default-layout.json) compare
 every byte of guest memory after publishing the argument vector, after
-copying the command name, before path iteration, after selecting the utility,
+copying the command name, before and after path iteration, after selecting the utility,
 after reserving the dispatch vector, at dispatch,
 after EOF, before the writer
 release and at return. They also check the selector word and locale

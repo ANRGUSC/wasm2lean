@@ -1,4 +1,5 @@
 """The canonical guest controls must fail closed before publishing evidence."""
+from hashlib import sha256
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 import json
@@ -24,6 +25,107 @@ class Replay(unittest.TestCase):
         self.assertTrue(set(modules) <= set(namespaces))
         for name in replay.REQUIRED:
             self.assertIn(name.split(".")[0], namespaces)
+
+    @staticmethod
+    def heap_fixture(directory):
+        directory.mkdir()
+        for module, deps in replay.HEAP_MODULES.items():
+            imports = "".join(f"import {dep}\n" for dep in deps)
+            (directory / f"{module}.lean").write_text(f"{imports}namespace {module}\nend {module}\n")
+
+    def test_generated_sources_staged_hashed_and_audited(self):
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            wasm = out / "canonical.wasm"
+            wasm.write_bytes(b"fixture")
+
+            def run(command, **opts):
+                if command[0] == replay.sys.executable:
+                    self.assertEqual(Path(command[1]), HERE / "generate-heap.py")
+                    self.assertEqual(Path(command[2]), wasm)
+                    self.assertTrue(opts["check"])
+                    self.heap_fixture(Path(command[3]))
+                    return
+                source = (out / command[-1]).read_text()
+                log = "w2l_audit theorems=1 axioms=[] decode_axioms=[]\n" * source.count("#w2l_audit ")
+                return subprocess.CompletedProcess(command, 0, stdout=log)
+
+            supplemental = b"import Coreutils\nnamespace CatPathLift\nend CatPathLift\n"
+            with patch.object(replay, "path_lift", return_value=supplemental), \
+                    patch.object(replay, "DIGEST", sha256(b"fixture").hexdigest()), \
+                    patch.object(replay.subprocess, "run", side_effect=run), patch("builtins.print"):
+                receipt = replay.compile_sections(out, wasm)
+                with self.assertRaisesRegex(ValueError, "stale"):
+                    replay.compile_sections(out, wasm)
+            bundle = (out / "CatReplay.lean").read_text()
+            self.assertEqual((out / "CatPathLift.lean").read_bytes(), supplemental)
+            for name, deps in dict(replay.HEAP_MODULES, CatPathLift=()).items():
+                filename = name + ".lean"
+                digest = sha256((out / filename).read_bytes()).hexdigest()
+                self.assertEqual(receipt["source_sha256"][filename], digest)
+                self.assertEqual(receipt["namespaces"][name]["theorems"], 1)
+                self.assertEqual(bundle.count(f"#w2l_audit {name}\n"), 1)
+                for dep in deps:
+                    self.assertLess(bundle.index(f"import {dep}\n"), bundle.index(f"import {name}\n"))
+            self.assertFalse(receipt["whole_guest_proved"])
+
+    def test_reject_partial_duplicate_and_stale_heap_sources(self):
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            directory = base / "generated"
+            self.heap_fixture(directory)
+            (base / "CatHeapData.olean").touch()
+            with self.assertRaisesRegex(ValueError, "stale"):
+                replay.prepare_sections(base, base / "absent.wasm")
+            with self.assertRaisesRegex(ValueError, "fresh directory"):
+                replay.generate_heap(base / "absent.wasm", directory)
+            data = directory / "CatHeapData.lean"
+            original = data.read_bytes()
+            data.unlink()
+            with self.assertRaises(ValueError):
+                replay.sources(directory)
+            data.symlink_to(directory / "CatHeapFree.lean")
+            with self.assertRaises(ValueError):
+                replay.sources(directory)
+            data.unlink()
+            data.write_bytes(original)
+            extra = directory / "stray.lean"
+            extra.write_text("namespace CatStray\n")
+            with self.assertRaises(ValueError):
+                replay.sources(directory)
+            extra.unlink()
+            (base / data.name).write_bytes(original)
+            with patch.object(replay, "HERE", base), self.assertRaisesRegex(ValueError, "collides"):
+                replay.sources(directory)
+            for bad in (b"namespace CatHeapTrace\n", b"import CatAbsent\n", b"namespace CatHeapData\n"):
+                data.write_bytes(original + bad)
+                with self.assertRaises(ValueError):
+                    replay.sources(directory)
+            data.write_bytes(b"namespace CatHeapData\nend CatHeapData\n")
+            with self.assertRaisesRegex(ValueError, "missing generated dependency"):
+                replay.sources(directory)
+
+    def test_changed_generated_digest_rejected_before_lean(self):
+        def changed(wasm, directory):
+            self.heap_fixture(directory)
+            return {name + ".lean": "0" * 64 for name in replay.HEAP_MODULES}
+
+        with TemporaryDirectory() as tmp, patch.object(replay, "path_lift", return_value=b""), \
+                patch.object(replay, "generate_heap", side_effect=changed), \
+                patch.object(replay.subprocess, "run") as run:
+            with self.assertRaisesRegex(ValueError, "changed generated source"):
+                replay.compile_sections(Path(tmp), Path("unused"))
+            run.assert_not_called()
+
+    def test_path_lift_rejects_other_guests_and_checked_in_override(self):
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            stale = base / "CatPathLift.lean"
+            stale.write_text("namespace CatPathLift\nend CatPathLift\n")
+            with self.assertRaisesRegex(ValueError, "wrong canonical path input"):
+                replay.path_lift(stale)
+            with patch.object(replay, "HERE", base), self.assertRaisesRegex(ValueError, "duplicate section"):
+                replay.sources()
 
     def test_missing_or_unsafe_namespace(self):
         ok = "w2l_audit theorems=7 axioms=[Classical.choice, propext] decode_axioms=[]"

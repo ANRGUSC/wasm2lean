@@ -7,6 +7,7 @@
     "publishArguments",
     "copyName",
     "pathFrame",
+    "pathComponent",
     "selectUtility",
     "reserveDispatch",
     "dispatchMemory",

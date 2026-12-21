@@ -23,6 +23,7 @@ class Scope(unittest.TestCase):
             # Its axiom is outside the replay namespace, so only a transitive
             # check catches the extra assumption.
             (Path(tmp) / 'Bundle.lean').write_text(
+                'def Accepted.length : List Nat → Nat\n  | [] => 0\n  | _ :: xs => Accepted.length xs + 1\n'
                 'axiom unsupported : False\n'
                 'theorem Accepted.first : True := trivial\n'
                 'theorem Accepted.second : True := Accepted.first\n'

@@ -11,14 +11,15 @@ import json
 import os
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
 from wasm2lean.check import AUDIT_RE, STD_AXIOMS  # noqa: E402
+from wasm2lean.lift import ModuleLifter  # noqa: E402
 
 DIGEST = "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0"
 SCOPE = [14, 16, 17, 18, 19, 20, 21, 22, 24, 26, 28, 29, 45, 46, 47, 53, 72, 96, 97, 99,
@@ -32,7 +33,19 @@ REQUIRED = [
     "CatArgvComplete.vector_tail",
     "CatArgvStartup.name_bytes",
     "CatArgvStartup.publication",
+    "CatUtilityName.utility",
     "CatLookup.lookup",
+    "CatAppletPrefix.ready",
+    "CatAppletPrefix.to_preheader",
+    "CatHeapTrace.Trace.sound",
+    "CatHeapData.verified",
+    "CatHeapFree.freeName",
+    "CatHeapFree.freeWriter",
+    "CatHeapDrop.drop",
+    "CatHeap.copy",
+    "CatCommand.conditional_command",
+    "CatCommand.conditional_io",
+    "CatPathLift.same_body",
     "CatLocale.locale",
     "CatDefaultReturn.root_after_main",
     "CatDefaultFlow.conditional_copy",
@@ -59,7 +72,7 @@ def verify_lift(report):
 
 def audit(log, namespaces):
     rows = AUDIT_RE.findall(log)
-    if len(rows) != len(namespaces):
+    if len(rows) != len(namespaces) or len(set(namespaces)) != len(namespaces):
         raise ValueError("missing or duplicate namespace audit")
     result = {}
     for name, (count, axioms, decode) in zip(namespaces, rows):
@@ -70,14 +83,85 @@ def audit(log, namespaces):
     return result
 
 
-def sources():
-    graph, namespaces = {}, []
-    for path in sorted(HERE.glob("Cat*.lean")):
+# The inventory without a binary is only for source discovery. Compilation
+# always checks the actual generated imports, bytes and namespace declarations.
+HEAP_MODULES = {
+    "CatHeapData": ("CatHeapTrace",),
+    "CatHeapFree": ("CatHeapData",),
+    "CatHeapDrop": ("CatHeapFree", "CatEntry"),
+}
+
+
+def generated_paths(directory):
+    expected = {name + ".lean" for name in HEAP_MODULES}
+    if directory.is_symlink() or not directory.is_dir() or {p.name for p in directory.iterdir()} != expected:
+        raise ValueError("missing or unexpected heap generator output")
+    paths = [directory / name for name in sorted(expected)]
+    if any(p.is_symlink() or not p.is_file() or p.stat().st_nlink != 1 for p in paths):
+        raise ValueError("expected distinct regular heap sources")
+    return paths
+
+
+def generate_heap(wasm, directory):
+    """Never adopt output from a previous generator invocation."""
+    if directory.exists() or directory.is_symlink():
+        raise ValueError("heap generator requires a fresh directory")
+    if sha256(wasm.read_bytes()).hexdigest() != DIGEST:
+        raise ValueError("wrong canonical heap input")
+    subprocess.run([sys.executable, str(HERE / "generate-heap.py"), str(wasm.resolve()),
+                    str(directory.resolve())], check=True, cwd=ROOT)
+    return {p.name: sha256(p.read_bytes()).hexdigest() for p in generated_paths(directory)}
+
+
+def path_lift(wasm):
+    """Supplement the 45-function lift with audited equations for the path iterator's callee.
+
+    Only local code fragments and continuations are renamed. The entry
+    equation still proves a statement about Coreutils.f597 by invoke_succ_at
+    on the original module. Check body equality explicitly as well.
+    """
+    data = wasm.read_bytes()
+    if sha256(data).hexdigest() != DIGEST:
+        raise ValueError("wrong canonical path input")
+    ml = ModuleLifter(data, "Coreutils", strip_custom=False)
+    ml.build({597})
+    parts = [*ml.lifters[597].code_defs(), *ml.parts["fn"][597]]
+    renamed = [re.sub(r"\bf597\.", "path.", line) for line in parts]
+    return "\n".join([
+        "import Coreutils", "open Coreutils", *ml.OPTIONS, "set_option Elab.async false",
+        "namespace CatPathLift", ml.NONCOMP, *renamed,
+        "theorem same_body : path.c0 = Coreutils.f597.c0 := by kernel_rfl",
+        "end", "end CatPathLift", "",
+    ]).encode()
+
+
+def sources(generated_dir=None):
+    graph, namespaces = {"CatPathLift": ()}, ["CatPathLift"]
+    paths = sorted(HERE.glob("Cat*.lean"))
+    if any(p.stem in HEAP_MODULES for p in paths):
+        raise ValueError("generated heap source collides with a checked-in section")
+    if generated_dir is None:
+        graph.update(HEAP_MODULES)
+        namespaces.extend(HEAP_MODULES)
+    else:
+        paths.extend(generated_paths(generated_dir))
+    for path in paths:
+        if (path.is_symlink() or not path.is_file() or path.stem == "CatReplay"
+                or path.stem in graph or not re.fullmatch(r"Cat\w+", path.stem)):
+            raise ValueError(f"invalid or duplicate section {path}")
         src = path.read_text()
-        graph[path.stem] = re.findall(r"^import (Cat\w+)$", src, re.M)
-        namespaces.extend(re.findall(r"^namespace (Cat\w+)$", src, re.M))
-    if len(namespaces) != len(set(namespaces)) or not set(graph) <= set(namespaces):
-        raise ValueError("expected a distinct audited namespace for each section")
+        graph[path.stem] = re.findall(r"^import (Cat\w+)[ \t]*$", src, re.M)
+        if not set(HEAP_MODULES.get(path.stem, ())) <= set(graph[path.stem]):
+            raise ValueError(f"missing generated dependency for {path.name}")
+        declared = re.findall(r"^namespace (Cat\w+)[ \t]*$", src, re.M)
+        if path.stem not in declared:
+            raise ValueError(f"missing namespace for {path.name}")
+        namespaces.extend(declared)
+    missing = {dep for deps in graph.values() for dep in deps} - graph.keys()
+    if missing:
+        raise ValueError(f"missing section dependencies: {sorted(missing)}")
+    if len(namespaces) != len(set(namespaces)):
+        raise ValueError("duplicate audited namespace")
     return list(TopologicalSorter(graph).static_order()), namespaces
 
 
@@ -89,18 +173,37 @@ def bundle_source(modules, namespaces):
             + "".join(f"#w2l_audit {ns}\n" for ns in namespaces))
 
 
-def compile_sections(out):
-    modules, namespaces = sources()
+def prepare_sections(out, wasm):
+    if any(out.glob("Cat*")):
+        raise ValueError("stale canonical section output")
+    with TemporaryDirectory(dir=out) as tmp:
+        directory = Path(tmp) / "heap"
+        generated = generate_heap(wasm, directory)
+        modules, namespaces = sources(directory)
+        hashes = {}
+        for name in modules + ["CatReplay"]:
+            path = out / (name + ".lean")
+            if name == "CatPathLift":
+                data = path_lift(wasm)
+            elif name == "CatReplay":
+                data = bundle_source(modules, namespaces).encode()
+            else:
+                base = directory if name in HEAP_MODULES else HERE
+                data = (base / path.name).read_bytes()
+            hashes[path.name] = sha256(data).hexdigest()
+            if name in HEAP_MODULES and generated[path.name] != hashes[path.name]:
+                raise ValueError(f"changed generated source {path.name}")
+            with path.open("xb") as stream:
+                stream.write(data)
+    return modules, namespaces, hashes
+
+
+def compile_sections(out, wasm):
+    modules, namespaces, hashes = prepare_sections(out, wasm)
     env = dict(os.environ, LEAN_PATH=os.pathsep.join([str(out), str(ROOT / "lean/.lake/build/lib/lean")]),
                ELAN_TOOLCHAIN=(ROOT / "lean/lean-toolchain").read_text().strip())
-    hashes = {}
     for name in modules + ["CatReplay"]:
         path = out / (name + ".lean")
-        if name == "CatReplay":
-            path.write_text(bundle_source(modules, namespaces))
-        else:
-            shutil.copyfile(HERE / path.name, path)
-        hashes[path.name] = sha256(path.read_bytes()).hexdigest()
         print("Checking", name, flush=True)
         p = subprocess.run(["lean", "-j", "1", "-o", name + ".olean", path.name], cwd=out,
                            env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -108,6 +211,9 @@ def compile_sections(out):
         if p.returncode:
             print(p.stdout, file=sys.stderr)
             p.check_returncode()
+    for filename, digest in hashes.items():
+        if sha256((out / filename).read_bytes()).hexdigest() != digest:
+            raise ValueError(f"section changed during replay: {filename}")
     return dict(source_sha256=hashes, namespaces=audit(p.stdout, namespaces),
                 checked_names=REQUIRED, whole_guest_proved=False)
 
@@ -160,7 +266,7 @@ def main():
     verify_lift(lift)
     receipt = dict(revision=revision, raw_sha256=DIGEST, scope=SCOPE, equations=lift["equations"],
                    lift_audit=lift["check"]["audit"], claim_sha256=lift["claim_sha256"],
-                   **compile_sections(out))
+                   **compile_sections(out, wasm))
     finish_replay(out, receipt, args.independent)
     print(f"Audited {len(receipt['namespaces'])} namespaces. Whole guest correctness remains open.")
 

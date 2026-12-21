@@ -211,8 +211,18 @@ function pathFrame(m) {
   m[1048360] = 255;
 }
 
-// Start at the iterator return, whose behavior is a premise. Reconstruct
-// all later writes through the selector, with no intervening resampling.
+// f597 finds no slash in "cat". f20 transfers all 28 bytes of the
+// component, including the unchanged padding and unused variant fields.
+function pathComponent(m) {
+  m.writeUInt32LE(3, 1048300);
+  m.writeUInt32LE(1624672, 1048296);
+  m[1048292] = 9;
+  m.writeUInt32LE(3, 1048288);
+  m.copyWithin(1048324, 1048292, 1048320);
+  m.writeUInt32LE(0, 1048356);
+}
+
+// Reconstruct the remaining writes through the selector.
 function selectUtility(m) {
   assert.deepEqual([m[1048324], m.readUInt32LE(1048328), m.readUInt32LE(1048332)],
     [9, 1624672, 3], 'normal path component');
@@ -431,12 +441,13 @@ function run(mod, length) {
       }
       if (offset === ITERATE) {
         check('pathFrame');
+        pathComponent(expected);
         assert.deepEqual(operandStack(params.callFrames[0]), [1048324, 1048352]);
         return;
       }
       if (offset === COMPONENT) {
         assert.deepEqual(trace, [0, 1]);
-        expected = snapshot();
+        check('pathComponent');
         selectUtility(expected);
         return;
       }
@@ -567,7 +578,7 @@ try {
   const observations = [0, 1, 65535, 65536, 65537, 131072].map(n => run(mod, n));
   console.log(JSON.stringify({ digest, node: process.version, evidence: 'runtime only',
     preheaderHeapWords: heapWords.length,
-    wholeMemoryChecks: ['publishArguments', 'copyName', 'pathFrame', 'selectUtility', 'reserveDispatch', 'dispatchMemory', 'dropMem', 'beforeFree', 'finished'],
+    wholeMemoryChecks: ['publishArguments', 'copyName', 'pathFrame', 'pathComponent', 'selectUtility', 'reserveDispatch', 'dispatchMemory', 'dropMem', 'beforeFree', 'finished'],
     observations }, null, 2));
 } finally {
   session.disconnect();

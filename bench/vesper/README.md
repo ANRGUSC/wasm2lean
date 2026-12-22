@@ -10,6 +10,26 @@ receipt replay handles general integer row systems. Neither theorem assumes
 the original binary is sound. Whether every acceptance by the original,
 unmodified binary implies Vesper's Lean `checkBytes` returns true remains open.
 
+## Kernel certification
+
+All four [module jobs](https://github.com/ANRGUSC/wasm2lean/actions/runs/51026486981)
+passed on Lean 4.37.1. The unstripped claim digests regenerated locally match
+all four CI reports. Every generated Lean file completed successfully.
+[Evidence](evidence.json) records the exact component, core, proof claim,
+report, profile and artifact hashes. Times cover checking, excluding the
+build and lift.
+
+| Core | Bytes | Functions certified | Equations | Audited theorems | Wall time |
+|---|---:|---:|---:|---:|---:|
+| [0](https://github.com/ANRGUSC/wasm2lean/actions/runs/51026486981/job/157539322358) | 1,240,357 | 2,799 | 43,718 | 103,793 | 1,831.8 s |
+| [1](https://github.com/ANRGUSC/wasm2lean/actions/runs/51026486981/job/157539323037) | 29,852 | 59 | 575 | 1,269 | 25.7 s |
+| [2](https://github.com/ANRGUSC/wasm2lean/actions/runs/51026486981/job/157539322989) | 4,799 | 59 | 177 | 452 | 6.1 s |
+| [3](https://github.com/ANRGUSC/wasm2lean/actions/runs/51026486981/job/157539323111) | 1,271 | 0 | 0 | 19 | 1.9 s |
+
+The [independent integer run](https://github.com/ANRGUSC/wasm2lean/actions/runs/51030478225)
+reproduced the 64 case proofs with the same generated Lean file hash. No
+compiler code or kernel workflow changed between these runs.
+
 ## Results and proof boundaries
 
 | Layer | Checked result | What remains outside the proof |

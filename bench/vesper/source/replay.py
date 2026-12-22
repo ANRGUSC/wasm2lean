@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 from pathlib import Path
+import re
 import shutil
 import subprocess
 from tempfile import TemporaryDirectory
@@ -11,6 +12,26 @@ HERE = Path(__file__).resolve().parent
 REV = "cad5caefe38a94a5a48a8a470770640aa81ed891"
 BASE = f"https://raw.githubusercontent.com/robot-head/vesper/{REV}/lean"
 VERSION = "4.35.0"
+
+
+ROOTS = (
+    "replay_of_checkBytes", "integer_of_checkBytes", "single_integer_of_checkBytes",
+    "Fixture.concrete", "Fixture.refuted", "Fixture.check_iff",
+    "Fixture.verify_iff", "Fixture.checkBytes_iff",
+)
+ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
+
+
+def audit(output):
+    """Fail on missing or duplicate reports, or any additional axiom."""
+    for root in ROOTS:
+        name = re.escape("Wasm2Lean.VesperSource." + root)
+        rows = re.findall(rf"^'{name}' depends on axioms: \[([^\]]*)\]$", output, re.M)
+        if len(rows) != 1:
+            raise RuntimeError(f"Expected exactly one axiom report for {root}")
+        unexpected = {s.strip() for s in rows[0].split(",")} - ALLOWED
+        if unexpected:
+            raise RuntimeError(f"Unexpected axioms for {root}: {sorted(unexpected)}")
 
 
 def prepare(root, local, version):
@@ -43,9 +64,18 @@ def replay(root, args):
     if f"version {args.version}," not in version:
         raise RuntimeError(f"Expected Lean {args.version}, got {version}")
     subprocess.run(["lake", "build", "KernelReceiptMain"], cwd=root, check=True)
-    subprocess.run(["lake", "env", "lean", "-s", "131072", "-o",
-                    ".lake/build/lib/lean/IntegerReceipt.olean", "IntegerReceipt.lean"],
-                   cwd=root, check=True)
+    target = ".lake/build/lib/lean/IntegerReceipt.olean"
+    result = subprocess.run(
+        ["lake", "env", "lean", "-s", "131072", "-o", target, "IntegerReceipt.lean"],
+        cwd=root, stdout=subprocess.PIPE, text=True,
+    )
+    print(result.stdout, end="")
+    try:
+        result.check_returncode()
+        audit(result.stdout)
+    except Exception:
+        (root / target).unlink(missing_ok=True)
+        raise
 
 
 def main():

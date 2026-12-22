@@ -40,3 +40,8 @@ The two `#guard` commands test the full JSON fixture and a truncated receipt.
 Lean's JSON parser uses partial definitions. The theorem about raw JSON takes
 the parse result as an explicit premise. No theorem in this directory alone
 relates a Wasm return value to the Lean function.
+
+The replay script checks the axiom reports for eight theorems. Each must
+appear once and list only `propext`, `Classical.choice` and `Quot.sound`.
+Run `python3 bench/vesper/source/test_replay.py` to exercise rejected source
+changes, missing and duplicated reports and unexpected axioms.

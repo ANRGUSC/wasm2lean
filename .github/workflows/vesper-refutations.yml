@@ -48,6 +48,7 @@ jobs:
           python bench/vesper/source/replay.py --version 4.37.1 --lean-sources source35 --out source37
           export ELAN_TOOLCHAIN=leanprover/lean4:v4.37.1
           python bench/vesper/binary/replay.py . source37 --out linked
+          python bench/vesper/after.py instances/inputs.json source37 linked
       - uses: actions/upload-artifact@v4
         if: always()
         with:

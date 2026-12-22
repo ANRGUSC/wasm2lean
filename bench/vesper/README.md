@@ -57,6 +57,7 @@ python3 bench/vesper/source/replay.py --version 4.37.1 --lean-sources "$work/src
 python3 bench/vesper/binary/replay.py "$work" "$work/src37" --out "$work/joint"
 export LEAN_PATH="$work/src37/.lake/build/lib/lean"
 python3 bench/vesper/receipts.py "$work/checker.wasm" "$work/instances"
+python3 bench/vesper/after.py "$work/instances/inputs.json" "$work/src37" "$work/joint"
 ```
 
 ## Try another integer refutation
@@ -78,3 +79,10 @@ point. An executable `#guard` also checks the original byte entry point.
 This split matters because direct definitional reduction stalls inside the
 private decimal parser. The separate source proof tackles that parser for the
 fixed interval receipt using lemmas about the original definitions.
+
+[After.lean](After.lean) executes the original Lean byte checker and the
+independent post-validator over the retained inputs, including all rejection
+cases. The observed totals were 64 and 63 acceptances, respectively.
+The one difference is the policy on a declared and pinned axiom. This
+runtime test complements the proofs. It does not use the Wasm result to
+select which inputs are exercised.

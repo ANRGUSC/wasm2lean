@@ -42,6 +42,12 @@ proof object needs to be committed.
   checks that the kernel function is index 1920, its allocator is 1919,
   and its memory is 0.
 * `pinned_layout` collects those facts for the same component literal.
+* `forced_exports` proves that **every successful full Wasm2Lean decode**
+  of the main module must have `check` at position 8 of the export vector
+  with function index 1920. Section order ensures that later sections cannot
+  change the export vector. The proof reads the section headers up to the
+  export section and parses its bytes under the same definitions as the
+  full decoder. It leaves success of the full decode to the core certificate.
 
 ## Scope
 

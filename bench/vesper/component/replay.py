@@ -41,6 +41,9 @@ def run(root, inputs):
         ]))
         lean('-o', f'{name}/Blob.olean', f'{name}/Blob.lean')
     lean('Component.lean')
+    for name in ('Projection', 'Forced'):
+        shutil.copyfile(HERE / f'{name}.lean', root / f'{name}.lean')
+        lean('-o', f'{name}.olean', f'{name}.lean')
 
 
 def main():

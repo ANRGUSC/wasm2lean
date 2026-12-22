@@ -1,4 +1,6 @@
 import KernelReceiptMain
+import Std.Data.String.ToInt
+import Lean.Elab.Tactic
 
 /-! The imported Vesper checker consumes a JSON manifest, binary receipt and
 caller-provided pins. The conclusions use Vesper's mathematical row semantics. -/
@@ -85,6 +87,7 @@ theorem single_integer_of_checkBytes {manifest receipt pins key : ByteArray} {te
 #print axioms single_integer_of_checkBytes
 
 end Wasm2Lean.VesperSource
+
 namespace Wasm2Lean.VesperSource.Fixture
 open Vesper.CertificateTheory Vesper.Kernel Vesper.Kernel.Stream Vesper.Kernel.CLI
 
@@ -104,12 +107,116 @@ def receipt : ByteArray := ⟨#[
   1,0,0,0,0,0,0,0,49,
   1,0,0,0,0,0,0,0,49]⟩
 
-set_option maxHeartbeats 5000000
+-- The pinned parser helpers are private declarations. Expand their actual
+-- definitions using Lean's fully qualified internal names. The kernel checks
+-- the resulting proof terms against the original imported definitions.
+private def hidden (n : Lean.Name) : Lean.Name :=
+  (Lean.Name.num `_private.KernelReceiptStream 0) ++ `Vesper.Kernel.Stream ++ n
+
+elab "stream%" n:ident : term => do
+  return Lean.mkConst (hidden n.getId)
+
+
+def digit : ByteArray := ⟨#[49]⟩
+def data : ByteArray := ⟨#[2,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,49,1,0,0,0,0,0,0,0,49]⟩
+
+set_option exponentiation.threshold 5000
 set_option maxRecDepth 32768
+set_option maxHeartbeats 5000000
+private theorem digit_one : (stream% decimalMember) digit = some 1 := by
+  have d : "1".toInt? = some 1 := Int.toInt?_repr 1
+  change ("1".toInt?.bind fun n => do
+    guard (n.natAbs < 2 ^ (128 * 32))
+    return n) = some 1
+  rw [d]
+  rfl
+
+elab "unfoldStream" n:ident : tactic => do
+  Lean.Elab.Tactic.deltaTarget #[hidden n.getId]
+
+-- Rewrite decimal parsing only on the one-byte string "1". The equality
+-- below follows by extensionality. Every other input keeps its original value.
+private theorem read_ok : (stream% readIntegers) data 0 2 = some ([1, 1], 26) := by
+  have override : (stream% decimalMember) =
+      (fun b => if b.data = digit.data then some 1 else (stream% decimalMember) b) := by
+    funext b
+    split
+    · rename_i h
+      cases b
+      simp only [digit] at h
+      cases h
+      exact digit_one
+    · rfl
+  unfoldStream readIntegers
+  rw [override]
+  simp only [Std.Legacy.Range.forIn_eq_forIn_range']
+  rfl
+
 theorem check_iff (upper lower : Int) :
     checkInteger (rows upper lower) [1,1] [1,1] = true ↔ upper < lower := by
   change decide (1 * (upper / 1) + (1 * (-lower / 1) + 0) < 0) = true ↔ _
   simp
   omega
 
+/-- The same 67-byte unrounded Farkas receipt works for all contradictory
+    two-row intervals and is rejected on every feasible one. -/
+theorem verify_iff (upper lower : Int) :
+    verify (manifest upper lower) (pinsFromBytes ByteArray.empty) receipt = true ↔ upper < lower := by
+  have parsed : (stream% integerProof) 1 2 4 data =
+      some ((stream% IntegerProof.combination) [1,1] [1,1]) := by
+    unfoldStream integerProof
+    rw [read_ok]
+    rfl
+  have accepted : accepts (.integer 1 (rows upper lower)) 4 data =
+      checkInteger (rows upper lower) [1,1] [1,1] := by
+    change (stream% checkIntegerPayload) 1 (rows upper lower) 4 data = _
+    unfoldStream checkIntegerPayload
+    rw [show (rows upper lower).length = 2 from rfl, parsed]
+    rfl
+  change (accepts (.integer 1 (rows upper lower)) 4 data && true) = true ↔ _
+  rw [accepted]
+  simp [check_iff]
+
+theorem verified {upper lower : Int} (h : upper < lower) :
+    verify (manifest upper lower) (pinsFromBytes ByteArray.empty) receipt = true :=
+  (verify_iff upper lower).mpr h
+
+/-- Transfer to raw JSON under explicit size, UTF-8 and parse conditions. -/
+theorem checkBytes_iff {wire : ByteArray} {text : String} {upper lower : Int}
+    (fits : wire.size ≤ 64 * 1024 * 1024)
+    (utf8 : String.fromUTF8? wire = some text)
+    (parsed : parseManifest text = .ok (manifest upper lower)) :
+    checkBytes wire receipt ByteArray.empty = true ↔ upper < lower := by
+  unfold checkBytes
+  split
+  · rename_i h
+    change (decide (wire.size > 64 * 1024 * 1024) || false || false) = true at h
+    simp at h
+    omega
+  · simp only [utf8, parsed]
+    exact verify_iff upper lower
+
+/-- Reference request used in the compiled differential tests. -/
+def fixtureWire : ByteArray :=
+  r#"{"schema": "vesper-kernel-obligations/1", "obligations": [{"key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f", "kind": "integer", "columns": 1, "rows": [{"coefficients": [1], "bound": 1}, {"coefficients": [-1], "bound": -2}]}], "sourceAxioms": []}"#.toUTF8
+
+-- Runtime observations only. Lean's JSON parser contains partial definitions.
+#guard checkBytes fixtureWire receipt ByteArray.empty
+#guard !(checkBytes fixtureWire (receipt.extract 0 66) ByteArray.empty)
+
+theorem concrete : verify (manifest 1 2) (pinsFromBytes ByteArray.empty) receipt = true :=
+  verified (by decide)
+
+theorem refuted {upper lower : Int} (h : upper < lower) :
+    ¬ ∃ x : Point, ∀ r ∈ rows upper lower, r.Holds x := by
+  rintro ⟨x, hx⟩
+  exact (verify_sound (verified h)).2 ⟨key, .integer 1 (rows upper lower)⟩
+    (List.mem_cons_self ..) x hx
+
+#print axioms concrete
+#print axioms refuted
+
+#print axioms check_iff
+#print axioms verify_iff
+#print axioms checkBytes_iff
 end Wasm2Lean.VesperSource.Fixture

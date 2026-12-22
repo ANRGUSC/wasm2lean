@@ -85,3 +85,31 @@ theorem single_integer_of_checkBytes {manifest receipt pins key : ByteArray} {te
 #print axioms single_integer_of_checkBytes
 
 end Wasm2Lean.VesperSource
+namespace Wasm2Lean.VesperSource.Fixture
+open Vesper.CertificateTheory Vesper.Kernel Vesper.Kernel.Stream Vesper.Kernel.CLI
+
+def rows (upper lower : Int) : List Row := [⟨[1], upper⟩, ⟨[-1], -lower⟩]
+
+def key : ByteArray := ⟨#[
+  0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,
+  16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31]⟩
+
+def manifest (upper lower : Int) : Manifest := ⟨[⟨key, .integer 1 (rows upper lower)⟩], []⟩
+
+def receipt : ByteArray := ⟨#[
+  0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,
+  16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,
+  4, 26,0,0,0,0,0,0,0,
+  2,0,0,0,0,0,0,0,
+  1,0,0,0,0,0,0,0,49,
+  1,0,0,0,0,0,0,0,49]⟩
+
+set_option maxHeartbeats 5000000
+set_option maxRecDepth 32768
+theorem check_iff (upper lower : Int) :
+    checkInteger (rows upper lower) [1,1] [1,1] = true ↔ upper < lower := by
+  change decide (1 * (upper / 1) + (1 * (-lower / 1) + 0) < 0) = true ↔ _
+  simp
+  omega
+
+end Wasm2Lean.VesperSource.Fixture

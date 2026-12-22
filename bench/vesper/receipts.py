@@ -6,6 +6,7 @@ The proposition is about the caller's rows, independently of JSON parsing.
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -72,6 +73,17 @@ def inputs(path):
     yield path.name, None, query(rows, weights)
 
 
+def audit(output, records):
+    expected = {"VesperInstances.replay_sound"}
+    expected.update(f"VesperInstances.R{r['case']}.sound" for r in records if r["accepted"])
+    lines = re.findall(r"^'([^']+)' depends on axioms: \[([^\]]*)\]$", output, re.M)
+    if len(lines) != len(expected) or {name for name, _ in lines} != expected:
+        raise ValueError("Missing or duplicate theorem audit")
+    for name, axioms in lines:
+        if set(axioms.split(", ")) - {"propext", "Classical.choice", "Quot.sound"}:
+            raise ValueError(f"Unexpected axiom for {name}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('checker', type=Path)
@@ -103,9 +115,7 @@ def main():
     (args.output / 'audit.log').write_text(result.stdout)
     if result.returncode:
         sys.exit(result.stdout[:1800])
-    audits = [line for line in result.stdout.splitlines() if '.sound\'' in line]
-    if len(audits) != len(proofs) or any('sorryAx' in l or 'trustCompiler' in l for l in audits):
-        sys.exit('Incomplete audit')
+    audit(result.stdout, records)
     summary = dict(component=SHA256, calls=len(records), certified_instances=len(proofs),
                    lean_sha256=hashlib.sha256(src.read_bytes()).hexdigest())
     (args.output / 'success.json').write_text(json.dumps(summary, indent=2))

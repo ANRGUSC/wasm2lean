@@ -1,0 +1,59 @@
+name: Vesper integer refutations
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/vesper-certificates]
+    paths:
+      - .github/workflows/vesper-refutations.yml
+      - 'bench/vesper/**/*.lean'
+      - 'bench/vesper/**/*.py'
+      - 'bench/vesper/**/*.wat'
+permissions:
+  contents: read
+jobs:
+  refutations:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare the exact component, Wasmtime and Lean
+        run: |
+          python -m pip install wasmtime==51.0.0
+          python bench/vesper/extract.py
+          curl -fsSL --retry 5 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Run integer tests on both component and core
+        run: python bench/vesper/component/differential.py .
+      - name: Check upstream source theorems in the original toolchain
+        run: |
+          python bench/vesper/source/test_replay.py
+          python bench/vesper/source/replay.py --out source35
+      - name: Replay every accepted arithmetic certificate in Lean
+        run: |
+          export LEAN_PATH="$PWD/source35/.lake/build/lib/lean"
+          export ELAN_TOOLCHAIN=leanprover/lean4:v4.35.0
+          python bench/vesper/receipts.py checker.wasm instances
+      - name: Build Wasm2Lean and verify the component framing and export
+        run: |
+          (cd lean && lake build Wasm2Lean)
+          python bench/vesper/component/replay.py .
+      - name: Prove guarded refinement and independent replay soundness
+        run: |
+          python bench/vesper/source/replay.py --version 4.37.1 --lean-sources source35 --out source37
+          export ELAN_TOOLCHAIN=leanprover/lean4:v4.37.1
+          python bench/vesper/binary/replay.py . source37 --out linked
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vesper-refutation-evidence
+          path: |
+            instances/
+            linked/guard.json
+            linked/Guard.wasm
+          if-no-files-found: warn

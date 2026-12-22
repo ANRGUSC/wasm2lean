@@ -1,5 +1,7 @@
 # Vesper certificate checker
 
+[Read the six-page technical report (PDF)](Vesper-Wasm2Lean.pdf) · [Review the measured results](evidence.json)
+
 This experiment starts from the [shipped component](https://github.com/robot-head/vesper/blob/cad5caefe38a94a5a48a8a470770640aa81ed891/tools/receipt-component/vesper-receipt-checker.wasm) at Vesper revision `cad5caefe38a94a5a48a8a470770640aa81ed891`.
 Its SHA-256 is `458c515303fb1f336af7069d77ae75151ed23ee2cba19e4b0734fca61dd12f74`.
 

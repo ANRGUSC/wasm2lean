@@ -13,7 +13,7 @@ BASE = f"https://raw.githubusercontent.com/robot-head/vesper/{REV}/lean"
 VERSION = "4.35.0"
 
 
-def prepare(root, local):
+def prepare(root, local, version):
     """Build from a fresh, digest-checked source tree, never precompiled artifacts."""
     libs = set()
     for line in (HERE / "sources.sha256").read_text().splitlines():
@@ -33,23 +33,35 @@ def prepare(root, local):
         'name = "vesper_source"\n' +
         "".join(f'[[lean_lib]]\nname = "{name}"\n' for name in sorted(libs))
     )
-    (root / "lean-toolchain").write_text(f"leanprover/lean4:v{VERSION}\n")
+    (root / "lean-toolchain").write_text(f"leanprover/lean4:v{version}\n")
     shutil.copyfile(HERE / "IntegerReceipt.lean", root / "IntegerReceipt.lean")
+
+
+def replay(root, args):
+    prepare(root, args.lean_sources, args.version)
+    version = subprocess.check_output(["lean", "--version"], cwd=root, text=True)
+    if f"version {args.version}," not in version:
+        raise RuntimeError(f"Expected Lean {args.version}, got {version}")
+    subprocess.run(["lake", "build", "KernelReceiptMain"], cwd=root, check=True)
+    subprocess.run(["lake", "env", "lean", "-s", "131072", "-o",
+                    ".lake/build/lib/lean/IntegerReceipt.olean", "IntegerReceipt.lean"],
+                   cwd=root, check=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lean-sources", type=Path,
                         help="read files from Vesper's lean/ directory offline")
+    parser.add_argument("--version", choices=(VERSION, "4.37.1"), default=VERSION,
+                        help="use Vesper's version by default, or Wasm2Lean's for joint proofs")
+    parser.add_argument("--out", type=Path, help="retain the Lean project in a new directory")
     args = parser.parse_args()
-    with TemporaryDirectory(prefix="vesper-source-") as temp:
-        root = Path(temp)
-        prepare(root, args.lean_sources)
-        version = subprocess.check_output(["lean", "--version"], cwd=root, text=True)
-        if f"version {VERSION}," not in version:
-            raise RuntimeError(f"Expected Lean {VERSION}, got {version}")
-        subprocess.run(["lake", "build", "KernelReceiptMain"], cwd=root, check=True)
-        subprocess.run(["lake", "env", "lean", "IntegerReceipt.lean"], cwd=root, check=True)
+    if args.out:
+        args.out.mkdir(parents=True)
+        replay(args.out, args)
+    else:
+        with TemporaryDirectory(prefix="vesper-source-") as temp:
+            replay(Path(temp), args)
 
 
 if __name__ == "__main__":

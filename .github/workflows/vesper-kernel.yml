@@ -1,0 +1,45 @@
+name: Vesper core kernel replay
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/vesper-certificates]
+    paths:
+      - .github/workflows/vesper-kernel.yml
+      - bench/vesper/extract.py
+permissions:
+  contents: read
+jobs:
+  certify:
+    strategy:
+      fail-fast: false
+      matrix:
+        core: [0, 1, 2, 3]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env:
+      CORE: ${{ matrix.core }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch pinned Vesper component and validate core digests
+        run: python3 bench/vesper/extract.py
+      - name: Build Wasm2Lean
+        run: |
+          curl -fsSL --retry 4 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          cd lean
+          lake build Wasm2Lean
+          echo "LEAN_BIN=$(dirname "$(elan which lean)")" >> "$GITHUB_ENV"
+      - name: Check every generated equation and audit axioms
+        run: |
+          python3 -u -m wasm2lean check "core$CORE.wasm" --split --ready-schedule --keep-custom -j 3 -d generated --report report.json --profile profile.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vesper-core-${{ matrix.core }}
+          path: |
+            report.json
+            profile.json
+          if-no-files-found: warn

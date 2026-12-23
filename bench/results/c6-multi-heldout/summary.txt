@@ -1,0 +1,19 @@
+== multi heldout, run c6-multi-heldout, commit 989187c ==
+builds: 9   programs: 7   modules: 24   programs whose every run agrees with Node and wasmtime: 7
+items (build x case): 45
+  every module lifted completely                      45  100.00%
+  modules and link certificate kernel-certified       45  100.00%
+  agree with both runtimes                            45  100.00%
+  ALL THREE                                           45  100.00%
+  c     O2        6/6   
+  c     Os        6/6   
+  wasi  O2        4/4   
+  wasi  Os        4/4   
+  wat   wat      25/25  
+link certificates accepted by the kernel: 9 of 9 builds   (link theorems: 69)
+modules certified: 24 of 24   functions: 80   equations checked: 1779
+function imports: 38, of which 24 are bound to another instance (one link equation each) and 14 go outside
+instances that keep a table of their own (frame contracts apply inside the program): 22 of 24
+time: lean 463s (link files 38s)   differential runs 5s
+outcomes on the model: exit 8, ok 34, trap 3
+wall time: 234s

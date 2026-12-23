@@ -1383,7 +1383,8 @@ held-out entries and step coverage before combining the results.
   extended constant expressions and most reference types.
 - The core model lacks `memory.init`, `data.drop`, `elem.drop`, the table
   instructions `get`, `set`, `grow`, `size`, `fill`, `copy` and `init`, and
-  `externref` tables. Decoding alone provides no execution guarantee.
+  `externref` tables. Decoding alone provides no execution guarantee. (Added later, with
+  extended constant expressions: see [Campaign 6](CAMPAIGN6.md).)
 - No validator covers the 2,265 `assert_invalid` commands (added later, see
   [Campaign 6](CAMPAIGN6.md)). NaN payloads
   have only the constraints of the host-oracle model. The CPS executable

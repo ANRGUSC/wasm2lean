@@ -41,7 +41,7 @@ WASM_TOOLS = os.environ.get('WASM_TOOLS', os.path.expanduser('~/.cargo/bin/wasm-
 # The feature set the semantics claims.  A module that `wasm-tools validate` accepts
 # under these features must be decoded, instantiated and executed correctly.
 SCOPE = ['mutable-global', 'sign-extension', 'multi-value', 'bulk-memory-opt',
-         'floats', 'saturating-float-to-int', 'simd']
+         'floats', 'saturating-float-to-int', 'simd', 'extended-const']
 # Features that the decoder reads but the semantics does not execute yet: modules that
 # need them are run, and an invocation is skipped only when the semantics answers
 # `unsupported`.
@@ -219,6 +219,10 @@ def enc_val(v):
     if t == 'v128':
         w = LANE_BITS[v['lane_type']]
         return 'v128:%d' % sum((int(x) & ((1 << w) - 1)) << (i * w) for i, x in enumerate(v['value']))
+    if t in ('externref', 'funcref'):
+        if v['value'] == 'null':
+            return t + ':null'
+        return 'externref:0.%d' % int(v['value']) if t == 'externref' else None
     return None
 
 
@@ -230,6 +234,12 @@ def match_val(exp, got):
     if ':' not in got:
         return False
     gt, gv = got.split(':', 1)
+    if t == 'refnull':
+        return gt in ('externref', 'funcref') and gv == 'null'
+    if t in ('externref', 'funcref'):       # without a value: any reference that is not null
+        if gt != t:
+            return False
+        return gv != 'null' if 'value' not in exp else gv == ('null' if exp['value'] == 'null' else '0.%d' % int(exp['value']))
     if t in ('i32', 'i64'):
         bits = 32 if t == 'i32' else 64
         return gt == t and int(gv) == int(exp['value']) & ((1 << bits) - 1)

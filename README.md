@@ -57,7 +57,8 @@ wasm2lean prove terminates --exports program.wasm -d bounds --report bounds.json
 See the [Campaign 3 ledger](bench/CAMPAIGN3.md) for repeated measurements
 and failures. For example, the WASI held-out replay reached 62/62 after
 the original 58/62 shown below. The [Campaign 6 ledger](bench/CAMPAIGN6.md)
-covers what was added since: vector instructions and validation. The [release checks](docs/RELEASE.md)
+covers what was added since: vector instructions, validation,
+and mutable tables. The [release checks](docs/RELEASE.md)
 separate installation evidence from the whole-guest proof required for 0.3.
 
 ## Campaign 2 results
@@ -357,7 +358,12 @@ every held-out run is appended to `bench/results/HELDOUT_TOUCHES.log`.
 - **Instructions.** i32/i64/f32/f64 with every numeric instruction and
   conversion, every fixed-width SIMD instruction, memory, control flow, calls, globals,
   `call_indirect`, `br_table`, multi-value, sign extension, saturating truncation,
-  `memory.copy/fill/grow`. Relaxed SIMD, threads, tail calls, reference-type table instructions and `memory.init`/`data.drop`
+  `memory.copy/fill/grow`. References are values. The instructions
+  on tables and segments (`table.get/set/grow/size/fill/copy/init`, `elem.drop`, `memory.init`,
+  `data.drop`) are lifted as calls to whoever manages the tables. The linking semantics is
+  such a manager and runs them. For a host that leaves the table private they answer
+  `.unsupported`, and no automatic property is claimed for a function that contains one.
+  Relaxed SIMD, threads and tail calls
   are decoded but have no semantics: a function that can reach one gets an
   `.unsupported` leaf and is reported as partial. Exceptions and GC are not decoded.
 - **Fuel.** Summaries are fuel-indexed. The prover derives bounds for eligible

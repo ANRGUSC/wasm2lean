@@ -75,7 +75,7 @@ namespace LinkChain
 
 /-- a state of the program in which the counter of `base` (the only global) is `c` -/
 abbrev St {σ : Type} (mems : List Mem) (c : BitVec 32) (tables : List (List (Option (Nat × Nat)))) (hs : σ)
-    (trace : List Link.XEvent) : Link.PState σ := ⟨mems, [.i32 c], tables, hs, trace⟩
+    (trace : List Link.XEvent) : Link.PState σ := { mems := mems, globals := [.i32 c], tables := tables, hs := hs, trace := trace }
 
 section
 variable {σ : Type} (ext : Nat → Host σ) (mems : List Mem) (tables : List (List (Option (Nat × Nat)))) (hs : σ)

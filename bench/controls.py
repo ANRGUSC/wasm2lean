@@ -599,6 +599,43 @@ def simd_controls(ns):
            ml.lift(), ('reject-incl', {'f6.frame_ok', 'decode_eq'}))
 
 
+# instructions on references, tables and segments
+TABLE_CTL = """(module (memory 1) (table $t 4 9 funcref) (table $x 3 externref) (elem $e func $f $g) (data $d "abc")
+  (func $f) (func $g)
+  (func (export "get") (param i32) (result externref) (table.get $x (local.get 0)))
+  (func (export "null") (param i32) (result i32) (ref.is_null (table.get $t (local.get 0))))
+  (func (export "set") (param i32) (table.set $t (local.get 0) (ref.func $g)))
+  (func (export "copy") (param i32 i32 i32) (table.copy $t $t (local.get 0) (local.get 1) (local.get 2)))
+  (func (export "init") (param i32 i32 i32) (table.init $t $e (local.get 0) (local.get 1) (local.get 2)))
+  (func (export "minit") (param i32 i32 i32) (memory.init $d (local.get 0) (local.get 1) (local.get 2)))
+  (func (export "pick") (param externref externref i32) (result externref)
+    (select (result externref) (local.get 0) (local.get 1) (local.get 2)))
+  (func (export "drop") (elem.drop $e)))
+"""
+
+
+def table_controls(ns):
+    """references, tables and segments: a wrong table, segment, operand order, function, test or
+    instruction must be rejected"""
+    wat, wasm = os.path.join(CTL, 'table-ctl.wat'), os.path.join(CTL, 'table-ctl.wasm')
+    open(wat, 'w').write(TABLE_CTL)
+    subprocess.run([os.environ.get('WASM_TOOLS', 'wasm-tools'), 'parse', wat, '-o', wasm], check=True)
+    src = ModuleLifter(open(wasm, 'rb').read(), ns).lift()
+    yield ('table-unmodified', 'module of table instructions', src, ('accept',))
+    for cid, desc, pat, repl in (
+            ('table-wrong-index', 'table.get summarised as one of the other table', r'\(\.tableGet 1\)', '(.tableGet 0)'),
+            ('table-is-null-negated', 'ref.is_null summarised as its negation', r'I32\.ofBool \(Option\.isNone', 'I32.ofBool (Option.isSome'),
+            ('table-wrong-function', 'ref.func summarised as the function before it', r'\(some \(host\.inst, 1\)\)', '(some (host.inst, 0))'),
+            ('table-fixed-instance', 'the instance of ref.func fixed to 0', r'\(some \(host\.inst, 1\)\)', '(some (0, 1))'),
+            ('table-swapped-operands', 'source and destination of table.copy exchanged',
+             r'\(\.tableCopy 0 0\) \[\.i32 l0, \.i32 l1,', '(.tableCopy 0 0) [.i32 l1, .i32 l0,'),
+            ('table-init-as-memory-init', 'table.init summarised as memory.init', r'\(\.tableInit 0 0\)', '(.memoryInit 0)'),
+            ('table-drop-forgotten', 'elem.drop summarised as data.drop', r'\(\.elemDrop 0\)', '(.dataDrop 0)'),
+            ('table-select-swapped', 'the operands of a select on references exchanged', r'then l1 else l0', 'then l0 else l1')):
+        s1, nm = sub_first(src, pat, (lambda r: lambda m: r)(repl))
+        yield (cid, desc, s1, ('reject-incl', {nm}))
+
+
 # a function whose result depends on the stack pointer: it stores the address of a local
 SUMMARY_LEAK = '''(module (memory 1) (global $sp (mut i32) (i32.const 65536))
   (func (export "leak") (param i32) (local i32)
@@ -935,6 +972,7 @@ def main():
     todo += list(frame_controls(open(a.frame_wasm, 'rb').read(), open(a.host_wasm, 'rb').read(), 'CtlF'))
     todo += list(float_controls('CtlFl'))
     todo += list(simd_controls('CtlV'))
+    todo += list(table_controls('CtlTb'))
     todo += list(host_controls('CtlH'))
     todo += list(trap_controls('CtlT'))
     todo += list(wasi_controls('CtlW'))

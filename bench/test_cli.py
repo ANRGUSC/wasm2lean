@@ -32,7 +32,7 @@ class CommandLine(unittest.TestCase):
         wat.write_text('''(module (import "env" "external" (func))
           (memory 1) (data "a")
           (func (export "good") (result i32) i32.const 7)
-          (func (export "unsupported") data.drop 0))''')
+          (func (export "unsupported") (result i32) return_call 1))''')
         subprocess.run(['node', ROOT / 'bench/wat2wasm.js', ROOT / 'tools/node_modules/wabt',
                         wat, self.wasm], check=True)
         args = ['check', self.wasm, '-d', self.tmp, '--report', self.report]

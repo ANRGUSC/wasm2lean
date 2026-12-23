@@ -32,6 +32,11 @@ inductive ValType
   | i32 | i64 | f32 | f64 | v128 | funcref | externref
   deriving DecidableEq, Repr, Inhabited
 
+/-- A reference: `none` is null.  A function is named by its instance and its index in the
+    function index space of that instance (instance 0 for a module on its own); an external
+    reference is any pair, chosen by the embedder.  Programs cannot look inside. -/
+abbrev Ref := Option (Nat × Nat)
+
 /-- Runtime values. Floats are raw IEEE bit patterns. -/
 inductive Value
   | i32 (v : BitVec 32)
@@ -39,6 +44,8 @@ inductive Value
   | f32 (v : BitVec 32)
   | f64 (v : BitVec 64)
   | v128 (v : BitVec 128)
+  | funcref (r : Ref)
+  | externref (r : Ref)
   deriving DecidableEq, Repr, Inhabited
 
 structure FuncType where
@@ -121,8 +128,9 @@ mutual
     /-- float numeric instruction without immediates (`FOp.ofOpcode`) -/
     | fnum (opcode : Nat)
     /-- any other decoded instruction: opcode, sub-opcode, immediates.  The saturating
-        truncations (`FOp.ofOther`) and the vector instructions (`VOp.ofOther`) have a
-        semantics, the rest has none. -/
+        truncations (`FOp.ofOther`), the vector instructions (`VOp.ofOther`) and the
+        instructions on references, tables and segments (`TOp.ofOther`) have a semantics,
+        the rest has none. -/
     | other (opcode sub : Nat) (imms : List Nat)
     deriving DecidableEq
   inductive Instrs
@@ -143,6 +151,44 @@ def Instrs.ofList : List Instr → Instrs
 def Instrs.length : Instrs → Nat
   | .nil => 0
   | .cons _ is => is.length + 1
+
+/-- Instructions on references, tables and segments.  The indices are those of the module. -/
+inductive TOp
+  | refNull (ext : Bool)
+  | refIsNull
+  | refFunc (f : Nat)
+  | tableGet (t : Nat)
+  | tableSet (t : Nat)
+  | tableSize (t : Nat)
+  | tableGrow (t : Nat)
+  | tableFill (t : Nat)
+  | tableCopy (dst src : Nat)
+  | tableInit (e t : Nat)
+  | elemDrop (e : Nat)
+  | memoryInit (d : Nat)
+  | dataDrop (d : Nat)
+  deriving DecidableEq, Repr
+
+/-- the instruction only makes or tests a reference -/
+def TOp.pure : TOp → Bool
+  | .refNull _ | .refIsNull | .refFunc _ => true
+  | _ => false
+
+def TOp.ofOther : Nat → Nat → List Nat → Option TOp
+  | 0xD0, _, [t] => some (.refNull (t == 0x6F))
+  | 0xD1, _, [] => some .refIsNull
+  | 0xD2, _, [f] => some (.refFunc f)
+  | 0x25, _, [t] => some (.tableGet t)
+  | 0x26, _, [t] => some (.tableSet t)
+  | 0xFC, 8, [d] => some (.memoryInit d)
+  | 0xFC, 9, [d] => some (.dataDrop d)
+  | 0xFC, 12, [e, t] => some (.tableInit e t)
+  | 0xFC, 13, [e] => some (.elemDrop e)
+  | 0xFC, 14, [a, b] => some (.tableCopy a b)
+  | 0xFC, 15, [t] => some (.tableGrow t)
+  | 0xFC, 16, [t] => some (.tableSize t)
+  | 0xFC, 17, [t] => some (.tableFill t)
+  | _, _, _ => none
 
 structure Limits where
   min : Nat
@@ -240,6 +286,10 @@ def funcType (m : Module) (f : Nat) : Option FuncType :=
     match m.funcs[f - m.nImportedFuncs]? with
     | some fn => m.types[fn.type]?
     | none => none
+
+/-- Element type of table `t` in the table index space (imports first). -/
+def tableType (m : Module) (t : Nat) : Option ValType :=
+  (m.imports.filterMap (fun i => match i.desc with | .table r _ => some r | _ => none) ++ m.tables.map (·.ref))[t]?
 
 def blockParams (m : Module) : BlockType → Nat
   | .empty => 0

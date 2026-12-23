@@ -93,7 +93,7 @@ def countCalls (m : Module) (trace : List Event) : List (String × Nat) :=
   let counts : Array Nat := trace.foldl (fun (acc : Array Nat) ev =>
     match ev.callee with
     | .imp f => if f < acc.size then acc.modify f (· + 1) else acc
-    | .tbl _ _ => acc) (Array.replicate n 0)
+    | .tbl _ _ | .op _ => acc) (Array.replicate n 0)
   (List.range n).filterMap fun f =>
     let c : Nat := counts.getD f 0
     if c > 0 then some (importName m f, c) else none

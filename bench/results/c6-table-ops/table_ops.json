@@ -1,0 +1,165 @@
+{
+ "run": "c6-table-ops",
+ "seed": 1,
+ "programs": 400,
+ "steps": 32000,
+ "outcomes": {
+  "trap": 13743,
+  "ok": 18257
+ },
+ "per_export": {
+  "a.call": {
+   "ok": 284,
+   "trap": 548
+  },
+  "a.call0": {
+   "trap": 833,
+   "ok": 78
+  },
+  "a.copy_t": {
+   "trap": 383,
+   "ok": 466
+  },
+  "a.copy_x": {
+   "trap": 537,
+   "ok": 316
+  },
+  "a.drop_d": {
+   "ok": 131
+  },
+  "a.drop_e": {
+   "ok": 133
+  },
+  "a.drop_n": {
+   "ok": 128
+  },
+  "a.fill_t": {
+   "ok": 585,
+   "trap": 256
+  },
+  "a.fill_x": {
+   "ok": 410,
+   "trap": 417
+  },
+  "a.get_x": {
+   "ok": 650,
+   "trap": 257
+  },
+  "a.grow_t": {
+   "ok": 887
+  },
+  "a.grow_x": {
+   "ok": 855
+  },
+  "a.init_0": {
+   "trap": 789,
+   "ok": 19
+  },
+  "a.init_e": {
+   "trap": 657,
+   "ok": 234
+  },
+  "a.init_n": {
+   "trap": 692,
+   "ok": 168
+  },
+  "a.init_z": {
+   "trap": 805,
+   "ok": 94
+  },
+  "a.minit_0": {
+   "trap": 813,
+   "ok": 24
+  },
+  "a.minit_d": {
+   "ok": 538,
+   "trap": 329
+  },
+  "a.minit_q": {
+   "trap": 577,
+   "ok": 294
+  },
+  "a.null_t": {
+   "ok": 762,
+   "trap": 142
+  },
+  "a.nulls": {
+   "ok": 894
+  },
+  "a.peek": {
+   "ok": 839,
+   "trap": 36
+  },
+  "a.set_t": {
+   "ok": 664,
+   "trap": 252
+  },
+  "a.set_x": {
+   "ok": 621,
+   "trap": 240
+  },
+  "a.size_t": {
+   "ok": 857
+  },
+  "a.size_x": {
+   "ok": 844
+  },
+  "a.stash": {
+   "ok": 720,
+   "trap": 127
+  },
+  "a.unstash": {
+   "ok": 697,
+   "trap": 164
+  },
+  "b.call_o": {
+   "trap": 898,
+   "ok": 40
+  },
+  "b.call_t": {
+   "ok": 307,
+   "trap": 597
+  },
+  "b.count": {
+   "ok": 832
+  },
+  "b.drop_d": {
+   "ok": 137
+  },
+  "b.drop_e": {
+   "ok": 152
+  },
+  "b.get_x": {
+   "trap": 231,
+   "ok": 633
+  },
+  "b.grow_t": {
+   "ok": 840
+  },
+  "b.init_o": {
+   "trap": 750,
+   "ok": 110
+  },
+  "b.init_t": {
+   "ok": 151,
+   "trap": 740
+  },
+  "b.minit_d": {
+   "trap": 545,
+   "ok": 330
+  },
+  "b.size_t": {
+   "ok": 887
+  },
+  "b.to_own": {
+   "trap": 594,
+   "ok": 327
+  },
+  "b.to_t": {
+   "ok": 319,
+   "trap": 534
+  }
+ },
+ "disagreements": [],
+ "n_disagreements": 0
+}

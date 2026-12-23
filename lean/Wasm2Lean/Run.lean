@@ -14,6 +14,8 @@ def constExpr (globals : List Value) : Instrs → Value
   | .cons (.f32Const v) .nil => .f32 v
   | .cons (.f64Const v) .nil => .f64 v
   | .cons (.other 0xFD 12 bs) .nil => .v128 (BitVec.ofNat 128 (VOp.leBytes bs))
+  | .cons (.other 0xD0 _ [t]) .nil => bif t == 0x6F then .externref none else .funcref none
+  | .cons (.other 0xD2 _ [f]) .nil => .funcref (some (0, f))
   | .cons (.globalGet i) .nil => globals.getD i (.i32 0#32)
   | _ => .i32 0#32
 
@@ -44,6 +46,10 @@ def Value.show : Value → String
   | .f32 v => s!"f32:{v.toNat}"
   | .f64 v => s!"f64:{v.toNat}"
   | .v128 v => s!"v128:{v.toNat}"
+  | .funcref none => "funcref:null"
+  | .funcref (some (i, f)) => s!"funcref:{i}.{f}"
+  | .externref none => "externref:null"
+  | .externref (some (i, n)) => s!"externref:{i}.{n}"
 
 def parseValue (s : String) : Option Value :=
   match s.splitOn ":" with
@@ -52,6 +58,13 @@ def parseValue (s : String) : Option Value :=
   | ["f32", n] => n.toNat?.map fun x => .f32 (BitVec.ofNat 32 x)
   | ["f64", n] => n.toNat?.map fun x => .f64 (BitVec.ofNat 64 x)
   | ["v128", n] => n.toNat?.map fun x => .v128 (BitVec.ofNat 128 x)
+  | ["funcref", "null"] => some (.funcref none)
+  | ["externref", "null"] => some (.externref none)
+  | ["externref", n] => match n.splitOn "." with
+    | [a, b] => match a.toNat?, b.toNat? with
+      | some a, some b => some (.externref (some (a, b)))
+      | _, _ => none
+    | _ => none
   | _ => none
 
 def hexVal (c : Char) : Nat :=
@@ -110,14 +123,15 @@ def nanByName : String → Option NanChoice
   | "canonical" => some nanCanon
   | _ => none
 
-def trapHost (nan : NanChoice := nanX86) : Host Unit := ⟨fun _ _ mem globals hs => .trap mem globals hs, nan, none⟩
+def trapHost (nan : NanChoice := nanX86) : Host Unit := { call := fun _ _ mem globals hs => .trap mem globals hs, nan := nan }
 
 /-- host whose imports do nothing and return zeros -/
 def zeroHost (m : Module) (nan : NanChoice := nanX86) : Host Unit :=
-  ⟨fun f _ mem globals hs =>
-    match m.funcType f with
-    | some ft => .ok (ft.results.map ValType.zero) mem globals hs
-    | none => .invalid, nan, none⟩
+  { nan := nan
+    call := fun f _ mem globals hs =>
+      match m.funcType f with
+      | some ft => .ok (ft.results.map ValType.zero) mem globals hs
+      | none => .invalid }
 
 def runFuel : Nat := 1000000000
 

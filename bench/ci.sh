@@ -43,7 +43,7 @@ python3 bench/test_wasi_metadata.py || fail=1
 sh bench/loop-bytes/run.sh || fail=1
 python3 bench/ci_build.py || fail=1          # the five corpus binaries the controls mutate
 python3 bench/spec.py fetch || fail=1
-python3 bench/regress.py --name ci --steps inplace,trap-store,spec,spec-cps,controls,validate-fuzz || fail=1
+python3 bench/regress.py --name ci --steps inplace,trap-store,spec,spec-cps,controls,validate-fuzz,table-ops || fail=1
 
 step "4  tutorial"
 sh docs/tutorial/run.sh > /tmp/w2l-tutorial.log 2>&1 || { fail=1; cat /tmp/w2l-tutorial.log; }

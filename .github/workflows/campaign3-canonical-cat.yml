@@ -2,15 +2,8 @@ name: Campaign 3 canonical uutils full replay
 on:
   workflow_dispatch:
   push:
+    # The proof receipt binds the exact commit, including CI-only fixes.
     branches: [campaign3/wasi-fidelity, campaign5/canonical-cat]
-    paths:
-      - .github/workflows/campaign3-canonical-cat.yml
-      - 'bench/adopt-cat/**'
-      - bench/ExportNamespaces.lean
-      - bench/nanoda.py
-      - 'lean/Showcase/Wasi*.lean'
-      - 'lean/Showcase/InitialDataBounds.lean'
-      - lean/Wasm2Lean/HostRefinement.lean
 concurrency:
   group: canonical-cat-${{ github.ref }}
   cancel-in-progress: ${{ github.ref_name == 'campaign5/canonical-cat' }}

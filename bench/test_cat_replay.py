@@ -14,6 +14,9 @@ HERE = Path(__file__).resolve().parent / "adopt-cat"
 spec = spec_from_file_location("canonical_replay", HERE / "replay.py")
 replay = module_from_spec(spec)
 spec.loader.exec_module(replay)
+data_spec = spec_from_file_location("locale_data_order", HERE / "guest_locale660_data_order.py")
+locale_data_order = module_from_spec(data_spec)
+data_spec.loader.exec_module(locale_data_order)
 
 
 class Replay(unittest.TestCase):
@@ -142,6 +145,74 @@ class Replay(unittest.TestCase):
             self.assertFalse((out / "CatLocale660FinalProjection.lean").exists())
             self.assertIn("theorem project (m : Mem) (h : Models m source.get) : Models m target.get",
                           (out / "CatLocale660SparseProjection.lean").read_text())
+
+    def test_locale_data_manifest_checks_every_physical_predecessor(self):
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            names = ["CatLocale660DataPart0", "CatLocale660DataPart1Sub0",
+                     "CatLocale660DataPart1Sub1", "CatLocale660DataPart1",
+                     "CatLocale660DataPart2"]
+            previous = "CatLocale660Paths"
+            for name in names:
+                (out / (name + ".lean")).write_text(f"import {previous}\n")
+                previous = name
+            (out / "CatLocale660Data.lean").write_text(f"import {names[-1]}\n")
+            manifest = out / "CatLocale660DataOrder.txt"
+            with self.assertRaisesRegex(ValueError, "require Data order manifest"):
+                locale_data_order.data_order(out)
+            manifest.write_text("\n".join(names) + "\n")
+            self.assertEqual(locale_data_order.data_order(out), names)
+            for invalid in (names[:-1], names + [names[0]], [names[0], names[2], names[1], *names[3:]],
+                            names + ["CatLocale660DataPart02"], names + ["../CatLocale660DataPart3"]):
+                manifest.write_text("\n".join(invalid) + "\n")
+                with self.assertRaisesRegex(ValueError, "manifest"):
+                    locale_data_order.data_order(out)
+            manifest.write_text("\n".join(names) + "\n")
+            part = out / (names[2] + ".lean")
+            original = part.read_text()
+            part.write_text(f"import {names[0]}\n")
+            with self.assertRaisesRegex(ValueError, "predecessor"):
+                locale_data_order.data_order(out)
+            part.unlink()
+            with self.assertRaises(ValueError):
+                locale_data_order.data_order(out)
+            part.symlink_to(out / (names[1] + ".lean"))
+            with self.assertRaisesRegex(ValueError, "unexpected Data module"):
+                locale_data_order.data_order(out)
+            part.unlink()
+            part.write_text(original)
+            extra = out / "CatLocale660DataPart1Sub2.lean"
+            extra.write_text(f"import {names[2]}\n")
+            with self.assertRaisesRegex(ValueError, "manifest"):
+                locale_data_order.data_order(out)
+            extra.unlink()
+            bogus = out / "CatLocale660DataPartX.lean"
+            bogus.write_text("")
+            with self.assertRaisesRegex(ValueError, "unexpected Data module"):
+                locale_data_order.data_order(out)
+
+    def test_locale_legacy_unsplit_inventory_and_projection_submodule(self):
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            a,b = "CatLocale660DataPart0", "CatLocale660DataPart1"
+            (out / (a+".lean")).write_text("import CatLocale660Paths\n")
+            (out / (b+".lean")).write_text(f"import {a}\n")
+            (out / "CatLocale660Data.lean").write_text(f"import {b}\ndef finalState : Snapshot.State := state42\n")
+            self.assertEqual(locale_data_order.data_order(out), [a,b])
+            sub = b+"Sub0"
+            physical = out / (sub+".lean")
+            physical.write_text(f"import {a}\ndef state42 : Snapshot.State := "
+                                "(1703936,[(1047928,9,0xff0000000000006e65)])\n"
+                                "theorem original_validation : True := trivial\n")
+            (out / (b+".lean")).write_text(f"import {sub}\n")
+            (out / "CatLocale660DataOrder.txt").write_text(f"{a}\n{sub}\n{b}\n")
+            self.assertEqual(locale_data_order.data_order(out), [a,sub,b])
+            subprocess.run([sys.executable, str(HERE / "guest_locale660_projection.py"), str(out)],
+                           check=True, capture_output=True)
+            actual = physical.read_text()
+            self.assertIn("def state42 : Snapshot.State := (1703936,CatLocale660SparseParts.source)", actual)
+            self.assertIn("theorem original_validation : True := trivial", actual)
+            self.assertEqual(locale_data_order.data_order(out), [a,sub,b])
 
     @staticmethod
     def heap_fixture(directory):

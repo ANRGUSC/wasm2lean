@@ -170,6 +170,8 @@ REQUIRED = [
     "CatGrowingTrace.Snapshot.sound",
     "CatGrowingTrace.Path.preserve",
     "CatSnapshotCompact.compact_get",
+    "CatSnapshotCompactSplit.split_checked",
+    "CatSnapshotCompactSplit.filter_append_checked",
     "CatGrowingCheckpoint.sound",
     "CatZeroFrame.copied",
     "CatZeroFound.zero",

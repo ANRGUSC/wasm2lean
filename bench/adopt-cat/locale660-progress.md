@@ -26,15 +26,32 @@ original paths and lifted equations. The fixes are emitted by the current
 generator. The incremental local artifacts used the same transformations;
 this is not evidence that a fresh end-to-end hosted regeneration has passed.
 
-**Still pending:** only data parts 0 through 35 of 166 have locally checked.
-Part 36 was killed by resource pressure during concurrent checking, not
-reported as a Lean logical failure. The actual final memory certificate
-`CatLocale660Data.verified`, final projected output tied to that certificate,
-and `CatLocale660.run_model` / `run_stable` have not checked as a complete
-chain. Thus the theorem above establishes guest execution **conditional on
-the explicit valid-path premise**. It is not a complete unconditional proof
-of canonical cat execution.
+## Finite-memory certificate replay checkpoint (December 23)
 
-The candidate all-mode harness first audits this conditional execution,
-then checks every data shard, the complete data theorem, and final
-axiom audits. A failure of any remaining part must remain visible.
+**Checked locally:** the first 60 of 166 logical Data parts, through part 59.
+The earlier resource failure at part 36 was resolved by serial checking.
+Part 57 isolated a second resource bottleneck: reduction of the exact
+132-write prefix compaction over a large snapshot. The generic
+`CatSnapshotCompactSplit.split_checked` lemma proves that exact compaction
+can be decomposed into the compacted prefix and the filtered tail, preserving
+ordered entries and the original `CatGrowingCheckpoint.compactPrefixTo`
+certificate. The formerly failing part 57 has passed both the isolated split
+and a freshly generated full proof. Parts 58 and 59 have also checked.
+The new generator emits 733 physical modules across all 166 logical parts;
+the explicit exact module inventory and predecessor chain are validated
+before replay. No compaction result or snapshot equality is accepted from
+Python alone.
+
+The complete default guest composition `CatLocale660DataBridge.withData`
+has kernel-checked with only the specified complete Data certificate as
+its premise (plus sufficient fuel in the modeled host). All 75 sparse
+projection modules also checked. The final theorem consumes the actual
+`CatLocale660Data.verified` directly at the shared final state. No guest
+call, memory observation, I/O outcome, or branch choice is assumed.
+
+**Still pending:** the remaining Data parts, including the final shared
+snapshot, `CatLocale660Data.verified`, final canonical theorem and independent
+Nanoda replay. The candidate harness must check all of these without
+admissions, and current-head CI must pass before a production release.
+Neither the conditional semantic theorem nor these partial local checkpoints
+constitute an unconditional canonical cat proof.

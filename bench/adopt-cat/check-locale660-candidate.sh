@@ -12,6 +12,9 @@ mode=${2:-samples}
 case "$mode" in samples|all) ;; *) exit 2;; esac
 cd "$out"
 export LEAN_PATH="$out${LEAN_PATH:+:$LEAN_PATH}"
+# Validate all physical Data modules up front. A split candidate must
+# supply its exact generated dependency order; legacy unsplit is accepted.
+python3 "$scripts/guest_locale660_data_order.py" "$out" > validated-data-order.txt
 check() {
   mod=$1
   echo "Checking $mod"
@@ -81,7 +84,9 @@ for theorem in ('io','withData'):
         raise SystemExit('finite data bridge axiom audit failed: '+theorem)
 PYBRIDGE
   echo 'Exact guest composition checked conditional on the finite Data certificate.'
-  for p in $(printf '%s\n' CatLocale660DataPart*.lean | sort -V); do check "${p%.lean}"; done
+  # Revalidate after the projection generator rewrites the final state.
+  python3 "$scripts/guest_locale660_data_order.py" "$out" > validated-data-order.txt
+  while read -r p; do check "$p"; done < validated-data-order.txt
   check CatLocale660Data
   check CatLocale660
   cat CatLocale660.log
@@ -115,8 +120,10 @@ set_option maxHeartbeats 0
 set_option Elab.async false
 noncomputable section
 '''
-for i in range(3):
-    for line in Path(f'CatLocale660DataPart{i}.lean').read_text().splitlines():
+for mod in Path('validated-data-order.txt').read_text().splitlines():
+    if not re.fullmatch(r'CatLocale660DataPart[012](?:Sub[0-9]+)?', mod):
+        continue
+    for line in Path(mod + '.lean').read_text().splitlines():
         m=re.match(r'def state(\d+)',line)
         if m and int(m[1])<=67:
             s+=line+'\n'
@@ -125,8 +132,11 @@ for i in range(3):
 s+='#print axioms v35s194\n#print axioms v1s0o0_2\nend\nend CatLocale660DataSample\n'
 Path('CatLocale660DataSample.lean').write_text(s)
 PY
-  check CatLocale660DataPart0
-  check CatLocale660DataPart1
+  while read -r p; do
+    case "$p" in
+      CatLocale660DataPart0|CatLocale660DataPart0Sub*|CatLocale660DataPart1|CatLocale660DataPart1Sub*) check "$p" ;;
+    esac
+  done < validated-data-order.txt
   printf 'import CatLocale660DataPart1\n#print axioms CatLocale660DataPart1.v20s2o1_2\n' >CatLocale660CopySample.lean
   check CatLocale660CopySample
   check CatLocale660ProofPart0

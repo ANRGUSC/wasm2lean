@@ -26,6 +26,11 @@ PATHS = NS+"Paths"
 DATA_CHECK_CHUNK = 350
 COMPACT_WRITES = 128
 COPY_CHUNK = 128
+COMPACT_SPLIT_THRESHOLD = 1000
+COMPACT_TAIL_CHUNK = 32
+SNAPSHOT_LITERAL_CHUNK = 128
+DATA_PHYSICAL_DECL_CHUNK = 120
+DATA_PHYSICAL_BYTE_CHUNK = 180_000
 PATH_DEF_CHUNK = 2500
 PROOF_DECL_CHUNK = 350
 PROOF_BYTE_CHUNK = 500_000
@@ -493,6 +498,65 @@ noncomputable section
     limit=LIMIT
     snapshot=list(items)
     pending=0
+    # Keep logical checkpoint/part indices unchanged. A large compact
+    # snapshot uses named bounded list chunks; the final literal is kept
+    # for the independent sparse-source generator, which replaces it with
+    # the same balanced complete source before final replay.
+    compact_literals={}
+    def literal(xs):
+        return "["+", ".join(f"({a},{n},{hex(v)})" for a,n,v in xs)+"]"
+    def balanced(names):
+        if not names:return "[]"
+        if len(names)==1:return names[0]
+        mid=len(names)//2
+        return f"({balanced(names[:mid])} ++ {balanced(names[mid:])})"
+    def compact_split(prefix,tail,compacted,new,old,limit):
+        prefix_name=f"compactPre{new}"
+        pre_out=prefix_name+"Out"
+        pre_ok=prefix_name+"Ok"
+        def covered(p,q):
+            return p[0]<=q[0] and q[0]+q[1]<=p[0]+p[1]
+        cp=[]
+        for p in reversed(prefix):
+            cp=[p]+[q for q in cp if not covered(p,q)]
+        def filtered(xs):
+            return [q for q in xs if not any(covered(p,q) for p in prefix)]
+        assert cp+filtered(tail)==compacted
+        lines=[f"def {prefix_name} : CatByteTrace.Snapshot := {literal(prefix)}",
+               f"def {pre_out} : CatByteTrace.Snapshot := {literal(cp)}",
+               f"theorem {pre_ok} : CatSnapshotCompact.compact {prefix_name} = {pre_out} := by kernel_rfl"]
+        chunks=[]
+        for i in range(0,len(tail),COMPACT_TAIL_CHUNK):
+            j=i//COMPACT_TAIL_CHUNK
+            xs=tail[i:i+COMPACT_TAIL_CHUNK]
+            t,u,k=(f"compactTail{new}_{j}",f"compactOut{new}_{j}",f"compactOk{new}_{j}")
+            lines.extend([f"def {t} : CatByteTrace.Snapshot := {literal(xs)}",
+                          f"def {u} : CatByteTrace.Snapshot := {literal(filtered(xs))}",
+                          f"theorem {k} : CatSnapshotCompactSplit.tailFilter {prefix_name} {t} = {u} := by kernel_rfl"])
+            chunks.append((t,u,k))
+        def join(lo,hi):
+            if lo+1==hi:return chunks[lo]
+            mid=(lo+hi)//2
+            a,b,c=join(lo,mid);d,e,f=join(mid,hi)
+            t,u,k=(f"compactTail{new}_{lo}_{hi}",f"compactOut{new}_{lo}_{hi}",f"compactOk{new}_{lo}_{hi}")
+            lines.extend([f"def {t} : CatByteTrace.Snapshot := {a} ++ {d}",
+                          f"def {u} : CatByteTrace.Snapshot := {b} ++ {e}",
+                          f"theorem {k} : CatSnapshotCompactSplit.tailFilter {prefix_name} {t} = {u} := CatSnapshotCompactSplit.filter_append_checked {prefix_name} {a} {d} {b} {e} {c} {f}"])
+            return t,u,k
+        assert chunks
+        t,u,k=join(0,len(chunks))
+        # The old and new complete snapshot equalities check list order
+        # and every entry against the original raw/compact states.
+        lines.extend([
+            f"theorem compactRaw{new} : state{old}.2 = {prefix_name} ++ {t} := by kernel_rfl",
+            f"theorem compactOutEq{new} : state{new}.2 = {pre_out} ++ {u} := by kernel_rfl",
+            f"""theorem compactExact{new} : CatGrowingCheckpoint.normalizePrefix {len(prefix)} state{old} = state{new} := by
+  change (state{old}.1, CatSnapshotCompact.compactPrefix {len(prefix)} state{old}.2) = state{new}
+  rw [compactRaw{new}]
+  rw [show {len(prefix)} = {prefix_name}.length from rfl]
+  rw [CatSnapshotCompactSplit.split_checked {prefix_name} {t} {pre_out} {u} {pre_ok} {k}]
+  exact Prod.ext rfl compactOutEq{new}.symm"""])
+        return "\n".join(lines)
     def next_snapshot(ops):
         nonlocal latest,limit,pending,snapshot
         ws=[]
@@ -550,9 +614,26 @@ noncomputable section
             for a,n,v in reversed(snapshot[:pending]):
                 compacted=[(a,n,v)]+[r for r in compacted if not (a<=r[0] and r[0]+r[1]<=a+n)]
             latest+=1
-            literal="["+", ".join(f"({a},{n},{hex(v)})" for a,n,v in compacted)+"]"
-            checks.append(f"def state{latest} : Snapshot.State := ({limit},{literal})")
-            checks.append(f"theorem {name} : CatGrowingCheckpoint.Checked {MAXIMUM} {path} state{before} state{latest} := CatGrowingCheckpoint.compactPrefixTo {MAXIMUM} {pending} {path} state{before} state{after} state{latest} {raw} (krfl%)")
+            flat=f"def state{latest} : Snapshot.State := ({limit},{literal(compacted)})"
+            split=len(snapshot[pending:])>=COMPACT_SPLIT_THRESHOLD
+            if split:
+                # Small named chunks bound elaboration, and exact list
+                # equalities in compact_split check the shared list order.
+                names=[]; declarations=[]
+                for j in range(0,len(compacted),SNAPSHOT_LITERAL_CHUNK):
+                    label=f"state{latest}Chunk{j//SNAPSHOT_LITERAL_CHUNK}"
+                    names.append(label)
+                    declarations.append(f"def {label} : CatByteTrace.Snapshot := {literal(compacted[j:j+SNAPSHOT_LITERAL_CHUNK])}")
+                declarations.append(f"def state{latest} : Snapshot.State := ({limit},{balanced(names)})")
+                compact_literals[latest]=(len(checks),flat)
+                checks.append("\n".join(declarations))
+                certificate=compact_split(snapshot[:pending],snapshot[pending:],compacted,latest,after,limit)
+                proof=f"compactExact{latest}"
+            else:
+                checks.append(flat)
+                certificate=""
+                proof="(krfl%)"
+            checks.append((certificate+"\n" if certificate else "")+f"theorem {name} : CatGrowingCheckpoint.Checked {MAXIMUM} {path} state{before} state{latest} := CatGrowingCheckpoint.compactPrefixTo {MAXIMUM} {pending} {path} state{before} state{after} state{latest} {raw} {proof}")
             snapshot=compacted; pending=0; after=latest
         return name,path,before,after
     def compose(name,path,left,right):
@@ -595,16 +676,44 @@ noncomputable section
         return f"v{c.ident}",f"t{c.ident}",before,after
     th,_,before,after=verify_call(root)
     assert before==0
+    # Independent sparse-source generator needs the canonical flat final
+    # list to recover the exact shared source; it rewrites only this
+    # declaration before Lean replay, leaving compactExact checked.
+    if after in compact_literals:
+        index,flat=compact_literals[after]
+        checks[index]=flat
     previous=PATHS
     namespaces=[PATHS]
+    data_order=[]
     for i in range(0,len(checks),DATA_CHECK_CHUNK):
         ns=f"{NS}DataPart{i//DATA_CHECK_CHUNK}"
-        source=(f"import {previous}\nimport CatGrowingCheckpoint\nimport CatCopyChunks\nopen Wasm2Lean CatGrowingTrace "+" ".join(namespaces)+f"\nnamespace {ns}\n"
-                "set_option maxRecDepth 100000\nset_option maxHeartbeats 0\nset_option Elab.async false\nnoncomputable section\n"
-                +"\n".join(checks[i:i+DATA_CHECK_CHUNK])+f"\nend\nend {ns}\n")
-        (directory/(ns+".lean")).write_text(source)
-        previous=ns
+        logical="\n".join(checks[i:i+DATA_CHECK_CHUNK])
+        # A large compact proof expands one logical check into many
+        # bounded declarations. Compile them in smaller, ordered modules
+        # to release elaboration memory. All retain the same logical
+        # namespace; state names, checkpoint IDs and theorem names do not
+        # change. The last physical module keeps the original part name.
+        if "theorem compactExact" in logical:
+            declarations=re.split(r"(?=^(?:def|theorem) )",logical,flags=re.M)
+            physical=[]; group=[]; size=0
+            for decl in declarations:
+                if not decl.strip():continue
+                if group and (len(group)>=DATA_PHYSICAL_DECL_CHUNK or size+len(decl)>DATA_PHYSICAL_BYTE_CHUNK):
+                    physical.append("".join(group)); group=[]; size=0
+                group.append(decl); size+=len(decl)
+            if group:physical.append("".join(group))
+        else:
+            physical=[logical]
+        for j,body in enumerate(physical):
+            mod=ns if j+1==len(physical) else f"{ns}Sub{j}"
+            source=(f"import {previous}\nimport CatGrowingCheckpoint\nimport CatCopyChunks\nimport CatSnapshotCompactSplit\nopen Wasm2Lean CatGrowingTrace "+" ".join(namespaces)+f"\nnamespace {ns}\n"
+                    "set_option maxRecDepth 100000\nset_option maxHeartbeats 0\nset_option Elab.async false\nnoncomputable section\n"
+                    +body+f"\nend\nend {ns}\n")
+            (directory/(mod+".lean")).write_text(source)
+            previous=mod
+            data_order.append(mod)
         namespaces.append(ns)
+    (directory/(NS+"DataOrder.txt")).write_text("\n".join(data_order)+"\n")
     data=f"import {previous}\nopen Wasm2Lean CatGrowingTrace "+" ".join(namespaces)+f"""
 namespace {DATA}
 noncomputable section

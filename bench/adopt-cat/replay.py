@@ -59,6 +59,27 @@ REQUIRED = [
     "CatStartupHost.transfer",
     "CatByteTrace.Path.sound",
     "CatByteTrace.Path.preserve",
+    "CatFormatCopy.copy",
+    "CatFormatData.verified",
+    "CatFormatSeed.models",
+    "CatFormat.run0",
+    "CatFormat.run_model",
+    "CatFormat.run_stable",
+    "CatFormatTimeline.lookup",
+    "CatFormatTimeline.allocation11",
+    "CatFormatTimeline.enUS11",
+    "CatFormatTimeline.args11",
+    "CatFormatTimeline.layout10",
+    "CatParse.callHeap",
+    "CatParse.callStatic",
+    "CatParse.post",
+    "CatParse.frame",
+    "CatStartupTrace.Path.sound",
+    "CatStartupTrace.Snapshot.applyPath_sound",
+    "CatDropMatchesData.verified",
+    "CatDropMatches.run0",
+    "CatDropMatches.run_model",
+    "CatDropMatches.run_stable",
     "CatEnvironmentHost.initializeOnce",
     "CatEnvironment.emptyEnvironment",
     "CatEnvironmentMemory.source",
@@ -135,6 +156,10 @@ HEAP_MODULES = {
     "CatHeapData": ("CatHeapTrace",),
     "CatHeapFree": ("CatHeapData",),
     "CatHeapDrop": ("CatHeapFree", "CatEntry"),
+    "CatDropMatchesData": ("CatStartupTrace",),
+    "CatDropMatches": ("CatDropMatchesData",),
+    "CatFormatData": ("CatByteTrace",),
+    "CatFormat": ("CatFormatData", "CatFormatCopy", *[f"CatFormatLift{n}" for n in (43, 65, 81, 118, 128, 129, 137, 819)]),
 }
 
 
@@ -154,12 +179,14 @@ def generate_heap(wasm, directory):
         raise ValueError("heap generator requires a fresh directory")
     if sha256(wasm.read_bytes()).hexdigest() != DIGEST:
         raise ValueError("wrong canonical heap input")
-    subprocess.run([sys.executable, str(HERE / "generate-heap.py"), str(wasm.resolve()),
-                    str(directory.resolve())], check=True, cwd=ROOT)
+    for script in ("generate-heap.py", "guest_trace_lean.py", "guest_format_lean.py"):
+        subprocess.run([sys.executable, str(HERE / script), str(wasm.resolve()),
+                        str(directory.resolve())], check=True, cwd=ROOT)
     return {p.name: sha256(p.read_bytes()).hexdigest() for p in generated_paths(directory)}
 
 
 SUPPLEMENTAL = {
+    **{f"CatFormatLift{n}": (n, f"format{n}") for n in (43, 65, 81, 118, 128, 129, 137, 819)},
     "CatParse455Lift": (455, "parse455"),
     "CatParse468Lift": (468, "parse468"),
     **{f"CatEnvironmentLift{n}": (n, f"env{n}") for n in (147, 772, 795, 796, 797, 802)},

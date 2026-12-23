@@ -41,10 +41,11 @@ class Replay(unittest.TestCase):
 
             def run(command, **opts):
                 if command[0] == replay.sys.executable:
-                    self.assertEqual(Path(command[1]), HERE / "generate-heap.py")
+                    self.assertIn(Path(command[1]), [HERE / name for name in ("generate-heap.py", "guest_trace_lean.py", "guest_format_lean.py")])
                     self.assertEqual(Path(command[2]), wasm)
                     self.assertTrue(opts["check"])
-                    self.heap_fixture(Path(command[3]))
+                    if not Path(command[3]).exists():
+                        self.heap_fixture(Path(command[3]))
                     return
                 source = (out / command[-1]).read_text()
                 log = "w2l_audit theorems=1 axioms=[] decode_axioms=[]\n" * source.count("#w2l_audit ")
@@ -134,6 +135,7 @@ class Replay(unittest.TestCase):
                + section(3, leb(count) + bytes(count))
                + section(10, leb(count) + count * bytes.fromhex("0300010b")))
         self.assertEqual(replay.SUPPLEMENTAL, {
+            **{f"CatFormatLift{n}": (n, f"format{n}") for n in (43, 65, 81, 118, 128, 129, 137, 819)},
             "CatPathLift": (597, "path"), "CatLanguageLift": (661, "language"),
             "CatSearchLift": (86, "search"), "CatErrorLift": (637, "dropError"),
             "CatParse455Lift": (455, "parse455"), "CatParse468Lift": (468, "parse468"),

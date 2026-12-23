@@ -35,12 +35,14 @@ import os, re, sys
 from dataclasses import dataclass, field
 from . import wasmparse
 from .simd import vector_op, writes_memory, WIDTH, SCALAR
+from .tables import table_op
 
 sys.setrecursionlimit(max(sys.getrecursionlimit(), 200000))
 
-LEAN_TY = {'i32': 'BitVec 32', 'i64': 'BitVec 64', 'f32': 'BitVec 32', 'f64': 'BitVec 64', 'v128': 'BitVec 128'}
+LEAN_TY = {'i32': 'BitVec 32', 'i64': 'BitVec 64', 'f32': 'BitVec 32', 'f64': 'BitVec 64', 'v128': 'BitVec 128',
+           'funcref': 'Ref', 'externref': 'Ref'}
 BITS = {'i32': 32, 'i64': 64, 'f32': 32, 'f64': 64, 'v128': 128}
-NUMERIC = ('i32', 'i64', 'f32', 'f64', 'v128')
+VALUES = tuple(LEAN_TY)       # types with a representation
 
 LET_SIZE = 4         # a value written to a local/global is `let`-bound when larger than this
 MAX_EXPR = 400       # cut a node when a live expression grows beyond this many nodes
@@ -85,7 +87,7 @@ class E:
 
 
 def lit(ty, v):
-    return E('%d#%d' % (v, BITS[ty]))
+    return E('none' if ty in ('funcref', 'externref') else '%d#%d' % (v, BITS[ty]))
 
 
 class CodeList:
@@ -875,9 +877,11 @@ class FuncLifter:
             elif op == 'return':
                 seg.stops[L.id] = ('xfer', pos)
                 return self.leaf('k (.ret %s)' % self.cfg(st, st.stack[fr.base:]), self.ret(st))
-            elif op == 'call' or op == 'call_indirect':
+            elif op == 'call' or op == 'call_indirect' or (op == 'other' and table_op(ins, self.m) is not None):
                 if op == 'call':
                     ps, rs = self.m.func_type(ins[1])
+                elif op == 'other':
+                    top, ps, rs = table_op(ins, self.m)
                 else:
                     ps, rs = self.m.types[ins[1]]
                     idx, _ = S.pop()
@@ -888,6 +892,8 @@ class FuncLifter:
                 if op == 'call_indirect':
                     callee = 'callIndirectFn %s %d ⟨%s, %s⟩ %s %s %s' % (
                         self.ENV, ins[2], vt_list(ps), vt_list(rs), idx, self.vals(args), store)
+                elif op == 'other':
+                    callee = 'tableFn %s %s %s %s' % (self.ENV, top, self.vals(args), store)
                 elif ins[1] < self.m.n_imported_funcs:
                     callee = 'hostCall host %d %s %s' % (ins[1], self.vals(args), store)
                 else:
@@ -895,7 +901,7 @@ class FuncLifter:
                                                         ''.join(' ' + e.s for e, _ in args))
                 r = ctx.name('r'); mv = ctx.name('mem'); gv = ctx.name('gs'); wv = ctx.name('w')
                 for k, t in enumerate(rs):
-                    if t not in NUMERIC: raise Unsupported('result type ' + t)
+                    if t not in VALUES: raise Unsupported('result type ' + t)
                     S.append((E(proj(r, k, len(rs))), t))
                 st.mem = mv
                 st.w = wv
@@ -1070,6 +1076,13 @@ class FuncLifter:
                 out = self.vector(vector_op(ins), L, pos, st, fr, ctx)
                 if out is not None:
                     return out
+            elif op == 'other' and ins[1] == 0xD0:
+                S.append((E('none'), 'externref' if ins[3][0] == 0x6F else 'funcref'))
+            elif op == 'other' and ins[1] == 0xD1:
+                a, _ = S.pop()
+                S.append((E('(I32.ofBool (Option.isNone %s))' % a, a.n + 1), 'i32'))
+            elif op == 'other' and ins[1] == 0xD2:
+                S.append((E('(some (host.inst, %d))' % ins[3][0]), 'funcref'))
             elif op in ('fnum', 'other'):
                 seg.stops[L.id] = ('xfer', pos)
                 self.partial = True
@@ -1201,7 +1214,7 @@ class FuncLifter:
 
     def lift(self):
         for t in self.ltys + list(self.ft[1]):
-            if t not in NUMERIC:
+            if t not in VALUES:
                 raise Unsupported('type ' + t)
         F = self.F
         top = Frame(kind='func', base=0, np=0, nr=len(self.ft[1]), kname='%s.K0' % F)
@@ -1347,7 +1360,7 @@ class ModuleLifter:
         self.dc_term = 'false' if self.m.data_count is None else 'true'
         self.gtys = self.m.global_types
         for t in self.gtys:
-            if t not in NUMERIC:
+            if t not in VALUES:
                 raise Unsupported('global type ' + t)
         self.report = {}
         self.frame_tamper = None        # negative controls replace the computed effects
@@ -1906,7 +1919,7 @@ class ModuleLifter:
         nimp = m.n_imported_funcs
         for f in range(nimp + len(m.funcs)):
             ps, rs = m.func_type(f)
-            if not all(t in NUMERIC for t in list(ps) + list(rs)):
+            if not all(t in VALUES for t in list(ps) + list(rs)):
                 continue
             nm = m.func_names.get(f)
             if nm:

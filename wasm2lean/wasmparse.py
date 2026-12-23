@@ -307,6 +307,10 @@ class Module:
     def global_types(self):
         return self.imported_global_types + [g[0] for g in self.globals]
 
+    @property
+    def table_types(self):
+        return [d[1] for (_, _, d) in self.imports if d[0] == 'table'] + [t[0] for t in self.tables]
+
     def func_type(self, f):
         imp = self.imported_func_types
         if f < len(imp):

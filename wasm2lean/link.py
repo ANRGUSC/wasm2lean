@@ -23,6 +23,7 @@ file; a wrong layout is a rejected `linked`.
 import os, re, sys, time
 from . import wasmparse, check
 from .lift import ModuleLifter
+from .tables import uses_tables
 
 VT = {'i32': '.i32', 'i64': '.i64', 'f32': '.f32', 'f64': '.f64', 'funcref': '.funcref', 'externref': '.externref'}
 
@@ -40,6 +41,8 @@ def _limits_ok(have, want):
 
 
 def _static_table(m):
+    if any(uses_tables(m, f[2]) for f in m.funcs):
+        return False
     if any(d[0] == 'table' for (_, _, d) in m.imports):
         return False
     for mode, _ in m.elems:

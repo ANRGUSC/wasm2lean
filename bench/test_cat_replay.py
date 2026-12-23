@@ -26,6 +26,26 @@ class Replay(unittest.TestCase):
         for name in replay.REQUIRED:
             self.assertIn(name.split(".")[0], namespaces)
 
+    def test_final_verdict_requires_kernel_theorem_and_independent_replay(self):
+        audit = "w2l_audit theorems=2 axioms=[propext, Classical.choice, Quot.sound] decode_axioms=[]\n"
+        log = "'CatCanonicalCat.io' depends on axioms: [propext, Classical.choice, Quot.sound]\n" + audit
+        self.assertEqual(replay.final_audit(log)["theorems"], 2)
+        for bad in (audit, log.replace("CatCanonicalCat.io", "CatCanonicalCat.localeResult"),
+                    log.replace("Quot.sound", "sorryAx"), log + audit,
+                    log.replace("theorems=2", "theorems=0")):
+            with self.assertRaises(ValueError):
+                replay.final_audit(bad)
+        good = dict(module="CatCanonicalCat", ok=True, rc=0,
+                    namespace_theorems={"CatCanonicalCat": 2}, declarations=100)
+        self.assertEqual(replay.final_independent([good], 2), [good])
+        for bad in ([], [{}], [good, good], [None],
+                    [dict(good, ok=False)], [dict(good, rc=True)],
+                    [dict(good, module="CatReplay")],
+                    [dict(good, namespace_theorems={"CatCanonicalCat": 1})],
+                    [dict(good, declarations=1)]):
+            with self.assertRaises(ValueError):
+                replay.final_independent(bad, 2)
+
     @staticmethod
     def heap_fixture(directory):
         directory.mkdir()

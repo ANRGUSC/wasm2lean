@@ -40,9 +40,29 @@ PYFRAME
 fi
 check CatLocale660Support
 if [ "$mode" = all ]; then
+  # First independently audit the semantic execution theorem, which still
+  # has an explicit Path.Valid premise. Do not report a full proof until
+  # every finite-memory premise and the final theorem have also checked.
+  for p in $(printf '%s\n' CatLocale660ProofPart*.lean | sort -V); do
+    last=${p%.lean}
+    check "$last"
+  done
+  printf 'import %s\n#check %s.run0\n#print axioms %s.run0\n' "$last" "$last" "$last" >CatLocale660ExecutionAudit.lean
+  check CatLocale660ExecutionAudit
+  cat CatLocale660ExecutionAudit.log
+  python3 - "$last" <<'PYEXEC'
+from pathlib import Path
+import re
+import sys
+s=Path('CatLocale660ExecutionAudit.log').read_text()
+allowed={'propext','Classical.choice','Quot.sound'}
+m=re.search(r"^'"+re.escape(sys.argv[1])+r"\.run0' depends on axioms: \[([^\]]*)\]$",s,re.M)
+if not m or not set(map(str.strip,m[1].split(','))) <= allowed:
+    raise SystemExit('independent execution axiom audit failed')
+PYEXEC
+  echo 'Conditional execution checked; finite memory validity still required.'
   for p in $(printf '%s\n' CatLocale660DataPart*.lean | sort -V); do check "${p%.lean}"; done
   check CatLocale660Data
-  for p in $(printf '%s\n' CatLocale660ProofPart*.lean | sort -V); do check "${p%.lean}"; done
   check CatLocale660
   cat CatLocale660.log
   python3 - <<'PY'

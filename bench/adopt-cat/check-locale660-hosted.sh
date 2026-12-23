@@ -51,34 +51,30 @@ cat "$work/candidate/CatCanonicalCat.log"
 # candidate modules; any colliding module name fails the link step.
 for f in "$work/candidate/"*.olean; do ln -s "$f" "$work/lift/"; done
 python3 - "$work" "$wasm" <<'PYFINAL'
-import hashlib, json, re, subprocess, sys
+import hashlib, json, subprocess, sys
 from pathlib import Path
 sys.path.insert(0, 'bench/adopt-cat')
 import replay
 work, wasm = map(Path, sys.argv[1:])
 candidate = work/'candidate'
 log = (candidate/'CatCanonicalCat.log').read_text()
-result = replay.audit(log, ['CatCanonicalCat'])['CatCanonicalCat']
-axioms = re.search(r"^'CatCanonicalCat\.io' depends on axioms: \[([^\]]*)\]$", log, re.M)
-if not axioms or not set(map(str.strip, axioms[1].split(','))) <= replay.STD_AXIOMS:
-    raise SystemExit('final theorem axiom audit failed')
+result = replay.final_audit(log)
 digest = hashlib.sha256(wasm.read_bytes()).hexdigest()
 if digest != replay.DIGEST:
     raise SystemExit('canonical digest changed')
 receipt = dict(revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
                raw_sha256=digest, theorem='CatCanonicalCat.io',
                source_sha256=hashlib.sha256((candidate/'CatCanonicalCat.lean').read_bytes()).hexdigest(),
-               kernel=result, kernel_whole_guest_proved=True, whole_guest_proved=False)
+               kernel=result, kernel_whole_guest_proved=True, whole_guest_proved=False,
+               lift_claim_sha256=json.loads((work/'lift'/'lift.json').read_text())['claim_sha256'],
+               candidate_sources={p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                                  for p in sorted(candidate.glob('*.lean'))})
 (candidate/'final-kernel.json').write_text(json.dumps(receipt, indent=2)+'\n')
 count = result['theorems']
 subprocess.run([sys.executable,'bench/nanoda.py','CatCanonicalCat','--build-dir',str(work/'lift'),
                 '--threads','1','--name',str(candidate),'--namespace-count',f'CatCanonicalCat={count}'], check=True)
 rows = json.loads((candidate/'nanoda.json').read_text())
-if not (isinstance(rows,list) and len(rows)==1 and rows[0].get('module')=='CatCanonicalCat'
-        and rows[0].get('ok') is True and rows[0].get('rc')==0
-        and rows[0].get('namespace_theorems')=={'CatCanonicalCat':count}
-        and type(rows[0].get('declarations')) is int and rows[0]['declarations']>=count):
-    raise SystemExit('independent final theorem replay did not pass')
+replay.final_independent(rows,count)
 receipt.update(whole_guest_proved=True,nanoda=rows)
 (candidate/'final-receipt.json').write_text(json.dumps(receipt,indent=2)+'\n')
 print('Exact canonical default cat theorem and independent replay passed.')

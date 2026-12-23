@@ -120,6 +120,10 @@ REQUIRED = [
     "CatCommandEntryProof.execute",
     "CatCommandEntryFrame.atEntry",
     "CatCommandEntryFrame.frameOfCheck",
+    "CatSnapshotFilter.get",
+    "CatSnapshotFilter.project",
+    "CatSnapshotTreeFilter.get",
+    "CatSnapshotTreeFilter.project",
     "CatCommandEntryFrame.tailFrame",
     "CatCommandEntryFrame.dispatchFrame",
     "CatCommandResidualFound.foundByte",
@@ -291,6 +295,29 @@ def audit(log, namespaces):
             raise ValueError(f"empty or nonstandard proof namespace {name}: {used}")
         result[name] = dict(theorems=int(count), axioms=sorted(used))
     return result
+
+
+def final_audit(log):
+    """Require the exact final theorem in the audited kernel environment."""
+    result = audit(log, ["CatCanonicalCat"])["CatCanonicalCat"]
+    axioms = re.search(r"^'CatCanonicalCat\.io' depends on axioms: \[([^\]]*)\]$", log, re.M)
+    if not axioms or not {x.strip() for x in axioms[1].split(",") if x.strip()} <= STD_AXIOMS:
+        raise ValueError("missing final theorem or nonstandard axiom")
+    return result
+
+
+def final_independent(rows, count):
+    """Reject missing, partial or mismatched independent replay verdicts."""
+    if not (type(count) is int and count > 0 and isinstance(rows, list)
+            and len(rows) == 1 and isinstance(rows[0], dict)
+            and rows[0].get("module") == "CatCanonicalCat"
+            and rows[0].get("ok") is True
+            and type(rows[0].get("rc")) is int and rows[0]["rc"] == 0
+            and rows[0].get("namespace_theorems") == {"CatCanonicalCat": count}
+            and type(rows[0].get("declarations")) is int
+            and rows[0]["declarations"] >= count):
+        raise ValueError("missing or failed independent final theorem replay")
+    return rows
 
 
 # The inventory without a binary is only for source discovery. Compilation

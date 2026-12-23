@@ -78,14 +78,7 @@ def limitsMatch (actual imp : Limits) : Bool :=
    | some im => match actual.max with | some am => decide (am ≤ im) | none => false)
 
 /-- value of a constant expression; `none` when it is not one this runner evaluates -/
-def constExpr? (globals : List Value) : Instrs → Option Value
-  | .cons (.i32Const v) .nil => some (.i32 v)
-  | .cons (.i64Const v) .nil => some (.i64 v)
-  | .cons (.f32Const v) .nil => some (.f32 v)
-  | .cons (.f64Const v) .nil => some (.f64 v)
-  | .cons (.other 0xFD 12 bs) .nil => some (.v128 (BitVec.ofNat 128 (VOp.leBytes bs)))
-  | .cons (.globalGet i) .nil => globals[i]?
-  | _ => none
+def constExpr? (globals : List Value) (e : Instrs) : Option Value := Link.constVal 0 globals e
 
 def writeBytes (b : ByteArray) (o : Nat) (xs : List Nat) : ByteArray :=
   (xs.foldl (fun (acc : ByteArray × Nat) x => (acc.1.set! acc.2 (UInt8.ofNat x), acc.2 + 1)) (b, o)).1
@@ -114,7 +107,7 @@ def instantiate (useCps : Bool) (fuel : Nat) (registry : List (List Nat × Nat))
       match spectestGlobal imp.name with
       | some v =>
         if mu then return .unlinkable "incompatible import type (global mutability)"
-        let vt : ValType := match v with | .i32 _ => .i32 | .i64 _ => .i64 | .f32 _ => .f32 | .f64 _ => .f64 | .v128 _ => .v128
+        let vt : ValType := match v with | .i32 _ => .i32 | .i64 _ => .i64 | .f32 _ => .f32 | .f64 _ => .f64 | .v128 _ => .v128 | .funcref _ => .funcref | .externref _ => .externref
         if vt ≠ t then return .unlinkable "incompatible import type (global)"
         impGlobals := impGlobals ++ [v]
       | none => return .unlinkable "unknown import (global)"
@@ -268,7 +261,7 @@ structure State where
   /-- the program so far: every module that was linked, under a name of its own -/
   mods : List (List Nat × Module) := []
   layout : Link.Layout := ⟨[], [], [], []⟩
-  ps : Link.PState Unit := ⟨[], [], [], (), []⟩
+  ps : Link.PState Unit := { mems := [], globals := [], tables := [], hs := (), trace := [] }
   /-- slot of the script → instance of the program -/
   slots : Array (Option Nat) := #[]
   /-- registered name → instance (`none`: the module behind the name was not run), latest first -/
@@ -284,11 +277,17 @@ def ext : Nat → Host Unit := fun _ => zeroHost default
 
 def runner (cps : Bool) : Link.Runner Unit := if cps then invoke else invokeD
 
+def currentTables (tables : List (List Ref)) (it : Link.Inst) (m : Module) : Module :=
+  let own : List Nat := it.tables.drop (it.tables.length - m.tables.length)
+  { m with tables := List.zipWith (fun (t : Table) (a : Nat) => ⟨t.ref, ⟨(tables.getD a []).length, t.lim.max⟩⟩) m.tables own }
+
 /-- A script instantiates a module while the program runs, and an import is matched against
     the memory as it is at that moment.  `Link.link` is static and reads declarations, so
-    the runner declares the memory of a running instance with its current size. -/
+    the runner declares the memory and the tables of a running instance with their current
+    sizes. -/
 def withCurrentSizes (s : State) : List (List Nat × Module) :=
   s.mods.zipIdx.map fun ((name, m), j) =>
+    let m := match s.layout.insts[j]? with | some it => currentTables s.ps.tables it m | none => m
     match s.layout.insts[j]?, m.mems with
     | some it, lim :: rest =>
       match it.mem with
@@ -320,7 +319,8 @@ def addModule (s : State) (m : Module) : State × Option Nat × String :=
       let ps0 : Link.PState Unit := { s.ps with
         mems := s.ps.mems ++ init.mems.drop s.ps.mems.length
         globals := s.ps.globals ++ init.globals.drop s.ps.globals.length
-        tables := s.ps.tables ++ init.tables.drop s.ps.tables.length }
+        tables := s.ps.tables ++ init.tables.drop s.ps.tables.length
+        tmax := s.ps.tmax ++ init.tmax.drop s.ps.tmax.length }
       match Link.initInstWith (runner s.cps) layout.insts ext s.fuel n ps0 with
       | .ok _ ps' => ({ s with mods := mods', layout := layout, ps := ps' }, some n, "instantiated")
       | .trap ps' =>

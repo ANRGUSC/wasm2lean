@@ -101,11 +101,17 @@ structure Policy (σ : Type) (p : Perm) where
 structure EnvOK {p : Perm} (P : Policy σ p) (env : Env σ) : Prop where
   call : ∀ f, p.call f = true → ∀ args st, FSat P.R st (callFn env f args st)
   ind : p.ind = true → ∀ tb ft i args st, FSat P.R st (callIndirectFn env tb ft i args st)
+  tab : ∀ o args st, FSat P.R st (tableFn env o args st)
 
 /-! ### eliminators for the combinators of the semantics -/
 
 theorem cond_elim {α : Type} (Q : α → Prop) (b : Bool) (x y : α) (hx : Q x) (hy : Q y) :
     Q (bif b then x else y) := by cases b <;> assumption
+
+theorem refK_elim {α : Type} (Q : α → Prop) (inst : Nat) (o : TOp) (s : List Value) (ok : List Value → α)
+    (invalid other : α) (hok : ∀ stk, Q (ok stk)) (hi : Q invalid) (ho : Q other) : Q (refK inst o s ok invalid other) := by
+  unfold refK
+  split <;> first | exact hok _ | exact ho | (split <;> first | exact hok _ | exact hi)
 
 theorem optK_elim {α β : Type} (Q : α → Prop) (o : Option β) (f : β → α) (d : α)
     (hf : ∀ v, o = some v → Q (f v)) (hd : Q d) : Q (optK o f d) := by
@@ -205,33 +211,8 @@ theorem growK_elim {α : Type} (Q : α → Prop) (m : Mem) (n : BitVec 32) (k : 
   · exact h2 _
 
 theorem encodeVal_decodeVal : ∀ (t : ValType) (v : Value) (x : t.denote), decodeVal t v = some x → encodeVal t x = v
-  | .i32, .i32 _, _, h => by simp only [decodeVal] at h; cases h; rfl
-  | .i64, .i64 _, _, h => by simp only [decodeVal] at h; cases h; rfl
-  | .f32, .f32 _, _, h => by simp only [decodeVal] at h; cases h; rfl
-  | .f64, .f64 _, _, h => by simp only [decodeVal] at h; cases h; rfl
-  | .i32, .i64 _, _, h => by simp [decodeVal] at h
-  | .i32, .f32 _, _, h => by simp [decodeVal] at h
-  | .i32, .f64 _, _, h => by simp [decodeVal] at h
-  | .i64, .i32 _, _, h => by simp [decodeVal] at h
-  | .i64, .f32 _, _, h => by simp [decodeVal] at h
-  | .i64, .f64 _, _, h => by simp [decodeVal] at h
-  | .f32, .i32 _, _, h => by simp [decodeVal] at h
-  | .f32, .i64 _, _, h => by simp [decodeVal] at h
-  | .f32, .f64 _, _, h => by simp [decodeVal] at h
-  | .f64, .i32 _, _, h => by simp [decodeVal] at h
-  | .f64, .i64 _, _, h => by simp [decodeVal] at h
-  | .f64, .f32 _, _, h => by simp [decodeVal] at h
-  | .i32, .v128 _, _, h => by simp [decodeVal] at h
-  | .i64, .v128 _, _, h => by simp [decodeVal] at h
-  | .f32, .v128 _, _, h => by simp [decodeVal] at h
-  | .f64, .v128 _, _, h => by simp [decodeVal] at h
-  | .v128, .v128 _, _, h => by simp only [decodeVal] at h; cases h; rfl
-  | .v128, .i32 _, _, h => by simp [decodeVal] at h
-  | .v128, .i64 _, _, h => by simp [decodeVal] at h
-  | .v128, .f32 _, _, h => by simp [decodeVal] at h
-  | .v128, .f64 _, _, h => by simp [decodeVal] at h
-  | .funcref, _, _, h => by simp [decodeVal] at h
-  | .externref, _, _, h => by simp [decodeVal] at h
+  | t, v, x, h => by
+    cases t <;> cases v <;> simp only [decodeVal, reduceCtorEq] at h <;> (cases h; rfl)
 
 theorem encodeTuple_decodeTuple : ∀ (ts : List ValType) (vs : List Value) (x : Tuple ts),
     decodeTuple ts vs = some x → encodeTuple ts x = vs
@@ -475,7 +456,28 @@ theorem plainStep_sat {p : Perm} (P : Policy σ p) {env : Env σ} (hE : EnvOK P 
     | none =>
       simp only []
       cases ho : VOp.ofOther opc sub imms with
-      | none => ktriv
+      | none =>
+        simp only []
+        cases TOp.ofOther opc sub imms with
+        | none => ktriv
+        | some o =>
+          refine refK_elim (FSat P.R s₀) _ _ _ _ _ _ (fun _ => hk _ hc) (by ktriv) ?_
+          split
+          · apply callRetK_elim
+            · intro vs st rs gs hr hg
+              have h1 : FSat P.R c.store (FRes.ok vs st) := by rw [← hr]; exact hE.tab _ _ _
+              rw [hg]
+              exact hk _ (P.trans _ _ _ hc h1)
+            · intro w hr
+              have h1 : FSat P.R c.store (FRes.trap w) := by rw [← hr]; exact hE.tab _ _ _
+              exact hk _ (P.trans _ _ _ hc h1)
+            · intro x w hr
+              have h1 : FSat P.R c.store (FRes.exit x w) := by rw [← hr]; exact hE.tab _ _ _
+              exact hk _ (P.trans _ _ _ hc h1)
+            · ktriv
+            · ktriv
+            · ktriv
+          · ktriv
       | some o =>
         refine vopK_elim (FSat P.R s₀) _ _ _ _ _ _ _ _ (fun _ => hk _ hc) ?_ (by ktriv) (by ktriv)
         intro hw stk m' h1 h2
@@ -1020,7 +1022,7 @@ theorem sound (m : Module) (effs : Nat → Eff) (tsup : Eff)
           · have := ih g args' st'
             cases hr : invoke host fuel m g args' st' <;> rw [hr] at this <;>
               first | trivial | exact Eff.le_R hg this
-        refine execK_sat (Eff.policy σ _ _ (effs f)) ⟨callOK, ?_⟩ st fn.body hck _ _ (Eff.R_refl _ _) ?_
+        refine execK_sat (Eff.policy σ _ _ (effs f)) ⟨callOK, ?_, ?_⟩ st fn.body hck _ _ (Eff.R_refl _ _) ?_
         · intro hi tb ft i args' st'
           simp only [callIndirectFn, hh.priv]
           split
@@ -1032,6 +1034,9 @@ theorem sound (m : Module) (effs : Nat → Eff) (tsup : Eff)
               · exact callOK g (Eff.le_trans (checkTable_mem ht (tableLookup_mem hg).choose_spec.1
                   (tableLookup_mem hg).choose_spec.2) hi) args' st'
               · exact Eff.R_refl _ _
+        · intro o args' st'
+          simp only [tableFn, hh.priv]
+          trivial
         · intro r hr
           match r, hr with
           | .ok c, hr => exact hr

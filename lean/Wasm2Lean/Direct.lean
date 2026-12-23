@@ -408,7 +408,14 @@ def step : Instr → Env σ → Config σ → Res σ
     | none =>
       match VOp.ofOther opc sub imms with
       | some o => vopD env.host.nan o c.stack c.locals c.store
-      | none => .unsupported
+      | none =>
+        match TOp.ofOther opc sub imms with
+        | some o =>
+          refK env.host.inst o c.stack (fun stk => Res.ok ⟨stk, c.locals, c.store⟩) .invalid
+            (match o.sig env.module with
+             | some ft => callD env ft (tableFn env o) c.stack c.locals c.store
+             | none => .invalid)
+        | none => .unsupported
 
 mutual
   /-- Run an instruction sequence (direct style). -/
@@ -473,6 +480,11 @@ theorem fopK_comm {α γ : Type} (k : α → γ) (nan : NanChoice) (o : FOp) (s 
   | convert d s' sg => cases d <;> cases s' <;> simp only [fopK] <;> split <;> rfl
   | demote => simp only [fopK]; split <;> rfl
   | promote => simp only [fopK]; split <;> rfl
+
+theorem refK_comm {α β : Type} (k : α → β) (inst : Nat) (o : TOp) (s : List Value) (ok : List Value → α) (invalid other : α) :
+    refK inst o s (fun stk => k (ok stk)) (k invalid) (k other) = k (refK inst o s ok invalid other) := by
+  unfold refK
+  split <;> first | rfl | (split <;> rfl)
 
 theorem vopK_comm {α γ : Type} (k : α → γ) (nan : NanChoice) (o : VOp) (m : Mem) (s : List Value)
     (ok : List Value → α) (okm : List Value → Mem → α) (trap invalid : α) :
@@ -647,7 +659,19 @@ theorem plainStep_eq (i : Instr) (env : Env σ) (c : Config σ) (k : Kont σ) :
     | none =>
       simp only []
       cases VOp.ofOther opc sub imms with
-      | none => rfl
+      | none =>
+        simp only []
+        cases TOp.ofOther opc sub imms with
+        | none => rfl
+        | some o =>
+          simp only []
+          cases hs : o.sig env.module with
+          | none => exact refK_comm k _ _ _ _ _ _
+          | some ft =>
+            simp only [callD_eq]
+            rw [← refK_comm k]
+            congr 1
+            exact callRetK_comm k _ _ _ _ _ _ _ _ _
       | some o => simp only [vopD_eq]; exact vopK_comm k _ _ _ _ _ _ _ _
     | some o => exact fopK_comm k _ _ _ _ _ _
 

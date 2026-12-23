@@ -19,6 +19,8 @@ variable {σ : Type}
 def acceptsPlainWith (managed : Bool) (calls : List Nat) : Instr → Bool
   | .call f => calls.contains f
   | .callIndirect _ _ => managed
+  -- the owner of the tables could report `.oof`
+  | .other opc sub imms => match TOp.ofOther opc sub imms with | some o => o.pure | none => true
   | _ => true
 
 mutual
@@ -151,7 +153,18 @@ private theorem plain {calls : List Nat} {env : Env σ} (safe : Safe managed cal
     | none =>
       simp only []
       cases VOp.ofOther opc sub imms with
-      | none => exact unsupported
+      | none =>
+        simp only []
+        simp only [acceptsPlainWith] at hi
+        cases ht : TOp.ofOther opc sub imms with
+        | none => exact unsupported
+        | some o =>
+          rw [ht] at hi
+          cases o <;> simp only [TOp.pure] at hi <;> first
+            | exact absurd hi (by decide)
+            | (rename_i ext; cases ext <;> exact ok _)
+            | exact ok _
+            | (simp only [refK]; split <;> first | exact ok _ | exact invalid)
       | some _ => exact vopK_elim Done _ _ _ _ _ _ _ _ (fun _ => ok _) (fun _ _ _ _ _ => ok _) trap invalid
     | some _ => exact fopK_elim Done _ _ _ _ _ _ (fun _ => ok _) trap invalid
   | _ =>

@@ -24,7 +24,15 @@ def Width.read (w : Width) (m : Mem) (a v : Nat) : Prop :=
   | .b64 => m.load64 a = some (BitVec.ofNat 64 v)
 
 def Width.write (w : Width) (m : Mem) (a v : Nat) : Mem :=
-  m.writeN a w.bytes (v % 256 ^ w.bytes)
+  match w with
+  | .b8 => m.write8 a (BitVec.ofNat 8 v)
+  | .b16 => m.write16 a (BitVec.ofNat 16 v)
+  | .b32 => m.write32 a (BitVec.ofNat 32 v)
+  | .b64 => m.write64 a (BitVec.ofNat 64 v)
+
+theorem Width.write_eq (w : Width) (m : Mem) (a v : Nat) :
+    w.write m a v = m.writeN a w.bytes (v % 256 ^ w.bytes) := by
+  cases w <;> rfl
 
 def Width.store (w : Width) (m : Mem) (a v : Nat) : Prop :=
   match w with
@@ -136,7 +144,7 @@ def check : Path → Nat → Model → Bool
 theorem size (p : Path) (m : Mem) : (p.effect m).size = m.size := by
   induction p generalizing m with
   | skip | read => rfl
-  | write => exact Mem.size_writeN _ _ _ _
+  | write w a v => rw [effect, Width.write_eq, Mem.size_writeN]
   | seq x y hx hy => exact (hy _).trans (hx _)
 
 theorem sound (p : Path) (m : Mem) (limit : Nat) (f : Model)
@@ -150,7 +158,9 @@ theorem sound (p : Path) (m : Mem) (limit : Nat) (f : Model)
   | write w a v =>
     simp only [check, decide_eq_true_eq] at ok
     have fits := Nat.le_trans ok fit
-    exact ⟨w.store_ok m a v fits, put_ok h a w.bytes (v % 256 ^ w.bytes) fits⟩
+    refine ⟨w.store_ok m a v fits, ?_⟩
+    rw [effect, Width.write_eq]
+    exact put_ok h a w.bytes (v % 256 ^ w.bytes) fits
   | seq x y ix iy =>
     simp only [check, Bool.and_eq_true] at ok
     obtain ⟨xv, xm⟩ := ix m f fit h ok.1
@@ -167,10 +177,68 @@ theorem preserve (p : Path) (m : Mem) (j : Nat) (h : p.untouched j) :
     (p.effect m).byte j = m.byte j := by
   induction p generalizing m with
   | skip | read => rfl
-  | write => exact Mem.byte_writeN_of_disjoint _ _ _ _ _ h
+  | write w a v => rw [effect, Width.write_eq]; exact Mem.byte_writeN_of_disjoint _ _ _ _ _ h
   | seq x y hx hy => exact (hy _ h.2).trans (hx _ h.1)
 
 end Path
+
+/-- Finite snapshots store whole written ranges in reverse execution
+    order. New ranges shadow old bytes. Splitting a long certificate at
+    snapshots allows each kernel reduction to stay small. -/
+abbrev Snapshot := List (Nat × Nat × Nat)
+
+namespace Snapshot
+def get : Snapshot → Model
+  | [] => fun _ => none
+  | (a,n,v)::xs => put (get xs) a n v
+
+def applyPath : Path → Nat → Snapshot → Option Snapshot
+  | .skip, _, xs => some xs
+  | .read w a v, limit, xs =>
+    if (Path.read w a v).check limit xs.get then some xs else none
+  | .write w a v, limit, xs =>
+    if (Path.write w a v).check limit xs.get then
+      some ((a,w.bytes,v % 256 ^ w.bytes)::xs) else none
+  | .seq x y, limit, xs => (applyPath x limit xs).bind (applyPath y limit)
+
+theorem sound (p : Path) (m : Mem) (limit : Nat) (xs ys : Snapshot)
+    (fit : limit ≤ m.size) (h : Models m xs.get)
+    (ok : applyPath p limit xs = some ys) :
+    p.Valid m ∧ Models (p.effect m) ys.get := by
+  induction p generalizing m xs ys with
+  | skip =>
+    cases Option.some.inj ok
+    exact ⟨True.intro, h⟩
+  | read w a v =>
+    simp only [applyPath] at ok
+    split at ok
+    · rename_i hc
+      cases Option.some.inj ok
+      exact Path.sound _ m limit _ fit h hc
+    · contradiction
+  | write w a v =>
+    simp only [applyPath] at ok
+    split at ok
+    · rename_i hc
+      cases Option.some.inj ok
+      exact Path.sound _ m limit _ fit h hc
+    · contradiction
+  | seq x y ix iy =>
+    simp only [applyPath] at ok
+    cases he : applyPath x limit xs with
+    | none => rw [he] at ok; contradiction
+    | some zs =>
+      rw [he] at ok
+      obtain ⟨xv, xm⟩ := ix _ _ _ fit h he
+      obtain ⟨yv, ym⟩ := iy _ _ _ (by rwa [Path.size]) xm ok
+      exact ⟨⟨xv, yv⟩, ym⟩
+
+theorem applySeq (x y : Path) (limit : Nat) (xs zs ys : Snapshot)
+    (hx : applyPath x limit xs = some zs) (hy : applyPath y limit zs = some ys) :
+    applyPath (.seq x y) limit xs = some ys := by
+  simp only [applyPath, hx, Option.bind_some, hy]
+
+end Snapshot
 
 #print axioms Path.sound
 #print axioms Path.preserve

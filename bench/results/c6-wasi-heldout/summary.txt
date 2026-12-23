@@ -1,0 +1,21 @@
+== wasi heldout, run c6-wasi-heldout, commit 989187c ==
+modules: 14   programs: 8   programs whose every run agrees with Node and wasmtime: 8
+items (module x case): 42
+  lifted completely           42  100.00%
+  kernel-certified            42  100.00%
+  agree with both runtimes    42  100.00%
+  ALL THREE                   42  100.00%
+  c     wasisdk-O2               16/16  
+  c     zigcc-Os                 16/16  
+  wat   wat                       2/2   
+  zig   zig-ReleaseSafe           4/4   
+  zig   zig-ReleaseSmall          4/4   
+functions: 481   equations checked: 7367   wasm instructions lifted: 86741
+frame contracts, nothing assumed about the imports (effect other than "anything"): 189 of 481 functions  39.29%
+frame contracts for every host that satisfies the WASI interface contract: 481 of 481 functions  100.00%   [pure 93, writes 95, writes+globals 217, writes+grows 18, writes+grows+globals 58]
+host-interaction report: 14 exported functions; of 85 (export, import) pairs, 0 are proved "never called"
+time: lean 1154s (cpu 552s)   differential runs 23s
+outcomes on the model: exit 42
+host calls on the model: 439   calls that were given a pointer out of bounds: 0
+model runner: direct
+wall time: 598s

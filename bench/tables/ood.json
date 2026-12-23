@@ -1,5 +1,5 @@
 {
- "note": "Published binaries that use mutable externref tables (table.get/set/grow/fill, ref.null). Pinned before the lifter was run on them, except rollup, which is in the large track (first run c2: 1,999 of 2,010 functions).",
+ "note": "Published binaries that use mutable externref tables (table.get/set/grow/fill, ref.null). css_inline and ywasm were pinned before the lifter was ever run on them. Two are repeats: rollup is in the large track (campaign 2: 1,999 of 2,010 functions) and magic_kernel in the floats set (campaign 2: 37 of 38). Fetch: python3 -I bench/fetch_npm.py bench/tables/ood.json bench/build/ood-tables",
  "modules": [
   {
    "name": "magic_kernel",

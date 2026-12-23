@@ -1,4 +1,4 @@
-# Campaign 6: vector instructions and validation
+# Campaign 6: vector instructions, validation, mutable tables
 
 Campaigns 1 to 4 left 24,481 commands of the official core suite skipped because
 the semantics had no `v128`. This was the largest gap in what the lifter could read.
@@ -87,3 +87,74 @@ them. The semantics does not use the validator.
 - The mutants come from modules of at most 6,000 bytes and keep the section lengths.
   A module the decoder refuses counts as rejected, so malformed and invalid are not told apart.
 - An invalid module usually fails at its equations before `--valid` can name the rule it breaks.
+
+## References, tables and segments
+
+`table.get/set/grow/size/fill/copy/init`, `elem.drop`, `memory.init`, `data.drop`, `ref.null`,
+`ref.is_null` and `ref.func` have a semantics and are lifted. Rust binaries built with
+wasm-bindgen use them for their `externref` table.
+
+References are values (`Value.funcref`, `Value.externref`). Instances can share a table and
+write to it, so an instruction on tables or segments goes to whoever manages the tables, as
+`call_indirect` already could: `Host.table` next to `Host.indirect`. `Link.tableOp` carries them
+out on the state of the linked program. Constant expressions may now contain `add`, `sub` and `mul`.
+
+**Trusted change.** `Value`, `TOp` and `Host` in `Basic.lean` and `Semantics.lean`, `tableOp` and
+`constRun` in `Link.lean`. The theorems on direct style, frames, fuel and call depth cover the
+new instructions. No existing statement needed another hypothesis.
+
+| Measurement | Run | Result |
+|---|---|---|
+| Official suite, linking semantics, both interpreters | `c6-tables-spec-link` | **59,668 pass, 0 fail**, 5,861 skipped (before campaign 6: 27,590 pass) |
+| The 34 files that link instances | same | 5,744 of 6,720 pass, 0 fail (before: 761) |
+| Official suite, one module at a time | regression step `spec` | 54,198 pass, 0 fail |
+| Random programs on two live instances that share tables | `c6-table-ops` | 32,000 steps, 13,743 traps, 0 disagreements between both interpreters, V8 and wasmtime |
+| Seeded bugs in `tableOp` | | 7 of 7 caught by the suite and, after the generator was sharpened, by the random programs |
+| Tampered claims | `c6-controls` | 8 of 8 rejected |
+
+### Published binaries
+
+| Module | Bytes | Before | Now | Equations | Lean time (s) | Peak (MB) |
+|---|---|---|---|---|---|---|
+| `css_inline` (@css-inline/css-inline-wasm 1.0.1), first touch | 948,387 | | **1,643 / 1,643** | 18,562 | 2,095 | 3,954 |
+| `ywasm` (ywasm 0.28.2, the Rust port of Yjs), first touch | 1,006,644 | | **1,377 / 1,377** | 31,522 | 3,452 | 3,208 |
+| `rollup` (@rollup/wasm-node 5.0.2) | 589,500 | 1,999 / 2,010 | **2,010 / 2,010** | 17,185 | 2,600 | 3,238 |
+| `magic_kernel` (@jsquash/resize 2.1.1) | 18,760 | 37 / 38 | **38 / 38** | 561 | 35 | 2,755 |
+
+The two older third-party sets have no gap left: `c6-wild` 427 of 427 functions (before: 423) and
+`c6-floats-ood` 2,543 of 2,543 (before: 2,542).
+
+### Limits
+
+- The host of a module on its own keeps the table private. There these instructions still answer
+  `.unsupported`. This includes the WASI runner.
+- A function that contains one gets no frame contract, trap condition or fuel bound. A contract
+  would be vacuous under the private-table assumption, so the tool claims nothing.
+- Growth beyond 10,000,000 entries fails. The specification lets growth fail.
+- An element segment whose items are `global.get` is refused by the decoder (one module of the suite).
+
+## Regression on the final semantics and lifter
+
+Run at `989187c`, which was restacked after this ledger and the `--valid` option were added. The
+sources of the semantics and the lifter are the same.
+
+| Track | Result |
+|---|---|
+| Original corpus | dev 1,133 / 1,133, held-out 228 / 228 |
+| Floats | dev 1,049 / 1,049, held-out 266 / 266 |
+| SIMD | dev 356 / 356, held-out 97 / 97 |
+| Several modules | dev 182 / 185, held-out 45 / 45, on the builds available here |
+| WASI | held-out 42 / 42 on the builds available here |
+| Controls and stress cases | all as expected |
+
+The three misses are `global_chain`, which campaign 2 recorded. The four `bulk_shared` cases it
+recorded with them now pass. Not everything could be built on this machine: the Rust targets cannot
+be downloaded, and clang 23 emits table relocations that the installed `wasm-ld` 18 rejects. That
+leaves out 16 of 58 multi-module builds and 6 of 20 held-out WASI builds. The Rust, large, fuzz,
+property and WASI dev tracks were not rerun.
+
+## What is still skipped in the official suite
+
+Of 5,861 skipped commands, 1,284 are about the text format. The others need memory64 (about
+2,000), several memories (about 890), GC types (about 780), typed function references (about 440)
+or exceptions (about 100), or are relaxed SIMD. Another 189 link to a module that was skipped.

@@ -108,7 +108,7 @@ def verdict(step, rc, text):
     if rc != 0 or not text.strip():
         return False
     if step == 'controls':
-        return (len(re.findall(r'^ok +control ', text, re.M)) >= 131
+        return (len(re.findall(r'^ok +control ', text, re.M)) >= 132
                 and len(re.findall(r'^ok +stress ', text, re.M)) >= 4
                 and 'controls and stress cases: all as expected' in text)
     if step == 'trap-store':

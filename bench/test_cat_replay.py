@@ -247,6 +247,8 @@ class Replay(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "stale"):
                     replay.compile_sections(out, wasm)
             bundle = (out / "CatReplay.lean").read_text()
+            self.assertEqual(bundle.count("#w2l_audit Coreutils\n"), 1)
+            self.assertEqual(receipt["namespaces"]["Coreutils"]["theorems"], 1)
             self.assertEqual((out / "CatPathLift.lean").read_bytes(), supplemental)
             for name, deps in {**replay.HEAP_MODULES, **dict.fromkeys(replay.SUPPLEMENTAL, ())}.items():
                 filename = name + ".lean"
@@ -428,7 +430,8 @@ class Replay(unittest.TestCase):
                 replay.audit(bad, ["N"])
 
     def test_independent_failure_keeps_only_the_lean_receipt(self):
-        receipt = dict(whole_guest_proved=False, lift_audit={"theorems": 11}, namespaces={"Guest": {"theorems": 7}})
+        receipt = dict(whole_guest_proved=False, lift_audit={"theorems": 11},
+                       namespaces={"Coreutils": {"theorems": 15}, "Guest": {"theorems": 7}})
         with TemporaryDirectory() as tmp, patch.object(replay.subprocess, "run") as run:
             out = Path(tmp)
             run.side_effect = subprocess.CalledProcessError(-9, ["nanoda_bin"])
@@ -438,11 +441,11 @@ class Replay(unittest.TestCase):
             self.assertFalse((out / "sections.json").exists())
             run.side_effect = None
             ok = dict(module="CatReplay", ok=True, rc=0, declarations=100,
-                      namespace_theorems={"Coreutils": 11, "Guest": 7})
+                      namespace_theorems={"Coreutils": 15, "Guest": 7})
             for rows in ([], [ok, ok], [dict(ok, module="Other")], [dict(ok, rc=-9)],
-                         [dict(ok, declarations=17)], [dict(ok, ok=False)],
+                         [dict(ok, declarations=21)], [dict(ok, ok=False)],
                          [dict(ok, namespace_theorems={"Guest": 7})],
-                         [dict(ok, namespace_theorems={"Coreutils": 11, "Guest": 6})]):
+                         [dict(ok, namespace_theorems={"Coreutils": 11, "Guest": 7})]):
                 (out / "nanoda.json").write_text(json.dumps(rows))
                 with self.assertRaises(ValueError):
                     replay.finish_replay(out, receipt, True)
@@ -450,10 +453,20 @@ class Replay(unittest.TestCase):
             (out / "nanoda.json").write_text(json.dumps([ok]))
             replay.finish_replay(out, receipt, True)
             self.assertEqual(run.call_args.args[0][-4:],
-                             ["--namespace-count", "Coreutils=11", "--namespace-count", "Guest=7"])
+                             ["--namespace-count", "Coreutils=15", "--namespace-count", "Guest=7"])
             self.assertEqual(json.loads((out / "sections.json").read_text()),
                              dict(receipt, nanoda=[ok]))
             self.assertNotIn("nanoda", json.loads((out / "lean-sections.json").read_text()))
+
+    def test_bundle_must_include_original_lift(self):
+        receipt = dict(lift_audit={"theorems": 11}, whole_guest_proved=False)
+        with TemporaryDirectory() as tmp, patch.object(replay.subprocess, "run") as run:
+            out = Path(tmp)
+            for namespaces in ({}, {"Coreutils": {"theorems": 10}}):
+                with self.assertRaisesRegex(ValueError, "original lift"):
+                    replay.finish_replay(out, dict(receipt, namespaces=namespaces), True)
+            run.assert_not_called()
+            self.assertFalse((out / "lean-sections.json").exists())
 
     def test_incomplete_lift(self):
         identity = dict(raw_sha256=replay.DIGEST, certified_bytes_sha256=replay.DIGEST)

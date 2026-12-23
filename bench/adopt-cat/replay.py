@@ -537,6 +537,10 @@ def prepare_sections(out, wasm):
         directory = Path(tmp) / "heap"
         generated = generate_heap(wasm, directory)
         modules, namespaces = sources(directory)
+        # Audit Coreutils in the same assembled environment Nanoda will
+        # export. Downstream sections can materialize additional equations
+        # for imported Coreutils definitions.
+        namespaces = ["Coreutils", *namespaces]
         hashes = {}
         for name in modules + ["CatReplay"]:
             path = out / (name + ".lean")
@@ -577,10 +581,11 @@ def compile_sections(out, wasm):
 
 def finish_replay(out, receipt, independent):
     """Keep the completed Lean audit even when the separate checker is interrupted."""
+    counts = {ns: row["theorems"] for ns, row in receipt["namespaces"].items()}
+    if counts.get("Coreutils", 0) < receipt["lift_audit"]["theorems"]:
+        raise ValueError("Coreutils bundle audit is missing part of the original lift")
     (out / "lean-sections.json").write_text(json.dumps(receipt, indent=2) + "\n")
     if independent:
-        counts = {"Coreutils": receipt["lift_audit"]["theorems"]}
-        counts.update({ns: row["theorems"] for ns, row in receipt["namespaces"].items()})
         command = [sys.executable, str(ROOT / "bench/nanoda.py"), "CatReplay", "--build-dir",
                    str(out), "--threads", "1", "--name", str(out)]
         for name, count in counts.items():

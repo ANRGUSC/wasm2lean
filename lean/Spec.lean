@@ -25,6 +25,7 @@
   every invocation is `Link.callWith`.  Nothing is emulated: `spectest` is a module
   the harness instantiates and registers first.
 -/
+import Wasm2Lean.Validate
 import Wasm2Lean.Run
 import Wasm2Lean.Direct
 import Wasm2Lean.LinkRun
@@ -198,6 +199,10 @@ def runLine (s : State) (line : String) : IO (State × String) := do
     match ← readModule path with
     | some _ => return (s, "decoded")
     | none => return (s, "decode-failed")
+  | ["validate", path] =>
+    match ← readModule path with
+    | none => return (s, "decode-failed")
+    | some m => return (s, validity m)
   | ["module", slot, path] =>
     let i := slot.toNat?.getD 0
     match ← readModule path with
@@ -336,6 +341,10 @@ def runLine (s : State) (line : String) : IO (State × String) := do
     match ← readModule path with
     | some _ => return (s, "decoded")
     | none => return (s, "decode-failed")
+  | ["validate", path] =>
+    match ← readModule path with
+    | none => return (s, "decode-failed")
+    | some m => return (s, validity m)
   | ["module", slot, path] =>
     let i := slot.toNat?.getD 0
     match ← readModule path with

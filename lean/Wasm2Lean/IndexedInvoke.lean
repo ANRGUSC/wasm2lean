@@ -120,7 +120,7 @@ mutual
           execIndexed_eq env idx thn, execIndexed_eq env idx els]
     | .call f, c => indexedCall_eq env idx f c
     | .unreachable, _ | .nop, _ | .br _, _ | .brIf _, _ | .brTable _ _, _ | .ret, _
-    | .callIndirect _ _, _ | .drop, _ | .select, _ | .localGet _, _ | .localSet _, _ | .localTee _, _
+    | .callIndirect _ _, _ | .drop, _ | .select _, _ | .localGet _, _ | .localSet _, _ | .localTee _, _
     | .globalGet _, _ | .globalSet _, _ | .load _ _ _, _ | .store _ _ _, _
     | .memorySize, _ | .memoryGrow, _ | .memoryCopy, _ | .memoryFill, _ | .i32Const _, _
     | .i64Const _, _ | .f32Const _, _ | .f64Const _, _ | .iunop _ _, _ | .ibinop _ _, _

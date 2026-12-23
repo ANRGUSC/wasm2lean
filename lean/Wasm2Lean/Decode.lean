@@ -266,7 +266,7 @@ def decCtl (op : Nat) (bs : List Nat) : P Instr :=
   else if op = 0x1A then some (.drop, bs)
   else if op = 0x1B then some (.select, bs)
   else if op = 0x1C then
-    (match vec valType bs with | some (_, r) => some (.select, r) | none => none)
+    (match vec valType bs with | some ([t], r) => some (.select (some t), r) | _ => none)
   else none
 
 /-- 0x20 .. 0x27: variables and table access -/
@@ -462,12 +462,17 @@ def «export» (bs : List Nat) : P Export :=
 def funcIdxOpt (bs : List Nat) : P (Option Nat) :=
   match u32 bs with | some (x, r) => some (some x, r) | none => none
 
-/-- element given as a constant expression: `ref.func x` or `ref.null t` -/
-def elemExpr (bs : List Nat) : P (Option Nat) :=
+/-- element of a segment of type `rt`, given as a constant expression: `ref.func x` or
+    `ref.null t`.  A null of another type than the segment's (an invalid module) has no
+    representation in `Elem` and is refused here -/
+def elemExpr (rt : Nat) (bs : List Nat) : P (Option Nat) :=
   match expr true bs with
   | some (.cons (.other 0xD2 0 [x]) .nil, r) => some (some x, r)
-  | some (.cons (.other 0xD0 0 [_]) .nil, r) => some (none, r)
+  | some (.cons (.other 0xD0 0 [t]) .nil, r) => if t = rt then some (none, r) else none
   | _ => none
+
+/-- the element type written as `0x70` or `0x6F` -/
+def elemTy (rt : Nat) : ValType := if rt = 0x6F then .externref else .funcref
 
 def elem (bs : List Nat) : P Elem :=
   match u32 bs with
@@ -476,31 +481,31 @@ def elem (bs : List Nat) : P Elem :=
     if flag = 0 then
       (match expr true r with
        | some (off, r1) => (match vec funcIdxOpt r1 with
-          | some (fs, r2) => some (⟨.active 0 off, fs⟩, r2) | none => none)
+          | some (fs, r2) => some (⟨.active 0 off, fs, .funcref⟩, r2) | none => none)
        | none => none)
     else if flag = 1 ∨ flag = 3 then
       (match r with
        | 0 :: r1 => (match vec funcIdxOpt r1 with
-          | some (fs, r2) => some (⟨if flag = 1 then .passive else .declarative, fs⟩, r2) | none => none)
+          | some (fs, r2) => some (⟨if flag = 1 then .passive else .declarative, fs, .funcref⟩, r2) | none => none)
        | _ => none)
     else if flag = 2 then
       (match u32 r with
        | some (t, r0) => (match expr true r0 with
           | some (off, 0 :: r1) => (match vec funcIdxOpt r1 with
-              | some (fs, r2) => some (⟨.active t off, fs⟩, r2) | none => none)
+              | some (fs, r2) => some (⟨.active t off, fs, .funcref⟩, r2) | none => none)
           | _ => none)
        | none => none)
     else if flag = 4 then
       (match expr true r with
-       | some (off, r1) => (match vec elemExpr r1 with
-          | some (fs, r2) => some (⟨.active 0 off, fs⟩, r2) | none => none)
+       | some (off, r1) => (match vec (elemExpr 0x70) r1 with
+          | some (fs, r2) => some (⟨.active 0 off, fs, .funcref⟩, r2) | none => none)
        | none => none)
     else if flag = 5 ∨ flag = 7 then
       (match r with
        | rt :: r1 =>
          if rt = 0x70 ∨ rt = 0x6F then
-           (match vec elemExpr r1 with
-            | some (fs, r2) => some (⟨if flag = 5 then .passive else .declarative, fs⟩, r2) | none => none)
+           (match vec (elemExpr rt) r1 with
+            | some (fs, r2) => some (⟨if flag = 5 then .passive else .declarative, fs, elemTy rt⟩, r2) | none => none)
          else none
        | [] => none)
     else if flag = 6 then
@@ -508,8 +513,8 @@ def elem (bs : List Nat) : P Elem :=
        | some (t, r0) => (match expr true r0 with
           | some (off, rt :: r1) =>
             if rt = 0x70 ∨ rt = 0x6F then
-              (match vec elemExpr r1 with
-               | some (fs, r2) => some (⟨.active t off, fs⟩, r2) | none => none)
+              (match vec (elemExpr rt) r1 with
+               | some (fs, r2) => some (⟨.active t off, fs, elemTy rt⟩, r2) | none => none)
             else none
           | _ => none)
        | none => none)

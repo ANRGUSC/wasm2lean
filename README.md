@@ -47,6 +47,7 @@ wasm2lean prove terminates --exports program.wasm -d bounds --report bounds.json
 | Question | What to check |
 |---|---|
 | Did Lean accept the exact bytes and selected equations? | Require exit code 0 from `check`, `check.certified` true and the intended scope in the report. |
+| Is the module valid WebAssembly? | `check --valid` proves `NAME.valid` in the kernel: the decoded module passes the validation rules. |
 | Can I replay a reviewed claim? | [Pin the input, generated sources, and theorem](docs/CERTIFICATE_REPLAY.md). |
 | Can this export run out of fuel? | For eligible acyclic code, `prove terminates` certifies a call-depth bound over the decoded module. Traps and unsupported results still count as completing within the budget. |
 | Which Rust functions have an unconditional fuel bound? | The [Rust coverage report](docs/RUST_COVERAGE.md) records 3,377 of 4,071 frozen functions. It separates those proofs from conditional bounds for host-managed tables and from trap freedom. |
@@ -56,7 +57,7 @@ wasm2lean prove terminates --exports program.wasm -d bounds --report bounds.json
 See the [Campaign 3 ledger](bench/CAMPAIGN3.md) for repeated measurements
 and failures. For example, the WASI held-out replay reached 62/62 after
 the original 58/62 shown below. The [Campaign 6 ledger](bench/CAMPAIGN6.md)
-covers what was added since: vector instructions. The [release checks](docs/RELEASE.md)
+covers what was added since: vector instructions and validation. The [release checks](docs/RELEASE.md)
 separate installation evidence from the whole-guest proof required for 0.3.
 
 ## Campaign 2 results

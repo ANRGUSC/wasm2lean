@@ -127,7 +127,7 @@ mutual
       by cases w <;> exact Or.inr rfl
     | .cvt op, _ => by cases op <;> exact Or.inr rfl
     | .unreachable, _ | .nop, _ | .br _, _ | .brIf _, _ | .brTable _ _, _ | .ret, _
-    | .drop, _ | .select, _ | .localGet _, _ | .localSet _, _ | .localTee _, _
+    | .drop, _ | .select _, _ | .localGet _, _ | .localSet _, _ | .localTee _, _
     | .globalGet _, _ | .globalSet _, _ | .load _ _ _, _ | .store _ _ _, _
     | .memorySize, _ | .memoryGrow, _ | .memoryCopy, _ | .memoryFill, _ | .i32Const _, _
     | .i64Const _, _ | .f32Const _, _ | .f64Const _, _

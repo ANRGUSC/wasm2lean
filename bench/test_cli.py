@@ -50,6 +50,19 @@ class CommandLine(unittest.TestCase):
         self.assertFalse(report['check']['certified'])
         self.assertFalse(root.exists(), 'the previous successful check left a stale import')
 
+    def test_validity(self):
+        """`check --valid`: a kernel theorem for a valid module; for one that is certified but not
+        valid (two exports of one name) the rule it breaks, no theorem, and a failing exit code"""
+        code = b'\x01\x05\x01\x60\x00\x01\x7f' b'\x03\x02\x01\x00' b'\x07%s' b'\x0a\x06\x01\x04\x00\x41\x2a\x0b'
+        head = b'\x00asm\x01\x00\x00\x00'
+        args = ['check', self.wasm, '-d', self.tmp, '--valid', '--report', self.report]
+        self.wasm.write_bytes(head + code % b'\x05\x01\x01f\x00\x00')
+        self.assertIn('Example.valid proved in the kernel', self.cli(*args))
+        self.assertEqual(json.loads(self.report.read_text())['check']['valid'], 'proved')
+        self.wasm.write_bytes(head + code % b'\x09\x02\x01f\x00\x00\x01f\x00\x00')
+        self.assertIn('NOT proved: invalid duplicate export name', self.cli(*args, code=1))
+        self.assertEqual(json.loads(self.report.read_text())['check']['valid'], 'invalid duplicate export name')
+
     def test_ready_schedule_preserves_exact_sources_and_verdict(self):
         wat = self.wasm.with_suffix('.wat')
         wat.write_text('(module (func (export "answer") (result i32) i32.const 42))')

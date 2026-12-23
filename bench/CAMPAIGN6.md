@@ -1,4 +1,4 @@
-# Campaign 6: vector instructions
+# Campaign 6: vector instructions and validation
 
 Campaigns 1 to 4 left 24,481 commands of the official core suite skipped because
 the semantics had no `v128`. This was the largest gap in what the lifter could read.
@@ -55,3 +55,35 @@ the kernel only. The lane lemmas are in `lean/Wasm2Lean/SimdLemmas.lean`.
 - `equiv` is weak on vector code. On the pair `vi_lanes` it proved 1 of 4 functions, and the
   pair `va_slp` was stopped after ten minutes. The corpus has no Rust programs with SIMD.
 - NaN lanes are compared with V8 as arithmetic NaNs, not bit for bit.
+
+## A validator, and validity as a theorem
+
+`Wasm2Lean.validate : Module → Except Validate.Err Unit` decides the validation rules of the
+specification on the decoded module (`lean/Wasm2Lean/Validate.lean`). It answers `unknown`
+where it has no rule (GC types, exceptions, relaxed SIMD, atomics, several memories).
+
+The kernel can evaluate it. `wasm2lean check --valid program.wasm` proves
+`NAME.valid : validate NAME.module = .ok ()` next to the decode certificate. For
+`llhttp_simd`, 54 KB, that takes 16 s.
+
+| Measurement | Run | Result |
+|---|---|---|
+| Official suite, `assert_invalid` in scope | `c6-val` | all rejected; none undecided. The suite total is 54,129 pass, 0 fail (linking: 54,543) |
+| Modules the suite instantiates | `c6-val` | 1,768 of 1,768 accepted |
+| Mutated binaries against `wasm-tools validate`, first run | `c6-validate-fuzz` | 100,000 mutants, **1 disagreement** |
+| The same after the fix, new seed | `c6-validate-fuzz-2` | 100,000 mutants, 0 disagreements (37,670 invalid and 23,165 valid on both sides) |
+
+**The disagreement.** The decoder dropped the type written on a `select t`, so a module that is
+invalid only because of that type was accepted. The syntax tree now keeps it, and also the element
+type of a segment, which the official suite had shown to be missing. Neither affects execution.
+
+**Trusted change.** `Elem.ty`, the argument of `Instr.select`, and the decoder cases that fill
+them. The semantics does not use the validator.
+
+### Limits
+
+- Nothing is proved about valid modules yet. The missing theorem is that a valid module never
+  reaches the outcome `invalid`.
+- The mutants come from modules of at most 6,000 bytes and keep the section lengths.
+  A module the decoder refuses counts as rejected, so malformed and invalid are not told apart.
+- An invalid module usually fails at its equations before `--valid` can name the rule it breaks.

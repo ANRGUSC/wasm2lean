@@ -1,0 +1,52 @@
+/- Final replay candidate. This file is checked only after every exact
+   locale execution/data shard and the final model projection have passed.
+   It may not serve as evidence until the kernel and independent replay pass. -/
+import CatCampaign5FinalGlue
+import CatLocale660
+import CatLocale660FinalProjection
+import CatLocale660TailUntouched
+open Wasm2Lean Wasi CatByteTrace
+namespace CatCanonicalCat
+set_option maxRecDepth 100000
+set_option maxHeartbeats 0
+set_option Elab.async false
+attribute [local irreducible] Coreutils.module CatExport.command
+
+private theorem coverResidual (x : Nat × Nat)
+    (h : x ∈ CatLocaleOutputProof.residualRanges) :
+    x ∈ CatLocale660TailUntouched.ranges := by
+  simp only [CatLocaleOutputProof.residualRanges,List.mem_cons,List.mem_nil_iff,or_false] at h
+  rcases h with h|h|h|h|h|h|h|h
+  all_goals subst x; decide
+
+private theorem coverCommand (x : Nat × Nat)
+    (h : x ∈ CatCommandEntryFrame.ranges) :
+    x ∈ CatLocale660TailUntouched.ranges := by
+  simp only [CatCommandEntryFrame.ranges,List.mem_cons,List.mem_nil_iff,or_false] at h
+  rcases h with h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h
+  all_goals subst x; decide
+
+theorem localeResult (stdin : List UInt8) :
+    CatLocaleExecutionBridge.Result stdin (CatLocale660Paths.t0.effect (CatLocale660Seed.before stdin)) :=
+  CatLocaleExecutionBridge.derived stdin CatLocale660Paths.t0 CatLocale660Data.finalState
+    (by rfl) CatLocale660Data.verified CatLocale660FinalProjection.project
+    CatLocale660TailUntouched.ranges CatLocale660TailUntouched.verified coverResidual coverCommand
+
+/-- For the pinned canonical no-options program and modeled standard WASI
+    environment: every finite stdin is drained, stdout is exactly stdin, and
+    the export returns normally at the stated sufficient execution budget.
+    No guest startup, observed memory value, or individual I/O return is
+    assumed. This is not a statement about arbitrary external WASI hosts. -/
+theorem io (strict : Bool) (nan : NanChoice) (stdin : List UInt8)
+    (budget : Nat) (enough : max 97 ((stdin.length + 65535) / 65536 + 6) ≤ budget) :
+    ∃ finalMem events, CatExport.command Coreutils.bytes strict nan budget stdin =
+      some (.ok [] ⟨finalMem, [.i32 1048576#32, .i32 0#32],
+        ⟨{catInitial stdin with stdin := [], stdout := stdin}, events⟩⟩) := by
+  apply CatCampaign5FinalGlue.io strict nan stdin _ (localeResult stdin) _ budget enough
+  exact CatLocale660.run_model (Wasi.host Coreutils.module nan strict)
+    (CatLocale660Seed.before stdin) (CatLocaleEarly.prior stdin) rfl
+    (CatLocaleInputProof.size stdin) (CatLocaleInputProof.maximum stdin)
+    (CatLocale660Seed.models stdin)
+#print axioms io
+end CatCanonicalCat
+#w2l_audit CatCanonicalCat

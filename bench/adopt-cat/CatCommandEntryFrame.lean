@@ -18,16 +18,18 @@ def region (i : Nat) : Prop :=
   (1623428 ≤ i ∧ i < 1623437) ∨ (1623660 ≤ i ∧ i < 1623664) ∨
   i = 1623728 ∨ i = 1623964 ∨ (1624016 ≤ i ∧ i < 1624020) ∨
   (1624720 ≤ i ∧ i < 1624723) ∨ (1624740 ≤ i ∧ i < 1624748) ∨
-  (1624668 ≤ i ∧ i < 1624672) ∨ i = 1623796 ∨ (1624504 ≤ i ∧ i < 1624508)
+  (1624668 ≤ i ∧ i < 1624672) ∨ i = 1623796 ∨ (1624504 ≤ i ∧ i < 1624508) ∨
+  (1676208 ≤ i ∧ i < 1676220) ∨ (1677616 ≤ i ∧ i < 1677628) ∨ (1678112 ≤ i ∧ i < 1678124) ∨ i=1623768 ∨ (1623752≤i ∧ i<1623760) ∨
+  (1623968≤i ∧ i<1623972) ∨ (1624684≤i ∧ i<1624688)
 
 def ranges : CatGrowingUntouched.Ranges :=
   [(1048576,1623402),(0,982068),(1623408,1623412),(1623420,1623421),
    (1623428,1623437),(1623660,1623664),(1623728,1623729),(1623964,1623965),
-   (1624016,1624020),(1624720,1624723),(1624740,1624748),(1624668,1624672),(1623796,1623797),(1624504,1624508)]
+   (1624016,1624020),(1624720,1624723),(1624740,1624748),(1624668,1624672),(1623796,1623797),(1624504,1624508),(1676208,1676220),(1677616,1677628),(1678112,1678124),(1623768,1623769),(1623752,1623760),(1623968,1623972),(1624684,1624688)]
 
 theorem cover (i : Nat) (h : region i) : CatGrowingUntouched.Contains ranges i := by
   unfold region at h
-  rcases h with h|h|h|h|h|h|h|h|h|h|h|h|h|h
+  rcases h with h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h
   · exact ⟨(1048576,1623402), by decide, by omega, by omega⟩
   · exact ⟨(0,982068), by decide, by omega, by omega⟩
   · exact ⟨(1623408,1623412), by decide, by omega, by omega⟩
@@ -42,6 +44,13 @@ theorem cover (i : Nat) (h : region i) : CatGrowingUntouched.Contains ranges i :
   · exact ⟨(1624668,1624672), by decide, by omega, by omega⟩
   · exact ⟨(1623796,1623797), by decide, by omega, by omega⟩
   · exact ⟨(1624504,1624508), by decide, by omega, by omega⟩
+  · exact ⟨(1676208,1676220), by decide, by omega, by omega⟩
+  · exact ⟨(1677616,1677628), by decide, by omega, by omega⟩
+  · exact ⟨(1678112,1678124), by decide, by omega, by omega⟩
+  · exact ⟨(1623768,1623769), by decide, by omega, by omega⟩
+  · exact ⟨(1623752,1623760), by decide, by omega, by omega⟩
+  · exact ⟨(1623968,1623972), by decide, by omega, by omega⟩
+  · exact ⟨(1624684,1624688), by decide, by omega, by omega⟩
 
 theorem frameOfCheck (p : CatGrowingTrace.Path) (m : Mem)
     (rs : CatGrowingUntouched.Ranges)

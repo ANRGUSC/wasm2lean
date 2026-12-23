@@ -105,10 +105,10 @@ private theorem project32 (m : Mem) (h : Models m dispatchSeed.get) : Models m c
   CatLocaleTailSeed.project m dispatchSeed.get chunk32 h (by kernel_rfl)
 private theorem projectModel (m : Mem) (h : Models m dispatchSeed.get) : Models m CatCommandSeedParts.modeled.get := by
   exact CatLocaleTailSeed.appendModels m chunk0 _ (project0 m h) (CatLocaleTailSeed.appendModels m chunk1 _ (project1 m h) (CatLocaleTailSeed.appendModels m chunk2 _ (project2 m h) (CatLocaleTailSeed.appendModels m chunk3 _ (project3 m h) (CatLocaleTailSeed.appendModels m chunk4 _ (project4 m h) (CatLocaleTailSeed.appendModels m chunk5 _ (project5 m h) (CatLocaleTailSeed.appendModels m chunk6 _ (project6 m h) (CatLocaleTailSeed.appendModels m chunk7 _ (project7 m h) (CatLocaleTailSeed.appendModels m chunk8 _ (project8 m h) (CatLocaleTailSeed.appendModels m chunk9 _ (project9 m h) (CatLocaleTailSeed.appendModels m chunk10 _ (project10 m h) (CatLocaleTailSeed.appendModels m chunk11 _ (project11 m h) (CatLocaleTailSeed.appendModels m chunk12 _ (project12 m h) (CatLocaleTailSeed.appendModels m chunk13 _ (project13 m h) (CatLocaleTailSeed.appendModels m chunk14 _ (project14 m h) (CatLocaleTailSeed.appendModels m chunk15 _ (project15 m h) (CatLocaleTailSeed.appendModels m chunk16 _ (project16 m h) (CatLocaleTailSeed.appendModels m chunk17 _ (project17 m h) (CatLocaleTailSeed.appendModels m chunk18 _ (project18 m h) (CatLocaleTailSeed.appendModels m chunk19 _ (project19 m h) (CatLocaleTailSeed.appendModels m chunk20 _ (project20 m h) (CatLocaleTailSeed.appendModels m chunk21 _ (project21 m h) (CatLocaleTailSeed.appendModels m chunk22 _ (project22 m h) (CatLocaleTailSeed.appendModels m chunk23 _ (project23 m h) (CatLocaleTailSeed.appendModels m chunk24 _ (project24 m h) (CatLocaleTailSeed.appendModels m chunk25 _ (project25 m h) (CatLocaleTailSeed.appendModels m chunk26 _ (project26 m h) (CatLocaleTailSeed.appendModels m chunk27 _ (project27 m h) (CatLocaleTailSeed.appendModels m chunk28 _ (project28 m h) (CatLocaleTailSeed.appendModels m chunk29 _ (project29 m h) (CatLocaleTailSeed.appendModels m chunk30 _ (project30 m h) (CatLocaleTailSeed.appendModels m chunk31 _ (project31 m h) (project32 m h))))))))))))))))))))))))))))))))
-theorem transfer (stdin : List UInt8) (late45 : CatLocale.Room)
+theorem dispatchModel (stdin : List UInt8) (late45 : CatLocale.Room)
     (fit : 1703936 ≤ late45.mem.size) (hk : Models late45.mem known.get)
     (hr : Models late45.mem CatLocaleTailSeed.residual.get) :
-    Models (CatCommand.dispatch (CatLocaleDrop.result ((CatLocaleMid.frames stdin late45).snap 101))) CatCommandSeedParts.modeled.get := by
+    Models (CatCommand.dispatch (CatLocaleDrop.result ((CatLocaleMid.frames stdin late45).snap 101))) dispatchSeed.get := by
   let fr := CatLocaleMid.frames stdin late45
   have state45 : 1703936 ≤ (fr.snap 45).size ∧ Models (fr.snap 45) seed45.get :=
     ⟨fit, CatLocaleTailSeed.appendModels late45.mem known CatLocaleTailSeed.residual hk hr⟩
@@ -169,6 +169,14 @@ theorem transfer (stdin : List UInt8) (late45 : CatLocale.Room)
   have state100 := state_100 fr state99.1 state99.2
   have state101 := state_101 fr state100.1 state100.2
   have h := dispatch (fr.snap 101) state101.1 state101.2
-  exact projectModel _ h
+  exact h
+
+theorem transfer (stdin : List UInt8) (late45 : CatLocale.Room)
+    (fit : 1703936 ≤ late45.mem.size)
+    (hk : Models late45.mem known.get)
+    (hr : Models late45.mem CatLocaleTailSeed.residual.get) :
+    Models (CatCommand.dispatch (CatLocaleDrop.result ((CatLocaleMid.frames stdin late45).snap 101))) CatCommandSeedParts.modeled.get :=
+  projectModel _ (dispatchModel stdin late45 fit hk hr)
+#print axioms dispatchModel
 #print axioms transfer
 end CatCommandModeledTransfer

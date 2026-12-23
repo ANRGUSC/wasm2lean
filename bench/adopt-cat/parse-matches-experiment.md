@@ -102,3 +102,30 @@ needed to transport this value to command entry; then
 byte-frame projection theorems allow the startup image and header facts
 to be transported through growth without falsely assuming unchanged
 memory size.
+
+The 265 residual words in the cleanup seed are now fully projected from
+f18's checked memory model and the exact parser setup and frees.
+`CatByteTraceUnmodeled.soundOverlay` proves that unmodeled final bytes
+were never written by an append-only certified snapshot path, allowing
+the parser's exact final snapshot to overlay the preserved earlier
+memory model. Four setup words are verified separately using exact
+caller write lemmas. Five static image words outside the f18 model are
+read from the actual decoded image; preservation transports them to
+the command output. The 265-word projection is kernel-checked in five
+bounded modules. `CatAppletEntrySeed.seed` derives the complete parser
+seed from exact command entry, the checked f18 seed and the two name
+headers, and `CatAppletEntryFacts.residualReads` / `.ready` derive all
+eight remaining caller readbacks and final heap/writer/status from
+that seed and the entry frame. All published theorems were checked
+with only the permitted kernel axioms.
+
+The integrated `CatCampaign5Entry.conditional_io` composes these
+certificates with the exact command-construction execution and
+startup-derived name, writer, and status reads. Its hypotheses refer
+only to the exact f660 call and the size, model, and preserved-region
+facts of that call's output, plus the input-dependent budget. There
+are no downstream applet, heap, writer, parser seed, or cleanup seed
+assumptions in this theorem. It was separately kernel checked with
+only the standard axioms; it is a conditional intermediate step, not
+by itself the fully closed public release theorem or a fresh complete
+replay receipt.

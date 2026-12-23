@@ -63,7 +63,7 @@ theorem staticModel (stdin : List UInt8) : Models (before stdin) CatCommandSeedP
   · exact imageChunk stdin _ _ _ (by decide) (by decide) (by kernel_rfl)
   intro a v e; cases e
 
-private def sourceRegion (i : Nat) : Prop := i < 982068 ∨ (1623408 ≤ i ∧ i < 1623412) ∨ i = 1623420 ∨ (1623428 ≤ i ∧ i < 1623437) ∨ i = 1623728 ∨ i = 1623964 ∨ (1624016 ≤ i ∧ i < 1624020) ∨ (1624720 ≤ i ∧ i < 1624723) ∨ (1624740 ≤ i ∧ i < 1624748)
+private def sourceRegion (i : Nat) : Prop := i < 982068 ∨ (1623408 ≤ i ∧ i < 1623412) ∨ i = 1623420 ∨ (1623428 ≤ i ∧ i < 1623437) ∨ i = 1623728 ∨ i = 1623964 ∨ (1624016 ≤ i ∧ i < 1624020) ∨ (1624720 ≤ i ∧ i < 1624723) ∨ (1624740 ≤ i ∧ i < 1624748) ∨ i=1623796 ∨ (1624504 ≤ i ∧ i < 1624508) ∨ i=1623768 ∨ (1623752≤i ∧ i<1623760) ∨ (1623968≤i ∧ i<1623972) ∨ (1624684≤i ∧ i<1624688)
 
 private theorem sourceParser (m : Mem) (fit : 1638400 ≤ m.size) (a : Nat)
     (h : sourceRegion a ∨ (1623660 ≤ a ∧ a < 1623664)) : (m44 m).byte a = m.byte a := by
@@ -192,7 +192,7 @@ private theorem globalImageZero (stdin : List UInt8) : (before stdin).byte 16234
   exact CatImage.secondByte (catInitial stdin) _ 0 (by decide) (by decide) (by kernel_rfl)
 
 private theorem globalZero (stdin : List UInt8) (a : Nat)
-    (h : a = 1623728 ∨ a = 1623964 ∨ (1624016 ≤ a ∧ a < 1624020)) :
+    (h : a = 1623728 ∨ a = 1623964 ∨ (1624016 ≤ a ∧ a < 1624020) ∨ a=1623796 ∨ (1624504 ≤ a ∧ a < 1624508) ∨ a=1623768 ∨ (1623968≤a ∧ a<1623972)) :
     (before stdin).byte a = 0 := by
   rw [initFound stdin _ (by unfold CatCommandResidualFound.region; omega)]
   unfold Mem.byte
@@ -361,5 +361,75 @@ theorem residualModel (stdin : List UInt8) : Models (before stdin) CatCommandSee
   apply consModel
   · exact stringFieldsBytes stdin
   intro a v e; cases e
+theorem parserColdFlag (stdin : List UInt8) : (before stdin).load8 1623796 = some 0#8 := by
+  have sz : (before stdin).size = 1638400 := by
+    rw [before,CatParseMemory.size44 _ (CatParseActual.fit stdin),CatFormatTimeline.size11]
+  have b := globalZero stdin 1623796 (by omega)
+  unfold Mem.byte at b
+  exact CatInitialMachine.zero_load8_of_byte _ _ (by omega) b
+
+theorem parserBin (stdin : List UInt8) : (before stdin).load32 1624504 = some 0#32 := by
+  have sz : (before stdin).size = 1638400 := by
+    rw [before,CatParseMemory.size44 _ (CatParseActual.fit stdin),CatFormatTimeline.size11]
+  have b0 := globalZero stdin 1624504 (by omega)
+  have b1 := globalZero stdin 1624505 (by omega)
+  have b2 := globalZero stdin 1624506 (by omega)
+  have b3 := globalZero stdin 1624507 (by omega)
+  unfold Mem.byte at b0 b1 b2 b3
+  rw [Mem.load32_eq]
+  simp only [Mem.load32Impl,show 1624504+4≤(before stdin).size by omega,↓reduceIte,Mem.readLE,
+    Nat.reduceAdd,b0,b1,b2,b3]
+  rfl
+
+
+theorem writerFlag (stdin : List UInt8) : (before stdin).load8 1623768 = some 0#8 := by
+  have sz : (before stdin).size = 1638400 := by
+    rw [before,CatParseMemory.size44 _ (CatParseActual.fit stdin),CatFormatTimeline.size11]
+  have b := globalZero stdin 1623768 (by omega)
+  unfold Mem.byte at b
+  exact CatInitialMachine.zero_load8_of_byte _ _ (by omega) b
+
+theorem exitStatus (stdin : List UInt8) : (before stdin).load32 1623968 = some 0#32 := by
+  have sz : (before stdin).size = 1638400 := by
+    rw [before,CatParseMemory.size44 _ (CatParseActual.fit stdin),CatFormatTimeline.size11]
+  have b0 := globalZero stdin 1623968 (by omega)
+  have b1 := globalZero stdin 1623969 (by omega)
+  have b2 := globalZero stdin 1623970 (by omega)
+  have b3 := globalZero stdin 1623971 (by omega)
+  unfold Mem.byte at b0 b1 b2 b3
+  rw [Mem.load32_eq]
+  simp only [Mem.load32Impl,show 1623968+4≤(before stdin).size by omega,↓reduceIte,Mem.readLE,
+    Nat.reduceAdd,b0,b1,b2,b3]
+  rfl
+
+theorem nameHeader (stdin : List UInt8) : (before stdin).load32 1624684 = some 19#32 := by
+  have sz : (before stdin).size = 1638400 := by
+    rw [before,CatParseMemory.size44 _ (CatParseActual.fit stdin),CatFormatTimeline.size11]
+  refine Mem.load32_eq_some_iff.mpr ⟨by omega,?_⟩
+  have eq : (before stdin).read32 1624684 = (CatFound.found stdin).read32 1624684 :=
+    Mem.read32_congr (fun i hi => sourceFound stdin _ (by unfold sourceRegion; omega) (by omega))
+  rw [eq]
+  let m := CatUtilityName.result (CatPathComponent.componentMemory (copiedName (readyMalloc stdin)))
+  have ms : m.size = 1638400 := by
+    have h := CatFound.size stdin
+    change (CatLookup.selected (CatLookup.reserve m)).size = _ at h
+    simpa only [CatLookup.selected,CatLookup.reserve,CatLookup.withUtility,CatLookup.validated,
+      CatUtilityName.descriptorAt,CatLookup.withName,CatLookup.withTail,
+      Mem.size_write32,Mem.size_write16,Mem.size_write8] using h
+  change (CatLookup.selected (CatLookup.reserve m)).read32 1624684 = _
+  simp (disch := decide) only [CatLookup.selected,CatLookup.reserve,CatLookup.withUtility,CatLookup.validated,
+      CatUtilityName.descriptorAt,CatLookup.withName,CatLookup.withTail,
+      Mem.read32_write32_disjoint,Mem.read32_write16_disjoint,Mem.read32_write8_disjoint]
+  exact Mem.read32_write32_same (by simp only [Mem.size_write32,ms]; decide)
+
+theorem tidPreserved (stdin : List UInt8) (i : Nat) (hi : i < 8) :
+    (before stdin).byte (1623752+i) = (CatFound.found stdin).byte (1623752+i) :=
+  sourceFound stdin _ (by unfold sourceRegion; omega) (by omega)
+#print axioms tidPreserved
+#print axioms nameHeader
+#print axioms writerFlag
+#print axioms exitStatus
+#print axioms parserColdFlag
+#print axioms parserBin
 #print axioms residualModel
 end CatCommandEntryStatic

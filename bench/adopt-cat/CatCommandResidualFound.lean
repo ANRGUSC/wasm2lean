@@ -13,10 +13,10 @@ set_option Elab.async false
 
 /-- Regions needed for the locale-construction seed. -/
 def region (a : Nat) : Prop :=
-  (1623408 ≤ a ∧ a < 1623412) ∨ a = 1623420 ∨ a = 1623728 ∨ a = 1623964 ∨ (1624016 ≤ a ∧ a < 1624020)
+  (1623408 ≤ a ∧ a < 1623412) ∨ a = 1623420 ∨ a = 1623728 ∨ a = 1623768 ∨ a = 1623796 ∨ a = 1623964 ∨ (1623968 ≤ a ∧ a < 1623972) ∨ (1624016 ≤ a ∧ a < 1624020) ∨ (1624504 ≤ a ∧ a < 1624508)
 
 private abbrev apart (a n : Nat) : Prop :=
-  a+n ≤ 1623408 ∨ (1623412 ≤ a ∧ a+n ≤ 1623420) ∨ (1623421 ≤ a ∧ a+n ≤ 1623728) ∨ (1623729 ≤ a ∧ a+n ≤ 1623964) ∨ (1623965 ≤ a ∧ a+n ≤ 1624016) ∨ 1624020 ≤ a
+  a+n ≤ 1623408 ∨ (1623412 ≤ a ∧ a+n ≤ 1623420) ∨ (1623421 ≤ a ∧ a+n ≤ 1623728) ∨ (1623729 ≤ a ∧ a+n ≤ 1623768) ∨ (1623769 ≤ a ∧ a+n ≤ 1623796) ∨ (1623797 ≤ a ∧ a+n ≤ 1623964) ∨ (1623965 ≤ a ∧ a+n ≤ 1623968) ∨ (1623972 ≤ a ∧ a+n ≤ 1624016) ∨ (1624020 ≤ a ∧ a+n ≤ 1624504) ∨ 1624508 ≤ a
 
 private theorem byteAway {i : Nat} (hi : region i) (m : Mem) (a : Nat) (v : BitVec 8)
     (far : apart a 1) : (m.write8 a v).byte i = m.byte i := by
@@ -160,4 +160,6 @@ theorem argumentByte (stdin : List UInt8) (i : Nat) (hi : i < 3) :
 
 #print axioms fieldByte
 #print axioms argumentByte
+
+
 end CatCommandResidualFound

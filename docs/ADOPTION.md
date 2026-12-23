@@ -437,15 +437,28 @@ The checked caller transfer covers all 1,642 modeled command-entry bytes.
 All 351 heap-layout words are accounted for by checked parser/cleanup
 models, initial-image words and preservation lemmas.
 
+All 1,402 parser-input bytes and all 265 cleanup-seed residual words now
+have checked derivations, and `CatCampaign5Entry.conditional_io` composes
+the exact command, parser, cleanup, writer, exit status, heap layout,
+arbitrary-input loop and shutdown. It has no downstream observation
+premises: the only remaining guest obligation is the exact f660 locale
+call, its final size and byte-model projection, and the preserved frame.
+`CatLocaleExecutionBridge.derived` and `CatCampaign5FinalGlue.io` check
+the last composition interface from that certificate.
+
 The principal outstanding obligation is complete kernel-checked f660
-execution, its output projection and assembly with the parser-stage
-seed and residual-word proofs. The locale generator now shards large
+execution and data certificates, the output projection and fresh replay of
+the final instantiation. The locale generator now shards large
 continuations, losslessly compacts byte models, and checks large copy
 source words in bounded chunks without replacing the original atomic copy.
 A separate `locale-candidate` hosted job checks the entire proposal and
-fails on proof errors; its success would still not certify whole guest
-behavior. Concrete V8 observations used to construct proposals are not
-trusted proof premises that can be silently discharged.
+fails on proof errors. The job then checks the final candidate
+`CatCanonicalCat.io` in the same kernel environment and independently
+replays its namespace and transitive dependencies in Nanoda. It emits
+`final-receipt.json` with `whole_guest_proved: true` only after both
+checkers succeed; before that, the ordinary sectional receipt reports
+false. Concrete V8 observations used to construct proposals are never
+trusted proof premises.
 
 The replay gate binds generated sources to the normalized binary and
 checks their namespaces and required declarations. Its receipt continues

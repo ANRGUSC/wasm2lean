@@ -250,8 +250,8 @@ jobs:
 
 
   locale-candidate:
-    # Independent full-candidate checking is deliberately visible as a
-    # separate job. A partial proof or a timeout is a failure, not a pass.
+    # Complete locale and end-to-end composition are deliberately visible
+    # in a separate job. Partial checks or timeouts are failures.
     if: ${{ github.ref_name == 'campaign5/canonical-cat' }}
     needs: build
     runs-on: ubuntu-24.04
@@ -272,10 +272,11 @@ jobs:
         with:
           name: canonical-build
           path: ${{ runner.temp }}/adoption-evidence
-      - name: Check complete f660 candidate against the exact normalized guest
+      - name: Replay exact locale, final default cat theorem and independent check
         run: |
           wasm="$RUNNER_TEMP/adoption-evidence/rebuilt-exact-output.wasm"
           echo "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0  $wasm" | sha256sum -c
+          export LEAN_BIN="$(cd lean && dirname "$(elan which lean)")"
           sh bench/adopt-cat/check-locale660-hosted.sh "$wasm" "$RUNNER_TEMP/locale-candidate"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -285,4 +286,5 @@ jobs:
             ${{ runner.temp }}/locale-candidate/lift/*.json
             ${{ runner.temp }}/locale-candidate/lift/*.log
             ${{ runner.temp }}/locale-candidate/candidate/*.log
+            ${{ runner.temp }}/locale-candidate/candidate/*.json
           if-no-files-found: warn

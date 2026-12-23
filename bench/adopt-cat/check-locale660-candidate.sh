@@ -65,6 +65,22 @@ PYEXEC
   # representation. Generate/validate that representation before Data.
   python3 "$scripts/guest_locale660_projection.py" "$out"
   while read -r p; do check "$p"; done < locale660-projection-modules.txt
+  # All compiled call semantics and the sparse projection now compose; the
+  # remaining exact finite-memory proof is explicitly a theorem premise.
+  cp "$scripts/final-data-bridge.lean.in" CatLocale660DataBridge.lean
+  check CatLocale660DataBridge
+  cat CatLocale660DataBridge.log
+  python3 - <<'PYBRIDGE'
+from pathlib import Path
+import re
+s = Path('CatLocale660DataBridge.log').read_text()
+allowed = {'propext','Classical.choice','Quot.sound'}
+for theorem in ('io','withData'):
+    m = re.search(r"^'CatLocale660DataBridge\."+theorem+r"' depends on axioms: \[([^\]]*)\]$", s, re.M)
+    if not m or not set(map(str.strip,m[1].split(','))) <= allowed:
+        raise SystemExit('finite data bridge axiom audit failed: '+theorem)
+PYBRIDGE
+  echo 'Exact guest composition checked conditional on the finite Data certificate.'
   for p in $(printf '%s\n' CatLocale660DataPart*.lean | sort -V); do check "${p%.lean}"; done
   check CatLocale660Data
   check CatLocale660

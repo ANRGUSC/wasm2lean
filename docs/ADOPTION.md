@@ -446,9 +446,23 @@ call, its final size and byte-model projection, and the preserved frame.
 `CatLocaleExecutionBridge.derived` and `CatCampaign5FinalGlue.io` check
 the last composition interface from that certificate.
 
-The principal outstanding obligation is complete kernel-checked f660
-execution and data certificates, the output projection and fresh replay of
-the final instantiation. The locale generator now shards large
+All 144 locale continuation shards now kernel-check, including the exact
+`CatLocale660ProofPart143.run0` execution result under its finite-memory
+validity premise. The 75-module sparse projection also checks, with every
+required byte derived from the shared proposed final snapshot. The actual
+last data checkpoint still has to validate that snapshot against the
+compiled path.
+
+`CatLocale660DataBridge.withData` now kernel-checks the **complete** default
+command composition from just the finite-memory certificate
+`Checked 65536 t0 state0 (1703936, source)`. No guest call, branch,
+descriptor, I/O, parser, or memory readback is supplied by an observer.
+The final `CatCanonicalCat.io` candidate supplies that sole certificate
+premise with `CatLocale660Data.verified`. As of the last measured local
+checkpoint, 36 of 166 locale data shards passed; their remaining replay
+and the final independent whole-guest audit are still required.
+
+The locale generator now shards large
 continuations, losslessly compacts byte models, and checks large copy
 source words in bounded chunks without replacing the original atomic copy.
 A separate `locale-candidate` hosted job checks the entire proposal and

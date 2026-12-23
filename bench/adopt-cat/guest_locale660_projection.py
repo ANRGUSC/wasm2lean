@@ -55,22 +55,22 @@ emit(tmod,["CatSnapshotTreeFilter"],ns,[
 groups=[source[i:i+32] for i in range(0,len(source),32)]
 kept=[[p for p in g if overlap(p,target)] for g in groups]
 sparse=[p for g in kept for p in g]
-emit(rmod,["CatSnapshotTreeFilter"],ns,[f"def sparse : Snapshot := {literal(sparse)}"])
+emit(rmod,["CatByteTrace"],ns,[f"def sparse : Snapshot := {literal(sparse)}"])
 lines=[]
 counter=0
-def combine(triples):
+def combine(triples,prefix):
     global counter
     if len(triples)==1: return triples[0]
     k=len(triples)//2
-    ls,ld,lp=combine(triples[:k])
-    rs,rd,rp=combine(triples[k:])
-    name=f"joined{counter}"
-    counter+=1
-    lines.extend([f"def {name}Src : Snapshot := {ls} ++ {rs}",
-        f"def {name}Dst : Snapshot := {ld} ++ {rd}",
-        f"theorem {name}Ok : CatSnapshotTreeFilter.filter tree {name}Src = {name}Dst :=",
+    ls,ld,lp=combine(triples[:k],prefix)
+    rs,rd,rp=combine(triples[k:],prefix)
+    name=f"{prefix}_{counter}"
+    counter+=3
+    lines.extend([f"def {name}src : Snapshot := {ls} ++ {rs}",
+        f"def {name}dst : Snapshot := {ld} ++ {rd}",
+        f"theorem {name}ok : CatSnapshotTreeFilter.filter tree {name}src = {name}dst :=",
         f"  CatSnapshotTreeFilter.appendChecked tree {ls} {rs} _ _ {lp} {rp}"])
-    return name+"Src",name+"Dst",name+"Ok"
+    return name+"src",name+"dst",name+"ok"
 parts=[]
 part_triples=[]
 for i in range(0,len(groups),8):
@@ -81,16 +81,22 @@ for i in range(0,len(groups),8):
         lines.extend([f"def raw{j} : Snapshot := {literal(groups[j])}",
             f"def kept{j} : Snapshot := {literal(kept[j])}",
             f"theorem check{j} : CatSnapshotTreeFilter.filter tree raw{j} = kept{j} := by kernel_rfl"])
+    counter=0
+    prefix=f"group{i//8}"
     src,dst,ok=combine([(f"raw{j}",f"kept{j}",f"check{j}")
-                        for j in range(i,min(i+8,len(groups)))])
-    part_triples.append((src,dst,ok))
+                        for j in range(i,min(i+8,len(groups)))],prefix)
+    lines.extend([f"def {prefix}src : Snapshot := {src}",
+        f"def {prefix}dst : Snapshot := {dst}",
+        f"theorem {prefix}ok : CatSnapshotTreeFilter.filter tree {prefix}src = {prefix}dst := {ok}"])
+    part_triples.append((prefix+"src",prefix+"dst",prefix+"ok"))
     emit(name,[tmod],ns,lines)
 lines=[]
-src,dst,proof=combine(part_triples)
+counter=0
+src,dst,proof=combine(part_triples,"all")
 lines.extend([f"def source := {src}",
-    f"theorem filterEq : CatSnapshotTreeFilter.filter tree source = sparse := {proof}",
-    "#print axioms filterEq"])
-emit(ns,[*parts,rmod],ns,lines)
+    f"def computedSparse := {dst}",
+    f"theorem filterEq : CatSnapshotTreeFilter.filter tree source = computedSparse := {proof}"])
+emit(ns,parts,ns,lines)
 # Check the target in independent small groups, retaining only entries
 # overlapping *that group*. Both filters are justified by kernel theorems.
 pieces=[target[i:i+4] for i in range(0,len(target),4)]
@@ -100,12 +106,15 @@ for i,g in enumerate(pieces):
     name=f"CatLocale660SparseCheckPart{i}"
     checks.append(name)
     smaller=[p for p in sparse if overlap(p,g)]
-    emit(name,[tmod,rmod],cns,[f"open {ns}",
+    emit(name,[tmod,rmod],cns,[
         f"def chunk{i} : Snapshot := {literal(g)}",
         f"def small{i} : Snapshot := {literal(smaller)}",
         f"theorem filtered{i} : CatSnapshotFilter.filter (CatSnapshotFilter.targetRanges chunk{i}) sparse = small{i} := by kernel_rfl",
         f"theorem smallCheck{i} : CatLocaleTailSeed.projected small{i}.get chunk{i} = true := by kernel_rfl",
         f"theorem checked{i} : CatLocaleTailSeed.projected sparse.get chunk{i} = true := CatSnapshotFilter.projectedFilter sparse chunk{i} small{i} filtered{i} smallCheck{i}"])
+    path=out/(name+".lean")
+    path.write_text(path.read_text().replace(header+f"namespace {cns}\n",
+        f"open Wasm2Lean CatByteTrace {ns}\nnamespace {cns}\n"+header.split("\n",1)[1]))
 lines=[f"open {ns}", """private theorem checkedAppend (f : Model) (xs ys : Snapshot)
     (hx : CatLocaleTailSeed.projected f xs = true)
     (hy : CatLocaleTailSeed.projected f ys = true) :
@@ -122,15 +131,58 @@ def combine_checks(pairs):
     name=f"join{counter}"
     counter+=1
     lines.extend([f"def {name} : Snapshot := {l} ++ {r}",
-        f"theorem {name}Ok : CatLocaleTailSeed.projected sparse.get {name} = true :=",
+        f"theorem {name}ok : CatLocaleTailSeed.projected sparse.get {name} = true :=",
         f"  checkedAppend sparse.get {l} {r} {lp} {rp}"])
-    return name,name+"Ok"
+    return name,name+"ok"
 joined,ok=combine_checks([(f"chunk{i}",f"checked{i}") for i in range(len(pieces))])
-lines.extend([f"theorem checked : CatLocaleTailSeed.projected sparse.get target = true := {ok}",
+lines.extend([f"theorem checked : CatLocaleTailSeed.projected sparse.get target = true := {ok}"])
+checked_mod="CatLocale660SparseChecked"
+agreement_mod="CatLocale660SparseAgreement"
+emit(checked_mod,checks,cns,lines)
+# Relate the checked concatenation of kept entries to the flat lookup
+# snapshot in independent groups. The actual source snapshot is unchanged.
+agreement_parts=[]
+agreements=[]
+flat_mod="CatLocale660SparseFlatGroups"
+flat_lines=[]
+for i,name in enumerate(parts):
+    ag=f"CatLocale660SparseAgreementPart{i}"
+    agreement_parts.append(ag)
+    ps=[p for g in kept[i*8:(i+1)*8] for p in g]
+    flat=f"flat{i}"
+    ok=f"flat{i}Ok"
+    flat_lines.append(f"def {flat} : Snapshot := {literal(ps)}")
+    emit(ag,[name,flat_mod],ns,[f"theorem {ok} : group{i}dst = {flat} := by rfl"])
+    agreements.append((f"group{i}dst",flat,ok))
+emit(flat_mod,["CatByteTrace"],ns,flat_lines)
+lines=[f"open {ns}"]
+flat_lines=[f"open {ns}"]
+counter=0
+def join_agreements(triples):
+    global counter
+    if len(triples)==1: return triples[0]
+    k=len(triples)//2
+    l,lf,lp=join_agreements(triples[:k])
+    r,rf,rp=join_agreements(triples[k:])
+    j=counter
+    counter+=3
+    name=f"flatAll{j}"
+    flat_lines.append(f"def {name} : Snapshot := {lf} ++ {rf}")
+    lines.extend([f"theorem {name}Ok : all_{j}dst = {name} := by",
+        f"  change {l} ++ {r} = {lf} ++ {rf}",
+        f"  rw [{lp}, {rp}]"])
+    return f"all_{j}dst",name,name+"Ok"
+orig,flat,ok=join_agreements(agreements)
+flat_join="CatLocale660SparseFlatJoin"
+flat_lines.append(f"theorem flatSame : {flat} = sparse := rfl")
+emit(flat_join,[flat_mod,rmod],cns,flat_lines)
+lines.extend([f"theorem flatEq : computedSparse = {flat} := {ok}",
+    "theorem sameReduced : computedSparse = sparse := flatEq.trans flatSame"])
+emit(agreement_mod,[ns,flat_join,*agreement_parts],cns,lines)
+emit(cns,[checked_mod,agreement_mod],cns,[f"open {ns}",
     """theorem project (m : Mem) (h : Models m source.get) : Models m target.get :=
-  CatSnapshotTreeFilter.project m source target h tree treeValid treeRanges sparse filterEq checked""",
+  CatSnapshotTreeFilter.project m source target h tree treeValid treeRanges sparse (filterEq.trans sameReduced) checked""",
     "#print axioms project"])
-emit(cns,[ns,*checks],cns,lines)
 emit("CatLocale660FinalProjection",["CatLocale660Data","CatCommandModeledTransferCore",cns],
      "CatLocale660FinalProjection",[f"open {ns}", """
 noncomputable section
@@ -152,5 +204,5 @@ end"""])
 data_part.write_text(f"import {ns}\n"+pattern.sub(
     f"def {state} : Snapshot.State := ({size},{ns}.source)",data_part.read_text()))
 (out/"locale660-projection-modules.txt").write_text("\n".join(
-    [tmod,rmod,*parts,ns,*checks,cns])+"\n")
+    [tmod,rmod,*parts,ns,*checks,checked_mod,flat_mod,flat_join,*agreement_parts,agreement_mod,cns])+"\n")
 print(f"generated {len(source)} source entries, {len(sparse)} sparse entries, {len(target)} target ranges")

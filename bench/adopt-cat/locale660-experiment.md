@@ -54,3 +54,31 @@ The output is an experimental set of Lean sources; **generating it does
 not imply that Lean checked it**. Do not use its proposed run_model or
 run_stable theorems as release evidence. The canonical replay does not
 audit this unfinished generator's outputs.
+
+### Detached final-output projection checkpoint
+
+For the generated canonical candidate, the proposed final snapshot contains
+4,191 ordered entries. The projection generator retains 224 overlapping
+entries and checks the 132 command-transfer target ranges (1,715 bytes).
+The 75-module sparse projection graph was checked locally using the pinned
+Lean kernel with a 1,500 MB per-process limit: 131 first-stage range-filter
+checks in 17 parts, 33 second-stage target checks, and the separately checked
+append and agreement proofs. Its conditional theorem is
+`CatLocale660SparseProjection.project`, audited with only
+`propext`, `Classical.choice`, and `Quot.sound`. Its premise is an actual
+memory model of the generated complete source snapshot, not merely equality
+to observed bytes.
+
+The projection generator now shares that complete ordered source
+representation with the final checkpoint of the normal Data certificate.
+It replaces the final giant literal by the equivalent balanced append
+representation; **all existing Data checkpoint validation must still check**.
+There is no assumed Python equality to a separately observed snapshot.
+The candidate checker compiles the sparse graph before the Data shards,
+and the final wrapper explicitly requires the actual
+`CatLocale660Data.finalState.2` to be that source. At this checkpoint the
+modified actual last Data shard and the actual final wrapper have not yet
+checked. A detached trial of the final wrapper with the command-transfer
+module also exceeded the 1,500 MB kernel cap; the detached sparse projection
+itself checked in full. None of these conditional results is a complete
+canonical guest theorem or independent release receipt.

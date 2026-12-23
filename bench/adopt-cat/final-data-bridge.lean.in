@@ -1,0 +1,61 @@
+/- The complete executed guest is certified conditional only on the
+   finite data certificate and its output projection; no helper call or
+   observed guest branch is a premise. The final replay supplies these
+   two certificate facts from CatLocale660Data. -/
+import CatCampaign5FinalGlue
+import CatLocale660ProofPart143
+import CatLocale660TailUntouched
+import CatLocale660SparseProjection
+open Wasm2Lean Wasi CatByteTrace
+namespace CatLocale660DataBridge
+set_option maxRecDepth 100000
+set_option maxHeartbeats 0
+set_option Elab.async false
+attribute [local irreducible] Coreutils.module CatExport.command
+
+private theorem coverResidual (x : Nat × Nat)
+    (h : x ∈ CatLocaleOutputProof.residualRanges) :
+    x ∈ CatLocale660TailUntouched.ranges := by
+  simp only [CatLocaleOutputProof.residualRanges,List.mem_cons,List.mem_nil_iff,or_false] at h
+  rcases h with h|h|h|h|h|h|h|h
+  all_goals subst x; decide
+
+private theorem coverCommand (x : Nat × Nat)
+    (h : x ∈ CatCommandEntryFrame.ranges) :
+    x ∈ CatLocale660TailUntouched.ranges := by
+  simp only [CatCommandEntryFrame.ranges,List.mem_cons,List.mem_nil_iff,or_false] at h
+  rcases h with h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h|h
+  all_goals subst x; decide
+
+theorem io (strict : Bool) (nan : NanChoice) (stdin : List UInt8)
+    (target : CatGrowingTrace.Snapshot.State) (size : target.1 = 1703936)
+    (checked : CatGrowingCheckpoint.Checked 65536 CatLocale660Paths.t0 CatLocale660Paths.state0 target)
+    (project : ∀ m, Models m target.2.get → Models m CatCommandModeledTransferCore.known.get)
+    (budget : Nat) (enough : max 97 ((stdin.length + 65535) / 65536 + 6) ≤ budget) :
+    ∃ finalMem events, CatExport.command Coreutils.bytes strict nan budget stdin =
+      some (.ok [] ⟨finalMem, [.i32 1048576#32, .i32 0#32],
+        ⟨{catInitial stdin with stdin := [], stdout := stdin}, events⟩⟩) := by
+  let m := CatLocale660Seed.before stdin
+  have h := CatLocaleExecutionBridge.derived stdin CatLocale660Paths.t0 target size checked project
+    CatLocale660TailUntouched.ranges CatLocale660TailUntouched.verified coverResidual coverCommand
+  have valid := (CatGrowingCheckpoint.sound 65536 CatLocale660Paths.t0 m CatLocale660Paths.state0 target
+    (CatLocaleInputProof.size stdin).symm (CatLocaleInputProof.maximum stdin).symm
+    (CatLocale660Seed.models stdin) checked).1
+  have call := CatLocale660ProofPart143.run0 (Wasi.host Coreutils.module nan strict)
+    m (CatLocaleEarly.prior stdin) rfl valid
+  exact CatCampaign5FinalGlue.io strict nan stdin _ h call budget enough
+/-- With checked exact execution and the checked sparse final projection,
+    only the finite-memory proof for the shared complete snapshot remains. -/
+theorem withData (strict : Bool) (nan : NanChoice) (stdin : List UInt8)
+    (checked : CatGrowingCheckpoint.Checked 65536 CatLocale660Paths.t0
+      CatLocale660Paths.state0 (1703936, CatLocale660SparseParts.source))
+    (budget : Nat) (enough : max 97 ((stdin.length + 65535) / 65536 + 6) ≤ budget) :
+    ∃ finalMem events, CatExport.command Coreutils.bytes strict nan budget stdin =
+      some (.ok [] ⟨finalMem, [.i32 1048576#32, .i32 0#32],
+        ⟨{catInitial stdin with stdin := [], stdout := stdin}, events⟩⟩) := by
+  apply io strict nan stdin (1703936, CatLocale660SparseParts.source) rfl checked _ budget enough
+  intro m hm
+  exact CatLocale660SparseProjection.project m hm
+#print axioms io
+#print axioms withData
+end CatLocale660DataBridge

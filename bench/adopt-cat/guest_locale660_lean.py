@@ -177,6 +177,12 @@ set_option Elab.async false
     callRetK rs gs r ok trap exit oof invalid unsupported =
       callRetK rs gs r' ok trap exit oof invalid unsupported := by rw [h]
 
+private theorem chainStep {α : Type} (p q : Path) (a b c : Mem → α) (m : Mem)
+    (left : ∀ m, p.Valid m → a m = b (p.effect m))
+    (right : ∀ m, q.Valid m → b m = c (q.effect m))
+    (h : (.seq p q : Path).Valid m) : a m = c ((.seq p q : Path).effect m) :=
+  Eq.trans (left m h.1) (right _ h.2)
+
 local macro "step_simp " "[" hs:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
   `(tactic| simp only [optK, growK, callRetK, decodeTuple, decodeVal, I32.isZero_eq, I32.isIdx_eq, I32.ofBool, Nat.reduceBEq,
     Bool.cond_true, Bool.cond_false, Bool.not_true, Bool.not_false, Nat.reduceAdd,
@@ -330,6 +336,53 @@ theorem slot_{slot} (hi : host.indirect = none) (fuel : Nat)
   abstract_calls [@{rule}{", " if facts else ""}{", ".join(facts)}]
 {once}  as_aux_lemma => {simplify}
 """)
+            if c.function==713 and s.before.node.name=="f713.n7" and c.ident==20:
+                # The actual f421 child is a large 3076-step path. Kernel
+                # conversion of its concrete effect inside the semantic
+                # step timed out. Prove the identical step for arbitrary
+                # path p with its checked callee equation, then specialize
+                # to the real child and its established run theorem.
+                assert i==3 and len(ops)==6 and ops[3][0]=="call"
+                target=ops[3][2]
+                assert target.ident==35 and target.function==421
+                original=proofs[-1]
+                thm=f"step{c.ident}s{i}"
+                pexpr=f"({seq([path_op(o) for o in ops]).replace('t35','p')} : Path)"
+                callee=f"    (callee : ∀ m : Mem, p.Valid m → {entry(target,g,'m')} =\n      {node(target,None,g,'(p.effect m)')})"
+                generic=original.replace(f"theorem {thm} (hi : host.indirect = none) (h : {name}.Valid m)",
+                    f"theorem {thm}Generic (p : Path)\n{callee}\n    (hi : host.indirect = none) (h : {pexpr}.Valid m)")
+                generic=generic.replace(f"{name}.effect",f"{pexpr}.effect")
+                generic=re.sub(r"\bt35\b","p",generic)
+                generic,n=re.subn(r" := run35 host [^\n]+", " := callee _ h.2.1",generic)
+                assert n==1
+                wrapper=original.split(" := by\n",1)[0]+f" := by\n  exact {thm}Generic host m w t35 (fun m h => run35 host m w hi h) hi h\n"
+                proofs[-1]=generic+"\n"+wrapper
+            if c.ident==0 and i in (1,3):
+                # Root invokes large child paths including the exact f713
+                # trace. Generalize all child paths before checking the
+                # semantic caller equation, then specialize to real paths.
+                targets=[o[2] for o in ops if o[0]=="call"]
+                assert len(targets)==3
+                ids=[target.ident for target in targets]
+                original=proofs[-1]
+                thm=f"step{c.ident}s{i}"
+                path_expr=seq([path_op(o) for o in ops])
+                for ident in ids:
+                    path_expr=re.sub(rf"\bt{ident}\b",f"p{ident}",path_expr)
+                pexpr=f"({path_expr} : Path)"
+                params=" ".join(f"(p{ident} : Path)" for ident in ids)
+                callee="\n".join(f"    (callee{target.ident} : ∀ m : Mem, p{target.ident}.Valid m → {entry(target,g,'m')} = {node(target,None,g,f'(p{target.ident}.effect m)')})" for target in targets)
+                generic=original.replace(f"theorem {thm} (hi : host.indirect = none) (h : {name}.Valid m)",
+                    f"theorem {thm}Generic {params}\n{callee}\n    (hi : host.indirect = none) (h : {pexpr}.Valid m)")
+                generic=generic.replace(f"{name}.effect",f"{pexpr}.effect")
+                for ident in ids:
+                    generic=re.sub(rf"\bt{ident}\b",f"p{ident}",generic)
+                    generic,n=re.subn(rf" := run{ident} host [^\n]+ w hi (\S+)",rf" := callee{ident} _ \1",generic)
+                    assert n==1
+                pathargs=" ".join(f"t{ident}" for ident in ids)
+                hargs="\n    ".join(f"(fun m h => run{ident} host m w hi h)" for ident in ids)
+                wrapper=original.split(" := by\n",1)[0]+f" := by\n  exact {thm}Generic host m w {pathargs}\n    {hargs} hi h\n"
+                proofs[-1]=generic+"\n"+wrapper
         def join(lo,hi):
             if lo+1==hi:
                 return leafs[lo],f"step{c.ident}s{lo}"
@@ -345,6 +398,19 @@ theorem slot_{slot} (hi : host.indirect = none) (fuel : Nat)
   change _ = {node(c,c.steps[hi-1].after,g,f"({right}.effect ({left}.effect m))")}
   rw [{pl} host m w hi h.1, {pr} host _ w hi h.2]
 """)
+            if c.ident==0 or (c.ident==20 and lo==0 and hi in (151,302)):
+                # Avoid defeq reduction of the concrete giant subpath while
+                # composing two semantic equations. The generic chain lemma
+                # checks the composition before the concrete substitution.
+                header=proofs[-1].split(" := by\n",1)[0]
+                proofs[-1]=header+f""" := by
+  exact chainStep {left} {right}
+    (fun m => {node(c,c.steps[lo].before,g,'m')})
+    (fun m => {node(c,c.steps[mid].before,g,'m')})
+    (fun m => {node(c,c.steps[hi-1].after,g,'m')}) m
+    (fun m h => {pl} host m w hi h)
+    (fun m h => {pr} host m w hi h) h
+"""
             return name,thm
         name,thm=join(0,len(leafs))
         defs.append(f"def t{c.ident} : Path := {name}")
@@ -398,11 +464,11 @@ noncomputable section
         ns=f"{NS}ProofPart{i}"
         deps=set(); paths=set()
         for decl in chunk:
-            name=decl.split()[1]
+            names=re.findall(r"^theorem (\w+)",decl,re.M)
             deps.update(proof_owner[r] for r in proof_refs.findall(decl)
                         if r in proof_owner and proof_owner[r]!=ns)
             paths.update(path_owner[r] for r in path_refs.findall(decl))
-            proof_owner[name]=ns
+            for name in names: proof_owner[name]=ns
         body=common[common.index("open Wasm2Lean Coreutils"):]
         body=body.replace("open Wasm2Lean Coreutils CatGrowingTrace",f"open Wasm2Lean Coreutils CatGrowingTrace {PATHS}")
         body=body.replace("namespace CatLocale660",f"namespace {ns}")

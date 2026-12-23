@@ -116,7 +116,13 @@ class Replay(unittest.TestCase):
                 chunks = tuple(f"{parent}Chunk{j}" for j in range(8))
                 self.assertEqual(replay.HEAP_MODULES[parent], chunks)
                 for chunk in chunks:
-                    self.assertEqual(replay.HEAP_MODULES[chunk], (preceding,))
+                    if chunk == "CatParseMatchesProofPart14Chunk0":
+                        pieces = tuple(f"{chunk}Piece{k}" for k in range(4))
+                        self.assertEqual(replay.HEAP_MODULES[chunk], pieces)
+                        for piece in pieces:
+                            self.assertEqual(replay.HEAP_MODULES[piece], (preceding,))
+                    else:
+                        self.assertEqual(replay.HEAP_MODULES[chunk], (preceding,))
                 file = directory / f"{parent}.lean"
                 original = file.read_text()
                 file.write_text(original.replace(f"import {chunks[-1]}\n", ""))

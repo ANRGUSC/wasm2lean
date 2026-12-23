@@ -80,6 +80,8 @@ REQUIRED = [
     "CatParseActual.savedArgs",
     "CatLocaleMid.before660",
     "CatLocaleMid.locale",
+    "CatLocaleTailMemory.verified",
+    "CatLocaleTailMemory.readback",
     "CatCampaign5.conditional_io",
     "CatLocale660Seed.modelsStatic",
     "CatLocale660Seed.models",
@@ -225,7 +227,10 @@ HEAP_MODULES.update({
         else ("CatParseMatchesSupport" if i == 0 else f"CatParseMatchesProofPart{i-1}",))
        for i in range(18)},
     **{f"CatParseMatchesProofPart{i}Chunk{j}": (f"CatParseMatchesProofPart{i-1}",)
-       for i in PARSE_MATCHES_SPLIT for j in range(8)},
+       for i in PARSE_MATCHES_SPLIT for j in range(8) if (i, j) != (14, 0)},
+    "CatParseMatchesProofPart14Chunk0": tuple(f"CatParseMatchesProofPart14Chunk0Piece{k}" for k in range(4)),
+    **{f"CatParseMatchesProofPart14Chunk0Piece{k}": ("CatParseMatchesProofPart13",)
+       for k in range(4)},
     "CatParseMatches": ("CatParseMatchesProofPart17", "CatParseMatchesData"),
 })
 

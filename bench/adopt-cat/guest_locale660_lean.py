@@ -24,7 +24,10 @@ NS = "CatLocale660"
 DATA = NS+"Data"
 PATHS = NS+"Paths"
 DATA_CHECK_CHUNK = 350
-PROOF_STEP_CHUNK = 250
+COMPACT_WRITES = 128
+PATH_DEF_CHUNK = 2500
+PROOF_DECL_CHUNK = 350
+PROOF_BYTE_CHUNK = 500_000
 
 
 def rename(f, name):
@@ -153,7 +156,7 @@ import Showcase.AbstractCalls
 import Wasm2Lean.Fuel
 """
     src+="".join(f"import {NS}Lift{f}\n" for f in missing)
-    src+=f"import {PATHS}\nopen Wasm2Lean Coreutils CatGrowingTrace {PATHS}\n"
+    src+="open Wasm2Lean Coreutils CatGrowingTrace\n"
     src+="".join(f"open {NS}Lift{f}\n" for f in missing)
     src+="""
 namespace CatLocale660
@@ -181,6 +184,7 @@ local macro "step_simp " "[" hs:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
     BitVec.reduceSLT, BitVec.reduceSLE, BitVec.reduceSetWidth,
     BitVec.reduceSignExtend, I32.shl, I32.shrU, I32.shrS, I32.rotl, I32.rotr,
     I32.ext8s, I32.ext16s, I32.clz, BitVec.reduceClz, I64.shl, I64.shrU,
+    I64.shrS, I64.rotl, I64.rotr, I64.isZero_eq, I64.ext8s, I64.ext16s, I64.ext32s, I64.clz,
     BitVec.reduceHShiftLeft, BitVec.reduceHShiftLeft', BitVec.reduceHShiftRight,
     BitVec.reduceHShiftRight', BitVec.reduceShiftLeft, *, $hs,*])
 
@@ -217,15 +221,8 @@ theorem slot_{slot} (hi : host.indirect = none) (fuel : Nat)
     (directory/(NS+"Support.lean")).write_text(support+f"\nend {NS}Support\n")
     defs=[]
     proofs=[]
-    chunks=[]
-    chunk_steps=0
     operations={}
     for c in reversed(g.calls):
-        if proofs and chunk_steps+len(c.steps)>PROOF_STEP_CHUNK:
-            chunks.append(proofs)
-            proofs=[]
-            chunk_steps=0
-        chunk_steps+=len(c.steps)
         leafs=[]
         for i,s in enumerate(c.steps):
             name=f"t{c.ident}s{i}"
@@ -262,13 +259,21 @@ theorem slot_{slot} (hi : host.indirect = none) (fuel : Nat)
             if c.function==814 and s.before.node.name=="f814.n4" and s.after is not None and s.after.node.name=="f814.n11":
                 simplify=("simp only [*, Nat.zero_add, Nat.add_zero, BitVec.reduceToNat, optK, BitVec.reduceULE, "
                           "I32.ofBool, I32.isZero_eq, BitVec.reduceBEq, Bool.cond_true, Bool.cond_false]")
-            proofs.append(f"""private theorem step{c.ident}s{i} (hi : host.indirect = none) (h : {name}.Valid m) :
+            # Simplifying a recursive loop equation as a local simp rule
+            # can repeatedly unroll the successor rather than the single
+            # observed transition. Rewrite exactly once, then remove the
+            # equation from the simplifier context.
+            once=""
+            if s.before.node.kind=="hdr":
+                binders=" ".join(["eqStep",*(f"fact{i}" for i in range(len(facts)))])
+                once=f"  rename_i {binders}\n  rewrite [eqStep]\n  clear eqStep\n"
+            proofs.append(f"""theorem step{c.ident}s{i} (hi : host.indirect = none) (h : {name}.Valid m) :
     {node(c,s.before,g,"m")} =
     {node(c,s.after,g,f"({name}.effect m)")} := by
 {pre}  change _ = {node(c,s.after,g,mem)}
 {chr(10).join(child)}
   abstract_calls [@{rule}{", " if facts else ""}{", ".join(facts)}]
-  as_aux_lemma => {simplify}
+{once}  as_aux_lemma => {simplify}
 """)
         def join(lo,hi):
             if lo+1==hi:
@@ -278,7 +283,7 @@ theorem slot_{slot} (hi : host.indirect = none) (fuel : Nat)
             name=f"t{c.ident}g{lo}_{hi}"
             defs.append(f"def {name} : Path := .seq {left} {right}")
             thm=f"step{c.ident}g{lo}_{hi}"
-            proofs.append(f"""private theorem {thm} (hi : host.indirect = none) (h : {name}.Valid m) :
+            proofs.append(f"""theorem {thm} (hi : host.indirect = none) (h : {name}.Valid m) :
     {node(c,c.steps[lo].before,g,"m")} =
     {node(c,c.steps[hi-1].after,g,f"({name}.effect m)")} := by
   change {left}.Valid m ∧ {right}.Valid ({left}.effect m) at h
@@ -294,23 +299,62 @@ theorem slot_{slot} (hi : host.indirect = none) (fuel : Nat)
   rw [{rename(c.function, f"f{c.function}.eq_succ")}]
   exact {thm} host m w hi h
 """)
-    if proofs: chunks.append(proofs)
-    # Each module has bounded proof size; all already checked callees are
-    # imported via the preceding part. This also bounds elaborator caches.
-    previous=NS+"Support"
-    opened=[previous]
+    # The original 49,854 path declarations exhausted memory in one module.
+    # Build bounded noncomputable definition shards; each imports only the
+    # earlier shards it directly references. The definitions retain kernel
+    # reduction (noncomputable only suppresses executable code generation).
+    path_header=f"""import Wasm2Lean
+import CatGrowingTrace
+open Wasm2Lean CatGrowingTrace
+namespace {PATHS}
+set_option maxRecDepth 100000
+set_option maxHeartbeats 0
+set_option Elab.async false
+noncomputable section
+"""
+    path_owner={}
+    path_modules=[]
+    path_refs=re.compile(r"\bt\d+\w*\b")
+    for i in range(0,len(defs),PATH_DEF_CHUNK):
+        ns=f"{PATHS}Part{i//PATH_DEF_CHUNK}"
+        group=defs[i:i+PATH_DEF_CHUNK]
+        deps=set()
+        for decl in group:
+            name,body=decl[4:].split(" : ",1)
+            deps.update(path_owner[r] for r in path_refs.findall(body)
+                        if r in path_owner and path_owner[r]!=ns)
+            path_owner[name]=ns
+        source="".join(f"import {d}\n" for d in sorted(deps))+path_header+"\n".join(group)+f"\nend\nend {PATHS}\n"
+        (directory/(ns+".lean")).write_text(source)
+        path_modules.append(ns)
+    # Split even the largest invocation across modules. Names are globally
+    # unique and every dependency is declared before its consumer. Avoid the
+    # original all-prior-parts import chain, which needlessly loaded unrelated
+    # call proofs in every shard.
+    chunks=[]; chunk=[]; size=0
+    for decl in proofs:
+        if chunk and (len(chunk)>=PROOF_DECL_CHUNK or size+len(decl)>PROOF_BYTE_CHUNK):
+            chunks.append(chunk); chunk=[]; size=0
+        chunk.append(decl); size+=len(decl)
+    if chunk: chunks.append(chunk)
+    proof_owner={}
+    proof_refs=re.compile(r"\b(?:run\d+|step\d+[sg]\d+(?:_\d+)?)\b")
     for i,chunk in enumerate(chunks):
         ns=f"{NS}ProofPart{i}"
-        # Reuse the local congr / simplification commands without reimporting
-        # all lift modules directly. Their namespaces are available from Support.
+        deps=set(); paths=set()
+        for decl in chunk:
+            name=decl.split()[1]
+            deps.update(proof_owner[r] for r in proof_refs.findall(decl)
+                        if r in proof_owner and proof_owner[r]!=ns)
+            paths.update(path_owner[r] for r in path_refs.findall(decl))
+            proof_owner[name]=ns
         body=common[common.index("open Wasm2Lean Coreutils"):]
+        body=body.replace("open Wasm2Lean Coreutils CatGrowingTrace",f"open Wasm2Lean Coreutils CatGrowingTrace {PATHS}")
         body=body.replace("namespace CatLocale660",f"namespace {ns}")
-        body=body.replace(f"namespace {ns}", "open "+" ".join(opened)+f"\nnamespace {ns}",1)
-        source=f"import {previous}\n"+body+"\n"+"\n".join(chunk)+f"\nend {ns}\n"
+        body=body.replace(f"namespace {ns}", "open "+" ".join([NS+"Support",*sorted(deps)])+f"\nnamespace {ns}",1)
+        source=f"import {NS}Support\n"+"".join(f"import {d}\n" for d in sorted(deps|paths))+body+"\n"+"\n".join(chunk)+f"\nend {ns}\n"
         (directory/(ns+".lean")).write_text(source)
-        previous=ns
-        opened.append(ns)
-    lastproof=previous
+    lastproof=proof_owner["run0"]
     # Compress adjacent seed bytes into little-endian range values.
     items=[]
     for a,v in sorted(g.read_seed.items()):
@@ -318,24 +362,18 @@ theorem slot_{slot} (hi : host.indirect = none) (fuel : Nat)
             p,n,w=items[-1]
             items[-1]=(p,n+1,w+(v<<(8*n)))
         else: items.append((a,1,v))
-    data=f"""-- Generated by guest_locale660_lean.py from the canonical input footprint.
-import Wasm2Lean
-import CatGrowingTrace
-open Wasm2Lean CatGrowingTrace
-namespace {PATHS}
-set_option maxRecDepth 100000
-set_option maxHeartbeats 0
-set_option Elab.async false
-"""+ "\n".join(defs)+"\n"
+    data="".join(f"import {d}\n" for d in path_modules)+path_header
     data+="def snapshot0 : Snapshot.Seed := ["+", ".join(f"({a},{n},{hex(v)})" for a,n,v in items)+"]\n"
     data+=f"def state0 : Snapshot.State := ({LIMIT}, snapshot0)\n"
-    data+=f"theorem preserves_maximum (m : Mem) : (t0.effect m).maxPages = m.maxPages := Path.maxPages t0 m\nend {PATHS}\n"
+    data+=f"theorem preserves_maximum (m : Mem) : (t0.effect m).maxPages = m.maxPages := Path.maxPages t0 m\nend\nend {PATHS}\n"
     (directory/(PATHS+".lean")).write_text(data)
     checks=[]
     latest=0
     limit=LIMIT
+    snapshot=list(items)
+    pending=0
     def next_snapshot(ops):
-        nonlocal latest,limit
+        nonlocal latest,limit,pending,snapshot
         ws=[]
         for o in ops:
             if o[0]=="write": ws.append((o[2],o[1]//8,o[3]))
@@ -347,20 +385,36 @@ set_option Elab.async false
             else: assert o[0] in ("read","pages")
         before=latest
         if ws:
+            pending+=len(ws)
+            snapshot=list(reversed(ws))+snapshot
             latest+=1
             expr=f"state{before}.2"
             for a,n,v in ws: expr=f"({a},{n},{hex(v)}) :: {expr}"
             checks.append(f"def state{latest} : Snapshot.State := ({limit},{expr})")
         return before,latest
     def atomic(name,path,ops):
+        nonlocal latest,pending,snapshot
         before,after=next_snapshot(ops)
-        checks.append(f"theorem {name} : Snapshot.applyPath {path} {MAXIMUM} state{before} = some state{after} := krfl%")
+        raw=name+"raw" if pending>=COMPACT_WRITES else name
+        checks.append(f"theorem {raw} : CatGrowingCheckpoint.Checked {MAXIMUM} {path} state{before} state{after} := .raw _ _ _ (krfl%)")
+        if pending>=COMPACT_WRITES:
+            # A literal checkpoint cuts the growing chain of stateN.2
+            # projections. The exact, finite prefix compaction is rechecked in
+            # Lean and cannot invent any memory facts.
+            compacted=snapshot[pending:]
+            for a,n,v in reversed(snapshot[:pending]):
+                compacted=[(a,n,v)]+[r for r in compacted if not (a<=r[0] and r[0]+r[1]<=a+n)]
+            latest+=1
+            literal="["+", ".join(f"({a},{n},{hex(v)})" for a,n,v in compacted)+"]"
+            checks.append(f"def state{latest} : Snapshot.State := ({limit},{literal})")
+            checks.append(f"theorem {name} : CatGrowingCheckpoint.Checked {MAXIMUM} {path} state{before} state{latest} := CatGrowingCheckpoint.compactPrefixTo {MAXIMUM} {pending} {path} state{before} state{after} state{latest} {raw} (krfl%)")
+            snapshot=compacted; pending=0; after=latest
         return name,path,before,after
     def compose(name,path,left,right):
         l,lp,before,mid=left
         r,rp,m2,after=right
         assert mid==m2
-        checks.append(f"theorem {name} : Snapshot.applyPath {path} {MAXIMUM} state{before} = some state{after} := Snapshot.applySeq {lp} {rp} {MAXIMUM} state{before} state{mid} state{after} {l} {r}")
+        checks.append(f"theorem {name} : CatGrowingCheckpoint.Checked {MAXIMUM} {path} state{before} state{after} := .seq {lp} {rp} state{before} state{mid} state{after} {l} {r}")
         return name,path,before,after
     def verify_op(c,i,lo,hi,ops):
         # If this trace slice has no callee, its bounded check is a single
@@ -391,7 +445,7 @@ set_option Elab.async false
             l=combine(lo,m);r=combine(m,hi)
             return compose(f"v{c.ident}g{lo}_{hi}",f"t{c.ident}g{lo}_{hi}",l,r)
         th,_,before,after=combine(0,len(segments))
-        checks.append(f"theorem v{c.ident} : Snapshot.applyPath t{c.ident} {MAXIMUM} state{before} = some state{after} := {th}")
+        checks.append(f"theorem v{c.ident} : CatGrowingCheckpoint.Checked {MAXIMUM} t{c.ident} state{before} state{after} := {th}")
         return f"v{c.ident}",f"t{c.ident}",before,after
     th,_,before,after=verify_call(root)
     assert before==0
@@ -399,19 +453,21 @@ set_option Elab.async false
     namespaces=[PATHS]
     for i in range(0,len(checks),DATA_CHECK_CHUNK):
         ns=f"{NS}DataPart{i//DATA_CHECK_CHUNK}"
-        source=(f"import {previous}\nopen Wasm2Lean CatGrowingTrace "+" ".join(namespaces)+f"\nnamespace {ns}\n"
-                "set_option maxRecDepth 100000\nset_option maxHeartbeats 0\nset_option Elab.async false\n"
-                +"\n".join(checks[i:i+DATA_CHECK_CHUNK])+f"\nend {ns}\n")
+        source=(f"import {previous}\nimport CatGrowingCheckpoint\nopen Wasm2Lean CatGrowingTrace "+" ".join(namespaces)+f"\nnamespace {ns}\n"
+                "set_option maxRecDepth 100000\nset_option maxHeartbeats 0\nset_option Elab.async false\nnoncomputable section\n"
+                +"\n".join(checks[i:i+DATA_CHECK_CHUNK])+f"\nend\nend {ns}\n")
         (directory/(ns+".lean")).write_text(source)
         previous=ns
         namespaces.append(ns)
     data=f"import {previous}\nopen Wasm2Lean CatGrowingTrace "+" ".join(namespaces)+f"""
 namespace {DATA}
+noncomputable section
 def snapshot0 : Snapshot.Seed := {PATHS}.snapshot0
 def t0 : Path := {PATHS}.t0
 def finalState : Snapshot.State := state{after}
-theorem verified : Snapshot.applyPath t0 {MAXIMUM} {PATHS}.state0 = some finalState := {th}
+theorem verified : CatGrowingCheckpoint.Checked {MAXIMUM} t0 {PATHS}.state0 finalState := {th}
 #print axioms verified
+end
 end {DATA}
 """
     (directory/(DATA+".lean")).write_text(data)
@@ -430,7 +486,7 @@ theorem run0 (hi : host.indirect = none) (h : t0.Valid m) :
 theorem run_model (hi : host.indirect = none) (fit : m.size = {LIMIT}) (max : m.maxPages = {MAXIMUM}) (h : CatByteTrace.Models m snapshot0.get) :
     {entry(root,g,"m")} =
     {node(root,None,g,"(t0.effect m)")} :=
-  run0 host m w hi (Snapshot.sound t0 m {MAXIMUM} {PATHS}.state0 {DATA}.finalState fit.symm max.symm h {DATA}.verified).1
+  run0 host m w hi (CatGrowingCheckpoint.sound {MAXIMUM} t0 m {PATHS}.state0 {DATA}.finalState fit.symm max.symm h {DATA}.verified).1
 
 theorem run_stable (hi : host.indirect = none) (fit : m.size = {LIMIT}) (max : m.maxPages = {MAXIMUM}) (h : CatByteTrace.Models m snapshot0.get)
     (budget : Nat) (enough : 92 ≤ budget) :

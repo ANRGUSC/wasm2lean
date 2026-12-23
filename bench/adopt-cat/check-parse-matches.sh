@@ -43,7 +43,11 @@ if [ "$mode" = full ]; then
   i=0
   while [ -f "$out/CatParseMatchesProofPart$i.lean" ]; do
     case "$i" in
-      14|16)
+      14)
+        for k in 0 1 2 3; do check "CatParseMatchesProofPart14Chunk0Piece$k"; done
+        for j in 0 1 2 3 4 5 6 7; do check "CatParseMatchesProofPart${i}Chunk$j"; done
+        ;;
+      16)
         for j in 0 1 2 3 4 5 6 7; do check "CatParseMatchesProofPart${i}Chunk$j"; done
         ;;
     esac

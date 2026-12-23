@@ -20,7 +20,7 @@ The generated modules separate three tasks:
 - 32 supplemental `CatParseMatchesLift*` modules prove that their lifted
   bodies are definitionally equal to the original scoped module bodies.
   `CatParseMatchesSupport` checks the indirect target equations.
-- 18 main `CatParseMatchesProofPart*` modules and 16 bounded subtree modules propose the exact execution of
+- 18 main `CatParseMatchesProofPart*` modules and 20 bounded subtree modules propose the exact execution of
   the guest continuation equations. The final `CatParseMatches` module
   would establish the full symbolic-memory execution and fuel stability
   from the certified model. **This chain has not yet been fully checked.**

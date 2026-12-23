@@ -247,6 +247,15 @@ theorem slot_{slot} (hi : host.indirect = none) (fuel : Nat)
             rule=rename(c.function,s.before.node.name)+(".eq_succ" if s.before.node.kind=="hdr" else ".eq")
             pre=f"  change {conjoin(h)} at h\n" if h else ""
             logic=f"  abstract_calls [@{rule}{', ' if facts else ''}{', '.join(facts)}]\n  as_aux_lemma => step_simp []"
+            if len(c.steps)>PROOF_STEP_CHUNK and s.before.node.kind=="hdr":
+                # Rewrite the abstracted recursive header equation exactly
+                # once, then remove it. Leaving it in the simp set permits
+                # the same general equation to rewrite the later loop
+                # continuation at a smaller fuel, expanding unvisited nodes.
+                names=" ".join(["eqStep"]+[f"fact{k}" for k in range(len(facts))])
+                logic=(f"  abstract_calls [@{rule}{', ' if facts else ''}{', '.join(facts)}]\n"
+                       f"  rename_i {names}\n  rewrite [eqStep]\n  clear eqStep\n"
+                       "  as_aux_lemma => step_simp []")
             if c.function==814 and s.before.node.name=="f814.n4" and len(ops)==1:
                 # Select the actual branch before simp touches the large
                 # inactive bins. These are checked literal rewrites.
@@ -319,19 +328,17 @@ theorem slot_{slot} (hi : host.indirect = none) (fuel : Nat)
                 if m:=re.match(r"private theorem step\d+g(\d+)_(\d+) ",p):
                     return int(m[1]),int(m[2])
                 return None
-            def subtrees(lo,hi):
-                if hi-lo<=LARGE_CALL_CHUNK:
+            def subtrees(lo,hi,limit=LARGE_CALL_CHUNK):
+                if hi-lo<=limit:
                     yield lo,hi
                 else:
                     mid=(lo+hi)//2
-                    yield from subtrees(lo,mid)
-                    yield from subtrees(mid,hi)
-            imports=[]
-            remaining=list(chunk)
-            for j,(lo,hi) in enumerate(subtrees(0,len(leaves))):
+                    yield from subtrees(lo,mid,limit)
+                    yield from subtrees(mid,hi,limit)
+            def extract(proofs,lo,hi):
                 subtree=[]
                 rest=[]
-                for p in remaining:
+                for p in proofs:
                     b=bounds(p)
                     if b and lo<=b[0] and b[1]<=hi:
                         if b==(lo,hi):
@@ -340,9 +347,25 @@ theorem slot_{slot} (hi : host.indirect = none) (fuel : Nat)
                     else:
                         rest.append(p)
                 assert len(subtree)==2*(hi-lo)-1
-                remaining=rest
+                return subtree,rest
+            imports=[]
+            remaining=list(chunk)
+            for j,(lo,hi) in enumerate(subtrees(0,len(leaves))):
+                subtree,remaining=extract(remaining,lo,hi)
                 sub=f"{ns}Chunk{j}"
-                module(sub,[previous],opened,subtree)
+                # f303's first 52 nodes include substantially larger
+                # equations than its subsequent loops; cap their per-module
+                # proof footprint at 13 steps. This is a pinned input split.
+                if (i,j)==(14,0):
+                    pieces=[]
+                    for k,(plo,phi) in enumerate(subtrees(lo,hi,13)):
+                        piece,subtree=extract(subtree,plo,phi)
+                        part=f"{sub}Piece{k}"
+                        module(part,[previous],opened,piece)
+                        pieces.append(part)
+                    module(sub,pieces,opened+pieces,subtree)
+                else:
+                    module(sub,[previous],opened,subtree)
                 imports.append(sub)
             module(ns,imports,opened+imports,remaining)
         else:

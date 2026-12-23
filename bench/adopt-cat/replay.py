@@ -88,6 +88,8 @@ REQUIRED = [
     "CatStartupCopy.Snapshot.sound",
     "CatGrowingTrace.Snapshot.sound",
     "CatGrowingTrace.Path.preserve",
+    "CatSnapshotCompact.compact_get",
+    "CatGrowingCheckpoint.sound",
     "CatZeroFrame.copied",
     "CatZeroFound.zero",
     "CatAppletObservation.extOutput",
@@ -209,6 +211,7 @@ HEAP_MODULES = {
 PARSE_MATCHES_LIFTS = (62, 156, 157, 166, 173, 174, 175, 181, 203, 226, 227, 228,
                       247, 248, 256, 303, 306, 320, 323, 324, 332, 334, 338, 339,
                       342, 344, 350, 353, 360, 556, 801, 819)
+PARSE_MATCHES_SPLIT = (14, 16)
 HEAP_MODULES.update({
     "CatParseMatchesPaths": ("CatStartupCopy",),
     **{f"CatParseMatchesLift{n}": () for n in PARSE_MATCHES_LIFTS},
@@ -216,8 +219,13 @@ HEAP_MODULES.update({
     **{f"CatParseMatchesDataPart{i}": ("CatParseMatchesPaths" if i == 0 else f"CatParseMatchesDataPart{i-1}",)
        for i in range(32)},
     "CatParseMatchesData": ("CatParseMatchesDataPart31",),
-    **{f"CatParseMatchesProofPart{i}": ("CatParseMatchesSupport" if i == 0 else f"CatParseMatchesProofPart{i-1}",)
+    **{f"CatParseMatchesProofPart{i}": (
+        tuple(f"CatParseMatchesProofPart{i}Chunk{j}" for j in range(8))
+        if i in PARSE_MATCHES_SPLIT
+        else ("CatParseMatchesSupport" if i == 0 else f"CatParseMatchesProofPart{i-1}",))
        for i in range(18)},
+    **{f"CatParseMatchesProofPart{i}Chunk{j}": (f"CatParseMatchesProofPart{i-1}",)
+       for i in PARSE_MATCHES_SPLIT for j in range(8)},
     "CatParseMatches": ("CatParseMatchesProofPart17", "CatParseMatchesData"),
 })
 

@@ -106,6 +106,30 @@ class Replay(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "missing generated dependency"):
                 replay.sources(directory)
 
+    def test_oversize_parser_calls_require_all_subtrees(self):
+        with TemporaryDirectory() as tmp:
+            directory = Path(tmp) / "generated"
+            self.heap_fixture(directory)
+            for i in (14, 16):
+                parent = f"CatParseMatchesProofPart{i}"
+                preceding = f"CatParseMatchesProofPart{i-1}"
+                chunks = tuple(f"{parent}Chunk{j}" for j in range(8))
+                self.assertEqual(replay.HEAP_MODULES[parent], chunks)
+                for chunk in chunks:
+                    self.assertEqual(replay.HEAP_MODULES[chunk], (preceding,))
+                file = directory / f"{parent}.lean"
+                original = file.read_text()
+                file.write_text(original.replace(f"import {chunks[-1]}\n", ""))
+                with self.assertRaisesRegex(ValueError, "missing generated dependency"):
+                    replay.sources(directory)
+                file.write_text(original)
+                missing = directory / f"{chunks[-1]}.lean"
+                original = missing.read_text()
+                missing.unlink()
+                with self.assertRaisesRegex(ValueError, "missing or unexpected heap generator output"):
+                    replay.sources(directory)
+                missing.write_text(original)
+
     def test_changed_generated_digest_rejected_before_lean(self):
         def changed(wasm, directory):
             self.heap_fixture(directory)

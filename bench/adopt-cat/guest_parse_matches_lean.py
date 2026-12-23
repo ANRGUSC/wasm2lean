@@ -24,6 +24,7 @@ DATA = NS+"Data"
 PATHS = NS+"Paths"
 DATA_CHECK_CHUNK = 350
 PROOF_STEP_CHUNK = 250
+LARGE_CALL_CHUNK = 64
 
 
 def rename(f, name):
@@ -294,15 +295,58 @@ theorem slot_{slot} (hi : host.indirect = none) (fuel : Nat)
     # imported via the preceding part. This also bounds elaborator caches.
     previous=NS+"Support"
     opened=[previous]
-    for i,chunk in enumerate(chunks):
-        ns=f"{NS}ProofPart{i}"
+    def module(name, imports, namespaces, proofs):
         # Reuse the local congr / simplification commands without reimporting
         # all lift modules directly. Their namespaces are available from Support.
         body=common[common.index("open Wasm2Lean Coreutils"):]
-        body=body.replace("namespace CatParseMatches",f"namespace {ns}")
-        body=body.replace(f"namespace {ns}", "open "+" ".join(opened)+f"\nnamespace {ns}",1)
-        source=f"import {previous}\n"+body+"\n"+"\n".join(chunk)+f"\nend {ns}\n"
-        (directory/(ns+".lean")).write_text(source)
+        body=body.replace("namespace CatParseMatches",f"namespace {name}")
+        body=body.replace(f"namespace {name}", "open "+" ".join(namespaces)+f"\nnamespace {name}",1)
+        source="".join(f"import {dep}\n" for dep in imports)+body+"\n"+"\n".join(proofs)+f"\nend {name}\n"
+        (directory/(name+".lean")).write_text(source)
+
+    for i,chunk in enumerate(chunks):
+        ns=f"{NS}ProofPart{i}"
+        # A single invocation can exceed the outer chunk limit. Split its
+        # balanced continuation tree into independent bounded subtrees,
+        # exporting only each subtree root, not its individual step lemmas.
+        runs=[p for p in chunk if p.startswith("theorem run")]
+        leaves=[p for p in chunk if re.match(r"private theorem step\d+s\d+ ",p)]
+        if len(leaves)>PROOF_STEP_CHUNK:
+            assert len(runs)==1
+            def bounds(p):
+                if m:=re.match(r"private theorem step\d+s(\d+) ",p):
+                    x=int(m[1]); return x,x+1
+                if m:=re.match(r"private theorem step\d+g(\d+)_(\d+) ",p):
+                    return int(m[1]),int(m[2])
+                return None
+            def subtrees(lo,hi):
+                if hi-lo<=LARGE_CALL_CHUNK:
+                    yield lo,hi
+                else:
+                    mid=(lo+hi)//2
+                    yield from subtrees(lo,mid)
+                    yield from subtrees(mid,hi)
+            imports=[]
+            remaining=list(chunk)
+            for j,(lo,hi) in enumerate(subtrees(0,len(leaves))):
+                subtree=[]
+                rest=[]
+                for p in remaining:
+                    b=bounds(p)
+                    if b and lo<=b[0] and b[1]<=hi:
+                        if b==(lo,hi):
+                            p=p.replace("private theorem ", "theorem ",1)
+                        subtree.append(p)
+                    else:
+                        rest.append(p)
+                assert len(subtree)==2*(hi-lo)-1
+                remaining=rest
+                sub=f"{ns}Chunk{j}"
+                module(sub,[previous],opened,subtree)
+                imports.append(sub)
+            module(ns,imports,opened+imports,remaining)
+        else:
+            module(ns,[previous],opened,chunk)
         previous=ns
         opened.append(ns)
     lastproof=previous

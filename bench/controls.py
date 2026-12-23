@@ -551,6 +551,54 @@ def float_controls(ns):
         yield (cid, desc, s1, ('reject-incl', {nm}))
 
 
+# vector instructions: lane arithmetic, saturation, shuffles, lane access, loads and stores
+SIMD_CTL = """(module (memory 1)
+  (func (export "add") (param v128 v128) (result v128) (i16x8.add (local.get 0) (local.get 1)))
+  (func (export "sat") (param v128 v128) (result v128) (i8x16.sub_sat_u (local.get 0) (local.get 1)))
+  (func (export "shuf") (param v128 v128) (result v128)
+    (i8x16.shuffle 0 1 2 3 20 21 22 23 8 9 10 11 28 29 30 31 (local.get 0) (local.get 1)))
+  (func (export "ext") (param v128) (result i32) (i8x16.extract_lane_s 5 (local.get 0)))
+  (func (export "fadd") (param v128 v128) (result v128) (f32x4.add (local.get 0) (local.get 1)))
+  (func (export "ld") (param i32) (result v128) (v128.load16x4_u offset=4 (local.get 0)))
+  (func (export "st") (param i32 v128) (v128.store32_lane offset=8 2 (local.get 0) (local.get 1)))
+  (func (export "k") (result v128) (v128.const i32x4 1 2 3 4)))
+"""
+
+
+def simd_controls(ns):
+    """vector instructions: a lifter that misstates the operation, the lane shape, the operand
+    order, the signedness, a lane index, a constant, the trap or the NaN choice must be rejected"""
+    wat, wasm = os.path.join(CTL, 'simd-ctl.wat'), os.path.join(CTL, 'simd-ctl.wasm')
+    open(wat, 'w').write(SIMD_CTL)
+    subprocess.run(['node', os.path.join(ROOT, 'wat2wasm.js'), os.path.join(TOP, 'tools', 'node_modules', 'wabt'), wat, wasm],
+                   check=True, capture_output=True)
+    src = ModuleLifter(open(wasm, 'rb').read(), ns).lift()
+    yield ('simd-unmodified', 'module of vector instructions', src, ('accept',))
+    for cid, desc, pat, repl in (
+            ('simd-wrong-shape', 'i16x8.add summarised as i32x4.add', r'\(\.add \.i16x8\)', '(.add .i32x4)'),
+            ('simd-wrong-operation', 'i16x8.add summarised as a subtraction', r'\(\.add \.i16x8\)', '(.sub .i16x8)'),
+            ('simd-swapped-operands', 'the operands of i8x16.sub_sat_u exchanged',
+             r'\(\.subSat \.i8x16 false\) l0 l1', '(.subSat .i8x16 false) l1 l0'),
+            ('simd-wrong-signedness', 'i8x16.sub_sat_u summarised as the signed one', r'\.subSat \.i8x16 false', '.subSat .i8x16 true'),
+            ('simd-wrong-shuffle', 'one index of i8x16.shuffle changed', r'\(\.shuffle \[0, 1, 2, 3, 20', '(.shuffle [0, 1, 2, 3, 21'),
+            ('simd-wrong-lane', 'i8x16.extract_lane_s 5 summarised as lane 6', r'V128\.get 8 5 l0', 'V128.get 8 6 l0'),
+            ('simd-lane-zero-extended', 'the sign extension of i8x16.extract_lane_s dropped',
+             r'BitVec\.signExtend 32 \(V128\.get 8 5', 'BitVec.setWidth 32 (V128.get 8 5'),
+            ('simd-nan-fixed', 'the NaN choice of f32x4.add fixed instead of the oracle of the host',
+             r'V128\.bin host\.nan \(\.float \.w32 \.add\)', 'V128.bin (fun _ _ _ => 0#64) (.float .w32 .add)'),
+            ('simd-load-width', 'v128.load16x4_u summarised as an extension of bytes', r'V128\.widen \.i32x4 false', 'V128.widen .i16x8 false'),
+            ('simd-store-lane', 'v128.store32_lane 2 summarised as a store of lane 1', r'V128\.get 32 2 l1', 'V128.get 32 1 l1'),
+            ('simd-wrong-constant', 'one bit of v128.const changed', r'316912650112397582603894390785#128', '316912650112397582603894390784#128')):
+        s1, nm = sub_first(src, pat, (lambda r: lambda m: r)(repl))
+        yield (cid, desc, s1, ('reject-incl', {nm}))
+    # the frame analysis has to see that a vector store writes memory
+    data = open(wasm, 'rb').read()
+    ml = ModuleLifter(data, ns)
+    ml.frame_tamper = lambda eff, tsup: ([(False, False, False, 0, 0) if f == 6 else e for f, e in enumerate(eff)], tsup)
+    yield ('simd-frame-store-dropped', 'the effect of a function with a vector store claimed to be empty',
+           ml.lift(), ('reject-incl', {'f6.frame_ok', 'decode_eq'}))
+
+
 # a function whose result depends on the stack pointer: it stores the address of a local
 SUMMARY_LEAK = '''(module (memory 1) (global $sp (mut i32) (i32.const 65536))
   (func (export "leak") (param i32) (local i32)
@@ -886,6 +934,7 @@ def main():
     todo = list(controls(src, data, 'Ctl')) + list(composed_controls(data, 'Ctl')) + list(data_controls(dwasm, 'CtlD'))
     todo += list(frame_controls(open(a.frame_wasm, 'rb').read(), open(a.host_wasm, 'rb').read(), 'CtlF'))
     todo += list(float_controls('CtlFl'))
+    todo += list(simd_controls('CtlV'))
     todo += list(host_controls('CtlH'))
     todo += list(trap_controls('CtlT'))
     todo += list(wasi_controls('CtlW'))

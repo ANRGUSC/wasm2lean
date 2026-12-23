@@ -79,7 +79,8 @@ with a NaN operand give the default NaN whatever the payloads.  `nanArm` is the 
 behaviour with default-NaN mode off: propagation, and a default NaN with a clear sign
 bit.  `nanCanon` always answers 0. -/
 
-def nanBits (signDefault : Bool) : NanChoice := fun op a b =>
+def nanBits (signDefault : Bool) : NanChoice := fun tag a b =>
+  let op := tag % 0x10000      -- a lane of a vector instruction behaves like the scalar one (`V128.laneNan`)
   let f32op := (0x8B ≤ op ∧ op ≤ 0x98) ∨ op = 0xBB
   let minmax := op = 0x96 ∨ op = 0x97 ∨ op = 0xA4 ∨ op = 0xA5
   if minmax ∧ signDefault then

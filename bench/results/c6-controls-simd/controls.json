@@ -1,0 +1,127 @@
+[
+ {
+  "id": "unmodified",
+  "kind": "control",
+  "expected": "accept",
+  "observed": "accept",
+  "ok": true,
+  "seconds": 1.5
+ },
+ {
+  "id": "simd-unmodified",
+  "kind": "control",
+  "description": "module of vector instructions",
+  "expected": "accept",
+  "observed": "accept",
+  "ok": true,
+  "seconds": 1.6
+ },
+ {
+  "id": "simd-wrong-shape",
+  "kind": "control",
+  "description": "i16x8.add summarised as i32x4.add",
+  "expected": "reject-incl ['f0.n0.seg']",
+  "observed": "reject ['f0.n0.eq', 'f0.n0.seg'], decode_eq tainted",
+  "ok": true,
+  "seconds": 2.0
+ },
+ {
+  "id": "simd-wrong-operation",
+  "kind": "control",
+  "description": "i16x8.add summarised as a subtraction",
+  "expected": "reject-incl ['f0.n0.seg']",
+  "observed": "reject ['f0.n0.eq', 'f0.n0.seg'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.7
+ },
+ {
+  "id": "simd-swapped-operands",
+  "kind": "control",
+  "description": "the operands of i8x16.sub_sat_u exchanged",
+  "expected": "reject-incl ['f1.n0.seg']",
+  "observed": "reject ['f1.n0.eq', 'f1.n0.seg'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.6
+ },
+ {
+  "id": "simd-wrong-signedness",
+  "kind": "control",
+  "description": "i8x16.sub_sat_u summarised as the signed one",
+  "expected": "reject-incl ['f1.n0.seg']",
+  "observed": "reject ['f1.n0.eq', 'f1.n0.seg'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.8
+ },
+ {
+  "id": "simd-wrong-shuffle",
+  "kind": "control",
+  "description": "one index of i8x16.shuffle changed",
+  "expected": "reject-incl ['f2.n0.seg']",
+  "observed": "reject ['f2.n0.eq', 'f2.n0.seg'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.8
+ },
+ {
+  "id": "simd-wrong-lane",
+  "kind": "control",
+  "description": "i8x16.extract_lane_s 5 summarised as lane 6",
+  "expected": "reject-incl ['f3.n0.seg']",
+  "observed": "reject ['f3.n0.eq', 'f3.n0.seg'], decode_eq tainted",
+  "ok": true,
+  "seconds": 2.5
+ },
+ {
+  "id": "simd-lane-zero-extended",
+  "kind": "control",
+  "description": "the sign extension of i8x16.extract_lane_s dropped",
+  "expected": "reject-incl ['f3.n0.seg']",
+  "observed": "reject ['f3.n0.eq', 'f3.n0.seg'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.8
+ },
+ {
+  "id": "simd-nan-fixed",
+  "kind": "control",
+  "description": "the NaN choice of f32x4.add fixed instead of the oracle of the host",
+  "expected": "reject-incl ['f4.n0.seg']",
+  "observed": "reject ['f4.n0.eq', 'f4.n0.seg'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.8
+ },
+ {
+  "id": "simd-load-width",
+  "kind": "control",
+  "description": "v128.load16x4_u summarised as an extension of bytes",
+  "expected": "reject-incl ['f5.n0.seg']",
+  "observed": "reject ['f5.n0.eq', 'f5.n0.seg'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.7
+ },
+ {
+  "id": "simd-store-lane",
+  "kind": "control",
+  "description": "v128.store32_lane 2 summarised as a store of lane 1",
+  "expected": "reject-incl ['f6.n0.seg']",
+  "observed": "reject ['f6.n0.eq', 'f6.n0.seg'], decode_eq tainted",
+  "ok": true,
+  "seconds": 2.4
+ },
+ {
+  "id": "simd-wrong-constant",
+  "kind": "control",
+  "description": "one bit of v128.const changed",
+  "expected": "reject-incl ['f7.n0.seg']",
+  "observed": "reject ['f7.n0.eq', 'f7.n0.seg'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.7
+ },
+ {
+  "id": "simd-frame-store-dropped",
+  "kind": "control",
+  "description": "the effect of a function with a vector store claimed to be empty",
+  "expected": "reject-incl ['decode_eq', 'f6.frame_ok']",
+  "observed": "reject ['f6.frame_ok'], decode_eq tainted",
+  "ok": true,
+  "seconds": 1.8
+ }
+]

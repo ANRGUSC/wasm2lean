@@ -1,9 +1,10 @@
-# Canonical parser trace experiment
+# Canonical parser execution certificate
 
-This is an experimental standalone checker, **not** evidence that the
-canonical cat startup or the f26 execution theorem is complete. It is
-deliberately outside the independent replay acceptance gate until the
-continuation proof finishes.
+The standalone checker and canonical replay source inventory include the
+exact f26 execution certificate. This proves the parser helper from a
+specified memory model, not the entire canonical cat startup: it does not
+discharge the caller's initial memory model or the separate f18 command
+constructor obligation.
 
 The canonical parser f26 invocation has 593 guest invocations and a large
 number of individual operations. The proposal uses the pinned Wasm binary
@@ -20,15 +21,43 @@ The generated modules separate three tasks:
 - 32 supplemental `CatParseMatchesLift*` modules prove that their lifted
   bodies are definitionally equal to the original scoped module bodies.
   `CatParseMatchesSupport` checks the indirect target equations.
-- 18 main `CatParseMatchesProofPart*` modules and 20 bounded subtree modules propose the exact execution of
-  the guest continuation equations. The final `CatParseMatches` module
-  would establish the full symbolic-memory execution and fuel stability
-  from the certified model. **This chain has not yet been fully checked.**
+- 18 main `CatParseMatchesProofPart*` modules and 20 bounded subtree
+  modules establish the exact execution of the guest continuation
+  equations. The final `CatParseMatches` module establishes the full
+  symbolic-memory execution and fuel stability from the certified model.
+  Recursive header equations in the oversized calls are rewritten once
+  before simplification to avoid expanding subsequent loop continuations.
 
-At the experiment checkpoint on the pinned Lean 4.37.1 toolchain, the 32
-data parts and `CatParseMatchesData.verified` checked (`propext` only),
-all supplemental lifts and Support checked, and the first continuation
-part checked. The remaining continuation modules are unverified.
+On pinned Lean 4.37.1, all 38 continuation modules and all three final
+theorems checked, using the existing checked data and lift artifacts.
+The standalone 42-theorem axiom audit passed: the 32 supplemental
+`same_body` equations use no axioms; `verified` and `preserves_size`
+use only `propext`; the indirect slot equations and
+`run0`, `run_model`, and `run_stable` use only
+`propext`, `Classical.choice`, and `Quot.sound`.
+
+In particular, for arbitrary host/world and symbolic memory satisfying
+the finite `snapshot0` byte model, `host.indirect = none`, and
+`1703936 ≤ m.size`, the actual pinned guest invocation
+
+```lean
+f26 host 92 m w 982368#32 0#32 982432#32 982688#32 982496#32 1#32
+```
+
+returns `.ok [] ⟨t0.effect m, [.i32 982368#32, .i32 0#32], w⟩`.
+The same result holds for every budget at least 92. This is the original
+lifted call with an explicit path effect and unchanged world, not a
+concrete guest simulation treated as a theorem. The latest check reused
+the byte-identical earlier continuation sources (parts 0–13) and data
+and lift artifacts; it is not a new independent end-to-end replay receipt.
+
+The checked `CatAppletParserBridge.to_preheader` theorem constructs the
+existing applet-prefix inputs from the finite parser seed and the cleanup
+seed residual, discharging both execution assumptions, both arbitrary
+result-memory witnesses, and the certified caller readbacks. Its remaining
+assumptions include f18 execution and command metadata, the caller-owned
+memory seeds, and eight explicit residual readbacks from the cleanup
+output; it does not assert those have been proven from actual startup.
 
 With the pinned guest and replay-generated Coreutils lift, use:
 
@@ -47,5 +76,5 @@ kept distinct so a data-stage success cannot be mistaken for acceptance of
 the semantic execution claim.
 
 `command-construction-seed.json` is a separate V8-differential-checked
-proposal for f18's initial byte footprint. It has no associated Lean
-continuation proof yet.
+proposal for f18's initial byte footprint. It is not covered by this
+f26 certificate.

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Experimental certificate only. This is deliberately not a release gate.
 # LEAN_PATH must contain the exact scoped Coreutils lift and the checked
-# CatGrowingTrace / CatGrowingCheckpoint dependencies.
+# CatGrowingTrace / CatGrowingCheckpoint / CatCopyChunks dependencies.
 set -eu
 [ $# -ge 1 ] && [ $# -le 2 ] || {
   echo "usage: $0 GENERATED_DIRECTORY [samples|all]" >&2; exit 2;
@@ -41,15 +41,15 @@ for th in ('run0','run_model','run_stable'):
 PY
 else
   # A reproducible sample from the canonical trace, not the whole proof:
-  # six tail calls (including f646 hashing and f708) and one early
-  # raw-check/compaction boundary.
+  # the complete first execution shard (including f646 hashing and f708)
+  # and one early raw-check/compaction boundary.
   python3 - <<'PY'
 from pathlib import Path
 import re
 s=Path('CatLocale660ProofPart0.lean').read_text()
-a=s.index('theorem run1478 ')
-b=s.index('\ntheorem ',a+1)
-Path('CatLocale660ExecutionSample.lean').write_text(s[:b]+'\n#print axioms run1478\nend CatLocale660ProofPart0\n')
+runs=re.findall(r'^theorem (run\d+) ',s,re.M)
+assert len(runs)==30
+Path('CatLocale660ExecutionSample.lean').write_text('import CatLocale660ProofPart0\n'+''.join(f'#print axioms CatLocale660ProofPart0.{r}\n' for r in runs))
 s='''import CatLocale660Paths
 import CatGrowingCheckpoint
 open Wasm2Lean CatGrowingTrace CatLocale660Paths
@@ -69,16 +69,25 @@ for i in range(3):
 s+='#print axioms v35s194\n#print axioms v1s0o0_2\nend\nend CatLocale660DataSample\n'
 Path('CatLocale660DataSample.lean').write_text(s)
 PY
+  check CatLocale660DataPart0
+  check CatLocale660DataPart1
+  printf 'import CatLocale660DataPart1\n#print axioms CatLocale660DataPart1.v20s2o1_2\n' >CatLocale660CopySample.lean
+  check CatLocale660CopySample
+  check CatLocale660ProofPart0
   check CatLocale660ExecutionSample
   check CatLocale660DataSample
-  cat CatLocale660ExecutionSample.log CatLocale660DataSample.log
+  cat CatLocale660ExecutionSample.log CatLocale660DataSample.log CatLocale660CopySample.log
   python3 - <<'PY'
 from pathlib import Path
 import re
 s=Path('CatLocale660ExecutionSample.log').read_text()
-m=re.search(r"^'CatLocale660ProofPart0\.run1478' depends on axioms: \[([^\]]+)\]$",s,re.M)
-if not m or not set(map(str.strip,m[1].split(','))) <= {'propext','Classical.choice','Quot.sound'}:
+matches=re.findall(r"^'CatLocale660ProofPart0\.run\d+' depends on axioms: \[([^\]]+)\]$",s,re.M)
+if len(matches)!=30 or any(not set(map(str.strip,m.split(','))) <= {'propext','Classical.choice','Quot.sound'} for m in matches):
     raise SystemExit('execution sample axiom audit failed')
+s=Path('CatLocale660CopySample.log').read_text()
+m=re.search(r"^'CatLocale660DataPart1\.v20s2o1_2' depends on axioms: \[([^\]]+)\]$",s,re.M)
+if not m or not set(map(str.strip,m[1].split(','))) <= {'propext','Classical.choice','Quot.sound'}:
+    raise SystemExit('bulk copy sample axiom audit failed')
 s=Path('CatLocale660DataSample.log').read_text()
 for th in ('v35s194','v1s0o0_2'):
     if f"'CatLocale660DataSample.{th}' does not depend on any axioms" not in s:

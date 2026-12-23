@@ -14,8 +14,8 @@ top=$(CDPATH='' cd -- "$here/../.." && pwd)
 cd "$top/lean"
 lake build Wasm2Lean Showcase.WasiCatArguments
 export LEAN_PATH="$out:$lift:$top/lean/.lake/build/lib/lean"
-python3 "$here/guest_command_data_lean.py" "$wasm" "$frames" "$out"
-for mod in CatByteTrace CatStartupCopy CatCommandFdstat; do
+python3 "$here/guest_command_data_lean.py" "$wasm" "$out" --frames "$frames"
+for mod in CatByteTrace CatStartupCopy CatCopyChunks CatCommandFdstat; do
   lean -j 1 -o "$out/$mod.olean" "$here/$mod.lean"
 done
 check() {
@@ -28,15 +28,18 @@ while [ -f "$out/CatCommandConstructionDataPart$i.lean" ]; do
   check "CatCommandConstructionDataPart$i"
   i=$((i+1))
 done
-[ "$i" -eq 11 ] || { echo "unexpected construction data module count" >&2; exit 1; }
+[ "$i" -eq 12 ] || { echo "unexpected construction data module count" >&2; exit 1; }
 check CatCommandConstructionData
 cat > "$out/CatCommandConstructionAudit.lean" <<'LEAN'
 import CatCommandConstructionData
 import CatCommandFdstat
+import CatCopyChunks
 #print axioms CatCommandConstructionData.verified
 #print axioms CatCommandConstructionPaths.preserves_size
 #print axioms CatCommandFdstat.stdout
 #print axioms CatCommandFdstat.call
+#print axioms CatCopyChunks.readJoinTo
+#print axioms CatCopyChunks.applyCopy
 LEAN
 lean -j 1 "$out/CatCommandConstructionAudit.lean" > "$out/CatCommandConstructionAudit.log"
 python3 - "$out/CatCommandConstructionAudit.log" <<'PY'
@@ -46,7 +49,8 @@ log=Path(sys.argv[1]).read_text()
 print(log,end="")
 allowed={"propext","Classical.choice","Quot.sound"}
 for name in ("CatCommandConstructionData.verified","CatCommandConstructionPaths.preserves_size",
-             "CatCommandFdstat.stdout","CatCommandFdstat.call"):
+             "CatCommandFdstat.stdout","CatCommandFdstat.call",
+             "CatCopyChunks.readJoinTo","CatCopyChunks.applyCopy"):
     m=re.search(r"^'"+re.escape(name)+r"' depends on axioms: \[([^\]]*)\]$",log,re.M)
     no_axioms=re.search(r"^'"+re.escape(name)+r"' does not depend on any axioms$",log,re.M)
     if not no_axioms and (not m or not set(filter(None,map(str.strip,m[1].split(","))))<=allowed):

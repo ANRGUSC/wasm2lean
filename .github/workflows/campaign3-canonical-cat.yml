@@ -248,3 +248,41 @@ jobs:
             ${{ runner.temp }}/adoption-evidence/rebuilt-exact-output.wasm
           if-no-files-found: ignore
 
+
+  locale-candidate:
+    # Independent full-candidate checking is deliberately visible as a
+    # separate job. A partial proof or a timeout is a failure, not a pass.
+    if: ${{ github.ref_name == 'campaign5/canonical-cat' }}
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned Lean toolchain
+        run: |
+          curl -fsSL --retry 5 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@v4
+        with:
+          name: canonical-build
+          path: ${{ runner.temp }}/adoption-evidence
+      - name: Check complete f660 candidate against the exact normalized guest
+        run: |
+          wasm="$RUNNER_TEMP/adoption-evidence/rebuilt-exact-output.wasm"
+          echo "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0  $wasm" | sha256sum -c
+          sh bench/adopt-cat/check-locale660-hosted.sh "$wasm" "$RUNNER_TEMP/locale-candidate"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: locale-candidate-evidence
+          path: |
+            ${{ runner.temp }}/locale-candidate/lift/*.json
+            ${{ runner.temp }}/locale-candidate/lift/*.log
+            ${{ runner.temp }}/locale-candidate/candidate/*.log
+          if-no-files-found: warn

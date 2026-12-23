@@ -82,10 +82,27 @@ REQUIRED = [
     "CatLocaleMid.locale",
     "CatLocaleTailMemory.verified",
     "CatLocaleTailMemory.readback",
+    "CatLocaleTailCompose.derive",
     "CatCampaign5.conditional_io",
+    "CatCampaign5.conditional_io_model",
     "CatLocale660Seed.modelsStatic",
     "CatLocale660Seed.models",
     "CatCommandStaticSeed.models",
+    "CatCommandParserStatic.models",
+    "CatCommandFdstat.stdout",
+    "CatCommandFdstat.call",
+    "CatCopyChunks.readJoinTo",
+    "CatCopyChunks.applyCopy",
+    "CatCommandConstructionPaths.preserves_size",
+    "CatCommandConstructionData.verified",
+    "CatCommandConstructionReadback.byteModel",
+    "CatCommandConstructionReadback.metadata",
+    "CatCommandConstructionReadback.callerFrame",
+    "CatCommandConstructionReadback.nameFrame",
+    "CatCommandConstructionReadback.oldVectorFrame",
+    "CatCommandConstructionReadback.staticFrame",
+    "CatCommandConstructionReadback.statusFrame",
+    "CatCommandConstructionReadback.writer",
     "CatStartupCopy.copy_matches",
     "CatStartupCopy.Snapshot.sound",
     "CatGrowingTrace.Snapshot.sound",
@@ -125,6 +142,9 @@ REQUIRED = [
     "CatAppletParseSetup.resultDescriptor",
     "CatAppletParseSetup.nameMetadata",
     "CatAppletParseSetup.parsedLayout",
+    "CatAppletParserBridge.callParser",
+    "CatAppletParserBridge.callCleanup",
+    "CatAppletParserBridge.to_preheader",
     "CatEnvironmentHost.initializeOnce",
     "CatEnvironment.emptyEnvironment",
     "CatEnvironmentMemory.source",
@@ -232,6 +252,13 @@ HEAP_MODULES.update({
     **{f"CatParseMatchesProofPart14Chunk0Piece{k}": ("CatParseMatchesProofPart13",)
        for k in range(4)},
     "CatParseMatches": ("CatParseMatchesProofPart17", "CatParseMatchesData"),
+    # Checked finite memory validity/effects only; no f18 execution claim.
+    "CatCommandConstructionPaths": ("CatStartupCopy",),
+    **{f"CatCommandConstructionDataPart{i}":
+       ("CatCommandConstructionPaths" if i == 0 else f"CatCommandConstructionDataPart{i-1}",)
+       + (("CatCopyChunks",) if i == 7 else ())
+       for i in range(12)},
+    "CatCommandConstructionData": ("CatCommandConstructionDataPart11",),
 })
 
 
@@ -251,7 +278,7 @@ def generate_heap(wasm, directory):
         raise ValueError("heap generator requires a fresh directory")
     if sha256(wasm.read_bytes()).hexdigest() != DIGEST:
         raise ValueError("wrong canonical heap input")
-    for script in ("generate-heap.py", "guest_trace_lean.py", "guest_format_lean.py", "guest_parse_matches_lean.py"):
+    for script in ("generate-heap.py", "guest_trace_lean.py", "guest_format_lean.py", "guest_parse_matches_lean.py", "guest_command_data_lean.py"):
         subprocess.run([sys.executable, str(HERE / script), str(wasm.resolve()),
                         str(directory.resolve())], check=True, cwd=ROOT)
     return {p.name: sha256(p.read_bytes()).hexdigest() for p in generated_paths(directory)}

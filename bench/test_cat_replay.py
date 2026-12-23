@@ -41,7 +41,7 @@ class Replay(unittest.TestCase):
 
             def run(command, **opts):
                 if command[0] == replay.sys.executable:
-                    self.assertIn(Path(command[1]), [HERE / name for name in ("generate-heap.py", "guest_trace_lean.py", "guest_format_lean.py", "guest_parse_matches_lean.py")])
+                    self.assertIn(Path(command[1]), [HERE / name for name in ("generate-heap.py", "guest_trace_lean.py", "guest_format_lean.py", "guest_parse_matches_lean.py", "guest_command_data_lean.py")])
                     self.assertEqual(Path(command[2]), wasm)
                     self.assertTrue(opts["check"])
                     if not Path(command[3]).exists():
@@ -135,6 +135,26 @@ class Replay(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "missing or unexpected heap generator output"):
                     replay.sources(directory)
                 missing.write_text(original)
+
+    def test_command_memory_generation_requires_all_parts_and_copy_proof(self):
+        with TemporaryDirectory() as tmp:
+            directory = Path(tmp) / "generated"
+            self.heap_fixture(directory)
+            for i in range(12):
+                part = f"CatCommandConstructionDataPart{i}"
+                deps = replay.HEAP_MODULES[part]
+                previous = "CatCommandConstructionPaths" if i == 0 else f"CatCommandConstructionDataPart{i-1}"
+                self.assertEqual(deps, (previous,) + (("CatCopyChunks",) if i == 7 else ()))
+            copy = directory / "CatCommandConstructionDataPart7.lean"
+            text = copy.read_text()
+            copy.write_text(text.replace("import CatCopyChunks\n", ""))
+            with self.assertRaisesRegex(ValueError, "missing generated dependency"):
+                replay.sources(directory)
+            copy.write_text(text)
+            final = directory / "CatCommandConstructionDataPart11.lean"
+            final.unlink()
+            with self.assertRaisesRegex(ValueError, "missing or unexpected heap generator output"):
+                replay.sources(directory)
 
     def test_changed_generated_digest_rejected_before_lean(self):
         def changed(wasm, directory):

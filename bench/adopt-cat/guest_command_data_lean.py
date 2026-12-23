@@ -75,9 +75,35 @@ set_option Elab.async false
             for a,n,v in ws: expr=f"({a},{n},{hex(v)}) :: {expr}"
             checks.append(f"def snapshot{latest} : Snapshot.Seed := {expr}")
         return before,latest
+    def big_copy(o):
+        return o[0] == "copy" and o[3] > 512
+
+    def needs_split(o):
+        return o[0] == "call" or big_copy(o)
+
     def atomic(name,path,ops):
         before,after=next_snapshot(ops)
-        checks.append(f"theorem {name} : Snapshot.applyPath {path} {LIMIT} snapshot{before} = some snapshot{after} := krfl%")
+        if len(ops) == 1 and big_copy(ops[0]):
+            # Preserve the single original copy operation. Only the checks
+            # of its source word are split, so overlap remains sound.
+            _,d,s,n,v=ops[0]
+            def word(lo,hi):
+                label=f"{name}read{lo}_{hi}"
+                k=hi-lo
+                x=(v >> (8*lo)) % (1 << (8*k))
+                goal=f"theorem {label} : CatByteTrace.readLE snapshot{before}.get {s+lo} {k} = some {hex(x)}"
+                if k<=32:
+                    checks.append(goal+" := krfl%")
+                else:
+                    mid=(lo+hi)//2
+                    l,lw=word(lo,mid)
+                    r,rw=word(mid,hi)
+                    checks.append(goal+f" := CatCopyChunks.readJoinTo snapshot{before}.get {s+lo} {mid-lo} {hi-mid} {hex(lw)} {hex(rw)} {hex(x)} {l} {r} (by kernel_rfl)")
+                return label,x
+            root,_=word(0,n)
+            checks.append(f"theorem {name} : Snapshot.applyPath {path} {LIMIT} snapshot{before} = some snapshot{after} := CatCopyChunks.applyCopy snapshot{before} {LIMIT} {d} {s} {n} {hex(v)} (by decide) (by decide) {root}")
+        else:
+            checks.append(f"theorem {name} : Snapshot.applyPath {path} {LIMIT} snapshot{before} = some snapshot{after} := krfl%")
         return name,path,before,after
     def compose(name,path,left,right):
         l,lp,before,mid=left
@@ -90,10 +116,10 @@ set_option Elab.async false
         # kernel reduction. Otherwise descend into the call tree and combine.
         name=f"v{c.ident}s{i}o{lo}_{hi}"
         path=seq([path_op(o) for o in ops[lo:hi]])
-        if not any(o[0]=="call" for o in ops[lo:hi]):
+        if not any(needs_split(o) for o in ops[lo:hi]):
             return atomic(name,path,ops[lo:hi])
         if lo+1==hi:
-            return verify_call(ops[lo][2])
+            return verify_call(ops[lo][2]) if ops[lo][0]=="call" else atomic(name,path,ops[lo:hi])
         mid=(lo+hi)//2
         l=verify_op(c,i,lo,mid,ops);r=verify_op(c,i,mid,hi,ops)
         return compose(name,path,l,r)
@@ -102,7 +128,7 @@ set_option Elab.async false
         for i,s in enumerate(c.steps):
             path=f"t{c.ident}s{i}"
             ops=operations[(c.ident,i)]
-            if not any(o[0]=="call" for o in ops):
+            if not any(needs_split(o) for o in ops):
                 result=atomic(f"v{c.ident}s{i}",path,ops)
             else:
                 name,p,before,after=verify_op(c,i,0,len(ops),ops)
@@ -122,7 +148,10 @@ set_option Elab.async false
     namespaces=[PATHS]
     for i in range(0,len(checks),DATA_CHECK_CHUNK):
         ns=f"{NS}DataPart{i//DATA_CHECK_CHUNK}"
-        source=(f"import {previous}\nopen Wasm2Lean CatStartupCopy "+" ".join(namespaces)+f"\nnamespace {ns}\n"
+        imports=f"import {previous}\n"
+        if any("CatCopyChunks." in c for c in checks[i:i+DATA_CHECK_CHUNK]):
+            imports+="import CatCopyChunks\n"
+        source=(imports+"open Wasm2Lean CatStartupCopy "+" ".join(namespaces)+f"\nnamespace {ns}\n"
                 "set_option maxRecDepth 100000\nset_option maxHeartbeats 0\nset_option Elab.async false\n"
                 +"\n".join(checks[i:i+DATA_CHECK_CHUNK])+f"\nend {ns}\n")
         (directory/(ns+".lean")).write_text(source)
@@ -142,8 +171,8 @@ end {DATA}
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("wasm", type=Path)
-    p.add_argument("frames", type=Path)
     p.add_argument("out", type=Path)
+    p.add_argument("--frames", type=Path, help="optional V8 differential frames")
     a = p.parse_args()
     raw = a.wasm.read_bytes()
     if hashlib.sha256(raw).hexdigest() != DIGEST:
@@ -156,10 +185,11 @@ def main():
     root = g.invoke(18, [982688], 92)
     if g.read_seed != seed or root.result != [] or root.final_globals != [982368, 0]:
         raise ValueError("different read footprint")
-    full = Guest(raw, (a.frames/"954.before").read_bytes(), [982368,0])
-    full.invoke(18, [982688],92)
-    if full.memory != (a.frames/"954.after").read_bytes() or full.read_seed != seed:
-        raise ValueError("V8 differential failed")
+    if a.frames:
+        full = Guest(raw, (a.frames/"954.before").read_bytes(), [982368,0])
+        full.invoke(18, [982688],92)
+        if full.memory != (a.frames/"954.after").read_bytes() or full.read_seed != seed:
+            raise ValueError("V8 differential failed")
     imports = []
     for c in g.calls:
         for s in c.steps:

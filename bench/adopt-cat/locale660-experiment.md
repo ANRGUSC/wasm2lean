@@ -29,7 +29,7 @@ compact after at least 128 new range writes; Lean must verify each
 compaction equality.
 
 With the exact `Coreutils` scoped lift and checked `CatGrowingTrace` /
-`CatGrowingCheckpoint` dependencies available in `LEAN_PATH`, run:
+`CatGrowingCheckpoint` / `CatCopyChunks` dependencies available in `LEAN_PATH`, run:
 
 ```sh
 bench/adopt-cat/check-locale660-candidate.sh NEW_OUTPUT_DIRECTORY samples
@@ -37,12 +37,16 @@ bench/adopt-cat/check-locale660-candidate.sh NEW_OUTPUT_DIRECTORY samples
 
 The `samples` mode checks all 35 supplemental lift modules, the 20 path
 shards, and selected execution and snapshot checks (not the full trace).
-The six-call execution sample ending in `run1478` was checked using only
-standard Lean axioms. The initial read `v1s0o0_2` and first literal
-compaction checkpoint `v35s194` were checked without axioms. The first
-350-declaration data part also checked. The next data part was killed by
-the environment during concurrent checking, so no complete data or
-execution certificate is claimed. The optional `all` mode attempts the
+The full first execution shard (350 declarations, 30 completed tail
+calls `run1483` through `run1454`) checked, and each of its 30 run
+theorems was individually audited using only standard Lean axioms.
+The generator rewrites each equation once before simplification and
+explicitly checks the selected branch in the large allocator equation. The initial read `v1s0o0_2` and first literal
+compaction checkpoint `v35s194` were checked without axioms. The first two 350-declaration data parts also checked. The second
+initially exhausted memory on a 5,493-byte copy; after adapting
+`CatCopyChunks.readJoinTo`, its source bytes are checked in chunks of
+at most 128 and joined into a proof of the same atomic copy. No
+complete data or execution certificate is claimed. The optional `all` mode attempts the
 full experimental check and audits the final three theorem dependencies
 if it finishes.
 

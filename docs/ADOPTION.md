@@ -412,14 +412,28 @@ seed theorem quantifies over stdin and assumes no observed memory values.
 Exact f28 cleanup has a checked execution and preservation theorem given
 its seed. Parser and cleanup readback lemmas explicitly identify the
 remaining memory premises, including 265 residual words not supplied by
-f26's recorded writes. The parser generator emits exact, bounded proof
-chunks for f26; a new full replay must independently verify those chunks.
+f26's recorded writes. The exact f26 parser invocation now kernel-checks through 18 continuation
+parts and 20 bounded submodules, including `run0`, `run_model` and
+`run_stable`. The 42-declaration audit passed under the pinned Lean
+toolchain. A fresh hosted replay is still required.
 
 `CatCampaign5.conditional_io` composes the default-path sections with the
 arbitrary-input loop and shutdown result, subject to the remaining
-locale-tail, applet, writer and layout premises. The actual f660 execution
-proposal (including memory growth) and default f18 command constructor
-still need complete kernel-checked execution and composition. Concrete
+locale-tail, applet, writer and layout premises. `CatLocaleTailCompose.derive` discharges every post-f660 caller load,
+copy, and layout premise from a single explicit 301-byte seed and the
+successful f660 call. The f660 entry seed itself is already derived
+without observed-memory premises. The full f18 finite-memory data
+certificate now checks in twelve bounded parts, independently of its
+still-unfinished compiled continuation proof. In particular, a data
+certificate does not prove that the guest follows that path.
+
+The f660 execution proposal (including memory growth) and default f18
+command constructor still need complete kernel-checked execution and
+composition. The locale generator now shards large continuations,
+losslessly compacts byte models, and checks large copy source words in
+bounded chunks without replacing the original atomic copy. A separate
+`locale-candidate` hosted job checks the entire proposal and fails on
+proof errors; its success would still not certify whole guest behavior. Concrete
 V8 observations used to construct proposals are not trusted proof
 premises that can be silently discharged.
 

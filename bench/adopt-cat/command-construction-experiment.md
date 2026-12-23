@@ -21,14 +21,25 @@ Independent checked results on the pinned toolchain:
 Each theorem's printed axiom set is contained in the project's standard
 kernel allowance.
 
-The data-only path generator produced eleven modules. At the checkpoint
-the path declaration and data parts 0–6 checked, but part 7 was killed by
-the available resource limit on two attempts; the full data certificate
-has **not** checked. The independent replay acceptance gate is unchanged.
-The experimental standalone script
-`check-command-data.sh WASM FRAMES EXISTING_LIFT OUT` builds and audits this
-data certificate only if it completes. It cannot establish f18's
-continuation equations even on success.
+The full data-only certificate now checks. A resource failure at a
+1244-byte copy was removed by checking its source word in chunks of at
+most 32 bytes, then proving that the joined source word equals the
+original whole-copy value (`CatCopyChunks.readJoinTo` and `applyCopy`).
+This divides the proof, not the semantics of the overlapping-safe
+Wasm copy. All 12 data modules checked on the pinned toolchain and
+`CatCommandConstructionData.verified` has only standard permitted axioms.
+The standalone `check-command-data.sh WASM FRAMES EXISTING_LIFT OUT`
+reproduces the data certificate and audits it; it does not establish
+f18's continuation equations. Canonical replay registers the exact 12-part
+data inventory and readback namespaces, never an unchecked execution
+proof.
+
+`CatCommandConstructionReadback` additionally checks the six immediate
+command metadata words and the untouched caller stack, argv, old vector,
+static, and exit status regions. It derives the complete stdout writer
+record from the modeled f18 output and two untouched flag/thread words
+supplied on entry. These are symbolic-memory consequences of the
+certified path, still not a proof that the Wasm f18 invocation follows it.
 
 The differential candidate indicates 1183/1402 f26 seed bytes agree
 directly with known f18 output bytes; 256/265 residual cleanup words agree
@@ -38,7 +49,7 @@ additional static seed above, and two allocator headers recreated by
 reserveName. These counts are observations, not proof that f18 executes
 the proposed path or that the caller setup transports those words.
 
-Remaining tasks: complete memory certificate checking, exact guest
+Remaining tasks: exact guest
 continuation proofs (including the single f774 event), derive the dynamic
 f18 input footprint from the locale and dispatch state, and bridge the
 command output through caller setup to the parser and cleanup seeds.

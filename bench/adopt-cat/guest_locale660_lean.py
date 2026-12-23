@@ -25,6 +25,7 @@ DATA = NS+"Data"
 PATHS = NS+"Paths"
 DATA_CHECK_CHUNK = 350
 COMPACT_WRITES = 128
+COPY_CHUNK = 128
 PATH_DEF_CHUNK = 2500
 PROOF_DECL_CHUNK = 350
 PROOF_BYTE_CHUNK = 500_000
@@ -256,17 +257,33 @@ theorem slot_{slot} (hi : host.indirect = none) (fuel : Nat)
             rule=rename(c.function,s.before.node.name)+(".eq_succ" if s.before.node.kind=="hdr" else ".eq")
             pre=f"  change {conjoin(h)} at h\n" if h else ""
             simplify="step_simp []"
-            if c.function==814 and s.before.node.name=="f814.n4" and s.after is not None and s.after.node.name=="f814.n11":
-                simplify=("simp only [*, Nat.zero_add, Nat.add_zero, BitVec.reduceToNat, optK, BitVec.reduceULE, "
-                          "I32.ofBool, I32.isZero_eq, BitVec.reduceBEq, Bool.cond_true, Bool.cond_false]")
-            # Simplifying a recursive loop equation as a local simp rule
-            # can repeatedly unroll the successor rather than the single
-            # observed transition. Rewrite exactly once, then remove the
-            # equation from the simplifier context.
-            once=""
-            if s.before.node.kind=="hdr":
-                binders=" ".join(["eqStep",*(f"fact{i}" for i in range(len(facts)))])
-                once=f"  rename_i {binders}\n  rewrite [eqStep]\n  clear eqStep\n"
+            if (c.function==814 and s.before.node.name=="f814.n4"
+                and s.after is not None and s.after.node.name in ("f814.n11","f814.n9")):
+                # This equation contains a large, unvisited allocator branch.
+                # Normalize the sole actual load and the observed condition
+                # explicitly instead of traversing that branch in simp.
+                assert len(ops)==1 and ops[0][:3]==("read",32,1624168)
+                value=ops[0][3]
+                l3,l5=s.before.registers[3],s.before.registers[5]
+                outer="true" if l5>value else "false"
+                simplify=f"""
+    have addr : (0#32).toNat + 1624168 = 1624168 := by kernel_rfl
+    rewrite [addr, fact0]
+    change (bif I32.isZero (I32.ofBool (BitVec.ule {l5}#32 {value}#32)) then _ else _) = _
+    have cond : I32.isZero (I32.ofBool (BitVec.ule {l5}#32 {value}#32)) = {outer} := by rw [I32.isZero_eq]; kernel_rfl
+    rewrite [cond]"""
+                if outer=="true":
+                    inner="true" if l3!=0 else "false"
+                    simplify+=f"""
+    change (bif I32.isZero (I32.ofBool ({l3}#32 == 0#32)) then _ else _) = _
+    have cond2 : I32.isZero (I32.ofBool ({l3}#32 == 0#32)) = {inner} := by rw [I32.isZero_eq]; kernel_rfl
+    rewrite [cond2]"""
+                simplify+="\n    first | rfl | exact True.intro"
+            # Simplifying an equation as a local simp rule can repeatedly
+            # rewrite successor continuations or unvisited branches. Rewrite
+            # the observed transition once, then remove the equation from simp.
+            binders=" ".join(["eqStep",*(f"fact{i}" for i in range(len(facts)))])
+            once=f"  rename_i {binders}\n  rewrite [eqStep]\n  clear eqStep\n"
             proofs.append(f"""theorem step{c.ident}s{i} (hi : host.indirect = none) (h : {name}.Valid m) :
     {node(c,s.before,g,"m")} =
     {node(c,s.after,g,f"({name}.effect m)")} := by
@@ -396,7 +413,31 @@ noncomputable section
         nonlocal latest,pending,snapshot
         before,after=next_snapshot(ops)
         raw=name+"raw" if pending>=COMPACT_WRITES else name
-        checks.append(f"theorem {raw} : CatGrowingCheckpoint.Checked {MAXIMUM} {path} state{before} state{after} := .raw _ _ _ (krfl%)")
+        if len(ops)==1 and ops[0][0]=="copy" and ops[0][3]>COPY_CHUNK:
+            # Check the original source in bounded pieces; only join the
+            # source integer, not the writes. The final operation stays a
+            # single atomic memory.copy, including overlapping copies.
+            _,d,a,n,value=ops[0]
+            def read(lo,hi):
+                label=f"{raw}read{lo}_{hi}"
+                v=(value>>(8*lo))%(256**(hi-lo))
+                f=f"state{before}.2.get"
+                statement=f"theorem {label} : CatByteTrace.readLE {f} {a+lo} {hi-lo} = some {hex(v)} := "
+                if hi-lo<=COPY_CHUNK:
+                    checks.append(statement+"krfl%")
+                else:
+                    mid=(lo+hi)//2
+                    left,x=read(lo,mid); right,y=read(mid,hi)
+                    checks.append(statement+f"CatCopyChunks.readJoinTo {f} {a+lo} {mid-lo} {hi-mid} {hex(x)} {hex(y)} {hex(v)} {left} {right} (krfl%)")
+                return label,v
+            proof,_=read(0,n)
+            checks.append(f"""theorem {raw} : CatGrowingCheckpoint.Checked {MAXIMUM} {path} state{before} state{after} := by
+  apply CatGrowingCheckpoint.Checked.raw
+  change (CatStartupCopy.Snapshot.applyPath (.copy {d} {a} {n} {hex(value)}) state{before}.1 state{before}.2).map (fun ys => (state{before}.1,ys)) = some state{after}
+  rw [CatCopyChunks.applyCopy state{before}.2 state{before}.1 {d} {a} {n} {hex(value)} (by decide) (by decide) {proof}]
+  kernel_rfl""")
+        else:
+            checks.append(f"theorem {raw} : CatGrowingCheckpoint.Checked {MAXIMUM} {path} state{before} state{after} := .raw _ _ _ (krfl%)")
         if pending>=COMPACT_WRITES:
             # A literal checkpoint cuts the growing chain of stateN.2
             # projections. The exact, finite prefix compaction is rechecked in
@@ -421,10 +462,11 @@ noncomputable section
         # kernel reduction. Otherwise descend into the call tree and combine.
         name=f"v{c.ident}s{i}o{lo}_{hi}"
         path=seq([path_op(o) for o in ops[lo:hi]])
-        if not any(o[0]=="call" for o in ops[lo:hi]):
-            return atomic(name,path,ops[lo:hi])
+        subset=ops[lo:hi]
+        if not any(o[0]=="call" or (o[0]=="copy" and o[3]>COPY_CHUNK) for o in subset):
+            return atomic(name,path,subset)
         if lo+1==hi:
-            return verify_call(ops[lo][2])
+            return verify_call(ops[lo][2]) if ops[lo][0]=="call" else atomic(name,path,subset)
         mid=(lo+hi)//2
         l=verify_op(c,i,lo,mid,ops);r=verify_op(c,i,mid,hi,ops)
         return compose(name,path,l,r)
@@ -433,7 +475,7 @@ noncomputable section
         for i,s in enumerate(c.steps):
             path=f"t{c.ident}s{i}"
             ops=operations[(c.ident,i)]
-            if not any(o[0]=="call" for o in ops):
+            if not any(o[0]=="call" or (o[0]=="copy" and o[3]>COPY_CHUNK) for o in ops):
                 result=atomic(f"v{c.ident}s{i}",path,ops)
             else:
                 name,p,before,after=verify_op(c,i,0,len(ops),ops)
@@ -453,7 +495,7 @@ noncomputable section
     namespaces=[PATHS]
     for i in range(0,len(checks),DATA_CHECK_CHUNK):
         ns=f"{NS}DataPart{i//DATA_CHECK_CHUNK}"
-        source=(f"import {previous}\nimport CatGrowingCheckpoint\nopen Wasm2Lean CatGrowingTrace "+" ".join(namespaces)+f"\nnamespace {ns}\n"
+        source=(f"import {previous}\nimport CatGrowingCheckpoint\nimport CatCopyChunks\nopen Wasm2Lean CatGrowingTrace "+" ".join(namespaces)+f"\nnamespace {ns}\n"
                 "set_option maxRecDepth 100000\nset_option maxHeartbeats 0\nset_option Elab.async false\nnoncomputable section\n"
                 +"\n".join(checks[i:i+DATA_CHECK_CHUNK])+f"\nend\nend {ns}\n")
         (directory/(ns+".lean")).write_text(source)

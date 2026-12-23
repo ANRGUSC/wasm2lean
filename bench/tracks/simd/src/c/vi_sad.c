@@ -1,0 +1,5 @@
+// @export sad(ptr:64,ptr:64,u4)
+// @export hamming(ptr:64,ptr:64,u4)
+#include <wasm_simd128.h>
+int sad(const unsigned char *a, const unsigned char *b, int blocks) { v128_t acc = wasm_i32x4_splat(0); for (int i = 0; i < blocks; i++) { v128_t x = wasm_v128_load(a + 16 * i), y = wasm_v128_load(b + 16 * i); v128_t d = wasm_v128_or(wasm_u8x16_sub_sat(x, y), wasm_u8x16_sub_sat(y, x)); acc = wasm_i32x4_add(acc, wasm_u32x4_extadd_pairwise_u16x8(wasm_u16x8_extadd_pairwise_u8x16(d))); } return wasm_i32x4_extract_lane(acc, 0) + wasm_i32x4_extract_lane(acc, 1) + wasm_i32x4_extract_lane(acc, 2) + wasm_i32x4_extract_lane(acc, 3); }
+int hamming(const unsigned char *a, const unsigned char *b, int blocks) { v128_t acc = wasm_i16x8_splat(0); for (int i = 0; i < blocks; i++) acc = wasm_i16x8_add(acc, wasm_u16x8_extadd_pairwise_u8x16(wasm_i8x16_popcnt(wasm_v128_xor(wasm_v128_load(a + 16 * i), wasm_v128_load(b + 16 * i))))); v128_t s = wasm_u32x4_extadd_pairwise_u16x8(acc); return wasm_i32x4_extract_lane(s, 0) + wasm_i32x4_extract_lane(s, 1) + wasm_i32x4_extract_lane(s, 2) + wasm_i32x4_extract_lane(s, 3); }

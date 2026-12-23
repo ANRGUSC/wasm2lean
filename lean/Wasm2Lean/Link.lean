@@ -437,6 +437,7 @@ def constVal (gs : List Value) : Instrs → Option Value
   | .cons (.i64Const v) .nil => some (.i64 v)
   | .cons (.f32Const v) .nil => some (.f32 v)
   | .cons (.f64Const v) .nil => some (.f64 v)
+  | .cons (.other 0xFD 12 bs) .nil => some (.v128 (BitVec.ofNat 128 (VOp.leBytes bs)))
   | .cons (.globalGet i) .nil => gs[i]?
   | _ => none
 

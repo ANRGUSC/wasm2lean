@@ -1,0 +1,203 @@
+{
+ "note": "vector programs; frozen before anything of the track was lifted",
+ "programs": {
+  "a_bytes": {
+   "sha256": "ca4df562ed8ce9dfff9c9dda2e2f81077eb680ce80b16ea07ce7691e227a21da",
+   "split": "dev",
+   "stratum": "as"
+  },
+  "a_float": {
+   "sha256": "a9e72b0d8859dd3c0cf8b03e4f7e89000b9c6c41918629017d7e6e58340e2010",
+   "split": "dev",
+   "stratum": "as"
+  },
+  "a_global": {
+   "sha256": "549641960e2ebd011158d4656645355357f476aa6c1b94e31e7d930acce67635",
+   "split": "heldout",
+   "stratum": "as"
+  },
+  "a_i32x4": {
+   "sha256": "2a30001fe16ba96d9b5570522145893c4ef5768911a095d02766fe825cd80246",
+   "split": "dev",
+   "stratum": "as"
+  },
+  "va_count": {
+   "sha256": "ea50f55be54edb18808b8d730cb81151f380199e570c75f488450dc9c607ebe0",
+   "split": "heldout",
+   "stratum": "c-va"
+  },
+  "va_fmath": {
+   "sha256": "7e7d7c84a8f841495f1dafd3814000c06986303c0db7fbb9010cb4a46fe44135",
+   "split": "dev",
+   "stratum": "c-va"
+  },
+  "va_hash": {
+   "sha256": "c22d85eae865d161129d35a482b701360b1be1b90bb55943c9a350b515ad890d",
+   "split": "dev",
+   "stratum": "c-va"
+  },
+  "va_minmax": {
+   "sha256": "16adddea3ff2d55e021b6519d9aa3a3d62f80c855c6bf664d0f1e4e62dd5a5fb",
+   "split": "dev",
+   "stratum": "c-va"
+  },
+  "va_reverse": {
+   "sha256": "a60a2a7217566e8e6f0ea417e4297f16eb77fa0f66ea5161b215799745963a0f",
+   "split": "dev",
+   "stratum": "c-va"
+  },
+  "va_saxpy": {
+   "sha256": "44ea48e7c306a752da75149dbdbd3f57c6e951bbfbc0b0785ec1da652e42f015",
+   "split": "dev",
+   "stratum": "c-va"
+  },
+  "va_slp": {
+   "sha256": "2fcd03ae265bae904ab0a5e8653bcde0ccfce97897a545d96fab417bf1040209",
+   "split": "heldout",
+   "stratum": "c-va"
+  },
+  "va_state": {
+   "sha256": "d9e3ddfea61deb7ca2a600e9942f7a7e24b6d349c08f7f14d00de99a0a53b1ba",
+   "split": "dev",
+   "stratum": "c-va"
+  },
+  "va_sum": {
+   "sha256": "c68f5e71fee5c770462aaf4e80a0579a79883e5d889d44bcaf1e3badd8d7906d",
+   "split": "dev",
+   "stratum": "c-va"
+  },
+  "va_upper": {
+   "sha256": "375f2199ef52091bdff9570c302eaf73ac373527eb5ddf8f310e736b5198a1cd",
+   "split": "dev",
+   "stratum": "c-va"
+  },
+  "va_widen": {
+   "sha256": "a923bce90112e5c1ebfa4bc1207af8afe0d1aab83c79415e2deab7b67058e212",
+   "split": "dev",
+   "stratum": "c-va"
+  },
+  "va_xor": {
+   "sha256": "4f268b76564a1935db2f09c1f1bb0ee90983292013fcdb9d7afc9668391d116d",
+   "split": "dev",
+   "stratum": "c-va"
+  },
+  "vi_blend": {
+   "sha256": "f622f7dfd116dee8138ebb00a203f48b1aa749b489dfdc21c4e7c7477f0c8f58",
+   "split": "dev",
+   "stratum": "c-vi"
+  },
+  "vi_bswap": {
+   "sha256": "01db8e1addd4456a47d678a8aa362c8c7418f87ec80b65b4d1996f6bbe11f364",
+   "split": "dev",
+   "stratum": "c-vi"
+  },
+  "vi_chacha": {
+   "sha256": "b1ff0e8c40de1a19399f85aa7c69111884f26eb7d1d41801b2dd78aab30c886f",
+   "split": "heldout",
+   "stratum": "c-vi"
+  },
+  "vi_dot_i32": {
+   "sha256": "e91bc5bb15b8957b8bffd16ac4b886f9dde0529ab2431bf76d0ecbd76a77bf6e",
+   "split": "dev",
+   "stratum": "c-vi"
+  },
+  "vi_fconv": {
+   "sha256": "ad1e1b77f1b98e25119e4f73d37556b88bab81d0e2fe10a2564dc7d367daf5ca",
+   "split": "heldout",
+   "stratum": "c-vi"
+  },
+  "vi_fixed": {
+   "sha256": "0463e1f4b029156ecb12aed37556923e20071c93232b8e32dcbb262edfc97358",
+   "split": "dev",
+   "stratum": "c-vi"
+  },
+  "vi_hex": {
+   "sha256": "823b717188b7ed4d8e5e2fb4650d6f46273b1433bb81b88d31bce945da63da11",
+   "split": "dev",
+   "stratum": "c-vi"
+  },
+  "vi_i64": {
+   "sha256": "491bcece39964048c05a73a03c2763ac421068e3a56d5893683cacdaf0e926cf",
+   "split": "dev",
+   "stratum": "c-vi"
+  },
+  "vi_lanes": {
+   "sha256": "63ed668ff237bde59ebaf3be77677cd686a7865fda7735082f0eab8de49fb056",
+   "split": "dev",
+   "stratum": "c-vi"
+  },
+  "vi_mandel": {
+   "sha256": "aae0f0187836904a67d4a87134229d08eddce7b3f2520eb58f3ea93b7e84381b",
+   "split": "dev",
+   "stratum": "c-vi"
+  },
+  "vi_mat4": {
+   "sha256": "83a464541ccb6a0c299c3b520595b913450c2b09b97c7667946c4760a081e98f",
+   "split": "heldout",
+   "stratum": "c-vi"
+  },
+  "vi_minmax": {
+   "sha256": "f9130b8c30a5c54e968c675a59e849958456c76b47a0a75ed812fb141246a0ec",
+   "split": "dev",
+   "stratum": "c-vi"
+  },
+  "vi_sad": {
+   "sha256": "1263eda5dc5f1d62e1b676756f9cf3a5151fb75ccd8b5f7e7e213d1f2b1f672f",
+   "split": "dev",
+   "stratum": "c-vi"
+  },
+  "vi_strlen": {
+   "sha256": "42ff8ea41612681085578fc8f7dfd3af0605d13a5be4b39bd7b76c98e5f4f2a3",
+   "split": "dev",
+   "stratum": "c-vi"
+  },
+  "w_control": {
+   "sha256": "20cd0bf72ab21632ebb1b80f63181dc8ea0af40364ec19863df36e0aa2430b9a",
+   "split": "dev",
+   "stratum": "wat"
+  },
+  "w_globals": {
+   "sha256": "7e2d71db60d898700003b2685171798af91e52a6cf75f05085d3ecf6d229732e",
+   "split": "dev",
+   "stratum": "wat"
+  },
+  "w_locals": {
+   "sha256": "d2f3c8b179bb7597affeaeb20c14381490242f6b4cb86f3352a7c7c335e4d5e0",
+   "split": "dev",
+   "stratum": "wat"
+  },
+  "w_mem": {
+   "sha256": "a429ffe5cdb2e682bd70a26f1fd29b1a26e67687ec724fb0e382c083db7d9883",
+   "split": "heldout",
+   "stratum": "wat"
+  },
+  "z_bytes": {
+   "sha256": "8fef2bb646c3a562bece98c7687e87bbac5c0b7ffc3fd982a416a576a693adc4",
+   "split": "heldout",
+   "stratum": "zig"
+  },
+  "z_float": {
+   "sha256": "6285e4ad8a7f63bb099ac7c624ab947b55eed9093e8ca18ee8cddfc2f5971f6b",
+   "split": "dev",
+   "stratum": "zig"
+  },
+  "z_loop": {
+   "sha256": "1fecece7ddd3745b4f2a9353714de60d57252fa3b5b2c54d4e5a47f36c9fe01b",
+   "split": "dev",
+   "stratum": "zig"
+  },
+  "z_shuffle": {
+   "sha256": "1f4dda3fe8725fb0c80f5f7cb29949a9a94d13d54d10f6b4de6246ccadfe4a7d",
+   "split": "dev",
+   "stratum": "zig"
+  },
+  "z_vec": {
+   "sha256": "bc3ae2a729564c08f73ad97c4ee42054d5aaf88fdaaf4b3514229cee40ada913",
+   "split": "dev",
+   "stratum": "zig"
+  }
+ },
+ "rule": "20% of every stratum held out: programs ranked by sha256(\"<salt>:<track>:<stratum>:<program>\"), the first round(0.2 n) are held out",
+ "salt": "wasm2lean-c2-split-v1",
+ "track": "simd"
+}

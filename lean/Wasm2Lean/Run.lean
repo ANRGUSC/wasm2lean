@@ -13,6 +13,7 @@ def constExpr (globals : List Value) : Instrs → Value
   | .cons (.i64Const v) .nil => .i64 v
   | .cons (.f32Const v) .nil => .f32 v
   | .cons (.f64Const v) .nil => .f64 v
+  | .cons (.other 0xFD 12 bs) .nil => .v128 (BitVec.ofNat 128 (VOp.leBytes bs))
   | .cons (.globalGet i) .nil => globals.getD i (.i32 0#32)
   | _ => .i32 0#32
 
@@ -42,6 +43,7 @@ def Value.show : Value → String
   | .i64 v => s!"i64:{v.toNat}"
   | .f32 v => s!"f32:{v.toNat}"
   | .f64 v => s!"f64:{v.toNat}"
+  | .v128 v => s!"v128:{v.toNat}"
 
 def parseValue (s : String) : Option Value :=
   match s.splitOn ":" with
@@ -49,6 +51,7 @@ def parseValue (s : String) : Option Value :=
   | ["i64", n] => n.toNat?.map fun x => .i64 (BitVec.ofNat 64 x)
   | ["f32", n] => n.toNat?.map fun x => .f32 (BitVec.ofNat 32 x)
   | ["f64", n] => n.toNat?.map fun x => .f64 (BitVec.ofNat 64 x)
+  | ["v128", n] => n.toNat?.map fun x => .v128 (BitVec.ofNat 128 x)
   | _ => none
 
 def hexVal (c : Char) : Nat :=

@@ -40,11 +40,12 @@ WASM_TOOLS = os.environ.get('WASM_TOOLS', os.path.expanduser('~/.cargo/bin/wasm-
 
 # The feature set the semantics claims.  A module that `wasm-tools validate` accepts
 # under these features must be decoded, instantiated and executed correctly.
-SCOPE = ['mutable-global', 'sign-extension', 'multi-value', 'bulk-memory-opt']
+SCOPE = ['mutable-global', 'sign-extension', 'multi-value', 'bulk-memory-opt',
+         'floats', 'saturating-float-to-int', 'simd']
 # Features that the decoder reads but the semantics does not execute yet: modules that
 # need them are run, and an invocation is skipped only when the semantics answers
 # `unsupported`.
-DECODE_ONLY = ['floats', 'saturating-float-to-int', 'reference-types', 'bulk-memory',
+DECODE_ONLY = ['reference-types', 'bulk-memory',
                'call-indirect-overlong', 'gc-types']
 FUEL = 100000000
 EXHAUSTION_FUEL = 20000
@@ -206,12 +207,18 @@ def hexname(s):
     return s.encode('utf8', 'surrogatepass').hex() or '-'
 
 
+LANE_BITS = {'i8': 8, 'i16': 16, 'i32': 32, 'i64': 64, 'f32': 32, 'f64': 64}
+
+
 def enc_val(v):
     t = v['type']
     if t in ('i32', 'f32'):
         return '%s:%d' % (t, int(v['value']) & 0xFFFFFFFF)
     if t in ('i64', 'f64'):
         return '%s:%d' % (t, int(v['value']) & 0xFFFFFFFFFFFFFFFF)
+    if t == 'v128':
+        w = LANE_BITS[v['lane_type']]
+        return 'v128:%d' % sum((int(x) & ((1 << w) - 1)) << (i * w) for i, x in enumerate(v['value']))
     return None
 
 
@@ -239,6 +246,22 @@ def match_val(exp, got):
         if exp['value'] == 'nan:arithmetic':
             return isnan and (frac >> (mant - 1)) == 1
         return g == int(exp['value']) & ((1 << bits) - 1)
+    if t == 'v128':
+        if gt != t:
+            return False
+        lt = exp['lane_type']
+        w = LANE_BITS[lt]
+        n = 128 // w
+        if len(exp['value']) != n:
+            return False
+        for i, x in enumerate(exp['value']):
+            lane = (int(gv) >> (i * w)) & ((1 << w) - 1)
+            if lt in ('f32', 'f64'):
+                if not match_val({'type': lt, 'value': x}, '%s:%d' % (lt, lane)):
+                    return False
+            elif lane != int(x) & ((1 << w) - 1):
+                return False
+        return True
     return False
 
 

@@ -18,6 +18,7 @@
 import Wasm2Lean.Basic
 import Wasm2Lean.Numeric
 import Wasm2Lean.Float
+import Wasm2Lean.Simd
 import Wasm2Lean.Memory
 namespace Wasm2Lean
 
@@ -125,12 +126,14 @@ variable {σ : Type}
 
 def ValType.zero : ValType → Value
   | .i32 => .i32 0#32 | .i64 => .i64 0#64 | .f32 => .f32 0#32 | .f64 => .f64 0#64
+  | .v128 => .v128 0#128
   | _ => .i32 0#32
 
 /-! ### typed tuples (used to re-type call results and globals) -/
 
 def ValType.denote : ValType → Type
   | .i32 => BitVec 32 | .i64 => BitVec 64 | .f32 => BitVec 32 | .f64 => BitVec 64
+  | .v128 => BitVec 128
   | _ => Unit
 
 def Tuple : List ValType → Type
@@ -139,7 +142,7 @@ def Tuple : List ValType → Type
 
 def encodeVal : (t : ValType) → t.denote → Value
   | .i32, v => .i32 v | .i64, v => .i64 v | .f32, v => .f32 v | .f64, v => .f64 v
-  | .v128, _ => .i32 0#32 | .funcref, _ => .i32 0#32 | .externref, _ => .i32 0#32
+  | .v128, v => .v128 v | .funcref, _ => .i32 0#32 | .externref, _ => .i32 0#32
 
 def encodeTuple : (ts : List ValType) → Tuple ts → List Value
   | [], _ => []
@@ -148,6 +151,7 @@ def encodeTuple : (ts : List ValType) → Tuple ts → List Value
 def decodeVal : (t : ValType) → Value → Option t.denote
   | .i32, .i32 v => some v | .i64, .i64 v => some v
   | .f32, .f32 v => some v | .f64, .f64 v => some v
+  | .v128, .v128 v => some v
   | _, _ => none
 
 def decodeTuple : (ts : List ValType) → List Value → Option (Tuple ts)
@@ -200,6 +204,7 @@ def selectV (c : BitVec 32) : Value → Value → Option Value
   | .i64 a, .i64 b => some (.i64 (bif I32.isZero c then b else a))
   | .f32 a, .f32 b => some (.f32 (bif I32.isZero c then b else a))
   | .f64 a, .f64 b => some (.f64 (bif I32.isZero c then b else a))
+  | .v128 a, .v128 b => some (.v128 (bif I32.isZero c then b else a))
   | _, _ => none
 
 def loadK {α : Type} (op : LoadOp) (m : Mem) (ea : Nat) (ok : Value → α) (trap : α) : α :=
@@ -321,6 +326,96 @@ def fopK {α : Type} (nan : NanChoice) : FOp → List Value → (List Value → 
   | .promote => fun s ok _ invalid =>
     match s with
     | .f32 a :: stk => ok (.f64 (F64.promote nan a) :: stk)
+    | _ => invalid
+
+/-- One vector instruction on the operand stack (head = top), in continuation style:
+    `ok` gets the new stack, `okm` the new stack and the new memory (stores only). -/
+def vopK {α : Type} (nan : NanChoice) : VOp → Mem → List Value → (List Value → α) →
+    (List Value → Mem → α) → α → α → α
+  | .const v => fun _ s ok _ _ _ => ok (.v128 v :: s)
+  | .splat l => fun _ s ok _ _ invalid =>
+    match l, s with
+    | .i8x16, .i32 a :: stk => ok (.v128 (V128.splat 8 (a.setWidth 8)) :: stk)
+    | .i16x8, .i32 a :: stk => ok (.v128 (V128.splat 16 (a.setWidth 16)) :: stk)
+    | .i32x4, .i32 a :: stk => ok (.v128 (V128.splat 32 a) :: stk)
+    | .i64x2, .i64 a :: stk => ok (.v128 (V128.splat 64 a) :: stk)
+    | .f32x4, .f32 a :: stk => ok (.v128 (V128.splat 32 a) :: stk)
+    | .f64x2, .f64 a :: stk => ok (.v128 (V128.splat 64 a) :: stk)
+    | _, _ => invalid
+  | .extract l sg i => fun _ s ok _ _ invalid =>
+    match s with
+    | .v128 x :: stk =>
+      match l with
+      | .i8x16 => ok (.i32 (bif sg then (V128.get 8 i x).signExtend 32 else (V128.get 8 i x).setWidth 32) :: stk)
+      | .i16x8 => ok (.i32 (bif sg then (V128.get 16 i x).signExtend 32 else (V128.get 16 i x).setWidth 32) :: stk)
+      | .i32x4 => ok (.i32 (V128.get 32 i x) :: stk)
+      | .i64x2 => ok (.i64 (V128.get 64 i x) :: stk)
+      | .f32x4 => ok (.f32 (V128.get 32 i x) :: stk)
+      | .f64x2 => ok (.f64 (V128.get 64 i x) :: stk)
+    | _ => invalid
+  | .replace l i => fun _ s ok _ _ invalid =>
+    match l, s with
+    | .i8x16, .i32 a :: .v128 x :: stk => ok (.v128 (V128.set 8 i x (a.setWidth 8)) :: stk)
+    | .i16x8, .i32 a :: .v128 x :: stk => ok (.v128 (V128.set 16 i x (a.setWidth 16)) :: stk)
+    | .i32x4, .i32 a :: .v128 x :: stk => ok (.v128 (V128.set 32 i x a) :: stk)
+    | .i64x2, .i64 a :: .v128 x :: stk => ok (.v128 (V128.set 64 i x a) :: stk)
+    | .f32x4, .f32 a :: .v128 x :: stk => ok (.v128 (V128.set 32 i x a) :: stk)
+    | .f64x2, .f64 a :: .v128 x :: stk => ok (.v128 (V128.set 64 i x a) :: stk)
+    | _, _ => invalid
+  | .un op => fun _ s ok _ _ invalid =>
+    match s with
+    | .v128 a :: stk => ok (.v128 (V128.un nan op a) :: stk)
+    | _ => invalid
+  | .bin op => fun _ s ok _ _ invalid =>
+    match s with
+    | .v128 b :: .v128 a :: stk => ok (.v128 (V128.bin nan op a b) :: stk)
+    | _ => invalid
+  | .bitselect => fun _ s ok _ _ invalid =>
+    match s with
+    | .v128 c :: .v128 b :: .v128 a :: stk => ok (.v128 (V128.bitselect a b c) :: stk)
+    | _ => invalid
+  | .shift op => fun _ s ok _ _ invalid =>
+    match s with
+    | .i32 n :: .v128 a :: stk => ok (.v128 (V128.shift op a n) :: stk)
+    | _ => invalid
+  | .test op => fun _ s ok _ _ invalid =>
+    match s with
+    | .v128 a :: stk => ok (.i32 (V128.test op a) :: stk)
+    | _ => invalid
+  | .load op off => fun m s ok _ trap invalid =>
+    match s with
+    | .i32 a :: stk =>
+      match op with
+      | .full => optK (m.load128 (a.toNat + off)) (fun v => ok (.v128 v :: stk)) trap
+      | .extend sh sg => optK (m.load64 (a.toNat + off)) (fun v => ok (.v128 (V128.widen sh sg v) :: stk)) trap
+      | .splat .i8x16 => optK (m.load8 (a.toNat + off)) (fun v => ok (.v128 (V128.splat 8 v) :: stk)) trap
+      | .splat .i16x8 => optK (m.load16 (a.toNat + off)) (fun v => ok (.v128 (V128.splat 16 v) :: stk)) trap
+      | .splat .i32x4 => optK (m.load32 (a.toNat + off)) (fun v => ok (.v128 (V128.splat 32 v) :: stk)) trap
+      | .splat .i64x2 => optK (m.load64 (a.toNat + off)) (fun v => ok (.v128 (V128.splat 64 v) :: stk)) trap
+      | .zero .w32 => optK (m.load32 (a.toNat + off)) (fun v => ok (.v128 (v.setWidth 128) :: stk)) trap
+      | .zero .w64 => optK (m.load64 (a.toNat + off)) (fun v => ok (.v128 (v.setWidth 128) :: stk)) trap
+    | _ => invalid
+  | .loadLane sh off i => fun m s ok _ trap invalid =>
+    match s with
+    | .v128 x :: .i32 a :: stk =>
+      match sh with
+      | .i8x16 => optK (m.load8 (a.toNat + off)) (fun v => ok (.v128 (V128.set 8 i x v) :: stk)) trap
+      | .i16x8 => optK (m.load16 (a.toNat + off)) (fun v => ok (.v128 (V128.set 16 i x v) :: stk)) trap
+      | .i32x4 => optK (m.load32 (a.toNat + off)) (fun v => ok (.v128 (V128.set 32 i x v) :: stk)) trap
+      | .i64x2 => optK (m.load64 (a.toNat + off)) (fun v => ok (.v128 (V128.set 64 i x v) :: stk)) trap
+    | _ => invalid
+  | .store off => fun m s _ okm trap invalid =>
+    match s with
+    | .v128 x :: .i32 a :: stk => optK (m.store128 (a.toNat + off) x) (fun m' => okm stk m') trap
+    | _ => invalid
+  | .storeLane sh off i => fun m s _ okm trap invalid =>
+    match s with
+    | .v128 x :: .i32 a :: stk =>
+      match sh with
+      | .i8x16 => optK (m.store8 (a.toNat + off) (V128.get 8 i x)) (fun m' => okm stk m') trap
+      | .i16x8 => optK (m.store16 (a.toNat + off) (V128.get 16 i x)) (fun m' => okm stk m') trap
+      | .i32x4 => optK (m.store32 (a.toNat + off) (V128.get 32 i x)) (fun m' => okm stk m') trap
+      | .i64x2 => optK (m.store64 (a.toNat + off) (V128.get 64 i x)) (fun m' => okm stk m') trap
     | _ => invalid
 
 /-- Return from a call: results and globals are re-typed against the declared types.
@@ -562,7 +657,12 @@ def plainStep : Instr → Env σ → Config σ → Kont σ → FRes σ
     match FOp.ofOther opc sub imms with
     | some o =>
       fopK env.host.nan o c.stack (fun stk => k (.ok ⟨stk, c.locals, c.store⟩)) (k (.trap c.store)) (k .invalid)
-    | none => k .unsupported
+    | none =>
+      match VOp.ofOther opc sub imms with
+      | some o =>
+        vopK env.host.nan o c.store.mem c.stack (fun stk => k (.ok ⟨stk, c.locals, c.store⟩))
+          (fun stk m => k (.ok ⟨stk, c.locals, ⟨m, c.store.globals, c.store.world⟩⟩)) (k (.trap c.store)) (k .invalid)
+      | none => k .unsupported
 
 mutual
   /-- Run an instruction sequence.  The code is the first argument (the function is

@@ -41,7 +41,7 @@ class Replay(unittest.TestCase):
 
             def run(command, **opts):
                 if command[0] == replay.sys.executable:
-                    self.assertIn(Path(command[1]), [HERE / name for name in ("generate-heap.py", "guest_trace_lean.py", "guest_format_lean.py", "guest_parse_matches_lean.py", "guest_command_data_lean.py")])
+                    self.assertIn(Path(command[1]), [HERE / name for name in ("generate-heap.py", "guest_trace_lean.py", "guest_format_lean.py", "guest_parse_matches_lean.py", "guest_command_data_lean.py", "guest_command_execution_lean.py")])
                     self.assertEqual(Path(command[2]), wasm)
                     self.assertTrue(opts["check"])
                     if not Path(command[3]).exists():
@@ -153,6 +153,23 @@ class Replay(unittest.TestCase):
             copy.write_text(text)
             final = directory / "CatCommandConstructionDataPart11.lean"
             final.unlink()
+            with self.assertRaisesRegex(ValueError, "missing or unexpected heap generator output"):
+                replay.sources(directory)
+
+    def test_command_execution_requires_all_four_root_subtrees(self):
+        with TemporaryDirectory() as tmp:
+            directory = Path(tmp) / "generated"
+            self.heap_fixture(directory)
+            parent = "CatCommandExecutionProofPart19"
+            chunks = tuple(f"{parent}Chunk{j}" for j in range(4))
+            self.assertEqual(replay.HEAP_MODULES[parent], chunks)
+            file = directory / f"{parent}.lean"
+            original = file.read_text()
+            file.write_text(original.replace(f"import {chunks[-1]}\n", ""))
+            with self.assertRaisesRegex(ValueError, "missing generated dependency"):
+                replay.sources(directory)
+            file.write_text(original)
+            (directory / f"{chunks[-1]}.lean").unlink()
             with self.assertRaisesRegex(ValueError, "missing or unexpected heap generator output"):
                 replay.sources(directory)
 

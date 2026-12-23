@@ -85,16 +85,29 @@ REQUIRED = [
     "CatLocaleTailCompose.derive",
     "CatCampaign5.conditional_io",
     "CatCampaign5.conditional_io_model",
+    "CatCampaign5.conditional_io_reduced",
+    "CatLocaleTailSeed.assemble",
+    "CatLocaleTailSeed.project",
+    "CatLocaleTailSeed.preserve",
+    "CatCommandSeedParts.assemble",
     "CatLocale660Seed.modelsStatic",
     "CatLocale660Seed.models",
     "CatCommandStaticSeed.models",
     "CatCommandParserStatic.models",
     "CatCommandFdstat.stdout",
     "CatCommandFdstat.call",
+    "CatCommandProbe.call",
     "CatCopyChunks.readJoinTo",
     "CatCopyChunks.applyCopy",
     "CatCommandConstructionPaths.preserves_size",
     "CatCommandConstructionData.verified",
+    "CatCommandExecution.run0",
+    "CatCommandExecution.run_model",
+    "CatCommandExecution.run_stable",
+    "CatCommandExecutionSupport.slot_7",
+    "CatCommandExecutionSupport.slot_99",
+    "CatCommandExecutionSupport.slot_269",
+    "CatCommandExecutionSupport.slot_270",
     "CatCommandConstructionReadback.byteModel",
     "CatCommandConstructionReadback.metadata",
     "CatCommandConstructionReadback.callerFrame",
@@ -102,6 +115,9 @@ REQUIRED = [
     "CatCommandConstructionReadback.oldVectorFrame",
     "CatCommandConstructionReadback.staticFrame",
     "CatCommandConstructionReadback.statusFrame",
+    "CatCommandConstructionReadback.stdinFlagFrame",
+    "CatCommandConstructionReadback.binFrame",
+    "CatCommandConstructionReadback.freshHeapFrame",
     "CatCommandConstructionReadback.writer",
     "CatStartupCopy.copy_matches",
     "CatStartupCopy.Snapshot.sound",
@@ -145,6 +161,9 @@ REQUIRED = [
     "CatAppletParserBridge.callParser",
     "CatAppletParserBridge.callCleanup",
     "CatAppletParserBridge.to_preheader",
+    "CatAppletResidualFrame.residualOfCommand",
+    "CatAppletResidualStartup.staticBefore",
+    "CatAppletResidualStartup.parserResidual",
     "CatEnvironmentHost.initializeOnce",
     "CatEnvironment.emptyEnvironment",
     "CatEnvironmentMemory.source",
@@ -234,6 +253,11 @@ PARSE_MATCHES_LIFTS = (62, 156, 157, 166, 173, 174, 175, 181, 203, 226, 227, 228
                       247, 248, 256, 303, 306, 320, 323, 324, 332, 334, 338, 339,
                       342, 344, 350, 353, 360, 556, 801, 819)
 PARSE_MATCHES_SPLIT = (14, 16)
+COMMAND_EXECUTION_LIFTS = (18, 22, 43, 46, 74, 76, 81, 82, 83, 86, 105, 118, 128, 129,
+                           131, 132, 137, 147, 156, 157, 194, 203, 635, 636, 638, 655,
+                           656, 657, 664, 665, 666, 669, 670, 673, 784, 795, 797, 801,
+                           802, 819)
+REQUIRED.extend(f"CatCommandExecutionLift{n}.same_body" for n in COMMAND_EXECUTION_LIFTS)
 HEAP_MODULES.update({
     "CatParseMatchesPaths": ("CatStartupCopy",),
     **{f"CatParseMatchesLift{n}": () for n in PARSE_MATCHES_LIFTS},
@@ -259,6 +283,16 @@ HEAP_MODULES.update({
        + (("CatCopyChunks",) if i == 7 else ())
        for i in range(12)},
     "CatCommandConstructionData": ("CatCommandConstructionDataPart11",),
+    **{f"CatCommandExecutionLift{n}": () for n in COMMAND_EXECUTION_LIFTS},
+    "CatCommandExecutionSupport": ("CatCommandConstructionPaths", "CatCommandProbe",
+                                   *[f"CatCommandExecutionLift{n}" for n in COMMAND_EXECUTION_LIFTS]),
+    **{f"CatCommandExecutionProofPart{i}": (
+        tuple(f"CatCommandExecutionProofPart19Chunk{j}" for j in range(4))
+        if i == 19 else ("CatCommandExecutionSupport" if i == 0 else f"CatCommandExecutionProofPart{i-1}",))
+       for i in range(20)},
+    **{f"CatCommandExecutionProofPart19Chunk{j}": ("CatCommandExecutionProofPart18",)
+       for j in range(4)},
+    "CatCommandExecution": ("CatCommandExecutionProofPart19", "CatCommandConstructionData"),
 })
 
 
@@ -278,7 +312,7 @@ def generate_heap(wasm, directory):
         raise ValueError("heap generator requires a fresh directory")
     if sha256(wasm.read_bytes()).hexdigest() != DIGEST:
         raise ValueError("wrong canonical heap input")
-    for script in ("generate-heap.py", "guest_trace_lean.py", "guest_format_lean.py", "guest_parse_matches_lean.py", "guest_command_data_lean.py"):
+    for script in ("generate-heap.py", "guest_trace_lean.py", "guest_format_lean.py", "guest_parse_matches_lean.py", "guest_command_data_lean.py", "guest_command_execution_lean.py"):
         subprocess.run([sys.executable, str(HERE / script), str(wasm.resolve()),
                         str(directory.resolve())], check=True, cwd=ROOT)
     return {p.name: sha256(p.read_bytes()).hexdigest() for p in generated_paths(directory)}

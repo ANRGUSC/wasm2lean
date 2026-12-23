@@ -168,13 +168,8 @@ end {DATA}
 """
     (directory/(DATA+".lean")).write_text(data)
 
-def main():
-    p = argparse.ArgumentParser()
-    p.add_argument("wasm", type=Path)
-    p.add_argument("out", type=Path)
-    p.add_argument("--frames", type=Path, help="optional V8 differential frames")
-    a = p.parse_args()
-    raw = a.wasm.read_bytes()
+def propose(wasm, frames):
+    raw = wasm.read_bytes()
     if hashlib.sha256(raw).hexdigest() != DIGEST:
         raise ValueError("wrong canonical guest")
     seed = dict(json.loads(Path(__file__).with_name("command-construction-seed.json").read_text()))
@@ -185,10 +180,10 @@ def main():
     root = g.invoke(18, [982688], 92)
     if g.read_seed != seed or root.result != [] or root.final_globals != [982368, 0]:
         raise ValueError("different read footprint")
-    if a.frames:
-        full = Guest(raw, (a.frames/"954.before").read_bytes(), [982368,0])
+    if frames:
+        full = Guest(raw, (frames/"954.before").read_bytes(), [982368,0])
         full.invoke(18, [982688],92)
-        if full.memory != (a.frames/"954.after").read_bytes() or full.read_seed != seed:
+        if full.memory != (frames/"954.after").read_bytes() or full.read_seed != seed:
             raise ValueError("V8 differential failed")
     imports = []
     for c in g.calls:
@@ -204,6 +199,15 @@ def main():
                     # result/event is not in a memory certificate.
             s.operations[:] = [o for o in s.operations if o[0] != "import"]
     assert len(imports) == 1
+    return g, root
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("wasm", type=Path)
+    p.add_argument("out", type=Path)
+    p.add_argument("--frames", type=Path, help="optional V8 differential frames")
+    a=p.parse_args()
+    g,root = propose(a.wasm,a.frames)
     emit_data(g, root, a.out)
 
 if __name__ == "__main__":

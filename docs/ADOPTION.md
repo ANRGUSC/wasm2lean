@@ -423,13 +423,17 @@ locale-tail, applet, writer and layout premises. `CatLocaleTailCompose.derive` d
 copy, and layout premise from a single explicit 301-byte seed and the
 successful f660 call. The f660 entry seed itself is already derived
 without observed-memory premises. The full f18 finite-memory data
-certificate now checks in twelve bounded parts, independently of its
-still-unfinished compiled continuation proof. In particular, a data
-certificate does not prove that the guest follows that path.
+certificate checks in twelve bounded parts; its actual compiled
+continuation proof now also checks, including all 40 exact supplemental
+function bodies, the precise stdout host event, and the fuel-stable result.
+The 954-theorem execution audit uses only standard Lean axioms. The
+2,202-byte entry seed must still be derived from the actual preceding
+memory. A checked three-part assembly lemma makes that obligation explicit.
 
-The f660 execution proposal (including memory growth) and default f18
-command constructor still need complete kernel-checked execution and
-composition. The locale generator now shards large continuations,
+The f660 execution proposal (including memory growth) still needs complete
+kernel-checked execution. Remaining composition obligations include the locale
+output seed, f18 entry seed, parser-stage residual words, and final preheader
+heap layout. The locale generator now shards large continuations,
 losslessly compacts byte models, and checks large copy source words in
 bounded chunks without replacing the original atomic copy. A separate
 `locale-candidate` hosted job checks the entire proposal and fails on

@@ -2,6 +2,8 @@
    default command theorem and its input-dependent loop budget. -/
 import CatLocaleMid
 import CatLocaleTailCompose
+import CatLocaleTailSeed
+import CatAppletParserBridge
 import CatBudget
 
 open Wasm2Lean Wasi CatDefaultArguments CatDefaultFlow CatDefaultReturn CatStdinDrain
@@ -54,6 +56,32 @@ theorem conditional_io_model (strict : Bool) (nan : NanChoice)
     (CatLocaleTailCompose.derive strict nan stdin late45 fit seed call)
     applet writer exitStatus layout budget enough
 
+/-- Compose the reduced parser and cleanup bridge with the split locale byte
+    model. The explicit outstanding execution and memory premises remain. -/
+theorem conditional_io_reduced (strict : Bool) (nan : NanChoice)
+    (stdin : List UInt8) (late45 : CatLocale.Room) (m : Mem)
+    (fit : 1703936 ≤ late45.mem.size)
+    (known : CatByteTrace.Models late45.mem CatLocaleTailSeed.known.get)
+    (residual : CatByteTrace.Models late45.mem CatLocaleTailSeed.residual.get)
+    (call : Coreutils.f660 (Wasi.host Coreutils.module nan strict) 92
+      ((CatLocaleMid.frames stdin late45).snap 44) (CatLocaleEarly.prior stdin)
+      1047792#32 0#32 1048192#32 1047928#32 1624688#32 3#32 =
+      .ok [] ⟨late45.mem,[.i32 1047792#32,.i32 0#32],CatLocaleEarly.prior stdin⟩)
+    (applet : CatAppletParserBridge.Reduced strict nan 81
+      (CatCommand.dispatch (CatLocaleDrop.result ((CatLocaleMid.frames stdin late45).snap 101)))
+      m stdin (CatCommand.prior stdin))
+    (writer : Writer m 1024#32 1668400#32)
+    (exitStatus : m.load32 1623968 = some 0#32)
+    (layout : CatHeap.Layout m)
+    (budget : Nat) (enough : max 97 ((stdin.length + 65535) / 65536 + 6) ≤ budget) :
+    ∃ finalMem events, CatExport.command Coreutils.bytes strict nan budget stdin =
+      some (.ok [] ⟨finalMem, [.i32 1048576#32, .i32 0#32],
+        ⟨{catInitial stdin with stdin := [], stdout := stdin}, events⟩⟩) := by
+  exact conditional_io_model strict nan stdin late45 m fit
+    (CatLocaleTailSeed.assemble _ known residual) call
+    (CatAppletParserBridge.inputs applet) writer exitStatus layout budget enough
+
+#print axioms conditional_io_reduced
 #print axioms conditional_io_model
 #print axioms conditional_io
 end CatCampaign5

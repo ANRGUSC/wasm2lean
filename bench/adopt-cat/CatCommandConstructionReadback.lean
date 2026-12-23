@@ -70,6 +70,15 @@ theorem staticFrame (m : Mem) : Mem.EqOn (fun i => 1048576 ≤ i ∧ i < 1623402
 theorem statusFrame (m : Mem) : Mem.EqOn (fun i => 1623968 ≤ i ∧ i < 1623972) m (after m) :=
   CatAppletParseFrame.frame path m _ _ (by kernel_rfl)
 
+theorem stdinFlagFrame (m : Mem) : Mem.EqOn (fun i => 1623796 ≤ i ∧ i < 1623797) m (after m) :=
+  CatAppletParseFrame.frame path m _ _ (by kernel_rfl)
+
+theorem binFrame (m : Mem) : Mem.EqOn (fun i => 1624504 ≤ i ∧ i < 1624508) m (after m) :=
+  CatAppletParseFrame.frame path m _ _ (by kernel_rfl)
+
+theorem freshHeapFrame (m : Mem) : Mem.EqOn (fun i => 1676208 ≤ i ∧ i < 1678124) m (after m) :=
+  CatAppletParseFrame.frame path m _ _ (by kernel_rfl)
+
 private theorem flagFrame (m : Mem) : Mem.EqOn (fun i => 1623768 ≤ i ∧ i < 1623769) m (after m) :=
   CatAppletParseFrame.frame path m _ _ (by kernel_rfl)
 
@@ -105,5 +114,8 @@ theorem writer (m : Mem) (fit : 1703936 ≤ m.size)
 #print axioms oldVectorFrame
 #print axioms staticFrame
 #print axioms statusFrame
+#print axioms stdinFlagFrame
+#print axioms binFrame
+#print axioms freshHeapFrame
 #print axioms writer
 end CatCommandConstructionReadback

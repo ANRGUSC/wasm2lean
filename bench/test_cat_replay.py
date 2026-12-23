@@ -118,13 +118,26 @@ class Replay(unittest.TestCase):
             run.assert_not_called()
 
     def test_path_lift_preserves_original_entry(self):
-        # 662 void functions, each containing one nop. Exercise the actual
-        # lifter without the 1.2 MB adoption guest or optional tools.
-        raw = (bytes.fromhex("0061736d01000000 010401600000 0398059605") + bytes(662)
-               + bytes.fromhex("0ada149605") + 662 * bytes.fromhex("0300010b"))
+        # Cover the largest registered helper without relying on the real
+        # adoption binary. Each void function contains one nop.
+        def leb(n):
+            out = bytearray()
+            while n >= 128:
+                out.append((n & 127) | 128)
+                n >>= 7
+            out.append(n)
+            return bytes(out)
+        def section(tag, payload):
+            return bytes([tag]) + leb(len(payload)) + payload
+        count = 823
+        raw = (bytes.fromhex("0061736d01000000 010401600000")
+               + section(3, leb(count) + bytes(count))
+               + section(10, leb(count) + count * bytes.fromhex("0300010b")))
         self.assertEqual(replay.SUPPLEMENTAL, {
             "CatPathLift": (597, "path"), "CatLanguageLift": (661, "language"),
             "CatSearchLift": (86, "search"), "CatErrorLift": (637, "dropError"),
+            "CatParse455Lift": (455, "parse455"), "CatParse468Lift": (468, "parse468"),
+            **{f"CatEnvironmentLift{n}": (n, f"env{n}") for n in (147, 772, 795, 796, 797, 802)},
         })
         with TemporaryDirectory() as tmp, patch.object(replay, "DIGEST", sha256(raw).hexdigest()):
             wasm = Path(tmp) / "guest.wasm"

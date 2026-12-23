@@ -6,6 +6,7 @@ set -eu
 [ $# -ge 1 ] && [ $# -le 2 ] || {
   echo "usage: $0 GENERATED_DIRECTORY [samples|all]" >&2; exit 2;
 }
+scripts=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 out=$(CDPATH='' cd -- "$1" && pwd)
 mode=${2:-samples}
 case "$mode" in samples|all) ;; *) exit 2;; esac
@@ -22,6 +23,21 @@ check() {
 for p in $(printf '%s\n' CatLocale660Lift*.lean | sort -V); do check "${p%.lean}"; done
 for p in $(printf '%s\n' CatLocale660PathsPart*.lean | sort -V); do check "${p%.lean}"; done
 check CatLocale660Paths
+if [ "$mode" = all ]; then
+  python3 "$scripts/guest_locale660_untouched.py" "$out"
+  check CatLocale660TailUntouched
+  cat CatLocale660TailUntouched.log
+  python3 - <<'PYFRAME'
+from pathlib import Path
+import re
+s=Path('CatLocale660TailUntouched.log').read_text()
+allowed={'propext','Classical.choice','Quot.sound'}
+for th in ('verified','preserve'):
+    m=re.search(r"^'CatLocale660TailUntouched\."+th+r"' depends on axioms: \[([^\]]*)\]$",s,re.M)
+    if not m or not set(map(str.strip,m[1].split(','))) <= allowed:
+        raise SystemExit('untouched-path axiom audit failed: '+th)
+PYFRAME
+fi
 check CatLocale660Support
 if [ "$mode" = all ]; then
   for p in $(printf '%s\n' CatLocale660DataPart*.lean | sort -V); do check "${p%.lean}"; done

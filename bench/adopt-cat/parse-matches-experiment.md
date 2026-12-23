@@ -78,3 +78,27 @@ the semantic execution claim.
 `command-construction-seed.json` is a separate V8-differential-checked
 proposal for f18's initial byte footprint. It is not covered by this
 f26 certificate.
+
+The final heap layout is checked by `CatAppletHeapLayout.layout`: all 351
+word demands in `CatHeapData.seed` are validated against the checked f26
+byte model after argument frees (241 additional words), f28's checked
+snapshot (96 words), and the exact caller writes (8 words). Only six
+words are outside those models. Five are discharged from the decoded
+image by `CatHeapStaticWords.staticBefore` and transported across
+f18, f26 setup, the exact parser, and the frees. The stronger
+`CatHeapResidualStatic.commandLayout` requires just the finite parser
+seed, the five static words at command output (transportable from
+startup), and that the command output word at 1624668 is 19. The latter
+is transported to the precise released memory by a checked frame
+lemma; it is not assumed at the final preheader. These theorems have
+only the permitted kernel axioms.
+
+The formerly residual 1624668 header is derived at exact pre-locale
+startup in `CatHeapEntryHeader.header` from the split argv allocation,
+preserved through the lookup, formatting, environment and locale parser
+effects. The later grow-aware frame and locale tail/dispatch frame are
+needed to transport this value to command entry; then
+`CatHeapEntryHeader.commandHeader` transfers it through f18. The two
+byte-frame projection theorems allow the startup image and header facts
+to be transported through growth without falsely assuming unchanged
+memory size.

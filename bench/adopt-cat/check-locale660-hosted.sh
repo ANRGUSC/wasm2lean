@@ -29,7 +29,7 @@ subprocess.run(cmd, check=True)
 replay.verify_lift(json.loads((out/'lift.json').read_text()))
 PY
 export LEAN_PATH="$work/lift:$root/lean/.lake/build/lib/lean"
-for mod in CatByteTrace CatStartupCopy CatGrowingTrace CatSnapshotCompact CatGrowingCheckpoint CatCopyChunks; do
+for mod in CatByteTrace CatStartupCopy CatGrowingTrace CatSnapshotCompact CatGrowingCheckpoint CatCopyChunks CatGrowingUntouched CatFillWrites; do
   cp "$here/$mod.lean" "$work/lift/"
   (cd "$work/lift" && lean -j 1 -o "$mod.olean" "$mod.lean" > "$mod.log" 2>&1) || {
     cat "$work/lift/$mod.log" >&2; exit 1;

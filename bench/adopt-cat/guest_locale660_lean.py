@@ -153,6 +153,7 @@ def emit(g,root,directory,make_lifts):
 import Coreutils
 import Wasm2Lean
 import CatGrowingTrace
+import CatFillWrites
 import Showcase.AbstractCalls
 import Wasm2Lean.Fuel
 """
@@ -180,7 +181,7 @@ local macro "step_simp " "[" hs:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
   `(tactic| simp only [optK, growK, callRetK, decodeTuple, decodeVal, I32.isZero_eq, I32.isIdx_eq, I32.ofBool, Nat.reduceBEq,
     Bool.cond_true, Bool.cond_false, Bool.not_true, Bool.not_false, Nat.reduceAdd,
     Nat.add_zero, Nat.zero_add, BitVec.reduceOfNat, BitVec.reduceToNat, BitVec.reduceAdd,
-    BitVec.reduceSub, BitVec.reduceMul, BitVec.reduceBEq, BitVec.reduceBNe,
+    BitVec.reduceSub, BitVec.reduceMul, BitVec.reduceDiv, BitVec.reduceMod, BitVec.reduceUDiv, BitVec.reduceUMod, BitVec.reduceSDiv, BitVec.reduceSRem, BitVec.reduceBEq, BitVec.reduceBNe,
     BitVec.reduceAnd, BitVec.reduceOr, BitVec.reduceXOr, BitVec.reduceULE, BitVec.reduceULT,
     BitVec.reduceSLT, BitVec.reduceSLE, BitVec.reduceSetWidth,
     BitVec.reduceSignExtend, I32.shl, I32.shrU, I32.shrS, I32.rotl, I32.rotr,
@@ -279,6 +280,43 @@ theorem slot_{slot} (hi : host.indirect = none) (fuel : Nat)
     have cond2 : I32.isZero (I32.ofBool ({l3}#32 == 0#32)) = {inner} := by rw [I32.isZero_eq]; kernel_rfl
     rewrite [cond2]"""
                 simplify+="\n    first | rfl | exact True.intro"
+            if c.function==437 and s.before.node.name=="f437.n2":
+                # br_table with ten nested conditions and large unvisited
+                # continuations: reduce only the concrete branch selector.
+                assert not facts
+                v=s.before.registers[8]
+                signed=((v&255)^128)-128
+                outer="true" if (signed-48)%256>=10 else "false"
+                simplify=f"""
+    have cond : I32.isZero (I32.ofBool (BitVec.ult (((I32.ext8s {v}#32) + 4294967248#32) &&& 255#32) 10#32)) = {outer} := by rw [I32.isZero_eq]; kernel_rfl
+    rewrite [cond]"""
+                if outer=="true":
+                    ix=(v-36)%2**32
+                    for j in range(min(ix+1,10)):
+                        b="true" if ix==j else "false"
+                        simplify+=f"""
+    change (bif I32.isIdx ({v}#32 + 4294967260#32) {j} then _ else _) = _
+    have idx{j} : I32.isIdx ({v}#32 + 4294967260#32) {j} = {b} := by rw [I32.isIdx_eq]; kernel_rfl
+    rewrite [idx{j}]"""
+                simplify+="\n    rfl"
+            if c.function==645 and s.before.node.name=="f645.n9" and ops:
+                # memory.fill is atomic in the lift; the trace records one
+                # consecutive byte store per byte for its finite path model.
+                n=len(ops)
+                d=ops[0][2]
+                assert ops==[("write",8,d+j,255) for j in range(n)]
+                assert n==s.before.registers[10]
+                assert len(facts)==n
+                simplify=f"""
+    have fit := (Mem.store8_eq_some_iff.mp fact{n-1}).1
+    simp only [Mem.size_write8] at fit
+    have filled : m.fill {d} 255#32 {n} = some (CatFillWrites.writes m {d} ((255#32).setWidth 8) {n}) := by
+      exact CatFillWrites.exactFill m {d} 255#32 {n} fit
+    have condition : I32.isZero (I32.ofBool ({n}#32 == 0#32)) = true := by rw [I32.isZero_eq]; kernel_rfl
+    rewrite [condition]
+    change optK (m.fill {d} 255#32 {n}) _ _ = _
+    rewrite [filled]
+    rfl"""
             # Simplifying an equation as a local simp rule can repeatedly
             # rewrite successor continuations or unvisited branches. Rewrite
             # the observed transition once, then remove the equation from simp.

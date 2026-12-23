@@ -426,20 +426,26 @@ without observed-memory premises. The full f18 finite-memory data
 certificate checks in twelve bounded parts; its actual compiled
 continuation proof now also checks, including all 40 exact supplemental
 function bodies, the precise stdout host event, and the fuel-stable result.
-The 954-theorem execution audit uses only standard Lean axioms. The
-2,202-byte entry seed must still be derived from the actual preceding
-memory. A checked three-part assembly lemma makes that obligation explicit.
+The 954-theorem execution audit uses only standard Lean axioms.
+`CatCommandEntryProof.execute` derives all 2,202 command-entry bytes and
+the successful exact f18 execution from the remaining f660 output projection
+and preservation condition, rather than assuming an f18 call. The 149
+residual locale bytes and static and residual command-entry bytes are
+derived from actual pre-locale memory. A generated exact-path certificate
+checks preservation of these regions across the proposed f660 execution.
+The checked caller transfer covers all 1,642 modeled command-entry bytes.
+All 351 heap-layout words are accounted for by checked parser/cleanup
+models, initial-image words and preservation lemmas.
 
-The f660 execution proposal (including memory growth) still needs complete
-kernel-checked execution. Remaining composition obligations include the locale
-output seed, f18 entry seed, parser-stage residual words, and final preheader
-heap layout. The locale generator now shards large continuations,
-losslessly compacts byte models, and checks large copy source words in
-bounded chunks without replacing the original atomic copy. A separate
-`locale-candidate` hosted job checks the entire proposal and fails on
-proof errors; its success would still not certify whole guest behavior. Concrete
-V8 observations used to construct proposals are not trusted proof
-premises that can be silently discharged.
+The principal outstanding obligation is complete kernel-checked f660
+execution, its output projection and assembly with the parser-stage
+seed and residual-word proofs. The locale generator now shards large
+continuations, losslessly compacts byte models, and checks large copy
+source words in bounded chunks without replacing the original atomic copy.
+A separate `locale-candidate` hosted job checks the entire proposal and
+fails on proof errors; its success would still not certify whole guest
+behavior. Concrete V8 observations used to construct proposals are not
+trusted proof premises that can be silently discharged.
 
 The replay gate binds generated sources to the normalized binary and
 checks their namespaces and required declarations. Its receipt continues

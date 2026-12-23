@@ -35,7 +35,7 @@ import os, re, sys
 from dataclasses import dataclass, field
 from . import wasmparse
 from .simd import vector_op, writes_memory, WIDTH, SCALAR
-from .tables import table_op
+from .tables import table_op, uses_tables
 
 sys.setrecursionlimit(max(sys.getrecursionlimit(), 200000))
 
@@ -1608,6 +1608,9 @@ class ModuleLifter:
         local = []
         for _, _, body in m.funcs:
             wr = gr = ind = False
+            # the contracts assume that the table is private, where these instructions have no semantics:
+            # whatever they said about such a function would be vacuous, so nothing is claimed
+            tab = uses_tables(m, body)
             gs = 0
             calls = set()
             todo = [body]
@@ -1628,10 +1631,10 @@ class ModuleLifter:
                         calls.add(ins[1])
                     elif op == 'call_indirect':
                         ind = True
-            local.append((wr, gr, gs, sorted(calls), ind))
+            local.append((wr, gr, gs, sorted(calls), ind, tab))
         wi = self.wasi_imports() if wasi else {}
         eff = [((False, wi[i] not in WASI_NOWRITE, False, 0, 1 << i) if i in wi else (True, False, False, 0, 1 << i))
-               for i in range(nimp)] + [(False, l[0], l[1], l[2], 0) for l in local]
+               for i in range(nimp)] + [(True, False, False, 0, 0) if l[5] else (False, l[0], l[1], l[2], 0) for l in local]
         table = sorted(set(x for _, fs in m.elems for x in fs if x is not None and x < n))
 
         def join(a, b):

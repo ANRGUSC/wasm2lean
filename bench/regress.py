@@ -42,6 +42,7 @@ STEPS = {
     'floats-heldout':    ('python3 -u bench/run.py eval --split heldout --track floats --name {n} -j 2', 'floats track, held-out split (touched before)'),
     'floats-ood':        ('python3 -u bench/wild.py --dir bench/build/ood-floats --prefix F_ --name {n}', 'floats, out of distribution (touched before)'),
     'simd-ops':          ('python3 -u bench/simd_ops.py --name {n}', 'every fixed-width SIMD instruction on random operands, against V8 and wasmtime'),
+    'table-ops':         ('python3 -u bench/table_ops.py --name {n}', 'random programs of table and segment instructions on two instances, against V8 and wasmtime'),
     'simd-dev':          ('python3 -u bench/run.py eval --split dev --track simd --name {n} -j 2', 'SIMD track, dev split'),
     'simd-heldout':      ('python3 -u bench/run.py eval --split heldout --track simd --name {n} -j 2', 'SIMD track, held-out split (touched before)'),
     'validate-fuzz':     ('python3 -u bench/validate_fuzz.py --mutants 20000 --name {n}', 'the validator against wasm-tools on mutated binaries'),
@@ -68,10 +69,10 @@ STEPS = {
 SIMD = ['simd-ops', 'simd-dev', 'simd-heldout']
 RUST = ['rust-dev', 'rust-heldout', 'rustwasi-dev', 'rustwasi-heldout']
 LINK = ['trap-mutants', 'spec-link', 'spec-link-cps', 'multi-heldout', 'multi-dev', 'fuzz-link']
-QUICK = ['controls', 'trap-store', 'inplace', 'spec', 'spec-cps', 'validate-fuzz', 'heldout', 'dev', 'fuzz', 'floats-dev', 'floats-heldout', 'wild',
+QUICK = ['controls', 'trap-store', 'inplace', 'spec', 'spec-cps', 'validate-fuzz', 'table-ops', 'heldout', 'dev', 'fuzz', 'floats-dev', 'floats-heldout', 'wild',
          'summaries-dev', 'summaries-heldout']
 
-HEAD = re.compile(r'ALL THREE|^\d+ programs, \d+ disagreements with the runtime of the same kind|^modules \d+ +functions |all as expected|agree and every|FAILED|^total|^all +\d|^TOTAL|pass.*fail.*skip|not as expected|^\d+ disagreements$|vectors \d+ +disagreements|functions fully|agree with both|mutants, \d+ killed|proved equivalent: \d+ of \d+ \(\d|trap condition \(fN.trapsx\)', re.M)
+HEAD = re.compile(r'ALL THREE|^\d+ programs, \d+ disagreements with the runtime of the same kind|^modules \d+ +functions |all as expected|agree and every|FAILED|^total|^all +\d|^TOTAL|pass.*fail.*skip|not as expected|^\d+ disagreements$|(?:vectors|exports) \d+ +disagreements|functions fully|agree with both|mutants, \d+ killed|proved equivalent: \d+ of \d+ \(\d|trap condition \(fN.trapsx\)', re.M)
 
 
 def one(cmd, log):
@@ -107,7 +108,7 @@ def verdict(step, rc, text):
     if rc != 0 or not text.strip():
         return False
     if step == 'controls':
-        return (len(re.findall(r'^ok +control ', text, re.M)) >= 110
+        return (len(re.findall(r'^ok +control ', text, re.M)) >= 131
                 and len(re.findall(r'^ok +stress ', text, re.M)) >= 4
                 and 'controls and stress cases: all as expected' in text)
     if step == 'trap-store':
@@ -122,6 +123,8 @@ def verdict(step, rc, text):
         both = [re.search(r'^ +(\d+)  mutant: %s$' % w, text, re.M) for w in ('valid, wasm-tools valid', 'invalid, wasm-tools rejected')]
         return bool(re.search(r'^0 disagreements$', text, re.M) and seeds and int(seeds[1]) > 0
                     and all(m and int(m[1]) >= 1000 for m in both))
+    if step == 'table-ops':
+        return bool(re.search(r'^programs 400 +steps 32000 \(\d{4,} traps\) +exports 41 +disagreements 0 ', text, re.M))
     if step == 'simd-ops':
         return bool(re.search(r'^instructions 235 +exports 372 +vectors [1-9]\d* +disagreements 0 ', text, re.M))
     if step == 'wasi-divergent':
@@ -131,9 +134,9 @@ def verdict(step, rc, text):
         # failures in the full set of scripts.
         rows = re.findall(r'^files(?: that link instances)? (\d+) +commands (\d+) +pass (\d+) +fail (\d+) +skip (\d+)', text, re.M)
         linked = step.startswith('spec-link')
-        expected = [(260, 65529, 54543 if linked else 54129)]
+        expected = [(260, 65529, 59668 if linked else 54198)]
         if linked:
-            expected.append((34, 6720, 984))
+            expected.append((34, 6720, 5744))
         if len(rows) != len(expected):
             return False
         for row, (files, commands, minimum) in zip(rows, expected):

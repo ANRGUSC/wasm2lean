@@ -53,6 +53,40 @@ class Replay(unittest.TestCase):
             with self.assertRaises(ValueError):
                 replay.final_independent(bad, 2)
 
+    def test_final_independent_uses_work_filesystem_and_fresh_result(self):
+        good = dict(module="CatCanonicalCat", ok=True, rc=0,
+                    namespace_theorems={"CatCanonicalCat": 2}, declarations=100)
+        with TemporaryDirectory(prefix="chosen work ") as tmp:
+            work = Path(tmp).resolve()
+            (work / "candidate").mkdir()
+            (work / "lift").mkdir()
+            result = work / "candidate/nanoda.json"
+
+            def checker(command, *, cwd, env, check):
+                self.assertEqual(cwd, replay.ROOT)
+                self.assertTrue(check)
+                self.assertEqual(env["TMPDIR"], str(work))
+                self.assertEqual(command, [sys.executable, str(replay.ROOT / "bench/nanoda.py"),
+                                           "CatCanonicalCat", "--build-dir", str(work / "lift"),
+                                           "--threads", "1", "--name", str(work / "candidate"),
+                                           "--namespace-count", "CatCanonicalCat=2"])
+                result.write_text(json.dumps([good]))
+
+            with patch.object(replay.subprocess, "run", side_effect=checker) as run:
+                self.assertEqual(replay.replay_final_independent(work, 2), [good])
+                run.assert_called_once()
+                with self.assertRaisesRegex(ValueError, "stale final independent replay result"):
+                    replay.replay_final_independent(work, 2)
+                run.assert_called_once()
+            result.unlink()
+            with patch.object(replay.subprocess, "run",
+                              side_effect=subprocess.CalledProcessError(1, ["nanoda_bin"])):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    replay.replay_final_independent(work, 2)
+            with patch.object(replay.subprocess, "run"):
+                with self.assertRaises(FileNotFoundError):
+                    replay.replay_final_independent(work, 2)
+
     def test_final_source_checks_exact_contract_before_audit(self):
         template = (HERE / "final-cat.lean.in").read_bytes()
         rendered = replay.final_source(template).decode()

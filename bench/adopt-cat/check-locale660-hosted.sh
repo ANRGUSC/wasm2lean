@@ -80,10 +80,7 @@ receipt = dict(revision=subprocess.check_output(['git','rev-parse','HEAD'],text=
                                   for p in sorted(candidate.glob('*.lean'))})
 (candidate/'final-kernel.json').write_text(json.dumps(receipt, indent=2)+'\n')
 count = result['theorems']
-subprocess.run([sys.executable,'bench/nanoda.py','CatCanonicalCat','--build-dir',str(work/'lift'),
-                '--threads','1','--name',str(candidate),'--namespace-count',f'CatCanonicalCat={count}'], check=True)
-rows = json.loads((candidate/'nanoda.json').read_text())
-replay.final_independent(rows,count)
+rows = replay.replay_final_independent(work,count)
 receipt.update(whole_guest_proved=True,nanoda=rows)
 (candidate/'final-receipt.json').write_text(json.dumps(receipt,indent=2)+'\n')
 print('Exact canonical default cat theorem and independent replay passed.')

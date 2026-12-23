@@ -353,6 +353,24 @@ def final_independent(rows, count):
     return rows
 
 
+def replay_final_independent(work, count):
+    """Run the final independent checker on the chosen work filesystem.
+
+    Its temporary export can be large. Avoid the default /tmp, which may
+    be a small memory-backed filesystem. Never reuse an earlier result.
+    """
+    work = Path(work).resolve()
+    candidate = work / "candidate"
+    result = candidate / "nanoda.json"
+    if result.exists() or result.is_symlink():
+        raise ValueError("stale final independent replay result")
+    command = [sys.executable, str(ROOT / "bench/nanoda.py"), "CatCanonicalCat",
+               "--build-dir", str(work / "lift"), "--threads", "1",
+               "--name", str(candidate), "--namespace-count", f"CatCanonicalCat={count}"]
+    subprocess.run(command, cwd=ROOT, env=dict(os.environ, TMPDIR=str(work)), check=True)
+    return final_independent(json.loads(result.read_text()), count)
+
+
 # The inventory without a binary is only for source discovery. Compilation
 # always checks the actual generated imports, bytes and namespace declarations.
 HEAP_MODULES = {

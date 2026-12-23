@@ -82,6 +82,7 @@ def constExpr? (globals : List Value) : Instrs → Option Value
   | .cons (.i64Const v) .nil => some (.i64 v)
   | .cons (.f32Const v) .nil => some (.f32 v)
   | .cons (.f64Const v) .nil => some (.f64 v)
+  | .cons (.other 0xFD 12 bs) .nil => some (.v128 (BitVec.ofNat 128 (VOp.leBytes bs)))
   | .cons (.globalGet i) .nil => globals[i]?
   | _ => none
 
@@ -112,7 +113,7 @@ def instantiate (useCps : Bool) (fuel : Nat) (registry : List (List Nat × Nat))
       match spectestGlobal imp.name with
       | some v =>
         if mu then return .unlinkable "incompatible import type (global mutability)"
-        let vt : ValType := match v with | .i32 _ => .i32 | .i64 _ => .i64 | .f32 _ => .f32 | .f64 _ => .f64
+        let vt : ValType := match v with | .i32 _ => .i32 | .i64 _ => .i64 | .f32 _ => .f32 | .f64 _ => .f64 | .v128 _ => .v128
         if vt ≠ t then return .unlinkable "incompatible import type (global)"
         impGlobals := impGlobals ++ [v]
       | none => return .unlinkable "unknown import (global)"

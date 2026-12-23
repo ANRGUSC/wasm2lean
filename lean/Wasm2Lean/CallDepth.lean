@@ -148,7 +148,11 @@ private theorem plain {calls : List Nat} {env : Env σ} (safe : Safe managed cal
   | other opc sub imms =>
     simp only [plainStep]
     cases FOp.ofOther opc sub imms with
-    | none => exact unsupported
+    | none =>
+      simp only []
+      cases VOp.ofOther opc sub imms with
+      | none => exact unsupported
+      | some _ => exact vopK_elim Done _ _ _ _ _ _ _ _ (fun _ => ok _) (fun _ _ _ _ _ => ok _) trap invalid
     | some _ => exact fopK_elim Done _ _ _ _ _ _ (fun _ => ok _) trap invalid
   | _ =>
     simp only [plainStep]

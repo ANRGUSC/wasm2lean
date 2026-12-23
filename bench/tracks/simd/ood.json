@@ -1,0 +1,33 @@
+{
+ "note": "Out-of-distribution set of the SIMD track: published npm binaries built with vector instructions, neither written nor compiled here. Chosen by one criterion before any was lifted: the single-threaded modules with vector instructions among the packages looked at. `base64`: the module is embedded in a JavaScript file of the package. Fetch: python3 -I bench/fetch_npm.py bench/tracks/simd/ood.json bench/build/ood-simd",
+ "modules": [
+  {
+   "name": "llhttp_simd",
+   "package": "undici",
+   "version": "7.16.0",
+   "license": "MIT",
+   "member": "package/lib/llhttp/llhttp_simd-wasm.js",
+   "bytes": 54202,
+   "sha256": "2434215e1f7fa0163f22ce895ddbeb83984fa0aa51e123164e053213e5aca028",
+   "base64": true
+  },
+  {
+   "name": "webp_enc_simd",
+   "package": "@jsquash/webp",
+   "version": "1.5.0",
+   "license": "Apache-2.0",
+   "member": "package/codec/enc/webp_enc_simd.wasm",
+   "bytes": 345584,
+   "sha256": "39c279269ec1163b987b6d69749458e3d5b03b9585f58b6ca5455b76b504a305"
+  },
+  {
+   "name": "tfjs_simd",
+   "package": "@tensorflow/tfjs-backend-wasm",
+   "version": "4.22.0",
+   "license": "Apache-2.0",
+   "member": "package/wasm-out/tfjs-backend-wasm-simd.wasm",
+   "bytes": 424594,
+   "sha256": "77ebb28a6d34f371dbbf2086b7f2de8994acd8ea5a3cf1fa24d2c26c840cac7b"
+  }
+ ]
+}

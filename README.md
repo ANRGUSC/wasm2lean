@@ -55,7 +55,8 @@ wasm2lean prove terminates --exports program.wasm -d bounds --report bounds.json
 
 See the [Campaign 3 ledger](bench/CAMPAIGN3.md) for repeated measurements
 and failures. For example, the WASI held-out replay reached 62/62 after
-the original 58/62 shown below. The [release checks](docs/RELEASE.md)
+the original 58/62 shown below. The [Campaign 6 ledger](bench/CAMPAIGN6.md)
+covers what was added since: vector instructions. The [release checks](docs/RELEASE.md)
 separate installation evidence from the whole-guest proof required for 0.3.
 
 ## Campaign 2 results
@@ -352,10 +353,10 @@ every held-out run is appended to `bench/results/HELDOUT_TOUCHES.log`.
 
 ## Limits
 
-- **Integers and floats, not SIMD.** i32/i64/f32/f64 with every numeric instruction and
-  conversion, memory, control flow, calls, globals, `call_indirect`, `br_table`,
-  multi-value, sign extension, saturating truncation, `memory.copy/fill/grow`. SIMD,
-  threads, tail calls, reference-type table instructions and `memory.init`/`data.drop`
+- **Instructions.** i32/i64/f32/f64 with every numeric instruction and
+  conversion, every fixed-width SIMD instruction, memory, control flow, calls, globals,
+  `call_indirect`, `br_table`, multi-value, sign extension, saturating truncation,
+  `memory.copy/fill/grow`. Relaxed SIMD, threads, tail calls, reference-type table instructions and `memory.init`/`data.drop`
   are decoded but have no semantics: a function that can reach one gets an
   `.unsupported` leaf and is reported as partial. Exceptions and GC are not decoded.
 - **Fuel.** Summaries are fuel-indexed. The prover derives bounds for eligible

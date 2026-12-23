@@ -1,0 +1,16 @@
+;; @export mix(i64,i64,i32)
+;; @export pick(i64,i64,u1)
+(module
+  (func $f (param $a v128) (param $b v128) (result v128) (local $t v128)
+    (local.set $t (v128.xor (local.get $a) (local.get $b)))
+    (i64x2.add (local.tee $t (i64x2.mul (local.get $t) (v128.const i64x2 6364136223846793005 -7046029254386353131))) (local.get $b)))
+  (func (export "mix") (param i64 i64 i32) (result i64) (local $v v128)
+    (local.set $v (i64x2.replace_lane 1 (i64x2.splat (local.get 0)) (local.get 1)))
+    (block $o (loop $l
+      (br_if $o (i32.gt_u (i32.and (local.get 2) (i32.const 15)) (i32.const 11)))
+      (local.set $v (call $f (local.get $v) (i64x2.shr_u (local.get $v) (i32.const 29))))
+      (local.set 2 (i32.add (local.get 2) (i32.const 1)))
+      (br $l)))
+    (i64.xor (i64x2.extract_lane 0 (local.get $v)) (i64x2.extract_lane 1 (local.get $v))))
+  (func (export "pick") (param i64 i64 i32) (result i64)
+    (i64x2.extract_lane 0 (select (i64x2.splat (local.get 0)) (i64x2.splat (local.get 1)) (local.get 2)))))

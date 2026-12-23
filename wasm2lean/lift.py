@@ -34,12 +34,13 @@ This file is untrusted: every statement it prints is checked by the Lean kernel.
 import os, re, sys
 from dataclasses import dataclass, field
 from . import wasmparse
+from .simd import vector_op, writes_memory, WIDTH, SCALAR
 
 sys.setrecursionlimit(max(sys.getrecursionlimit(), 200000))
 
-LEAN_TY = {'i32': 'BitVec 32', 'i64': 'BitVec 64', 'f32': 'BitVec 32', 'f64': 'BitVec 64'}
-BITS = {'i32': 32, 'i64': 64, 'f32': 32, 'f64': 64}
-NUMERIC = ('i32', 'i64', 'f32', 'f64')
+LEAN_TY = {'i32': 'BitVec 32', 'i64': 'BitVec 64', 'f32': 'BitVec 32', 'f64': 'BitVec 64', 'v128': 'BitVec 128'}
+BITS = {'i32': 32, 'i64': 64, 'f32': 32, 'f64': 64, 'v128': 128}
+NUMERIC = ('i32', 'i64', 'f32', 'f64', 'v128')
 
 LET_SIZE = 4         # a value written to a local/global is `let`-bound when larger than this
 MAX_EXPR = 400       # cut a node when a live expression grows beyond this many nodes
@@ -1065,6 +1066,10 @@ class FuncLifter:
                 else:
                     a, _ = S.pop()
                     S.append((E('(F64.promote host.nan %s)' % a, a.n + 1), 'f64'))
+            elif op == 'other' and vector_op(ins) is not None:
+                out = self.vector(vector_op(ins), L, pos, st, fr, ctx)
+                if out is not None:
+                    return out
             elif op in ('fnum', 'other'):
                 seg.stops[L.id] = ('xfer', pos)
                 self.partial = True
@@ -1072,6 +1077,84 @@ class FuncLifter:
             else:
                 raise Unsupported(op)
             pos += 1
+
+    def vector(self, v, L, pos, st, fr, ctx):
+        """one vector instruction (mirrors `vopK` of the semantics): the term of the rest of the
+        segment when the instruction touches memory, None when it only changes the stack"""
+        S = st.stack
+        kind = v[0]
+
+        def access(fn, a, off, mk, extra=''):
+            # a read: `mk` turns the variable into the new top of the stack
+            x = ctx.name('x')
+            S.append((mk(x), 'v128'))
+            cur = st.mem
+            tw = self.trap_leaf(st)
+            rest = self.seq(L, pos + 1, st, fr, ctx)
+            return 'optK (Mem.%s %s (BitVec.toNat %s + %d)) (fun %s => %s) %s' % (fn, cur, a, off, x, rest, tw)
+
+        def write(fn, a, off, val):
+            mv = ctx.name('mem')
+            old = st.mem
+            tw = self.trap_leaf(st)      # the store before the write
+            st.mem = mv
+            rest = self.seq(L, pos + 1, st, fr, ctx)
+            return 'optK (Mem.%s %s (BitVec.toNat %s + %d) %s) (fun %s => %s) %s' % (fn, old, a, off, val, mv, rest, tw)
+
+        def narrow(s, a):
+            return '(BitVec.setWidth %d %s)' % (WIDTH[s], a) if s in ('i8x16', 'i16x8') else str(a)
+        if kind == 'const':
+            S.append((lit('v128', v[1]), 'v128'))
+        elif kind == 'splat':
+            a, _ = S.pop()
+            S.append((E('(V128.splat %d %s)' % (WIDTH[v[1]], narrow(v[1], a)), a.n + 1), 'v128'))
+        elif kind == 'extract':
+            a, _ = S.pop()
+            t = '(V128.get %d %d %s)' % (WIDTH[v[1]], v[3], a)
+            if v[1] in ('i8x16', 'i16x8'):
+                t = '(BitVec.%s 32 %s)' % ('signExtend' if v[2] else 'setWidth', t)
+            S.append((E(t, a.n + 1), SCALAR[v[1]]))
+        elif kind == 'replace':
+            a, _ = S.pop(); x, _ = S.pop()
+            S.append((E('(V128.set %d %d %s %s)' % (WIDTH[v[1]], v[2], x, narrow(v[1], a)), a.n + x.n + 1), 'v128'))
+        elif kind == 'un':
+            a, _ = S.pop()
+            S.append((E('(V128.un host.nan %s %s)' % (v[1], a), a.n + 1), 'v128'))
+        elif kind == 'bin':
+            b, _ = S.pop(); a, _ = S.pop()
+            S.append((E('(V128.bin host.nan %s %s %s)' % (v[1], a, b), a.n + b.n + 1), 'v128'))
+        elif kind == 'bitselect':
+            c, _ = S.pop(); b, _ = S.pop(); a, _ = S.pop()
+            S.append((E('(V128.bitselect %s %s %s)' % (a, b, c), a.n + b.n + c.n + 1), 'v128'))
+        elif kind == 'shift':
+            n, _ = S.pop(); a, _ = S.pop()
+            S.append((E('(V128.shift %s %s %s)' % (v[1], a, n), a.n + n.n + 1), 'v128'))
+        elif kind == 'test':
+            a, _ = S.pop()
+            S.append((E('(V128.test %s %s)' % (v[1], a), a.n + 1), 'i32'))
+        elif kind == 'load':
+            a, _ = S.pop()
+            k = v[1]
+            if k[0] == 'full':
+                return access('load128', a, v[2], lambda x: E(x))
+            if k[0] == 'extend':
+                return access('load64', a, v[2], lambda x: E('(V128.widen .%s %s %s)' % (k[1], 'true' if k[2] else 'false', x), 2))
+            if k[0] == 'splat':
+                w = WIDTH[k[1]]
+                return access('load%d' % w, a, v[2], lambda x: E('(V128.splat %d %s)' % (w, x), 2))
+            return access('load%d' % k[1], a, v[2], lambda x: E('(BitVec.setWidth 128 %s)' % x, 2))
+        elif kind == 'loadLane':
+            x0, _ = S.pop(); a, _ = S.pop()
+            w = WIDTH[v[1]]
+            return access('load%d' % w, a, v[2], lambda x: E('(V128.set %d %d %s %s)' % (w, v[3], x0, x), x0.n + 1))
+        elif kind == 'store':
+            x, _ = S.pop(); a, _ = S.pop()
+            return write('store128', a, v[1], x)
+        else:
+            x, _ = S.pop(); a, _ = S.pop()
+            w = WIDTH[v[1]]
+            return write('store%d' % w, a, v[2], '(V128.get %d %d %s)' % (w, v[3], x))
+        return None
 
     # ---------- driver ----------
     def lift_node(self, nd):
@@ -1522,7 +1605,7 @@ class ModuleLifter:
                         todo.append(ins[2])
                     elif op == 'if':
                         todo.append(ins[2]); todo.append(ins[3])
-                    elif op in ('store', 'memory.copy', 'memory.fill'):
+                    elif op in ('store', 'memory.copy', 'memory.fill') or writes_memory(ins):
                         wr = True
                     elif op == 'memory.grow':
                         gr = True

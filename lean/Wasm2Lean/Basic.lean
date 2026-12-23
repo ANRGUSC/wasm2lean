@@ -1,8 +1,9 @@
 /-
   Wasm2Lean.Basic — abstract syntax of the WebAssembly core modules that the
   lifter works on.  Integer core (i32/i64), memory, control flow, calls,
-  globals, tables for call_indirect.  Float arithmetic is decoded but has no
-  semantics (`Instr.fnum`), float values are carried as raw bits.
+  globals, tables for call_indirect.  Float instructions are kept by opcode
+  (`Instr.fnum`), float values are carried as raw bits.  Vector instructions are kept as
+  `Instr.other 0xFD` (see `Wasm2Lean.Simd`), vectors are `BitVec 128`.
 -/
 namespace Wasm2Lean
 
@@ -37,6 +38,7 @@ inductive Value
   | i64 (v : BitVec 64)
   | f32 (v : BitVec 32)
   | f64 (v : BitVec 64)
+  | v128 (v : BitVec 128)
   deriving DecidableEq, Repr, Inhabited
 
 structure FuncType where
@@ -115,9 +117,11 @@ mutual
     | ieqz (w : Width)
     | irelop (w : Width) (op : IRelOp)
     | cvt (op : CvtOp)
-    /-- float numeric instruction without immediates (no semantics) -/
+    /-- float numeric instruction without immediates (`FOp.ofOpcode`) -/
     | fnum (opcode : Nat)
-    /-- any other decoded instruction (no semantics): opcode, sub-opcode, immediates -/
+    /-- any other decoded instruction: opcode, sub-opcode, immediates.  The saturating
+        truncations (`FOp.ofOther`) and the vector instructions (`VOp.ofOther`) have a
+        semantics, the rest has none. -/
     | other (opcode sub : Nat) (imms : List Nat)
     deriving DecidableEq
   inductive Instrs

@@ -45,16 +45,16 @@ open Lean Meta
 /-- memory operations: (name, position of the address argument, bytes accessed; 0 = not a
     fixed width) -/
 def memOps : List (Name × Nat × Nat) :=
-  [(``Mem.load8, 1, 1), (``Mem.load16, 1, 2), (``Mem.load32, 1, 4), (``Mem.load64, 1, 8),
-   (``Mem.store8, 1, 1), (``Mem.store16, 1, 2), (``Mem.store32, 1, 4), (``Mem.store64, 1, 8),
-   (``Mem.read8, 1, 1), (``Mem.read16, 1, 2), (``Mem.read32, 1, 4), (``Mem.read64, 1, 8),
-   (``Mem.write8, 1, 1), (``Mem.write16, 1, 2), (``Mem.write32, 1, 4), (``Mem.write64, 1, 8),
+  [(``Mem.load8, 1, 1), (``Mem.load16, 1, 2), (``Mem.load32, 1, 4), (``Mem.load64, 1, 8), (``Mem.load128, 1, 16),
+   (``Mem.store8, 1, 1), (``Mem.store16, 1, 2), (``Mem.store32, 1, 4), (``Mem.store64, 1, 8), (``Mem.store128, 1, 16),
+   (``Mem.read8, 1, 1), (``Mem.read16, 1, 2), (``Mem.read32, 1, 4), (``Mem.read64, 1, 8), (``Mem.read128, 1, 16),
+   (``Mem.write8, 1, 1), (``Mem.write16, 1, 2), (``Mem.write32, 1, 4), (``Mem.write64, 1, 8), (``Mem.write128, 1, 16),
    (``Mem.readN, 1, 0), (``Mem.writeN, 1, 0), (``Mem.copy, 1, 0), (``Mem.fill, 1, 0)]
 
 /-- writes on views: (name, position of the address argument) -/
 def viewOps : List (Name × Nat) :=
   [(`Wasm2Lean.MemView.write8, 1), (`Wasm2Lean.MemView.write16, 1), (`Wasm2Lean.MemView.write32, 1),
-   (`Wasm2Lean.MemView.write64, 1), (`Wasm2Lean.MemView.writeN, 1)]
+   (`Wasm2Lean.MemView.write64, 1), (`Wasm2Lean.MemView.write128, 1), (`Wasm2Lean.MemView.writeN, 1)]
 
 /-- the addresses of the view writes of `e` -/
 def viewWrites (e : Expr) : Array Expr := Id.run do
@@ -282,14 +282,16 @@ elab "w2l_summary " name:ident bs:bracketedBinder* " : " lhs:term
   rw [hn]
   omega
 
-attribute [w2l_sf] Mem.store8_eq_some Mem.store16_eq_some Mem.store32_eq_some Mem.store64_eq_some
-  Mem.load8_eq_some Mem.load16_eq_some Mem.load32_eq_some Mem.load64_eq_some
-  Mem.size_write8 Mem.size_write16 Mem.size_write32 Mem.size_write64
-  Mem.read8_write8_same Mem.read16_write16_same Mem.read32_write32_same Mem.read64_write64_same
+attribute [w2l_sf] Mem.store8_eq_some Mem.store16_eq_some Mem.store32_eq_some Mem.store64_eq_some Mem.store128_eq_some
+  Mem.load8_eq_some Mem.load16_eq_some Mem.load32_eq_some Mem.load64_eq_some Mem.load128_eq_some
+  Mem.size_write8 Mem.size_write16 Mem.size_write32 Mem.size_write64 Mem.size_write128
+  Mem.read8_write8_same Mem.read16_write16_same Mem.read32_write32_same Mem.read64_write64_same Mem.read128_write128_same
   Mem.read8_write8_disjoint Mem.read8_write16_disjoint Mem.read8_write32_disjoint Mem.read8_write64_disjoint
   Mem.read16_write8_disjoint Mem.read16_write16_disjoint Mem.read16_write32_disjoint Mem.read16_write64_disjoint
   Mem.read32_write8_disjoint Mem.read32_write16_disjoint Mem.read32_write32_disjoint Mem.read32_write64_disjoint
   Mem.read64_write8_disjoint Mem.read64_write16_disjoint Mem.read64_write32_disjoint Mem.read64_write64_disjoint
+  Mem.read8_write128_disjoint Mem.read16_write128_disjoint Mem.read32_write128_disjoint Mem.read64_write128_disjoint
+  Mem.read128_write8_disjoint Mem.read128_write16_disjoint Mem.read128_write32_disjoint Mem.read128_write64_disjoint Mem.read128_write128_disjoint
   BitVec.sub_add_cancel BitVec.add_sub_cancel
 
 /-! stores and loads whose bounds are not known: a test, then the total operation -/
@@ -316,6 +318,11 @@ theorem Mem.store64_total (m : Mem) (a : Nat) (v : BitVec 64) :
   by_cases h : a + 8 ≤ m.size
   · rw [if_pos h, Mem.store64_eq_some h]
   · rw [if_neg h, Mem.store64_eq_none (by omega)]
+theorem Mem.store128_total (m : Mem) (a : Nat) (v : BitVec 128) :
+    m.store128 a v = if a + 16 ≤ m.size then some (m.write128 a v) else none := by
+  by_cases h : a + 16 ≤ m.size
+  · rw [if_pos h, Mem.store128_eq_some h]
+  · rw [if_neg h, Mem.store128_eq_none (by omega)]
 theorem Mem.load8_total (m : Mem) (a : Nat) :
     m.load8 a = if a + 1 ≤ m.size then some (m.read8 a) else none := by
   by_cases h : a + 1 ≤ m.size
@@ -336,6 +343,11 @@ theorem Mem.load64_total (m : Mem) (a : Nat) :
   by_cases h : a + 8 ≤ m.size
   · rw [if_pos h, Mem.load64_eq_some h]
   · rw [if_neg h, Mem.load64_eq_none (by omega)]
+theorem Mem.load128_total (m : Mem) (a : Nat) :
+    m.load128 a = if a + 16 ≤ m.size then some (m.read128 a) else none := by
+  by_cases h : a + 16 ≤ m.size
+  · rw [if_pos h, Mem.load128_eq_some h]
+  · rw [if_neg h, Mem.load128_eq_none (by omega)]
 
 /-! Stores and loads under `optK`, rewritten from the outside (`↓`): the continuation is applied
     to the written memory before `simp` looks inside it, so no rule ever sees a bound memory.
@@ -379,15 +391,27 @@ theorem Mem.load64_total (m : Mem) (a : Nat) :
 @[w2l_sf ↓ high] theorem optK_store64_some {α : Type} (m : Mem) (a : Nat) (v : BitVec 64) (f : Mem → α) (d : α)
     (h : a + 8 ≤ m.size) : optK (m.store64 a v) f d = f (m.write64 a v) := by
   rw [Mem.store64_eq_some h]; rfl
+@[w2l_sf ↓ high] theorem optK_store128_some {α : Type} (m : Mem) (a : Nat) (v : BitVec 128) (f : Mem → α) (d : α)
+    (h : a + 16 ≤ m.size) : optK (m.store128 a v) f d = f (m.write128 a v) := by
+  rw [Mem.store128_eq_some h]; rfl
 @[w2l_sf ↓ low] theorem optK_store64_total {α : Type} (m : Mem) (a : Nat) (v : BitVec 64) (f : Mem → α) (d : α) :
     optK (m.store64 a v) f d = if a + 8 ≤ m.size then f (m.write64 a v) else d := by
   rw [Mem.store64_total, optK_ite]
+@[w2l_sf ↓ low] theorem optK_store128_total {α : Type} (m : Mem) (a : Nat) (v : BitVec 128) (f : Mem → α) (d : α) :
+    optK (m.store128 a v) f d = if a + 16 ≤ m.size then f (m.write128 a v) else d := by
+  rw [Mem.store128_total, optK_ite]
 @[w2l_sf ↓ high] theorem optK_load64_some {α : Type} (m : Mem) (a : Nat) (f : BitVec 64 → α) (d : α)
     (h : a + 8 ≤ m.size) : optK (m.load64 a) f d = f (m.read64 a) := by
   rw [Mem.load64_eq_some h]; rfl
+@[w2l_sf ↓ high] theorem optK_load128_some {α : Type} (m : Mem) (a : Nat) (f : BitVec 128 → α) (d : α)
+    (h : a + 16 ≤ m.size) : optK (m.load128 a) f d = f (m.read128 a) := by
+  rw [Mem.load128_eq_some h]; rfl
 @[w2l_sf ↓ low] theorem optK_load64_total {α : Type} (m : Mem) (a : Nat) (f : BitVec 64 → α) (d : α) :
     optK (m.load64 a) f d = if a + 8 ≤ m.size then f (m.read64 a) else d := by
   rw [Mem.load64_total, optK_ite]
+@[w2l_sf ↓ low] theorem optK_load128_total {α : Type} (m : Mem) (a : Nat) (f : BitVec 128 → α) (d : α) :
+    optK (m.load128 a) f d = if a + 16 ≤ m.size then f (m.read128 a) else d := by
+  rw [Mem.load128_total, optK_ite]
 attribute [w2l_sf] optK_ite Nat.add_zero
 
 /-! ### `memory.grow` -/
@@ -407,13 +431,15 @@ attribute [w2l_sf] optK_ite Nat.add_zero
   Mem.read32_congr (fun _ _ => Mem.byte_grown _ _ _)
 @[w2l_sf] theorem Mem.read64_grown (m : Mem) (n a : Nat) : (m.grown n).read64 a = m.read64 a :=
   Mem.read64_congr (fun _ _ => Mem.byte_grown _ _ _)
+@[w2l_sf] theorem Mem.read128_grown (m : Mem) (n a : Nat) : (m.grown n).read128 a = m.read128 a :=
+  Mem.read128_congr (fun _ _ => Mem.byte_grown _ _ _)
 @[w2l_sf] theorem Mem.pages_grown (m : Mem) (n : Nat) : (m.grown n).pages = m.pages + n := by
   show (m.grown n).size / Mem.pageSize = m.size / Mem.pageSize + n
   rw [Mem.size_grown]
   exact Nat.add_mul_div_right _ _ (by decide)
 attribute [w2l_sf] Mem.size_grown Mem.maxPages_grown
-  Mem.maxPages_write8 Mem.maxPages_write16 Mem.maxPages_write32 Mem.maxPages_write64
-  Mem.pages_write8 Mem.pages_write16 Mem.pages_write32 Mem.pages_write64
+  Mem.maxPages_write8 Mem.maxPages_write16 Mem.maxPages_write32 Mem.maxPages_write64 Mem.maxPages_write128
+  Mem.pages_write8 Mem.pages_write16 Mem.pages_write32 Mem.pages_write64 Mem.pages_write128
 
 /-! ### calls
 
@@ -463,6 +489,7 @@ attribute [w2l_sf] Mem.size_grown Mem.maxPages_grown
 @[w2l_call] theorem decodeVal_i64 (x : BitVec 64) : decodeVal .i64 (.i64 x) = some x := rfl
 @[w2l_call] theorem decodeVal_f32 (x : BitVec 32) : decodeVal .f32 (.f32 x) = some x := rfl
 @[w2l_call] theorem decodeVal_f64 (x : BitVec 64) : decodeVal .f64 (.f64 x) = some x := rfl
+@[w2l_call] theorem decodeVal_v128 (x : BitVec 128) : decodeVal .v128 (.v128 x) = some x := rfl
 
 /-- the address of a local of the frame, as a number -/
 @[w2l_sf] theorem toNat_sub_add_lit (x : BitVec 32) (n k : Nat) (h : n ≤ x.toNat) (hk : k ≤ n) :
@@ -496,6 +523,7 @@ def MemView.write8 (mv : MemView) (a : Nat) (v : BitVec 8) : MemView := mv.write
 def MemView.write16 (mv : MemView) (a : Nat) (v : BitVec 16) : MemView := mv.writeN a 2 v.toNat
 def MemView.write32 (mv : MemView) (a : Nat) (v : BitVec 32) : MemView := mv.writeN a 4 v.toNat
 def MemView.write64 (mv : MemView) (a : Nat) (v : BitVec 64) : MemView := mv.writeN a 8 v.toNat
+def MemView.write128 (mv : MemView) (a : Nat) (v : BitVec 128) : MemView := mv.writeN a 16 v.toNat
 
 theorem MemView.lo_writeN (mv : MemView) (a n v : Nat) : (mv.writeN a n v).lo = mv.lo := rfl
 theorem MemView.hi_writeN (mv : MemView) (a n v : Nat) : (mv.writeN a n v).hi = mv.hi := rfl
@@ -549,6 +577,8 @@ theorem MemView.writeN_dead' (m : Mem) (lo hi a n v : Nat) (h1 : lo ≤ a) (h2 :
     (m.write32 a v).outside lo hi = (m.outside lo hi).write32 a v := Mem.outside_writeN _ _ _ _ _ _
 @[w2l_view] theorem Mem.outside_write64 (m : Mem) (lo hi a : Nat) (v : BitVec 64) :
     (m.write64 a v).outside lo hi = (m.outside lo hi).write64 a v := Mem.outside_writeN _ _ _ _ _ _
+@[w2l_view] theorem Mem.outside_write128 (m : Mem) (lo hi a : Nat) (v : BitVec 128) :
+    (m.write128 a v).outside lo hi = (m.outside lo hi).write128 a v := Mem.outside_writeN _ _ _ _ _ _
 
 /-- a view of a grown memory -/
 def MemView.grown (mv : MemView) (n : Nat) : MemView := ⟨mv.size + n * Mem.pageSize, mv.maxPages, mv.lo, mv.hi, mv.byte⟩
@@ -567,14 +597,16 @@ theorem MemView.wf_write8 (mv : MemView) (a : Nat) (v : BitVec 8) : (mv.write8 a
 theorem MemView.wf_write16 (mv : MemView) (a : Nat) (v : BitVec 16) : (mv.write16 a v).WF := MemView.wf_writeN _ _ _ _
 theorem MemView.wf_write32 (mv : MemView) (a : Nat) (v : BitVec 32) : (mv.write32 a v).WF := MemView.wf_writeN _ _ _ _
 theorem MemView.wf_write64 (mv : MemView) (a : Nat) (v : BitVec 64) : (mv.write64 a v).WF := MemView.wf_writeN _ _ _ _
+theorem MemView.wf_write128 (mv : MemView) (a : Nat) (v : BitVec 128) : (mv.write128 a v).WF := MemView.wf_writeN _ _ _ _
 
 /-- well-formedness of the views that occur: decided by the shape -/
 macro "w2l_wf" : tactic =>
   `(tactic| first | exact MemView.wf_outside _ _ _ | exact MemView.wf_write8 _ _ _ | exact MemView.wf_write16 _ _ _
-                  | exact MemView.wf_write32 _ _ _ | exact MemView.wf_write64 _ _ _
+                  | exact MemView.wf_write32 _ _ _ | exact MemView.wf_write64 _ _ _ | exact MemView.wf_write128 _ _ _
                   | exact MemView.wf_grown _ _ (MemView.wf_outside _ _ _)
                   | exact MemView.wf_grown _ _ (MemView.wf_write8 _ _ _) | exact MemView.wf_grown _ _ (MemView.wf_write16 _ _ _)
-                  | exact MemView.wf_grown _ _ (MemView.wf_write32 _ _ _) | exact MemView.wf_grown _ _ (MemView.wf_write64 _ _ _))
+                  | exact MemView.wf_grown _ _ (MemView.wf_write32 _ _ _) | exact MemView.wf_grown _ _ (MemView.wf_write64 _ _ _)
+                  | exact MemView.wf_grown _ _ (MemView.wf_write128 _ _ _))
 
 @[w2l_view] theorem MemView.write8_dead (mv : MemView) (a : Nat) (v : BitVec 8) (hw : mv.WF)
     (h1 : mv.lo ≤ a) (h2 : a + 1 ≤ mv.hi) : mv.write8 a v = mv := MemView.writeN_dead _ _ _ _ hw h1 h2
@@ -584,6 +616,8 @@ macro "w2l_wf" : tactic =>
     (h1 : mv.lo ≤ a) (h2 : a + 4 ≤ mv.hi) : mv.write32 a v = mv := MemView.writeN_dead _ _ _ _ hw h1 h2
 @[w2l_view] theorem MemView.write64_dead (mv : MemView) (a : Nat) (v : BitVec 64) (hw : mv.WF)
     (h1 : mv.lo ≤ a) (h2 : a + 8 ≤ mv.hi) : mv.write64 a v = mv := MemView.writeN_dead _ _ _ _ hw h1 h2
+@[w2l_view] theorem MemView.write128_dead (mv : MemView) (a : Nat) (v : BitVec 128) (hw : mv.WF)
+    (h1 : mv.lo ≤ a) (h2 : a + 16 ≤ mv.hi) : mv.write128 a v = mv := MemView.writeN_dead _ _ _ _ hw h1 h2
 
 open Lean Elab Tactic Meta in
 /-- `omega`, after dropping the separation hypotheses `e + w ≤ lo ∨ hi ≤ e` whose address `e`
@@ -645,10 +679,10 @@ macro "w2l_disch" : tactic =>
       | w2l_hp
       | w2l_wf
       | ((try simp (disch := omega) only [toNat_sub_add_lit, toNat_sub_lit, Nat.add_zero,
-                Mem.size_write8, Mem.size_write16, Mem.size_write32, Mem.size_write64,
+                Mem.size_write8, Mem.size_write16, Mem.size_write32, Mem.size_write64, Mem.size_write128,
                 MemView.lo_writeN, MemView.hi_writeN, MemView.lo_outside, MemView.hi_outside,
                 MemView.lo_grown, MemView.hi_grown, Mem.size_grown,
-                MemView.write8, MemView.write16, MemView.write32, MemView.write64]);
+                MemView.write8, MemView.write16, MemView.write32, MemView.write64, MemView.write128]);
          w2l_omega))
 
 /-- `w2l_disch`, and constant addresses evaluated (`1024 + 4` to `1028`), so that a separation
@@ -661,10 +695,10 @@ macro "w2l_dischc" : tactic =>
       | w2l_hp
       | w2l_wf
       | ((try simp (disch := omega) only [toNat_sub_add_lit, toNat_sub_lit, Nat.add_zero, BitVec.reduceToNat, Nat.reduceAdd,
-                Mem.size_write8, Mem.size_write16, Mem.size_write32, Mem.size_write64,
+                Mem.size_write8, Mem.size_write16, Mem.size_write32, Mem.size_write64, Mem.size_write128,
                 MemView.lo_writeN, MemView.hi_writeN, MemView.lo_outside, MemView.hi_outside,
                 MemView.lo_grown, MemView.hi_grown, Mem.size_grown,
-                MemView.write8, MemView.write16, MemView.write32, MemView.write64]);
+                MemView.write8, MemView.write16, MemView.write32, MemView.write64, MemView.write128]);
          w2l_omega))
 
 /-- Step limit of the summary tactics.  Since a trap carries the store, every trapping

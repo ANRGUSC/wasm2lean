@@ -1376,8 +1376,9 @@ held-out entries and step coverage before combining the results.
 
 #### Semantics and independent checking
 
-- The official suite skips unsupported features with reasons. The missing
-  features include SIMD and `v128`, threads and atomics, exception handling,
+- The official suite skips unsupported features with reasons. (SIMD was added later:
+  see [Campaign 6](CAMPAIGN6.md).) The missing features at this point include SIMD
+  and `v128`, threads and atomics, exception handling,
   GC, typed function references, memory64, multiple memories, tail calls,
   extended constant expressions and most reference types.
 - The core model lacks `memory.init`, `data.drop`, `elem.drop`, the table

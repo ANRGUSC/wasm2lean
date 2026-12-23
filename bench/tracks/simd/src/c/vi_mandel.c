@@ -1,0 +1,5 @@
+// @export mandel(fr:-2:1,fr:-1:1,u30)
+// @export norm2(f64s:8,u4)
+#include <wasm_simd128.h>
+int mandel(float cx, float cy, int maxit) { v128_t c = wasm_f32x4_make(cx, cx + 0.1f, cx + 0.2f, cx + 0.3f), d = wasm_f32x4_splat(cy), x = wasm_f32x4_splat(0), y = x, cnt = wasm_i32x4_splat(0); for (int i = 0; i < maxit; i++) { v128_t xx = wasm_f32x4_mul(x, x), yy = wasm_f32x4_mul(y, y); v128_t in = wasm_f32x4_le(wasm_f32x4_add(xx, yy), wasm_f32x4_splat(4.0f)); if (!wasm_v128_any_true(in)) break; cnt = wasm_i32x4_sub(cnt, in); y = wasm_f32x4_add(wasm_f32x4_mul(wasm_f32x4_add(x, x), y), d); x = wasm_f32x4_add(wasm_f32x4_sub(xx, yy), c); } return wasm_i32x4_extract_lane(cnt, 0) + 100 * wasm_i32x4_extract_lane(cnt, 1) + 10000 * wasm_i32x4_extract_lane(cnt, 2) + 1000000 * wasm_i32x4_extract_lane(cnt, 3); }
+double norm2(const double *a, int n) { v128_t s = wasm_f64x2_splat(0); for (int i = 0; i < n; i++) { v128_t v = wasm_v128_load(a + 2 * i); s = wasm_f64x2_add(s, wasm_f64x2_mul(v, v)); } return wasm_f64x2_extract_lane(s, 0) + wasm_f64x2_extract_lane(s, 1); }

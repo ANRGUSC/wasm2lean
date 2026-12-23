@@ -21,3 +21,4 @@ import Wasm2Lean.Wasi
 import Wasm2Lean.WasiContract
 import Wasm2Lean.Link
 import Wasm2Lean.LinkRun
+import Wasm2Lean.SimdLemmas

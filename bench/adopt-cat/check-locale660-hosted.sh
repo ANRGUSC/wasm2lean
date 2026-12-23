@@ -49,11 +49,11 @@ with target.open('xb') as stream:
     stream.write(replay.final_source(template.read_bytes()))
 PYCONTRACT
 export LEAN_PATH="$work/candidate:$work/lift:$root/lean/.lake/build/lib/lean"
-for mod in CatLocale660FinalProjection CatCanonicalCat; do
-  (cd "$work/candidate" && lean -j 1 -o "$mod.olean" "$mod.lean" > "$mod.log" 2>&1) || {
-    cat "$work/candidate/$mod.log" >&2; exit 1;
-  }
-done
+# The final theorem checks the actual Data certificate against the shared
+# source directly; no separately compiled final-output projection wrapper.
+(cd "$work/candidate" && lean -j 1 -o CatCanonicalCat.olean CatCanonicalCat.lean > CatCanonicalCat.log 2>&1) || {
+  cat "$work/candidate/CatCanonicalCat.log" >&2; exit 1;
+}
 cat "$work/candidate/CatCanonicalCat.log"
 # Nanoda uses a single module search directory. Link only the checked
 # candidate modules; any colliding module name fails the link step.

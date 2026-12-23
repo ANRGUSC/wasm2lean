@@ -75,10 +75,15 @@ It replaces the final giant literal by the equivalent balanced append
 representation; **all existing Data checkpoint validation must still check**.
 There is no assumed Python equality to a separately observed snapshot.
 The candidate checker compiles the sparse graph before the Data shards,
-and the final wrapper explicitly requires the actual
-`CatLocale660Data.finalState.2` to be that source. At this checkpoint the
-modified actual last Data shard and the actual final wrapper have not yet
-checked. A detached trial of the final wrapper with the command-transfer
-module also exceeded the 1,500 MB kernel cap; the detached sparse projection
-itself checked in full. None of these conditional results is a complete
+and the final theorem explicitly type-checks `CatLocale660Data.verified`
+against the complete shared output state `(1703936, source)` required by
+the checked `CatLocale660DataBridge.withData`. At this checkpoint the
+modified actual last Data shard and final theorem have not yet checked.
+A detached trial of a separate final-output projection wrapper with the
+command-transfer module exceeded the 1,500 MB kernel cap. That wrapper
+is omitted from the replay because the direct Data certificate argument
+already enforces the complete source-state equality; the detached sparse
+projection itself checked in full. The separate `CatLocale660.run0`,
+`run_model`, and `run_stable` audits remain required by the candidate
+checker. None of these conditional results is a complete
 canonical guest theorem or independent release receipt.

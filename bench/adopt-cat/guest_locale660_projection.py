@@ -183,22 +183,8 @@ emit(cns,[checked_mod,agreement_mod],cns,[f"open {ns}",
     """theorem project (m : Mem) (h : Models m source.get) : Models m target.get :=
   CatSnapshotTreeFilter.project m source target h tree treeValid treeRanges sparse (filterEq.trans sameReduced) checked""",
     "#print axioms project"])
-emit("CatLocale660FinalProjection",["CatLocale660Data","CatCommandModeledTransferCore",cns],
-     "CatLocale660FinalProjection",[f"open {ns}", """
-noncomputable section
-def model : Model := CatLocale660Data.finalState.2.get
--- The actual Data checkpoint must check the shared source representation.
-theorem actual : CatLocale660Data.finalState.2 = source := rfl
-theorem sameTarget : target = CatCommandModeledTransferCore.known := rfl
-theorem project (m : Mem) (h : Models m model) :
-    Models m CatCommandModeledTransferCore.known.get := by
-  rw [←sameTarget]
-  apply CatLocale660SparseProjection.project m
-  unfold model at h
-  rw [actual] at h
-  exact h
-#print axioms project
-end"""])
+# The final theorem consumes the actual Data certificate directly, at the
+# shared source state. No extra final projection wrapper is required.
 # Change only the representation of the final literal, never its data
 # validation. Its existing checkpoint and Data theorems must still check.
 data_part.write_text(f"import {ns}\n"+pattern.sub(

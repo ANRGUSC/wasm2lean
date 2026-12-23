@@ -2,8 +2,7 @@
    execution/data shard and the final model projection have passed.
    No whole-guest evidence until kernel and independent replay pass. -/
 import CatLocale660DataBridge
-import CatLocale660FinalProjection
-import CatLocale660
+import CatLocale660Data
 open Wasm2Lean Wasi
 namespace CatCanonicalCat
 set_option maxRecDepth 100000
@@ -21,7 +20,11 @@ theorem io (strict : Bool) (nan : NanChoice) (stdin : List UInt8)
     ∃ finalMem events, CatExport.command Coreutils.bytes strict nan budget stdin =
       some (.ok [] ⟨finalMem, [.i32 1048576#32, .i32 0#32],
         ⟨{catInitial stdin with stdin := [], stdout := stdin}, events⟩⟩) := by
-  exact CatLocale660DataBridge.withData strict nan stdin CatLocale660Data.verified budget enough
+  -- Check the actual Data certificate against the exact shared output state.
+  have data : CatGrowingCheckpoint.Checked 65536 CatLocale660Paths.t0
+      CatLocale660Paths.state0 (1703936, CatLocale660SparseParts.source) :=
+    CatLocale660Data.verified
+  exact CatLocale660DataBridge.withData strict nan stdin data budget enough
 #print axioms io
 end CatCanonicalCat
 #w2l_audit CatCanonicalCat

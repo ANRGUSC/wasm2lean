@@ -5,6 +5,7 @@ from pathlib import Path
 import json
 import re
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 import unittest
@@ -64,6 +65,49 @@ class Replay(unittest.TestCase):
         for bad in (b"", template + b"\n", template + b"#w2l_audit CatCanonicalCat\n"):
             with self.assertRaises(ValueError):
                 replay.final_source(bad)
+
+    def test_final_replay_consumes_actual_data_without_redundant_wrappers(self):
+        template = (HERE / "final-cat.lean.in").read_bytes()
+        rendered = replay.final_source(template).decode()
+        imports = set(re.findall(r"^import (\w+)$", rendered, re.M))
+        self.assertEqual(imports, {"CatLocale660Data", "CatLocale660DataBridge"})
+        self.assertIn("have data : CatGrowingCheckpoint.Checked 65536 CatLocale660Paths.t0", rendered)
+        self.assertIn("CatLocale660Paths.state0 (1703936, CatLocale660SparseParts.source) :=", rendered)
+        self.assertIn("CatLocale660Data.verified", rendered)
+        self.assertIn("CatLocale660DataBridge.withData strict nan stdin data budget enough", rendered)
+        hosted = (HERE / "check-locale660-hosted.sh").read_text()
+        self.assertNotIn("CatLocale660FinalProjection", hosted)
+        self.assertIn("lean -j 1 -o CatCanonicalCat.olean CatCanonicalCat.lean", hosted)
+        candidate = (HERE / "check-locale660-candidate.sh").read_text()
+        self.assertIn("check CatLocale660Data\n  check CatLocale660", candidate)
+        self.assertIn("('run0','run_model','run_stable')", candidate)
+        self.assertLess(candidate.index("locale660-projection-modules.txt"),
+                        candidate.index("check CatLocale660Data\n"))
+
+    def test_sparse_projection_manifest_precedes_actual_data(self):
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            data = out / "CatLocale660DataPart0.lean"
+            data.write_text("def state42 : Snapshot.State := (1703936,[(1047928,9,0xff0000000000006e65)])\n"
+                            "theorem original_validation : True := trivial\n")
+            (out / "CatLocale660Data.lean").write_text("def finalState : Snapshot.State := state42\n")
+            subprocess.run([sys.executable, str(HERE / "guest_locale660_projection.py"), str(out)],
+                           check=True, capture_output=True)
+            self.assertTrue(data.read_text().startswith("import CatLocale660SparseParts\n"))
+            self.assertIn("def state42 : Snapshot.State := (1703936,CatLocale660SparseParts.source)",
+                          data.read_text())
+            self.assertIn("theorem original_validation : True := trivial", data.read_text())
+            modules = (out / "locale660-projection-modules.txt").read_text().splitlines()
+            self.assertEqual(len(modules), len(set(modules)))
+            self.assertEqual(set(modules), {p.stem for p in out.glob("CatLocale660Sparse*.lean")})
+            self.assertEqual(modules[-1], "CatLocale660SparseProjection")
+            for i, mod in enumerate(modules):
+                source = (out / (mod + ".lean")).read_text()
+                for dep in re.findall(r"^import (CatLocale660Sparse\w+)$", source, re.M):
+                    self.assertIn(dep, modules[:i])
+            self.assertFalse((out / "CatLocale660FinalProjection.lean").exists())
+            self.assertIn("theorem project (m : Mem) (h : Models m source.get) : Models m target.get",
+                          (out / "CatLocale660SparseProjection.lean").read_text())
 
     @staticmethod
     def heap_fixture(directory):

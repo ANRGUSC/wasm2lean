@@ -5,13 +5,13 @@ on:
   pull_request:
     paths: ['.github/workflows/campaign3-wasi.yml', 'lean/Wasm2Lean/Wasi*.lean', 'lean/WasiMain.lean', 'lean/LinkMain.lean']
   push:
-    branches: ['campaign3/wasi-fidelity']
+    branches: ['campaign3/wasi-fidelity', 'campaign5/canonical-cat']
     paths: ['.github/workflows/campaign3-wasi.yml', 'lean/Wasm2Lean/Wasi*.lean', 'lean/WasiMain.lean', 'lean/LinkMain.lean']
 permissions:
   contents: read
 jobs:
   regression:
-    if: github.event_name != 'pull_request' || github.head_ref == 'campaign3/wasi-fidelity'
+    if: github.event_name != 'pull_request' || github.head_ref == 'campaign3/wasi-fidelity' || github.head_ref == 'campaign5/canonical-cat'
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     strategy:

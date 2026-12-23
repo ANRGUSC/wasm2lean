@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: false # let a started long replay collect its exact-revision evidence
 jobs:
   intake:
-    if: github.event_name != 'pull_request' || github.head_ref == 'campaign3/wasi-fidelity'
+    if: github.event_name != 'pull_request' || github.head_ref == 'campaign3/wasi-fidelity' || github.head_ref == 'campaign5/canonical-cat'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:

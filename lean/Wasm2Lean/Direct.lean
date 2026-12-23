@@ -281,7 +281,7 @@ def step : Instr → Env σ → Config σ → Res σ
     match c.stack with
     | _ :: stk => .ok ⟨stk, c.locals, c.store⟩
     | [] => .invalid
-  | .select => fun _ c =>
+  | .select _ => fun _ c =>
     match c.stack with
     | .i32 cnd :: v2 :: v1 :: stk =>
       (match selectV cnd v1 v2 with
@@ -720,7 +720,7 @@ mutual
     | .call _, env, c, k => plainStep_eq _ env c k
     | .callIndirect _ _, env, c, k => plainStep_eq _ env c k
     | .drop, env, c, k => plainStep_eq _ env c k
-    | .select, env, c, k => plainStep_eq _ env c k
+    | .select _, env, c, k => plainStep_eq _ env c k
     | .localGet _, env, c, k => plainStep_eq _ env c k
     | .localSet _, env, c, k => plainStep_eq _ env c k
     | .localTee _, env, c, k => plainStep_eq _ env c k

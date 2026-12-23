@@ -96,7 +96,8 @@ mutual
     | call (f : Nat)
     | callIndirect (ty : Nat) (table : Nat)
     | drop
-    | select
+    /-- the type written on a `select t`; validation needs it, execution does not -/
+    | select (ty : Option ValType := none)
     | localGet (i : Nat)
     | localSet (i : Nat)
     | localTee (i : Nat)
@@ -189,6 +190,8 @@ inductive SegMode
 structure Elem where
   mode : SegMode
   funcs : List (Option Nat)
+  /-- the type of the elements; validation needs it, execution does not -/
+  ty : ValType
   deriving DecidableEq, Inhabited
 
 structure Data where

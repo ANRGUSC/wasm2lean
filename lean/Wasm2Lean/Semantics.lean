@@ -525,7 +525,7 @@ def plainStep : Instr → Env σ → Config σ → Kont σ → FRes σ
     match c.stack with
     | _ :: stk => k (.ok ⟨stk, c.locals, c.store⟩)
     | [] => k .invalid
-  | .select => fun _ c k =>
+  | .select _ => fun _ c k =>
     match c.stack with
     | .i32 cnd :: v2 :: v1 :: stk =>
       (match selectV cnd v1 v2 with

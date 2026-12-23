@@ -308,7 +308,7 @@ class FuncLifter:
         if op == 'call': return '.call %d' % ins[1]
         if op == 'call_indirect': return '.callIndirect %d %d' % (ins[1], ins[2])
         if op == 'drop': return '.drop'
-        if op == 'select': return '.select'
+        if op == 'select': return '.select' if len(ins) == 1 else '.select (some .%s)' % ins[1]
         if op == 'local.get': return '.localGet %d' % ins[1]
         if op == 'local.set': return '.localSet %d' % ins[1]
         if op == 'local.tee': return '.localTee %d' % ins[1]
@@ -1402,8 +1402,8 @@ class ModuleLifter:
         if sid == 7:
             return ['⟨%s, %d, %d⟩' % (nat_list(n), k, i) for n, k, i in m.exports]
         if sid == 9:
-            return ['⟨%s, [%s]⟩' % (self.seg_mode(mode), ', '.join('none' if f is None else 'some %d' % f for f in fs))
-                    for mode, fs in m.elems]
+            return ['⟨%s, [%s], .%s⟩' % (self.seg_mode(mode), ', '.join('none' if f is None else 'some %d' % f for f in fs), t)
+                    for (mode, fs), t in zip(m.elems, m.elem_types)]
         raise KeyError(sid)
 
     # ---------- the file ----------
@@ -1533,7 +1533,7 @@ class ModuleLifter:
                     sub.append(('eval', p0, r.p, 'some %d' % f))
                 self.vec_cert(out, e + '.v', e + '.fs', 'Option Nat', 'Decode.funcIdxOpt',
                               ei['expr_end'], ei['count_end'], b, len(fs), sub)
-                term = '⟨%s, %s.fs⟩' % (self.seg_mode(mode), e)
+                term = '⟨%s, %s.fs, .funcref⟩' % (self.seg_mode(mode), e)
                 out.append('theorem %s.r : Decode.Reads file Decode.elem %d %d %s := by kernel_exact (Decode.Reads.elem_idx %s %s.v.r)'
                            % (e, a, b, term, leaf('Decode.elemHdr', a, ei['expr_end'], '(%s, false)' % self.seg_mode(mode)), e))
                 items.append(('fact', a, b, term, e + '.r'))

@@ -23,7 +23,7 @@ Outcome of a command: pass, fail, or skip with a reason.  The only skip reasons 
   * `nosem`             execution reached an instruction that is decoded but has no
                          semantics yet (the semantics itself reports this);
   * `nolink`            instantiation needs something the runner does not provide yet;
-  * `novalidator`       `assert_invalid` while no validator exists;
+  * `validator:<what>`  `assert_invalid` on a module that uses something the validator does not cover;
   * `dep`               the module the command refers to was skipped.
 Everything else must pass.  Results: bench/results/<name>/spec.json and SPEC_TABLE.md.
 """
@@ -342,6 +342,7 @@ def run_file(wast, workroot, cps, timeout, link=None):
             return
         slot_state[s] = None
         entry.update(first=emit('module %d %s' % (s, path)), slot=s, scope=sc)
+        entry['check'] = emit('validate %s' % path)       # a module in scope is valid: the validator has to agree
 
     for c in cmds:
         t = c['type']
@@ -407,8 +408,10 @@ def run_file(wast, workroot, cps, timeout, link=None):
                 e['skip'] = 'text'
                 continue
             e['text'] = c.get('text')
-            if t in ('assert_malformed', 'assert_invalid'):
+            if t == 'assert_malformed':
                 e['first'] = emit('decode %s' % path)
+            elif t == 'assert_invalid':
+                e['first'] = emit('validate %s' % path)
             else:
                 sc = scope_of(path)
                 s = new_slot()
@@ -538,10 +541,10 @@ def run_file(wast, workroot, cps, timeout, link=None):
             elif t == 'assert_invalid':
                 if g == 'decode-failed':
                     st, why = 'pass', 'rejected by the decoder'
-                elif g == 'invalid':
+                elif g.startswith('invalid'):
                     st, why = 'pass', 'rejected by the validator'
-                elif g == 'decoded':
-                    st, why = 'skip', 'novalidator'
+                elif g.startswith('unknown'):
+                    st, why = 'skip', 'validator:' + g[8:]
             elif t == 'assert_unlinkable':
                 if g.startswith('unlinkable'):
                     st = 'pass'
@@ -553,6 +556,16 @@ def run_file(wast, workroot, cps, timeout, link=None):
                 elif g.startswith('nolink') or g == 'decode-failed':
                     st, why = 'skip', 'nolink'
                     unknown_effects(e)    # a failed instantiation may leave writes in shared state
+        if 'check' in e:
+            v = got(e['check'])
+            if v.startswith('unknown'):
+                res.setdefault('validator_unknown', []).append(v[8:])
+            elif v == 'decode-failed':
+                pass        # not decodable: counted where the module is instantiated (`refused`)
+            elif v != 'valid':
+                st, why = 'fail', 'the validator rejects a valid module: ' + v
+            else:
+                res['validated'] = res.get('validated', 0) + 1
         res['commands'].append({'kind': e['kind'], 'line': e['line'], 'status': st, 'why': why,
                                 'text': e.get('text')})
     return res
@@ -652,6 +665,7 @@ def main():
                 why[x['why']] = why.get(x['why'], 0) + 1
         compact.append({'file': r['file'], 'error': r.get('error'), 'counts': c, 'skips': why,
                         'registers': r.get('registers', 0),
+                        'validated': r.get('validated', 0), 'validator_unknown': r.get('validator_unknown', []),
                         'failures': [x for x in r['commands'] if x['status'] == 'fail']})
     json.dump({'run': name, 'commit': rev, 'suite': SUITE_COMMIT, 'scope': SCOPE, 'cps': a.cps, 'link': a.link,
                'total': tot, 'files': compact}, open(os.path.join(outdir, 'spec.json'), 'w'), indent=0)

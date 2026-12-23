@@ -1,0 +1,83 @@
+{
+ "run": "c6-validate-fuzz",
+ "seed": 7,
+ "features": "wasm2,tail-call,extended-const",
+ "seeds": 952,
+ "tally": {
+  "seed: valid, wasm-tools valid": 952,
+  "mutant: invalid, wasm-tools rejected": 37701,
+  "mutant: valid, wasm-tools valid": 22850,
+  "mutant: decode-failed, wasm-tools rejected": 33608,
+  "mutant: unchanged": 5321,
+  "mutant: unknown, wasm-tools rejected": 519,
+  "mutant: valid, wasm-tools rejected": 1
+ },
+ "kinds": {
+  "op": 31803,
+  "imm+op": 19856,
+  "byte+imm+op": 2011,
+  "imm": 30694,
+  "byte+op": 2981,
+  "byte": 4954,
+  "byte+imm": 2380
+ },
+ "unknown": {
+  "relaxed SIMD": 310,
+  "export kind": 206,
+  "instruction 254/3": 1,
+  "instruction 254/1": 1,
+  "reference type": 1
+ },
+ "reasons": {
+  "type mismatch": 17657,
+  "alignment must not be larger than natural": 2589,
+  "unknown local 127": 868,
+  "unknown local 4": 662,
+  "unknown local 3": 629,
+  "unknown local 126": 622,
+  "unknown local 27": 576,
+  "unknown local 26": 567,
+  "unknown local 15": 559,
+  "immutable global": 483,
+  "unknown local 11": 481,
+  "unknown global 2": 404,
+  "unknown global 3": 324,
+  "unknown local 125": 323,
+  "invalid lane index": 310,
+  "constant expression required": 307,
+  "unknown label 3": 302,
+  "unknown local 2": 280,
+  "unknown local 5": 280,
+  "unknown label 2": 249,
+  "unknown global 4": 244,
+  "unknown global 1": 230,
+  "unknown local 6": 194,
+  "unknown label 4": 192,
+  "size minimum must not be greater than maximum": 178,
+  "unknown label 1": 176,
+  "unknown label 15": 161,
+  "unknown type 127": 155,
+  "unknown label 11": 143,
+  "unknown label 126": 143,
+  "unknown label 127": 143,
+  "unknown label 26": 142,
+  "unknown global 11": 142,
+  "unknown global 15": 141,
+  "unknown local 1": 141,
+  "unknown type 126": 139,
+  "unknown global 27": 137,
+  "unknown label 27": 136,
+  "unknown label 5": 136,
+  "unknown global 5": 133
+ },
+ "disagreements": [
+  {
+   "file": "d00000.wasm",
+   "from": "bench/build/wat/w_select__wat.wasm",
+   "how": "imm+op",
+   "lean": "valid",
+   "wasm-tools": "rejected error: func 1 failed to validate Caused by: 0: type mismatch: expected f64, found i64 (at offset 0x4e)"
+  }
+ ],
+ "n_disagreements": 1
+}

@@ -28,6 +28,8 @@ class Step:
     before: State
     after: State = None
     operations: list = field(default_factory=list)
+    copies: list = field(default_factory=list)
+    numerics: list = field(default_factory=list)
 
 
 @dataclass
@@ -231,6 +233,7 @@ class Guest:
                     elif a[1] == "popcnt": stack.append(v.bit_count())
                     elif a[1] in ("ext8s", "ext16s", "ext32s"): stack.append(signed(v % (1 << int(a[1][3:-1])), int(a[1][3:-1])) % (1 << w))
                     else: raise ValueError((op,a))
+                    step.numerics.append((w,a[1],v,stack[-1]))
                 elif op == "cvt":
                     v = stack.pop()
                     conv = {"wrapI64":lambda v: v&0xffffffff,
@@ -246,8 +249,11 @@ class Guest:
                     self.write(step,width(a[0]),addr,val)
                 elif op == "memory.copy":
                     n,src,dst = stack.pop(),stack.pop(),stack.pop()
+                    assert src+n<=len(self.memory) and dst+n<=len(self.memory)
+                    begin=len(step.operations)
                     data = [self.read(step,8,src+i) for i in range(n)]
                     for i,v in enumerate(data): self.write(step,8,dst+i,v)
+                    step.copies.append((begin,dst,src,data))
                 elif op == "memory.fill":
                     n,v,dst = stack.pop(),stack.pop(),stack.pop()
                     for i in range(n): self.write(step,8,dst+i,v)

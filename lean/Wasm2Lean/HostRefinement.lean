@@ -133,7 +133,7 @@ macro "stk3 " s:ident : tactic =>
 /-- Instructions without calls commute with the world mapping. This proof
     deliberately covers traps, exits and unsupported opcodes as well. -/
 theorem step_related
-    (ha : hostA.indirect = none) (hb : hostB.indirect = none) (hn : hostA.nan = hostB.nan)
+    (ha : hostA.indirect = none) (hb : hostB.indirect = none) (hn : hostA.nan = hostB.nan) (hinst : hostA.inst = hostB.inst)
     (hi : ∀ f args st, CallRelated φ (hostCallD hostA f args st)
         (hostCallD hostB f args (mapStore φ st)))
     (hc : ∀ f args st, CallRelated φ (callA f args st) (callB f args (mapStore φ st)))
@@ -201,10 +201,28 @@ theorem step_related
     · apply related_of_map; (refine Eq.trans ?_ (fopK_comm (mapRes φ) _ _ _ _ _ _); rfl)
     · trivial
   | other opc sub imms =>
-    simp only [step, mapConfig, hn]
+    simp only [step, mapConfig, hn, hinst]
     split
     · apply related_of_map; (refine Eq.trans ?_ (fopK_comm (mapRes φ) _ _ _ _ _ _); rfl)
-    · trivial
+    · split
+      · simp only [vopD_eq, mapStore]
+        apply related_of_map
+        refine Eq.trans ?_ (vopK_comm (mapRes φ) _ _ _ _ _ _ _ _)
+        rfl
+      · split
+        · rename_i o _
+          have tableStep :
+              (match TOp.sig m o with
+               | some ft => callD EB ft (tableFn EB o) stack locals (mapStore φ st)
+               | none => Res.invalid) =
+              mapRes φ (match TOp.sig m o with
+               | some ft => callD EA ft (tableFn EA o) stack locals st
+               | none => Res.invalid) := by
+            cases TOp.sig m o <;> simp only [mapRes, callD_eq, tableFn, ha, hb, callRetK]
+          apply related_of_map
+          rw [← refK_comm (mapRes φ)]
+          exact congrArg (refK hostB.inst o stack (fun stk => Res.ok ⟨stk, locals, mapStore φ st⟩) .invalid) tableStep
+        · trivial
   | iunop w op => cases w <;> stk1 stack <;> first | rfl | exact True.intro
   | ieqz w => cases w <;> stk1 stack <;> first | rfl | exact True.intro
   | irelop w op => cases w <;> stk2 stack <;> first | rfl | exact True.intro
@@ -214,35 +232,35 @@ theorem step_related
 
 mutual
 theorem exec_related
-    (ha : hostA.indirect = none) (hb : hostB.indirect = none) (hn : hostA.nan = hostB.nan)
+    (ha : hostA.indirect = none) (hb : hostB.indirect = none) (hn : hostA.nan = hostB.nan) (hinst : hostA.inst = hostB.inst)
     (hi : ∀ f args st, CallRelated φ (hostCallD hostA f args st)
         (hostCallD hostB f args (mapStore φ st)))
     (hc : ∀ f args st, CallRelated φ (callA f args st) (callB f args (mapStore φ st))) :
     ∀ is c, Related φ (exec is EA c) (exec is EB (mapConfig φ c))
   | .nil, _ => rfl
   | .cons i is, c => by
-    have hr := instr_related ha hb hn hi hc i c
+    have hr := instr_related ha hb hn hinst hi hc i c
     simp only [exec]
     cases h : execInstr i EA c with
     | ok c' =>
       rw [h] at hr; simp only [Related] at hr; rw [hr]
-      exact exec_related ha hb hn hi hc is c'
+      exact exec_related ha hb hn hinst hi hc is c'
     | br l c' => rw [h] at hr; simp only [Related] at hr; rw [hr]; rfl
     | ret c' => rw [h] at hr; simp only [Related] at hr; rw [hr]; rfl
     | _ => trivial
 
 theorem instr_related
-    (ha : hostA.indirect = none) (hb : hostB.indirect = none) (hn : hostA.nan = hostB.nan)
+    (ha : hostA.indirect = none) (hb : hostB.indirect = none) (hn : hostA.nan = hostB.nan) (hinst : hostA.inst = hostB.inst)
     (hi : ∀ f args st, CallRelated φ (hostCallD hostA f args st)
         (hostCallD hostB f args (mapStore φ st)))
     (hc : ∀ f args st, CallRelated φ (callA f args st) (callB f args (mapStore φ st))) :
     ∀ i c, Related φ (execInstr i EA c) (execInstr i EB (mapConfig φ c))
   | .block bt body, c => by
     simp only [execInstr]
-    exact block_related φ _ _ (exec_related ha hb hn hi hc body _)
+    exact block_related φ _ _ (exec_related ha hb hn hinst hi hc body _)
   | .loop bt body, c => by
     simp only [execInstr]
-    exact loop_related φ _ _ (exec_related ha hb hn hi hc body) _ _ _ fuel _
+    exact loop_related φ _ _ (exec_related ha hb hn hinst hi hc body) _ _ _ fuel _
   | .ite bt thn els, c => by
     cases hs : c.stack with
     | nil => simp [execInstr, hs, Related]
@@ -251,17 +269,17 @@ theorem instr_related
       | i32 n =>
         simp only [execInstr, mapConfig, hs]
         cases I32.isZero n
-        · exact block_related φ _ _ (exec_related ha hb hn hi hc thn _)
-        · exact block_related φ _ _ (exec_related ha hb hn hi hc els _)
+        · exact block_related φ _ _ (exec_related ha hb hn hinst hi hc thn _)
+        · exact block_related φ _ _ (exec_related ha hb hn hinst hi hc els _)
       | _ => simp [execInstr, hs, Related]
   | .unreachable, c | .nop, c | .br _, c | .brIf _, c | .brTable _ _, c | .ret, c
-  | .drop, c | .select, c | .localGet _, c | .localSet _, c | .localTee _, c
+  | .drop, c | .select _, c | .localGet _, c | .localSet _, c | .localTee _, c
   | .globalGet _, c | .globalSet _, c | .load _ _ _, c | .store _ _ _, c
   | .memorySize, c | .memoryGrow, c | .memoryCopy, c | .memoryFill, c | .i32Const _, c
   | .i64Const _, c | .f32Const _, c | .f64Const _, c | .fnum _, c | .other _ _ _, c
   | .iunop _ _, c | .ibinop _ _, c | .ieqz _, c | .irelop _ _, c | .cvt _, c
   | .call _, c | .callIndirect _ _, c =>
-    step_related φ m hostA hostB fuel callA callB ha hb hn hi hc _ c
+    step_related φ m hostA hostB fuel callA callB ha hb hn hinst hi hc _ c
 end
 end
 
@@ -274,7 +292,7 @@ theorem finish_related (φ : World σ → World τ) (n : Nat) {a : Res σ} {b : 
   | _ => exact True.intro
 
 theorem invokeD_related (φ : World σ → World τ) (m : Module) (hostA : Host σ) (hostB : Host τ)
-    (ha : hostA.indirect = none) (hb : hostB.indirect = none) (hn : hostA.nan = hostB.nan)
+    (ha : hostA.indirect = none) (hb : hostB.indirect = none) (hn : hostA.nan = hostB.nan) (hinst : hostA.inst = hostB.inst)
     (hi : ∀ f args st, CallRelated φ (hostCallD hostA f args st)
         (hostCallD hostB f args (mapStore φ st))) :
     ∀ fuel f args st, CallRelated φ (invokeD hostA fuel m f args st)
@@ -286,22 +304,22 @@ theorem invokeD_related (φ : World σ → World τ) (m : Module) (hostA : Host 
     · exact hi f args st
     · split
       · rename_i fn _
-        exact finish_related φ _ (exec_related φ m hostA hostB fuel _ _ ha hb hn hi
-          (invokeD_related φ m hostA hostB ha hb hn hi fuel) fn.body _)
+        exact finish_related φ _ (exec_related φ m hostA hostB fuel _ _ ha hb hn hinst hi
+          (invokeD_related φ m hostA hostB ha hb hn hinst hi fuel) fn.body _)
       · trivial
 
 /-- A restricted interpreter run returning normally transfers its entire
     guest store to the richer host. The host state and event trace transform
     according to the specified world map. -/
 theorem invoke_ok (φ : World σ → World τ) (m : Module) (hostA : Host σ) (hostB : Host τ)
-    (ha : hostA.indirect = none) (hb : hostB.indirect = none) (hn : hostA.nan = hostB.nan)
+    (ha : hostA.indirect = none) (hb : hostB.indirect = none) (hn : hostA.nan = hostB.nan) (hinst : hostA.inst = hostB.inst)
     (hi : ∀ f args st, CallRelated φ (hostCallD hostA f args st)
         (hostCallD hostB f args (mapStore φ st)))
     (fuel f : Nat) (args vals : List Value) (st out : Store σ)
     (ok : invoke hostA fuel m f args st = .ok vals out) :
     invoke hostB fuel m f args (mapStore φ st) = .ok vals (mapStore φ out) := by
   simp only [invoke_eq] at ok ⊢
-  have hr := invokeD_related φ m hostA hostB ha hb hn hi fuel f args st
+  have hr := invokeD_related φ m hostA hostB ha hb hn hinst hi fuel f args st
   rw [ok] at hr
   exact hr
 

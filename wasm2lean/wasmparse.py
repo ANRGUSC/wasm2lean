@@ -130,8 +130,10 @@ def plain(op, r):
     if op == 0x1A: return ('drop',)
     if op == 0x1B: return ('select',)
     if op == 0x1C:
-        r.vec(valtype)
-        return ('select',)
+        ts = r.vec(valtype)
+        if len(ts) != 1:
+            raise ParseError('select with other than one result type')
+        return ('select', ts[0])
     if op == 0x20: return ('local.get', r.u())
     if op == 0x21: return ('local.set', r.u())
     if op == 0x22: return ('local.tee', r.u())
@@ -283,6 +285,7 @@ class Module:
     exports: list = field(default_factory=list)     # (name, kind, idx)
     start: object = None
     elems: list = field(default_factory=list)       # (mode, funcs)
+    elem_types: list = field(default_factory=list)  # 'funcref' or 'externref', one per segment
     datas: list = field(default_factory=list)       # (mode, bytes)
     data_count: object = None
     func_names: dict = field(default_factory=dict)  # from the name section (informational)
@@ -303,6 +306,10 @@ class Module:
     @property
     def global_types(self):
         return self.imported_global_types + [g[0] for g in self.globals]
+
+    @property
+    def table_types(self):
+        return [d[1] for (_, _, d) in self.imports if d[0] == 'table'] + [t[0] for t in self.tables]
 
     def func_type(self, f):
         imp = self.imported_func_types
@@ -411,9 +418,14 @@ def parse(data: bytes) -> Module:
         elif sid == 9:
             einfo = sec['elem'] = []
 
+            def reftype(q):
+                if q.byte() == 0x6F:
+                    m.elem_types[-1] = 'externref'
+
             def elem(q):
                 flag = q.u()
                 fe = q.p
+                m.elem_types.append('funcref')
                 if flag == 0:
                     off = expr(q)
                     ee = q.p
@@ -429,9 +441,9 @@ def parse(data: bytes) -> Module:
                 if flag == 4:
                     off = expr(q); return (('active', 0, off), q.vec(elem_expr))
                 if flag in (5, 7):
-                    q.byte(); return (('passive',) if flag == 5 else ('declarative',), q.vec(elem_expr))
+                    reftype(q); return (('passive',) if flag == 5 else ('declarative',), q.vec(elem_expr))
                 if flag == 6:
-                    t = q.u(); off = expr(q); q.byte()
+                    t = q.u(); off = expr(q); reftype(q)
                     return (('active', t, off), q.vec(elem_expr))
                 raise ParseError('bad elem flag')
             m.elems, sec['count_end'], sec['items'] = vec_sp(s, elem)

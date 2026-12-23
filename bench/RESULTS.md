@@ -1376,14 +1376,17 @@ held-out entries and step coverage before combining the results.
 
 #### Semantics and independent checking
 
-- The official suite skips unsupported features with reasons. The missing
-  features include SIMD and `v128`, threads and atomics, exception handling,
+- The official suite skips unsupported features with reasons. (SIMD was added later:
+  see [Campaign 6](CAMPAIGN6.md).) The missing features at this point include SIMD
+  and `v128`, threads and atomics, exception handling,
   GC, typed function references, memory64, multiple memories, tail calls,
   extended constant expressions and most reference types.
 - The core model lacks `memory.init`, `data.drop`, `elem.drop`, the table
   instructions `get`, `set`, `grow`, `size`, `fill`, `copy` and `init`, and
-  `externref` tables. Decoding alone provides no execution guarantee.
-- No validator covers the 2,265 `assert_invalid` commands. NaN payloads
+  `externref` tables. Decoding alone provides no execution guarantee. (Added later, with
+  extended constant expressions: see [Campaign 6](CAMPAIGN6.md).)
+- No validator covers the 2,265 `assert_invalid` commands (added later, see
+  [Campaign 6](CAMPAIGN6.md)). NaN payloads
   have only the constraints of the host-oracle model. The CPS executable
   copies memory on each store. The direct interpreter writes in place.
 - Independent checking covers four environments, the tutorial and three

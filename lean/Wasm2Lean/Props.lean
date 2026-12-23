@@ -263,6 +263,8 @@ theorem MemView.write32_congr {m m' : MemView} {a a' : Nat} {v v' : BitVec 32}
     (hm : m = m') (ha : a = a') (hv : v = v') : m.write32 a v = m'.write32 a' v' := by subst hm ha hv; rfl
 theorem MemView.write64_congr {m m' : MemView} {a a' : Nat} {v v' : BitVec 64}
     (hm : m = m') (ha : a = a') (hv : v = v') : m.write64 a v = m'.write64 a' v' := by subst hm ha hv; rfl
+theorem MemView.write128_congr {m m' : MemView} {a a' : Nat} {v v' : BitVec 128}
+    (hm : m = m') (ha : a = a') (hv : v = v') : m.write128 a v = m'.write128 a' v' := by subst hm ha hv; rfl
 theorem MemView.grown_congr {m m' : MemView} {n n' : Nat} (hm : m = m') (hn : n = n') : m.grown n = m'.grown n' := by
   subst hm hn; rfl
 
@@ -567,6 +569,11 @@ theorem Mem.hasData.read64 {m : Mem} {off n v : Nat} (h : m.hasData off n v) (a 
     m.read64 a = BitVec.ofNat 64 (v / 256 ^ (a - off) % 256 ^ 8) := by
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hs
   simp only [Mem.read64, h.readN 8 a hs.1 hs.2]
+theorem Mem.hasData.read128 {m : Mem} {off n v : Nat} (h : m.hasData off n v) (a : Nat)
+    (hs : (decide (off ≤ a) && decide (a + 16 ≤ off + n)) = true) :
+    m.read128 a = BitVec.ofNat 128 (v / 256 ^ (a - off) % 256 ^ 16) := by
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hs
+  simp only [Mem.read128, h.readN 16 a hs.1 hs.2]
 
 theorem I32.isIdx_true_iff (v : BitVec 32) (j : Nat) (h : j < 4294967296) :
     (I32.isIdx v j = true) = (v = BitVec.ofNat 32 j) := by
@@ -625,6 +632,7 @@ elab "w2l_data" : tactic => do
     lemmas := lemmas.push (← `(Lean.Parser.Tactic.simpLemma| Mem.hasData.read16 $h))
     lemmas := lemmas.push (← `(Lean.Parser.Tactic.simpLemma| Mem.hasData.read32 $h))
     lemmas := lemmas.push (← `(Lean.Parser.Tactic.simpLemma| Mem.hasData.read64 $h))
+    lemmas := lemmas.push (← `(Lean.Parser.Tactic.simpLemma| Mem.hasData.read128 $h))
   evalTactic (← `(tactic|
     all_goals (simp (config := { failIfUnchanged := false }) (disch := w2l_closed_decide) only
       [w2l_bv, $lemmas,*, Nat.reducePow, Nat.reduceDiv,
@@ -656,7 +664,7 @@ macro "w2l_equiv_leaf0" : tactic =>
       | (exfalso; w2l_clear_sep; omega)
       | w2l_contra_comm
       | (simp (config := { failIfUnchanged := false }) only [FObs.ok.injEq, FObs.trap.injEq, FObs.exit.injEq,
-           List.cons.injEq, Value.i32.injEq, Value.i64.injEq, Value.f32.injEq, Value.f64.injEq,
+           List.cons.injEq, Value.i32.injEq, Value.i64.injEq, Value.f32.injEq, Value.f64.injEq, Value.v128.injEq,
            and_true, true_and, reduceCtorEq] at *
          w2l_clear_nat
          simp (config := { failIfUnchanged := false }) only [w2l_bv, I32.isIdx_bv', Nat.reduceLT, decide_true, Bool.true_and] at *
@@ -691,6 +699,7 @@ open Lean Elab Tactic Meta
 def mvCongr : List (Name × Name) :=
   [(`Wasm2Lean.MemView.write8, ``MemView.write8_congr), (`Wasm2Lean.MemView.write16, ``MemView.write16_congr),
    (`Wasm2Lean.MemView.write32, ``MemView.write32_congr), (`Wasm2Lean.MemView.write64, ``MemView.write64_congr),
+   (`Wasm2Lean.MemView.write128, ``MemView.write128_congr),
    (`Wasm2Lean.MemView.grown, ``MemView.grown_congr)]
 end PropsImpl
 
@@ -744,7 +753,7 @@ macro "w2l_state_leaf0" : tactic =>
       | (exfalso; w2l_clear_sep; omega)
       | w2l_contra_comm
       | (simp (config := { failIfUnchanged := false }) only [FState.ok.injEq, FState.trap.injEq, FState.exit.injEq,
-           List.cons.injEq, Value.i32.injEq, Value.i64.injEq, Value.f32.injEq, Value.f64.injEq,
+           List.cons.injEq, Value.i32.injEq, Value.i64.injEq, Value.f32.injEq, Value.f64.injEq, Value.v128.injEq,
            and_true, true_and, reduceCtorEq]
          repeat (refine And.intro ?_ ?_)
          all_goals w2l_part_eq)

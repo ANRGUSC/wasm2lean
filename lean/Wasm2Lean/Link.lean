@@ -47,9 +47,16 @@
   initialisers, element and data segments in order, start functions, instance by
   instance).
 
-  Limits of this model, each reported and never guessed: tables are written by
-  element segments at instantiation only (no `table.set` / `table.grow` at run time);
-  an import whose module name is no instance's is bound to the outside (a function to
+  The instructions that read or write tables and segments (`table.get`, `table.grow`,
+  `table.init`, `memory.init`, `elem.drop`, …) act on the program state too: `tableOp`,
+  behind `Host.table`.  An active or declarative segment counts as dropped from the start.
+  An instance whose code has none of these instructions, and whose table 0 is out of
+  reach of the others, keeps the static table.
+
+  `table.grow` is allowed to fail for want of room; here it fails beyond 10,000,000
+  entries and otherwise only when the maximum of the table is exceeded.
+
+  Limits of this model, each reported and never guessed: an import whose module name is no instance's is bound to the outside (a function to
   `ext`, a memory, table or global to a fresh, zeroed one); the limits an import is
   matched against are the declared ones (`link` is static).
 
@@ -84,7 +91,8 @@ structure Inst where
   /-- the addresses of its tables: the whole table index space -/
   tables : List Nat
   /-- table 0 is defined by the module, written only by its own element segments at
-      constant offsets, and no other instance can reach it -/
+      constant offsets, no other instance can reach it, and the code of the module has no
+      instruction on tables or segments -/
   privTable : Bool
   deriving DecidableEq
 
@@ -236,6 +244,19 @@ def mergeGlobals (m : Module) (globals : List Nat) : Module :=
 /-- the module has a table import -/
 def importsTable (m : Module) : Bool := m.imports.any fun i => match i.desc with | .table _ _ => true | _ => false
 
+mutual
+  /-- the code has an instruction that only the owner of the tables can carry out -/
+  def usesTables : Instrs → Bool
+    | .nil => false
+    | .cons i is => usesTablesI i || usesTables is
+  def usesTablesI : Instr → Bool
+    | .block _ b => usesTables b
+    | .loop _ b => usesTables b
+    | .ite _ t e => usesTables t || usesTables e
+    | .other opc sub imms => match TOp.ofOther opc sub imms with | some o => !o.pure | none => false
+    | _ => false
+end
+
 /-- place instance `i`: bind its imports, then allocate what it defines -/
 def place (done : List (List Nat × Inst)) (i : Nat) (m : Module) (lm : List Limits) (lg : List ValType) (lt : List Limits) :
     Except LinkError (Inst × List Limits × List ValType × List Limits) :=
@@ -249,7 +270,7 @@ def place (done : List (List Nat × Inst)) (i : Nat) (m : Module) (lm : List Lim
       | none, [] => (none, a.lmems)
     let globals := a.globals ++ (List.range m.globals.length).map (a.lglobals.length + ·)
     let tables := a.tables ++ (List.range m.tables.length).map (a.ltables.length + ·)
-    .ok (⟨mergeGlobals m globals, a.funcs, mem, globals, tables, !importsTable m && m.staticTable⟩,
+    .ok (⟨mergeGlobals m globals, a.funcs, mem, globals, tables, !importsTable m && m.staticTable && !m.funcs.any fun f => usesTables f.body⟩,
          lm', a.lglobals ++ m.globals.map (·.type), a.ltables ++ m.tables.map (·.lim))
 
 def placeAll : List (List Nat × Module) → List (List Nat × Inst) → List Limits → List ValType → List Limits →
@@ -291,6 +312,10 @@ structure PState (σ : Type) where
   hs : σ
   /-- the calls to the outside, newest first -/
   trace : List XEvent
+  /-- per table address: the largest size it may grow to -/
+  tmax : List Nat := []
+  /-- segments dropped at run time: instance, `true` for an element segment, index -/
+  dropped : List (Nat × Bool × Nat) := []
 
 def emptyMem : Mem := ⟨ByteArray.empty, 0⟩
 
@@ -343,6 +368,97 @@ def enter (it jt : Inst) (mem : Mem) (globals : List Value) (ps : PState σ) : S
   match checkout jt (commit it mem globals ps) with
   | (m, gs, ps') => ⟨m, gs, ⟨ps', []⟩⟩
 
+/-! ### instructions on tables and segments -/
+
+/-- the largest table this model grows to, when the table declares no smaller maximum -/
+def tableCap : Nat := 10000000
+
+/-- a reference as a value of the element type of table `t` of `it` -/
+def refVal (it : Inst) (t : Nat) (r : Ref) : Value :=
+  match tableDecl it.mod t with
+  | some (.externref, _) => .externref r
+  | _ => .funcref r
+
+def valRef : Value → Option Ref
+  | .funcref r | .externref r => some r
+  | _ => none
+
+/-- what is left of element segment `e` of instance `i`: only a passive one, until it is dropped -/
+def liveElems (it : Inst) (i : Nat) (ps : PState σ) (e : Nat) : Option (List Ref) :=
+  match it.mod.elems[e]? with
+  | none => none
+  | some s =>
+    if s.mode = .passive ∧ (i, true, e) ∉ ps.dropped then some (s.funcs.map fun f => f.map fun x => (i, x))
+    else some []
+
+/-- what is left of data segment `d` of instance `i` -/
+def liveData (it : Inst) (i : Nat) (ps : PState σ) (d : Nat) : Option (List Nat) :=
+  match it.mod.datas[d]? with
+  | none => none
+  | some s => if s.mode = .passive ∧ (i, false, d) ∉ ps.dropped then some s.bytes else some []
+
+/-- `xs` over the entries of `t` from `o` on -/
+def overwrite (t : List Ref) (o : Nat) (xs : List Ref) : List Ref := t.take o ++ xs ++ t.drop (o + xs.length)
+
+/-- `b` with the bytes `xs` from `o` on -/
+def writeData (b : ByteArray) (o : Nat) : List Nat → ByteArray
+  | [] => b
+  | x :: r => writeData (b.set! o (UInt8.ofNat x)) (o + 1) r
+
+/-- Carry out `o` for instance `it`, number `i`, with operands `args` (first operand first).
+    The bounds of an operation on a range are checked before anything is written. -/
+def tableOp (it : Inst) (i : Nat) (o : TOp) (args : List Value) (mem : Mem) (globals : List Value) (ps : PState σ) :
+    HRes (PState σ) :=
+  let table (t : Nat) (f : Nat → List Ref → HRes (PState σ)) : HRes (PState σ) :=
+    match it.tables[t]? with
+    | some a => f a (ps.tables.getD a [])
+    | none => .invalid
+  let put (a : Nat) (t : List Ref) : PState σ := { ps with tables := ps.tables.set a t }
+  match o, args with
+  | .tableGet t, [.i32 x] => table t fun _ es =>
+    match es[x.toNat]? with
+    | some r => .ok [refVal it t r] mem globals ps
+    | none => .trap mem globals ps
+  | .tableSet t, [.i32 x, v] => table t fun a es =>
+    match valRef v with
+    | none => .invalid
+    | some r => if x.toNat < es.length then .ok [] mem globals (put a (es.set x.toNat r)) else .trap mem globals ps
+  | .tableSize t, [] => table t fun _ es => .ok [.i32 (BitVec.ofNat 32 es.length)] mem globals ps
+  | .tableGrow t, [v, .i32 n] => table t fun a es =>
+    match valRef v with
+    | none => .invalid
+    | some r =>
+      if es.length + n.toNat ≤ min tableCap (ps.tmax.getD a tableCap) then
+        .ok [.i32 (BitVec.ofNat 32 es.length)] mem globals (put a (es ++ List.replicate n.toNat r))
+      else .ok [.i32 (-1#32)] mem globals ps
+  | .tableFill t, [.i32 d, v, .i32 n] => table t fun a es =>
+    match valRef v with
+    | none => .invalid
+    | some r =>
+      if d.toNat + n.toNat ≤ es.length then .ok [] mem globals (put a (overwrite es d.toNat (List.replicate n.toNat r)))
+      else .trap mem globals ps
+  | .tableCopy t u, [.i32 d, .i32 s, .i32 n] => table t fun a es => table u fun _ us =>
+    if s.toNat + n.toNat ≤ us.length ∧ d.toNat + n.toNat ≤ es.length then
+      .ok [] mem globals (put a (overwrite es d.toNat ((us.drop s.toNat).take n.toNat)))
+    else .trap mem globals ps
+  | .tableInit e t, [.i32 d, .i32 s, .i32 n] => table t fun a es =>
+    match liveElems it i ps e with
+    | none => .invalid
+    | some xs =>
+      if s.toNat + n.toNat ≤ xs.length ∧ d.toNat + n.toNat ≤ es.length then
+        .ok [] mem globals (put a (overwrite es d.toNat ((xs.drop s.toNat).take n.toNat)))
+      else .trap mem globals ps
+  | .elemDrop e, [] => .ok [] mem globals { ps with dropped := (i, true, e) :: ps.dropped }
+  | .memoryInit d, [.i32 a, .i32 s, .i32 n] =>
+    match liveData it i ps d with
+    | none => .invalid
+    | some xs =>
+      if s.toNat + n.toNat ≤ xs.length ∧ a.toNat + n.toNat ≤ mem.size then
+        .ok [] ⟨writeData mem.bytes a.toNat ((xs.drop s.toNat).take n.toNat), mem.maxPages⟩ globals ps
+      else .trap mem globals ps
+  | .dataDrop d, [] => .ok [] mem globals { ps with dropped := (i, false, d) :: ps.dropped }
+  | _, _ => .invalid
+
 /-- A call to the outside, recorded in the trace of the program.  The outside answers
     with the memory and the globals of the caller also when it traps or exits
     (`HRes.trap`, `HRes.exit`); they are passed on as they are. -/
@@ -364,6 +480,10 @@ def hostWith (run : Runner σ) (insts : List Inst) (ext : Nat → Host σ) : Nat
   | 0, i =>
     { call := fun _ _ _ _ _ => .oof
       nan := (ext i).nan
+      inst := i
+      table := match insts[i]? with
+        | some it => tableOp it i
+        | none => fun _ _ _ _ _ => .invalid
       indirect := match insts[i]? with
         | some it => if it.privTable then none else some (fun _ _ _ _ _ _ _ => .oof)
         | none => none }
@@ -372,6 +492,8 @@ def hostWith (run : Runner σ) (insts : List Inst) (ext : Nat → Host σ) : Nat
     | none => { call := fun _ _ _ _ _ => .invalid, nan := (ext i).nan, indirect := none }
     | some it =>
       { nan := (ext i).nan
+        inst := i
+        table := tableOp it i
         call := fun f args mem globals ps =>
           match it.funcs[f]? with
           | some (.inst j g) =>
@@ -431,13 +553,29 @@ def call (insts : List Inst) (ext : Nat → Host σ) (fuel i f : Nat) (args : Li
 
 /-! ### instantiation -/
 
-/-- the value of a constant expression; `gs` is what the instance sees of the globals -/
-def constVal (gs : List Value) : Instrs → Option Value
-  | .cons (.i32Const v) .nil => some (.i32 v)
-  | .cons (.i64Const v) .nil => some (.i64 v)
-  | .cons (.f32Const v) .nil => some (.f32 v)
-  | .cons (.f64Const v) .nil => some (.f64 v)
-  | .cons (.globalGet i) .nil => gs[i]?
+/-- run a constant expression of instance `i` on a stack; `gs` is what it sees of the globals -/
+def constRun (i : Nat) (gs : List Value) : Instrs → List Value → Option (List Value)
+  | .nil, s => some s
+  | .cons (.i32Const v) r, s => constRun i gs r (.i32 v :: s)
+  | .cons (.i64Const v) r, s => constRun i gs r (.i64 v :: s)
+  | .cons (.f32Const v) r, s => constRun i gs r (.f32 v :: s)
+  | .cons (.f64Const v) r, s => constRun i gs r (.f64 v :: s)
+  | .cons (.other 0xFD 12 bs) r, s => constRun i gs r (.v128 (BitVec.ofNat 128 (VOp.leBytes bs)) :: s)
+  | .cons (.other 0xD0 _ [t]) r, s => constRun i gs r ((bif t == 0x6F then .externref none else .funcref none) :: s)
+  | .cons (.other 0xD2 _ [f]) r, s => constRun i gs r (.funcref (some (i, f)) :: s)
+  | .cons (.globalGet g) r, s => match gs[g]? with | some v => constRun i gs r (v :: s) | none => none
+  | .cons (.ibinop .w32 .add) r, .i32 b :: .i32 a :: s => constRun i gs r (.i32 (a + b) :: s)
+  | .cons (.ibinop .w32 .sub) r, .i32 b :: .i32 a :: s => constRun i gs r (.i32 (a - b) :: s)
+  | .cons (.ibinop .w32 .mul) r, .i32 b :: .i32 a :: s => constRun i gs r (.i32 (a * b) :: s)
+  | .cons (.ibinop .w64 .add) r, .i64 b :: .i64 a :: s => constRun i gs r (.i64 (a + b) :: s)
+  | .cons (.ibinop .w64 .sub) r, .i64 b :: .i64 a :: s => constRun i gs r (.i64 (a - b) :: s)
+  | .cons (.ibinop .w64 .mul) r, .i64 b :: .i64 a :: s => constRun i gs r (.i64 (a * b) :: s)
+  | _, _ => none
+
+/-- the value of a constant expression -/
+def constVal (i : Nat) (gs : List Value) (e : Instrs) : Option Value :=
+  match constRun i gs e [] with
+  | some [v] => some v
   | _ => none
 
 /-- the globals instance `it` sees -/
@@ -450,23 +588,20 @@ def PState.init (l : Layout) (hs : σ) : PState σ :=
     globals := l.globals.map ValType.zero
     tables := l.tables.map fun lim => List.replicate lim.min none
     hs := hs
-    trace := [] }
+    trace := []
+    tmax := l.tables.map fun lim => lim.max.getD tableCap }
 
 /-- evaluate the initialisers of the globals instance `it` defines, in order -/
-def initGlobals (it : Inst) : Nat → List Global → PState σ → Option (PState σ)
+def initGlobals (it : Inst) (i : Nat) : Nat → List Global → PState σ → Option (PState σ)
   | _, [], ps => some ps
   | k, g :: r, ps =>
-    match constVal (view it ps) g.init, it.globals[k]? with
-    | some v, some a => initGlobals it (k + 1) r { ps with globals := ps.globals.set a v }
+    match constVal i (view it ps) g.init, it.globals[k]? with
+    | some v, some a => initGlobals it i (k + 1) r { ps with globals := ps.globals.set a v }
     | _, _ => none
 
 def writeEntries (t : List (Option (Nat × Nat))) (o : Nat) (i : Nat) : List (Option Nat) → List (Option (Nat × Nat))
   | [] => t
   | f :: r => writeEntries (t.set o (f.map fun x => (i, x))) (o + 1) i r
-
-def writeData (b : ByteArray) (o : Nat) : List Nat → ByteArray
-  | [] => b
-  | x :: r => writeData (b.set! o (UInt8.ofNat x)) (o + 1) r
 
 inductive Seg (σ : Type)
   | ok (ps : PState σ)
@@ -480,7 +615,7 @@ def initElems (it : Inst) (i : Nat) : List Elem → PState σ → Seg σ
   | e :: r, ps =>
     match e.mode with
     | .active tb off =>
-      match constVal (view it ps) off, it.tables[tb]? with
+      match constVal i (view it ps) off, it.tables[tb]? with
       | some (.i32 o), some ta =>
         let t := ps.tables.getD ta []
         if o.toNat + e.funcs.length ≤ t.length then
@@ -490,33 +625,33 @@ def initElems (it : Inst) (i : Nat) : List Elem → PState σ → Seg σ
     | _ => initElems it i r ps
 
 /-- apply the active data segments of the instance, in order -/
-def initDatas (it : Inst) : List Data → PState σ → Seg σ
+def initDatas (it : Inst) (i : Nat) : List Data → PState σ → Seg σ
   | [], ps => .ok ps
   | d :: r, ps =>
     match d.mode with
     | .active _ off =>
-      match constVal (view it ps) off, it.mem with
+      match constVal i (view it ps) off, it.mem with
       | some (.i32 o), some a =>
         let m := ps.mems.getD a emptyMem
         if o.toNat + d.bytes.length ≤ m.size then
-          initDatas it r { ps with mems := ps.mems.set a ⟨writeData m.bytes o.toNat d.bytes, m.maxPages⟩ }
+          initDatas it i r { ps with mems := ps.mems.set a ⟨writeData m.bytes o.toNat d.bytes, m.maxPages⟩ }
         else .trap ps
       | _, _ => .unsupported
-    | _ => initDatas it r ps
+    | _ => initDatas it i r ps
 
 /-- initialise instance `i`: globals, element segments, data segments, start function -/
 def initInstWith (run : Runner σ) (insts : List Inst) (ext : Nat → Host σ) (fuel i : Nat) (ps : PState σ) : PRes σ :=
   match insts[i]? with
   | none => .invalid
   | some it =>
-    match initGlobals it (it.globals.length - it.mod.globals.length) it.mod.globals ps with
+    match initGlobals it i (it.globals.length - it.mod.globals.length) it.mod.globals ps with
     | none => .unsupported
     | some ps1 =>
       match initElems it i it.mod.elems ps1 with
       | .trap ps2 => .trap ps2
       | .unsupported => .unsupported
       | .ok ps2 =>
-        match initDatas it it.mod.datas ps2 with
+        match initDatas it i it.mod.datas ps2 with
         | .trap ps3 => .trap ps3
         | .unsupported => .unsupported
         | .ok ps3 =>

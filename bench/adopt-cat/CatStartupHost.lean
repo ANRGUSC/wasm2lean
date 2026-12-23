@@ -25,12 +25,14 @@ def statMem (m : Mem) : Mem :=
 /-- The reduced host explicitly rejects any call outside its two allowed
     concrete actions. In particular it cannot read or write standard I/O. -/
 def restricted (nan : NanChoice) : Host Unit :=
-  ⟨fun f args mem globals _ =>
+  { call := fun f args mem globals _ =>
     if f = 4 ∧ args = envArgs ∧ 1047408 ≤ mem.size then
       .ok [.i32 0#32] (envMem mem) globals ()
     else if f = 6 ∧ args = statArgs ∧ 980960 ≤ mem.size then
       .ok [.i32 0#32] (statMem mem) globals ()
-    else .unsupported, nan, none⟩
+    else .unsupported
+    nan := nan
+    indirect := none }
 
 def world (stdin : List UInt8) (prior : List Event) (w : World Unit) : World State :=
   ⟨catInitial stdin, w.trace ++ prior⟩
@@ -67,7 +69,7 @@ theorem transfer (strict : Bool) (nan : NanChoice) (stdin : List UInt8) (prior :
       ⟨m, g, ⟨catInitial stdin, prior⟩⟩ =
       .ok vals ⟨m', g', ⟨catInitial stdin, events ++ prior⟩⟩ := by
   exact invoke_ok (world stdin prior) Coreutils.module (restricted nan)
-    (Wasi.host Coreutils.module nan strict) rfl rfl rfl
+    (Wasi.host Coreutils.module nan strict) rfl rfl rfl rfl
     (imports strict nan stdin prior) fuel f args vals _ _ ok
 
 #print axioms transfer

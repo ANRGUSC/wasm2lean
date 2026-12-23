@@ -8,18 +8,20 @@ namespace CatGrowingTrace
 inductive Path where
   | skip
   | leaf (p : CatStartupCopy.Path)
+  | pages (n : Nat)
   | grow (old n : Nat)
   | seq (x y : Path)
 
 namespace Path
 def effect : Path → Mem → Mem
-  | .skip, m => m
+  | .skip, m | .pages _, m => m
   | .leaf p, m => p.effect m
   | .grow _ n, m => m.grown n
   | .seq x y, m => y.effect (x.effect m)
 
 def Valid : Path → Mem → Prop
   | .skip, _ => True
+  | .pages n, m => m.pages = n
   | .leaf p, m => p.Valid m
   | .grow old n, m => m.pages = old ∧ m.grow n = some (m.grown n)
   | .seq x y, m => x.Valid m ∧ y.Valid (x.effect m)
@@ -37,20 +39,20 @@ theorem maxPages (p : Path) (m : Mem) : (p.effect m).maxPages = m.maxPages := by
     | copy d s n v => exact Mem.maxPages_writeN _ _ _ _
     | seq x y hx hy => exact (hy _).trans (hx _)
   induction p generalizing m with
-  | skip => rfl
+  | skip | pages => rfl
   | leaf q => exact copied q m
   | grow old n => rfl
   | seq x y hx hy => exact (hy _).trans (hx _)
 
 def untouched : Path → Nat → Prop
-  | .skip, _ | .grow _ _, _ => True
+  | .skip, _ | .pages _, _ | .grow _ _, _ => True
   | .leaf p, j => p.untouched j
   | .seq x y, j => x.untouched j ∧ y.untouched j
 
 theorem preserve (p : Path) (m : Mem) (j : Nat) (h : p.untouched j) :
     (p.effect m).byte j = m.byte j := by
   induction p generalizing m with
-  | skip => rfl
+  | skip | pages => rfl
   | leaf p => exact p.preserve m j h
   | grow old n => exact Mem.byte_grown m n j
   | seq x y hx hy => exact (hy _ h.2).trans (hx _ h.1)
@@ -63,6 +65,7 @@ abbrev State := Nat × Seed
 
 def applyPath : Path → Nat → State → Option State
   | .skip, _, s => some s
+  | .pages n, _, s => if s.1 / Mem.pageSize = n then some s else none
   | .leaf p, _, (limit,xs) => (CatStartupCopy.Snapshot.applyPath p limit xs).map (fun ys => (limit,ys))
   | .grow old n, maximum, (limit,xs) =>
     if limit = old * Mem.pageSize ∧ old+n ≤ maximum then
@@ -92,6 +95,13 @@ theorem sound (p : Path) (m : Mem) (maximum : Nat) (s t : State)
   | skip =>
     cases Option.some.inj ok
     exact ⟨True.intro, fit, h⟩
+  | pages n =>
+    simp only [applyPath] at ok
+    split at ok
+    next hp =>
+      cases Option.some.inj ok
+      exact ⟨by change m.size / Mem.pageSize = n; rw [← fit]; exact hp, fit, h⟩
+    next _ => contradiction
   | leaf p =>
     rcases s with ⟨limit,xs⟩
     simp only [applyPath] at ok

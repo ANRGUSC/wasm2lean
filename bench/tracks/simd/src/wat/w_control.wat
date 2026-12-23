@@ -1,0 +1,11 @@
+;; @export classify(i32,i32)
+;; @export multi(i64)
+(module
+  (func (export "classify") (param i32 i32) (result i32) (local $v v128)
+    (local.set $v (i32x4.replace_lane 2 (i32x4.splat (local.get 0)) (local.get 1)))
+    (if (result i32) (i32x4.all_true (local.get $v))
+      (then (i32x4.bitmask (local.get $v)))
+      (else (if (result i32) (v128.any_true (local.get $v)) (then (i32.const 100)) (else (i32.const 200))))))
+  (func $two (param v128) (result v128 v128) (i16x8.extend_low_i8x16_s (local.get 0)) (i16x8.extend_high_i8x16_u (local.get 0)))
+  (func (export "multi") (param i64) (result i64)
+    (i64x2.extract_lane 1 (i16x8.sub_sat_s (block (result v128 v128) (call $two (i64x2.splat (local.get 0))))))))

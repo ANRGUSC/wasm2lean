@@ -1,0 +1,22 @@
+== simd track, heldout split, run c6-simd-heldout-first-touch ==
+modules: 35/35 clean   programs: 8
+items (exported functions): 97
+  lifted completely        97  100.00%
+  kernel-certified         97  100.00%
+  agree with V8            97  100.00%
+  ALL THREE                97  100.00%
+  as   asc-O0                2/2   
+  as   asc-O3                2/2   
+  c    clang-O0             14/14  
+  c    clang-O2             14/14  
+  c    clang-O3             14/14  
+  c    clang-Os             14/14  
+  c    wopt-O3              14/14  
+  c    zigcc-O3             14/14  
+  wat  wat                   3/3   
+  zig  zig-ReleaseFast       3/3   
+  zig  zig-ReleaseSmall      3/3   
+equations checked: 427   wasm instructions lifted: 7208   vectors: 1552 (traps: 9)
+frame contracts (kernel-checked effect other than "anything"): 99 of 99 functions  100.00%   [globals 2, pure 23, writes 58, writes+globals 16]
+time: lift 0.1s  lean 107.1s  difftest 4.0s
+wall time: 56s

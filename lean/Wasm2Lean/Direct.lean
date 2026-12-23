@@ -110,6 +110,21 @@ def storeD (op : StoreOp) (ea : Nat) (v : Value) (stk locals : List Value) (st :
   | .i64_32, .i64 x => writeD 4 ea (x.setWidth 32).toNat stk locals st
   | _, _ => .invalid
 
+/-- A vector instruction: the stores take the store apart first (`vopD_eq`). -/
+def vopD (nan : NanChoice) (o : VOp) (stack locals : List Value) (st : Store σ) : Res σ :=
+  match o, stack with
+  | .store off, .v128 x :: .i32 a :: stk => writeD 16 (a.toNat + off) x.toNat stk locals st
+  | .storeLane .i8x16 off i, .v128 x :: .i32 a :: stk =>
+    writeD 1 (a.toNat + off) (V128.get 8 i x).toNat stk locals st
+  | .storeLane .i16x8 off i, .v128 x :: .i32 a :: stk =>
+    writeD 2 (a.toNat + off) (V128.get 16 i x).toNat stk locals st
+  | .storeLane .i32x4 off i, .v128 x :: .i32 a :: stk =>
+    writeD 4 (a.toNat + off) (V128.get 32 i x).toNat stk locals st
+  | .storeLane .i64x2 off i, .v128 x :: .i32 a :: stk =>
+    writeD 8 (a.toNat + off) (V128.get 64 i x).toNat stk locals st
+  | o, stack => vopK nan o st.mem stack (fun stk => .ok ⟨stk, locals, st⟩)
+      (fun stk m => .ok ⟨stk, locals, ⟨m, st.globals, st.world⟩⟩) (.trap st) .invalid
+
 /-- `memory.fill`: bounds first. -/
 def fillD (d : Nat) (v : BitVec 32) (n : Nat) (stk locals : List Value) : Store σ → Res σ
   | ⟨⟨bytes, maxPages⟩, globals, world⟩ =>
@@ -179,12 +194,27 @@ theorem writeD_eq64 (ea : Nat) (x : BitVec 64) (stk locals : List Value) (st : S
   by_cases h : ea + 8 ≤ bytes.size <;>
     simp only [writeD, Mem.store64_eq, Mem.store64Impl, Mem.size, h, ↓reduceIte, optK]
 
+theorem writeD_eq128 (ea : Nat) (x : BitVec 128) (stk locals : List Value) (st : Store σ) :
+    writeD 16 ea x.toNat stk locals st =
+      optK (st.mem.store128 ea x) (fun m => Res.ok ⟨stk, locals, ⟨m, st.globals, st.world⟩⟩) (.trap st) := by
+  obtain ⟨⟨bytes, maxPages⟩, globals, world⟩ := st
+  by_cases h : ea + 16 ≤ bytes.size <;>
+    simp only [writeD, Mem.store128_eq, Mem.store128Impl, Mem.size, h, ↓reduceIte, optK]
+
 /-- `storeD` is `storeK` on direct-style results. -/
 theorem storeD_eq (op : StoreOp) (ea : Nat) (v : Value) (stk locals : List Value) (st : Store σ) :
     storeD op ea v stk locals st =
       storeK op st.mem ea v (fun m => Res.ok ⟨stk, locals, ⟨m, st.globals, st.world⟩⟩) (.trap st) .invalid := by
   cases op <;> cases v <;>
     simp only [storeD, storeK, writeD_eq8, writeD_eq16, writeD_eq32, writeD_eq64]
+
+/-- `vopD` is `vopK` on direct-style results. -/
+theorem vopD_eq (nan : NanChoice) (o : VOp) (stack locals : List Value) (st : Store σ) :
+    vopD nan o stack locals st =
+      vopK nan o st.mem stack (fun stk => Res.ok ⟨stk, locals, st⟩)
+        (fun stk m => Res.ok ⟨stk, locals, ⟨m, st.globals, st.world⟩⟩) (.trap st) .invalid := by
+  unfold vopD
+  split <;> simp only [vopK, writeD_eq8, writeD_eq16, writeD_eq32, writeD_eq64, writeD_eq128]
 
 theorem fillD_eq (d : Nat) (v : BitVec 32) (n : Nat) (stk locals : List Value) (st : Store σ) :
     fillD d v n stk locals st =
@@ -251,7 +281,7 @@ def step : Instr → Env σ → Config σ → Res σ
     match c.stack with
     | _ :: stk => .ok ⟨stk, c.locals, c.store⟩
     | [] => .invalid
-  | .select => fun _ c =>
+  | .select _ => fun _ c =>
     match c.stack with
     | .i32 cnd :: v2 :: v1 :: stk =>
       (match selectV cnd v1 v2 with
@@ -375,7 +405,17 @@ def step : Instr → Env σ → Config σ → Res σ
   | .other opc sub imms => fun env c =>
     match FOp.ofOther opc sub imms with
     | some o => fopK env.host.nan o c.stack (fun stk => Res.ok ⟨stk, c.locals, c.store⟩) ((.trap c.store)) .invalid
-    | none => .unsupported
+    | none =>
+      match VOp.ofOther opc sub imms with
+      | some o => vopD env.host.nan o c.stack c.locals c.store
+      | none =>
+        match TOp.ofOther opc sub imms with
+        | some o =>
+          refK env.host.inst o c.stack (fun stk => Res.ok ⟨stk, c.locals, c.store⟩) .invalid
+            (match o.sig env.module with
+             | some ft => callD env ft (tableFn env o) c.stack c.locals c.store
+             | none => .invalid)
+        | none => .unsupported
 
 mutual
   /-- Run an instruction sequence (direct style). -/
@@ -441,6 +481,40 @@ theorem fopK_comm {α γ : Type} (k : α → γ) (nan : NanChoice) (o : FOp) (s 
   | demote => simp only [fopK]; split <;> rfl
   | promote => simp only [fopK]; split <;> rfl
 
+theorem refK_comm {α β : Type} (k : α → β) (inst : Nat) (o : TOp) (s : List Value) (ok : List Value → α) (invalid other : α) :
+    refK inst o s (fun stk => k (ok stk)) (k invalid) (k other) = k (refK inst o s ok invalid other) := by
+  unfold refK
+  split <;> first | rfl | (split <;> rfl)
+
+theorem vopK_comm {α γ : Type} (k : α → γ) (nan : NanChoice) (o : VOp) (m : Mem) (s : List Value)
+    (ok : List Value → α) (okm : List Value → Mem → α) (trap invalid : α) :
+    vopK nan o m s (fun stk => k (ok stk)) (fun stk m' => k (okm stk m')) (k trap) (k invalid) =
+      k (vopK nan o m s ok okm trap invalid) := by
+  cases o with
+  | const v => rfl
+  | splat l => simp only [vopK]; split <;> rfl
+  | extract l sg i => simp only [vopK]; split <;> first | rfl | (cases l <;> rfl)
+  | replace l i => simp only [vopK]; split <;> rfl
+  | un op => simp only [vopK]; split <;> rfl
+  | bin op => simp only [vopK]; split <;> rfl
+  | bitselect => simp only [vopK]; split <;> rfl
+  | shift op => simp only [vopK]; split <;> rfl
+  | test op => simp only [vopK]; split <;> rfl
+  | load op off =>
+    simp only [vopK]
+    split
+    · rcases op with _ | _ | sh | w
+      · exact optK_comm k _ _ _
+      · exact optK_comm k _ _ _
+      · cases sh <;> exact optK_comm k _ _ _
+      · cases w <;> exact optK_comm k _ _ _
+    · rfl
+  | loadLane sh off i =>
+    simp only [vopK]; split <;> first | rfl | (cases sh <;> exact optK_comm k _ _ _)
+  | store off => simp only [vopK]; split <;> first | rfl | exact optK_comm k _ _ _
+  | storeLane sh off i =>
+    simp only [vopK]; split <;> first | rfl | (cases sh <;> exact optK_comm k _ _ _)
+
 theorem brTableK_comm {α γ : Type} (k : α → γ) (i : BitVec 32) (d : Nat) (f : Nat → α) :
     ∀ (ls : List Nat) (j : Nat),
       brTableK i d (fun l => k (f l)) ls j = k (brTableK i d f ls j)
@@ -504,12 +578,12 @@ theorem I64.binopK_comm {α γ : Type} (k : α → γ) (op : IBinOp) (a b : BitV
 
 /-- case analysis on the top one, two or three operands and their types -/
 macro "stk1 " s:ident : tactic =>
-  `(tactic| rcases $s:ident with _ | ⟨(_ | _ | _ | _), _⟩)
+  `(tactic| rcases $s:ident with _ | ⟨(_ | _ | _ | _ | _), _⟩)
 macro "stk2 " s:ident : tactic =>
-  `(tactic| rcases $s:ident with _ | ⟨(_ | _ | _ | _), _ | ⟨(_ | _ | _ | _), _⟩⟩)
+  `(tactic| rcases $s:ident with _ | ⟨(_ | _ | _ | _ | _), _ | ⟨(_ | _ | _ | _ | _), _⟩⟩)
 macro "stk3 " s:ident : tactic =>
   `(tactic| rcases $s:ident with
-      _ | ⟨(_ | _ | _ | _), _ | ⟨(_ | _ | _ | _), _ | ⟨(_ | _ | _ | _), _⟩⟩⟩)
+      _ | ⟨(_ | _ | _ | _ | _), _ | ⟨(_ | _ | _ | _ | _), _ | ⟨(_ | _ | _ | _ | _), _⟩⟩⟩)
 
 /-- A plain instruction in CPS is the continuation applied to the direct-style step. -/
 theorem plainStep_eq (i : Instr) (env : Env σ) (c : Config σ) (k : Kont σ) :
@@ -582,7 +656,23 @@ theorem plainStep_eq (i : Instr) (env : Env σ) (c : Config σ) (k : Kont σ) :
   | other opc sub imms =>
     simp only [plainStep, step]
     cases FOp.ofOther opc sub imms with
-    | none => rfl
+    | none =>
+      simp only []
+      cases VOp.ofOther opc sub imms with
+      | none =>
+        simp only []
+        cases TOp.ofOther opc sub imms with
+        | none => rfl
+        | some o =>
+          simp only []
+          cases hs : o.sig env.module with
+          | none => exact refK_comm k _ _ _ _ _ _
+          | some ft =>
+            simp only [callD_eq]
+            rw [← refK_comm k]
+            congr 1
+            exact callRetK_comm k _ _ _ _ _ _ _ _ _
+      | some o => simp only [vopD_eq]; exact vopK_comm k _ _ _ _ _ _ _ _
     | some o => exact fopK_comm k _ _ _ _ _ _
 
 theorem blockK_eq (n : Nat) (below : List Value) (k : Kont σ) (r : Res σ) :
@@ -654,7 +744,7 @@ mutual
     | .call _, env, c, k => plainStep_eq _ env c k
     | .callIndirect _ _, env, c, k => plainStep_eq _ env c k
     | .drop, env, c, k => plainStep_eq _ env c k
-    | .select, env, c, k => plainStep_eq _ env c k
+    | .select _, env, c, k => plainStep_eq _ env c k
     | .localGet _, env, c, k => plainStep_eq _ env c k
     | .localSet _, env, c, k => plainStep_eq _ env c k
     | .localTee _, env, c, k => plainStep_eq _ env c k

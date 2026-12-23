@@ -187,7 +187,7 @@ def run_entry(entry, work, timeout=120, model=True):
                 rm = model_invoke(mods, c, timeout)
                 it.update(status=rm['kind'], vals=rm.get('vals'), model_node=norm(rm) == norm(rn), model_wasmtime=norm(rm) == norm(rw))
                 it['diff'] = it['model_node'] and it['model_wasmtime']
-                # the run reached an instruction without semantics (memory.init, data.drop, ...): the model says so
+                # the run reached an instruction without semantics (a tail call, an atomic, ...): the model says so
                 it['unsupported'] = rm['kind'] == 'error' and rm.get('message', '').startswith('unsupported')
                 if entry.get('split') == 'fuzz' and it['unsupported']:
                     it['skip'] = True        # random modules: such a run is skipped and counted, as in bench/run.py

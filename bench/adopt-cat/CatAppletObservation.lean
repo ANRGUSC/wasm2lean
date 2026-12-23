@@ -80,10 +80,6 @@ theorem extOutput (p : Path) (m : Mem) (s e s' : Snapshot)
     (appendModels hs he) (pathAppend p s e ok)).2.1
 
 #print axioms extOutput
-end CatAppletObservation
-
-namespace CatAppletObservation
-open Wasm2Lean CatHeapTrace CatStartupTrace
 def traceUntouched : Trace → Nat → Bool
   | .read _ _, _ => true
   | .write a _, j => decide (j < a ∨ a+4 ≤ j)
@@ -147,4 +143,66 @@ theorem byteOfWord (m : Mem) (a i : Nat) (v : BitVec 32) (h : m.load32 a = some 
 
 #print axioms pathPreserve
 #print axioms byteOfWord
+theorem getMem (s : Snapshot) (a v : Nat) (h : s.get a = some v) : (a,v) ∈ s := by
+  induction s with
+  | nil => contradiction
+  | cons p xs ih =>
+    obtain ⟨b,w⟩ := p
+    simp only [Snapshot.get] at h
+    cases he : a == b with
+    | false =>
+      rw [he, Bool.cond_false] at h
+      exact List.mem_cons_of_mem _ (ih h)
+    | true =>
+      have hab := beq_iff_eq.mp he
+      rw [he, Bool.cond_true, Option.some.injEq] at h
+      subst b; subst v
+      exact List.mem_cons_self
+
+theorem modelsOfWords (s : Snapshot) (m : Mem) (fit : 1680928 ≤ m.size)
+    (h : ∀ a v, (a,v) ∈ s → m.load32 a = some (BitVec.ofNat 32 v)) :
+    Trace.Models m s.get :=
+  ⟨fit, fun a v _ hv => h _ _ (getMem s a v hv)⟩
+
+theorem traceSize (t : Trace) (m : Mem) : (t.effect m).size = m.size := by
+  induction t generalizing m with
+  | read => rfl
+  | write => exact Mem.size_write32 _ _ _
+  | clear => exact Mem.size_write64 _ _ _
+  | seq x y hx hy => exact (hy _).trans (hx _)
+
+theorem traceWord (t : Trace) (m : Mem) (a : Nat) (v : BitVec 32)
+    (hv : m.load32 a = some v)
+    (h : ∀ i, i < 4 → traceUntouched t (a+i) = true) :
+    (t.effect m).load32 a = some v := by
+  obtain ⟨fit, eq⟩ := Mem.load32_eq_some_iff.mp hv
+  exact Mem.load32_eq_some_iff.mpr ⟨by rw [traceSize]; exact fit,
+    (Mem.read32_congr (fun i hi => tracePreserve _ _ _ (h i hi))).trans eq⟩
+#print axioms modelsOfWords
+#print axioms traceWord
+def byteUpdate : Trace → CatByteTrace.Model → CatByteTrace.Model
+  | .read _ _, f => f
+  | .write a v, f => CatByteTrace.put f a 4 (v % 2^32)
+  | .clear a, f => CatByteTrace.put f a 8 0
+  | .seq x y, f => byteUpdate y (byteUpdate x f)
+
+def traceFits : Trace → Nat → Bool
+  | .read _ _, _ => true
+  | .write a _, n => decide (a+4 ≤ n)
+  | .clear a, n => decide (a+8 ≤ n)
+  | .seq x y, n => traceFits x n && traceFits y n
+
+theorem traceByteSound (t : Trace) (m : Mem) (n : Nat) (f : CatByteTrace.Model)
+    (fit : n ≤ m.size) (h : CatByteTrace.Models m f) (ok : traceFits t n = true) :
+    CatByteTrace.Models (t.effect m) (byteUpdate t f) := by
+  induction t generalizing m f with
+  | read => exact h
+  | write a v =>
+    have af : a+4 ≤ m.size := Nat.le_trans (of_decide_eq_true ok) fit
+    exact CatByteTrace.put_ok h a 4 (v % 2^32) af
+  | clear a =>
+    exact CatByteTrace.put_ok h a 8 0 (Nat.le_trans (of_decide_eq_true ok) fit)
+  | seq x y hx hy =>
+    simp only [traceFits, Bool.and_eq_true] at ok
+    exact hy _ _ (by rw [traceSize]; exact fit) (hx _ _ fit h ok.1) ok.2
 end CatAppletObservation

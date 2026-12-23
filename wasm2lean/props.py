@@ -20,6 +20,7 @@ reported as "not proved", never as proved.
 import argparse, json, os, re, sys, time
 
 from .lift import ModuleLifter, LEAN_TY
+from .tables import uses_tables
 from . import check as C
 
 MAX_LEAVES = 64          # a summary is one expression: no more leaves than this
@@ -235,6 +236,9 @@ class Props:
         lv = leaves(fl)
         if lv is None:
             d['why'] = 'loop'
+            return d
+        if uses_tables(m, body):
+            d['why'] = 'instruction on tables or segments'
             return d
         callees, ind = [], set()
         for ins in walk(body):

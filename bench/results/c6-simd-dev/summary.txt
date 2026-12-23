@@ -1,0 +1,22 @@
+== simd track, dev split, run c6-simd-dev ==
+modules: 143/143 clean   programs: 31
+items (exported functions): 356
+  lifted completely       356  100.00%
+  kernel-certified        356  100.00%
+  agree with V8           356  100.00%
+  ALL THREE               356  100.00%
+  as   asc-O0                6/6   
+  as   asc-O3                6/6   
+  c    clang-O0             53/53  
+  c    clang-O2             53/53  
+  c    clang-O3             53/53  
+  c    clang-Os             53/53  
+  c    wopt-O3              53/53  
+  c    zigcc-O3             53/53  
+  wat  wat                   6/6   
+  zig  zig-ReleaseFast      10/10  
+  zig  zig-ReleaseSmall     10/10  
+equations checked: 2398   wasm instructions lifted: 31361   vectors: 5696 (traps: 0)
+frame contracts (kernel-checked effect other than "anything"): 358 of 358 functions  100.00%   [globals 1, pure 130, writes 179, writes+globals 48]
+time: lift 0.6s  lean 325.2s  difftest 13.0s
+wall time: 170s

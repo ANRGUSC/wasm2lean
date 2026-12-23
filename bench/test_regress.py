@@ -97,8 +97,8 @@ class RegressionGates(unittest.TestCase):
         self.assertFalse(verdict('trap-mutants', 0, '1 mutant, 1 killed by bench/trap_store.py'))
 
     def test_spec_link_needs_both_totals(self):
-        all_rows = 'files 260  commands 65529  pass 27590  fail 0  skip 37939\n'
-        subset = 'files that link instances 34  commands 6720  pass 761  fail 0  skip 5959\n'
+        all_rows = 'files 260  commands 65529  pass 59668  fail 0  skip 5861\n'
+        subset = 'files that link instances 34  commands 6720  pass 5744  fail 0  skip 976\n'
         self.assertTrue(verdict('spec-link', 0, all_rows + subset))
         self.assertFalse(verdict('spec-link', 0, all_rows.replace('fail 0', 'fail 1') + subset))
         self.assertFalse(verdict('spec-link', 0, subset))

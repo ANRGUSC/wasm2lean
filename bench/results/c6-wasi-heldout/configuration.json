@@ -1,0 +1,29 @@
+{
+ "commit": "989187cefacf64ab493b24ece0bdc76f2c640838",
+ "runner": "direct",
+ "run_timeout": 120,
+ "lean_timeout": 3600,
+ "lift": true,
+ "modules": [
+  "wasi/c_hello/wasisdk-O2",
+  "wasi/c_hello/zigcc-Os",
+  "wasi/c_hexdump/wasisdk-O2",
+  "wasi/c_hexdump/zigcc-Os",
+  "wasi/c_matrix/wasisdk-O2",
+  "wasi/c_matrix/zigcc-Os",
+  "wasi/c_rot13/wasisdk-O2",
+  "wasi/c_rot13/zigcc-Os",
+  "wasi/c_stat/wasisdk-O2",
+  "wasi/c_stat/zigcc-Os",
+  "wasi/z_cat/zig-ReleaseSmall",
+  "wasi/z_cat/zig-ReleaseSafe",
+  "wasi/w_clock/wat",
+  "wasi/w_grow/wat"
+ ],
+ "runtime_sha256": {
+  "model": "5cc8b855b03eb2930fcc37c4247424a8c3eb5063048fe7176fc188df8e6c58e3",
+  "node": "561c10bc8802df97ae95a19be97def3e3abfca249b755c34b93244622d06d4d2",
+  "wasmtime": "d7b7317b34a717f4b809df14657975e2ce83221a697167219abdad6e44c7a12c",
+  "runner": "2851ac91249a16636cb0388891254d96790254bff50e7482d8f9302c87cef378"
+ }
+}

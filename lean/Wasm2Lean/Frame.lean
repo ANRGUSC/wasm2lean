@@ -29,7 +29,7 @@ namespace Frame
 /-! ### permissions and the syntactic check -/
 
 structure Perm where
-  /-- `store`, `memory.copy`, `memory.fill` -/
+  /-- `store`, `memory.copy`, `memory.fill`, the vector stores -/
   wr : Bool
   /-- `memory.grow` -/
   gr : Bool
@@ -48,6 +48,10 @@ def okPlain (p : Perm) : Instr → Bool
   | .globalSet i => p.gs i
   | .call f => p.call f
   | .callIndirect _ _ => p.ind
+  | .other opc sub imms =>
+    match VOp.ofOther opc sub imms with
+    | some o => p.wr || !o.writes
+    | none => true
   | _ => true
 
 mutual
@@ -97,11 +101,17 @@ structure Policy (σ : Type) (p : Perm) where
 structure EnvOK {p : Perm} (P : Policy σ p) (env : Env σ) : Prop where
   call : ∀ f, p.call f = true → ∀ args st, FSat P.R st (callFn env f args st)
   ind : p.ind = true → ∀ tb ft i args st, FSat P.R st (callIndirectFn env tb ft i args st)
+  tab : ∀ o args st, FSat P.R st (tableFn env o args st)
 
 /-! ### eliminators for the combinators of the semantics -/
 
 theorem cond_elim {α : Type} (Q : α → Prop) (b : Bool) (x y : α) (hx : Q x) (hy : Q y) :
     Q (bif b then x else y) := by cases b <;> assumption
+
+theorem refK_elim {α : Type} (Q : α → Prop) (inst : Nat) (o : TOp) (s : List Value) (ok : List Value → α)
+    (invalid other : α) (hok : ∀ stk, Q (ok stk)) (hi : Q invalid) (ho : Q other) : Q (refK inst o s ok invalid other) := by
+  unfold refK
+  split <;> first | exact hok _ | exact ho | (split <;> first | exact hok _ | exact hi)
 
 theorem optK_elim {α β : Type} (Q : α → Prop) (o : Option β) (f : β → α) (d : α)
     (hf : ∀ v, o = some v → Q (f v)) (hd : Q d) : Q (optK o f d) := by
@@ -165,6 +175,14 @@ theorem store64_elim {α : Type} (Q : α → Prop) (m : Mem) (ea : Nat) (x : Bit
     subst e
     exact hok _ (Mem.size_write64 _ _ _) (Mem.maxPages_write64 _ _ _)) ht
 
+theorem store128_elim {α : Type} (Q : α → Prop) (m : Mem) (ea : Nat) (x : BitVec 128) (ok : Mem → α) (trap : α)
+    (hok : ∀ m', m'.size = m.size → m'.maxPages = m.maxPages → Q (ok m')) (ht : Q trap) :
+    Q (optK (m.store128 ea x) ok trap) :=
+  optK_elim Q _ _ _ (fun m' h => by
+    have e := (Mem.store128_eq_some_iff.mp h).2
+    subst e
+    exact hok _ (Mem.size_write128 _ _ _) (Mem.maxPages_write128 _ _ _)) ht
+
 theorem storeK_elim {α : Type} (Q : α → Prop) (op : StoreOp) (m : Mem) (ea : Nat) (v : Value)
     (ok : Mem → α) (trap invalid : α)
     (hok : ∀ m', m'.size = m.size → m'.maxPages = m.maxPages → Q (ok m')) (ht : Q trap) (hi : Q invalid) :
@@ -193,25 +211,8 @@ theorem growK_elim {α : Type} (Q : α → Prop) (m : Mem) (n : BitVec 32) (k : 
   · exact h2 _
 
 theorem encodeVal_decodeVal : ∀ (t : ValType) (v : Value) (x : t.denote), decodeVal t v = some x → encodeVal t x = v
-  | .i32, .i32 _, _, h => by simp only [decodeVal] at h; cases h; rfl
-  | .i64, .i64 _, _, h => by simp only [decodeVal] at h; cases h; rfl
-  | .f32, .f32 _, _, h => by simp only [decodeVal] at h; cases h; rfl
-  | .f64, .f64 _, _, h => by simp only [decodeVal] at h; cases h; rfl
-  | .i32, .i64 _, _, h => by simp [decodeVal] at h
-  | .i32, .f32 _, _, h => by simp [decodeVal] at h
-  | .i32, .f64 _, _, h => by simp [decodeVal] at h
-  | .i64, .i32 _, _, h => by simp [decodeVal] at h
-  | .i64, .f32 _, _, h => by simp [decodeVal] at h
-  | .i64, .f64 _, _, h => by simp [decodeVal] at h
-  | .f32, .i32 _, _, h => by simp [decodeVal] at h
-  | .f32, .i64 _, _, h => by simp [decodeVal] at h
-  | .f32, .f64 _, _, h => by simp [decodeVal] at h
-  | .f64, .i32 _, _, h => by simp [decodeVal] at h
-  | .f64, .i64 _, _, h => by simp [decodeVal] at h
-  | .f64, .f32 _, _, h => by simp [decodeVal] at h
-  | .v128, _, _, h => by simp [decodeVal] at h
-  | .funcref, _, _, h => by simp [decodeVal] at h
-  | .externref, _, _, h => by simp [decodeVal] at h
+  | t, v, x, h => by
+    cases t <;> cases v <;> simp only [decodeVal, reduceCtorEq] at h <;> (cases h; rfl)
 
 theorem encodeTuple_decodeTuple : ∀ (ts : List ValType) (vs : List Value) (x : Tuple ts),
     decodeTuple ts vs = some x → encodeTuple ts x = vs
@@ -262,6 +263,51 @@ theorem fopK_elim {α : Type} (Q : α → Prop) (nan : NanChoice) (o : FOp) (s :
   | demote => simp only [fopK]; split <;> first | exact hok _ | exact hi
   | promote => simp only [fopK]; split <;> first | exact hok _ | exact hi
 
+/-- the same for a vector instruction; a memory it hands on has the size of the old one, and
+    only a store does that -/
+theorem vopK_elim {α : Type} (Q : α → Prop) (nan : NanChoice) (o : VOp) (m : Mem) (s : List Value)
+    (ok : List Value → α) (okm : List Value → Mem → α) (trap invalid : α)
+    (hok : ∀ stk, Q (ok stk))
+    (hokm : o.writes = true → ∀ stk m', m'.size = m.size → m'.maxPages = m.maxPages → Q (okm stk m'))
+    (ht : Q trap) (hi : Q invalid) : Q (vopK nan o m s ok okm trap invalid) := by
+  cases o with
+  | const v => exact hok _
+  | splat l => simp only [vopK]; split <;> first | exact hok _ | exact hi
+  | extract l sg i => simp only [vopK]; split <;> first | exact hi | (cases l <;> exact hok _)
+  | replace l i => simp only [vopK]; split <;> first | exact hok _ | exact hi
+  | un op => simp only [vopK]; split <;> first | exact hok _ | exact hi
+  | bin op => simp only [vopK]; split <;> first | exact hok _ | exact hi
+  | bitselect => simp only [vopK]; split <;> first | exact hok _ | exact hi
+  | shift op => simp only [vopK]; split <;> first | exact hok _ | exact hi
+  | test op => simp only [vopK]; split <;> first | exact hok _ | exact hi
+  | load op off =>
+    simp only [vopK]
+    split
+    · rcases op with _ | _ | sh | w
+      · exact optK_elim Q _ _ _ (fun _ _ => hok _) ht
+      · exact optK_elim Q _ _ _ (fun _ _ => hok _) ht
+      · cases sh <;> exact optK_elim Q _ _ _ (fun _ _ => hok _) ht
+      · cases w <;> exact optK_elim Q _ _ _ (fun _ _ => hok _) ht
+    · exact hi
+  | loadLane sh off i =>
+    simp only [vopK]
+    split
+    · cases sh <;> exact optK_elim Q _ _ _ (fun _ _ => hok _) ht
+    · exact hi
+  | store off =>
+    simp only [vopK]
+    split
+    · exact store128_elim Q _ _ _ _ _ (hokm rfl _) ht
+    · exact hi
+  | storeLane sh off i =>
+    simp only [vopK]
+    split
+    · cases sh
+      · exact store8_elim Q _ _ _ _ _ (hokm rfl _) ht
+      · exact store16_elim Q _ _ _ _ _ (hokm rfl _) ht
+      · exact store32_elim Q _ _ _ _ _ (hokm rfl _) ht
+      · exact store64_elim Q _ _ _ _ _ (hokm rfl _) ht
+    · exact hi
 
 /-! ### one instruction -/
 
@@ -407,7 +453,36 @@ theorem plainStep_sat {p : Perm} (P : Policy σ p) {env : Env σ} (hE : EnvOK P 
   | other opc sub imms =>
     simp only [plainStep]
     cases FOp.ofOther opc sub imms with
-    | none => ktriv
+    | none =>
+      simp only []
+      cases ho : VOp.ofOther opc sub imms with
+      | none =>
+        simp only []
+        cases TOp.ofOther opc sub imms with
+        | none => ktriv
+        | some o =>
+          refine refK_elim (FSat P.R s₀) _ _ _ _ _ _ (fun _ => hk _ hc) (by ktriv) ?_
+          split
+          · apply callRetK_elim
+            · intro vs st rs gs hr hg
+              have h1 : FSat P.R c.store (FRes.ok vs st) := by rw [← hr]; exact hE.tab _ _ _
+              rw [hg]
+              exact hk _ (P.trans _ _ _ hc h1)
+            · intro w hr
+              have h1 : FSat P.R c.store (FRes.trap w) := by rw [← hr]; exact hE.tab _ _ _
+              exact hk _ (P.trans _ _ _ hc h1)
+            · intro x w hr
+              have h1 : FSat P.R c.store (FRes.exit x w) := by rw [← hr]; exact hE.tab _ _ _
+              exact hk _ (P.trans _ _ _ hc h1)
+            · ktriv
+            · ktriv
+            · ktriv
+          · ktriv
+      | some o =>
+        refine vopK_elim (FSat P.R s₀) _ _ _ _ _ _ _ _ (fun _ => hk _ hc) ?_ (by ktriv) (by ktriv)
+        intro hw stk m' h1 h2
+        simp only [okPlain, ho, hw, Bool.not_true, Bool.or_false] at hi
+        exact hk _ (P.trans _ _ _ hc (P.h_wr hi c.store m' h1 h2))
     | some o =>
       exact fopK_elim (FSat P.R s₀) _ _ _ _ _ _ (fun _ => hk _ hc) (by ktriv) (by ktriv)
   | _ =>
@@ -947,7 +1022,7 @@ theorem sound (m : Module) (effs : Nat → Eff) (tsup : Eff)
           · have := ih g args' st'
             cases hr : invoke host fuel m g args' st' <;> rw [hr] at this <;>
               first | trivial | exact Eff.le_R hg this
-        refine execK_sat (Eff.policy σ _ _ (effs f)) ⟨callOK, ?_⟩ st fn.body hck _ _ (Eff.R_refl _ _) ?_
+        refine execK_sat (Eff.policy σ _ _ (effs f)) ⟨callOK, ?_, ?_⟩ st fn.body hck _ _ (Eff.R_refl _ _) ?_
         · intro hi tb ft i args' st'
           simp only [callIndirectFn, hh.priv]
           split
@@ -959,6 +1034,9 @@ theorem sound (m : Module) (effs : Nat → Eff) (tsup : Eff)
               · exact callOK g (Eff.le_trans (checkTable_mem ht (tableLookup_mem hg).choose_spec.1
                   (tableLookup_mem hg).choose_spec.2) hi) args' st'
               · exact Eff.R_refl _ _
+        · intro o args' st'
+          simp only [tableFn, hh.priv]
+          trivial
         · intro r hr
           match r, hr with
           | .ok c, hr => exact hr

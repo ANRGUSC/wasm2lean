@@ -41,7 +41,7 @@ class Replay(unittest.TestCase):
 
             def run(command, **opts):
                 if command[0] == replay.sys.executable:
-                    self.assertIn(Path(command[1]), [HERE / name for name in ("generate-heap.py", "guest_trace_lean.py", "guest_format_lean.py")])
+                    self.assertIn(Path(command[1]), [HERE / name for name in ("generate-heap.py", "guest_trace_lean.py", "guest_format_lean.py", "guest_parse_matches_lean.py")])
                     self.assertEqual(Path(command[2]), wasm)
                     self.assertTrue(opts["check"])
                     if not Path(command[3]).exists():

@@ -18,14 +18,17 @@
 import Wasm2Lean.Basic
 import Wasm2Lean.Numeric
 import Wasm2Lean.Float
+import Wasm2Lean.Simd
 import Wasm2Lean.Memory
 namespace Wasm2Lean
 
 /-- Whom a call that leaves the instance goes to: imported function `f`, or (in a linked
-    program whose tables are managed by the embedder) element `i` of table `tb`. -/
+    program whose tables are managed by the embedder) element `i` of table `tb`, or the
+    table and segment instruction `o`, which the embedder carries out. -/
 inductive Callee
   | imp (f : Nat)
   | tbl (tb : Nat) (i : BitVec 32)
+  | op (o : TOp)
   deriving DecidableEq
 
 /-- One call that left the instance, as the semantics records it: the callee, the
@@ -95,11 +98,21 @@ inductive HRes (σ : Type)
     `indirect` says who owns the table of the instance.  `none`: the table is private,
     its contents are the element segments of the module (a module on its own).
     `some h`: the embedder manages the table, as in a linked program whose instances
-    share tables; `h tb ft i args mem globals hs` performs `call_indirect`. -/
+    share tables; `h tb ft i args mem globals hs` performs `call_indirect`.
+
+    `table` performs the instructions that read or write tables and segments
+    (`table.get`, `memory.init`, `elem.drop`, …): `h o args mem globals hs`.  The contents of
+    a table that changes are part of the host state, like everything that instances share;
+    `Link.tableOp` is the implementation.  It is asked only when `indirect` is there: whoever
+    manages the table does all of it, and with a private table (`indirect = none`) these
+    instructions have no semantics.
+    `inst` is the number of the instance, which names its functions in references. -/
 structure Host (σ : Type) where
   call : Nat → List Value → Mem → List Value → σ → HRes σ
   nan : NanChoice
   indirect : Option (Nat → FuncType → BitVec 32 → List Value → Mem → List Value → σ → HRes σ) := none
+  table : TOp → List Value → Mem → List Value → σ → HRes σ := fun _ _ _ _ _ => .unsupported
+  inst : Nat := 0
 
 structure Env (σ : Type) where
   module : Module
@@ -125,13 +138,17 @@ variable {σ : Type}
 
 def ValType.zero : ValType → Value
   | .i32 => .i32 0#32 | .i64 => .i64 0#64 | .f32 => .f32 0#32 | .f64 => .f64 0#64
-  | _ => .i32 0#32
+  | .v128 => .v128 0#128
+  | .funcref => .funcref none
+  | .externref => .externref none
 
 /-! ### typed tuples (used to re-type call results and globals) -/
 
 def ValType.denote : ValType → Type
   | .i32 => BitVec 32 | .i64 => BitVec 64 | .f32 => BitVec 32 | .f64 => BitVec 64
-  | _ => Unit
+  | .v128 => BitVec 128
+  | .funcref => Ref
+  | .externref => Ref
 
 def Tuple : List ValType → Type
   | [] => Unit
@@ -139,7 +156,7 @@ def Tuple : List ValType → Type
 
 def encodeVal : (t : ValType) → t.denote → Value
   | .i32, v => .i32 v | .i64, v => .i64 v | .f32, v => .f32 v | .f64, v => .f64 v
-  | .v128, _ => .i32 0#32 | .funcref, _ => .i32 0#32 | .externref, _ => .i32 0#32
+  | .v128, v => .v128 v | .funcref, r => .funcref r | .externref, r => .externref r
 
 def encodeTuple : (ts : List ValType) → Tuple ts → List Value
   | [], _ => []
@@ -148,6 +165,9 @@ def encodeTuple : (ts : List ValType) → Tuple ts → List Value
 def decodeVal : (t : ValType) → Value → Option t.denote
   | .i32, .i32 v => some v | .i64, .i64 v => some v
   | .f32, .f32 v => some v | .f64, .f64 v => some v
+  | .v128, .v128 v => some v
+  | .funcref, .funcref r => some r
+  | .externref, .externref r => some r
   | _, _ => none
 
 def decodeTuple : (ts : List ValType) → List Value → Option (Tuple ts)
@@ -200,6 +220,9 @@ def selectV (c : BitVec 32) : Value → Value → Option Value
   | .i64 a, .i64 b => some (.i64 (bif I32.isZero c then b else a))
   | .f32 a, .f32 b => some (.f32 (bif I32.isZero c then b else a))
   | .f64 a, .f64 b => some (.f64 (bif I32.isZero c then b else a))
+  | .v128 a, .v128 b => some (.v128 (bif I32.isZero c then b else a))
+  | .funcref a, .funcref b => some (.funcref (bif I32.isZero c then b else a))
+  | .externref a, .externref b => some (.externref (bif I32.isZero c then b else a))
   | _, _ => none
 
 def loadK {α : Type} (op : LoadOp) (m : Mem) (ea : Nat) (ok : Value → α) (trap : α) : α :=
@@ -323,6 +346,96 @@ def fopK {α : Type} (nan : NanChoice) : FOp → List Value → (List Value → 
     | .f32 a :: stk => ok (.f64 (F64.promote nan a) :: stk)
     | _ => invalid
 
+/-- One vector instruction on the operand stack (head = top), in continuation style:
+    `ok` gets the new stack, `okm` the new stack and the new memory (stores only). -/
+def vopK {α : Type} (nan : NanChoice) : VOp → Mem → List Value → (List Value → α) →
+    (List Value → Mem → α) → α → α → α
+  | .const v => fun _ s ok _ _ _ => ok (.v128 v :: s)
+  | .splat l => fun _ s ok _ _ invalid =>
+    match l, s with
+    | .i8x16, .i32 a :: stk => ok (.v128 (V128.splat 8 (a.setWidth 8)) :: stk)
+    | .i16x8, .i32 a :: stk => ok (.v128 (V128.splat 16 (a.setWidth 16)) :: stk)
+    | .i32x4, .i32 a :: stk => ok (.v128 (V128.splat 32 a) :: stk)
+    | .i64x2, .i64 a :: stk => ok (.v128 (V128.splat 64 a) :: stk)
+    | .f32x4, .f32 a :: stk => ok (.v128 (V128.splat 32 a) :: stk)
+    | .f64x2, .f64 a :: stk => ok (.v128 (V128.splat 64 a) :: stk)
+    | _, _ => invalid
+  | .extract l sg i => fun _ s ok _ _ invalid =>
+    match s with
+    | .v128 x :: stk =>
+      match l with
+      | .i8x16 => ok (.i32 (bif sg then (V128.get 8 i x).signExtend 32 else (V128.get 8 i x).setWidth 32) :: stk)
+      | .i16x8 => ok (.i32 (bif sg then (V128.get 16 i x).signExtend 32 else (V128.get 16 i x).setWidth 32) :: stk)
+      | .i32x4 => ok (.i32 (V128.get 32 i x) :: stk)
+      | .i64x2 => ok (.i64 (V128.get 64 i x) :: stk)
+      | .f32x4 => ok (.f32 (V128.get 32 i x) :: stk)
+      | .f64x2 => ok (.f64 (V128.get 64 i x) :: stk)
+    | _ => invalid
+  | .replace l i => fun _ s ok _ _ invalid =>
+    match l, s with
+    | .i8x16, .i32 a :: .v128 x :: stk => ok (.v128 (V128.set 8 i x (a.setWidth 8)) :: stk)
+    | .i16x8, .i32 a :: .v128 x :: stk => ok (.v128 (V128.set 16 i x (a.setWidth 16)) :: stk)
+    | .i32x4, .i32 a :: .v128 x :: stk => ok (.v128 (V128.set 32 i x a) :: stk)
+    | .i64x2, .i64 a :: .v128 x :: stk => ok (.v128 (V128.set 64 i x a) :: stk)
+    | .f32x4, .f32 a :: .v128 x :: stk => ok (.v128 (V128.set 32 i x a) :: stk)
+    | .f64x2, .f64 a :: .v128 x :: stk => ok (.v128 (V128.set 64 i x a) :: stk)
+    | _, _ => invalid
+  | .un op => fun _ s ok _ _ invalid =>
+    match s with
+    | .v128 a :: stk => ok (.v128 (V128.un nan op a) :: stk)
+    | _ => invalid
+  | .bin op => fun _ s ok _ _ invalid =>
+    match s with
+    | .v128 b :: .v128 a :: stk => ok (.v128 (V128.bin nan op a b) :: stk)
+    | _ => invalid
+  | .bitselect => fun _ s ok _ _ invalid =>
+    match s with
+    | .v128 c :: .v128 b :: .v128 a :: stk => ok (.v128 (V128.bitselect a b c) :: stk)
+    | _ => invalid
+  | .shift op => fun _ s ok _ _ invalid =>
+    match s with
+    | .i32 n :: .v128 a :: stk => ok (.v128 (V128.shift op a n) :: stk)
+    | _ => invalid
+  | .test op => fun _ s ok _ _ invalid =>
+    match s with
+    | .v128 a :: stk => ok (.i32 (V128.test op a) :: stk)
+    | _ => invalid
+  | .load op off => fun m s ok _ trap invalid =>
+    match s with
+    | .i32 a :: stk =>
+      match op with
+      | .full => optK (m.load128 (a.toNat + off)) (fun v => ok (.v128 v :: stk)) trap
+      | .extend sh sg => optK (m.load64 (a.toNat + off)) (fun v => ok (.v128 (V128.widen sh sg v) :: stk)) trap
+      | .splat .i8x16 => optK (m.load8 (a.toNat + off)) (fun v => ok (.v128 (V128.splat 8 v) :: stk)) trap
+      | .splat .i16x8 => optK (m.load16 (a.toNat + off)) (fun v => ok (.v128 (V128.splat 16 v) :: stk)) trap
+      | .splat .i32x4 => optK (m.load32 (a.toNat + off)) (fun v => ok (.v128 (V128.splat 32 v) :: stk)) trap
+      | .splat .i64x2 => optK (m.load64 (a.toNat + off)) (fun v => ok (.v128 (V128.splat 64 v) :: stk)) trap
+      | .zero .w32 => optK (m.load32 (a.toNat + off)) (fun v => ok (.v128 (v.setWidth 128) :: stk)) trap
+      | .zero .w64 => optK (m.load64 (a.toNat + off)) (fun v => ok (.v128 (v.setWidth 128) :: stk)) trap
+    | _ => invalid
+  | .loadLane sh off i => fun m s ok _ trap invalid =>
+    match s with
+    | .v128 x :: .i32 a :: stk =>
+      match sh with
+      | .i8x16 => optK (m.load8 (a.toNat + off)) (fun v => ok (.v128 (V128.set 8 i x v) :: stk)) trap
+      | .i16x8 => optK (m.load16 (a.toNat + off)) (fun v => ok (.v128 (V128.set 16 i x v) :: stk)) trap
+      | .i32x4 => optK (m.load32 (a.toNat + off)) (fun v => ok (.v128 (V128.set 32 i x v) :: stk)) trap
+      | .i64x2 => optK (m.load64 (a.toNat + off)) (fun v => ok (.v128 (V128.set 64 i x v) :: stk)) trap
+    | _ => invalid
+  | .store off => fun m s _ okm trap invalid =>
+    match s with
+    | .v128 x :: .i32 a :: stk => optK (m.store128 (a.toNat + off) x) (fun m' => okm stk m') trap
+    | _ => invalid
+  | .storeLane sh off i => fun m s _ okm trap invalid =>
+    match s with
+    | .v128 x :: .i32 a :: stk =>
+      match sh with
+      | .i8x16 => optK (m.store8 (a.toNat + off) (V128.get 8 i x)) (fun m' => okm stk m') trap
+      | .i16x8 => optK (m.store16 (a.toNat + off) (V128.get 16 i x)) (fun m' => okm stk m') trap
+      | .i32x4 => optK (m.store32 (a.toNat + off) (V128.get 32 i x)) (fun m' => okm stk m') trap
+      | .i64x2 => optK (m.store64 (a.toNat + off) (V128.get 64 i x)) (fun m' => okm stk m') trap
+    | _ => invalid
+
 /-- Return from a call: results and globals are re-typed against the declared types.
     A callee that trapped or exited hands its store on unchanged. -/
 def callRetK {α : Type} (rts gts : List ValType) (r : FRes σ)
@@ -383,6 +496,36 @@ def callIndirectFn (env : Env σ) (tb : Nat) (ft : FuncType) (i : BitVec 32) (ar
     | some f =>
       if env.module.funcType f = some ft then callFn env f args st else .trap st
 
+/-- operands and results of the instructions on tables and segments -/
+def TOp.sig (m : Module) : TOp → Option FuncType
+  | .refNull _ | .refIsNull | .refFunc _ => none
+  | .tableGet t => (m.tableType t).map fun r => ⟨[.i32], [r]⟩
+  | .tableSet t => (m.tableType t).map fun r => ⟨[.i32, r], []⟩
+  | .tableSize _ => some ⟨[], [.i32]⟩
+  | .tableGrow t => (m.tableType t).map fun r => ⟨[r, .i32], [.i32]⟩
+  | .tableFill t => (m.tableType t).map fun r => ⟨[.i32, r, .i32], []⟩
+  | .tableCopy _ _ | .tableInit _ _ | .memoryInit _ => some ⟨[.i32, .i32, .i32], []⟩
+  | .elemDrop _ | .dataDrop _ => some ⟨[], []⟩
+
+/-- The instructions that only make or test a reference, on a stack; `other` for the rest. -/
+def refK {α : Type} (inst : Nat) (o : TOp) (s : List Value) (ok : List Value → α) (invalid other : α) : α :=
+  match o with
+  | .refNull true => ok (.externref none :: s)
+  | .refNull false => ok (.funcref none :: s)
+  | .refFunc f => ok (.funcref (some (inst, f)) :: s)
+  | .refIsNull =>
+    match s with
+    | .funcref r :: stk => ok (.i32 (I32.ofBool r.isNone) :: stk)
+    | .externref r :: stk => ok (.i32 (I32.ofBool r.isNone) :: stk)
+    | _ => invalid
+  | _ => other
+
+/-- An instruction on a table or a segment: whoever manages the tables carries it out. -/
+def tableFn (env : Env σ) (o : TOp) (args : List Value) (st : Store σ) : FRes σ :=
+  match env.host.indirect with
+  | some _ => hostRes (env.host.table o args st.mem st.globals st.world.hs) (.op o) args st
+  | none => .unsupported
+
 /-- Continuations of instruction sequences. -/
 abbrev Kont (σ : Type) := Res σ → FRes σ
 
@@ -430,7 +573,7 @@ def plainStep : Instr → Env σ → Config σ → Kont σ → FRes σ
     match c.stack with
     | _ :: stk => k (.ok ⟨stk, c.locals, c.store⟩)
     | [] => k .invalid
-  | .select => fun _ c k =>
+  | .select _ => fun _ c k =>
     match c.stack with
     | .i32 cnd :: v2 :: v1 :: stk =>
       (match selectV cnd v1 v2 with
@@ -562,7 +705,23 @@ def plainStep : Instr → Env σ → Config σ → Kont σ → FRes σ
     match FOp.ofOther opc sub imms with
     | some o =>
       fopK env.host.nan o c.stack (fun stk => k (.ok ⟨stk, c.locals, c.store⟩)) (k (.trap c.store)) (k .invalid)
-    | none => k .unsupported
+    | none =>
+      match VOp.ofOther opc sub imms with
+      | some o =>
+        vopK env.host.nan o c.store.mem c.stack (fun stk => k (.ok ⟨stk, c.locals, c.store⟩))
+          (fun stk m => k (.ok ⟨stk, c.locals, ⟨m, c.store.globals, c.store.world⟩⟩)) (k (.trap c.store)) (k .invalid)
+      | none =>
+        match TOp.ofOther opc sub imms with
+        | some o =>
+          refK env.host.inst o c.stack (fun stk => k (.ok ⟨stk, c.locals, c.store⟩)) (k .invalid)
+            (match o.sig env.module with
+             | some ft =>
+               callRetK ft.results env.module.globalTypes (tableFn env o ((c.stack.take ft.params.length).reverse) c.store)
+                 (fun rs m gs w => k (.ok ⟨(encodeTuple ft.results rs).reverse ++ c.stack.drop ft.params.length,
+                                           c.locals, ⟨m, encodeTuple env.module.globalTypes gs, w⟩⟩))
+                 (fun st => k (.trap st)) (fun x st => k (.exit x st)) (k .oof) (k .invalid) (k .unsupported)
+             | none => k .invalid)
+        | none => k .unsupported
 
 mutual
   /-- Run an instruction sequence.  The code is the first argument (the function is

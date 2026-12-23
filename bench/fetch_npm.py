@@ -4,13 +4,14 @@
   python3 -I bench/fetch_npm.py LIST.json OUTDIR
 
 LIST.json names, for every module, the package, the exact version, the path of
-the binary inside the package tarball and the sha256 of the binary.  The tarball
+the binary inside the package tarball and the sha256 of the binary (`base64`: true when
+the member is a JavaScript file with the module embedded as a base64 string).  The tarball
 is downloaded from registry.npmjs.org, the one member is read out of it (nothing
 is extracted to disk, no package script runs) and written to OUTDIR/<name>.wasm
 only when its hash matches.  The binaries are not redistributed in this
 repository.
 """
-import hashlib, io, json, os, sys, tarfile, urllib.request
+import base64, hashlib, io, json, os, re, sys, tarfile, urllib.request
 
 
 def tarball_url(package, version):
@@ -39,6 +40,9 @@ def main():
             print('%-18s MISSING member %s in %s' % (m['name'], m['member'], url))
             bad += 1
             continue
+        if m.get('base64'):         # the module is a base64 string inside a JavaScript file
+            b = re.search(rb'AGFzbQ[A-Za-z0-9+/]{40,}={0,2}', data).group(0)
+            data = base64.b64decode(b + b'=' * (-len(b) % 4))
         h = hashlib.sha256(data).hexdigest()
         if h != m['sha256']:
             print('%-18s HASH MISMATCH %s (expected %s)' % (m['name'], h, m['sha256']))

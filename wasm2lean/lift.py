@@ -34,12 +34,15 @@ This file is untrusted: every statement it prints is checked by the Lean kernel.
 import os, re, sys
 from dataclasses import dataclass, field
 from . import wasmparse
+from .simd import vector_op, writes_memory, WIDTH, SCALAR
+from .tables import table_op, uses_tables
 
 sys.setrecursionlimit(max(sys.getrecursionlimit(), 200000))
 
-LEAN_TY = {'i32': 'BitVec 32', 'i64': 'BitVec 64', 'f32': 'BitVec 32', 'f64': 'BitVec 64'}
-BITS = {'i32': 32, 'i64': 64, 'f32': 32, 'f64': 64}
-NUMERIC = ('i32', 'i64', 'f32', 'f64')
+LEAN_TY = {'i32': 'BitVec 32', 'i64': 'BitVec 64', 'f32': 'BitVec 32', 'f64': 'BitVec 64', 'v128': 'BitVec 128',
+           'funcref': 'Ref', 'externref': 'Ref'}
+BITS = {'i32': 32, 'i64': 64, 'f32': 32, 'f64': 64, 'v128': 128}
+VALUES = tuple(LEAN_TY)       # types with a representation
 
 LET_SIZE = 4         # a value written to a local/global is `let`-bound when larger than this
 MAX_EXPR = 400       # cut a node when a live expression grows beyond this many nodes
@@ -84,7 +87,7 @@ class E:
 
 
 def lit(ty, v):
-    return E('%d#%d' % (v, BITS[ty]))
+    return E('none' if ty in ('funcref', 'externref') else '%d#%d' % (v, BITS[ty]))
 
 
 class CodeList:
@@ -307,7 +310,7 @@ class FuncLifter:
         if op == 'call': return '.call %d' % ins[1]
         if op == 'call_indirect': return '.callIndirect %d %d' % (ins[1], ins[2])
         if op == 'drop': return '.drop'
-        if op == 'select': return '.select'
+        if op == 'select': return '.select' if len(ins) == 1 else '.select (some .%s)' % ins[1]
         if op == 'local.get': return '.localGet %d' % ins[1]
         if op == 'local.set': return '.localSet %d' % ins[1]
         if op == 'local.tee': return '.localTee %d' % ins[1]
@@ -874,9 +877,11 @@ class FuncLifter:
             elif op == 'return':
                 seg.stops[L.id] = ('xfer', pos)
                 return self.leaf('k (.ret %s)' % self.cfg(st, st.stack[fr.base:]), self.ret(st))
-            elif op == 'call' or op == 'call_indirect':
+            elif op == 'call' or op == 'call_indirect' or (op == 'other' and table_op(ins, self.m) is not None):
                 if op == 'call':
                     ps, rs = self.m.func_type(ins[1])
+                elif op == 'other':
+                    top, ps, rs = table_op(ins, self.m)
                 else:
                     ps, rs = self.m.types[ins[1]]
                     idx, _ = S.pop()
@@ -887,6 +892,8 @@ class FuncLifter:
                 if op == 'call_indirect':
                     callee = 'callIndirectFn %s %d ⟨%s, %s⟩ %s %s %s' % (
                         self.ENV, ins[2], vt_list(ps), vt_list(rs), idx, self.vals(args), store)
+                elif op == 'other':
+                    callee = 'tableFn %s %s %s %s' % (self.ENV, top, self.vals(args), store)
                 elif ins[1] < self.m.n_imported_funcs:
                     callee = 'hostCall host %d %s %s' % (ins[1], self.vals(args), store)
                 else:
@@ -894,7 +901,7 @@ class FuncLifter:
                                                         ''.join(' ' + e.s for e, _ in args))
                 r = ctx.name('r'); mv = ctx.name('mem'); gv = ctx.name('gs'); wv = ctx.name('w')
                 for k, t in enumerate(rs):
-                    if t not in NUMERIC: raise Unsupported('result type ' + t)
+                    if t not in VALUES: raise Unsupported('result type ' + t)
                     S.append((E(proj(r, k, len(rs))), t))
                 st.mem = mv
                 st.w = wv
@@ -1065,6 +1072,17 @@ class FuncLifter:
                 else:
                     a, _ = S.pop()
                     S.append((E('(F64.promote host.nan %s)' % a, a.n + 1), 'f64'))
+            elif op == 'other' and vector_op(ins) is not None:
+                out = self.vector(vector_op(ins), L, pos, st, fr, ctx)
+                if out is not None:
+                    return out
+            elif op == 'other' and ins[1] == 0xD0:
+                S.append((E('none'), 'externref' if ins[3][0] == 0x6F else 'funcref'))
+            elif op == 'other' and ins[1] == 0xD1:
+                a, _ = S.pop()
+                S.append((E('(I32.ofBool (Option.isNone %s))' % a, a.n + 1), 'i32'))
+            elif op == 'other' and ins[1] == 0xD2:
+                S.append((E('(some (host.inst, %d))' % ins[3][0]), 'funcref'))
             elif op in ('fnum', 'other'):
                 seg.stops[L.id] = ('xfer', pos)
                 self.partial = True
@@ -1072,6 +1090,84 @@ class FuncLifter:
             else:
                 raise Unsupported(op)
             pos += 1
+
+    def vector(self, v, L, pos, st, fr, ctx):
+        """one vector instruction (mirrors `vopK` of the semantics): the term of the rest of the
+        segment when the instruction touches memory, None when it only changes the stack"""
+        S = st.stack
+        kind = v[0]
+
+        def access(fn, a, off, mk, extra=''):
+            # a read: `mk` turns the variable into the new top of the stack
+            x = ctx.name('x')
+            S.append((mk(x), 'v128'))
+            cur = st.mem
+            tw = self.trap_leaf(st)
+            rest = self.seq(L, pos + 1, st, fr, ctx)
+            return 'optK (Mem.%s %s (BitVec.toNat %s + %d)) (fun %s => %s) %s' % (fn, cur, a, off, x, rest, tw)
+
+        def write(fn, a, off, val):
+            mv = ctx.name('mem')
+            old = st.mem
+            tw = self.trap_leaf(st)      # the store before the write
+            st.mem = mv
+            rest = self.seq(L, pos + 1, st, fr, ctx)
+            return 'optK (Mem.%s %s (BitVec.toNat %s + %d) %s) (fun %s => %s) %s' % (fn, old, a, off, val, mv, rest, tw)
+
+        def narrow(s, a):
+            return '(BitVec.setWidth %d %s)' % (WIDTH[s], a) if s in ('i8x16', 'i16x8') else str(a)
+        if kind == 'const':
+            S.append((lit('v128', v[1]), 'v128'))
+        elif kind == 'splat':
+            a, _ = S.pop()
+            S.append((E('(V128.splat %d %s)' % (WIDTH[v[1]], narrow(v[1], a)), a.n + 1), 'v128'))
+        elif kind == 'extract':
+            a, _ = S.pop()
+            t = '(V128.get %d %d %s)' % (WIDTH[v[1]], v[3], a)
+            if v[1] in ('i8x16', 'i16x8'):
+                t = '(BitVec.%s 32 %s)' % ('signExtend' if v[2] else 'setWidth', t)
+            S.append((E(t, a.n + 1), SCALAR[v[1]]))
+        elif kind == 'replace':
+            a, _ = S.pop(); x, _ = S.pop()
+            S.append((E('(V128.set %d %d %s %s)' % (WIDTH[v[1]], v[2], x, narrow(v[1], a)), a.n + x.n + 1), 'v128'))
+        elif kind == 'un':
+            a, _ = S.pop()
+            S.append((E('(V128.un host.nan %s %s)' % (v[1], a), a.n + 1), 'v128'))
+        elif kind == 'bin':
+            b, _ = S.pop(); a, _ = S.pop()
+            S.append((E('(V128.bin host.nan %s %s %s)' % (v[1], a, b), a.n + b.n + 1), 'v128'))
+        elif kind == 'bitselect':
+            c, _ = S.pop(); b, _ = S.pop(); a, _ = S.pop()
+            S.append((E('(V128.bitselect %s %s %s)' % (a, b, c), a.n + b.n + c.n + 1), 'v128'))
+        elif kind == 'shift':
+            n, _ = S.pop(); a, _ = S.pop()
+            S.append((E('(V128.shift %s %s %s)' % (v[1], a, n), a.n + n.n + 1), 'v128'))
+        elif kind == 'test':
+            a, _ = S.pop()
+            S.append((E('(V128.test %s %s)' % (v[1], a), a.n + 1), 'i32'))
+        elif kind == 'load':
+            a, _ = S.pop()
+            k = v[1]
+            if k[0] == 'full':
+                return access('load128', a, v[2], lambda x: E(x))
+            if k[0] == 'extend':
+                return access('load64', a, v[2], lambda x: E('(V128.widen .%s %s %s)' % (k[1], 'true' if k[2] else 'false', x), 2))
+            if k[0] == 'splat':
+                w = WIDTH[k[1]]
+                return access('load%d' % w, a, v[2], lambda x: E('(V128.splat %d %s)' % (w, x), 2))
+            return access('load%d' % k[1], a, v[2], lambda x: E('(BitVec.setWidth 128 %s)' % x, 2))
+        elif kind == 'loadLane':
+            x0, _ = S.pop(); a, _ = S.pop()
+            w = WIDTH[v[1]]
+            return access('load%d' % w, a, v[2], lambda x: E('(V128.set %d %d %s %s)' % (w, v[3], x0, x), x0.n + 1))
+        elif kind == 'store':
+            x, _ = S.pop(); a, _ = S.pop()
+            return write('store128', a, v[1], x)
+        else:
+            x, _ = S.pop(); a, _ = S.pop()
+            w = WIDTH[v[1]]
+            return write('store%d' % w, a, v[2], '(V128.get %d %d %s)' % (w, v[3], x))
+        return None
 
     # ---------- driver ----------
     def lift_node(self, nd):
@@ -1118,7 +1214,7 @@ class FuncLifter:
 
     def lift(self):
         for t in self.ltys + list(self.ft[1]):
-            if t not in NUMERIC:
+            if t not in VALUES:
                 raise Unsupported('type ' + t)
         F = self.F
         top = Frame(kind='func', base=0, np=0, nr=len(self.ft[1]), kname='%s.K0' % F)
@@ -1264,7 +1360,7 @@ class ModuleLifter:
         self.dc_term = 'false' if self.m.data_count is None else 'true'
         self.gtys = self.m.global_types
         for t in self.gtys:
-            if t not in NUMERIC:
+            if t not in VALUES:
                 raise Unsupported('global type ' + t)
         self.report = {}
         self.frame_tamper = None        # negative controls replace the computed effects
@@ -1319,8 +1415,8 @@ class ModuleLifter:
         if sid == 7:
             return ['⟨%s, %d, %d⟩' % (nat_list(n), k, i) for n, k, i in m.exports]
         if sid == 9:
-            return ['⟨%s, [%s]⟩' % (self.seg_mode(mode), ', '.join('none' if f is None else 'some %d' % f for f in fs))
-                    for mode, fs in m.elems]
+            return ['⟨%s, [%s], .%s⟩' % (self.seg_mode(mode), ', '.join('none' if f is None else 'some %d' % f for f in fs), t)
+                    for (mode, fs), t in zip(m.elems, m.elem_types)]
         raise KeyError(sid)
 
     # ---------- the file ----------
@@ -1450,7 +1546,7 @@ class ModuleLifter:
                     sub.append(('eval', p0, r.p, 'some %d' % f))
                 self.vec_cert(out, e + '.v', e + '.fs', 'Option Nat', 'Decode.funcIdxOpt',
                               ei['expr_end'], ei['count_end'], b, len(fs), sub)
-                term = '⟨%s, %s.fs⟩' % (self.seg_mode(mode), e)
+                term = '⟨%s, %s.fs, .funcref⟩' % (self.seg_mode(mode), e)
                 out.append('theorem %s.r : Decode.Reads file Decode.elem %d %d %s := by kernel_exact (Decode.Reads.elem_idx %s %s.v.r)'
                            % (e, a, b, term, leaf('Decode.elemHdr', a, ei['expr_end'], '(%s, false)' % self.seg_mode(mode)), e))
                 items.append(('fact', a, b, term, e + '.r'))
@@ -1512,6 +1608,9 @@ class ModuleLifter:
         local = []
         for _, _, body in m.funcs:
             wr = gr = ind = False
+            # the contracts assume that the table is private, where these instructions have no semantics:
+            # whatever they said about such a function would be vacuous, so nothing is claimed
+            tab = uses_tables(m, body)
             gs = 0
             calls = set()
             todo = [body]
@@ -1522,7 +1621,7 @@ class ModuleLifter:
                         todo.append(ins[2])
                     elif op == 'if':
                         todo.append(ins[2]); todo.append(ins[3])
-                    elif op in ('store', 'memory.copy', 'memory.fill'):
+                    elif op in ('store', 'memory.copy', 'memory.fill') or writes_memory(ins):
                         wr = True
                     elif op == 'memory.grow':
                         gr = True
@@ -1532,10 +1631,10 @@ class ModuleLifter:
                         calls.add(ins[1])
                     elif op == 'call_indirect':
                         ind = True
-            local.append((wr, gr, gs, sorted(calls), ind))
+            local.append((wr, gr, gs, sorted(calls), ind, tab))
         wi = self.wasi_imports() if wasi else {}
         eff = [((False, wi[i] not in WASI_NOWRITE, False, 0, 1 << i) if i in wi else (True, False, False, 0, 1 << i))
-               for i in range(nimp)] + [(False, l[0], l[1], l[2], 0) for l in local]
+               for i in range(nimp)] + [(True, False, False, 0, 0) if l[5] else (False, l[0], l[1], l[2], 0) for l in local]
         table = sorted(set(x for _, fs in m.elems for x in fs if x is not None and x < n))
 
         def join(a, b):
@@ -1823,7 +1922,7 @@ class ModuleLifter:
         nimp = m.n_imported_funcs
         for f in range(nimp + len(m.funcs)):
             ps, rs = m.func_type(f)
-            if not all(t in NUMERIC for t in list(ps) + list(rs)):
+            if not all(t in VALUES for t in list(ps) + list(rs)):
                 continue
             nm = m.func_names.get(f)
             if nm:

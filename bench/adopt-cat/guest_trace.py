@@ -29,6 +29,7 @@ class Step:
     after: State = None
     operations: list = field(default_factory=list)
     copies: list = field(default_factory=list)
+    pages: list = field(default_factory=list)
     numerics: list = field(default_factory=list)
 
 
@@ -257,7 +258,10 @@ class Guest:
                 elif op == "memory.fill":
                     n,v,dst = stack.pop(),stack.pop(),stack.pop()
                     for i in range(n): self.write(step,8,dst+i,v)
-                elif op == "memory.size": stack.append(len(self.memory)//65536)
+                elif op == "memory.size":
+                    count = len(self.memory)//65536
+                    step.pages.append((len(step.operations), count))
+                    stack.append(count)
                 elif op == "memory.grow":
                     n=stack.pop()
                     old=len(self.memory)//65536

@@ -80,10 +80,20 @@ REQUIRED = [
     "CatParseActual.savedArgs",
     "CatLocaleMid.before660",
     "CatLocaleMid.locale",
+    "CatCampaign5.conditional_io",
+    "CatLocale660Seed.modelsStatic",
+    "CatLocale660Seed.models",
+    "CatCommandStaticSeed.models",
     "CatStartupCopy.copy_matches",
     "CatStartupCopy.Snapshot.sound",
     "CatGrowingTrace.Snapshot.sound",
     "CatGrowingTrace.Path.preserve",
+    "CatZeroFrame.copied",
+    "CatZeroFound.zero",
+    "CatAppletObservation.extOutput",
+    "CatAppletPostMatches.layout",
+    "CatFoundName.nameBytes",
+    "CatAppletWriterFrame.preserved",
     "CatParse.callHeap",
     "CatParse.callStatic",
     "CatParse.post",
@@ -94,6 +104,23 @@ REQUIRED = [
     "CatDropMatches.run0",
     "CatDropMatches.run_model",
     "CatDropMatches.run_stable",
+    "CatParseMatchesPaths.preserves_size",
+    "CatParseMatchesData.verified",
+    "CatParseMatches.run0",
+    "CatParseMatches.run_model",
+    "CatParseMatches.run_stable",
+    "CatAppletParseWords.readback",
+    "CatAppletParseWords.parsedLayout",
+    "CatAppletParseFrame.writerFrame",
+    "CatAppletParseFrame.staticFrame",
+    "CatAppletParseReadback.seed",
+    "CatAppletParseReadback.extra",
+    "CatAppletParseReadback.layout",
+    "CatAppletReadbackWriter.writer",
+    "CatAppletReadbackWriter.exitStatus",
+    "CatAppletParseSetup.resultDescriptor",
+    "CatAppletParseSetup.nameMetadata",
+    "CatAppletParseSetup.parsedLayout",
     "CatEnvironmentHost.initializeOnce",
     "CatEnvironment.emptyEnvironment",
     "CatEnvironmentMemory.source",
@@ -177,6 +204,24 @@ HEAP_MODULES = {
 }
 
 
+# The argument-parser proof is emitted in bounded source chunks. Exact
+# module inventory prevents missing parts or stale artifacts from passing.
+PARSE_MATCHES_LIFTS = (62, 156, 157, 166, 173, 174, 175, 181, 203, 226, 227, 228,
+                      247, 248, 256, 303, 306, 320, 323, 324, 332, 334, 338, 339,
+                      342, 344, 350, 353, 360, 556, 801, 819)
+HEAP_MODULES.update({
+    "CatParseMatchesPaths": ("CatStartupCopy",),
+    **{f"CatParseMatchesLift{n}": () for n in PARSE_MATCHES_LIFTS},
+    "CatParseMatchesSupport": ("CatParseMatchesPaths", *[f"CatParseMatchesLift{n}" for n in PARSE_MATCHES_LIFTS]),
+    **{f"CatParseMatchesDataPart{i}": ("CatParseMatchesPaths" if i == 0 else f"CatParseMatchesDataPart{i-1}",)
+       for i in range(32)},
+    "CatParseMatchesData": ("CatParseMatchesDataPart31",),
+    **{f"CatParseMatchesProofPart{i}": ("CatParseMatchesSupport" if i == 0 else f"CatParseMatchesProofPart{i-1}",)
+       for i in range(18)},
+    "CatParseMatches": ("CatParseMatchesProofPart17", "CatParseMatchesData"),
+})
+
+
 def generated_paths(directory):
     expected = {name + ".lean" for name in HEAP_MODULES}
     if directory.is_symlink() or not directory.is_dir() or {p.name for p in directory.iterdir()} != expected:
@@ -193,7 +238,7 @@ def generate_heap(wasm, directory):
         raise ValueError("heap generator requires a fresh directory")
     if sha256(wasm.read_bytes()).hexdigest() != DIGEST:
         raise ValueError("wrong canonical heap input")
-    for script in ("generate-heap.py", "guest_trace_lean.py", "guest_format_lean.py"):
+    for script in ("generate-heap.py", "guest_trace_lean.py", "guest_format_lean.py", "guest_parse_matches_lean.py"):
         subprocess.run([sys.executable, str(HERE / script), str(wasm.resolve()),
                         str(directory.resolve())], check=True, cwd=ROOT)
     return {p.name: sha256(p.read_bytes()).hexdigest() for p in generated_paths(directory)}

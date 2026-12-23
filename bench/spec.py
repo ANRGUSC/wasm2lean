@@ -23,7 +23,7 @@ Outcome of a command: pass, fail, or skip with a reason.  The only skip reasons 
   * `nosem`             execution reached an instruction that is decoded but has no
                          semantics yet (the semantics itself reports this);
   * `nolink`            instantiation needs something the runner does not provide yet;
-  * `novalidator`       `assert_invalid` while no validator exists;
+  * `validator:<what>`  `assert_invalid` on a module that uses something the validator does not cover;
   * `dep`               the module the command refers to was skipped.
 Everything else must pass.  Results: bench/results/<name>/spec.json and SPEC_TABLE.md.
 """
@@ -40,11 +40,12 @@ WASM_TOOLS = os.environ.get('WASM_TOOLS', os.path.expanduser('~/.cargo/bin/wasm-
 
 # The feature set the semantics claims.  A module that `wasm-tools validate` accepts
 # under these features must be decoded, instantiated and executed correctly.
-SCOPE = ['mutable-global', 'sign-extension', 'multi-value', 'bulk-memory-opt']
+SCOPE = ['mutable-global', 'sign-extension', 'multi-value', 'bulk-memory-opt',
+         'floats', 'saturating-float-to-int', 'simd', 'extended-const']
 # Features that the decoder reads but the semantics does not execute yet: modules that
 # need them are run, and an invocation is skipped only when the semantics answers
 # `unsupported`.
-DECODE_ONLY = ['floats', 'saturating-float-to-int', 'reference-types', 'bulk-memory',
+DECODE_ONLY = ['reference-types', 'bulk-memory',
                'call-indirect-overlong', 'gc-types']
 FUEL = 100000000
 EXHAUSTION_FUEL = 20000
@@ -206,12 +207,22 @@ def hexname(s):
     return s.encode('utf8', 'surrogatepass').hex() or '-'
 
 
+LANE_BITS = {'i8': 8, 'i16': 16, 'i32': 32, 'i64': 64, 'f32': 32, 'f64': 64}
+
+
 def enc_val(v):
     t = v['type']
     if t in ('i32', 'f32'):
         return '%s:%d' % (t, int(v['value']) & 0xFFFFFFFF)
     if t in ('i64', 'f64'):
         return '%s:%d' % (t, int(v['value']) & 0xFFFFFFFFFFFFFFFF)
+    if t == 'v128':
+        w = LANE_BITS[v['lane_type']]
+        return 'v128:%d' % sum((int(x) & ((1 << w) - 1)) << (i * w) for i, x in enumerate(v['value']))
+    if t in ('externref', 'funcref'):
+        if v['value'] == 'null':
+            return t + ':null'
+        return 'externref:0.%d' % int(v['value']) if t == 'externref' else None
     return None
 
 
@@ -223,6 +234,12 @@ def match_val(exp, got):
     if ':' not in got:
         return False
     gt, gv = got.split(':', 1)
+    if t == 'refnull':
+        return gt in ('externref', 'funcref') and gv == 'null'
+    if t in ('externref', 'funcref'):       # without a value: any reference that is not null
+        if gt != t:
+            return False
+        return gv != 'null' if 'value' not in exp else gv == ('null' if exp['value'] == 'null' else '0.%d' % int(exp['value']))
     if t in ('i32', 'i64'):
         bits = 32 if t == 'i32' else 64
         return gt == t and int(gv) == int(exp['value']) & ((1 << bits) - 1)
@@ -239,6 +256,22 @@ def match_val(exp, got):
         if exp['value'] == 'nan:arithmetic':
             return isnan and (frac >> (mant - 1)) == 1
         return g == int(exp['value']) & ((1 << bits) - 1)
+    if t == 'v128':
+        if gt != t:
+            return False
+        lt = exp['lane_type']
+        w = LANE_BITS[lt]
+        n = 128 // w
+        if len(exp['value']) != n:
+            return False
+        for i, x in enumerate(exp['value']):
+            lane = (int(gv) >> (i * w)) & ((1 << w) - 1)
+            if lt in ('f32', 'f64'):
+                if not match_val({'type': lt, 'value': x}, '%s:%d' % (lt, lane)):
+                    return False
+            elif lane != int(x) & ((1 << w) - 1):
+                return False
+        return True
     return False
 
 
@@ -319,6 +352,7 @@ def run_file(wast, workroot, cps, timeout, link=None):
             return
         slot_state[s] = None
         entry.update(first=emit('module %d %s' % (s, path)), slot=s, scope=sc)
+        entry['check'] = emit('validate %s' % path)       # a module in scope is valid: the validator has to agree
 
     for c in cmds:
         t = c['type']
@@ -384,8 +418,10 @@ def run_file(wast, workroot, cps, timeout, link=None):
                 e['skip'] = 'text'
                 continue
             e['text'] = c.get('text')
-            if t in ('assert_malformed', 'assert_invalid'):
+            if t == 'assert_malformed':
                 e['first'] = emit('decode %s' % path)
+            elif t == 'assert_invalid':
+                e['first'] = emit('validate %s' % path)
             else:
                 sc = scope_of(path)
                 s = new_slot()
@@ -515,10 +551,10 @@ def run_file(wast, workroot, cps, timeout, link=None):
             elif t == 'assert_invalid':
                 if g == 'decode-failed':
                     st, why = 'pass', 'rejected by the decoder'
-                elif g == 'invalid':
+                elif g.startswith('invalid'):
                     st, why = 'pass', 'rejected by the validator'
-                elif g == 'decoded':
-                    st, why = 'skip', 'novalidator'
+                elif g.startswith('unknown'):
+                    st, why = 'skip', 'validator:' + g[8:]
             elif t == 'assert_unlinkable':
                 if g.startswith('unlinkable'):
                     st = 'pass'
@@ -530,6 +566,16 @@ def run_file(wast, workroot, cps, timeout, link=None):
                 elif g.startswith('nolink') or g == 'decode-failed':
                     st, why = 'skip', 'nolink'
                     unknown_effects(e)    # a failed instantiation may leave writes in shared state
+        if 'check' in e:
+            v = got(e['check'])
+            if v.startswith('unknown'):
+                res.setdefault('validator_unknown', []).append(v[8:])
+            elif v == 'decode-failed':
+                pass        # not decodable: counted where the module is instantiated (`refused`)
+            elif v != 'valid':
+                st, why = 'fail', 'the validator rejects a valid module: ' + v
+            else:
+                res['validated'] = res.get('validated', 0) + 1
         res['commands'].append({'kind': e['kind'], 'line': e['line'], 'status': st, 'why': why,
                                 'text': e.get('text')})
     return res
@@ -629,6 +675,7 @@ def main():
                 why[x['why']] = why.get(x['why'], 0) + 1
         compact.append({'file': r['file'], 'error': r.get('error'), 'counts': c, 'skips': why,
                         'registers': r.get('registers', 0),
+                        'validated': r.get('validated', 0), 'validator_unknown': r.get('validator_unknown', []),
                         'failures': [x for x in r['commands'] if x['status'] == 'fail']})
     json.dump({'run': name, 'commit': rev, 'suite': SUITE_COMMIT, 'scope': SCOPE, 'cps': a.cps, 'link': a.link,
                'total': tot, 'files': compact}, open(os.path.join(outdir, 'spec.json'), 'w'), indent=0)

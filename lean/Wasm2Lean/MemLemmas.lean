@@ -453,6 +453,65 @@ theorem EqAbove.write64 (m : Mem) {s a : Nat} (v : BitVec 64) (h : a + 8 ≤ s) 
 theorem EqOutside.write64 (m : Mem) {lo hi a : Nat} (v : BitVec 64) (h1 : lo ≤ a) (h2 : a + 8 ≤ hi) :
     EqOutside lo hi m (m.write64 a v) := EqOutside.writeN m lo hi a 8 v.toNat h1 h2
 
+/-- the 128-bit value at `a` (total; meaningful when `a + 16 ≤ m.size`) -/
+def read128 (m : Mem) (a : Nat) : BitVec 128 := BitVec.ofNat 128 (m.readN a 16)
+/-- the memory with `v` written at `a` -/
+def write128 (m : Mem) (a : Nat) (v : BitVec 128) : Mem := m.writeN a 16 v.toNat
+
+theorem load128_eq_some {m : Mem} {a : Nat} (h : a + 16 ≤ m.size) : m.load128 a = some (m.read128 a) := by
+  rw [load128_eq, load128Impl, if_pos h]; rfl
+theorem load128_eq_none {m : Mem} {a : Nat} (h : m.size < a + 16) : m.load128 a = none := by
+  rw [load128_eq, load128Impl, if_neg (by omega)]
+theorem load128_eq_some_iff {m : Mem} {a : Nat} {v : BitVec 128} :
+    m.load128 a = some v ↔ a + 16 ≤ m.size ∧ m.read128 a = v := by
+  by_cases h : a + 16 ≤ m.size
+  · rw [load128_eq_some h]; constructor
+    · intro e; exact ⟨h, Option.some.inj e⟩
+    · intro e; rw [e.2]
+  · rw [load128_eq_none (by omega)]; constructor
+    · intro e; cases e
+    · intro e; exact absurd e.1 h
+theorem store128_eq_some {m : Mem} {a : Nat} {v : BitVec 128} (h : a + 16 ≤ m.size) :
+    m.store128 a v = some (m.write128 a v) := by
+  rw [store128_eq, store128Impl, if_pos h]; rfl
+theorem store128_eq_none {m : Mem} {a : Nat} {v : BitVec 128} (h : m.size < a + 16) : m.store128 a v = none := by
+  rw [store128_eq, store128Impl, if_neg (by omega)]
+theorem store128_eq_some_iff {m m' : Mem} {a : Nat} {v : BitVec 128} :
+    m.store128 a v = some m' ↔ a + 16 ≤ m.size ∧ m' = m.write128 a v := by
+  by_cases h : a + 16 ≤ m.size
+  · rw [store128_eq_some h]; constructor
+    · intro e; exact ⟨h, (Option.some.inj e).symm⟩
+    · intro e; rw [e.2]
+  · rw [store128_eq_none (by omega)]; constructor
+    · intro e; cases e
+    · intro e; exact absurd e.1 h
+
+@[simp] theorem size_write128 (m : Mem) (a : Nat) (v : BitVec 128) : (m.write128 a v).size = m.size := size_writeN _ _ _ _
+@[simp] theorem maxPages_write128 (m : Mem) (a : Nat) (v : BitVec 128) : (m.write128 a v).maxPages = m.maxPages := maxPages_writeN _ _ _ _
+@[simp] theorem pages_write128 (m : Mem) (a : Nat) (v : BitVec 128) : (m.write128 a v).pages = m.pages := pages_writeN _ _ _ _
+
+theorem read128_write128_same {m : Mem} {a : Nat} {v : BitVec 128} (h : a + 16 ≤ m.size) :
+    (m.write128 a v).read128 a = v := by
+  simp only [read128, write128, readN_writeN_same _ _ _ _ h]
+  apply BitVec.eq_of_toNat_eq
+  have := v.isLt
+  simp only [BitVec.toNat_ofNat]
+  omega
+theorem byte_write128_of_disjoint {m : Mem} {a j : Nat} {v : BitVec 128} (h : j < a ∨ a + 16 ≤ j) :
+    (m.write128 a v).byte j = m.byte j := byte_writeN_of_disjoint _ _ _ _ _ h
+theorem read128_congr {m m' : Mem} {a : Nat} (h : ∀ i, i < 16 → m.byte (a + i) = m'.byte (a + i)) :
+    m.read128 a = m'.read128 a := by
+  simp only [read128, readN_congr h]
+theorem EqOn.read128 {P : Nat → Prop} {m m' : Mem} (h : EqOn P m m') (a : Nat) (hp : ∀ i, i < 16 → P (a + i)) :
+    m'.read128 a = m.read128 a := by
+  simp only [Mem.read128, h.readN a 16 hp]
+theorem EqAbove.read128 {s : Nat} {m m' : Mem} (h : EqAbove s m m') {a : Nat} (ha : s ≤ a) :
+    m'.read128 a = m.read128 a := EqOn.read128 h a (fun i _ => show s ≤ a + i by omega)
+theorem EqAbove.write128 (m : Mem) {s a : Nat} (v : BitVec 128) (h : a + 16 ≤ s) : EqAbove s m (m.write128 a v) :=
+  EqAbove.writeN m s a 16 v.toNat h
+theorem EqOutside.write128 (m : Mem) {lo hi a : Nat} (v : BitVec 128) (h1 : lo ≤ a) (h2 : a + 16 ≤ hi) :
+    EqOutside lo hi m (m.write128 a v) := EqOutside.writeN m lo hi a 16 v.toNat h1 h2
+
 /-! ### read over write, every pair of widths -/
 theorem read8_write8_disjoint {m : Mem} {a b : Nat} {v : BitVec 8} (h : a + 1 ≤ b ∨ b + 1 ≤ a) :
     (m.write8 b v).read8 a = m.read8 a := by
@@ -534,6 +593,52 @@ theorem read64_write64_disjoint {m : Mem} {a b : Nat} {v : BitVec 64} (h : a + 8
   simp only [read64, write64, readN_writeN_disjoint _ _ _ _ _ _ h]
 theorem write64_write64_comm {m : Mem} {a b : Nat} {v : BitVec 64} {u : BitVec 64} (h : a + 8 ≤ b ∨ b + 8 ≤ a) :
     (m.write64 a v).write64 b u = (m.write64 b u).write64 a v := writeN_comm _ _ _ _ _ _ _ h
+
+theorem read8_write128_disjoint {m : Mem} {a b : Nat} {v : BitVec 128} (h : a + 1 ≤ b ∨ b + 16 ≤ a) :
+    (m.write128 b v).read8 a = m.read8 a := by
+  simp only [read8, write128, readN_writeN_disjoint _ _ _ _ _ _ h]
+theorem write8_write128_comm {m : Mem} {a b : Nat} {v : BitVec 8} {u : BitVec 128} (h : a + 1 ≤ b ∨ b + 16 ≤ a) :
+    (m.write8 a v).write128 b u = (m.write128 b u).write8 a v := writeN_comm _ _ _ _ _ _ _ h
+theorem read16_write128_disjoint {m : Mem} {a b : Nat} {v : BitVec 128} (h : a + 2 ≤ b ∨ b + 16 ≤ a) :
+    (m.write128 b v).read16 a = m.read16 a := by
+  simp only [read16, write128, readN_writeN_disjoint _ _ _ _ _ _ h]
+theorem write16_write128_comm {m : Mem} {a b : Nat} {v : BitVec 16} {u : BitVec 128} (h : a + 2 ≤ b ∨ b + 16 ≤ a) :
+    (m.write16 a v).write128 b u = (m.write128 b u).write16 a v := writeN_comm _ _ _ _ _ _ _ h
+theorem read32_write128_disjoint {m : Mem} {a b : Nat} {v : BitVec 128} (h : a + 4 ≤ b ∨ b + 16 ≤ a) :
+    (m.write128 b v).read32 a = m.read32 a := by
+  simp only [read32, write128, readN_writeN_disjoint _ _ _ _ _ _ h]
+theorem write32_write128_comm {m : Mem} {a b : Nat} {v : BitVec 32} {u : BitVec 128} (h : a + 4 ≤ b ∨ b + 16 ≤ a) :
+    (m.write32 a v).write128 b u = (m.write128 b u).write32 a v := writeN_comm _ _ _ _ _ _ _ h
+theorem read64_write128_disjoint {m : Mem} {a b : Nat} {v : BitVec 128} (h : a + 8 ≤ b ∨ b + 16 ≤ a) :
+    (m.write128 b v).read64 a = m.read64 a := by
+  simp only [read64, write128, readN_writeN_disjoint _ _ _ _ _ _ h]
+theorem write64_write128_comm {m : Mem} {a b : Nat} {v : BitVec 64} {u : BitVec 128} (h : a + 8 ≤ b ∨ b + 16 ≤ a) :
+    (m.write64 a v).write128 b u = (m.write128 b u).write64 a v := writeN_comm _ _ _ _ _ _ _ h
+theorem read128_write8_disjoint {m : Mem} {a b : Nat} {v : BitVec 8} (h : a + 16 ≤ b ∨ b + 1 ≤ a) :
+    (m.write8 b v).read128 a = m.read128 a := by
+  simp only [read128, write8, readN_writeN_disjoint _ _ _ _ _ _ h]
+theorem write128_write8_comm {m : Mem} {a b : Nat} {v : BitVec 128} {u : BitVec 8} (h : a + 16 ≤ b ∨ b + 1 ≤ a) :
+    (m.write128 a v).write8 b u = (m.write8 b u).write128 a v := writeN_comm _ _ _ _ _ _ _ h
+theorem read128_write16_disjoint {m : Mem} {a b : Nat} {v : BitVec 16} (h : a + 16 ≤ b ∨ b + 2 ≤ a) :
+    (m.write16 b v).read128 a = m.read128 a := by
+  simp only [read128, write16, readN_writeN_disjoint _ _ _ _ _ _ h]
+theorem write128_write16_comm {m : Mem} {a b : Nat} {v : BitVec 128} {u : BitVec 16} (h : a + 16 ≤ b ∨ b + 2 ≤ a) :
+    (m.write128 a v).write16 b u = (m.write16 b u).write128 a v := writeN_comm _ _ _ _ _ _ _ h
+theorem read128_write32_disjoint {m : Mem} {a b : Nat} {v : BitVec 32} (h : a + 16 ≤ b ∨ b + 4 ≤ a) :
+    (m.write32 b v).read128 a = m.read128 a := by
+  simp only [read128, write32, readN_writeN_disjoint _ _ _ _ _ _ h]
+theorem write128_write32_comm {m : Mem} {a b : Nat} {v : BitVec 128} {u : BitVec 32} (h : a + 16 ≤ b ∨ b + 4 ≤ a) :
+    (m.write128 a v).write32 b u = (m.write32 b u).write128 a v := writeN_comm _ _ _ _ _ _ _ h
+theorem read128_write64_disjoint {m : Mem} {a b : Nat} {v : BitVec 64} (h : a + 16 ≤ b ∨ b + 8 ≤ a) :
+    (m.write64 b v).read128 a = m.read128 a := by
+  simp only [read128, write64, readN_writeN_disjoint _ _ _ _ _ _ h]
+theorem write128_write64_comm {m : Mem} {a b : Nat} {v : BitVec 128} {u : BitVec 64} (h : a + 16 ≤ b ∨ b + 8 ≤ a) :
+    (m.write128 a v).write64 b u = (m.write64 b u).write128 a v := writeN_comm _ _ _ _ _ _ _ h
+theorem read128_write128_disjoint {m : Mem} {a b : Nat} {v : BitVec 128} (h : a + 16 ≤ b ∨ b + 16 ≤ a) :
+    (m.write128 b v).read128 a = m.read128 a := by
+  simp only [read128, write128, readN_writeN_disjoint _ _ _ _ _ _ h]
+theorem write128_write128_comm {m : Mem} {a b : Nat} {v : BitVec 128} {u : BitVec 128} (h : a + 16 ≤ b ∨ b + 16 ≤ a) :
+    (m.write128 a v).write128 b u = (m.write128 b u).write128 a v := writeN_comm _ _ _ _ _ _ _ h
 
 /-! ### typed views: arrays -/
 

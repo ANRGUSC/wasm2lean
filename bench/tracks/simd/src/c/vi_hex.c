@@ -1,0 +1,5 @@
+// @export hexenc(ptr:16,ptr:40)
+// @export ishex(ptr:16)
+#include <wasm_simd128.h>
+void hexenc(const unsigned char *in, char *out) { v128_t v = wasm_v128_load(in), lo = wasm_v128_and(v, wasm_i8x16_splat(15)), hi = wasm_u8x16_shr(v, 4); v128_t t = wasm_i8x16_const('0','1','2','3','4','5','6','7','8','9','a','b','c','d','e','f'); v128_t a = wasm_i8x16_swizzle(t, hi), b = wasm_i8x16_swizzle(t, lo); wasm_v128_store(out, wasm_i8x16_shuffle(a, b, 0, 16, 1, 17, 2, 18, 3, 19, 4, 20, 5, 21, 6, 22, 7, 23)); wasm_v128_store(out + 16, wasm_i8x16_shuffle(a, b, 8, 24, 9, 25, 10, 26, 11, 27, 12, 28, 13, 29, 14, 30, 15, 31)); }
+int ishex(const unsigned char *in) { v128_t v = wasm_v128_load(in); v128_t d = wasm_v128_and(wasm_u8x16_ge(v, wasm_i8x16_splat('0')), wasm_u8x16_le(v, wasm_i8x16_splat('9'))); v128_t l = wasm_v128_or(v, wasm_i8x16_splat(32)); v128_t a = wasm_v128_and(wasm_u8x16_ge(l, wasm_i8x16_splat('a')), wasm_u8x16_le(l, wasm_i8x16_splat('f'))); return wasm_i8x16_all_true(wasm_v128_or(d, a)) * 65536 + wasm_i8x16_bitmask(wasm_v128_or(d, a)); }

@@ -32,6 +32,8 @@ see lean/Wasm2Lean/Frame.lean) hold all the same.
 import argparse, json, os, re, sys, time
 
 from .lift import ModuleLifter, LEAN_TY
+from .tables import uses_tables
+from .simd import vector_op
 from . import check as C
 from .props import Props, HEARTBEATS, walk
 
@@ -108,8 +110,10 @@ class Prover(Props):
             if g in seen or g < nimp:
                 continue
             seen.add(g)
+            if uses_tables(self.m, self.m.funcs[g - nimp][2]):
+                return False
             for ins in walk(self.m.funcs[g - nimp][2]):
-                if ins[0] in self.MEMOPS:
+                if ins[0] in self.MEMOPS or (vector_op(ins) or ('',))[0] in ('load', 'loadLane', 'store', 'storeLane'):
                     return False
                 if ins[0] == 'call':
                     todo.append(ins[1])
@@ -132,6 +136,9 @@ class Prover(Props):
             d['why'] = 'nested loops'
             return d
         callees, mem = [], False
+        if uses_tables(self.m, self.m.funcs[f - nimp][2]):
+            d['why'] = 'instruction on tables or segments'
+            return d
         for ins in walk(self.m.funcs[f - nimp][2]):
             if ins[0] == 'call_indirect':
                 d['why'] = 'indirect call'

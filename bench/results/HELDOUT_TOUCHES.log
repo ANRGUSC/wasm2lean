@@ -84,3 +84,16 @@
 2026-12-21 00:19:28 run=local-float-call-rule-O1 filter=^rust/s_num/ modules=1 track=rust kind=targeted-call-rule-test outcome=interrupted
 2026-12-21 00:30:53 run=local-optimized-float commit=c24b5ffb8ad8776b462f0e262c254987a4b00af0 dirty=no filter=^rust/s_num/rustc-(O1|O3|Os-lto)$ modules=3 track=rust kind=focused-properties exports=f32_mix,rounding
 2026-12-21 07:19:14 run=campaign4-managed-heldout-plan commit=38051ae34122a97d7cd24f7570d8a4af54cb56b1 dirty=no modules=35 track=rust kind=managed-depth-plan
+2026-12-23 09:22:37 run=c6-simd-heldout-first-touch commit=00c7d9f59e90efece74bbf06fe276be361c360e5 dirty=no filter=None modules=35 track=simd
+2026-12-23 10:05:09 run=c6-heldout commit=11142318a712bdbe91c18e43eb2ebd1e3bee2e3d dirty=no filter=None modules=85
+2026-12-23 10:08:54 run=c6-floats-heldout commit=11142318a712bdbe91c18e43eb2ebd1e3bee2e3d dirty=no filter=None modules=51 track=floats
+2026-12-23 10:08:54 run=c6-simd-heldout commit=11142318a712bdbe91c18e43eb2ebd1e3bee2e3d dirty=no filter=None modules=35 track=simd
+2026-12-23 10:11:09 run=c6-wasi-heldout commit=11142318a712bdbe91c18e43eb2ebd1e3bee2e3d dirty=yes filter=None modules=20 track=wasi resume=yes
+2026-12-23 10:11:10 run=c6-multi-heldout commit=11142318a712bdbe91c18e43eb2ebd1e3bee2e3d dirty=yes filter=None modules=13 track=multi
+2026-12-23 10:11:10 run=c6-summaries-heldout commit=11142318a712bdbe91c18e43eb2ebd1e3bee2e3d dirty=no filter=None modules=85 kind=summaries
+2026-12-23 10:40:04 run=c6-simd-heldout commit=989187cefacf64ab493b24ece0bdc76f2c640838 dirty=no filter=None modules=35 track=simd
+2026-12-23 10:41:44 run=c6-heldout commit=989187cefacf64ab493b24ece0bdc76f2c640838 dirty=no filter=None modules=85
+2026-12-23 10:44:46 run=c6-floats-heldout commit=989187cefacf64ab493b24ece0bdc76f2c640838 dirty=no filter=None modules=51 track=floats
+2026-12-23 10:46:39 run=c6-multi-heldout commit=989187cefacf64ab493b24ece0bdc76f2c640838 dirty=yes filter=^(?!.*_r_) modules=13 track=multi
+2026-12-23 10:49:27 run=c6-wasi-heldout commit=989187cefacf64ab493b24ece0bdc76f2c640838 dirty=yes filter=^(?!.*/?r_) modules=14 track=wasi
+2026-12-23 11:00:39 run=c6-multi-heldout commit=989187cefacf64ab493b24ece0bdc76f2c640838 dirty=yes filter=^(?:multi/allocator/wat|multi/elem_overwrite/wat|multi/shared_global_mut/wat|multi/stack_library/wat|multi/two_names/wat|multi/c_matrix/O2|multi/c_matrix/Os|multi/wasi_c_checksum/O2|multi/wasi_c_checksum/Os)$ modules=9 track=multi

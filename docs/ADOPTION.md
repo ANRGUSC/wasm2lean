@@ -396,3 +396,35 @@ The compiled prefix/EOF/drain certificates now admit any fixed cache capacity up
 ### Clean hosted replay of the exact normalized input
 
 [Run 50667042953](https://github.com/ANRGUSC/wasm2lean/actions/runs/50667042953) at `57df8a1fbaf9939992ebf6bc6220bf64acc0c7cc` rebuilt the frozen exact raw bytes with the recorded build-only locale-order lock. All 810 reachable lifting functions passed the official Lean kernel (17,560 equations, 40,546 audited theorems). Nanoda independently checked 298,866 declarations with no typechecking errors, reporting one unrelated axiom pretty-printer warning. The changed input failed the strict identity gate. The installed wheel on a clean runner also copied empty, single-chunk, and multi-chunk smoke inputs, with no modeled memory faults. These are distinct kinds of evidence; neither lifting nor smokes alone prove normal completion of the whole guest for arbitrary input.
+
+### Campaign 5: default command startup proof (in progress)
+
+The target is the unchanged normalized guest identified above, executing its
+default `_start` with a finite stdin and the canonical cat WASI model. This
+is not a claim about arbitrary OS environments, file arguments, or a
+different build of the guest.
+
+The checked sections now establish the empty environment import and guest
+initialization, exact runtime formatting helper (f43), both concrete
+language-parser calls (f455), and all 6,866 required input bytes for the
+locale-construction call (f660) from the actual startup memory. The latter
+seed theorem quantifies over stdin and assumes no observed memory values.
+Exact f28 cleanup has a checked execution and preservation theorem given
+its seed. Parser and cleanup readback lemmas explicitly identify the
+remaining memory premises, including 265 residual words not supplied by
+f26's recorded writes. The parser generator emits exact, bounded proof
+chunks for f26; a new full replay must independently verify those chunks.
+
+`CatCampaign5.conditional_io` composes the default-path sections with the
+arbitrary-input loop and shutdown result, subject to the remaining
+locale-tail, applet, writer and layout premises. The actual f660 execution
+proposal (including memory growth) and default f18 command constructor
+still need complete kernel-checked execution and composition. Concrete
+V8 observations used to construct proposals are not trusted proof
+premises that can be silently discharged.
+
+The replay gate binds generated sources to the normalized binary and
+checks their namespaces and required declarations. Its receipt continues
+to report `whole_guest_proved: false` until a composed default-command
+theorem and independent replay establish the requested property. This
+checkpoint is not an unconditional proof or a 0.3 release.

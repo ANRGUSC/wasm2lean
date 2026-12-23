@@ -1,0 +1,5401 @@
+{
+ "track": "simd",
+ "modules": [
+  {
+   "id": "simd/va_count/clang-O0",
+   "family": "c",
+   "prog": "va_count",
+   "cfg": "clang-O0",
+   "wasm": "build/simd/c/va_count__clang-O0.wasm",
+   "src": "tracks/simd/src/c/va_count.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "count_eq",
+     "kinds": [
+      "ptr:150",
+      "u150",
+      "u255"
+     ]
+    },
+    {
+     "name": "count_gt",
+     "kinds": [
+      "small:160",
+      "u40",
+      "r:-50:50"
+     ]
+    }
+   ],
+   "bytes": 785
+  },
+  {
+   "id": "simd/va_count/clang-O2",
+   "family": "c",
+   "prog": "va_count",
+   "cfg": "clang-O2",
+   "wasm": "build/simd/c/va_count__clang-O2.wasm",
+   "src": "tracks/simd/src/c/va_count.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "count_eq",
+     "kinds": [
+      "ptr:150",
+      "u150",
+      "u255"
+     ]
+    },
+    {
+     "name": "count_gt",
+     "kinds": [
+      "small:160",
+      "u40",
+      "r:-50:50"
+     ]
+    }
+   ],
+   "bytes": 769
+  },
+  {
+   "id": "simd/va_count/clang-O3",
+   "family": "c",
+   "prog": "va_count",
+   "cfg": "clang-O3",
+   "wasm": "build/simd/c/va_count__clang-O3.wasm",
+   "src": "tracks/simd/src/c/va_count.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "count_eq",
+     "kinds": [
+      "ptr:150",
+      "u150",
+      "u255"
+     ]
+    },
+    {
+     "name": "count_gt",
+     "kinds": [
+      "small:160",
+      "u40",
+      "r:-50:50"
+     ]
+    }
+   ],
+   "bytes": 769
+  },
+  {
+   "id": "simd/va_count/clang-Os",
+   "family": "c",
+   "prog": "va_count",
+   "cfg": "clang-Os",
+   "wasm": "build/simd/c/va_count__clang-Os.wasm",
+   "src": "tracks/simd/src/c/va_count.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "count_eq",
+     "kinds": [
+      "ptr:150",
+      "u150",
+      "u255"
+     ]
+    },
+    {
+     "name": "count_gt",
+     "kinds": [
+      "small:160",
+      "u40",
+      "r:-50:50"
+     ]
+    }
+   ],
+   "bytes": 391
+  },
+  {
+   "id": "simd/va_count/zigcc-O3",
+   "family": "c",
+   "prog": "va_count",
+   "cfg": "zigcc-O3",
+   "wasm": "build/simd/c/va_count__zigcc-O3.wasm",
+   "src": "tracks/simd/src/c/va_count.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "count_eq",
+     "kinds": [
+      "ptr:150",
+      "u150",
+      "u255"
+     ]
+    },
+    {
+     "name": "count_gt",
+     "kinds": [
+      "small:160",
+      "u40",
+      "r:-50:50"
+     ]
+    }
+   ],
+   "bytes": 2040
+  },
+  {
+   "id": "simd/va_count/wopt-O3",
+   "family": "c",
+   "prog": "va_count",
+   "cfg": "wopt-O3",
+   "wasm": "build/simd/c/va_count__wopt-O3.wasm",
+   "src": "tracks/simd/src/c/va_count.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "count_eq",
+     "kinds": [
+      "ptr:150",
+      "u150",
+      "u255"
+     ]
+    },
+    {
+     "name": "count_gt",
+     "kinds": [
+      "small:160",
+      "u40",
+      "r:-50:50"
+     ]
+    }
+   ],
+   "bytes": 491
+  },
+  {
+   "id": "simd/va_fmath/clang-O0",
+   "family": "c",
+   "prog": "va_fmath",
+   "cfg": "clang-O0",
+   "wasm": "build/simd/c/va_fmath__clang-O0.wasm",
+   "src": "tracks/simd/src/c/va_fmath.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "poly",
+     "kinds": [
+      "f64s:16",
+      "u16"
+     ]
+    },
+    {
+     "name": "absdiff",
+     "kinds": [
+      "f32s:20",
+      "f32s:20",
+      "f32s:20",
+      "u20"
+     ]
+    },
+    {
+     "name": "recip",
+     "kinds": [
+      "f32s:16",
+      "u16"
+     ]
+    }
+   ],
+   "bytes": 1159
+  },
+  {
+   "id": "simd/va_fmath/clang-O2",
+   "family": "c",
+   "prog": "va_fmath",
+   "cfg": "clang-O2",
+   "wasm": "build/simd/c/va_fmath__clang-O2.wasm",
+   "src": "tracks/simd/src/c/va_fmath.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "poly",
+     "kinds": [
+      "f64s:16",
+      "u16"
+     ]
+    },
+    {
+     "name": "absdiff",
+     "kinds": [
+      "f32s:20",
+      "f32s:20",
+      "f32s:20",
+      "u20"
+     ]
+    },
+    {
+     "name": "recip",
+     "kinds": [
+      "f32s:16",
+      "u16"
+     ]
+    }
+   ],
+   "bytes": 926
+  },
+  {
+   "id": "simd/va_fmath/clang-O3",
+   "family": "c",
+   "prog": "va_fmath",
+   "cfg": "clang-O3",
+   "wasm": "build/simd/c/va_fmath__clang-O3.wasm",
+   "src": "tracks/simd/src/c/va_fmath.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "poly",
+     "kinds": [
+      "f64s:16",
+      "u16"
+     ]
+    },
+    {
+     "name": "absdiff",
+     "kinds": [
+      "f32s:20",
+      "f32s:20",
+      "f32s:20",
+      "u20"
+     ]
+    },
+    {
+     "name": "recip",
+     "kinds": [
+      "f32s:16",
+      "u16"
+     ]
+    }
+   ],
+   "bytes": 926
+  },
+  {
+   "id": "simd/va_fmath/clang-Os",
+   "family": "c",
+   "prog": "va_fmath",
+   "cfg": "clang-Os",
+   "wasm": "build/simd/c/va_fmath__clang-Os.wasm",
+   "src": "tracks/simd/src/c/va_fmath.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "poly",
+     "kinds": [
+      "f64s:16",
+      "u16"
+     ]
+    },
+    {
+     "name": "absdiff",
+     "kinds": [
+      "f32s:20",
+      "f32s:20",
+      "f32s:20",
+      "u20"
+     ]
+    },
+    {
+     "name": "recip",
+     "kinds": [
+      "f32s:16",
+      "u16"
+     ]
+    }
+   ],
+   "bytes": 500
+  },
+  {
+   "id": "simd/va_fmath/zigcc-O3",
+   "family": "c",
+   "prog": "va_fmath",
+   "cfg": "zigcc-O3",
+   "wasm": "build/simd/c/va_fmath__zigcc-O3.wasm",
+   "src": "tracks/simd/src/c/va_fmath.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "poly",
+     "kinds": [
+      "f64s:16",
+      "u16"
+     ]
+    },
+    {
+     "name": "absdiff",
+     "kinds": [
+      "f32s:20",
+      "f32s:20",
+      "f32s:20",
+      "u20"
+     ]
+    },
+    {
+     "name": "recip",
+     "kinds": [
+      "f32s:16",
+      "u16"
+     ]
+    }
+   ],
+   "bytes": 2284
+  },
+  {
+   "id": "simd/va_fmath/wopt-O3",
+   "family": "c",
+   "prog": "va_fmath",
+   "cfg": "wopt-O3",
+   "wasm": "build/simd/c/va_fmath__wopt-O3.wasm",
+   "src": "tracks/simd/src/c/va_fmath.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "poly",
+     "kinds": [
+      "f64s:16",
+      "u16"
+     ]
+    },
+    {
+     "name": "absdiff",
+     "kinds": [
+      "f32s:20",
+      "f32s:20",
+      "f32s:20",
+      "u20"
+     ]
+    },
+    {
+     "name": "recip",
+     "kinds": [
+      "f32s:16",
+      "u16"
+     ]
+    }
+   ],
+   "bytes": 640
+  },
+  {
+   "id": "simd/va_hash/clang-O0",
+   "family": "c",
+   "prog": "va_hash",
+   "cfg": "clang-O0",
+   "wasm": "build/simd/c/va_hash__clang-O0.wasm",
+   "src": "tracks/simd/src/c/va_hash.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mixall",
+     "kinds": [
+      "ptr:128",
+      "u32"
+     ]
+    },
+    {
+     "name": "fold64",
+     "kinds": [
+      "ptr:128",
+      "u16"
+     ]
+    }
+   ],
+   "bytes": 903
+  },
+  {
+   "id": "simd/va_hash/clang-O2",
+   "family": "c",
+   "prog": "va_hash",
+   "cfg": "clang-O2",
+   "wasm": "build/simd/c/va_hash__clang-O2.wasm",
+   "src": "tracks/simd/src/c/va_hash.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mixall",
+     "kinds": [
+      "ptr:128",
+      "u32"
+     ]
+    },
+    {
+     "name": "fold64",
+     "kinds": [
+      "ptr:128",
+      "u16"
+     ]
+    }
+   ],
+   "bytes": 812
+  },
+  {
+   "id": "simd/va_hash/clang-O3",
+   "family": "c",
+   "prog": "va_hash",
+   "cfg": "clang-O3",
+   "wasm": "build/simd/c/va_hash__clang-O3.wasm",
+   "src": "tracks/simd/src/c/va_hash.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mixall",
+     "kinds": [
+      "ptr:128",
+      "u32"
+     ]
+    },
+    {
+     "name": "fold64",
+     "kinds": [
+      "ptr:128",
+      "u16"
+     ]
+    }
+   ],
+   "bytes": 812
+  },
+  {
+   "id": "simd/va_hash/clang-Os",
+   "family": "c",
+   "prog": "va_hash",
+   "cfg": "clang-Os",
+   "wasm": "build/simd/c/va_hash__clang-Os.wasm",
+   "src": "tracks/simd/src/c/va_hash.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mixall",
+     "kinds": [
+      "ptr:128",
+      "u32"
+     ]
+    },
+    {
+     "name": "fold64",
+     "kinds": [
+      "ptr:128",
+      "u16"
+     ]
+    }
+   ],
+   "bytes": 416
+  },
+  {
+   "id": "simd/va_hash/zigcc-O3",
+   "family": "c",
+   "prog": "va_hash",
+   "cfg": "zigcc-O3",
+   "wasm": "build/simd/c/va_hash__zigcc-O3.wasm",
+   "src": "tracks/simd/src/c/va_hash.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mixall",
+     "kinds": [
+      "ptr:128",
+      "u32"
+     ]
+    },
+    {
+     "name": "fold64",
+     "kinds": [
+      "ptr:128",
+      "u16"
+     ]
+    }
+   ],
+   "bytes": 2152
+  },
+  {
+   "id": "simd/va_hash/wopt-O3",
+   "family": "c",
+   "prog": "va_hash",
+   "cfg": "wopt-O3",
+   "wasm": "build/simd/c/va_hash__wopt-O3.wasm",
+   "src": "tracks/simd/src/c/va_hash.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mixall",
+     "kinds": [
+      "ptr:128",
+      "u32"
+     ]
+    },
+    {
+     "name": "fold64",
+     "kinds": [
+      "ptr:128",
+      "u16"
+     ]
+    }
+   ],
+   "bytes": 547
+  },
+  {
+   "id": "simd/va_minmax/clang-O0",
+   "family": "c",
+   "prog": "va_minmax",
+   "cfg": "clang-O0",
+   "wasm": "build/simd/c/va_minmax__clang-O0.wasm",
+   "src": "tracks/simd/src/c/va_minmax.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "range",
+     "kinds": [
+      "ptr:160",
+      "r:1:40"
+     ]
+    },
+    {
+     "name": "clip",
+     "kinds": [
+      "ptr:160",
+      "u40",
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 1132
+  },
+  {
+   "id": "simd/va_minmax/clang-O2",
+   "family": "c",
+   "prog": "va_minmax",
+   "cfg": "clang-O2",
+   "wasm": "build/simd/c/va_minmax__clang-O2.wasm",
+   "src": "tracks/simd/src/c/va_minmax.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "range",
+     "kinds": [
+      "ptr:160",
+      "r:1:40"
+     ]
+    },
+    {
+     "name": "clip",
+     "kinds": [
+      "ptr:160",
+      "u40",
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 787
+  },
+  {
+   "id": "simd/va_minmax/clang-O3",
+   "family": "c",
+   "prog": "va_minmax",
+   "cfg": "clang-O3",
+   "wasm": "build/simd/c/va_minmax__clang-O3.wasm",
+   "src": "tracks/simd/src/c/va_minmax.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "range",
+     "kinds": [
+      "ptr:160",
+      "r:1:40"
+     ]
+    },
+    {
+     "name": "clip",
+     "kinds": [
+      "ptr:160",
+      "u40",
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 787
+  },
+  {
+   "id": "simd/va_minmax/clang-Os",
+   "family": "c",
+   "prog": "va_minmax",
+   "cfg": "clang-Os",
+   "wasm": "build/simd/c/va_minmax__clang-Os.wasm",
+   "src": "tracks/simd/src/c/va_minmax.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "range",
+     "kinds": [
+      "ptr:160",
+      "r:1:40"
+     ]
+    },
+    {
+     "name": "clip",
+     "kinds": [
+      "ptr:160",
+      "u40",
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 445
+  },
+  {
+   "id": "simd/va_minmax/zigcc-O3",
+   "family": "c",
+   "prog": "va_minmax",
+   "cfg": "zigcc-O3",
+   "wasm": "build/simd/c/va_minmax__zigcc-O3.wasm",
+   "src": "tracks/simd/src/c/va_minmax.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "range",
+     "kinds": [
+      "ptr:160",
+      "r:1:40"
+     ]
+    },
+    {
+     "name": "clip",
+     "kinds": [
+      "ptr:160",
+      "u40",
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 2182
+  },
+  {
+   "id": "simd/va_minmax/wopt-O3",
+   "family": "c",
+   "prog": "va_minmax",
+   "cfg": "wopt-O3",
+   "wasm": "build/simd/c/va_minmax__wopt-O3.wasm",
+   "src": "tracks/simd/src/c/va_minmax.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "range",
+     "kinds": [
+      "ptr:160",
+      "r:1:40"
+     ]
+    },
+    {
+     "name": "clip",
+     "kinds": [
+      "ptr:160",
+      "u40",
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 620
+  },
+  {
+   "id": "simd/va_reverse/clang-O0",
+   "family": "c",
+   "prog": "va_reverse",
+   "cfg": "clang-O0",
+   "wasm": "build/simd/c/va_reverse__clang-O0.wasm",
+   "src": "tracks/simd/src/c/va_reverse.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "reverse",
+     "kinds": [
+      "ptr:160",
+      "ptr:160",
+      "u40"
+     ]
+    },
+    {
+     "name": "iota",
+     "kinds": [
+      "ptr:160",
+      "u40",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 723
+  },
+  {
+   "id": "simd/va_reverse/clang-O2",
+   "family": "c",
+   "prog": "va_reverse",
+   "cfg": "clang-O2",
+   "wasm": "build/simd/c/va_reverse__clang-O2.wasm",
+   "src": "tracks/simd/src/c/va_reverse.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "reverse",
+     "kinds": [
+      "ptr:160",
+      "ptr:160",
+      "u40"
+     ]
+    },
+    {
+     "name": "iota",
+     "kinds": [
+      "ptr:160",
+      "u40",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 697
+  },
+  {
+   "id": "simd/va_reverse/clang-O3",
+   "family": "c",
+   "prog": "va_reverse",
+   "cfg": "clang-O3",
+   "wasm": "build/simd/c/va_reverse__clang-O3.wasm",
+   "src": "tracks/simd/src/c/va_reverse.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "reverse",
+     "kinds": [
+      "ptr:160",
+      "ptr:160",
+      "u40"
+     ]
+    },
+    {
+     "name": "iota",
+     "kinds": [
+      "ptr:160",
+      "u40",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 697
+  },
+  {
+   "id": "simd/va_reverse/clang-Os",
+   "family": "c",
+   "prog": "va_reverse",
+   "cfg": "clang-Os",
+   "wasm": "build/simd/c/va_reverse__clang-Os.wasm",
+   "src": "tracks/simd/src/c/va_reverse.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "reverse",
+     "kinds": [
+      "ptr:160",
+      "ptr:160",
+      "u40"
+     ]
+    },
+    {
+     "name": "iota",
+     "kinds": [
+      "ptr:160",
+      "u40",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 562
+  },
+  {
+   "id": "simd/va_reverse/zigcc-O3",
+   "family": "c",
+   "prog": "va_reverse",
+   "cfg": "zigcc-O3",
+   "wasm": "build/simd/c/va_reverse__zigcc-O3.wasm",
+   "src": "tracks/simd/src/c/va_reverse.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "reverse",
+     "kinds": [
+      "ptr:160",
+      "ptr:160",
+      "u40"
+     ]
+    },
+    {
+     "name": "iota",
+     "kinds": [
+      "ptr:160",
+      "u40",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 1715
+  },
+  {
+   "id": "simd/va_reverse/wopt-O3",
+   "family": "c",
+   "prog": "va_reverse",
+   "cfg": "wopt-O3",
+   "wasm": "build/simd/c/va_reverse__wopt-O3.wasm",
+   "src": "tracks/simd/src/c/va_reverse.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "reverse",
+     "kinds": [
+      "ptr:160",
+      "ptr:160",
+      "u40"
+     ]
+    },
+    {
+     "name": "iota",
+     "kinds": [
+      "ptr:160",
+      "u40",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 463
+  },
+  {
+   "id": "simd/va_saxpy/clang-O0",
+   "family": "c",
+   "prog": "va_saxpy",
+   "cfg": "clang-O0",
+   "wasm": "build/simd/c/va_saxpy__clang-O0.wasm",
+   "src": "tracks/simd/src/c/va_saxpy.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "saxpy",
+     "kinds": [
+      "i32",
+      "small:200",
+      "ptr:200",
+      "u50"
+     ]
+    },
+    {
+     "name": "axpyf",
+     "kinds": [
+      "f32",
+      "f32s:40",
+      "f32s:40",
+      "u40"
+     ]
+    }
+   ],
+   "bytes": 791
+  },
+  {
+   "id": "simd/va_saxpy/clang-O2",
+   "family": "c",
+   "prog": "va_saxpy",
+   "cfg": "clang-O2",
+   "wasm": "build/simd/c/va_saxpy__clang-O2.wasm",
+   "src": "tracks/simd/src/c/va_saxpy.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "saxpy",
+     "kinds": [
+      "i32",
+      "small:200",
+      "ptr:200",
+      "u50"
+     ]
+    },
+    {
+     "name": "axpyf",
+     "kinds": [
+      "f32",
+      "f32s:40",
+      "f32s:40",
+      "u40"
+     ]
+    }
+   ],
+   "bytes": 663
+  },
+  {
+   "id": "simd/va_saxpy/clang-O3",
+   "family": "c",
+   "prog": "va_saxpy",
+   "cfg": "clang-O3",
+   "wasm": "build/simd/c/va_saxpy__clang-O3.wasm",
+   "src": "tracks/simd/src/c/va_saxpy.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "saxpy",
+     "kinds": [
+      "i32",
+      "small:200",
+      "ptr:200",
+      "u50"
+     ]
+    },
+    {
+     "name": "axpyf",
+     "kinds": [
+      "f32",
+      "f32s:40",
+      "f32s:40",
+      "u40"
+     ]
+    }
+   ],
+   "bytes": 663
+  },
+  {
+   "id": "simd/va_saxpy/clang-Os",
+   "family": "c",
+   "prog": "va_saxpy",
+   "cfg": "clang-Os",
+   "wasm": "build/simd/c/va_saxpy__clang-Os.wasm",
+   "src": "tracks/simd/src/c/va_saxpy.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "saxpy",
+     "kinds": [
+      "i32",
+      "small:200",
+      "ptr:200",
+      "u50"
+     ]
+    },
+    {
+     "name": "axpyf",
+     "kinds": [
+      "f32",
+      "f32s:40",
+      "f32s:40",
+      "u40"
+     ]
+    }
+   ],
+   "bytes": 396
+  },
+  {
+   "id": "simd/va_saxpy/zigcc-O3",
+   "family": "c",
+   "prog": "va_saxpy",
+   "cfg": "zigcc-O3",
+   "wasm": "build/simd/c/va_saxpy__zigcc-O3.wasm",
+   "src": "tracks/simd/src/c/va_saxpy.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "saxpy",
+     "kinds": [
+      "i32",
+      "small:200",
+      "ptr:200",
+      "u50"
+     ]
+    },
+    {
+     "name": "axpyf",
+     "kinds": [
+      "f32",
+      "f32s:40",
+      "f32s:40",
+      "u40"
+     ]
+    }
+   ],
+   "bytes": 1710
+  },
+  {
+   "id": "simd/va_saxpy/wopt-O3",
+   "family": "c",
+   "prog": "va_saxpy",
+   "cfg": "wopt-O3",
+   "wasm": "build/simd/c/va_saxpy__wopt-O3.wasm",
+   "src": "tracks/simd/src/c/va_saxpy.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "saxpy",
+     "kinds": [
+      "i32",
+      "small:200",
+      "ptr:200",
+      "u50"
+     ]
+    },
+    {
+     "name": "axpyf",
+     "kinds": [
+      "f32",
+      "f32s:40",
+      "f32s:40",
+      "u40"
+     ]
+    }
+   ],
+   "bytes": 505
+  },
+  {
+   "id": "simd/va_slp/clang-O0",
+   "family": "c",
+   "prog": "va_slp",
+   "cfg": "clang-O0",
+   "wasm": "build/simd/c/va_slp__clang-O0.wasm",
+   "src": "tracks/simd/src/c/va_slp.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "add4",
+     "kinds": [
+      "ptr:16",
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "butterfly",
+     "kinds": [
+      "ptr:32"
+     ]
+    },
+    {
+     "name": "swap_blocks",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 1482
+  },
+  {
+   "id": "simd/va_slp/clang-O2",
+   "family": "c",
+   "prog": "va_slp",
+   "cfg": "clang-O2",
+   "wasm": "build/simd/c/va_slp__clang-O2.wasm",
+   "src": "tracks/simd/src/c/va_slp.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "add4",
+     "kinds": [
+      "ptr:16",
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "butterfly",
+     "kinds": [
+      "ptr:32"
+     ]
+    },
+    {
+     "name": "swap_blocks",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 423
+  },
+  {
+   "id": "simd/va_slp/clang-O3",
+   "family": "c",
+   "prog": "va_slp",
+   "cfg": "clang-O3",
+   "wasm": "build/simd/c/va_slp__clang-O3.wasm",
+   "src": "tracks/simd/src/c/va_slp.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "add4",
+     "kinds": [
+      "ptr:16",
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "butterfly",
+     "kinds": [
+      "ptr:32"
+     ]
+    },
+    {
+     "name": "swap_blocks",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 423
+  },
+  {
+   "id": "simd/va_slp/clang-Os",
+   "family": "c",
+   "prog": "va_slp",
+   "cfg": "clang-Os",
+   "wasm": "build/simd/c/va_slp__clang-Os.wasm",
+   "src": "tracks/simd/src/c/va_slp.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "add4",
+     "kinds": [
+      "ptr:16",
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "butterfly",
+     "kinds": [
+      "ptr:32"
+     ]
+    },
+    {
+     "name": "swap_blocks",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 423
+  },
+  {
+   "id": "simd/va_slp/zigcc-O3",
+   "family": "c",
+   "prog": "va_slp",
+   "cfg": "zigcc-O3",
+   "wasm": "build/simd/c/va_slp__zigcc-O3.wasm",
+   "src": "tracks/simd/src/c/va_slp.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "add4",
+     "kinds": [
+      "ptr:16",
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "butterfly",
+     "kinds": [
+      "ptr:32"
+     ]
+    },
+    {
+     "name": "swap_blocks",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 1733
+  },
+  {
+   "id": "simd/va_slp/wopt-O3",
+   "family": "c",
+   "prog": "va_slp",
+   "cfg": "wopt-O3",
+   "wasm": "build/simd/c/va_slp__wopt-O3.wasm",
+   "src": "tracks/simd/src/c/va_slp.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "add4",
+     "kinds": [
+      "ptr:16",
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "butterfly",
+     "kinds": [
+      "ptr:32"
+     ]
+    },
+    {
+     "name": "swap_blocks",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 793
+  },
+  {
+   "id": "simd/va_state/clang-O0",
+   "family": "c",
+   "prog": "va_state",
+   "cfg": "clang-O0",
+   "wasm": "build/simd/c/va_state__clang-O0.wasm",
+   "src": "tracks/simd/src/c/va_state.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "fill_tab",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "lookup_sum",
+     "kinds": [
+      "ptr:64",
+      "u64"
+     ]
+    }
+   ],
+   "bytes": 895
+  },
+  {
+   "id": "simd/va_state/clang-O2",
+   "family": "c",
+   "prog": "va_state",
+   "cfg": "clang-O2",
+   "wasm": "build/simd/c/va_state__clang-O2.wasm",
+   "src": "tracks/simd/src/c/va_state.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "fill_tab",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "lookup_sum",
+     "kinds": [
+      "ptr:64",
+      "u64"
+     ]
+    }
+   ],
+   "bytes": 3763
+  },
+  {
+   "id": "simd/va_state/clang-O3",
+   "family": "c",
+   "prog": "va_state",
+   "cfg": "clang-O3",
+   "wasm": "build/simd/c/va_state__clang-O3.wasm",
+   "src": "tracks/simd/src/c/va_state.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "fill_tab",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "lookup_sum",
+     "kinds": [
+      "ptr:64",
+      "u64"
+     ]
+    }
+   ],
+   "bytes": 3763
+  },
+  {
+   "id": "simd/va_state/clang-Os",
+   "family": "c",
+   "prog": "va_state",
+   "cfg": "clang-Os",
+   "wasm": "build/simd/c/va_state__clang-Os.wasm",
+   "src": "tracks/simd/src/c/va_state.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "fill_tab",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "lookup_sum",
+     "kinds": [
+      "ptr:64",
+      "u64"
+     ]
+    }
+   ],
+   "bytes": 1018
+  },
+  {
+   "id": "simd/va_state/zigcc-O3",
+   "family": "c",
+   "prog": "va_state",
+   "cfg": "zigcc-O3",
+   "wasm": "build/simd/c/va_state__zigcc-O3.wasm",
+   "src": "tracks/simd/src/c/va_state.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "fill_tab",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "lookup_sum",
+     "kinds": [
+      "ptr:64",
+      "u64"
+     ]
+    }
+   ],
+   "bytes": 2909
+  },
+  {
+   "id": "simd/va_state/wopt-O3",
+   "family": "c",
+   "prog": "va_state",
+   "cfg": "wopt-O3",
+   "wasm": "build/simd/c/va_state__wopt-O3.wasm",
+   "src": "tracks/simd/src/c/va_state.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "fill_tab",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "lookup_sum",
+     "kinds": [
+      "ptr:64",
+      "u64"
+     ]
+    }
+   ],
+   "bytes": 543
+  },
+  {
+   "id": "simd/va_sum/clang-O0",
+   "family": "c",
+   "prog": "va_sum",
+   "cfg": "clang-O0",
+   "wasm": "build/simd/c/va_sum__clang-O0.wasm",
+   "src": "tracks/simd/src/c/va_sum.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sum",
+     "kinds": [
+      "ptr:256",
+      "u64"
+     ]
+    },
+    {
+     "name": "sumsq",
+     "kinds": [
+      "small:256",
+      "u64"
+     ]
+    },
+    {
+     "name": "sum_u8",
+     "kinds": [
+      "ptr:200",
+      "u200"
+     ]
+    }
+   ],
+   "bytes": 959
+  },
+  {
+   "id": "simd/va_sum/clang-O2",
+   "family": "c",
+   "prog": "va_sum",
+   "cfg": "clang-O2",
+   "wasm": "build/simd/c/va_sum__clang-O2.wasm",
+   "src": "tracks/simd/src/c/va_sum.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sum",
+     "kinds": [
+      "ptr:256",
+      "u64"
+     ]
+    },
+    {
+     "name": "sumsq",
+     "kinds": [
+      "small:256",
+      "u64"
+     ]
+    },
+    {
+     "name": "sum_u8",
+     "kinds": [
+      "ptr:200",
+      "u200"
+     ]
+    }
+   ],
+   "bytes": 983
+  },
+  {
+   "id": "simd/va_sum/clang-O3",
+   "family": "c",
+   "prog": "va_sum",
+   "cfg": "clang-O3",
+   "wasm": "build/simd/c/va_sum__clang-O3.wasm",
+   "src": "tracks/simd/src/c/va_sum.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sum",
+     "kinds": [
+      "ptr:256",
+      "u64"
+     ]
+    },
+    {
+     "name": "sumsq",
+     "kinds": [
+      "small:256",
+      "u64"
+     ]
+    },
+    {
+     "name": "sum_u8",
+     "kinds": [
+      "ptr:200",
+      "u200"
+     ]
+    }
+   ],
+   "bytes": 983
+  },
+  {
+   "id": "simd/va_sum/clang-Os",
+   "family": "c",
+   "prog": "va_sum",
+   "cfg": "clang-Os",
+   "wasm": "build/simd/c/va_sum__clang-Os.wasm",
+   "src": "tracks/simd/src/c/va_sum.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sum",
+     "kinds": [
+      "ptr:256",
+      "u64"
+     ]
+    },
+    {
+     "name": "sumsq",
+     "kinds": [
+      "small:256",
+      "u64"
+     ]
+    },
+    {
+     "name": "sum_u8",
+     "kinds": [
+      "ptr:200",
+      "u200"
+     ]
+    }
+   ],
+   "bytes": 440
+  },
+  {
+   "id": "simd/va_sum/zigcc-O3",
+   "family": "c",
+   "prog": "va_sum",
+   "cfg": "zigcc-O3",
+   "wasm": "build/simd/c/va_sum__zigcc-O3.wasm",
+   "src": "tracks/simd/src/c/va_sum.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sum",
+     "kinds": [
+      "ptr:256",
+      "u64"
+     ]
+    },
+    {
+     "name": "sumsq",
+     "kinds": [
+      "small:256",
+      "u64"
+     ]
+    },
+    {
+     "name": "sum_u8",
+     "kinds": [
+      "ptr:200",
+      "u200"
+     ]
+    }
+   ],
+   "bytes": 2551
+  },
+  {
+   "id": "simd/va_sum/wopt-O3",
+   "family": "c",
+   "prog": "va_sum",
+   "cfg": "wopt-O3",
+   "wasm": "build/simd/c/va_sum__wopt-O3.wasm",
+   "src": "tracks/simd/src/c/va_sum.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sum",
+     "kinds": [
+      "ptr:256",
+      "u64"
+     ]
+    },
+    {
+     "name": "sumsq",
+     "kinds": [
+      "small:256",
+      "u64"
+     ]
+    },
+    {
+     "name": "sum_u8",
+     "kinds": [
+      "ptr:200",
+      "u200"
+     ]
+    }
+   ],
+   "bytes": 572
+  },
+  {
+   "id": "simd/va_upper/clang-O0",
+   "family": "c",
+   "prog": "va_upper",
+   "cfg": "clang-O0",
+   "wasm": "build/simd/c/va_upper__clang-O0.wasm",
+   "src": "tracks/simd/src/c/va_upper.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "upper",
+     "kinds": [
+      "str:70",
+      "u70"
+     ]
+    },
+    {
+     "name": "swapcase",
+     "kinds": [
+      "ptr:80",
+      "u80"
+     ]
+    }
+   ],
+   "bytes": 1037
+  },
+  {
+   "id": "simd/va_upper/clang-O2",
+   "family": "c",
+   "prog": "va_upper",
+   "cfg": "clang-O2",
+   "wasm": "build/simd/c/va_upper__clang-O2.wasm",
+   "src": "tracks/simd/src/c/va_upper.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "upper",
+     "kinds": [
+      "str:70",
+      "u70"
+     ]
+    },
+    {
+     "name": "swapcase",
+     "kinds": [
+      "ptr:80",
+      "u80"
+     ]
+    }
+   ],
+   "bytes": 725
+  },
+  {
+   "id": "simd/va_upper/clang-O3",
+   "family": "c",
+   "prog": "va_upper",
+   "cfg": "clang-O3",
+   "wasm": "build/simd/c/va_upper__clang-O3.wasm",
+   "src": "tracks/simd/src/c/va_upper.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "upper",
+     "kinds": [
+      "str:70",
+      "u70"
+     ]
+    },
+    {
+     "name": "swapcase",
+     "kinds": [
+      "ptr:80",
+      "u80"
+     ]
+    }
+   ],
+   "bytes": 725
+  },
+  {
+   "id": "simd/va_upper/clang-Os",
+   "family": "c",
+   "prog": "va_upper",
+   "cfg": "clang-Os",
+   "wasm": "build/simd/c/va_upper__clang-Os.wasm",
+   "src": "tracks/simd/src/c/va_upper.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "upper",
+     "kinds": [
+      "str:70",
+      "u70"
+     ]
+    },
+    {
+     "name": "swapcase",
+     "kinds": [
+      "ptr:80",
+      "u80"
+     ]
+    }
+   ],
+   "bytes": 411
+  },
+  {
+   "id": "simd/va_upper/zigcc-O3",
+   "family": "c",
+   "prog": "va_upper",
+   "cfg": "zigcc-O3",
+   "wasm": "build/simd/c/va_upper__zigcc-O3.wasm",
+   "src": "tracks/simd/src/c/va_upper.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "upper",
+     "kinds": [
+      "str:70",
+      "u70"
+     ]
+    },
+    {
+     "name": "swapcase",
+     "kinds": [
+      "ptr:80",
+      "u80"
+     ]
+    }
+   ],
+   "bytes": 2029
+  },
+  {
+   "id": "simd/va_upper/wopt-O3",
+   "family": "c",
+   "prog": "va_upper",
+   "cfg": "wopt-O3",
+   "wasm": "build/simd/c/va_upper__wopt-O3.wasm",
+   "src": "tracks/simd/src/c/va_upper.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "upper",
+     "kinds": [
+      "str:70",
+      "u70"
+     ]
+    },
+    {
+     "name": "swapcase",
+     "kinds": [
+      "ptr:80",
+      "u80"
+     ]
+    }
+   ],
+   "bytes": 538
+  },
+  {
+   "id": "simd/va_widen/clang-O0",
+   "family": "c",
+   "prog": "va_widen",
+   "cfg": "clang-O0",
+   "wasm": "build/simd/c/va_widen__clang-O0.wasm",
+   "src": "tracks/simd/src/c/va_widen.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dot_i8",
+     "kinds": [
+      "ptr:80",
+      "ptr:80",
+      "u80"
+     ]
+    },
+    {
+     "name": "sum_i16",
+     "kinds": [
+      "ptr:128",
+      "u64"
+     ]
+    },
+    {
+     "name": "scale16",
+     "kinds": [
+      "ptr:96",
+      "u48",
+      "r:-300:300"
+     ]
+    }
+   ],
+   "bytes": 1087
+  },
+  {
+   "id": "simd/va_widen/clang-O2",
+   "family": "c",
+   "prog": "va_widen",
+   "cfg": "clang-O2",
+   "wasm": "build/simd/c/va_widen__clang-O2.wasm",
+   "src": "tracks/simd/src/c/va_widen.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dot_i8",
+     "kinds": [
+      "ptr:80",
+      "ptr:80",
+      "u80"
+     ]
+    },
+    {
+     "name": "sum_i16",
+     "kinds": [
+      "ptr:128",
+      "u64"
+     ]
+    },
+    {
+     "name": "scale16",
+     "kinds": [
+      "ptr:96",
+      "u48",
+      "r:-300:300"
+     ]
+    }
+   ],
+   "bytes": 1023
+  },
+  {
+   "id": "simd/va_widen/clang-O3",
+   "family": "c",
+   "prog": "va_widen",
+   "cfg": "clang-O3",
+   "wasm": "build/simd/c/va_widen__clang-O3.wasm",
+   "src": "tracks/simd/src/c/va_widen.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dot_i8",
+     "kinds": [
+      "ptr:80",
+      "ptr:80",
+      "u80"
+     ]
+    },
+    {
+     "name": "sum_i16",
+     "kinds": [
+      "ptr:128",
+      "u64"
+     ]
+    },
+    {
+     "name": "scale16",
+     "kinds": [
+      "ptr:96",
+      "u48",
+      "r:-300:300"
+     ]
+    }
+   ],
+   "bytes": 1023
+  },
+  {
+   "id": "simd/va_widen/clang-Os",
+   "family": "c",
+   "prog": "va_widen",
+   "cfg": "clang-Os",
+   "wasm": "build/simd/c/va_widen__clang-Os.wasm",
+   "src": "tracks/simd/src/c/va_widen.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dot_i8",
+     "kinds": [
+      "ptr:80",
+      "ptr:80",
+      "u80"
+     ]
+    },
+    {
+     "name": "sum_i16",
+     "kinds": [
+      "ptr:128",
+      "u64"
+     ]
+    },
+    {
+     "name": "scale16",
+     "kinds": [
+      "ptr:96",
+      "u48",
+      "r:-300:300"
+     ]
+    }
+   ],
+   "bytes": 473
+  },
+  {
+   "id": "simd/va_widen/zigcc-O3",
+   "family": "c",
+   "prog": "va_widen",
+   "cfg": "zigcc-O3",
+   "wasm": "build/simd/c/va_widen__zigcc-O3.wasm",
+   "src": "tracks/simd/src/c/va_widen.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dot_i8",
+     "kinds": [
+      "ptr:80",
+      "ptr:80",
+      "u80"
+     ]
+    },
+    {
+     "name": "sum_i16",
+     "kinds": [
+      "ptr:128",
+      "u64"
+     ]
+    },
+    {
+     "name": "scale16",
+     "kinds": [
+      "ptr:96",
+      "u48",
+      "r:-300:300"
+     ]
+    }
+   ],
+   "bytes": 2542
+  },
+  {
+   "id": "simd/va_widen/wopt-O3",
+   "family": "c",
+   "prog": "va_widen",
+   "cfg": "wopt-O3",
+   "wasm": "build/simd/c/va_widen__wopt-O3.wasm",
+   "src": "tracks/simd/src/c/va_widen.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dot_i8",
+     "kinds": [
+      "ptr:80",
+      "ptr:80",
+      "u80"
+     ]
+    },
+    {
+     "name": "sum_i16",
+     "kinds": [
+      "ptr:128",
+      "u64"
+     ]
+    },
+    {
+     "name": "scale16",
+     "kinds": [
+      "ptr:96",
+      "u48",
+      "r:-300:300"
+     ]
+    }
+   ],
+   "bytes": 610
+  },
+  {
+   "id": "simd/va_xor/clang-O0",
+   "family": "c",
+   "prog": "va_xor",
+   "cfg": "clang-O0",
+   "wasm": "build/simd/c/va_xor__clang-O0.wasm",
+   "src": "tracks/simd/src/c/va_xor.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "xorkey",
+     "kinds": [
+      "ptr:100",
+      "u100",
+      "u255"
+     ]
+    },
+    {
+     "name": "xor2",
+     "kinds": [
+      "ptr:96",
+      "ptr:96",
+      "u96"
+     ]
+    }
+   ],
+   "bytes": 710
+  },
+  {
+   "id": "simd/va_xor/clang-O2",
+   "family": "c",
+   "prog": "va_xor",
+   "cfg": "clang-O2",
+   "wasm": "build/simd/c/va_xor__clang-O2.wasm",
+   "src": "tracks/simd/src/c/va_xor.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "xorkey",
+     "kinds": [
+      "ptr:100",
+      "u100",
+      "u255"
+     ]
+    },
+    {
+     "name": "xor2",
+     "kinds": [
+      "ptr:96",
+      "ptr:96",
+      "u96"
+     ]
+    }
+   ],
+   "bytes": 583
+  },
+  {
+   "id": "simd/va_xor/clang-O3",
+   "family": "c",
+   "prog": "va_xor",
+   "cfg": "clang-O3",
+   "wasm": "build/simd/c/va_xor__clang-O3.wasm",
+   "src": "tracks/simd/src/c/va_xor.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "xorkey",
+     "kinds": [
+      "ptr:100",
+      "u100",
+      "u255"
+     ]
+    },
+    {
+     "name": "xor2",
+     "kinds": [
+      "ptr:96",
+      "ptr:96",
+      "u96"
+     ]
+    }
+   ],
+   "bytes": 583
+  },
+  {
+   "id": "simd/va_xor/clang-Os",
+   "family": "c",
+   "prog": "va_xor",
+   "cfg": "clang-Os",
+   "wasm": "build/simd/c/va_xor__clang-Os.wasm",
+   "src": "tracks/simd/src/c/va_xor.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "xorkey",
+     "kinds": [
+      "ptr:100",
+      "u100",
+      "u255"
+     ]
+    },
+    {
+     "name": "xor2",
+     "kinds": [
+      "ptr:96",
+      "ptr:96",
+      "u96"
+     ]
+    }
+   ],
+   "bytes": 370
+  },
+  {
+   "id": "simd/va_xor/zigcc-O3",
+   "family": "c",
+   "prog": "va_xor",
+   "cfg": "zigcc-O3",
+   "wasm": "build/simd/c/va_xor__zigcc-O3.wasm",
+   "src": "tracks/simd/src/c/va_xor.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "xorkey",
+     "kinds": [
+      "ptr:100",
+      "u100",
+      "u255"
+     ]
+    },
+    {
+     "name": "xor2",
+     "kinds": [
+      "ptr:96",
+      "ptr:96",
+      "u96"
+     ]
+    }
+   ],
+   "bytes": 1562
+  },
+  {
+   "id": "simd/va_xor/wopt-O3",
+   "family": "c",
+   "prog": "va_xor",
+   "cfg": "wopt-O3",
+   "wasm": "build/simd/c/va_xor__wopt-O3.wasm",
+   "src": "tracks/simd/src/c/va_xor.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "xorkey",
+     "kinds": [
+      "ptr:100",
+      "u100",
+      "u255"
+     ]
+    },
+    {
+     "name": "xor2",
+     "kinds": [
+      "ptr:96",
+      "ptr:96",
+      "u96"
+     ]
+    }
+   ],
+   "bytes": 455
+  },
+  {
+   "id": "simd/vi_blend/clang-O0",
+   "family": "c",
+   "prog": "vi_blend",
+   "cfg": "clang-O0",
+   "wasm": "build/simd/c/vi_blend__clang-O0.wasm",
+   "src": "tracks/simd/src/c/vi_blend.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "blend",
+     "kinds": [
+      "ptr:16",
+      "ptr:16",
+      "u255"
+     ]
+    },
+    {
+     "name": "brighten",
+     "kinds": [
+      "ptr:16",
+      "u255"
+     ]
+    },
+    {
+     "name": "grey",
+     "kinds": [
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 2800
+  },
+  {
+   "id": "simd/vi_blend/clang-O2",
+   "family": "c",
+   "prog": "vi_blend",
+   "cfg": "clang-O2",
+   "wasm": "build/simd/c/vi_blend__clang-O2.wasm",
+   "src": "tracks/simd/src/c/vi_blend.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "blend",
+     "kinds": [
+      "ptr:16",
+      "ptr:16",
+      "u255"
+     ]
+    },
+    {
+     "name": "brighten",
+     "kinds": [
+      "ptr:16",
+      "u255"
+     ]
+    },
+    {
+     "name": "grey",
+     "kinds": [
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 464
+  },
+  {
+   "id": "simd/vi_blend/clang-O3",
+   "family": "c",
+   "prog": "vi_blend",
+   "cfg": "clang-O3",
+   "wasm": "build/simd/c/vi_blend__clang-O3.wasm",
+   "src": "tracks/simd/src/c/vi_blend.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "blend",
+     "kinds": [
+      "ptr:16",
+      "ptr:16",
+      "u255"
+     ]
+    },
+    {
+     "name": "brighten",
+     "kinds": [
+      "ptr:16",
+      "u255"
+     ]
+    },
+    {
+     "name": "grey",
+     "kinds": [
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 464
+  },
+  {
+   "id": "simd/vi_blend/clang-Os",
+   "family": "c",
+   "prog": "vi_blend",
+   "cfg": "clang-Os",
+   "wasm": "build/simd/c/vi_blend__clang-Os.wasm",
+   "src": "tracks/simd/src/c/vi_blend.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "blend",
+     "kinds": [
+      "ptr:16",
+      "ptr:16",
+      "u255"
+     ]
+    },
+    {
+     "name": "brighten",
+     "kinds": [
+      "ptr:16",
+      "u255"
+     ]
+    },
+    {
+     "name": "grey",
+     "kinds": [
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 464
+  },
+  {
+   "id": "simd/vi_blend/zigcc-O3",
+   "family": "c",
+   "prog": "vi_blend",
+   "cfg": "zigcc-O3",
+   "wasm": "build/simd/c/vi_blend__zigcc-O3.wasm",
+   "src": "tracks/simd/src/c/vi_blend.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "blend",
+     "kinds": [
+      "ptr:16",
+      "ptr:16",
+      "u255"
+     ]
+    },
+    {
+     "name": "brighten",
+     "kinds": [
+      "ptr:16",
+      "u255"
+     ]
+    },
+    {
+     "name": "grey",
+     "kinds": [
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 2351
+  },
+  {
+   "id": "simd/vi_blend/wopt-O3",
+   "family": "c",
+   "prog": "vi_blend",
+   "cfg": "wopt-O3",
+   "wasm": "build/simd/c/vi_blend__wopt-O3.wasm",
+   "src": "tracks/simd/src/c/vi_blend.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "blend",
+     "kinds": [
+      "ptr:16",
+      "ptr:16",
+      "u255"
+     ]
+    },
+    {
+     "name": "brighten",
+     "kinds": [
+      "ptr:16",
+      "u255"
+     ]
+    },
+    {
+     "name": "grey",
+     "kinds": [
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 1797
+  },
+  {
+   "id": "simd/vi_bswap/clang-O0",
+   "family": "c",
+   "prog": "vi_bswap",
+   "cfg": "clang-O0",
+   "wasm": "build/simd/c/vi_bswap__clang-O0.wasm",
+   "src": "tracks/simd/src/c/vi_bswap.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "bswap32v",
+     "kinds": [
+      "ptr:64",
+      "u4"
+     ]
+    },
+    {
+     "name": "rev16",
+     "kinds": [
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "rev64",
+     "kinds": [
+      "i64"
+     ]
+    }
+   ],
+   "bytes": 1413
+  },
+  {
+   "id": "simd/vi_bswap/clang-O2",
+   "family": "c",
+   "prog": "vi_bswap",
+   "cfg": "clang-O2",
+   "wasm": "build/simd/c/vi_bswap__clang-O2.wasm",
+   "src": "tracks/simd/src/c/vi_bswap.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "bswap32v",
+     "kinds": [
+      "ptr:64",
+      "u4"
+     ]
+    },
+    {
+     "name": "rev16",
+     "kinds": [
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "rev64",
+     "kinds": [
+      "i64"
+     ]
+    }
+   ],
+   "bytes": 674
+  },
+  {
+   "id": "simd/vi_bswap/clang-O3",
+   "family": "c",
+   "prog": "vi_bswap",
+   "cfg": "clang-O3",
+   "wasm": "build/simd/c/vi_bswap__clang-O3.wasm",
+   "src": "tracks/simd/src/c/vi_bswap.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "bswap32v",
+     "kinds": [
+      "ptr:64",
+      "u4"
+     ]
+    },
+    {
+     "name": "rev16",
+     "kinds": [
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "rev64",
+     "kinds": [
+      "i64"
+     ]
+    }
+   ],
+   "bytes": 674
+  },
+  {
+   "id": "simd/vi_bswap/clang-Os",
+   "family": "c",
+   "prog": "vi_bswap",
+   "cfg": "clang-Os",
+   "wasm": "build/simd/c/vi_bswap__clang-Os.wasm",
+   "src": "tracks/simd/src/c/vi_bswap.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "bswap32v",
+     "kinds": [
+      "ptr:64",
+      "u4"
+     ]
+    },
+    {
+     "name": "rev16",
+     "kinds": [
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "rev64",
+     "kinds": [
+      "i64"
+     ]
+    }
+   ],
+   "bytes": 440
+  },
+  {
+   "id": "simd/vi_bswap/zigcc-O3",
+   "family": "c",
+   "prog": "vi_bswap",
+   "cfg": "zigcc-O3",
+   "wasm": "build/simd/c/vi_bswap__zigcc-O3.wasm",
+   "src": "tracks/simd/src/c/vi_bswap.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "bswap32v",
+     "kinds": [
+      "ptr:64",
+      "u4"
+     ]
+    },
+    {
+     "name": "rev16",
+     "kinds": [
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "rev64",
+     "kinds": [
+      "i64"
+     ]
+    }
+   ],
+   "bytes": 2250
+  },
+  {
+   "id": "simd/vi_bswap/wopt-O3",
+   "family": "c",
+   "prog": "vi_bswap",
+   "cfg": "wopt-O3",
+   "wasm": "build/simd/c/vi_bswap__wopt-O3.wasm",
+   "src": "tracks/simd/src/c/vi_bswap.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "bswap32v",
+     "kinds": [
+      "ptr:64",
+      "u4"
+     ]
+    },
+    {
+     "name": "rev16",
+     "kinds": [
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "rev64",
+     "kinds": [
+      "i64"
+     ]
+    }
+   ],
+   "bytes": 933
+  },
+  {
+   "id": "simd/vi_chacha/clang-O0",
+   "family": "c",
+   "prog": "vi_chacha",
+   "cfg": "clang-O0",
+   "wasm": "build/simd/c/vi_chacha__clang-O0.wasm",
+   "src": "tracks/simd/src/c/vi_chacha.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "quarter",
+     "kinds": [
+      "ptr:64"
+     ]
+    },
+    {
+     "name": "rounds",
+     "kinds": [
+      "ptr:64",
+      "u6"
+     ]
+    }
+   ],
+   "bytes": 3675
+  },
+  {
+   "id": "simd/vi_chacha/clang-O2",
+   "family": "c",
+   "prog": "vi_chacha",
+   "cfg": "clang-O2",
+   "wasm": "build/simd/c/vi_chacha__clang-O2.wasm",
+   "src": "tracks/simd/src/c/vi_chacha.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "quarter",
+     "kinds": [
+      "ptr:64"
+     ]
+    },
+    {
+     "name": "rounds",
+     "kinds": [
+      "ptr:64",
+      "u6"
+     ]
+    }
+   ],
+   "bytes": 911
+  },
+  {
+   "id": "simd/vi_chacha/clang-O3",
+   "family": "c",
+   "prog": "vi_chacha",
+   "cfg": "clang-O3",
+   "wasm": "build/simd/c/vi_chacha__clang-O3.wasm",
+   "src": "tracks/simd/src/c/vi_chacha.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "quarter",
+     "kinds": [
+      "ptr:64"
+     ]
+    },
+    {
+     "name": "rounds",
+     "kinds": [
+      "ptr:64",
+      "u6"
+     ]
+    }
+   ],
+   "bytes": 911
+  },
+  {
+   "id": "simd/vi_chacha/clang-Os",
+   "family": "c",
+   "prog": "vi_chacha",
+   "cfg": "clang-Os",
+   "wasm": "build/simd/c/vi_chacha__clang-Os.wasm",
+   "src": "tracks/simd/src/c/vi_chacha.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "quarter",
+     "kinds": [
+      "ptr:64"
+     ]
+    },
+    {
+     "name": "rounds",
+     "kinds": [
+      "ptr:64",
+      "u6"
+     ]
+    }
+   ],
+   "bytes": 911
+  },
+  {
+   "id": "simd/vi_chacha/zigcc-O3",
+   "family": "c",
+   "prog": "vi_chacha",
+   "cfg": "zigcc-O3",
+   "wasm": "build/simd/c/vi_chacha__zigcc-O3.wasm",
+   "src": "tracks/simd/src/c/vi_chacha.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "quarter",
+     "kinds": [
+      "ptr:64"
+     ]
+    },
+    {
+     "name": "rounds",
+     "kinds": [
+      "ptr:64",
+      "u6"
+     ]
+    }
+   ],
+   "bytes": 3278
+  },
+  {
+   "id": "simd/vi_chacha/wopt-O3",
+   "family": "c",
+   "prog": "vi_chacha",
+   "cfg": "wopt-O3",
+   "wasm": "build/simd/c/vi_chacha__wopt-O3.wasm",
+   "src": "tracks/simd/src/c/vi_chacha.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "quarter",
+     "kinds": [
+      "ptr:64"
+     ]
+    },
+    {
+     "name": "rounds",
+     "kinds": [
+      "ptr:64",
+      "u6"
+     ]
+    }
+   ],
+   "bytes": 2386
+  },
+  {
+   "id": "simd/vi_dot_i32/clang-O0",
+   "family": "c",
+   "prog": "vi_dot_i32",
+   "cfg": "clang-O0",
+   "wasm": "build/simd/c/vi_dot_i32__clang-O0.wasm",
+   "src": "tracks/simd/src/c/vi_dot_i32.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dot",
+     "kinds": [
+      "small:128",
+      "small:128",
+      "u32"
+     ]
+    }
+   ],
+   "bytes": 1244
+  },
+  {
+   "id": "simd/vi_dot_i32/clang-O2",
+   "family": "c",
+   "prog": "vi_dot_i32",
+   "cfg": "clang-O2",
+   "wasm": "build/simd/c/vi_dot_i32__clang-O2.wasm",
+   "src": "tracks/simd/src/c/vi_dot_i32.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dot",
+     "kinds": [
+      "small:128",
+      "small:128",
+      "u32"
+     ]
+    }
+   ],
+   "bytes": 920
+  },
+  {
+   "id": "simd/vi_dot_i32/clang-O3",
+   "family": "c",
+   "prog": "vi_dot_i32",
+   "cfg": "clang-O3",
+   "wasm": "build/simd/c/vi_dot_i32__clang-O3.wasm",
+   "src": "tracks/simd/src/c/vi_dot_i32.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dot",
+     "kinds": [
+      "small:128",
+      "small:128",
+      "u32"
+     ]
+    }
+   ],
+   "bytes": 920
+  },
+  {
+   "id": "simd/vi_dot_i32/clang-Os",
+   "family": "c",
+   "prog": "vi_dot_i32",
+   "cfg": "clang-Os",
+   "wasm": "build/simd/c/vi_dot_i32__clang-Os.wasm",
+   "src": "tracks/simd/src/c/vi_dot_i32.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dot",
+     "kinds": [
+      "small:128",
+      "small:128",
+      "u32"
+     ]
+    }
+   ],
+   "bytes": 504
+  },
+  {
+   "id": "simd/vi_dot_i32/zigcc-O3",
+   "family": "c",
+   "prog": "vi_dot_i32",
+   "cfg": "zigcc-O3",
+   "wasm": "build/simd/c/vi_dot_i32__zigcc-O3.wasm",
+   "src": "tracks/simd/src/c/vi_dot_i32.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dot",
+     "kinds": [
+      "small:128",
+      "small:128",
+      "u32"
+     ]
+    }
+   ],
+   "bytes": 2220
+  },
+  {
+   "id": "simd/vi_dot_i32/wopt-O3",
+   "family": "c",
+   "prog": "vi_dot_i32",
+   "cfg": "wopt-O3",
+   "wasm": "build/simd/c/vi_dot_i32__wopt-O3.wasm",
+   "src": "tracks/simd/src/c/vi_dot_i32.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "dot",
+     "kinds": [
+      "small:128",
+      "small:128",
+      "u32"
+     ]
+    }
+   ],
+   "bytes": 791
+  },
+  {
+   "id": "simd/vi_fconv/clang-O0",
+   "family": "c",
+   "prog": "vi_fconv",
+   "cfg": "clang-O0",
+   "wasm": "build/simd/c/vi_fconv__clang-O0.wasm",
+   "src": "tracks/simd/src/c/vi_fconv.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "f2i",
+     "kinds": [
+      "f32s:4",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "i2f",
+     "kinds": [
+      "ptr:16",
+      "f32s:4"
+     ]
+    },
+    {
+     "name": "d2f",
+     "kinds": [
+      "f64s:2"
+     ]
+    },
+    {
+     "name": "rnd",
+     "kinds": [
+      "f32s:4"
+     ]
+    }
+   ],
+   "bytes": 1663
+  },
+  {
+   "id": "simd/vi_fconv/clang-O2",
+   "family": "c",
+   "prog": "vi_fconv",
+   "cfg": "clang-O2",
+   "wasm": "build/simd/c/vi_fconv__clang-O2.wasm",
+   "src": "tracks/simd/src/c/vi_fconv.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "f2i",
+     "kinds": [
+      "f32s:4",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "i2f",
+     "kinds": [
+      "ptr:16",
+      "f32s:4"
+     ]
+    },
+    {
+     "name": "d2f",
+     "kinds": [
+      "f64s:2"
+     ]
+    },
+    {
+     "name": "rnd",
+     "kinds": [
+      "f32s:4"
+     ]
+    }
+   ],
+   "bytes": 427
+  },
+  {
+   "id": "simd/vi_fconv/clang-O3",
+   "family": "c",
+   "prog": "vi_fconv",
+   "cfg": "clang-O3",
+   "wasm": "build/simd/c/vi_fconv__clang-O3.wasm",
+   "src": "tracks/simd/src/c/vi_fconv.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "f2i",
+     "kinds": [
+      "f32s:4",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "i2f",
+     "kinds": [
+      "ptr:16",
+      "f32s:4"
+     ]
+    },
+    {
+     "name": "d2f",
+     "kinds": [
+      "f64s:2"
+     ]
+    },
+    {
+     "name": "rnd",
+     "kinds": [
+      "f32s:4"
+     ]
+    }
+   ],
+   "bytes": 427
+  },
+  {
+   "id": "simd/vi_fconv/clang-Os",
+   "family": "c",
+   "prog": "vi_fconv",
+   "cfg": "clang-Os",
+   "wasm": "build/simd/c/vi_fconv__clang-Os.wasm",
+   "src": "tracks/simd/src/c/vi_fconv.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "f2i",
+     "kinds": [
+      "f32s:4",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "i2f",
+     "kinds": [
+      "ptr:16",
+      "f32s:4"
+     ]
+    },
+    {
+     "name": "d2f",
+     "kinds": [
+      "f64s:2"
+     ]
+    },
+    {
+     "name": "rnd",
+     "kinds": [
+      "f32s:4"
+     ]
+    }
+   ],
+   "bytes": 427
+  },
+  {
+   "id": "simd/vi_fconv/zigcc-O3",
+   "family": "c",
+   "prog": "vi_fconv",
+   "cfg": "zigcc-O3",
+   "wasm": "build/simd/c/vi_fconv__zigcc-O3.wasm",
+   "src": "tracks/simd/src/c/vi_fconv.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "f2i",
+     "kinds": [
+      "f32s:4",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "i2f",
+     "kinds": [
+      "ptr:16",
+      "f32s:4"
+     ]
+    },
+    {
+     "name": "d2f",
+     "kinds": [
+      "f64s:2"
+     ]
+    },
+    {
+     "name": "rnd",
+     "kinds": [
+      "f32s:4"
+     ]
+    }
+   ],
+   "bytes": 2117
+  },
+  {
+   "id": "simd/vi_fconv/wopt-O3",
+   "family": "c",
+   "prog": "vi_fconv",
+   "cfg": "wopt-O3",
+   "wasm": "build/simd/c/vi_fconv__wopt-O3.wasm",
+   "src": "tracks/simd/src/c/vi_fconv.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "f2i",
+     "kinds": [
+      "f32s:4",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "i2f",
+     "kinds": [
+      "ptr:16",
+      "f32s:4"
+     ]
+    },
+    {
+     "name": "d2f",
+     "kinds": [
+      "f64s:2"
+     ]
+    },
+    {
+     "name": "rnd",
+     "kinds": [
+      "f32s:4"
+     ]
+    }
+   ],
+   "bytes": 1152
+  },
+  {
+   "id": "simd/vi_fixed/clang-O0",
+   "family": "c",
+   "prog": "vi_fixed",
+   "cfg": "clang-O0",
+   "wasm": "build/simd/c/vi_fixed__clang-O0.wasm",
+   "src": "tracks/simd/src/c/vi_fixed.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "q15mul",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "dot16",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "avg",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "packs",
+     "kinds": [
+      "ptr:16",
+      "ptr:16",
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 1406
+  },
+  {
+   "id": "simd/vi_fixed/clang-O2",
+   "family": "c",
+   "prog": "vi_fixed",
+   "cfg": "clang-O2",
+   "wasm": "build/simd/c/vi_fixed__clang-O2.wasm",
+   "src": "tracks/simd/src/c/vi_fixed.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "q15mul",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "dot16",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "avg",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "packs",
+     "kinds": [
+      "ptr:16",
+      "ptr:16",
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 427
+  },
+  {
+   "id": "simd/vi_fixed/clang-O3",
+   "family": "c",
+   "prog": "vi_fixed",
+   "cfg": "clang-O3",
+   "wasm": "build/simd/c/vi_fixed__clang-O3.wasm",
+   "src": "tracks/simd/src/c/vi_fixed.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "q15mul",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "dot16",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "avg",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "packs",
+     "kinds": [
+      "ptr:16",
+      "ptr:16",
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 427
+  },
+  {
+   "id": "simd/vi_fixed/clang-Os",
+   "family": "c",
+   "prog": "vi_fixed",
+   "cfg": "clang-Os",
+   "wasm": "build/simd/c/vi_fixed__clang-Os.wasm",
+   "src": "tracks/simd/src/c/vi_fixed.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "q15mul",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "dot16",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "avg",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "packs",
+     "kinds": [
+      "ptr:16",
+      "ptr:16",
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 427
+  },
+  {
+   "id": "simd/vi_fixed/zigcc-O3",
+   "family": "c",
+   "prog": "vi_fixed",
+   "cfg": "zigcc-O3",
+   "wasm": "build/simd/c/vi_fixed__zigcc-O3.wasm",
+   "src": "tracks/simd/src/c/vi_fixed.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "q15mul",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "dot16",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "avg",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "packs",
+     "kinds": [
+      "ptr:16",
+      "ptr:16",
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 2026
+  },
+  {
+   "id": "simd/vi_fixed/wopt-O3",
+   "family": "c",
+   "prog": "vi_fixed",
+   "cfg": "wopt-O3",
+   "wasm": "build/simd/c/vi_fixed__wopt-O3.wasm",
+   "src": "tracks/simd/src/c/vi_fixed.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "q15mul",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "dot16",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "avg",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "packs",
+     "kinds": [
+      "ptr:16",
+      "ptr:16",
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 1010
+  },
+  {
+   "id": "simd/vi_hex/clang-O0",
+   "family": "c",
+   "prog": "vi_hex",
+   "cfg": "clang-O0",
+   "wasm": "build/simd/c/vi_hex__clang-O0.wasm",
+   "src": "tracks/simd/src/c/vi_hex.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "hexenc",
+     "kinds": [
+      "ptr:16",
+      "ptr:40"
+     ]
+    },
+    {
+     "name": "ishex",
+     "kinds": [
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 3039
+  },
+  {
+   "id": "simd/vi_hex/clang-O2",
+   "family": "c",
+   "prog": "vi_hex",
+   "cfg": "clang-O2",
+   "wasm": "build/simd/c/vi_hex__clang-O2.wasm",
+   "src": "tracks/simd/src/c/vi_hex.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "hexenc",
+     "kinds": [
+      "ptr:16",
+      "ptr:40"
+     ]
+    },
+    {
+     "name": "ishex",
+     "kinds": [
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 528
+  },
+  {
+   "id": "simd/vi_hex/clang-O3",
+   "family": "c",
+   "prog": "vi_hex",
+   "cfg": "clang-O3",
+   "wasm": "build/simd/c/vi_hex__clang-O3.wasm",
+   "src": "tracks/simd/src/c/vi_hex.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "hexenc",
+     "kinds": [
+      "ptr:16",
+      "ptr:40"
+     ]
+    },
+    {
+     "name": "ishex",
+     "kinds": [
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 528
+  },
+  {
+   "id": "simd/vi_hex/clang-Os",
+   "family": "c",
+   "prog": "vi_hex",
+   "cfg": "clang-Os",
+   "wasm": "build/simd/c/vi_hex__clang-Os.wasm",
+   "src": "tracks/simd/src/c/vi_hex.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "hexenc",
+     "kinds": [
+      "ptr:16",
+      "ptr:40"
+     ]
+    },
+    {
+     "name": "ishex",
+     "kinds": [
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 528
+  },
+  {
+   "id": "simd/vi_hex/zigcc-O3",
+   "family": "c",
+   "prog": "vi_hex",
+   "cfg": "zigcc-O3",
+   "wasm": "build/simd/c/vi_hex__zigcc-O3.wasm",
+   "src": "tracks/simd/src/c/vi_hex.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "hexenc",
+     "kinds": [
+      "ptr:16",
+      "ptr:40"
+     ]
+    },
+    {
+     "name": "ishex",
+     "kinds": [
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 2044
+  },
+  {
+   "id": "simd/vi_hex/wopt-O3",
+   "family": "c",
+   "prog": "vi_hex",
+   "cfg": "wopt-O3",
+   "wasm": "build/simd/c/vi_hex__wopt-O3.wasm",
+   "src": "tracks/simd/src/c/vi_hex.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "hexenc",
+     "kinds": [
+      "ptr:16",
+      "ptr:40"
+     ]
+    },
+    {
+     "name": "ishex",
+     "kinds": [
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 1928
+  },
+  {
+   "id": "simd/vi_i64/clang-O0",
+   "family": "c",
+   "prog": "vi_i64",
+   "cfg": "clang-O0",
+   "wasm": "build/simd/c/vi_i64__clang-O0.wasm",
+   "src": "tracks/simd/src/c/vi_i64.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mul_wide",
+     "kinds": [
+      "i32",
+      "i32",
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "abs2",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "cmp2",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "shifts2",
+     "kinds": [
+      "i64",
+      "i64",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 2360
+  },
+  {
+   "id": "simd/vi_i64/clang-O2",
+   "family": "c",
+   "prog": "vi_i64",
+   "cfg": "clang-O2",
+   "wasm": "build/simd/c/vi_i64__clang-O2.wasm",
+   "src": "tracks/simd/src/c/vi_i64.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mul_wide",
+     "kinds": [
+      "i32",
+      "i32",
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "abs2",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "cmp2",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "shifts2",
+     "kinds": [
+      "i64",
+      "i64",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 492
+  },
+  {
+   "id": "simd/vi_i64/clang-O3",
+   "family": "c",
+   "prog": "vi_i64",
+   "cfg": "clang-O3",
+   "wasm": "build/simd/c/vi_i64__clang-O3.wasm",
+   "src": "tracks/simd/src/c/vi_i64.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mul_wide",
+     "kinds": [
+      "i32",
+      "i32",
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "abs2",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "cmp2",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "shifts2",
+     "kinds": [
+      "i64",
+      "i64",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 492
+  },
+  {
+   "id": "simd/vi_i64/clang-Os",
+   "family": "c",
+   "prog": "vi_i64",
+   "cfg": "clang-Os",
+   "wasm": "build/simd/c/vi_i64__clang-Os.wasm",
+   "src": "tracks/simd/src/c/vi_i64.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mul_wide",
+     "kinds": [
+      "i32",
+      "i32",
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "abs2",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "cmp2",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "shifts2",
+     "kinds": [
+      "i64",
+      "i64",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 492
+  },
+  {
+   "id": "simd/vi_i64/zigcc-O3",
+   "family": "c",
+   "prog": "vi_i64",
+   "cfg": "zigcc-O3",
+   "wasm": "build/simd/c/vi_i64__zigcc-O3.wasm",
+   "src": "tracks/simd/src/c/vi_i64.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mul_wide",
+     "kinds": [
+      "i32",
+      "i32",
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "abs2",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "cmp2",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "shifts2",
+     "kinds": [
+      "i64",
+      "i64",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 2258
+  },
+  {
+   "id": "simd/vi_i64/wopt-O3",
+   "family": "c",
+   "prog": "vi_i64",
+   "cfg": "wopt-O3",
+   "wasm": "build/simd/c/vi_i64__wopt-O3.wasm",
+   "src": "tracks/simd/src/c/vi_i64.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mul_wide",
+     "kinds": [
+      "i32",
+      "i32",
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "abs2",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "cmp2",
+     "kinds": [
+      "i64",
+      "i64"
+     ]
+    },
+    {
+     "name": "shifts2",
+     "kinds": [
+      "i64",
+      "i64",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 1606
+  },
+  {
+   "id": "simd/vi_lanes/clang-O0",
+   "family": "c",
+   "prog": "vi_lanes",
+   "cfg": "clang-O0",
+   "wasm": "build/simd/c/vi_lanes__clang-O0.wasm",
+   "src": "tracks/simd/src/c/vi_lanes.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "gather",
+     "kinds": [
+      "ptr:32",
+      "u7",
+      "u7"
+     ]
+    },
+    {
+     "name": "scatter",
+     "kinds": [
+      "ptr:32",
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "widen_load",
+     "kinds": [
+      "ptr:8"
+     ]
+    },
+    {
+     "name": "mask_store",
+     "kinds": [
+      "ptr:16",
+      "ptr:16",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 2481
+  },
+  {
+   "id": "simd/vi_lanes/clang-O2",
+   "family": "c",
+   "prog": "vi_lanes",
+   "cfg": "clang-O2",
+   "wasm": "build/simd/c/vi_lanes__clang-O2.wasm",
+   "src": "tracks/simd/src/c/vi_lanes.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "gather",
+     "kinds": [
+      "ptr:32",
+      "u7",
+      "u7"
+     ]
+    },
+    {
+     "name": "scatter",
+     "kinds": [
+      "ptr:32",
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "widen_load",
+     "kinds": [
+      "ptr:8"
+     ]
+    },
+    {
+     "name": "mask_store",
+     "kinds": [
+      "ptr:16",
+      "ptr:16",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 504
+  },
+  {
+   "id": "simd/vi_lanes/clang-O3",
+   "family": "c",
+   "prog": "vi_lanes",
+   "cfg": "clang-O3",
+   "wasm": "build/simd/c/vi_lanes__clang-O3.wasm",
+   "src": "tracks/simd/src/c/vi_lanes.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "gather",
+     "kinds": [
+      "ptr:32",
+      "u7",
+      "u7"
+     ]
+    },
+    {
+     "name": "scatter",
+     "kinds": [
+      "ptr:32",
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "widen_load",
+     "kinds": [
+      "ptr:8"
+     ]
+    },
+    {
+     "name": "mask_store",
+     "kinds": [
+      "ptr:16",
+      "ptr:16",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 504
+  },
+  {
+   "id": "simd/vi_lanes/clang-Os",
+   "family": "c",
+   "prog": "vi_lanes",
+   "cfg": "clang-Os",
+   "wasm": "build/simd/c/vi_lanes__clang-Os.wasm",
+   "src": "tracks/simd/src/c/vi_lanes.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "gather",
+     "kinds": [
+      "ptr:32",
+      "u7",
+      "u7"
+     ]
+    },
+    {
+     "name": "scatter",
+     "kinds": [
+      "ptr:32",
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "widen_load",
+     "kinds": [
+      "ptr:8"
+     ]
+    },
+    {
+     "name": "mask_store",
+     "kinds": [
+      "ptr:16",
+      "ptr:16",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 504
+  },
+  {
+   "id": "simd/vi_lanes/zigcc-O3",
+   "family": "c",
+   "prog": "vi_lanes",
+   "cfg": "zigcc-O3",
+   "wasm": "build/simd/c/vi_lanes__zigcc-O3.wasm",
+   "src": "tracks/simd/src/c/vi_lanes.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "gather",
+     "kinds": [
+      "ptr:32",
+      "u7",
+      "u7"
+     ]
+    },
+    {
+     "name": "scatter",
+     "kinds": [
+      "ptr:32",
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "widen_load",
+     "kinds": [
+      "ptr:8"
+     ]
+    },
+    {
+     "name": "mask_store",
+     "kinds": [
+      "ptr:16",
+      "ptr:16",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 2961
+  },
+  {
+   "id": "simd/vi_lanes/wopt-O3",
+   "family": "c",
+   "prog": "vi_lanes",
+   "cfg": "wopt-O3",
+   "wasm": "build/simd/c/vi_lanes__wopt-O3.wasm",
+   "src": "tracks/simd/src/c/vi_lanes.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "gather",
+     "kinds": [
+      "ptr:32",
+      "u7",
+      "u7"
+     ]
+    },
+    {
+     "name": "scatter",
+     "kinds": [
+      "ptr:32",
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "widen_load",
+     "kinds": [
+      "ptr:8"
+     ]
+    },
+    {
+     "name": "mask_store",
+     "kinds": [
+      "ptr:16",
+      "ptr:16",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 1579
+  },
+  {
+   "id": "simd/vi_mandel/clang-O0",
+   "family": "c",
+   "prog": "vi_mandel",
+   "cfg": "clang-O0",
+   "wasm": "build/simd/c/vi_mandel__clang-O0.wasm",
+   "src": "tracks/simd/src/c/vi_mandel.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mandel",
+     "kinds": [
+      "fr:-2:1",
+      "fr:-1:1",
+      "u30"
+     ]
+    },
+    {
+     "name": "norm2",
+     "kinds": [
+      "f64s:8",
+      "u4"
+     ]
+    }
+   ],
+   "bytes": 2450
+  },
+  {
+   "id": "simd/vi_mandel/clang-O2",
+   "family": "c",
+   "prog": "vi_mandel",
+   "cfg": "clang-O2",
+   "wasm": "build/simd/c/vi_mandel__clang-O2.wasm",
+   "src": "tracks/simd/src/c/vi_mandel.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mandel",
+     "kinds": [
+      "fr:-2:1",
+      "fr:-1:1",
+      "u30"
+     ]
+    },
+    {
+     "name": "norm2",
+     "kinds": [
+      "f64s:8",
+      "u4"
+     ]
+    }
+   ],
+   "bytes": 845
+  },
+  {
+   "id": "simd/vi_mandel/clang-O3",
+   "family": "c",
+   "prog": "vi_mandel",
+   "cfg": "clang-O3",
+   "wasm": "build/simd/c/vi_mandel__clang-O3.wasm",
+   "src": "tracks/simd/src/c/vi_mandel.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mandel",
+     "kinds": [
+      "fr:-2:1",
+      "fr:-1:1",
+      "u30"
+     ]
+    },
+    {
+     "name": "norm2",
+     "kinds": [
+      "f64s:8",
+      "u4"
+     ]
+    }
+   ],
+   "bytes": 845
+  },
+  {
+   "id": "simd/vi_mandel/clang-Os",
+   "family": "c",
+   "prog": "vi_mandel",
+   "cfg": "clang-Os",
+   "wasm": "build/simd/c/vi_mandel__clang-Os.wasm",
+   "src": "tracks/simd/src/c/vi_mandel.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mandel",
+     "kinds": [
+      "fr:-2:1",
+      "fr:-1:1",
+      "u30"
+     ]
+    },
+    {
+     "name": "norm2",
+     "kinds": [
+      "f64s:8",
+      "u4"
+     ]
+    }
+   ],
+   "bytes": 635
+  },
+  {
+   "id": "simd/vi_mandel/zigcc-O3",
+   "family": "c",
+   "prog": "vi_mandel",
+   "cfg": "zigcc-O3",
+   "wasm": "build/simd/c/vi_mandel__zigcc-O3.wasm",
+   "src": "tracks/simd/src/c/vi_mandel.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mandel",
+     "kinds": [
+      "fr:-2:1",
+      "fr:-1:1",
+      "u30"
+     ]
+    },
+    {
+     "name": "norm2",
+     "kinds": [
+      "f64s:8",
+      "u4"
+     ]
+    }
+   ],
+   "bytes": 3037
+  },
+  {
+   "id": "simd/vi_mandel/wopt-O3",
+   "family": "c",
+   "prog": "vi_mandel",
+   "cfg": "wopt-O3",
+   "wasm": "build/simd/c/vi_mandel__wopt-O3.wasm",
+   "src": "tracks/simd/src/c/vi_mandel.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mandel",
+     "kinds": [
+      "fr:-2:1",
+      "fr:-1:1",
+      "u30"
+     ]
+    },
+    {
+     "name": "norm2",
+     "kinds": [
+      "f64s:8",
+      "u4"
+     ]
+    }
+   ],
+   "bytes": 1640
+  },
+  {
+   "id": "simd/vi_mat4/clang-O0",
+   "family": "c",
+   "prog": "vi_mat4",
+   "cfg": "clang-O0",
+   "wasm": "build/simd/c/vi_mat4__clang-O0.wasm",
+   "src": "tracks/simd/src/c/vi_mat4.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "matvec",
+     "kinds": [
+      "f32s:16",
+      "f32s:4",
+      "f32s:4"
+     ]
+    },
+    {
+     "name": "transpose4",
+     "kinds": [
+      "f32s:16"
+     ]
+    },
+    {
+     "name": "hsum",
+     "kinds": [
+      "f32s:4"
+     ]
+    }
+   ],
+   "bytes": 2160
+  },
+  {
+   "id": "simd/vi_mat4/clang-O2",
+   "family": "c",
+   "prog": "vi_mat4",
+   "cfg": "clang-O2",
+   "wasm": "build/simd/c/vi_mat4__clang-O2.wasm",
+   "src": "tracks/simd/src/c/vi_mat4.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "matvec",
+     "kinds": [
+      "f32s:16",
+      "f32s:4",
+      "f32s:4"
+     ]
+    },
+    {
+     "name": "transpose4",
+     "kinds": [
+      "f32s:16"
+     ]
+    },
+    {
+     "name": "hsum",
+     "kinds": [
+      "f32s:4"
+     ]
+    }
+   ],
+   "bytes": 664
+  },
+  {
+   "id": "simd/vi_mat4/clang-O3",
+   "family": "c",
+   "prog": "vi_mat4",
+   "cfg": "clang-O3",
+   "wasm": "build/simd/c/vi_mat4__clang-O3.wasm",
+   "src": "tracks/simd/src/c/vi_mat4.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "matvec",
+     "kinds": [
+      "f32s:16",
+      "f32s:4",
+      "f32s:4"
+     ]
+    },
+    {
+     "name": "transpose4",
+     "kinds": [
+      "f32s:16"
+     ]
+    },
+    {
+     "name": "hsum",
+     "kinds": [
+      "f32s:4"
+     ]
+    }
+   ],
+   "bytes": 664
+  },
+  {
+   "id": "simd/vi_mat4/clang-Os",
+   "family": "c",
+   "prog": "vi_mat4",
+   "cfg": "clang-Os",
+   "wasm": "build/simd/c/vi_mat4__clang-Os.wasm",
+   "src": "tracks/simd/src/c/vi_mat4.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "matvec",
+     "kinds": [
+      "f32s:16",
+      "f32s:4",
+      "f32s:4"
+     ]
+    },
+    {
+     "name": "transpose4",
+     "kinds": [
+      "f32s:16"
+     ]
+    },
+    {
+     "name": "hsum",
+     "kinds": [
+      "f32s:4"
+     ]
+    }
+   ],
+   "bytes": 676
+  },
+  {
+   "id": "simd/vi_mat4/zigcc-O3",
+   "family": "c",
+   "prog": "vi_mat4",
+   "cfg": "zigcc-O3",
+   "wasm": "build/simd/c/vi_mat4__zigcc-O3.wasm",
+   "src": "tracks/simd/src/c/vi_mat4.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "matvec",
+     "kinds": [
+      "f32s:16",
+      "f32s:4",
+      "f32s:4"
+     ]
+    },
+    {
+     "name": "transpose4",
+     "kinds": [
+      "f32s:16"
+     ]
+    },
+    {
+     "name": "hsum",
+     "kinds": [
+      "f32s:4"
+     ]
+    }
+   ],
+   "bytes": 2718
+  },
+  {
+   "id": "simd/vi_mat4/wopt-O3",
+   "family": "c",
+   "prog": "vi_mat4",
+   "cfg": "wopt-O3",
+   "wasm": "build/simd/c/vi_mat4__wopt-O3.wasm",
+   "src": "tracks/simd/src/c/vi_mat4.c",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "matvec",
+     "kinds": [
+      "f32s:16",
+      "f32s:4",
+      "f32s:4"
+     ]
+    },
+    {
+     "name": "transpose4",
+     "kinds": [
+      "f32s:16"
+     ]
+    },
+    {
+     "name": "hsum",
+     "kinds": [
+      "f32s:4"
+     ]
+    }
+   ],
+   "bytes": 1487
+  },
+  {
+   "id": "simd/vi_minmax/clang-O0",
+   "family": "c",
+   "prog": "vi_minmax",
+   "cfg": "clang-O0",
+   "wasm": "build/simd/c/vi_minmax__clang-O0.wasm",
+   "src": "tracks/simd/src/c/vi_minmax.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "vmax",
+     "kinds": [
+      "ptr:64",
+      "r:1:4"
+     ]
+    },
+    {
+     "name": "vminu8",
+     "kinds": [
+      "ptr:64",
+      "r:1:4"
+     ]
+    },
+    {
+     "name": "clampv",
+     "kinds": [
+      "ptr:16",
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 1825
+  },
+  {
+   "id": "simd/vi_minmax/clang-O2",
+   "family": "c",
+   "prog": "vi_minmax",
+   "cfg": "clang-O2",
+   "wasm": "build/simd/c/vi_minmax__clang-O2.wasm",
+   "src": "tracks/simd/src/c/vi_minmax.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "vmax",
+     "kinds": [
+      "ptr:64",
+      "r:1:4"
+     ]
+    },
+    {
+     "name": "vminu8",
+     "kinds": [
+      "ptr:64",
+      "r:1:4"
+     ]
+    },
+    {
+     "name": "clampv",
+     "kinds": [
+      "ptr:16",
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 947
+  },
+  {
+   "id": "simd/vi_minmax/clang-O3",
+   "family": "c",
+   "prog": "vi_minmax",
+   "cfg": "clang-O3",
+   "wasm": "build/simd/c/vi_minmax__clang-O3.wasm",
+   "src": "tracks/simd/src/c/vi_minmax.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "vmax",
+     "kinds": [
+      "ptr:64",
+      "r:1:4"
+     ]
+    },
+    {
+     "name": "vminu8",
+     "kinds": [
+      "ptr:64",
+      "r:1:4"
+     ]
+    },
+    {
+     "name": "clampv",
+     "kinds": [
+      "ptr:16",
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 947
+  },
+  {
+   "id": "simd/vi_minmax/clang-Os",
+   "family": "c",
+   "prog": "vi_minmax",
+   "cfg": "clang-Os",
+   "wasm": "build/simd/c/vi_minmax__clang-Os.wasm",
+   "src": "tracks/simd/src/c/vi_minmax.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "vmax",
+     "kinds": [
+      "ptr:64",
+      "r:1:4"
+     ]
+    },
+    {
+     "name": "vminu8",
+     "kinds": [
+      "ptr:64",
+      "r:1:4"
+     ]
+    },
+    {
+     "name": "clampv",
+     "kinds": [
+      "ptr:16",
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 661
+  },
+  {
+   "id": "simd/vi_minmax/zigcc-O3",
+   "family": "c",
+   "prog": "vi_minmax",
+   "cfg": "zigcc-O3",
+   "wasm": "build/simd/c/vi_minmax__zigcc-O3.wasm",
+   "src": "tracks/simd/src/c/vi_minmax.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "vmax",
+     "kinds": [
+      "ptr:64",
+      "r:1:4"
+     ]
+    },
+    {
+     "name": "vminu8",
+     "kinds": [
+      "ptr:64",
+      "r:1:4"
+     ]
+    },
+    {
+     "name": "clampv",
+     "kinds": [
+      "ptr:16",
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 3181
+  },
+  {
+   "id": "simd/vi_minmax/wopt-O3",
+   "family": "c",
+   "prog": "vi_minmax",
+   "cfg": "wopt-O3",
+   "wasm": "build/simd/c/vi_minmax__wopt-O3.wasm",
+   "src": "tracks/simd/src/c/vi_minmax.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "vmax",
+     "kinds": [
+      "ptr:64",
+      "r:1:4"
+     ]
+    },
+    {
+     "name": "vminu8",
+     "kinds": [
+      "ptr:64",
+      "r:1:4"
+     ]
+    },
+    {
+     "name": "clampv",
+     "kinds": [
+      "ptr:16",
+      "i32",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 1165
+  },
+  {
+   "id": "simd/vi_sad/clang-O0",
+   "family": "c",
+   "prog": "vi_sad",
+   "cfg": "clang-O0",
+   "wasm": "build/simd/c/vi_sad__clang-O0.wasm",
+   "src": "tracks/simd/src/c/vi_sad.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sad",
+     "kinds": [
+      "ptr:64",
+      "ptr:64",
+      "u4"
+     ]
+    },
+    {
+     "name": "hamming",
+     "kinds": [
+      "ptr:64",
+      "ptr:64",
+      "u4"
+     ]
+    }
+   ],
+   "bytes": 2114
+  },
+  {
+   "id": "simd/vi_sad/clang-O2",
+   "family": "c",
+   "prog": "vi_sad",
+   "cfg": "clang-O2",
+   "wasm": "build/simd/c/vi_sad__clang-O2.wasm",
+   "src": "tracks/simd/src/c/vi_sad.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sad",
+     "kinds": [
+      "ptr:64",
+      "ptr:64",
+      "u4"
+     ]
+    },
+    {
+     "name": "hamming",
+     "kinds": [
+      "ptr:64",
+      "ptr:64",
+      "u4"
+     ]
+    }
+   ],
+   "bytes": 846
+  },
+  {
+   "id": "simd/vi_sad/clang-O3",
+   "family": "c",
+   "prog": "vi_sad",
+   "cfg": "clang-O3",
+   "wasm": "build/simd/c/vi_sad__clang-O3.wasm",
+   "src": "tracks/simd/src/c/vi_sad.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sad",
+     "kinds": [
+      "ptr:64",
+      "ptr:64",
+      "u4"
+     ]
+    },
+    {
+     "name": "hamming",
+     "kinds": [
+      "ptr:64",
+      "ptr:64",
+      "u4"
+     ]
+    }
+   ],
+   "bytes": 846
+  },
+  {
+   "id": "simd/vi_sad/clang-Os",
+   "family": "c",
+   "prog": "vi_sad",
+   "cfg": "clang-Os",
+   "wasm": "build/simd/c/vi_sad__clang-Os.wasm",
+   "src": "tracks/simd/src/c/vi_sad.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sad",
+     "kinds": [
+      "ptr:64",
+      "ptr:64",
+      "u4"
+     ]
+    },
+    {
+     "name": "hamming",
+     "kinds": [
+      "ptr:64",
+      "ptr:64",
+      "u4"
+     ]
+    }
+   ],
+   "bytes": 506
+  },
+  {
+   "id": "simd/vi_sad/zigcc-O3",
+   "family": "c",
+   "prog": "vi_sad",
+   "cfg": "zigcc-O3",
+   "wasm": "build/simd/c/vi_sad__zigcc-O3.wasm",
+   "src": "tracks/simd/src/c/vi_sad.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sad",
+     "kinds": [
+      "ptr:64",
+      "ptr:64",
+      "u4"
+     ]
+    },
+    {
+     "name": "hamming",
+     "kinds": [
+      "ptr:64",
+      "ptr:64",
+      "u4"
+     ]
+    }
+   ],
+   "bytes": 3089
+  },
+  {
+   "id": "simd/vi_sad/wopt-O3",
+   "family": "c",
+   "prog": "vi_sad",
+   "cfg": "wopt-O3",
+   "wasm": "build/simd/c/vi_sad__wopt-O3.wasm",
+   "src": "tracks/simd/src/c/vi_sad.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sad",
+     "kinds": [
+      "ptr:64",
+      "ptr:64",
+      "u4"
+     ]
+    },
+    {
+     "name": "hamming",
+     "kinds": [
+      "ptr:64",
+      "ptr:64",
+      "u4"
+     ]
+    }
+   ],
+   "bytes": 1371
+  },
+  {
+   "id": "simd/vi_strlen/clang-O0",
+   "family": "c",
+   "prog": "vi_strlen",
+   "cfg": "clang-O0",
+   "wasm": "build/simd/c/vi_strlen__clang-O0.wasm",
+   "src": "tracks/simd/src/c/vi_strlen.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "vlen",
+     "kinds": [
+      "str:60"
+     ]
+    },
+    {
+     "name": "vchr",
+     "kinds": [
+      "str:60",
+      "r:32:126"
+     ]
+    }
+   ],
+   "bytes": 1280
+  },
+  {
+   "id": "simd/vi_strlen/clang-O2",
+   "family": "c",
+   "prog": "vi_strlen",
+   "cfg": "clang-O2",
+   "wasm": "build/simd/c/vi_strlen__clang-O2.wasm",
+   "src": "tracks/simd/src/c/vi_strlen.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "vlen",
+     "kinds": [
+      "str:60"
+     ]
+    },
+    {
+     "name": "vchr",
+     "kinds": [
+      "str:60",
+      "r:32:126"
+     ]
+    }
+   ],
+   "bytes": 461
+  },
+  {
+   "id": "simd/vi_strlen/clang-O3",
+   "family": "c",
+   "prog": "vi_strlen",
+   "cfg": "clang-O3",
+   "wasm": "build/simd/c/vi_strlen__clang-O3.wasm",
+   "src": "tracks/simd/src/c/vi_strlen.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "vlen",
+     "kinds": [
+      "str:60"
+     ]
+    },
+    {
+     "name": "vchr",
+     "kinds": [
+      "str:60",
+      "r:32:126"
+     ]
+    }
+   ],
+   "bytes": 461
+  },
+  {
+   "id": "simd/vi_strlen/clang-Os",
+   "family": "c",
+   "prog": "vi_strlen",
+   "cfg": "clang-Os",
+   "wasm": "build/simd/c/vi_strlen__clang-Os.wasm",
+   "src": "tracks/simd/src/c/vi_strlen.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "vlen",
+     "kinds": [
+      "str:60"
+     ]
+    },
+    {
+     "name": "vchr",
+     "kinds": [
+      "str:60",
+      "r:32:126"
+     ]
+    }
+   ],
+   "bytes": 461
+  },
+  {
+   "id": "simd/vi_strlen/zigcc-O3",
+   "family": "c",
+   "prog": "vi_strlen",
+   "cfg": "zigcc-O3",
+   "wasm": "build/simd/c/vi_strlen__zigcc-O3.wasm",
+   "src": "tracks/simd/src/c/vi_strlen.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "vlen",
+     "kinds": [
+      "str:60"
+     ]
+    },
+    {
+     "name": "vchr",
+     "kinds": [
+      "str:60",
+      "r:32:126"
+     ]
+    }
+   ],
+   "bytes": 2275
+  },
+  {
+   "id": "simd/vi_strlen/wopt-O3",
+   "family": "c",
+   "prog": "vi_strlen",
+   "cfg": "wopt-O3",
+   "wasm": "build/simd/c/vi_strlen__wopt-O3.wasm",
+   "src": "tracks/simd/src/c/vi_strlen.c",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "vlen",
+     "kinds": [
+      "str:60"
+     ]
+    },
+    {
+     "name": "vchr",
+     "kinds": [
+      "str:60",
+      "r:32:126"
+     ]
+    }
+   ],
+   "bytes": 857
+  },
+  {
+   "id": "simd/z_bytes/zig-ReleaseSmall",
+   "family": "zig",
+   "prog": "z_bytes",
+   "cfg": "zig-ReleaseSmall",
+   "wasm": "build/simd/zig/z_bytes__zig-ReleaseSmall.wasm",
+   "src": "tracks/simd/src/zig/z_bytes.zig",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "find",
+     "kinds": [
+      "ptr:16",
+      "u255"
+     ]
+    },
+    {
+     "name": "all_ascii",
+     "kinds": [
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "sel",
+     "kinds": [
+      "ptr:16",
+      "ptr:16",
+      "u255"
+     ]
+    }
+   ],
+   "bytes": 321
+  },
+  {
+   "id": "simd/z_bytes/zig-ReleaseFast",
+   "family": "zig",
+   "prog": "z_bytes",
+   "cfg": "zig-ReleaseFast",
+   "wasm": "build/simd/zig/z_bytes__zig-ReleaseFast.wasm",
+   "src": "tracks/simd/src/zig/z_bytes.zig",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "find",
+     "kinds": [
+      "ptr:16",
+      "u255"
+     ]
+    },
+    {
+     "name": "all_ascii",
+     "kinds": [
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "sel",
+     "kinds": [
+      "ptr:16",
+      "ptr:16",
+      "u255"
+     ]
+    }
+   ],
+   "bytes": 321
+  },
+  {
+   "id": "simd/z_float/zig-ReleaseSmall",
+   "family": "zig",
+   "prog": "z_float",
+   "cfg": "zig-ReleaseSmall",
+   "wasm": "build/simd/zig/z_float__zig-ReleaseSmall.wasm",
+   "src": "tracks/simd/src/zig/z_float.zig",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "lerp",
+     "kinds": [
+      "f32s:4",
+      "f32s:4",
+      "f32"
+     ]
+    },
+    {
+     "name": "sumf",
+     "kinds": [
+      "f64s:4"
+     ]
+    },
+    {
+     "name": "sqrtv",
+     "kinds": [
+      "f32s:4"
+     ]
+    }
+   ],
+   "bytes": 222
+  },
+  {
+   "id": "simd/z_float/zig-ReleaseFast",
+   "family": "zig",
+   "prog": "z_float",
+   "cfg": "zig-ReleaseFast",
+   "wasm": "build/simd/zig/z_float__zig-ReleaseFast.wasm",
+   "src": "tracks/simd/src/zig/z_float.zig",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "lerp",
+     "kinds": [
+      "f32s:4",
+      "f32s:4",
+      "f32"
+     ]
+    },
+    {
+     "name": "sumf",
+     "kinds": [
+      "f64s:4"
+     ]
+    },
+    {
+     "name": "sqrtv",
+     "kinds": [
+      "f32s:4"
+     ]
+    }
+   ],
+   "bytes": 222
+  },
+  {
+   "id": "simd/z_loop/zig-ReleaseSmall",
+   "family": "zig",
+   "prog": "z_loop",
+   "cfg": "zig-ReleaseSmall",
+   "wasm": "build/simd/zig/z_loop__zig-ReleaseSmall.wasm",
+   "src": "tracks/simd/src/zig/z_loop.zig",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sum_blocks",
+     "kinds": [
+      "ptr:128",
+      "u8"
+     ]
+    },
+    {
+     "name": "xor_blocks",
+     "kinds": [
+      "ptr:64",
+      "u4",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 307
+  },
+  {
+   "id": "simd/z_loop/zig-ReleaseFast",
+   "family": "zig",
+   "prog": "z_loop",
+   "cfg": "zig-ReleaseFast",
+   "wasm": "build/simd/zig/z_loop__zig-ReleaseFast.wasm",
+   "src": "tracks/simd/src/zig/z_loop.zig",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sum_blocks",
+     "kinds": [
+      "ptr:128",
+      "u8"
+     ]
+    },
+    {
+     "name": "xor_blocks",
+     "kinds": [
+      "ptr:64",
+      "u4",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 623
+  },
+  {
+   "id": "simd/z_shuffle/zig-ReleaseSmall",
+   "family": "zig",
+   "prog": "z_shuffle",
+   "cfg": "zig-ReleaseSmall",
+   "wasm": "build/simd/zig/z_shuffle__zig-ReleaseSmall.wasm",
+   "src": "tracks/simd/src/zig/z_shuffle.zig",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "interleave",
+     "kinds": [
+      "ptr:32"
+     ]
+    },
+    {
+     "name": "rot",
+     "kinds": [
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 221
+  },
+  {
+   "id": "simd/z_shuffle/zig-ReleaseFast",
+   "family": "zig",
+   "prog": "z_shuffle",
+   "cfg": "zig-ReleaseFast",
+   "wasm": "build/simd/zig/z_shuffle__zig-ReleaseFast.wasm",
+   "src": "tracks/simd/src/zig/z_shuffle.zig",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "interleave",
+     "kinds": [
+      "ptr:32"
+     ]
+    },
+    {
+     "name": "rot",
+     "kinds": [
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 221
+  },
+  {
+   "id": "simd/z_vec/zig-ReleaseSmall",
+   "family": "zig",
+   "prog": "z_vec",
+   "cfg": "zig-ReleaseSmall",
+   "wasm": "build/simd/zig/z_vec__zig-ReleaseSmall.wasm",
+   "src": "tracks/simd/src/zig/z_vec.zig",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "addv",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "dotv",
+     "kinds": [
+      "small:16",
+      "small:16"
+     ]
+    },
+    {
+     "name": "maxv",
+     "kinds": [
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 300
+  },
+  {
+   "id": "simd/z_vec/zig-ReleaseFast",
+   "family": "zig",
+   "prog": "z_vec",
+   "cfg": "zig-ReleaseFast",
+   "wasm": "build/simd/zig/z_vec__zig-ReleaseFast.wasm",
+   "src": "tracks/simd/src/zig/z_vec.zig",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "addv",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    },
+    {
+     "name": "dotv",
+     "kinds": [
+      "small:16",
+      "small:16"
+     ]
+    },
+    {
+     "name": "maxv",
+     "kinds": [
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 300
+  },
+  {
+   "id": "simd/a_bytes/asc-O0",
+   "family": "as",
+   "prog": "a_bytes",
+   "cfg": "asc-O0",
+   "wasm": "build/simd/as/a_bytes__asc-O0.wasm",
+   "src": "tracks/simd/src/as/a_bytes.ts",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mask",
+     "kinds": [
+      "ptr:16",
+      "u255"
+     ]
+    },
+    {
+     "name": "pick",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 157
+  },
+  {
+   "id": "simd/a_bytes/asc-O3",
+   "family": "as",
+   "prog": "a_bytes",
+   "cfg": "asc-O3",
+   "wasm": "build/simd/as/a_bytes__asc-O3.wasm",
+   "src": "tracks/simd/src/as/a_bytes.ts",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mask",
+     "kinds": [
+      "ptr:16",
+      "u255"
+     ]
+    },
+    {
+     "name": "pick",
+     "kinds": [
+      "ptr:16",
+      "ptr:16"
+     ]
+    }
+   ],
+   "bytes": 141
+  },
+  {
+   "id": "simd/a_float/asc-O0",
+   "family": "as",
+   "prog": "a_float",
+   "cfg": "asc-O0",
+   "wasm": "build/simd/as/a_float__asc-O0.wasm",
+   "src": "tracks/simd/src/as/a_float.ts",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "scale",
+     "kinds": [
+      "f32s:4",
+      "f32"
+     ]
+    },
+    {
+     "name": "len2",
+     "kinds": [
+      "f64s:2"
+     ]
+    }
+   ],
+   "bytes": 149
+  },
+  {
+   "id": "simd/a_float/asc-O3",
+   "family": "as",
+   "prog": "a_float",
+   "cfg": "asc-O3",
+   "wasm": "build/simd/as/a_float__asc-O3.wasm",
+   "src": "tracks/simd/src/as/a_float.ts",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "scale",
+     "kinds": [
+      "f32s:4",
+      "f32"
+     ]
+    },
+    {
+     "name": "len2",
+     "kinds": [
+      "f64s:2"
+     ]
+    }
+   ],
+   "bytes": 147
+  },
+  {
+   "id": "simd/a_global/asc-O0",
+   "family": "as",
+   "prog": "a_global",
+   "cfg": "asc-O0",
+   "wasm": "build/simd/as/a_global__asc-O0.wasm",
+   "src": "tracks/simd/src/as/a_global.ts",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "feed",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "state",
+     "kinds": []
+    }
+   ],
+   "bytes": 187
+  },
+  {
+   "id": "simd/a_global/asc-O3",
+   "family": "as",
+   "prog": "a_global",
+   "cfg": "asc-O3",
+   "wasm": "build/simd/as/a_global__asc-O3.wasm",
+   "src": "tracks/simd/src/as/a_global.ts",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "feed",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "state",
+     "kinds": []
+    }
+   ],
+   "bytes": 191
+  },
+  {
+   "id": "simd/a_i32x4/asc-O0",
+   "family": "as",
+   "prog": "a_i32x4",
+   "cfg": "asc-O0",
+   "wasm": "build/simd/as/a_i32x4__asc-O0.wasm",
+   "src": "tracks/simd/src/as/a_i32x4.ts",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sum",
+     "kinds": [
+      "ptr:128",
+      "u32"
+     ]
+    },
+    {
+     "name": "addk",
+     "kinds": [
+      "ptr:64",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 267
+  },
+  {
+   "id": "simd/a_i32x4/asc-O3",
+   "family": "as",
+   "prog": "a_i32x4",
+   "cfg": "asc-O3",
+   "wasm": "build/simd/as/a_i32x4__asc-O3.wasm",
+   "src": "tracks/simd/src/as/a_i32x4.ts",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "sum",
+     "kinds": [
+      "ptr:128",
+      "u32"
+     ]
+    },
+    {
+     "name": "addk",
+     "kinds": [
+      "ptr:64",
+      "i32"
+     ]
+    }
+   ],
+   "bytes": 242
+  },
+  {
+   "id": "simd/w_control/wat",
+   "family": "wat",
+   "prog": "w_control",
+   "cfg": "wat",
+   "wasm": "build/simd/wat/w_control__wat.wasm",
+   "src": "tracks/simd/src/wat/w_control.wat",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "classify",
+     "kinds": [
+      "i32",
+      "i32"
+     ]
+    },
+    {
+     "name": "multi",
+     "kinds": [
+      "i64"
+     ]
+    }
+   ],
+   "bytes": 166
+  },
+  {
+   "id": "simd/w_globals/wat",
+   "family": "wat",
+   "prog": "w_globals",
+   "cfg": "wat",
+   "wasm": "build/simd/wat/w_globals__wat.wasm",
+   "src": "tracks/simd/src/wat/w_globals.wat",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "push",
+     "kinds": [
+      "i32"
+     ]
+    },
+    {
+     "name": "top",
+     "kinds": []
+    }
+   ],
+   "bytes": 133
+  },
+  {
+   "id": "simd/w_locals/wat",
+   "family": "wat",
+   "prog": "w_locals",
+   "cfg": "wat",
+   "wasm": "build/simd/wat/w_locals__wat.wasm",
+   "src": "tracks/simd/src/wat/w_locals.wat",
+   "split": "dev",
+   "exports": [
+    {
+     "name": "mix",
+     "kinds": [
+      "i64",
+      "i64",
+      "i32"
+     ]
+    },
+    {
+     "name": "pick",
+     "kinds": [
+      "i64",
+      "i64",
+      "u1"
+     ]
+    }
+   ],
+   "bytes": 208
+  },
+  {
+   "id": "simd/w_mem/wat",
+   "family": "wat",
+   "prog": "w_mem",
+   "cfg": "wat",
+   "wasm": "build/simd/wat/w_mem__wat.wasm",
+   "src": "tracks/simd/src/wat/w_mem.wat",
+   "split": "heldout",
+   "exports": [
+    {
+     "name": "copy16",
+     "kinds": [
+      "u200"
+     ]
+    },
+    {
+     "name": "edge",
+     "kinds": [
+      "u20"
+     ]
+    },
+    {
+     "name": "lanes",
+     "kinds": [
+      "u100",
+      "i64"
+     ]
+    }
+   ],
+   "bytes": 263
+  }
+ ]
+}

@@ -171,6 +171,30 @@ def cmd_lift(argv):
     summary(ml, a)
 
 
+def prove_valid(name, out, timeout):
+    """`name.valid : validate name.module = .ok ()`, by evaluation in the kernel: 'proved', or why not"""
+    from . import check as C
+    thm = name + '.valid'
+    source = ('import %s\nopen Wasm2Lean\nset_option maxRecDepth 1000000\n\n/-- the decoded module passes the validation rules -/\n'
+              'theorem %s : validate %s.module = .ok () := by kernel_rfl\n' % (name, thm, name))
+    path = Path(out) / (name.replace('.', '_') + '_valid.lean')
+    path.write_text(source, encoding='utf-8')
+    lean_path = C.LIB + os.pathsep + out
+    r = replay.check_theorems(source.encode('utf-8'), [thm], lean_path, timeout)
+    if r['timed_out']:
+        return 'Lean was stopped after %d s' % timeout
+    if r['rc'] == 0 and ': error' not in r['out']:
+        return 'proved'
+    # compiled evaluation says which rule fails; it proves nothing
+    q = Path(out) / (name.replace('.', '_') + '_why.lean')
+    q.write_text('import %s\n#eval IO.println (Wasm2Lean.validity %s.module)\n' % (name, name), encoding='utf-8')
+    try:
+        why = C.run_lean([str(q)], C.LEAN_DIR, lean_path, timeout=timeout)['out'].strip()
+    finally:
+        q.unlink()
+    return why if why.startswith(('invalid', 'unknown')) else 'the kernel did not accept it'
+
+
 def cmd_check(argv):
     from . import check as C
     from .runtime import require_library
@@ -181,6 +205,8 @@ def cmd_check(argv):
     ap.add_argument('-j', '--jobs', type=int, default=max(1, min(4, (os.cpu_count() or 2) - 1)),
                     help='Lean processes in parallel')
     ap.add_argument('--timeout', type=int, default=0, help='seconds (default: none)')
+    ap.add_argument('--valid', action='store_true',
+                    help='also prove in the kernel that the module passes validation (NAMESPACE.valid)')
     ap.add_argument('--ready-schedule', action='store_true',
                     help='schedule split files as their actual dependencies finish (experimental)')
     ap.add_argument('--profile', metavar='PATH', help='write per-file check durations and incomplete work as JSON')
@@ -251,9 +277,15 @@ def cmd_check(argv):
             if 'error' in line:
                 print('  ' + line[:300])
                 break
+    if a.valid and ok:
+        verdict = prove_valid(ml.name, out, a.timeout or None)
+        ml.report['check']['valid'] = verdict
+        replay.write_report(a.report, ml.report)
+        ok = verdict == 'proved'
+        print('validation: %s' % ('%s.valid proved in the kernel (%s_valid.lean)' % (ml.name, ml.name) if ok else 'NOT proved: ' + verdict))
     if only is not None:
         print('scope: selected functions only (%d)' % len(only))
-    print('RESULT: %s' % ('certified' if ok else 'NOT certified'))
+    print('RESULT: %s' % ('certified' if ok else 'certified, validity NOT proved' if ml.report['check'].get('valid') else 'NOT certified'))
     if not ok:
         sys.exit(1)
 

@@ -730,7 +730,7 @@ def elemHdr (bs : List Nat) : P (SegMode × Bool) :=
     else none
 
 theorem elem_of_hdr {bs r : List Nat} {mode : SegMode} (h : elemHdr bs = some ((mode, false), r)) :
-    elem bs = (match vec funcIdxOpt r with | some (fs, r2) => some (⟨mode, fs⟩, r2) | none => none) := by
+    elem bs = (match vec funcIdxOpt r with | some (fs, r2) => some (⟨mode, fs, .funcref⟩, r2) | none => none) := by
   unfold elemHdr at h
   unfold elem
   cases hu : u32 bs with
@@ -783,7 +783,7 @@ theorem elem_of_hdr {bs r : List Nat} {mode : SegMode} (h : elemHdr bs = some ((
 /-- An element segment with function indices: header, then the vector. -/
 theorem Reads.elem_idx {F : File} {a m b : Nat} {mode : SegMode} {fs : List (Option Nat)}
     (hh : Reads F elemHdr a m (mode, false)) (hv : Reads F (Decode.vec funcIdxOpt) m b fs) :
-    Reads F Decode.elem a b ⟨mode, fs⟩ :=
+    Reads F Decode.elem a b ⟨mode, fs, .funcref⟩ :=
   ⟨Nat.le_trans hh.1 hv.1, hv.2.1, fun rest => by
     rw [File.sl_split F a m b rest hh.1 hv.1, elem_of_hdr (hh.2.2 _), hv.2.2 rest]⟩
 

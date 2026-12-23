@@ -60,8 +60,10 @@ def programs(rng, mods, n, k):
             if len(args) == 3 and rng.random() < .15:       # an empty range at the very end, or past it
                 args[ps.index('i32') if f.startswith('fill') else rng.randrange(2)] = rng.choice(ENDS)
                 args[1 if f == 'fill_t' else 2] = 0
-            if f.startswith('grow') and args[0] > 45 and args[0] < 0xFFFFFF00:
-                args[0] = 0xFFFFFFFF        # whether a table of that size fits is the engine's choice
+            if f.startswith('grow') and args[0] > 45:
+                # beyond the index space, so growth has to fail; for anything large below that (0xFFFFFFF8
+                # more entries still have an index) it depends on the memory of the machine
+                args[0] = 0xFFFFFFFF
             steps.append((mi, f, args, rs[0] if rs else None))
         out.append(steps)
     return out

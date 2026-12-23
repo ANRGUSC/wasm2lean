@@ -65,6 +65,23 @@ theorem project (m : Mem) (xs target : Snapshot) (h : Models m xs.get)
   · exact fun a n v h i lo hi => targetMem target a n v i h lo hi
   · exact ok
 
+/-- Filtering to just a few target ranges is also a sound byte-check
+    optimization; this can be repeated independently per target chunk. -/
+theorem projectedFilter (xs target reduced : Snapshot)
+    (equal : filter (targetRanges target) xs = reduced)
+    (ok : CatLocaleTailSeed.projected reduced.get target = true) :
+    CatLocaleTailSeed.projected xs.get target = true := by
+  unfold CatLocaleTailSeed.projected at *
+  apply List.all_eq_true.mpr
+  intro p hp
+  rcases p with ⟨a,n,v⟩
+  apply List.all_eq_true.mpr
+  intro i hi
+  have inside := targetMem target a n v (a+i) hp (by omega)
+    (by have il := List.mem_range.mp hi; omega)
+  rw [← get (targetRanges target) xs (a+i) inside, equal]
+  exact List.all_eq_true.mp (List.all_eq_true.mp ok _ hp) _ hi
+
 #print axioms get
 #print axioms project
 end CatSnapshotFilter

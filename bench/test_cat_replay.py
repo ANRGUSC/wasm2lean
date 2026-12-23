@@ -28,16 +28,22 @@ class Replay(unittest.TestCase):
 
     def test_final_verdict_requires_kernel_theorem_and_independent_replay(self):
         audit = "w2l_audit theorems=2 axioms=[propext, Classical.choice, Quot.sound] decode_axioms=[]\n"
-        log = "'CatCanonicalCat.io' depends on axioms: [propext, Classical.choice, Quot.sound]\n" + audit
+        line = "'CatCanonicalCat.io' depends on axioms: [propext, Classical.choice, Quot.sound]\n"
+        contract = line.replace("CatCanonicalCat.io", "CatCanonicalCat.io_contract")
+        log = line + contract + audit
         self.assertEqual(replay.final_audit(log)["theorems"], 2)
-        for bad in (audit, log.replace("CatCanonicalCat.io", "CatCanonicalCat.localeResult"),
+        for bad in (audit, line + audit, contract + audit, log + line,
+                    log.replace("CatCanonicalCat.io", "CatCanonicalCat.localeResult"),
                     log.replace("Quot.sound", "sorryAx"), log + audit,
-                    log.replace("theorems=2", "theorems=0")):
+                    log.replace("theorems=2", "theorems=0"), log.replace("theorems=2", "theorems=1")):
             with self.assertRaises(ValueError):
                 replay.final_audit(bad)
         good = dict(module="CatCanonicalCat", ok=True, rc=0,
                     namespace_theorems={"CatCanonicalCat": 2}, declarations=100)
         self.assertEqual(replay.final_independent([good], 2), [good])
+        for invalid_count in (0, 1, True, "2"):
+            with self.assertRaises(ValueError):
+                replay.final_independent([dict(good, namespace_theorems={"CatCanonicalCat": invalid_count})], invalid_count)
         for bad in ([], [{}], [good, good], [None],
                     [dict(good, ok=False)], [dict(good, rc=True)],
                     [dict(good, module="CatReplay")],
@@ -45,6 +51,19 @@ class Replay(unittest.TestCase):
                     [dict(good, declarations=1)]):
             with self.assertRaises(ValueError):
                 replay.final_independent(bad, 2)
+
+    def test_final_source_checks_exact_contract_before_audit(self):
+        template = (HERE / "final-cat.lean.in").read_bytes()
+        rendered = replay.final_source(template).decode()
+        self.assertEqual(rendered.count("#w2l_audit CatCanonicalCat"), 1)
+        self.assertIn("let some (.thmInfo _) := (← getEnv).checked.get.find? `CatCanonicalCat.io", rendered)
+        self.assertIn("theorem io_contract : ∀ (strict : Bool) (nan : NanChoice) (stdin : List UInt8)", rendered)
+        self.assertIn("⟨{catInitial stdin with stdin := [], stdout := stdin}, events⟩", rendered)
+        self.assertIn("@CatCanonicalCat.io", rendered)
+        self.assertLess(rendered.index("theorem io_contract"), rendered.index("#w2l_audit CatCanonicalCat"))
+        for bad in (b"", template + b"\n", template + b"#w2l_audit CatCanonicalCat\n"):
+            with self.assertRaises(ValueError):
+                replay.final_source(bad)
 
     @staticmethod
     def heap_fixture(directory):

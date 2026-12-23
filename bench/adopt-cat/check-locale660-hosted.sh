@@ -38,8 +38,16 @@ sh "$here/check-locale660-candidate.sh" "$work/candidate" all
 
 # The generated component and all downstream proofs share the same checked
 # Coreutils environment. Build the exact final model projection and theorem.
-python3 "$here/guest_locale660_projection.py" "$work/candidate"
-cp "$here/final-cat.lean.in" "$work/candidate/CatCanonicalCat.lean"
+# The candidate checker prepared and checked the shared source before Data.
+python3 - "$here/final-cat.lean.in" "$work/candidate/CatCanonicalCat.lean" <<'PYCONTRACT'
+import sys
+from pathlib import Path
+sys.path.insert(0, 'bench/adopt-cat')
+import replay
+template, target = map(Path, sys.argv[1:])
+with target.open('xb') as stream:
+    stream.write(replay.final_source(template.read_bytes()))
+PYCONTRACT
 export LEAN_PATH="$work/candidate:$work/lift:$root/lean/.lake/build/lib/lean"
 for mod in CatLocale660FinalProjection CatCanonicalCat; do
   (cd "$work/candidate" && lean -j 1 -o "$mod.olean" "$mod.lean" > "$mod.log" 2>&1) || {
@@ -67,6 +75,7 @@ receipt = dict(revision=subprocess.check_output(['git','rev-parse','HEAD'],text=
                source_sha256=hashlib.sha256((candidate/'CatCanonicalCat.lean').read_bytes()).hexdigest(),
                kernel=result, kernel_whole_guest_proved=True, whole_guest_proved=False,
                lift_claim_sha256=json.loads((work/'lift'/'lift.json').read_text())['claim_sha256'],
+               prefix_receipt_sha256=hashlib.sha256((work/'lift'/'prefix.json').read_bytes()).hexdigest(),
                candidate_sources={p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                                   for p in sorted(candidate.glob('*.lean'))})
 (candidate/'final-kernel.json').write_text(json.dumps(receipt, indent=2)+'\n')

@@ -61,6 +61,10 @@ if not m or not set(map(str.strip,m[1].split(','))) <= allowed:
     raise SystemExit('independent execution axiom audit failed')
 PYEXEC
   echo 'Conditional execution checked; finite memory validity still required.'
+  # The last exact data checkpoint uses the shared complete sparse-source
+  # representation. Generate/validate that representation before Data.
+  python3 "$scripts/guest_locale660_projection.py" "$out"
+  while read -r p; do check "$p"; done < locale660-projection-modules.txt
   for p in $(printf '%s\n' CatLocale660DataPart*.lean | sort -V); do check "${p%.lean}"; done
   check CatLocale660Data
   check CatLocale660

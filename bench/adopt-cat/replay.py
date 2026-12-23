@@ -297,18 +297,51 @@ def audit(log, namespaces):
     return result
 
 
+# Keep the statement checked independently of the generated proof template.
+# The theorem alias is replayed transitively by Nanoda together with the proof.
+FINAL_CONTRACT = """
+open Lean Wasm2Lean Wasi
+namespace CatCanonicalCat
+run_cmd do
+  let some (.thmInfo _) := (← getEnv).checked.get.find? `CatCanonicalCat.io
+    | throwError "missing final theorem CatCanonicalCat.io"
+  pure ()
+
+theorem io_contract : ∀ (strict : Bool) (nan : NanChoice) (stdin : List UInt8)
+    (budget : Nat) (enough : max 97 ((stdin.length + 65535) / 65536 + 6) ≤ budget),
+    ∃ finalMem events, CatExport.command Coreutils.bytes strict nan budget stdin =
+      some (.ok [] ⟨finalMem, [.i32 1048576#32, .i32 0#32],
+        ⟨{catInitial stdin with stdin := [], stdout := stdin}, events⟩⟩) :=
+  @CatCanonicalCat.io
+#print axioms io_contract
+end CatCanonicalCat
+#w2l_audit CatCanonicalCat
+"""
+
+
+def final_source(template):
+    """Add an independent exact-type assertion before auditing the namespace."""
+    marker = b"#w2l_audit CatCanonicalCat\n"
+    if not template.endswith(marker) or template.count(marker) != 1:
+        raise ValueError("missing or duplicate final template audit")
+    return template[:-len(marker)] + FINAL_CONTRACT.encode()
+
+
 def final_audit(log):
-    """Require the exact final theorem in the audited kernel environment."""
+    """Require the final theorem and its independent exact-type assertion."""
     result = audit(log, ["CatCanonicalCat"])["CatCanonicalCat"]
-    axioms = re.search(r"^'CatCanonicalCat\.io' depends on axioms: \[([^\]]*)\]$", log, re.M)
-    if not axioms or not {x.strip() for x in axioms[1].split(",") if x.strip()} <= STD_AXIOMS:
-        raise ValueError("missing final theorem or nonstandard axiom")
+    if result["theorems"] < 2:
+        raise ValueError("missing final contract theorem")
+    for theorem in ("io", "io_contract"):
+        matches = re.findall(r"^'CatCanonicalCat\." + theorem + r"' depends on axioms: \[([^\]]*)\]$", log, re.M)
+        if len(matches) != 1 or not {x.strip() for x in matches[0].split(",") if x.strip()} <= STD_AXIOMS:
+            raise ValueError("missing final theorem or nonstandard axiom: " + theorem)
     return result
 
 
 def final_independent(rows, count):
     """Reject missing, partial or mismatched independent replay verdicts."""
-    if not (type(count) is int and count > 0 and isinstance(rows, list)
+    if not (type(count) is int and count >= 2 and isinstance(rows, list)
             and len(rows) == 1 and isinstance(rows[0], dict)
             and rows[0].get("module") == "CatCanonicalCat"
             and rows[0].get("ok") is True

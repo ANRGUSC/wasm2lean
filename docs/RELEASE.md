@@ -75,7 +75,8 @@ To run the production checks, first complete the following review.
    Check every assumption. In particular, internal allocation, branch and
    cleanup facts must be derived. Runtime observations or a selected
    descriptor loop cannot discharge them.
-2. After review, pin the SHA-256 of `bench/adopt-cat/final-cat.lean.in`
+2. After review, pin the SHA-256 of the rendered final theorem and independent type
+   assertion (reported by `tools.check_release.cat_source_digest()`)
    in `REVIEWED_CAT_SOURCE` in [check_release.py](../tools/check_release.py).
    The exact final theorem's namespace and transitive dependencies must be
    accepted by Lean and independently by Nanoda. The ordinary sectional

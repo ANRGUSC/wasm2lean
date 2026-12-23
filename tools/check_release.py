@@ -4,6 +4,7 @@ from hashlib import sha256
 import json
 import os
 import re
+import runpy
 from pathlib import Path
 import subprocess
 import sys
@@ -25,12 +26,19 @@ def digest(file):
     return sha256(file.read_bytes()).hexdigest()
 
 
+def cat_source_digest():
+    """Hash the exact rendered final theorem and independent contract assertion."""
+    here = ROOT / 'bench/adopt-cat'
+    replay = runpy.run_path(str(here / 'replay.py'))
+    return sha256(replay['final_source']((here / 'final-cat.lean.in').read_bytes())).hexdigest()
+
+
 def prerequisites(version, wasm):
     failures = []
     if version != '0.3.0':
         failures.append(f'expected final version 0.3.0, found {version}')
     proof = ROOT / 'bench/adopt-cat/final-cat.lean.in'
-    if not REVIEWED_CAT_SOURCE or not proof.is_file() or digest(proof) != REVIEWED_CAT_SOURCE:
+    if not REVIEWED_CAT_SOURCE or not proof.is_file() or cat_source_digest() != REVIEWED_CAT_SOURCE:
         failures.append(f'no matching reviewed source for {THEOREM}')
     if not wasm or not wasm.is_file() or digest(wasm) != CAT:
         failures.append(f'provide --cat with canonical Wasm SHA-256 {CAT}')
@@ -49,11 +57,13 @@ def check_guest(receipt, revision):
     require(isinstance(sources, dict) and sources.get('CatCanonicalCat.lean') == REVIEWED_CAT_SOURCE
             and all(isinstance(v, str) and re.fullmatch(r'[0-9a-f]{64}', v) for v in sources.values())
             and isinstance(receipt.get('lift_claim_sha256'), str)
-            and re.fullmatch(r'[0-9a-f]{64}', receipt['lift_claim_sha256']),
+            and re.fullmatch(r'[0-9a-f]{64}', receipt['lift_claim_sha256'])
+            and isinstance(receipt.get('prefix_receipt_sha256'), str)
+            and re.fullmatch(r'[0-9a-f]{64}', receipt['prefix_receipt_sha256']),
             'missing final proof and input claim digests')
     kernel = receipt.get('kernel')
     require(isinstance(kernel, dict) and type(kernel.get('theorems')) is int
-            and kernel['theorems'] > 0 and isinstance(kernel.get('axioms'), list)
+            and kernel['theorems'] >= 2 and isinstance(kernel.get('axioms'), list)
             and all(isinstance(a, str) and a in ('propext', 'Classical.choice', 'Quot.sound')
                     for a in kernel['axioms']), 'missing or nonstandard Lean namespace audit')
     count = kernel['theorems']

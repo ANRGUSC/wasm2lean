@@ -10,7 +10,7 @@ from campaign4_relocate import audit_decodes, decode_batches, exported, frozen, 
 
 
 def module(*bodies):
-    return SimpleNamespace(n_imported_funcs=0, types=[([], [])],
+    return SimpleNamespace(n_imported_funcs=0, types=[([], [])], table_types=["funcref"],
                            funcs=[(0, [], b) for b in bodies])
 
 
@@ -39,6 +39,17 @@ class GraphTests(unittest.TestCase):
         a.n_imported_funcs = 1
         with self.assertRaisesRegex(ValueError, "imported"):
             propose(a, a, 1, 1)
+
+    def test_host_managed_table_and_segment_operations_rejected(self):
+        for ins in [("other", 0x25, 0, [0]), ("other", 0xFC, 8, [0])]:
+            with self.subTest(ins=ins):
+                a = module([("call", 1)], [("block", ("empty",), [ins])])
+                with self.assertRaisesRegex(ValueError, "host-managed"):
+                    propose(a, a, 0, 0)
+
+    def test_pure_reference_operation_can_be_aligned(self):
+        a = module([("other", 0xD2, 0, [0])])
+        self.assertEqual(propose(a, a, 0, 0), [(0, 0)])
 
     def test_unique_function_export(self):
         fake = SimpleNamespace(exports=[(b"label", 0, 5)])

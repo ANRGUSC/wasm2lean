@@ -292,5 +292,166 @@ theorem host_typed {l : Layout} {J : σ → Prop} {ext : Nat → Host σ} (hl : 
       simp only [host, hostWith, hi]
       exact tableOp_good hti (hv it (List.mem_of_getElem? hi)) i hsc hsig ha mem hg hp
 
+/-! ### calls into a program, and its instantiation -/
+
+/-- a well-typed outcome of a call into the program -/
+def PGood (l : Layout) (J : σ → Prop) (rs : List ValType) : PRes σ → Prop
+  | .ok vals ps => vals.map tyOf = rs ∧ PInv l J ps
+  | .trap ps | .exit _ ps => PInv l J ps
+  | .oof | .unsupported => True
+  | .invalid => False
+
+theorem PGood.not_invalid {l : Layout} {J : σ → Prop} {rs : List ValType} {r : PRes σ} (h : PGood l J rs r) : r ≠ .invalid := by
+  intro he; rw [he] at h; exact h
+
+section
+variable {l : Layout} {J : σ → Prop} {ext : Nat → Host σ}
+
+/-- **Calling a function of an instance of a valid program is well typed**, and leaves the program
+    in a state from which the next call is. -/
+theorem call_sound (hl : typed l = true) (hv : ∀ it ∈ l.insts, validate it.mod = .ok ()) (he : ExtTyped l J ext)
+    (fuel i f : Nat) {it : Inst} (hi : l.insts[i]? = some it) {ft : FuncType} (hf : it.mod.funcType f = some ft)
+    {args : List Value} (ha : args.map tyOf = ft.params) {ps : PState σ} (hp : PInv l J ps) :
+    PGood l J ft.results (call l.insts ext fuel i f args ps) := by
+  have hti : typedInst l it = true := List.all_eq_true.mp hl _ (List.mem_of_getElem? hi)
+  obtain ⟨hg, hp'⟩ := checkout_good hti hp
+  have h := validate_sound (hv it (List.mem_of_getElem? hi)) (host_typed hl hv he fuel i it hi) fuel f ft args
+    ⟨(checkout it ps).1, (checkout it ps).2.1, ⟨(checkout it ps).2.2, []⟩⟩ hf ha ⟨hg, hp'⟩
+  rw [call_inst _ _ _ _ _ _ _ it hi]
+  cases hr : invoke (host l.insts ext fuel i) fuel it.mod f args
+      ⟨(checkout it ps).1, (checkout it ps).2.1, ⟨(checkout it ps).2.2, []⟩⟩ with
+  | ok vals st => rw [hr] at h; exact ⟨h.1, commit_good hti h.2.2 h.2.1 _⟩
+  | trap st => rw [hr] at h; exact commit_good hti h.2 h.1 _
+  | exit c st => rw [hr] at h; exact commit_good hti h.2 h.1 _
+  | oof => trivial
+  | unsupported => trivial
+  | invalid => rw [hr] at h; exact h.elim
+
+theorem initGlobals_good {it : Inst} (ht : typedInst l it = true) (i : Nat) : ∀ (gl : List Global) (c : Ctx) (ps : PState σ),
+    c.globals.toList.map (·.1) ++ gl.map (·.type) = it.mod.globalTypes → Validate.globals c gl = .ok () → PInv l J ps →
+    ∃ ps', initGlobals it i c.globals.size gl ps = some ps' ∧ PInv l J ps'
+  | [], c, ps, _, _, hp => ⟨ps, rfl, hp⟩
+  | g :: gl, c, ps, hc, h, hp => by
+    simp only [Validate.globals, bind_ok] at h
+    obtain ⟨_, h1, h2⟩ := h
+    have hvw := view_good ht hp.1
+    have hsee : ∀ (k : Nat) (t : ValType) (mu : Bool), c.globals[k]? = some (t, mu) →
+        ∃ v, (view it ps)[k]? = some v ∧ tyOf v = t := by
+      intro k t mu hk
+      refine getElem?_ty hvw ?_
+      have hlt : k < (c.globals.toList.map (·.1)).length := by
+        simpa using (Array.getElem?_eq_some_iff.mp hk).1
+      rw [← hc, List.getElem?_append_left hlt, List.getElem?_map, Array.getElem?_toList, hk]; rfl
+    obtain ⟨v, hv, hvt⟩ := constVal_good hsee i h1
+    have hty : it.mod.globalTypes[c.globals.size]? = some g.type := by
+      rw [← hc, List.getElem?_append_right (by simp)]; simp
+    have haddr : ∃ a, it.globals[c.globals.size]? = some a ∧ l.globals[a]? = some g.type := by
+      have := congrArg (·[c.globals.size]?) (typed_globals ht)
+      simp only [List.getElem?_map, hty, Option.map_some] at this
+      cases ha : it.globals[c.globals.size]? with
+      | none => rw [ha] at this; cases this
+      | some a => rw [ha] at this; exact ⟨a, rfl, Option.some.inj this⟩
+    obtain ⟨a, ha, hat⟩ := haddr
+    simp only [initGlobals, hv, ha]
+    have := initGlobals_good ht i gl { c with globals := c.globals.push (g.type, g.mutable) }
+      { ps with globals := ps.globals.set a v } (by simpa using hc) h2 ⟨set_ty hp.1 (by rw [hvt]; exact hat), hp.2⟩
+    simpa using this
+
+/-- segments change tables and memories only -/
+def SegGood (l : Layout) (J : σ → Prop) : Seg σ → Prop
+  | .ok ps | .trap ps => PInv l J ps
+  | .unsupported => True
+
+theorem initElems_good (it : Inst) (i : Nat) : ∀ (es : List Elem) (ps : PState σ), PInv l J ps → SegGood l J (initElems it i es ps)
+  | [], ps, hp => hp
+  | e :: es, ps, hp => by
+    simp only [initElems]
+    split
+    · split
+      · split
+        · exact initElems_good it i es _ hp
+        · exact hp
+      · trivial
+    · exact initElems_good it i es _ hp
+
+theorem initDatas_good (it : Inst) (i : Nat) : ∀ (ds : List Data) (ps : PState σ), PInv l J ps → SegGood l J (initDatas it i ds ps)
+  | [], ps, hp => hp
+  | d :: ds, ps, hp => by
+    simp only [initDatas]
+    split
+    · split
+      · split
+        · exact initDatas_good it i ds _ hp
+        · exact hp
+      · trivial
+    · exact initDatas_good it i ds _ hp
+
+theorem initInst_good (hl : typed l = true) (hv : ∀ it ∈ l.insts, validate it.mod = .ok ()) (he : ExtTyped l J ext)
+    (fuel i : Nat) {it : Inst} (hi : l.insts[i]? = some it) {ps : PState σ} (hp : PInv l J ps) :
+    PGood l J [] (initInstWith invoke l.insts ext fuel i ps) := by
+  have hti : typedInst l it = true := List.all_eq_true.mp hl _ (List.mem_of_getElem? hi)
+  have hvi := hv it (List.mem_of_getElem? hi)
+  have hb : (baseCtx it.mod).globals.toList.map (·.1) ++ it.mod.globals.map (·.type) = it.mod.globalTypes := by
+    rw [← globals_ctx]; simp [baseCtx, ctx, List.map_map, Function.comp_def]
+  have hk : it.globals.length - it.mod.globals.length = (baseCtx it.mod).globals.size := by
+    have h1 := congrArg List.length (typed_globals hti)
+    have h2 := congrArg List.length hb
+    simp only [List.length_map, List.length_append, Array.length_toList] at h1 h2
+    omega
+  obtain ⟨ps1, h1, hp1⟩ := initGlobals_good hti i it.mod.globals (baseCtx it.mod) ps hb (validate_globals hvi) hp
+  simp only [initInstWith, hi, hk, h1]
+  have h2 := initElems_good (l := l) (J := J) it i it.mod.elems ps1 hp1
+  cases hr : initElems it i it.mod.elems ps1 with
+  | trap ps2 => rw [hr] at h2; exact h2
+  | unsupported => trivial
+  | ok ps2 =>
+    rw [hr] at h2
+    have h3 := initDatas_good (l := l) (J := J) it i it.mod.datas ps2 h2
+    simp only
+    cases hr3 : initDatas it i it.mod.datas ps2 with
+    | trap ps3 => rw [hr3] at h3; exact h3
+    | unsupported => trivial
+    | ok ps3 =>
+      rw [hr3] at h3
+      simp only
+      cases hs : it.mod.start with
+      | none => exact ⟨rfl, h3⟩
+      | some f =>
+        obtain ⟨ft, hf, hps, hrs⟩ := validate_start hvi hs
+        have := call_sound hl hv he fuel i f hi hf (args := []) (by rw [hps]; rfl) h3
+        rw [hrs] at this
+        exact this
+
+theorem initFrom_good (hl : typed l = true) (hv : ∀ it ∈ l.insts, validate it.mod = .ok ()) (he : ExtTyped l J ext) (fuel : Nat) :
+    ∀ (n i : Nat) (ps : PState σ), i + n ≤ l.insts.length → PInv l J ps → PGood l J [] (initFromWith invoke l.insts ext fuel n i ps)
+  | 0, _, _, _, hp => ⟨rfl, hp⟩
+  | n + 1, i, ps, hn, hp => by
+    have h := initInst_good hl hv he fuel i (List.getElem?_eq_getElem (show i < l.insts.length by omega)) hp
+    simp only [initFromWith]
+    cases hr : initInstWith invoke l.insts ext fuel i ps with
+    | ok vals ps' => rw [hr] at h; exact initFrom_good hl hv he fuel n (i + 1) ps' (by omega) h.2
+    | trap ps' => rw [hr] at h; exact h
+    | exit c ps' => rw [hr] at h; exact h
+    | oof => trivial
+    | unsupported => trivial
+    | invalid => rw [hr] at h; exact h.elim
+
+/-- **Instantiating a valid program is well typed**: it never answers `invalid`, and when it succeeds
+    every call by `call_sound` can follow. -/
+theorem instantiate_sound (hl : typed l = true) (hv : ∀ it ∈ l.insts, validate it.mod = .ok ()) (he : ExtTyped l J ext)
+    (fuel : Nat) (hs : σ) (hj : J hs) : PGood l J [] (instantiate l ext fuel hs) :=
+  initFrom_good hl hv he fuel _ _ _ (by omega)
+    ⟨by simp only [PState.init, List.map_map]; exact (List.map_congr_left fun t _ => tyOf_zero t).trans (List.map_id _), hj⟩
+
+/-- nothing in the program is bound to the outside -/
+def closed (l : Layout) : Bool := l.insts.all fun it => it.funcs.all fun t => decide (t ≠ .ext)
+
+theorem ExtTyped.of_closed (h : closed l = true) : ExtTyped l J ext := by
+  intro i it f ft args mem g hs hi hf
+  have := List.all_eq_true.mp (List.all_eq_true.mp h it (List.mem_of_getElem? hi)) _ (List.mem_of_getElem? hf)
+  simp at this
+
+end
+
 end Link
 end Wasm2Lean

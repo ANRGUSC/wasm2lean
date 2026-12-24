@@ -938,6 +938,13 @@ theorem validate_dataCount {m : Module} (h : validate m = .ok ()) {n : Nat} (hn 
   rw [hn] at h
   simpa using h
 
+theorem validate_globals {m : Module} (h : validate m = .ok ()) : Validate.globals (baseCtx m) m.globals = .ok () := by
+  simp only [validate, bind_ok] at h
+  obtain ⟨_, _, _, _, _, _, _, _, h⟩ := h
+  split at h <;> simp only [bind_ok, unk_ok, false_and, exists_false] at h
+  obtain ⟨_, hg, _⟩ := h
+  exact hg
+
 /-- tables hold references -/
 theorem validate_tables {m : Module} (h : validate m = .ok ()) {t : Nat} {ty : ValType} (ht : m.tableType t = some ty) :
     isRef ty = true := by
@@ -969,6 +976,21 @@ theorem funcType_ctx {m : Module} {f : Nat} {ft : FuncType} (h : (ctx m).funcs[f
     cases hx : m.funcs[f - m.importedFuncTypes.length]? with
     | none => rw [hx] at h; cases h
     | some fn => rw [hx] at h; simpa using h
+
+/-- the start function takes and gives nothing -/
+theorem validate_start {m : Module} (h : validate m = .ok ()) {f : Nat} (hf : m.start = some f) :
+    ∃ ft, m.funcType f = some ft ∧ ft.params = [] ∧ ft.results = [] := by
+  simp only [validate, bind_ok] at h
+  obtain ⟨_, _, _, _, _, _, _, _, h⟩ := h
+  split at h <;> simp only [bind_ok, unk_ok, false_and, exists_false] at h
+  obtain ⟨_, _, _, _, _, _, _, _, _, h, _⟩ := h
+  rw [hf] at h
+  simp only [start] at h
+  split at h
+  · rename_i ft hc
+    simp only [need_ok, Bool.and_eq_true, List.isEmpty_iff] at h
+    exact ⟨ft, funcType_ctx hc, h.1, h.2⟩
+  · simp at h
 
 theorem globals_ctx (m : Module) : (ctx m).globals.toList.map (·.1) = m.globalTypes := by
   simp only [ctx, Module.globalTypes, Module.importedGlobalTypes, importedGlobals, List.map_append, List.map_filterMap, List.map_map]

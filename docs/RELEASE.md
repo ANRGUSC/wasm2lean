@@ -100,11 +100,11 @@ The chosen new production work directory should be on a disk with substantial
 free space: the proof generation and compiled Lean modules are retained,
 and the final independent replay temporarily writes the transitive
 dependency export there (rather than to a possibly memory-backed
-`/tmp`). The complete export size, peak memory, and running time have not
-yet been measured for the end-to-end theorem. The final Nanoda invocation
-uses one thread and the configured 1 GiB thread stack; this is not a bound
-on total memory. Insufficient disk, memory, or time fails the replay and
-cannot produce a successful final receipt.
+`/tmp`). The first full hosted replay exported about 1.6 GB and exhausted
+Nanoda's default 1 GiB worker stack. The final invocation now requests a
+4 GiB stack for its single checking worker. Peak memory and time to a
+successful replay are still unmeasured. Insufficient disk, memory, or time
+fails the replay and cannot produce a successful final receipt.
 
 The preflight refuses an unreviewed source, a development version or
 different raw Wasm bytes before building. It repeats the package checks and

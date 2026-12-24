@@ -367,7 +367,8 @@ def replay_final_independent(work, count):
     if result.exists() or result.is_symlink():
         raise ValueError("stale final independent replay result")
     command = [sys.executable, str(ROOT / "bench/nanoda.py"), "CatCanonicalCat",
-               "--build-dir", str(work / "lift"), "--threads", "1",
+               # The full export overflowed Nanoda's default 1 GiB stack.
+               "--build-dir", str(work / "lift"), "--threads", "1", "--stack-mib", "4096",
                "--name", str(candidate), "--namespace-count", f"CatCanonicalCat={count}"]
     subprocess.run(command, cwd=ROOT, env=dict(os.environ, TMPDIR=str(work)), check=True)
     return final_independent(json.loads(result.read_text()), count)

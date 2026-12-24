@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Re-check lifted modules with an independent type checker.
 
-  python3 bench/nanoda.py NAMESPACE [NAMESPACE ...] [--name RUN] [--threads N]
+  python3 bench/nanoda.py NAMESPACE [NAMESPACE ...] [--name RUN] [--threads N] [--stack-mib N]
 
 NAMESPACE is a module already checked by Lean (`wasm2lean check`, `bench/run.py`): its root
 file lean/Generated/NAMESPACE.olean must exist (or use --build-dir and --library-dir).  For each, `leanexport` (lean4export) writes
@@ -32,6 +32,7 @@ TOP = os.path.dirname(ROOT)
 GEN = os.path.join(TOP, 'lean', 'Generated')
 LIB = os.path.join(TOP, 'lean', '.lake', 'build', 'lib', 'lean')
 AXIOMS = ['propext', 'Classical.choice', 'Quot.sound']
+DEFAULT_STACK_MIB = 1024
 
 
 def tool(name):
@@ -57,7 +58,7 @@ def namespace_counts(specs):
     return counts
 
 
-def check(ns, threads, tmp, counts=None):
+def check(ns, threads, tmp, counts=None, *, stack_mib=DEFAULT_STACK_MIB):
     env = dict(os.environ, LEAN_PATH=LIB + os.pathsep + GEN)
     if os.environ.get('LEAN_BIN'):
         env['PATH'] = os.environ['LEAN_BIN'] + os.pathsep + env.get('PATH', '')
@@ -72,7 +73,8 @@ def check(ns, threads, tmp, counts=None):
         p = subprocess.run(cmd, cwd=GEN, env=env, stdout=f, stderr=subprocess.PIPE)
     t_export = time.time() - t0
     size = os.path.getsize(exp)
-    row = dict(module=ns, export_bytes=size, t_export=round(t_export, 1))
+    row = dict(module=ns, export_bytes=size, t_export=round(t_export, 1),
+               stack_size_bytes=stack_mib * (1 << 20))
     if counts:
         row['namespace_theorems'] = counts
     if p.returncode != 0:
@@ -80,7 +82,7 @@ def check(ns, threads, tmp, counts=None):
         return row
     cfg = os.path.join(tmp, ns + '.json')
     config = {'export_file_path': exp, 'use_stdin': False, 'num_threads': threads,
-               'stack_size_bytes': 1 << 30, 'permitted_axioms': AXIOMS,
+               'stack_size_bytes': row['stack_size_bytes'], 'permitted_axioms': AXIOMS,
                'unpermitted_axiom_hard_error': bool(counts), 'nat_extension': True, 'string_extension': True,
                'print_success_message': True}
     with open(cfg, 'w') as f:
@@ -133,9 +135,13 @@ def main():
     ap.add_argument('--controls', action='store_true', help='MODULES is one checked module; check the two controls on it')
     ap.add_argument('--name', default='nanoda-' + time.strftime('%Y%m%d-%H%M%S'))
     ap.add_argument('--threads', type=int, default=1)
+    ap.add_argument('--stack-mib', type=int, default=DEFAULT_STACK_MIB,
+                    help='stack size per Nanoda checking worker in MiB (default: %(default)s)')
     ap.add_argument('--build-dir', default=GEN, help='directory of the certificate .olean files')
     ap.add_argument('--library-dir', default=LIB, help='Lean project library directory containing Wasm2Lean.olean')
     a = ap.parse_args()
+    if a.stack_mib <= 0:
+        ap.error('--stack-mib must be positive')
     GEN, LIB = os.path.abspath(a.build_dir), os.path.abspath(a.library_dir)
     if not os.path.isdir(GEN) or not os.path.isdir(LIB):
         ap.error('the requested certificate and Lean library directories must exist')
@@ -158,7 +164,7 @@ def main():
     mods = write_controls(a.modules[0]) if a.controls else a.modules
     with tempfile.TemporaryDirectory() as tmp:
         for ns in mods:
-            r = check(ns, a.threads, tmp, counts)
+            r = check(ns, a.threads, tmp, counts, stack_mib=a.stack_mib)
             if a.controls:
                 r['expected_refusal'] = refused_as_expected(r)
             rows.append(r)

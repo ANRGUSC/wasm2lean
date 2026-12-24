@@ -71,7 +71,8 @@ class Replay(unittest.TestCase):
                 self.assertEqual(env["TMPDIR"], str(work))
                 self.assertEqual(command, [sys.executable, str(replay.ROOT / "bench/nanoda.py"),
                                            "CatCanonicalCat", "--build-dir", str(work / "lift"),
-                                           "--threads", "1", "--name", str(work / "candidate"),
+                                           "--threads", "1", "--stack-mib", "4096",
+                                           "--name", str(work / "candidate"),
                                            "--namespace-count", "CatCanonicalCat=2"])
                 result.write_text(json.dumps([good]))
 

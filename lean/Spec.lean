@@ -29,6 +29,7 @@ import Wasm2Lean.Validate
 import Wasm2Lean.Run
 import Wasm2Lean.Direct
 import Wasm2Lean.LinkRun
+import Wasm2Lean.SoundnessLink
 open Wasm2Lean
 
 namespace SpecRun
@@ -315,6 +316,8 @@ def addModule (s : State) (m : Module) : State × Option Nat × String :=
     | .error (.mismatch _ k) => (s, none, s!"unlinkable import {k}: no matching export")
     | .error (.shape _) => (s, none, "nolink more than one memory")
     | .ok layout =>
+      -- the side condition of the soundness theorems, on every program the suite links
+      if !Link.typed layout then (s, none, "error: the layout does not fit the types of the modules") else
       let init := Link.PState.init layout ()
       let ps0 : Link.PState Unit := { s.ps with
         mems := s.ps.mems ++ init.mems.drop s.ps.mems.length

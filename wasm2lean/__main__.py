@@ -171,16 +171,42 @@ def cmd_lift(argv):
     summary(ml, a)
 
 
-def prove_valid(name, out, timeout):
-    """`name.valid : validate name.module = .ok ()`, by evaluation in the kernel: 'proved', or why not"""
+def soundness(name, m):
+    """Lean text of `name.sound`, what validity says about running the module (Wasm2Lean/Soundness.lean):
+    without a hypothesis on the host when the module imports no function or only WASI ones"""
+    imports = [i for i in m.imports if i[2][0] == 'func']
+    M = name + '.module'
+    who = ('(fuel f : Nat) (ft : FuncType) (args : List Value)\n    (hf : %s.funcType f = some ft) (ha : args.map Sound.tyOf = ft.params) :\n    ' % M)
+    if not imports:
+        return ('/-- Called from its initial store with arguments of its types, no function of the module ever\n'
+                '    reaches the outcome `invalid`; what it returns has its result types. -/\n'
+                'theorem %s.sound {σ : Type} (host : Host σ) (hp : host.indirect = none) (hs : σ) %s'
+                'Sound.FGood %s (fun _ => True) ft.results (invoke host fuel %s f args (%s.initStore hs)) :=\n'
+                '  validate_sound_fresh %s.valid (by kernel_rfl) hp hs fuel f ft args hf ha\n' % (name, who, M, M, M, name))
+    if all(bytes(i[0]) == b'wasi_snapshot_preview1' for i in imports):
+        return ('/-- On the WASI model, called from its initial store with arguments of its types, no function\n'
+                '    of the module ever reaches the outcome `invalid`; what it returns has its result types. -/\n'
+                'theorem %s.sound (nan : NanChoice) (strict : Bool) (s : Wasi.State) %s'
+                'Sound.FGood %s (fun _ => True) ft.results (invoke (Wasi.host %s nan strict) fuel %s f args (%s.initStore s)) :=\n'
+                '  Wasi.wasi_sound %s.valid (by kernel_rfl) nan strict s fuel f ft args hf ha\n' % (name, who, M, M, M, M, name))
+    return ('/-- On a host that answers with values of the declared types (`Sound.HostTyped`), called with arguments\n'
+            '    of its types from a well-typed store, no function of the module ever reaches `invalid`. -/\n'
+            'theorem %s.sound {σ : Type} {I : σ → Prop} {host : Host σ} (hh : Sound.HostTyped %s I host) (st : Store σ)\n'
+            '    (hs : Sound.StoreOK %s I st) %sSound.FGood %s I ft.results (invoke host fuel %s f args st) :=\n'
+            '  validate_sound %s.valid hh fuel f ft args st hf ha hs\n' % (name, M, M, who, M, M, name))
+
+
+def prove_valid(name, module, out, timeout):
+    """`name.valid : validate name.module = .ok ()`, by evaluation in the kernel, and `name.sound`:
+    'proved', or why not"""
     from . import check as C
-    thm = name + '.valid'
+    thms = [name + '.valid', name + '.sound']
     source = ('import %s\nopen Wasm2Lean\nset_option maxRecDepth 1000000\n\n/-- the decoded module passes the validation rules -/\n'
-              'theorem %s : validate %s.module = .ok () := by kernel_rfl\n' % (name, thm, name))
+              'theorem %s : validate %s.module = .ok () := by kernel_rfl\n\n%s' % (name, thms[0], name, soundness(name, module)))
     path = Path(out) / (name.replace('.', '_') + '_valid.lean')
     path.write_text(source, encoding='utf-8')
     lean_path = C.LIB + os.pathsep + out
-    r = replay.check_theorems(source.encode('utf-8'), [thm], lean_path, timeout)
+    r = replay.check_theorems(source.encode('utf-8'), thms, lean_path, timeout)
     if r['timed_out']:
         return 'Lean was stopped after %d s' % timeout
     if r['rc'] == 0 and ': error' not in r['out']:
@@ -206,7 +232,8 @@ def cmd_check(argv):
                     help='Lean processes in parallel')
     ap.add_argument('--timeout', type=int, default=0, help='seconds (default: none)')
     ap.add_argument('--valid', action='store_true',
-                    help='also prove in the kernel that the module passes validation (NAMESPACE.valid)')
+                    help='also prove in the kernel that the module passes validation (NAMESPACE.valid) and '
+                         'therefore never reaches the outcome `invalid` (NAMESPACE.sound)')
     ap.add_argument('--ready-schedule', action='store_true',
                     help='schedule split files as their actual dependencies finish (experimental)')
     ap.add_argument('--profile', metavar='PATH', help='write per-file check durations and incomplete work as JSON')
@@ -278,11 +305,11 @@ def cmd_check(argv):
                 print('  ' + line[:300])
                 break
     if a.valid and ok:
-        verdict = prove_valid(ml.name, out, a.timeout or None)
+        verdict = prove_valid(ml.name, ml.m, out, a.timeout or None)
         ml.report['check']['valid'] = verdict
         replay.write_report(a.report, ml.report)
         ok = verdict == 'proved'
-        print('validation: %s' % ('%s.valid proved in the kernel (%s_valid.lean)' % (ml.name, ml.name) if ok else 'NOT proved: ' + verdict))
+        print('validation: %s' % ('%s.valid proved in the kernel, and %s.sound: never `invalid` at run time (%s_valid.lean)' % (ml.name, ml.name, ml.name) if ok else 'NOT proved: ' + verdict))
     if only is not None:
         print('scope: selected functions only (%d)' % len(only))
     print('RESULT: %s' % ('certified' if ok else 'certified, validity NOT proved' if ml.report['check'].get('valid') else 'NOT certified'))

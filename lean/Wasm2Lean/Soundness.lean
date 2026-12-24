@@ -19,6 +19,7 @@ import Wasm2Lean.Validate
 import Wasm2Lean.Direct
 import Wasm2Lean.Frame
 import Wasm2Lean.Summary
+import Wasm2Lean.Run
 namespace Wasm2Lean
 namespace Sound
 open Validate Frame
@@ -982,6 +983,145 @@ theorem invokeD_good {m : Module} {I : σ → Prop} {host : Host σ} (hv : valid
         | unsupported => trivial
         | invalid => rw [hres] at hg; exact hg.elim
 
+/-! ### start-up: the initial globals have their types -/
+
+theorem constRun_good {c : Ctx} {gs : List Value} (hg : gs.map tyOf = c.globals.toList.map (·.1)) (i : Nat) :
+    ∀ (is : Instrs) (vs : List Value) (s' : St), constExpr.ok c is = .ok () → instrs c [] is (ofStack vs) = .ok s' →
+      ∃ ws, constRun i gs is vs = some ws ∧ s' = ofStack ws
+  | .nil, vs, s', _, h => ⟨vs, rfl, (Except.ok.inj h).symm⟩
+  | .cons j is, vs, s', hk, h => by
+    simp only [constExpr.ok] at hk
+    simp only [instrs, bind_ok] at h
+    obtain ⟨s1, h2, h⟩ := h
+    split at hk
+    · cases h2; exact constRun_good hg i is (.i32 _ :: vs) s' hk h
+    · cases h2; exact constRun_good hg i is (.i64 _ :: vs) s' hk h
+    · cases h2; exact constRun_good hg i is (.f32 _ :: vs) s' hk h
+    · cases h2; exact constRun_good hg i is (.f64 _ :: vs) s' hk h
+    · rename_i w
+      obtain ⟨y, x, r, rfl, hy, hx, hs⟩ := sig2 h2
+      cases w
+      · obtain ⟨x, rfl⟩ := ty_i32.mp hx; obtain ⟨y, rfl⟩ := ty_i32.mp hy
+        rw [hs [.i32 0#32] rfl] at h
+        exact constRun_good hg i is (.i32 _ :: r) s' hk h
+      · obtain ⟨x, rfl⟩ := ty_i64.mp hx; obtain ⟨y, rfl⟩ := ty_i64.mp hy
+        rw [hs [.i64 0#64] rfl] at h
+        exact constRun_good hg i is (.i64 _ :: r) s' hk h
+    · rename_i w
+      obtain ⟨y, x, r, rfl, hy, hx, hs⟩ := sig2 h2
+      cases w
+      · obtain ⟨x, rfl⟩ := ty_i32.mp hx; obtain ⟨y, rfl⟩ := ty_i32.mp hy
+        rw [hs [.i32 0#32] rfl] at h
+        exact constRun_good hg i is (.i32 _ :: r) s' hk h
+      · obtain ⟨x, rfl⟩ := ty_i64.mp hx; obtain ⟨y, rfl⟩ := ty_i64.mp hy
+        rw [hs [.i64 0#64] rfl] at h
+        exact constRun_good hg i is (.i64 _ :: r) s' hk h
+    · rename_i w
+      obtain ⟨y, x, r, rfl, hy, hx, hs⟩ := sig2 h2
+      cases w
+      · obtain ⟨x, rfl⟩ := ty_i32.mp hx; obtain ⟨y, rfl⟩ := ty_i32.mp hy
+        rw [hs [.i32 0#32] rfl] at h
+        exact constRun_good hg i is (.i32 _ :: r) s' hk h
+      · obtain ⟨x, rfl⟩ := ty_i64.mp hx; obtain ⟨y, rfl⟩ := ty_i64.mp hy
+        rw [hs [.i64 0#64] rfl] at h
+        exact constRun_good hg i is (.i64 _ :: r) s' hk h
+    · -- global.get
+      rename_i g
+      split at hk <;> simp only [bind_ok, bad_ok, false_and, exists_false] at hk
+      rename_i t mu hc
+      simp only [instr, hc] at h2
+      have : (c.globals.toList.map (·.1))[g]? = some t := by
+        rw [List.getElem?_map, Array.getElem?_toList, hc]; rfl
+      obtain ⟨v, hv, hvt⟩ := getElem?_ty hg this
+      rw [← Except.ok.inj h2, push_of (b := [v]) (by simp [hvt])] at h
+      simp only [constRun, hv]
+      exact constRun_good hg i is (v :: vs) s' hk.choose_spec.2 h
+    · -- v128.const
+      rename_i bs
+      have hF : FOp.ofOther 0xFD 12 bs = none := rfl
+      simp only [instr, other, hF] at h2
+      cases hV : VOp.ofOther 0xFD 12 bs with
+      | none => rw [hV] at h2; simp at h2
+      | some o =>
+        have ho : ∃ v, o = .const v := by
+          rcases bs with _ | ⟨_, _ | ⟨_, _ | ⟨_, _ | ⟨_, _⟩⟩⟩⟩
+          iterate 4 · exact nomatch (show (none : Option VOp) = some o from hV)
+          exact ⟨_, (Option.some.inj hV).symm⟩
+        obtain ⟨v, rfl⟩ := ho
+        rw [hV] at h2
+        cases h2
+        exact constRun_good hg i is (.v128 _ :: vs) s' hk h
+    · -- ref.null
+      rename_i sub imms
+      have hF : FOp.ofOther 0xD0 sub imms = none := rfl
+      have hV : VOp.ofOther 0xD0 sub imms = none := rfl
+      rcases imms with _ | ⟨t, _ | ⟨_, _⟩⟩ <;> simp only [instr, other, hF, hV, bind_ok, pure_ok, unk_ok] at h2
+      obtain ⟨ty, h1, rfl⟩ := h2
+      unfold refType at h1
+      split at h1
+      · cases h1; exact constRun_good hg i is (.funcref none :: vs) s' hk h
+      · cases h1; exact constRun_good hg i is (.externref none :: vs) s' hk h
+      · simp at h1
+    · -- ref.func
+      rename_i sub imms
+      have hF : FOp.ofOther 0xD2 sub imms = none := rfl
+      have hV : VOp.ofOther 0xD2 sub imms = none := rfl
+      rcases imms with _ | ⟨f, _ | ⟨_, _⟩⟩ <;> simp only [instr, other, hF, hV, bind_ok, pure_ok, unk_ok] at h2
+      obtain ⟨_, _, _, _, rfl⟩ := h2
+      exact constRun_good hg i is (.funcref (some (i, f)) :: vs) s' hk h
+    · split at hk <;> simp only [bind_ok, bad_ok, unk_ok, false_and, exists_false] at hk
+    · simp only [bind_ok, bad_ok, false_and, exists_false] at hk
+
+/-- a constant expression that validates has a value of its type -/
+theorem constVal_good {c : Ctx} {gs : List Value} (hg : gs.map tyOf = c.globals.toList.map (·.1)) (i : Nat) {t : ValType}
+    {is : Instrs} (h : Validate.constExpr c t is = .ok ()) : ∃ v, constVal i gs is = some v ∧ tyOf v = t := by
+  simp only [Validate.constExpr, bind_ok, need_ok] at h
+  obtain ⟨_, h0, s1, h1, s2, h2, he⟩ := h
+  obtain ⟨ws, hw, rfl⟩ := constRun_good hg i is [] s1 h0 h1
+  obtain ⟨v, r, rfl, hv, rfl⟩ := pop_of h2
+  cases r with
+  | nil => exact ⟨v, by simp only [constVal, hw], hv⟩
+  | cons => simp [ofStack] at he
+
+/-- the short cuts of `constExpr` agree with `constVal` -/
+theorem constExpr_eq {gs : List Value} {is : Instrs} {v : Value} (h : constVal 0 gs is = some v) : Wasm2Lean.constExpr gs is = v := by
+  unfold Wasm2Lean.constExpr
+  split
+  case h_9 => rw [h]; rfl
+  case h_8 g =>
+    simp only [constVal, constRun] at h
+    cases hg : gs[g]? with
+    | none => rw [hg] at h; cases h
+    | some w => rw [hg] at h; rw [List.getD_eq_getElem?_getD, hg]; exact Option.some.inj h
+  all_goals exact Option.some.inj h
+
+theorem globals_good : ∀ (l : List Global) (c : Ctx) (gs : List Value), gs.map tyOf = c.globals.toList.map (·.1) →
+    Validate.globals c l = .ok () →
+    (l.foldl (fun gs g => gs ++ [Wasm2Lean.constExpr gs g.init]) gs).map tyOf = c.globals.toList.map (·.1) ++ l.map (·.type)
+  | [], c, gs, hg, _ => by simpa using hg
+  | g :: l, c, gs, hg, h => by
+    simp only [Validate.globals, bind_ok] at h
+    obtain ⟨_, h1, h2⟩ := h
+    obtain ⟨v, hv, ht⟩ := constVal_good hg 0 h1
+    simp only [List.foldl_cons, constExpr_eq hv]
+    rw [globals_good l _ (gs ++ [v]) (by simp [hg, ht]) h2]
+    simp
+
+/-- a valid module starts with globals of their declared types -/
+theorem initStore_good {m : Module} (hv : validate m = .ok ()) (hs : σ) :
+    (m.initStore hs).globals.map tyOf = m.globalTypes := by
+  simp only [validate, bind_ok] at hv
+  obtain ⟨_, _, _, _, _, _, _, _, h⟩ := hv
+  split at h <;> simp only [bind_ok, unk_ok, false_and, exists_false] at h
+  obtain ⟨_, hg, _⟩ := h
+  have h0 : (m.importedGlobalTypes.map ValType.zero).map tyOf = (baseCtx m).globals.toList.map (·.1) := by
+    simp only [baseCtx, importedGlobals, Module.importedGlobalTypes, List.map_filterMap]
+    exact filterMap_ext fun i => by cases i.desc <;> simp [tyOf_zero]
+  have := globals_good m.globals (baseCtx m) _ h0 hg
+  simp only [Module.initStore, Module.globalTypes]
+  rw [this, ← h0]
+  simp [List.map_map, Function.comp_def, tyOf_zero]
+
 end Sound
 
 open Sound
@@ -1008,5 +1148,14 @@ theorem validate_sound_closed {m : Module} {host : Host σ} (hv : validate m = .
     (hf : m.funcType f = some ft) (ha : args.map tyOf = ft.params) (hg : st.globals.map tyOf = m.globalTypes) :
     invoke host fuel m f args st ≠ .invalid :=
   (validate_sound hv (HostTyped.closed h0 hp) fuel f ft args st hf ha ⟨hg, trivial⟩).not_invalid
+
+/-- **A valid module that imports no function runs without `invalid` from its initial store**, whatever is
+    called: the first call by this theorem, later ones by `validate_sound`, whose conclusion gives its
+    hypothesis on the store back. -/
+theorem validate_sound_fresh {m : Module} {host : Host σ} (hv : validate m = .ok ()) (h0 : m.nImportedFuncs = 0)
+    (hp : host.indirect = none) (hs : σ) (fuel f : Nat) (ft : FuncType) (args : List Value)
+    (hf : m.funcType f = some ft) (ha : args.map tyOf = ft.params) :
+    FGood m (fun _ => True) ft.results (invoke host fuel m f args (m.initStore hs)) :=
+  validate_sound hv (HostTyped.closed h0 hp) fuel f ft args _ hf ha ⟨initStore_good hv hs, trivial⟩
 
 end Wasm2Lean

@@ -78,7 +78,7 @@ def limitsMatch (actual imp : Limits) : Bool :=
    | some im => match actual.max with | some am => decide (am ≤ im) | none => false)
 
 /-- value of a constant expression; `none` when it is not one this runner evaluates -/
-def constExpr? (globals : List Value) (e : Instrs) : Option Value := Link.constVal 0 globals e
+def constExpr? (globals : List Value) (e : Instrs) : Option Value := constVal 0 globals e
 
 def writeBytes (b : ByteArray) (o : Nat) (xs : List Nat) : ByteArray :=
   (xs.foldl (fun (acc : ByteArray × Nat) x => (acc.1.set! acc.2 (UInt8.ofNat x), acc.2 + 1)) (b, o)).1

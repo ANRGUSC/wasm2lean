@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from bench import nanoda
 
@@ -31,6 +31,26 @@ class Scope(unittest.TestCase):
             self.assertFalse(row['ok'])
             self.assertEqual(row['rc'], -6)
             self.assertEqual(row['stack_size_bytes'], 4 << 30)
+
+    def test_prolonged_check_is_not_success_and_reports_actual_exit(self):
+        command = ['nanoda_bin', 'config.json']
+        child = MagicMock()
+        child.__enter__.return_value = child
+        child.pid = 123
+        child.returncode = -15
+        child.communicate.side_effect = [
+            subprocess.TimeoutExpired(command, 60),
+            subprocess.TimeoutExpired(command, 60),
+            (b'killed before completion', None),
+        ]
+        with patch.object(nanoda, 'tool', return_value='nanoda_bin'), \
+                patch.object(nanoda.subprocess, 'Popen', return_value=child), \
+                patch('builtins.print') as log:
+            checked = nanoda.run_checker('config.json', progress_seconds=60)
+        self.assertEqual(child.communicate.call_count, 3)
+        self.assertEqual(log.call_count, 2)
+        self.assertEqual(checked.returncode, -15)
+        self.assertEqual(checked.stdout, b'killed before completion')
 
     def test_invalid_counts(self):
         self.assertEqual(nanoda.namespace_counts(['A=1', 'B=10']), {'A': 1, 'B': 10})
@@ -59,7 +79,12 @@ class Scope(unittest.TestCase):
             self.assertNotIn('error', row)
             self.assertNotIn('ok', row)
             with TemporaryDirectory() as independent:
-                good = nanoda.check_export(exported, row, 1, independent, stack_mib=4096)
+                serial = nanoda.check_export(exported, row, 1, independent, stack_mib=4096)
+                good = nanoda.check_export(exported, row, 2, independent, stack_mib=4096,
+                                           progress_seconds=60)
+                self.assertTrue(serial['ok'], serial)
+                self.assertEqual(good['declarations'], serial['declarations'])
+                self.assertEqual(good['threads'], 2)
                 self.assertTrue(exported.exists())
                 with self.assertRaisesRegex(ValueError, 'changed export size'):
                     nanoda.check_export(exported, dict(row, export_bytes=1), 1, independent)
@@ -69,10 +94,11 @@ class Scope(unittest.TestCase):
                 row = nanoda.check('Bundle', 1, tmp, {'Accepted': count})
                 self.assertFalse(row['ok'])
                 self.assertIn('found 2', row['error'])
-            row = nanoda.check('Bundle', 1, tmp, {'Accepted': 2, 'Rejected': 1})
-            self.assertFalse(row['ok'])
-            self.assertGreater(row['rc'], 0)
-            self.assertIn('unsupported', row['output'])
+            for threads in (1, 2):
+                row = nanoda.check('Bundle', threads, tmp, {'Accepted': 2, 'Rejected': 1})
+                self.assertFalse(row['ok'])
+                self.assertGreater(row['rc'], 0)
+                self.assertIn('unsupported', row['output'])
 
 
 if __name__ == '__main__':

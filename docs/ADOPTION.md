@@ -473,7 +473,11 @@ dependencies. To avoid exhausting a single runner's lifetime, the
 `locale-candidate` job independently checks that exact export with
 Nanoda on a fresh runner. It checks the producer's manifest hash, file
 hashes, revision, normalized Wasm digest, final source and kernel audit
-before running Nanoda. Partial checks and timeouts remain failures. It emits
+before running Nanoda. After repeated shutdowns during the long serial
+replay, the hosted check uses two independent-checker workers with periodic
+elapsed-time and memory diagnostics. The exported declarations, theorem
+counts and permitted axioms are unchanged. Partial checks and timeouts
+remain failures. It emits
 `final-receipt.json` with `whole_guest_proved: true` only after both
 checkers succeed; before that, the ordinary sectional receipt reports
 false. Concrete V8 observations used to construct proposals are never

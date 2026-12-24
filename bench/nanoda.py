@@ -83,9 +83,36 @@ def export_module(ns, exp, counts=None, *, build_dir=None, library_dir=None):
     return row
 
 
-def check_export(exp, row, threads, tmp, *, stack_mib=DEFAULT_STACK_MIB):
+def run_checker(config, progress_seconds=None):
+    """Wait for the actual exit code; emit liveness/resource diagnostics only."""
+    cmd = [tool('nanoda_bin'), config]
+    if progress_seconds is None:
+        return subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if progress_seconds <= 0:
+        raise ValueError('progress interval must be positive')
+    started = time.monotonic()
+    with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as child:
+        while True:
+            try:
+                out, _ = child.communicate(timeout=progress_seconds)
+                return subprocess.CompletedProcess(cmd, child.returncode, stdout=out)
+            except subprocess.TimeoutExpired:
+                # Linux runners expose the current/high-water RSS. These are
+                # operational diagnostics, never evidence of checked theorems.
+                try:
+                    with open(f'/proc/{child.pid}/status') as f:
+                        resource = ', '.join(line.strip() for line in f
+                                             if line.startswith(('VmRSS:', 'VmHWM:', 'Threads:')))
+                except OSError:
+                    resource = 'resource telemetry unavailable'
+                print(f'Nanoda still running after {time.monotonic() - started:.0f}s'
+                      f' ({resource})', flush=True)
+
+
+def check_export(exp, row, threads, tmp, *, stack_mib=DEFAULT_STACK_MIB,
+                 progress_seconds=None):
     """Check an exact export using the same strict independent policy."""
-    row = dict(row, stack_size_bytes=stack_mib * (1 << 20))
+    row = dict(row, stack_size_bytes=stack_mib * (1 << 20), threads=threads)
     if 'error' in row:
         return row
     if not row['export_bytes'] or os.path.getsize(exp) != row['export_bytes']:
@@ -99,7 +126,7 @@ def check_export(exp, row, threads, tmp, *, stack_mib=DEFAULT_STACK_MIB):
     with open(cfg, 'w') as f:
         json.dump(config, f)
     t0 = time.time()
-    q = subprocess.run([tool('nanoda_bin'), cfg], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    q = run_checker(cfg, progress_seconds)
     out = q.stdout.decode(errors='replace')
     m = re.search(r'Checked (\d+) declarations with no typechecker errors', out)
     row.update(t_check=round(time.time() - t0, 1), rc=q.returncode, ok=bool(m) and q.returncode == 0,

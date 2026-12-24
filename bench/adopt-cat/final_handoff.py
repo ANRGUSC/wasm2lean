@@ -131,9 +131,12 @@ def finish(work, wasm, expected_manifest):
             and row["export_bytes"] == exp.stat().st_size > 0
             and type(row["t_export"]) in (float, int) and row["t_export"] >= 0):
         raise ValueError("invalid final export metadata")
-    print(f"Starting independent replay of {row['export_bytes']} bytes", flush=True)
+    # Serial checking has repeatedly been interrupted by hosted runner
+    # shutdowns. Use the pinned checker's parallel workers, not a reduced
+    # root set or a different axiom policy. Keep memory growth observable.
+    print(f"Starting independent replay of {row['export_bytes']} bytes with 2 workers", flush=True)
     with TemporaryDirectory(dir=work) as tmp:
-        checked = nanoda.check_export(exp, row, 1, tmp, stack_mib=4096)
+        checked = nanoda.check_export(exp, row, 2, tmp, stack_mib=4096, progress_seconds=60)
     rows = [checked]
     json_new(candidate / "nanoda.json", rows)
     print(json.dumps(checked), flush=True)

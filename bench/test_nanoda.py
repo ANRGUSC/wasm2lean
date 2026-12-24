@@ -52,7 +52,17 @@ class Scope(unittest.TestCase):
                 'theorem Rejected.other : False := unsupported\n')
             subprocess.run([nanoda.tool('lean'), '-o', 'Bundle.olean', 'Bundle.lean'],
                            cwd=tmp, check=True)
-            good = nanoda.check('Bundle', 1, tmp, {'Accepted': 2}, stack_mib=4096)
+            # Export and check in distinct directories, matching the hosted
+            # handoff. Check neither a regenerated proof nor a prior verdict.
+            exported = Path(tmp) / 'Bundle.export'
+            row = nanoda.export_module('Bundle', exported, {'Accepted': 2})
+            self.assertNotIn('error', row)
+            self.assertNotIn('ok', row)
+            with TemporaryDirectory() as independent:
+                good = nanoda.check_export(exported, row, 1, independent, stack_mib=4096)
+                self.assertTrue(exported.exists())
+                with self.assertRaisesRegex(ValueError, 'changed export size'):
+                    nanoda.check_export(exported, dict(row, export_bytes=1), 1, independent)
             self.assertTrue(good['ok'], good)
             self.assertEqual(good['stack_size_bytes'], 4 << 30)
             for count in (1, 3):

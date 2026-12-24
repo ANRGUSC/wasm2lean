@@ -458,17 +458,22 @@ command composition from just the finite-memory certificate
 `Checked 65536 t0 state0 (1703936, source)`. No guest call, branch,
 descriptor, I/O, parser, or memory readback is supplied by an observer.
 The final `CatCanonicalCat.io` candidate supplies that sole certificate
-premise with `CatLocale660Data.verified`. As of the last measured local
-checkpoint, 36 of 166 locale data shards passed; their remaining replay
-and the final independent whole-guest audit are still required.
+premise with `CatLocale660Data.verified`. A hosted replay of the
+candidate at `06de2ea` completed all Data shards and the kernel audit;
+the runner shut down before independent checking completed. The final
+independent whole-guest audit is still required.
 
 The locale generator now shards large
 continuations, losslessly compacts byte models, and checks large copy
 source words in bounded chunks without replacing the original atomic copy.
-A separate `locale-candidate` hosted job checks the entire proposal and
-fails on proof errors. The job then checks the final candidate
-`CatCanonicalCat.io` in the same kernel environment and independently
-replays its namespace and transitive dependencies in Nanoda. It emits
+The `locale-kernel` hosted job checks the entire proposal and final
+candidate `CatCanonicalCat.io` and `io_contract` in the same kernel
+environment, then exports their audited namespace and transitive
+dependencies. To avoid exhausting a single runner's lifetime, the
+`locale-candidate` job independently checks that exact export with
+Nanoda on a fresh runner. It checks the producer's manifest hash, file
+hashes, revision, normalized Wasm digest, final source and kernel audit
+before running Nanoda. Partial checks and timeouts remain failures. It emits
 `final-receipt.json` with `whole_guest_proved: true` only after both
 checkers succeed; before that, the ordinary sectional receipt reports
 false. Concrete V8 observations used to construct proposals are never

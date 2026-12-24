@@ -58,11 +58,13 @@ def namespace_counts(specs):
     return counts
 
 
-def check(ns, threads, tmp, counts=None, *, stack_mib=DEFAULT_STACK_MIB):
-    env = dict(os.environ, LEAN_PATH=LIB + os.pathsep + GEN)
+def export_module(ns, exp, counts=None, *, build_dir=None, library_dir=None):
+    """Export the actual audited environment, with no success verdict yet."""
+    build_dir = GEN if build_dir is None else str(build_dir)
+    library_dir = LIB if library_dir is None else str(library_dir)
+    env = dict(os.environ, LEAN_PATH=library_dir + os.pathsep + build_dir)
     if os.environ.get('LEAN_BIN'):
         env['PATH'] = os.environ['LEAN_BIN'] + os.pathsep + env.get('PATH', '')
-    exp = os.path.join(tmp, ns + '.export')
     if counts:
         cmd = [tool('lean'), '--run', os.path.join(ROOT, 'ExportNamespaces.lean'), ns]
         cmd.extend(f'{name}={n}' for name, n in counts.items())
@@ -70,18 +72,27 @@ def check(ns, threads, tmp, counts=None, *, stack_mib=DEFAULT_STACK_MIB):
         cmd = [tool('leanexport'), ns]
     t0 = time.time()
     with open(exp, 'wb') as f:
-        p = subprocess.run(cmd, cwd=GEN, env=env, stdout=f, stderr=subprocess.PIPE)
+        p = subprocess.run(cmd, cwd=build_dir, env=env, stdout=f, stderr=subprocess.PIPE)
     t_export = time.time() - t0
     size = os.path.getsize(exp)
-    row = dict(module=ns, export_bytes=size, t_export=round(t_export, 1),
-               stack_size_bytes=stack_mib * (1 << 20))
+    row = dict(module=ns, export_bytes=size, t_export=round(t_export, 1))
     if counts:
         row['namespace_theorems'] = counts
     if p.returncode != 0:
         row.update(ok=False, error='leanexport: ' + p.stderr.decode(errors='replace')[:300])
+    return row
+
+
+def check_export(exp, row, threads, tmp, *, stack_mib=DEFAULT_STACK_MIB):
+    """Check an exact export using the same strict independent policy."""
+    row = dict(row, stack_size_bytes=stack_mib * (1 << 20))
+    if 'error' in row:
         return row
-    cfg = os.path.join(tmp, ns + '.json')
-    config = {'export_file_path': exp, 'use_stdin': False, 'num_threads': threads,
+    if not row['export_bytes'] or os.path.getsize(exp) != row['export_bytes']:
+        raise ValueError('missing or changed export size')
+    counts = row.get('namespace_theorems')
+    cfg = os.path.join(tmp, row['module'] + '.json')
+    config = {'export_file_path': str(exp), 'use_stdin': False, 'num_threads': threads,
                'stack_size_bytes': row['stack_size_bytes'], 'permitted_axioms': AXIOMS,
                'unpermitted_axiom_hard_error': bool(counts), 'nat_extension': True, 'string_extension': True,
                'print_success_message': True}
@@ -90,13 +101,21 @@ def check(ns, threads, tmp, counts=None, *, stack_mib=DEFAULT_STACK_MIB):
     t0 = time.time()
     q = subprocess.run([tool('nanoda_bin'), cfg], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     out = q.stdout.decode(errors='replace')
-    os.remove(exp)
     m = re.search(r'Checked (\d+) declarations with no typechecker errors', out)
     row.update(t_check=round(time.time() - t0, 1), rc=q.returncode, ok=bool(m) and q.returncode == 0,
                declarations=int(m.group(1)) if m else None, output=out[-600:])
     if counts and row['ok'] and row['declarations'] < sum(counts.values()):
         row.update(ok=False, error='Nanoda did not report enough checked declarations')
     return row
+
+
+def check(ns, threads, tmp, counts=None, *, stack_mib=DEFAULT_STACK_MIB):
+    exp = os.path.join(tmp, ns + '.export')
+    row = export_module(ns, exp, counts)
+    try:
+        return check_export(exp, row, threads, tmp, stack_mib=stack_mib)
+    finally:
+        os.remove(exp)
 
 
 CONTROLS = {

@@ -14,6 +14,10 @@ HERE = Path(__file__).resolve().parent / "adopt-cat"
 spec = spec_from_file_location("canonical_replay", HERE / "replay.py")
 replay = module_from_spec(spec)
 spec.loader.exec_module(replay)
+handoff_spec = spec_from_file_location("canonical_handoff", HERE / "final_handoff.py")
+handoff = module_from_spec(handoff_spec)
+with patch.dict(sys.modules, {"replay": replay}):
+    handoff_spec.loader.exec_module(handoff)
 data_spec = spec_from_file_location("locale_data_order", HERE / "guest_locale660_data_order.py")
 locale_data_order = module_from_spec(data_spec)
 data_spec.loader.exec_module(locale_data_order)
@@ -90,6 +94,104 @@ class Replay(unittest.TestCase):
             with patch.object(replay.subprocess, "run"):
                 with self.assertRaises(FileNotFoundError):
                     replay.replay_final_independent(work, 2)
+
+    def test_two_runner_handoff_rejects_changed_inputs_and_partial_verdicts(self):
+        with TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            candidate = work / "candidate"
+            candidate.mkdir()
+            (work / "lift").mkdir()
+            wasm = work / "canonical.wasm"
+            wasm.write_bytes(b"fixture")
+            raw = sha256(b"fixture").hexdigest()
+            source = replay.final_source((HERE / "final-cat.lean.in").read_bytes())
+            (candidate / "CatCanonicalCat.lean").write_bytes(source)
+            line = "'CatCanonicalCat.io' depends on axioms: [propext, Classical.choice, Quot.sound]\n"
+            log = line + line.replace(".io'", ".io_contract'") + (
+                "w2l_audit theorems=2 axioms=[propext, Classical.choice, Quot.sound] decode_axioms=[]\n")
+            (candidate / "CatCanonicalCat.log").write_text(log)
+            lift = dict(input_identity=dict(raw_sha256=raw, certified_bytes_sha256=raw),
+                        check=dict(certified=True, scope=replay.SCOPE), claim_sha256="a" * 64)
+            (work / "lift/lift.json").write_text(json.dumps(lift))
+            prefix = work / "lift/prefix.json"
+            prefix.write_text("{}")
+            source_hash = sha256(source).hexdigest()
+            kernel = dict(revision="b" * 40, raw_sha256=raw, theorem="CatCanonicalCat.io",
+                          source_sha256=source_hash, kernel=replay.final_audit(log),
+                          kernel_whole_guest_proved=True, whole_guest_proved=False,
+                          lift_claim_sha256=lift["claim_sha256"],
+                          prefix_receipt_sha256=handoff.digest(prefix),
+                          candidate_sources={"CatCanonicalCat.lean": source_hash})
+            (candidate / "final-kernel.json").write_text(json.dumps(kernel))
+            exp = candidate / "CatCanonicalCat.export"
+            result = candidate / "final-receipt.json"
+            row = dict(module="CatCanonicalCat", namespace_theorems={"CatCanonicalCat": 2},
+                       export_bytes=5, t_export=1.0)
+
+            def export(ns, output, counts, *, build_dir):
+                self.assertEqual((ns, counts, build_dir),
+                                 ("CatCanonicalCat", {"CatCanonicalCat": 2}, work / "lift"))
+                output.write_bytes(b"proof")
+                return row
+
+            with patch.object(replay, "DIGEST", raw), patch.object(handoff, "revision", return_value="b" * 40), \
+                    patch.object(handoff.nanoda, "export_module", side_effect=export), \
+                    patch.object(handoff.nanoda, "check_export") as checker:
+                with patch.object(handoff.nanoda, "export_module",
+                                  return_value=dict(row, error="export failed", ok=False)):
+                    with self.assertRaisesRegex(ValueError, "export failed"):
+                        handoff.prepare(work, wasm)
+                self.assertFalse((candidate / "final-export.json").exists())
+                manifest = handoff.prepare(work, wasm)
+                self.assertFalse(result.exists())
+                with self.assertRaisesRegex(ValueError, "stale"):
+                    handoff.prepare(work, wasm)
+                with self.assertRaisesRegex(ValueError, "manifest digest"):
+                    handoff.finish(work, wasm, "0" * 64)
+                # Each file in the handoff is independently hash-bound.
+                for name in handoff.FILES:
+                    path = work / name
+                    original = path.read_bytes()
+                    path.write_bytes(original + b"x")
+                    with self.assertRaisesRegex(ValueError, "file digest"):
+                        handoff.finish(work, wasm, manifest)
+                    path.write_bytes(original)
+                with patch.object(handoff, "revision", return_value="c" * 40):
+                    with self.assertRaisesRegex(ValueError, "exact revision"):
+                        handoff.finish(work, wasm, manifest)
+                wasm.write_bytes(b"wrong")
+                with self.assertRaisesRegex(ValueError, "exact revision"):
+                    handoff.finish(work, wasm, manifest)
+                wasm.write_bytes(b"fixture")
+                # Even a newly hashed manifest cannot change the checked theorem count.
+                manifest_path = candidate / "final-export.json"
+                original = manifest_path.read_bytes()
+                changed = json.loads(original)
+                changed["export"]["namespace_theorems"] = {"CatCanonicalCat": 1}
+                manifest_path.write_text(json.dumps(changed))
+                with self.assertRaisesRegex(ValueError, "metadata"):
+                    handoff.finish(work, wasm, handoff.digest(manifest_path))
+                manifest_path.write_bytes(original)
+                checker.assert_not_called()
+                self.assertFalse(result.exists())
+                # A failed real checker invocation may produce diagnostics, never a positive receipt.
+                checker.return_value = dict(row, ok=False, rc=-6)
+                with self.assertRaisesRegex(ValueError, "independent"):
+                    handoff.finish(work, wasm, manifest)
+                self.assertFalse(result.exists())
+                with self.assertRaisesRegex(ValueError, "stale"):
+                    handoff.finish(work, wasm, manifest)
+                (candidate / "nanoda.json").unlink()
+                checker.return_value = dict(row, ok=True, rc=0, declarations=100)
+                handoff.finish(work, wasm, manifest)
+                self.assertEqual(checker.call_args.args[:3], (exp, row, 1))
+                self.assertEqual(checker.call_args.kwargs, {"stack_mib": 4096})
+                final = json.loads(result.read_text())
+                self.assertIs(final["whole_guest_proved"], True)
+                self.assertEqual(final["export_sha256"], handoff.digest(exp))
+                self.assertEqual(final["export_manifest_sha256"], manifest)
+                self.assertEqual(final["nanoda"], [checker.return_value])
+                self.assertIs(json.loads((candidate / "final-kernel.json").read_text())["whole_guest_proved"], False)
 
     def test_final_source_checks_exact_contract_before_audit(self):
         template = (HERE / "final-cat.lean.in").read_bytes()

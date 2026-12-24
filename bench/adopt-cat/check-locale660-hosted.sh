@@ -2,7 +2,9 @@
 # Fresh exact-input replay. No whole guest verdict until the last
 # composed theorem and independent checker succeed.
 set -eu
-[ "$#" -eq 2 ] || { echo "usage: $0 WASM NEW_WORK_DIRECTORY" >&2; exit 2; }
+[ "$#" -ge 2 ] && [ "$#" -le 3 ] || { echo "usage: $0 WASM NEW_WORK_DIRECTORY [--export-only]" >&2; exit 2; }
+mode=${3:-all}
+case "$mode" in all|--export-only) ;; *) exit 2;; esac
 wasm=$(realpath "$1")
 [ ! -e "$2" ] || { echo "use a fresh work directory" >&2; exit 2; }
 mkdir -p "$2"
@@ -58,12 +60,12 @@ cat "$work/candidate/CatCanonicalCat.log"
 # Nanoda uses a single module search directory. Link only the checked
 # candidate modules; any colliding module name fails the link step.
 for f in "$work/candidate/"*.olean; do ln -s "$f" "$work/lift/"; done
-python3 - "$work" "$wasm" <<'PYFINAL'
+python3 - "$work" "$wasm" "$mode" <<'PYFINAL'
 import hashlib, json, subprocess, sys
 from pathlib import Path
 sys.path.insert(0, 'bench/adopt-cat')
 import replay
-work, wasm = map(Path, sys.argv[1:])
+work, wasm = map(Path, sys.argv[1:3])
 candidate = work/'candidate'
 log = (candidate/'CatCanonicalCat.log').read_text()
 result = replay.final_audit(log)
@@ -79,6 +81,10 @@ receipt = dict(revision=subprocess.check_output(['git','rev-parse','HEAD'],text=
                candidate_sources={p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                                   for p in sorted(candidate.glob('*.lean'))})
 (candidate/'final-kernel.json').write_text(json.dumps(receipt, indent=2)+'\n')
+if sys.argv[3] == '--export-only':
+    import final_handoff
+    final_handoff.prepare(work, wasm)
+    sys.exit(0)
 count = result['theorems']
 rows = replay.replay_final_independent(work,count)
 receipt.update(whole_guest_proved=True,nanoda=rows)

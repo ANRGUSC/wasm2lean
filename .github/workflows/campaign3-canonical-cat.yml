@@ -242,11 +242,70 @@ jobs:
           if-no-files-found: ignore
 
 
-  locale-candidate:
-    # Complete locale and end-to-end composition are deliberately visible
-    # in a separate job. Partial checks or timeouts are failures.
+  locale-kernel:
+    # The full kernel audit and independent replay exceeded one hosted
+    # runner's lifetime. Freeze the audited export before changing runners.
+    # Partial checks or timeouts remain failures.
     if: ${{ github.ref_name == 'campaign5/canonical-cat' }}
     needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    outputs:
+      manifest-sha256: ${{ steps.export.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned Lean toolchain
+        run: |
+          curl -fsSL --retry 5 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@v4
+        with:
+          name: canonical-build
+          path: ${{ runner.temp }}/adoption-evidence
+      - name: Replay exact locale, audit final theorem and export its full dependencies
+        id: export
+        run: |
+          wasm="$RUNNER_TEMP/adoption-evidence/rebuilt-exact-output.wasm"
+          echo "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0  $wasm" | sha256sum -c
+          export LEAN_BIN="$(cd lean && dirname "$(elan which lean)")"
+          sh bench/adopt-cat/check-locale660-hosted.sh "$wasm" "$RUNNER_TEMP/locale-candidate" --export-only
+          manifest="$RUNNER_TEMP/locale-candidate/candidate/final-export.json"
+          echo "sha256=$(sha256sum "$manifest" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: locale-final-export
+          compression-level: 1
+          path: |
+            ${{ runner.temp }}/locale-candidate/lift/lift.json
+            ${{ runner.temp }}/locale-candidate/lift/prefix.json
+            ${{ runner.temp }}/locale-candidate/candidate/CatCanonicalCat.lean
+            ${{ runner.temp }}/locale-candidate/candidate/CatCanonicalCat.log
+            ${{ runner.temp }}/locale-candidate/candidate/CatCanonicalCat.export
+            ${{ runner.temp }}/locale-candidate/candidate/final-kernel.json
+            ${{ runner.temp }}/locale-candidate/candidate/final-export.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: locale-kernel-evidence
+          path: |
+            ${{ runner.temp }}/locale-candidate/lift/*.json
+            ${{ runner.temp }}/locale-candidate/lift/*.log
+            ${{ runner.temp }}/locale-candidate/candidate/*.log
+            ${{ runner.temp }}/locale-candidate/candidate/*.json
+          if-no-files-found: warn
+
+  locale-candidate:
+    # The same audited export must pass Nanoda on a fresh hosted runner.
+    # This is the only job that can emit the final positive receipt.
+    if: ${{ github.ref_name == 'campaign5/canonical-cat' }}
+    needs: [build, locale-kernel]
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
@@ -265,19 +324,25 @@ jobs:
         with:
           name: canonical-build
           path: ${{ runner.temp }}/adoption-evidence
-      - name: Replay exact locale, final default cat theorem and independent check
+      - uses: actions/download-artifact@v4
+        with:
+          name: locale-final-export
+          path: ${{ runner.temp }}/locale-candidate
+      - name: Independently replay the exact audited final theorem export
+        env:
+          EXPECTED_MANIFEST: ${{ needs.locale-kernel.outputs.manifest-sha256 }}
         run: |
           wasm="$RUNNER_TEMP/adoption-evidence/rebuilt-exact-output.wasm"
           echo "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0  $wasm" | sha256sum -c
           export LEAN_BIN="$(cd lean && dirname "$(elan which lean)")"
-          sh bench/adopt-cat/check-locale660-hosted.sh "$wasm" "$RUNNER_TEMP/locale-candidate"
+          python3 bench/adopt-cat/final_handoff.py finish "$wasm" "$RUNNER_TEMP/locale-candidate" --manifest-sha256 "$EXPECTED_MANIFEST"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: locale-candidate-evidence
           path: |
             ${{ runner.temp }}/locale-candidate/lift/*.json
-            ${{ runner.temp }}/locale-candidate/lift/*.log
+            ${{ runner.temp }}/locale-candidate/candidate/CatCanonicalCat.lean
             ${{ runner.temp }}/locale-candidate/candidate/*.log
             ${{ runner.temp }}/locale-candidate/candidate/*.json
-          if-no-files-found: warn
+          if-no-files-found: error

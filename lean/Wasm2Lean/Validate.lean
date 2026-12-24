@@ -451,6 +451,9 @@ def validate (m : Module) : Except Validate.Err Unit := do
   start c m.start
   each («export» c) m.exports
   need (nodup (m.exports.map (·.name)) []) "duplicate export name"
+  match m.dataCount with
+  | some n => need (n = m.datas.length) "data count and data section have inconsistent lengths"
+  | none => pure ()
 
 /-- the verdict of the validator on a decoded module -/
 def validity (m : Module) : String :=

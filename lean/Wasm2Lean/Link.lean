@@ -514,7 +514,7 @@ def hostWith (run : Runner σ) (insts : List Inst) (ext : Nat → Host σ) : Nat
                 if jt.mod.funcType g = some ft then
                   back jt it (run (hostWith run insts ext n j) n jt.mod g args (enter it jt mem globals ps))
                 else .trap mem globals ps      -- wrong type: the caller stops as it is
-              | none => .invalid
+              | none => .unsupported           -- a reference to no instance: made up by the embedder
             | _ => .trap mem globals ps) }      -- no entry
 
 /-- **The host of instance `i`: the rest of the program and the outside.**  `fuel` bounds

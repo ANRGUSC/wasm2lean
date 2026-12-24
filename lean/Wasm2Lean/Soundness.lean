@@ -239,13 +239,22 @@ def HGood (m : Module) (I : σ → Prop) (rs : List ValType) : HRes σ → Prop
   | .oof | .unsupported => True
   | .invalid => False
 
+/-- the tables and segments that `o` names exist in the module -/
+def inScope (m : Module) : TOp → Prop
+  | .refNull _ | .refIsNull | .refFunc _ => True
+  | .tableGet t | .tableSet t | .tableSize t | .tableGrow t | .tableFill t => (m.tableType t).isSome = true
+  | .tableCopy a b => (m.tableType a).isSome = true ∧ (m.tableType b).isSome = true
+  | .tableInit e t => e < m.elems.length ∧ (m.tableType t).isSome = true
+  | .elemDrop e => e < m.elems.length
+  | .memoryInit d | .dataDrop d => d < m.datas.length
+
 /-- The host answers well-typed calls with well-typed results. -/
 structure HostTyped (m : Module) (I : σ → Prop) (h : Host σ) : Prop where
   call : ∀ f ft args mem g hs, f < m.nImportedFuncs → m.funcType f = some ft → args.map tyOf = ft.params →
     g.map tyOf = m.globalTypes → I hs → HGood m I ft.results (h.call f args mem g hs)
-  indirect : ∀ k, h.indirect = some k → ∀ tb ft i args mem g hs, args.map tyOf = ft.params →
+  indirect : ∀ k, h.indirect = some k → ∀ tb ft i args mem g hs, (m.tableType tb).isSome = true → args.map tyOf = ft.params →
     g.map tyOf = m.globalTypes → I hs → HGood m I ft.results (k tb ft i args mem g hs)
-  table : h.indirect.isSome = true → ∀ o ft args mem g hs, o.sig m = some ft → args.map tyOf = ft.params →
+  table : h.indirect.isSome = true → ∀ o ft args mem g hs, inScope m o → o.sig m = some ft → args.map tyOf = ft.params →
     g.map tyOf = m.globalTypes → I hs → HGood m I ft.results (h.table o args mem g hs)
 
 /-- the outcome of a call with results `rs` -/
@@ -275,6 +284,8 @@ structure CtxOK (c : Ctx) (env : Env σ) (I : σ → Prop) : Prop where
   funcs : ∀ f ft, c.funcs[f]? = some (some ft) → env.module.funcType f = some ft
   tables : ∀ t ty, c.tables[t]? = some ty → env.module.tableType t = some ty
   globals : c.globals.toList.map (·.1) = env.module.globalTypes
+  elems : c.elems.length = env.module.elems.length
+  datas : ∀ n, c.dataCount = some n → n = env.module.datas.length
   host : HostTyped env.module I env.host
   call : ∀ f ft args st, ¬ f < env.module.nImportedFuncs → env.module.funcType f = some ft → args.map tyOf = ft.params →
     StoreOK env.module I st → FGood env.module I ft.results (env.call f args st)
@@ -295,12 +306,12 @@ theorem callFn_good (hc : CtxOK c env I) {f : Nat} {ft : FuncType} (hf : env.mod
   · rename_i hi; exact hostRes_good (hc.host.call f ft args _ _ _ hi hf ha hs.1 hs.2) _ _ _
   · rename_i hi; exact hc.call f ft args st hi hf ha hs
 
-theorem callIndirect_good (hc : CtxOK c env I) (tb : Nat) (ft : FuncType) (i : BitVec 32)
+theorem callIndirect_good (hc : CtxOK c env I) {tb : Nat} (htb : (env.module.tableType tb).isSome = true) (ft : FuncType) (i : BitVec 32)
     {args : List Value} (ha : args.map tyOf = ft.params) {st : Store σ} (hs : StoreOK env.module I st) :
     FGood env.module I ft.results (callIndirectFn env tb ft i args st) := by
   unfold callIndirectFn
   split
-  · rename_i k hk; exact hostRes_good (hc.host.indirect k hk tb ft i args _ _ _ ha hs.1 hs.2) _ _ _
+  · rename_i k hk; exact hostRes_good (hc.host.indirect k hk tb ft i args _ _ _ htb ha hs.1 hs.2) _ _ _
   · split
     · trivial
     · split
@@ -309,12 +320,12 @@ theorem callIndirect_good (hc : CtxOK c env I) (tb : Nat) (ft : FuncType) (i : B
         · rename_i hf; exact callFn_good hc hf ha hs
         · exact hs
 
-theorem tableFn_good (hc : CtxOK c env I) {o : TOp} {ft : FuncType} (ho : o.sig env.module = some ft)
+theorem tableFn_good (hc : CtxOK c env I) {o : TOp} {ft : FuncType} (hi : inScope env.module o) (ho : o.sig env.module = some ft)
     {args : List Value} (ha : args.map tyOf = ft.params) {st : Store σ} (hs : StoreOK env.module I st) :
     FGood env.module I ft.results (tableFn env o args st) := by
   unfold tableFn
   split
-  · rename_i k hk; exact hostRes_good (hc.host.table (by rw [hk]; rfl) o ft args _ _ _ ho ha hs.1 hs.2) _ _ _
+  · rename_i k hk; exact hostRes_good (hc.host.table (by rw [hk]; rfl) o ft args _ _ _ hi ho ha hs.1 hs.2) _ _ _
   · trivial
 
 /-- a call: the operands `a` for the parameters, `r` below them -/
@@ -413,16 +424,25 @@ theorem other_good (hc : CtxOK c env I) {ls : List (List ValType)} {k : Config �
       | none => trivial
       | some o =>
         simp only [other, hF, hV] at h
-        have go : ∀ {ft : FuncType}, o.sig env.module = some ft → sig ft.params ft.results (ofStack stack) = .ok s' →
+        have go : ∀ {ft : FuncType}, inScope env.module o → o.sig env.module = some ft → sig ft.params ft.results (ofStack stack) = .ok s' →
             Good c env.module I ls s' (match o.sig env.module with
               | some ft => callD env ft (tableFn env o) stack locals st
               | none => .invalid) := by
-          intro ft ho h
+          intro ft hi ho h
           obtain ⟨a, r, rfl, ha, hs⟩ := sig_of h
           rw [ho]
-          exact callD_good ha hl (fun args h => tableFn_good hc ho h hst) hs
+          exact callD_good ha hl (fun args h => tableFn_good hc hi ho h hst) hs
         have ty : ∀ {t : Nat} {r : ValType}, c.table t = .ok r → env.module.tableType t = some r :=
           fun h => hc.tables _ _ (table_ok h)
+        have sm : ∀ {t : Nat} {r : ValType}, c.table t = .ok r → (env.module.tableType t).isSome = true :=
+          fun h => by rw [ty h]; rfl
+        have el : ∀ {e : Nat} {r : ValType}, c.elem e = .ok r → e < env.module.elems.length := by
+          intro e r h
+          rw [← hc.elems]
+          unfold Ctx.elem at h
+          split at h
+          · rename_i h'; exact (List.getElem?_eq_some_iff.mp h').1
+          · simp at h
         have same : sig [] [] (ofStack stack) = .ok (ofStack stack) := rfl
         unfold TOp.ofOther at hT
         split at hT <;> simp only [Option.some.injEq, reduceCtorEq] at hT <;> subst hT <;>
@@ -442,19 +462,22 @@ theorem other_good (hc : CtxOK c env I) {ls : List (List ValType)} {k : Config �
           obtain ⟨_, h2, rfl⟩ := h2
           cases v <;> first | exact ⟨rfl, hl, hst⟩ | cases h2
         · obtain ⟨_, _, _, _, rfl⟩ := h; exact ⟨rfl, hl, hst⟩
-        · obtain ⟨a, h1, h⟩ := h; exact go (ft := ⟨[.i32], [a]⟩) (by simp only [TOp.sig, ty h1, Option.map_some]) h
-        · obtain ⟨a, h1, h⟩ := h; exact go (ft := ⟨[.i32, a], []⟩) (by simp only [TOp.sig, ty h1, Option.map_some]) h
+        · obtain ⟨a, h1, h⟩ := h; exact go (ft := ⟨[.i32], [a]⟩) (sm h1) (by simp only [TOp.sig, ty h1, Option.map_some]) h
+        · obtain ⟨a, h1, h⟩ := h; exact go (ft := ⟨[.i32, a], []⟩) (sm h1) (by simp only [TOp.sig, ty h1, Option.map_some]) h
         · obtain ⟨_, _, h⟩ := h
-          split at h <;> simp only [bind_ok, bad_ok, false_and, exists_false] at h
-          exact go (ft := ⟨[.i32, .i32, .i32], []⟩) rfl h.choose_spec.2
-        · split at h <;> simp only [bind_ok, pure_ok, bad_ok, false_and, exists_false] at h
-          obtain ⟨_, _, rfl⟩ := h; exact go (ft := ⟨[], []⟩) rfl same
-        · obtain ⟨_, _, _, _, _, _, h⟩ := h; exact go (ft := ⟨[.i32, .i32, .i32], []⟩) rfl h
-        · obtain ⟨_, _, rfl⟩ := h; exact go (ft := ⟨[], []⟩) rfl same
-        · obtain ⟨_, _, _, _, _, _, h⟩ := h; exact go (ft := ⟨[.i32, .i32, .i32], []⟩) rfl h
-        · obtain ⟨a, h1, h⟩ := h; exact go (ft := ⟨[a, .i32], [.i32]⟩) (by simp only [TOp.sig, ty h1, Option.map_some]) h
-        · obtain ⟨_, _, h⟩ := h; exact go (ft := ⟨[], [.i32]⟩) rfl h
-        · obtain ⟨a, h1, h⟩ := h; exact go (ft := ⟨[.i32, a, .i32], []⟩) (by simp only [TOp.sig, ty h1, Option.map_some]) h
+          split at h <;> simp only [bind_ok, need_ok, decide_eq_true_eq, bad_ok, false_and, exists_false] at h
+          rename_i n hn
+          obtain ⟨_, hd, h⟩ := h
+          exact go (ft := ⟨[.i32, .i32, .i32], []⟩) (Nat.lt_of_lt_of_eq hd (hc.datas n hn)) rfl h
+        · split at h <;> simp only [bind_ok, need_ok, decide_eq_true_eq, pure_ok, bad_ok, false_and, exists_false] at h
+          rename_i n hn
+          obtain ⟨_, hd, rfl⟩ := h; exact go (ft := ⟨[], []⟩) (Nat.lt_of_lt_of_eq hd (hc.datas n hn)) rfl same
+        · obtain ⟨_, h1, _, h2, _, _, h⟩ := h; exact go (ft := ⟨[.i32, .i32, .i32], []⟩) ⟨el h2, sm h1⟩ rfl h
+        · obtain ⟨_, h1, rfl⟩ := h; exact go (ft := ⟨[], []⟩) (el h1) rfl same
+        · obtain ⟨_, h1, _, h2, _, _, h⟩ := h; exact go (ft := ⟨[.i32, .i32, .i32], []⟩) ⟨sm h1, sm h2⟩ rfl h
+        · obtain ⟨a, h1, h⟩ := h; exact go (ft := ⟨[a, .i32], [.i32]⟩) (sm h1) (by simp only [TOp.sig, ty h1, Option.map_some]) h
+        · obtain ⟨_, h1, h⟩ := h; exact go (ft := ⟨[], [.i32]⟩) (sm h1) rfl h
+        · obtain ⟨a, h1, h⟩ := h; exact go (ft := ⟨[.i32, a, .i32], []⟩) (sm h1) (by simp only [TOp.sig, ty h1, Option.map_some]) h
 
 /-- one operand -/
 theorem sig1 {p : ValType} {rs : List ValType} {vs : List Value} {s' : St} (h : sig [p] rs (ofStack vs) = .ok s') :
@@ -566,7 +589,8 @@ theorem step_good (hc : CtxOK c env I) {ls : List (List ValType)} {k : Config σ
     · simp at h
   | callIndirect ty tb =>
     simp only [instr, bind_ok] at h
-    obtain ⟨_, _, _, _, h⟩ := h
+    obtain ⟨_, h0, _, _, h⟩ := h
+    have htb : (env.module.tableType tb).isSome = true := by rw [hc.tables _ _ (table_ok h0)]; rfl
     split at h
     · rename_i ft hf
       simp only [bind_ok] at h
@@ -576,7 +600,7 @@ theorem step_good (hc : CtxOK c env I) {ls : List (List ValType)} {k : Config σ
       obtain ⟨a, r, rfl, ha, hs⟩ := sig_of h
       rw [hc.types] at hf
       simp only [step, hf]
-      exact callD_good ha hl (fun args h => callIndirect_good hc tb ft x h hst) hs
+      exact callD_good ha hl (fun args h => callIndirect_good hc htb ft x h hst) hs
     · simp at h
   | drop =>
     simp only [instr, bind_ok, pure_ok] at h
@@ -887,6 +911,17 @@ end
 theorem FGood.not_invalid {m : Module} {I : σ → Prop} {rs : List ValType} {r : FRes σ} (h : FGood m I rs r) : r ≠ .invalid := by
   intro he; rw [he] at h; exact h
 
+theorem filterMap_ext {α β : Type} {f g : α → Option β} (h : ∀ x, f x = g x) {l : List α} : l.filterMap f = l.filterMap g := by
+  rw [funext h]
+
+theorem tableType_ctx' (m : Module) (t : Nat) : (ctx m).tables[t]? = m.tableType t := by
+  simp only [ctx, baseCtx, Module.tableType, importedTables, List.map_append, List.map_filterMap]
+  congr 2
+  exact filterMap_ext fun i => by cases i.desc <;> rfl
+
+theorem tableType_ctx {m : Module} {t : Nat} {ty : ValType} (h : (ctx m).tables[t]? = some ty) : m.tableType t = some ty :=
+  tableType_ctx' m t ▸ h
+
 /-- the parts of a successful validation that the proof uses -/
 theorem validate_funcs {m : Module} (h : validate m = .ok ()) : ∀ f ∈ m.funcs, func (ctx m) f = .ok () := by
   simp only [validate, bind_ok] at h
@@ -894,6 +929,30 @@ theorem validate_funcs {m : Module} (h : validate m = .ok ()) : ∀ f ∈ m.func
   split at h <;> simp only [bind_ok, unk_ok, false_and, exists_false] at h
   obtain ⟨_, _, _, _, _, _, _, hf, _⟩ := h
   exact each_ok hf
+
+theorem validate_dataCount {m : Module} (h : validate m = .ok ()) {n : Nat} (hn : m.dataCount = some n) : n = m.datas.length := by
+  simp only [validate, bind_ok] at h
+  obtain ⟨_, _, _, _, _, _, _, _, h⟩ := h
+  split at h <;> simp only [bind_ok, unk_ok, false_and, exists_false] at h
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, h⟩ := h
+  rw [hn] at h
+  simpa using h
+
+/-- tables hold references -/
+theorem validate_tables {m : Module} (h : validate m = .ok ()) {t : Nat} {ty : ValType} (ht : m.tableType t = some ty) :
+    isRef ty = true := by
+  simp only [validate, bind_ok] at h
+  obtain ⟨_, _, _, _, _, h, _⟩ := h
+  rw [← tableType_ctx' m t] at ht
+  simp only [ctx, baseCtx, List.getElem?_map] at ht
+  cases hx : (importedTables m ++ m.tables)[t]? with
+  | none => rw [hx] at ht; cases ht
+  | some tb =>
+    rw [hx] at ht
+    have := each_ok h tb (List.mem_of_getElem? hx)
+    simp only [bind_ok, need_ok] at this
+    cases ht
+    exact this.choose_spec.1
 
 theorem funcType_ctx {m : Module} {f : Nat} {ft : FuncType} (h : (ctx m).funcs[f]? = some (some ft)) :
     m.funcType f = some ft := by
@@ -910,15 +969,6 @@ theorem funcType_ctx {m : Module} {f : Nat} {ft : FuncType} (h : (ctx m).funcs[f
     cases hx : m.funcs[f - m.importedFuncTypes.length]? with
     | none => rw [hx] at h; cases h
     | some fn => rw [hx] at h; simpa using h
-
-theorem filterMap_ext {α β : Type} {f g : α → Option β} (h : ∀ x, f x = g x) {l : List α} : l.filterMap f = l.filterMap g := by
-  rw [funext h]
-
-theorem tableType_ctx {m : Module} {t : Nat} {ty : ValType} (h : (ctx m).tables[t]? = some ty) : m.tableType t = some ty := by
-  rw [← h]
-  simp only [ctx, baseCtx, Module.tableType, importedTables, List.map_append, List.map_filterMap]
-  congr 2
-  exact filterMap_ext fun i => by cases i.desc <;> rfl
 
 theorem globals_ctx (m : Module) : (ctx m).globals.toList.map (·.1) = m.globalTypes := by
   simp only [ctx, Module.globalTypes, Module.importedGlobalTypes, importedGlobals, List.map_append, List.map_filterMap, List.map_map]
@@ -954,6 +1004,8 @@ theorem invokeD_good {m : Module} {I : σ → Prop} {host : Host σ} (hv : valid
             funcs := fun f ft h => funcType_ctx h
             tables := fun t ty h => tableType_ctx h
             globals := globals_ctx m
+            elems := by simp [Ctx.body, ctx, baseCtx]
+            datas := fun n hn => validate_dataCount hv hn
             host := hh
             call := fun f ft args st _ hf ha hs => invokeD_good hv hh fuel f ft args st hf ha hs }
         have hl : (args ++ fn.locals.map ValType.zero).map tyOf = ((ctx m).body ft fn.locals).locals.toList := by
@@ -985,7 +1037,8 @@ theorem invokeD_good {m : Module} {I : σ → Prop} {host : Host σ} (hv : valid
 
 /-! ### start-up: the initial globals have their types -/
 
-theorem constRun_good {c : Ctx} {gs : List Value} (hg : gs.map tyOf = c.globals.toList.map (·.1)) (i : Nat) :
+theorem constRun_good {c : Ctx} {gs : List Value}
+    (hg : ∀ (g : Nat) (t : ValType) (mu : Bool), c.globals[g]? = some (t, mu) → ∃ v, gs[g]? = some v ∧ tyOf v = t) (i : Nat) :
     ∀ (is : Instrs) (vs : List Value) (s' : St), constExpr.ok c is = .ok () → instrs c [] is (ofStack vs) = .ok s' →
       ∃ ws, constRun i gs is vs = some ws ∧ s' = ofStack ws
   | .nil, vs, s', _, h => ⟨vs, rfl, (Except.ok.inj h).symm⟩
@@ -1030,9 +1083,7 @@ theorem constRun_good {c : Ctx} {gs : List Value} (hg : gs.map tyOf = c.globals.
       split at hk <;> simp only [bind_ok, bad_ok, false_and, exists_false] at hk
       rename_i t mu hc
       simp only [instr, hc] at h2
-      have : (c.globals.toList.map (·.1))[g]? = some t := by
-        rw [List.getElem?_map, Array.getElem?_toList, hc]; rfl
-      obtain ⟨v, hv, hvt⟩ := getElem?_ty hg this
+      obtain ⟨v, hv, hvt⟩ := hg g t mu hc
       rw [← Except.ok.inj h2, push_of (b := [v]) (by simp [hvt])] at h
       simp only [constRun, hv]
       exact constRun_good hg i is (v :: vs) s' hk.choose_spec.2 h
@@ -1073,7 +1124,8 @@ theorem constRun_good {c : Ctx} {gs : List Value} (hg : gs.map tyOf = c.globals.
     · simp only [bind_ok, bad_ok, false_and, exists_false] at hk
 
 /-- a constant expression that validates has a value of its type -/
-theorem constVal_good {c : Ctx} {gs : List Value} (hg : gs.map tyOf = c.globals.toList.map (·.1)) (i : Nat) {t : ValType}
+theorem constVal_good {c : Ctx} {gs : List Value}
+    (hg : ∀ (g : Nat) (t : ValType) (mu : Bool), c.globals[g]? = some (t, mu) → ∃ v, gs[g]? = some v ∧ tyOf v = t) (i : Nat) {t : ValType}
     {is : Instrs} (h : Validate.constExpr c t is = .ok ()) : ∃ v, constVal i gs is = some v ∧ tyOf v = t := by
   simp only [Validate.constExpr, bind_ok, need_ok] at h
   obtain ⟨_, h0, s1, h1, s2, h2, he⟩ := h
@@ -1082,6 +1134,12 @@ theorem constVal_good {c : Ctx} {gs : List Value} (hg : gs.map tyOf = c.globals.
   cases r with
   | nil => exact ⟨v, by simp only [constVal, hw], hv⟩
   | cons => simp [ofStack] at he
+
+theorem seen {c : Ctx} {gs : List Value} (hg : gs.map tyOf = c.globals.toList.map (·.1)) (g : Nat) (t : ValType) (mu : Bool)
+    (h : c.globals[g]? = some (t, mu)) : ∃ v, gs[g]? = some v ∧ tyOf v = t := by
+  have : (c.globals.toList.map (·.1))[g]? = some t := by
+    rw [List.getElem?_map, Array.getElem?_toList, h]; rfl
+  exact getElem?_ty hg this
 
 /-- the short cuts of `constExpr` agree with `constVal` -/
 theorem constExpr_eq {gs : List Value} {is : Instrs} {v : Value} (h : constVal 0 gs is = some v) : Wasm2Lean.constExpr gs is = v := by
@@ -1102,7 +1160,7 @@ theorem globals_good : ∀ (l : List Global) (c : Ctx) (gs : List Value), gs.map
   | g :: l, c, gs, hg, h => by
     simp only [Validate.globals, bind_ok] at h
     obtain ⟨_, h1, h2⟩ := h
-    obtain ⟨v, hv, ht⟩ := constVal_good hg 0 h1
+    obtain ⟨v, hv, ht⟩ := constVal_good (seen hg) 0 h1
     simp only [List.foldl_cons, constExpr_eq hv]
     rw [globals_good l _ (gs ++ [v]) (by simp [hg, ht]) h2]
     simp

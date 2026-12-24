@@ -29,6 +29,7 @@ import Wasm2Lean.Validate
 import Wasm2Lean.Run
 import Wasm2Lean.Direct
 import Wasm2Lean.LinkRun
+import Wasm2Lean.SoundnessLink
 open Wasm2Lean
 
 namespace SpecRun
@@ -78,7 +79,7 @@ def limitsMatch (actual imp : Limits) : Bool :=
    | some im => match actual.max with | some am => decide (am ≤ im) | none => false)
 
 /-- value of a constant expression; `none` when it is not one this runner evaluates -/
-def constExpr? (globals : List Value) (e : Instrs) : Option Value := Link.constVal 0 globals e
+def constExpr? (globals : List Value) (e : Instrs) : Option Value := constVal 0 globals e
 
 def writeBytes (b : ByteArray) (o : Nat) (xs : List Nat) : ByteArray :=
   (xs.foldl (fun (acc : ByteArray × Nat) x => (acc.1.set! acc.2 (UInt8.ofNat x), acc.2 + 1)) (b, o)).1
@@ -315,6 +316,8 @@ def addModule (s : State) (m : Module) : State × Option Nat × String :=
     | .error (.mismatch _ k) => (s, none, s!"unlinkable import {k}: no matching export")
     | .error (.shape _) => (s, none, "nolink more than one memory")
     | .ok layout =>
+      -- the side condition of the soundness theorems, on every program the suite links
+      if !Link.typed layout then (s, none, "error: the layout does not fit the types of the modules") else
       let init := Link.PState.init layout ()
       let ps0 : Link.PState Unit := { s.ps with
         mems := s.ps.mems ++ init.mems.drop s.ps.mems.length

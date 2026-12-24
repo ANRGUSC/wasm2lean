@@ -82,7 +82,7 @@ them. The semantics does not use the validator.
 
 ### Limits
 
-- Nothing is proved about valid modules yet. The missing theorem is that a valid module never
+- Nothing is proved about valid modules yet (done since: [Campaign 7](CAMPAIGN7.md)). The missing theorem is that a valid module never
   reaches the outcome `invalid`.
 - The mutants come from modules of at most 6,000 bytes and keep the section lengths.
   A module the decoder refuses counts as rejected, so malformed and invalid are not told apart.

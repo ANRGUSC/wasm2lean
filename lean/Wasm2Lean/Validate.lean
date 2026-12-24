@@ -25,6 +25,11 @@ def bad {α : Type} (why : String) : V α := .error (.invalid why)
 def unk {α : Type} (why : String) : V α := .error (.unknown why)
 def need (b : Bool) (why : String) : V Unit := if b then .ok () else bad why
 
+/-- `f` accepts every element -/
+def each {α : Type} (f : α → V Unit) : List α → V Unit
+  | [] => .ok ()
+  | x :: r => do f x; each f r
+
 def isRef : ValType → Bool
   | .funcref | .externref => true
   | _ => false
@@ -231,10 +236,10 @@ def select (s : St) : V St := do
 def brTable (ls : List (List ValType)) (targets : List Nat) (d : Nat) (s : St) : V St := do
   let s ← pop .i32 s
   let td ← label ls d
-  for l in targets do
+  each (fun l => do
     let t ← label ls l
     need (t.length = td.length) "type mismatch: targets of br_table with different arities"
-    let _ ← popAll t s
+    let _ ← popAll t s) targets
   let _ ← popAll td s
   return stop s
 
@@ -354,74 +359,101 @@ def declared (m : Module) : List Nat :=
   m.elems.flatMap (fun e => e.funcs.filterMap id) ++ m.globals.flatMap (fun g => ofExpr g.init) ++
     m.exports.filterMap (fun e => if e.kind = 0 then some e.idx else none)
 
+def importedTables (m : Module) : List Table :=
+  m.imports.filterMap fun i => match i.desc with | .table r l => some (Table.mk r l) | _ => none
+
+def allMems (m : Module) : List Limits :=
+  (m.imports.filterMap fun i => match i.desc with | .mem l => some l | _ => none) ++ m.mems
+
+def importedGlobals (m : Module) : List (ValType × Bool) :=
+  m.imports.filterMap fun i => match i.desc with | .global t mu => some (t, mu) | _ => none
+
+/-- the context of the module, before its own globals -/
+def baseCtx (m : Module) : Ctx :=
+  let types := m.types.toArray
+  { types := m.types
+    funcs := (m.importedFuncTypes.map (types[·]?) ++ m.funcs.map (types[·.type]?)).toArray
+    tables := (importedTables m ++ m.tables).map (·.ref)
+    mems := (allMems m).length
+    globals := (importedGlobals m).toArray
+    elems := m.elems.map (·.ty)
+    dataCount := m.dataCount
+    refs := declared m }
+
+/-- the context in which the functions of the module are checked -/
+def ctx (m : Module) : Ctx :=
+  { baseCtx m with globals := (importedGlobals m ++ m.globals.map fun g => (g.type, g.mutable)).toArray }
+
+/-- the initial values of globals; each sees the globals before it -/
+def globals (c : Ctx) : List Global → V Unit
+  | [] => .ok ()
+  | g :: gs => do
+    constExpr c g.type g.init
+    globals { c with globals := c.globals.push (g.type, g.mutable) } gs
+
+def elem (c : Ctx) (e : Elem) : V Unit := do
+  match e.mode with
+  | .active t off => do
+    need ((← c.table t) = e.ty) "type mismatch: element segment of another type than its table"
+    constExpr c .i32 off
+  | _ => pure ()
+  each (fun f => match f with
+    | some f => do
+      need (f < c.funcs.size) s!"unknown function {f}"
+      need (e.ty = .funcref) "type mismatch: function in a segment of external references"
+    | none => pure ()) e.funcs
+
+def data (c : Ctx) (d : Data) : V Unit :=
+  match d.mode with
+  | .active i off => do
+    need (i < c.mems) s!"unknown memory {i}"
+    constExpr c .i32 off
+  | _ => pure ()
+
+/-- the context of a function body -/
+def Ctx.body (c : Ctx) (ft : FuncType) (locals : List ValType) : Ctx :=
+  { c with locals := (ft.params ++ locals).toArray, results := ft.results }
+
+def func (c : Ctx) (f : Func) : V Unit :=
+  match c.types[f.type]? with
+  | none => bad s!"unknown type {f.type}"
+  | some ft => do
+    let e ← popAll ft.results (← instrs (c.body ft f.locals) [ft.results] f.body ⟨[], false⟩)
+    need e.stack.isEmpty "type mismatch: operands left at the end of a function"
+
+def start (c : Ctx) : Option Nat → V Unit
+  | some f =>
+    match c.funcs[f]? with
+    | some (some ft) => need (ft.params.isEmpty && ft.results.isEmpty) "start function has parameters or results"
+    | _ => bad s!"unknown function {f}"
+  | none => .ok ()
+
+def «export» (c : Ctx) (e : Export) : V Unit := do
+  let n := match e.kind with | 0 => c.funcs.size | 1 => c.tables.length | 2 => c.mems | _ => c.globals.size
+  if 3 < e.kind then unk "export kind"
+  need (e.idx < n) s!"unknown export index {e.idx}"
+
 end Validate
 
 open Validate in
 /-- the validation of a module -/
 def validate (m : Module) : Except Validate.Err Unit := do
-  let impFuncs := m.importedFuncTypes
-  let impTables := m.imports.filterMap fun i => match i.desc with | .table r l => some (Table.mk r l) | _ => none
-  let impMems := m.imports.filterMap fun i => match i.desc with | .mem l => some l | _ => none
-  let impGlobals := m.imports.filterMap fun i => match i.desc with | .global t mu => some (t, mu) | _ => none
-  for t in impFuncs do need (t < m.types.length) s!"unknown type {t}"
-  for f in m.funcs do need (f.type < m.types.length) s!"unknown type {f.type}"
-  for t in impTables ++ m.tables do
-    need (isRef t.ref) "table of numbers"
-    limits t.lim 4294967295 "table"
-  let mems := impMems ++ m.mems
-  for l in mems do limits l 65536 "memory"
-  if 1 < mems.length then unk "several memories"
-  let types := m.types.toArray
-  let base : Ctx :=
-    { types := m.types
-      funcs := (impFuncs.map (types[·]?) ++ m.funcs.map (types[·.type]?)).toArray
-      tables := (impTables ++ m.tables).map (·.ref)
-      mems := mems.length
-      globals := impGlobals.toArray
-      elems := m.elems.map (·.ty)
-      dataCount := m.dataCount
-      refs := declared m }
-  -- globals see the ones before them
-  let mut c := base
-  for g in m.globals do
-    constExpr c g.type g.init
-    c := { c with globals := c.globals.push (g.type, g.mutable) }
-  for e in m.elems do
-    match e.mode with
-    | .active t off => do
-      need ((← c.table t) = e.ty) "type mismatch: element segment of another type than its table"
-      constExpr c .i32 off
-    | _ => pure ()
-    for f in e.funcs do
-      match f with
-      | some f =>
-        need (f < c.funcs.size) s!"unknown function {f}"
-        need (e.ty = .funcref) "type mismatch: function in a segment of external references"
-      | none => pure ()
-  for d in m.datas do
-    match d.mode with
-    | .active i off => do
-      need (i < c.mems) s!"unknown memory {i}"
-      constExpr c .i32 off
-    | _ => pure ()
-  for f in m.funcs do
-    match types[f.type]? with
-    | none => bad "unknown type"
-    | some ft =>
-      let cf := { c with locals := (ft.params ++ f.locals).toArray, results := ft.results }
-      let e ← popAll ft.results (← instrs cf [ft.results] f.body ⟨[], false⟩)
-      need e.stack.isEmpty "type mismatch: operands left at the end of a function"
-  match m.start with
-  | some f =>
-    match c.funcs[f]? with
-    | some (some ft) => need (ft.params.isEmpty && ft.results.isEmpty) "start function has parameters or results"
-    | _ => bad s!"unknown function {f}"
-  | none => pure ()
-  for e in m.exports do
-    let n := match e.kind with | 0 => c.funcs.size | 1 => c.tables.length | 2 => c.mems | _ => c.globals.size
-    if 3 < e.kind then unk "export kind"
-    need (e.idx < n) s!"unknown export index {e.idx}"
+  each (fun t => need (t < m.types.length) s!"unknown type {t}") m.importedFuncTypes
+  each (fun f => need (f.type < m.types.length) s!"unknown type {f.type}") m.funcs
+  each (fun t => do need (isRef t.ref) "table of numbers"; limits t.lim 4294967295 "table") (importedTables m ++ m.tables)
+  each (fun l => limits l 65536 "memory") (allMems m)
+  if 1 < (allMems m).length then unk "several memories"
+  globals (baseCtx m) m.globals
+  let c := ctx m
+  each (elem c) m.elems
+  each (data c) m.datas
+  each (func c) m.funcs
+  start c m.start
+  each («export» c) m.exports
   need (nodup (m.exports.map (·.name)) []) "duplicate export name"
+  match m.dataCount with
+  | some n => need (n = m.datas.length) "data count and data section have inconsistent lengths"
+  | none => pure ()
 
 /-- the verdict of the validator on a decoded module -/
 def validity (m : Module) : String :=

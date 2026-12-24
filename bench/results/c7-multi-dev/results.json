@@ -1,0 +1,3904 @@
+{
+ "commit": "c56e67a",
+ "results": [
+  {
+   "id": "multi/bulk_shared/wat",
+   "split": "dev",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "bulk_shared",
+   "mode": "invoke",
+   "nmodules": 2,
+   "bytes": 301,
+   "items": {
+    "run_0": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:44880522"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "run_5": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:2486952588"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "run_15": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:3929622403"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "run_40": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:3929622403"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "overrun": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 4,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 15,
+   "modules_certified": 2,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 4,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 3.5757346153259277,
+   "t_link": 0.9401941299438477,
+   "imports": 2,
+   "imports_bound": 2,
+   "shared": {
+    "mems": 1,
+    "tables": 0,
+    "globals": 0
+   },
+   "own_tables": 1,
+   "t_diff": 0.14063119888305664
+  },
+  {
+   "id": "multi/chain3/wat",
+   "split": "dev",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "chain3",
+   "mode": "invoke",
+   "nmodules": 3,
+   "bytes": 235,
+   "items": {
+    "run_0": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:3018"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "run_1": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:3045"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "run_77": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:5097"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "run_4294967290": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:2856"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 4,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 12,
+   "modules_certified": 3,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 8,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 4.373683452606201,
+   "t_link": 0.7515032291412354,
+   "imports": 4,
+   "imports_bound": 4,
+   "shared": {
+    "mems": 0,
+    "tables": 0,
+    "globals": 1
+   },
+   "own_tables": 3,
+   "t_diff": 0.12070727348327637
+  },
+  {
+   "id": "multi/const_imports/wat",
+   "split": "dev",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "const_imports",
+   "mode": "invoke",
+   "nmodules": 2,
+   "bytes": 253,
+   "items": {
+    "byte_0": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:108"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "byte_5": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:100"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "byte_6": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:0"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "before": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:0"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "call_slot_2": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:7"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "call_slot_1": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "seed_hi": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:19088743"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 5,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 15,
+   "modules_certified": 2,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 2,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 2.8881642818450928,
+   "t_link": 0.760352611541748,
+   "imports": 0,
+   "imports_bound": 0,
+   "shared": {
+    "mems": 1,
+    "tables": 1,
+    "globals": 4
+   },
+   "own_tables": 1,
+   "t_diff": 0.19181275367736816
+  },
+  {
+   "id": "multi/data_into_import/wat",
+   "split": "dev",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "data_into_import",
+   "mode": "invoke",
+   "nmodules": 3,
+   "bytes": 209,
+   "items": {
+    "get_0": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:97"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "get_4": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:66"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "get_6": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:99"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "get_7": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:99"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "get_8": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:97"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "get_65535": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:122"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "word_4": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:1667449410"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "word_65533": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 3,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 9,
+   "modules_certified": 3,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 5,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 4.020621299743652,
+   "t_link": 0.8957476615905762,
+   "imports": 1,
+   "imports_bound": 1,
+   "shared": {
+    "mems": 1,
+    "tables": 0,
+    "globals": 0
+   },
+   "own_tables": 3,
+   "t_diff": 0.2110426425933838
+  },
+  {
+   "id": "multi/diamond/wat",
+   "split": "dev",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "diamond",
+   "mode": "invoke",
+   "nmodules": 4,
+   "bytes": 273,
+   "items": {
+    "run_0": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:900"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "run_5": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:966"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "run_255": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:5962"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "run_2147483647": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:4294966602"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 4,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 12,
+   "modules_certified": 4,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 8,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 5.287463665008545,
+   "t_link": 0.8253059387207031,
+   "imports": 3,
+   "imports_bound": 3,
+   "shared": {
+    "mems": 0,
+    "tables": 0,
+    "globals": 1
+   },
+   "own_tables": 4,
+   "t_diff": 0.14107227325439453
+  },
+  {
+   "id": "multi/func_import/wat",
+   "split": "dev",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "func_import",
+   "mode": "invoke",
+   "nmodules": 2,
+   "bytes": 197,
+   "items": {
+    "affine_3_7_5": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:26"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "affine_4294967295_2_1": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:4294967295"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "square_sum_0": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:0"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "square_sum_10": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:285"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "square_sum_1000": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:332833500"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 4,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 15,
+   "modules_certified": 2,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 5,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 3.183089017868042,
+   "t_link": 0.7930963039398193,
+   "imports": 2,
+   "imports_bound": 2,
+   "shared": {
+    "mems": 0,
+    "tables": 0,
+    "globals": 0
+   },
+   "own_tables": 2,
+   "t_diff": 0.1602797508239746
+  },
+  {
+   "id": "multi/global_chain/wat",
+   "split": "dev",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "global_chain",
+   "mode": "invoke",
+   "nmodules": 4,
+   "bytes": 235,
+   "items": {
+    "run_0": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:7007"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": false
+    },
+    "run_1": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:9009"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": false
+    },
+    "run_100": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:207207"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": false
+    }
+   },
+   "errors": [
+    "instance(s) [3] run a module with aliased globals merged: the lifted equations do not apply"
+   ],
+   "functions": 3,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 9,
+   "modules_certified": 4,
+   "link_ok": true,
+   "merged": [
+    3
+   ],
+   "link_theorems": 7,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 5.2206642627716064,
+   "t_link": 0.8939144611358643,
+   "imports": 2,
+   "imports_bound": 2,
+   "shared": {
+    "mems": 0,
+    "tables": 0,
+    "globals": 1
+   },
+   "own_tables": 4,
+   "t_diff": 1.610121250152588
+  },
+  {
+   "id": "multi/indirect_traps/wat",
+   "split": "dev",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "indirect_traps",
+   "mode": "invoke",
+   "nmodules": 2,
+   "bytes": 155,
+   "items": {
+    "nullary_0": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:1"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "nullary_1": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "nullary_2": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "nullary_3": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "nullary_4": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "nullary_4294967295": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "unary_1": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:9"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "unary_0": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "unary_2": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 5,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 15,
+   "modules_certified": 2,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 1,
+   "link_axioms": [
+    "Classical.choice",
+    "propext"
+   ],
+   "t_lean": 3.010991096496582,
+   "t_link": 0.8556563854217529,
+   "imports": 0,
+   "imports_bound": 0,
+   "shared": {
+    "mems": 0,
+    "tables": 1,
+    "globals": 0
+   },
+   "own_tables": 0,
+   "t_diff": 0.3037121295928955
+  },
+  {
+   "id": "multi/late_trap/wat",
+   "split": "dev",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "late_trap",
+   "mode": "invoke",
+   "nmodules": 2,
+   "bytes": 140,
+   "items": {
+    "run_10_20": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:90070"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "run_100_0": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:0"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "run_60_60": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "run_101_1": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 2,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 7,
+   "modules_certified": 2,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 4,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 2.8183467388153076,
+   "t_link": 0.660078763961792,
+   "imports": 1,
+   "imports_bound": 1,
+   "shared": {
+    "mems": 0,
+    "tables": 0,
+    "globals": 1
+   },
+   "own_tables": 2,
+   "t_diff": 0.628453254699707
+  },
+  {
+   "id": "multi/mem_grow_shared/wat",
+   "split": "dev",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "mem_grow_shared",
+   "mode": "invoke",
+   "nmodules": 2,
+   "bytes": 233,
+   "items": {
+    "run_0": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:16867053"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "run_1": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:16932589"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "run_3": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:17063661"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "run_4": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:4294967295"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "too_far": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 4,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 13,
+   "modules_certified": 2,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 5,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 3.4125969409942627,
+   "t_link": 0.8958168029785156,
+   "imports": 2,
+   "imports_bound": 2,
+   "shared": {
+    "mems": 1,
+    "tables": 0,
+    "globals": 0
+   },
+   "own_tables": 2,
+   "t_diff": 0.13738274574279785
+  },
+  {
+   "id": "multi/mutual_recursion/wat",
+   "split": "dev",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "mutual_recursion",
+   "mode": "invoke",
+   "nmodules": 2,
+   "bytes": 193,
+   "items": {
+    "is_even_0": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:1"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "is_even_1": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:0"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "is_even_10": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:1"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "is_odd_7": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:1"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "is_even_501": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:0"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "is_odd_2000": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:0"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 4,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 14,
+   "modules_certified": 2,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 2,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 3.325374126434326,
+   "t_link": 0.860933780670166,
+   "imports": 1,
+   "imports_bound": 1,
+   "shared": {
+    "mems": 0,
+    "tables": 1,
+    "globals": 0
+   },
+   "own_tables": 0,
+   "t_diff": 0.17499136924743652
+  },
+  {
+   "id": "multi/no_memory_caller/wat",
+   "split": "dev",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "no_memory_caller",
+   "mode": "invoke",
+   "nmodules": 2,
+   "bytes": 201,
+   "items": {
+    "fib_0": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i64:0"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "fib_1": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i64:1"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "fib_10": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i64:55"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "fib_90": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i64:2880067194370816120"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "fib_8191": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i64:12122398672348428573"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "fib_8192": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 3,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 12,
+   "modules_certified": 2,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 5,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 3.2982864379882812,
+   "t_link": 0.849806547164917,
+   "imports": 2,
+   "imports_bound": 2,
+   "shared": {
+    "mems": 1,
+    "tables": 0,
+    "globals": 0
+   },
+   "own_tables": 2,
+   "t_diff": 0.2860546112060547
+  },
+  {
+   "id": "multi/plugins/wat",
+   "split": "dev",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "plugins",
+   "mode": "invoke",
+   "nmodules": 4,
+   "bytes": 371,
+   "items": {
+    "op_0_5_9": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:14"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "op_1_5_9": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:4294967292"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "op_4_12_10": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:8"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "op_5_1_31": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:2147483648"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "op_6_15_5": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:10"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "op_2_1_1": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "op_7_1_1": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "used_after_6_15_5": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:3"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "used_after_0_1_1": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:1"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 8,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 24,
+   "modules_certified": 4,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 4,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 5.302930593490601,
+   "t_link": 0.793736457824707,
+   "imports": 2,
+   "imports_bound": 2,
+   "shared": {
+    "mems": 0,
+    "tables": 1,
+    "globals": 1
+   },
+   "own_tables": 1,
+   "t_diff": 0.23174214363098145
+  },
+  {
+   "id": "multi/reentrant/wat",
+   "split": "dev",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "reentrant",
+   "mode": "invoke",
+   "nmodules": 2,
+   "bytes": 221,
+   "items": {
+    "run_0": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:3735936685"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "run_3": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:3735936688"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "run_4": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:3735879695"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "run_100": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:3735884639"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 3,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 12,
+   "modules_certified": 2,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 2,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 2.972914218902588,
+   "t_link": 0.8842513561248779,
+   "imports": 1,
+   "imports_bound": 1,
+   "shared": {
+    "mems": 1,
+    "tables": 1,
+    "globals": 1
+   },
+   "own_tables": 0,
+   "t_diff": 0.12630867958068848
+  },
+  {
+   "id": "multi/reexport/wat",
+   "split": "dev",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "reexport",
+   "mode": "invoke",
+   "nmodules": 3,
+   "bytes": 286,
+   "items": {
+    "run_0": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:143"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "run_1": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:144"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "run_1000": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:1143"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 3,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 9,
+   "modules_certified": 3,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 7,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 4.5376293659210205,
+   "t_link": 0.940147876739502,
+   "imports": 3,
+   "imports_bound": 3,
+   "shared": {
+    "mems": 1,
+    "tables": 0,
+    "globals": 1
+   },
+   "own_tables": 3,
+   "t_diff": 0.11145472526550293
+  },
+  {
+   "id": "multi/shared_mem/wat",
+   "split": "dev",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "shared_mem",
+   "mode": "invoke",
+   "nmodules": 2,
+   "bytes": 255,
+   "items": {
+    "run_0_1": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:0"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "run_10_3": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:135"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "run_300_7": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:37470"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "edge": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:10"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "past_end": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 4,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 18,
+   "modules_certified": 2,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 4,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 3.5093953609466553,
+   "t_link": 0.8757011890411377,
+   "imports": 1,
+   "imports_bound": 1,
+   "shared": {
+    "mems": 1,
+    "tables": 0,
+    "globals": 0
+   },
+   "own_tables": 2,
+   "t_diff": 0.14602375030517578
+  },
+  {
+   "id": "multi/shared_table/wat",
+   "split": "dev",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "shared_table",
+   "mode": "invoke",
+   "nmodules": 2,
+   "bytes": 238,
+   "items": {
+    "mine_0_5": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:4294967291"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "mine_2_9": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:81"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "theirs_1_41": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:42"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "theirs_3_9": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:4"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "compose_6": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:18"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "mine_4_1": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "theirs_8_1": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 8,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 24,
+   "modules_certified": 2,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 2,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 3.5527217388153076,
+   "t_link": 0.9699051380157471,
+   "imports": 1,
+   "imports_bound": 1,
+   "shared": {
+    "mems": 0,
+    "tables": 1,
+    "globals": 0
+   },
+   "own_tables": 0,
+   "t_diff": 0.20244240760803223
+  },
+  {
+   "id": "multi/start_order/wat",
+   "split": "dev",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "start_order",
+   "mode": "invoke",
+   "nmodules": 3,
+   "bytes": 265,
+   "items": {
+    "count": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:4"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "at_0": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:65"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "at_1": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:66"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "at_3": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:68"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "at_4": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:0"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "word": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:1145258561"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 7,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 21,
+   "modules_certified": 3,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 6,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 4.72455358505249,
+   "t_link": 0.9419946670532227,
+   "imports": 2,
+   "imports_bound": 2,
+   "shared": {
+    "mems": 1,
+    "tables": 0,
+    "globals": 1
+   },
+   "own_tables": 3,
+   "t_diff": 0.17806482315063477
+  },
+  {
+   "id": "multi/start_reads_import/wat",
+   "split": "dev",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "start_reads_import",
+   "mode": "invoke",
+   "nmodules": 2,
+   "bytes": 150,
+   "items": {
+    "value": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:319"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 2,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 6,
+   "modules_certified": 2,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 3,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 3.2496702671051025,
+   "t_link": 0.8974151611328125,
+   "imports": 0,
+   "imports_bound": 0,
+   "shared": {
+    "mems": 1,
+    "tables": 0,
+    "globals": 2
+   },
+   "own_tables": 2,
+   "t_diff": 0.11005234718322754
+  },
+  {
+   "id": "multi/trap_in_callee/wat",
+   "split": "dev",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "trap_in_callee",
+   "mode": "invoke",
+   "nmodules": 2,
+   "bytes": 194,
+   "items": {
+    "run_7_2": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:103"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "run_7_0": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "run_2147483648_4294967295": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "run_4294967289_2": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:97"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "maybe_0": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:5"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "maybe_1": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 4,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 13,
+   "modules_certified": 2,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 5,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 3.5552139282226562,
+   "t_link": 0.9571833610534668,
+   "imports": 2,
+   "imports_bound": 2,
+   "shared": {
+    "mems": 0,
+    "tables": 0,
+    "globals": 1
+   },
+   "own_tables": 2,
+   "t_diff": 0.18719196319580078
+  },
+  {
+   "id": "multi/wide_values/wat",
+   "split": "dev",
+   "family": "wat",
+   "cfg": "wat",
+   "prog": "wide_values",
+   "mode": "invoke",
+   "nmodules": 2,
+   "bytes": 313,
+   "items": {
+    "digits_0": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i64:0"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "digits_1234567890123456789": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i64:4939709650"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "digits_18446744073709551615": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i64:7128192787"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "mixed_4294967295_10": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i64:9"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "mixed_7_9223372036854775807": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i64:9223372036854775808"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "neg_bits_1065353216": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:3212836864"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "neg_bits_2143289344": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:4290772992"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "by_zero": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 7,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 24,
+   "modules_certified": 2,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 6,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 3.5536251068115234,
+   "t_link": 0.9314122200012207,
+   "imports": 3,
+   "imports_bound": 3,
+   "shared": {
+    "mems": 0,
+    "tables": 0,
+    "globals": 0
+   },
+   "own_tables": 2,
+   "t_diff": 0.2369687557220459
+  },
+  {
+   "id": "multi/c_arena/O2",
+   "split": "dev",
+   "family": "c",
+   "cfg": "O2",
+   "prog": "c_arena",
+   "mode": "invoke",
+   "nmodules": 3,
+   "bytes": 1098,
+   "items": {
+    "build_0": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:0"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "build_1": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:9"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "build_100": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:2641173420"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "build_2048": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:2024491008"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "build_2049": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "twice_500": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:0"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 6,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 49,
+   "modules_certified": 3,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 7,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 6.057991027832031,
+   "t_link": 1.1413002014160156,
+   "imports": 3,
+   "imports_bound": 3,
+   "shared": {
+    "mems": 1,
+    "tables": 1,
+    "globals": 0
+   },
+   "own_tables": 3,
+   "t_diff": 0.2119603157043457
+  },
+  {
+   "id": "multi/c_arena/Os",
+   "split": "dev",
+   "family": "c",
+   "cfg": "Os",
+   "prog": "c_arena",
+   "mode": "invoke",
+   "nmodules": 3,
+   "bytes": 808,
+   "items": {
+    "build_0": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:0"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "build_1": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:9"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "build_100": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:2641173420"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "build_2048": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:2024491008"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "build_2049": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "twice_500": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:0"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 6,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 29,
+   "modules_certified": 3,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 7,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 5.269561290740967,
+   "t_link": 0.90382981300354,
+   "imports": 3,
+   "imports_bound": 3,
+   "shared": {
+    "mems": 1,
+    "tables": 1,
+    "globals": 0
+   },
+   "own_tables": 3,
+   "t_diff": 0.21254229545593262
+  },
+  {
+   "id": "multi/c_bigint/O2",
+   "split": "dev",
+   "family": "c",
+   "cfg": "O2",
+   "prog": "c_bigint",
+   "mode": "invoke",
+   "nmodules": 3,
+   "bytes": 1663,
+   "items": {
+    "factorial_mod_0_7": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:1"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "factorial_mod_20_1000000007": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:146326063"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "factorial_mod_100_1000000007": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:437918130"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "factorial_mod_200_998244353": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:245648024"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "factorial_mod_300_3": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "fib_mod_90_1000000007": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:755204270"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "fib_mod_1500_4294967291": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:3452488185"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "fib_mod_2000_97": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 6,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 56,
+   "modules_certified": 3,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 7,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 6.846847057342529,
+   "t_link": 0.9416403770446777,
+   "imports": 3,
+   "imports_bound": 3,
+   "shared": {
+    "mems": 1,
+    "tables": 1,
+    "globals": 0
+   },
+   "own_tables": 3,
+   "t_diff": 0.6111581325531006
+  },
+  {
+   "id": "multi/c_bigint/Os",
+   "split": "dev",
+   "family": "c",
+   "cfg": "Os",
+   "prog": "c_bigint",
+   "mode": "invoke",
+   "nmodules": 3,
+   "bytes": 1041,
+   "items": {
+    "factorial_mod_0_7": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:1"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "factorial_mod_20_1000000007": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:146326063"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "factorial_mod_100_1000000007": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:437918130"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "factorial_mod_200_998244353": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:245648024"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "factorial_mod_300_3": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "fib_mod_90_1000000007": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:755204270"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "fib_mod_1500_4294967291": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:3452488185"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "fib_mod_2000_97": {
+     "refs_agree": true,
+     "node": "trap",
+     "wasmtime": "trap",
+     "status": "trap",
+     "vals": null,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 6,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 48,
+   "modules_certified": 3,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 7,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 5.164109230041504,
+   "t_link": 0.9596807956695557,
+   "imports": 3,
+   "imports_bound": 3,
+   "shared": {
+    "mems": 1,
+    "tables": 1,
+    "globals": 0
+   },
+   "own_tables": 3,
+   "t_diff": 0.6099631786346436
+  },
+  {
+   "id": "multi/c_crc_pipeline/O2",
+   "split": "dev",
+   "family": "c",
+   "cfg": "O2",
+   "prog": "c_crc_pipeline",
+   "mode": "invoke",
+   "nmodules": 4,
+   "bytes": 3349,
+   "items": {
+    "check_0_1": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:0"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "check_9_1": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:3287792804"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "check_512_3": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:1460373228"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "roundtrip_100_1": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:50691"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "roundtrip_512_17": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:15875"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "roundtrip_512_400": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:1539"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "seal_300_10": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:2684485608"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 9,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 80,
+   "modules_certified": 4,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 10,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 9.162559747695923,
+   "t_link": 0.9899957180023193,
+   "imports": 5,
+   "imports_bound": 5,
+   "shared": {
+    "mems": 1,
+    "tables": 1,
+    "globals": 0
+   },
+   "own_tables": 4,
+   "t_diff": 0.2108917236328125
+  },
+  {
+   "id": "multi/c_crc_pipeline/Os",
+   "split": "dev",
+   "family": "c",
+   "cfg": "Os",
+   "prog": "c_crc_pipeline",
+   "mode": "invoke",
+   "nmodules": 4,
+   "bytes": 1663,
+   "items": {
+    "check_0_1": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:0"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "check_9_1": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:3287792804"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "check_512_3": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:1460373228"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "roundtrip_100_1": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:50691"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "roundtrip_512_17": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:15875"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "roundtrip_512_400": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:1539"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "seal_300_10": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:2684485608"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 9,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 66,
+   "modules_certified": 4,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 10,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 8.555345058441162,
+   "t_link": 1.0509955883026123,
+   "imports": 5,
+   "imports_bound": 5,
+   "shared": {
+    "mems": 1,
+    "tables": 1,
+    "globals": 0
+   },
+   "own_tables": 4,
+   "t_diff": 0.2313694953918457
+  },
+  {
+   "id": "multi/c_strings/O2",
+   "split": "dev",
+   "family": "c",
+   "cfg": "O2",
+   "prog": "c_strings",
+   "mode": "invoke",
+   "nmodules": 3,
+   "bytes": 1326,
+   "items": {
+    "digits_0_10": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:1"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "digits_4294967295_2": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:32"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "roundtrip_123456789_7": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:123456789"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "roundtrip_4294967295_36": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:4294967295"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "mirror_12345": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:54321"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "mirror_1200": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:21"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "hash_3735928559_16": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:229759405"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 9,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 61,
+   "modules_certified": 3,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 8,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 6.261103391647339,
+   "t_link": 0.9170284271240234,
+   "imports": 4,
+   "imports_bound": 4,
+   "shared": {
+    "mems": 1,
+    "tables": 1,
+    "globals": 0
+   },
+   "own_tables": 3,
+   "t_diff": 0.20791387557983398
+  },
+  {
+   "id": "multi/c_strings/Os",
+   "split": "dev",
+   "family": "c",
+   "cfg": "Os",
+   "prog": "c_strings",
+   "mode": "invoke",
+   "nmodules": 3,
+   "bytes": 1057,
+   "items": {
+    "digits_0_10": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:1"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "digits_4294967295_2": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:32"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "roundtrip_123456789_7": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:123456789"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "roundtrip_4294967295_36": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:4294967295"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "mirror_12345": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:54321"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "mirror_1200": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:21"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    },
+    "hash_3735928559_16": {
+     "refs_agree": true,
+     "node": "ok",
+     "wasmtime": "ok",
+     "status": "ok",
+     "vals": [
+      "i32:229759405"
+     ],
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "unsupported": false,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 9,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 48,
+   "modules_certified": 3,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 8,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 5.778282642364502,
+   "t_link": 0.9514894485473633,
+   "imports": 4,
+   "imports_bound": 4,
+   "shared": {
+    "mems": 1,
+    "tables": 1,
+    "globals": 0
+   },
+   "own_tables": 3,
+   "t_diff": 0.20435357093811035
+  },
+  {
+   "id": "multi/wasi_c_rng/O2",
+   "split": "dev",
+   "family": "wasi",
+   "cfg": "O2",
+   "prog": "wasi_c_rng",
+   "mode": "wasi",
+   "nmodules": 2,
+   "bytes": 25267,
+   "items": {
+    "default": {
+     "refs_agree": true,
+     "node": "exit",
+     "wasmtime": "exit",
+     "status": "exit",
+     "code": 0,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "lift": true,
+     "cert": true
+    },
+    "n600": {
+     "refs_agree": true,
+     "node": "exit",
+     "wasmtime": "exit",
+     "status": "exit",
+     "code": 0,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "lift": true,
+     "cert": true
+    },
+    "seeded": {
+     "refs_agree": true,
+     "node": "exit",
+     "wasmtime": "exit",
+     "status": "exit",
+     "code": 0,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "lift": true,
+     "cert": true
+    },
+    "negative": {
+     "refs_agree": true,
+     "node": "exit",
+     "wasmtime": "exit",
+     "status": "exit",
+     "code": 2,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 25,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 863,
+   "modules_certified": 2,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 13,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 68.85432815551758,
+   "t_link": 2.0113446712493896,
+   "imports": 10,
+   "imports_bound": 2,
+   "shared": {
+    "mems": 2,
+    "tables": 1,
+    "globals": 1
+   },
+   "own_tables": 2,
+   "t_diff": 0.3647282123565674
+  },
+  {
+   "id": "multi/wasi_c_rng/Os",
+   "split": "dev",
+   "family": "wasi",
+   "cfg": "Os",
+   "prog": "wasi_c_rng",
+   "mode": "wasi",
+   "nmodules": 2,
+   "bytes": 24497,
+   "items": {
+    "default": {
+     "refs_agree": true,
+     "node": "exit",
+     "wasmtime": "exit",
+     "status": "exit",
+     "code": 0,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "lift": true,
+     "cert": true
+    },
+    "n600": {
+     "refs_agree": true,
+     "node": "exit",
+     "wasmtime": "exit",
+     "status": "exit",
+     "code": 0,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "lift": true,
+     "cert": true
+    },
+    "seeded": {
+     "refs_agree": true,
+     "node": "exit",
+     "wasmtime": "exit",
+     "status": "exit",
+     "code": 0,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "lift": true,
+     "cert": true
+    },
+    "negative": {
+     "refs_agree": true,
+     "node": "exit",
+     "wasmtime": "exit",
+     "status": "exit",
+     "code": 2,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 25,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 856,
+   "modules_certified": 2,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 13,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 67.32619380950928,
+   "t_link": 2.604948043823242,
+   "imports": 10,
+   "imports_bound": 2,
+   "shared": {
+    "mems": 2,
+    "tables": 1,
+    "globals": 1
+   },
+   "own_tables": 2,
+   "t_diff": 0.36403775215148926
+  },
+  {
+   "id": "multi/wasi_w_libwrites/wat",
+   "split": "dev",
+   "family": "wasi",
+   "cfg": "wat",
+   "prog": "wasi_w_libwrites",
+   "mode": "wasi",
+   "nmodules": 2,
+   "bytes": 487,
+   "items": {
+    "empty": {
+     "refs_agree": true,
+     "node": "exit",
+     "wasmtime": "exit",
+     "status": "exit",
+     "code": 33,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "lift": true,
+     "cert": true
+    },
+    "hello": {
+     "refs_agree": true,
+     "node": "exit",
+     "wasmtime": "exit",
+     "status": "exit",
+     "code": 39,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "lift": true,
+     "cert": true
+    },
+    "long": {
+     "refs_agree": true,
+     "node": "exit",
+     "wasmtime": "exit",
+     "status": "exit",
+     "code": 41,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 3,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 10,
+   "modules_certified": 2,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 8,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 4.0329718589782715,
+   "t_link": 1.0675487518310547,
+   "imports": 5,
+   "imports_bound": 2,
+   "shared": {
+    "mems": 1,
+    "tables": 0,
+    "globals": 1
+   },
+   "own_tables": 2,
+   "t_diff": 0.2268354892730713
+  },
+  {
+   "id": "multi/wasi_w_shared/wat",
+   "split": "dev",
+   "family": "wasi",
+   "cfg": "wat",
+   "prog": "wasi_w_shared",
+   "mode": "wasi",
+   "nmodules": 2,
+   "bytes": 443,
+   "items": {
+    "noargs": {
+     "refs_agree": true,
+     "node": "exit",
+     "wasmtime": "exit",
+     "status": "exit",
+     "code": 1,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "lift": true,
+     "cert": true
+    },
+    "three": {
+     "refs_agree": true,
+     "node": "exit",
+     "wasmtime": "exit",
+     "status": "exit",
+     "code": 4,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "lift": true,
+     "cert": true
+    },
+    "long": {
+     "refs_agree": true,
+     "node": "exit",
+     "wasmtime": "exit",
+     "status": "exit",
+     "code": 7,
+     "model_node": true,
+     "model_wasmtime": true,
+     "diff": true,
+     "lift": true,
+     "cert": true
+    }
+   },
+   "errors": [],
+   "functions": 3,
+   "partial": 0,
+   "skipped": 0,
+   "equations": 15,
+   "modules_certified": 2,
+   "link_ok": true,
+   "merged": [],
+   "link_theorems": 7,
+   "link_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "t_lean": 3.648515224456787,
+   "t_link": 0.7179834842681885,
+   "imports": 4,
+   "imports_bound": 1,
+   "shared": {
+    "mems": 1,
+    "tables": 0,
+    "globals": 0
+   },
+   "own_tables": 2,
+   "t_diff": 0.1803874969482422
+  }
+ ]
+}

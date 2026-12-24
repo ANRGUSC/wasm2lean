@@ -6,6 +6,7 @@
 import Wasm2Lean.Semantics
 import Wasm2Lean.Direct
 import Wasm2Lean.Decode
+import Wasm2Lean.Const
 namespace Wasm2Lean
 
 def constExpr (globals : List Value) : Instrs → Value
@@ -17,7 +18,7 @@ def constExpr (globals : List Value) : Instrs → Value
   | .cons (.other 0xD0 _ [t]) .nil => bif t == 0x6F then .externref none else .funcref none
   | .cons (.other 0xD2 _ [f]) .nil => .funcref (some (0, f))
   | .cons (.globalGet i) .nil => globals.getD i (.i32 0#32)
-  | _ => .i32 0#32
+  | e => (constVal 0 globals e).getD (.i32 0#32)      -- extended constant expressions; the default is never used in a valid module
 
 def Module.memLimits (m : Module) : Limits :=
   match m.imports.filterMap (fun i => match i.desc with | .mem l => some l | _ => none) ++ m.mems with

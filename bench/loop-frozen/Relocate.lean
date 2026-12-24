@@ -41,6 +41,11 @@ mutual
     | .ite bt yes no => plainBlock bt && closed g yes && closed g no
     | .call f => member g f
     | .callIndirect _ _ => false
+    -- Host-managed table and segment instructions can depend on the module.
+    | .other opc sub imms =>
+      match TOp.ofOther opc sub imms with
+      | some op => op.pure
+      | none => true
     | _ => true
 end
 
@@ -89,16 +94,30 @@ mutual
       simp only [mkEnv, eq.1]
       rw [globals]
     | .callIndirect _ _, h => by contradiction
+    | .other opc sub imms, h => by
+      simp only [renameInstr, execInstrK, plainStep]
+      cases FOp.ofOther opc sub imms <;> try rfl
+      cases VOp.ofOther opc sub imms <;> try rfl
+      cases ht : TOp.ofOther opc sub imms with
+      | none => rfl
+      | some op =>
+        simp only [allowed, ht] at h
+        cases op <;> first | rfl | contradiction
     | .iunop w _, _ | .ibinop w _, _ | .ieqz w, _ | .irelop w _, _ => by cases w <;> rfl
     | .cvt op, _ => by cases op <;> rfl
     | .unreachable, _ | .nop, _ | .br _, _ | .brIf _, _ | .brTable _ _, _ | .ret, _
-    | .drop, _ | .select, _ | .localGet _, _ | .localSet _, _ | .localTee _, _
+    | .drop, _ | .select _, _ | .localGet _, _ | .localSet _, _ | .localTee _, _
     | .globalGet _, _ | .globalSet _, _ | .load _ _ _, _ | .store _ _ _, _
     | .memorySize, _ | .memoryGrow, _ | .memoryCopy, _ | .memoryFill, _ | .i32Const _, _
     | .i64Const _, _ | .f32Const _, _ | .f64Const _, _
-    | .fnum _, _ | .other _ _ _, _ => rfl
+    | .fnum _, _ => rfl
 end
 end
+
+example : allowed [] (.select (some .i32)) = true := rfl
+example : allowed [] (.other 0xD2 0 [7]) = true := rfl
+example : allowed [] (.other 0x25 0 [0]) = false := rfl
+example : allowed [] (.other 0xFC 8 [0]) = false := rfl
 
 def checkFn (a b : Module) (g : Graph) (f : Nat) : Bool :=
   match a.funcs[f]?, b.funcs[dest g f]? with

@@ -35,6 +35,9 @@ python3 -m unittest bench.test_equiv_report bench.test_campaign3_compare bench.t
 
 step "2  lean library and runners"
 (cd lean && lake build Wasm2Lean w2lrun w2lspec w2lwasi w2llink Showcase.RelationalLoop) || { echo "the Lean build failed"; exit 1; }
+# a proof over every instruction that no Lake target builds: it has to follow the syntax tree
+(cd lean && lake env lean ../bench/loop-frozen/Relocate.lean) || fail=1
+python3 -m unittest bench.test_campaign4_relocate || fail=1
 
 step "3  regression subset"
 python3 -m unittest bench.test_call_depth bench.test_depth_shards bench.test_wasi_evidence || fail=1

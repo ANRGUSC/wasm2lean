@@ -20,6 +20,7 @@ from campaign3_lockstep import checked_axes
 from tracks.rust import build as rust
 from wasm2lean import check
 from wasm2lean.lift import ModuleLifter
+from wasm2lean.tables import uses_tables
 from wasm2lean.wasmparse import parse
 
 BENCH = ROOT.parent
@@ -144,6 +145,8 @@ def signature(module, index):
     if not 0 <= index < len(module.funcs):
         raise ValueError("out of range function")
     ty, locals_, body = module.funcs[index]
+    if uses_tables(module, body):
+        raise ValueError("host-managed table or segment instruction")
     calls = []
     return (module.types[ty], locals_, tuple(structure(body, calls))), calls
 

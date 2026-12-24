@@ -3,6 +3,10 @@ import Wasm2Lean.Numeric
 import Wasm2Lean.Memory
 import Wasm2Lean.Semantics
 import Wasm2Lean.Validate
+import Wasm2Lean.Const
+import Wasm2Lean.Soundness
+import Wasm2Lean.SoundnessLink
+import Wasm2Lean.SoundnessWasi
 import Wasm2Lean.Tactics
 import Wasm2Lean.Decode
 import Wasm2Lean.Lemmas

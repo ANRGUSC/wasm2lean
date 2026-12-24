@@ -18,7 +18,7 @@ open Sound
 theorem length_le (n v : Nat) : (le n v).length = n := by
   induction n generalizing v with
   | zero => rfl
-  | succ n ih => simp [le, ih]
+  | succ n ih => simp [le]
 
 theorem length_rngBytes (n x : Nat) : (rngBytes n x).1.length = n := by
   induction n generalizing x with
@@ -89,8 +89,8 @@ theorem call_covered (fn : Fn) (args : List Value) (m : Mem) (s : State) (a : Ac
          | exact one List.mem_cons_self (by simp [length_le, filestat, length_rngBytes])
          | exact two List.mem_cons_self (Nat.le_of_eq (by rw [length_flatMap_le, length_strAddrs])) (List.mem_cons_of_mem _ List.mem_cons_self)
              (Nat.le_of_eq (length_strs _))
-         | exact two List.mem_cons_self (by simp [length_flatMap_le, length_strAddrs, length_le, Nat.min_le_left]) (List.mem_cons_of_mem _ List.mem_cons_self)
-             (by simp [length_strs, length_le])
+         | exact two List.mem_cons_self (by simp [length_le, Nat.min_le_left]) (List.mem_cons_of_mem _ List.mem_cons_self)
+             (by simp [length_le])
          | (simp only [List.all_cons, List.all_nil, Bool.and_true]; exact covered_of List.mem_cons_self (by omega)))
     | (split at ha
        · cases ha

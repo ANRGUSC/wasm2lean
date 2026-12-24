@@ -97,3 +97,8 @@
 2026-12-23 10:46:39 run=c6-multi-heldout commit=989187cefacf64ab493b24ece0bdc76f2c640838 dirty=yes filter=^(?!.*_r_) modules=13 track=multi
 2026-12-23 10:49:27 run=c6-wasi-heldout commit=989187cefacf64ab493b24ece0bdc76f2c640838 dirty=yes filter=^(?!.*/?r_) modules=14 track=wasi
 2026-12-23 11:00:39 run=c6-multi-heldout commit=989187cefacf64ab493b24ece0bdc76f2c640838 dirty=yes filter=^(?:multi/allocator/wat|multi/elem_overwrite/wat|multi/shared_global_mut/wat|multi/stack_library/wat|multi/two_names/wat|multi/c_matrix/O2|multi/c_matrix/Os|multi/wasi_c_checksum/O2|multi/wasi_c_checksum/Os)$ modules=9 track=multi
+2026-12-24 02:26:24 run=c7-simd-heldout commit=c56e67ad8e21b0d5ba868e388860af28a19e5b0c dirty=no filter=None modules=35 track=simd
+2026-12-24 02:26:54 run=c7-heldout commit=c56e67ad8e21b0d5ba868e388860af28a19e5b0c dirty=no filter=None modules=85
+2026-12-24 02:28:03 run=c7-floats-heldout commit=c56e67ad8e21b0d5ba868e388860af28a19e5b0c dirty=no filter=None modules=51 track=floats
+2026-12-24 02:28:48 run=c7-wasi-heldout commit=c56e67ad8e21b0d5ba868e388860af28a19e5b0c dirty=yes filter=^(?!.*/?r_) modules=14 track=wasi
+2026-12-24 02:32:36 run=c7-multi-heldout commit=c56e67ad8e21b0d5ba868e388860af28a19e5b0c dirty=yes filter=^(?:multi/allocator/wat|multi/elem_overwrite/wat|multi/shared_global_mut/wat|multi/stack_library/wat|multi/two_names/wat|multi/c_matrix/O2|multi/c_matrix/Os|multi/wasi_c_checksum/O2|multi/wasi_c_checksum/Os)$ modules=9 track=multi

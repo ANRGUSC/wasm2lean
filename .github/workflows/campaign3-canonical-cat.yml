@@ -335,9 +335,9 @@ jobs:
           wasm="$RUNNER_TEMP/adoption-evidence/rebuilt-exact-output.wasm"
           echo "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0  $wasm" | sha256sum -c
           export LEAN_BIN="$(cd lean && dirname "$(elan which lean)")"
-          # The previous full check reached 15.5 GB RSS before the host
-          # shut down. Provision extra backing memory, without altering
-          # the checker or the exact proof handoff.
+          # The previous full check exhausted ~16 GB RAM and 12 GiB swap
+          # before exit 143. Increase bounded backing memory while retaining
+          # disk headroom, without altering the checker or exact handoff.
           python3 bench/runner_swap.py "$RUNNER_TEMP"
           python3 bench/adopt-cat/final_handoff.py finish "$wasm" "$RUNNER_TEMP/locale-candidate" --manifest-sha256 "$EXPECTED_MANIFEST"
       - uses: actions/upload-artifact@v4

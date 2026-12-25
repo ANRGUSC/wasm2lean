@@ -13,22 +13,29 @@ from bench import nanoda, runner_swap
 class ReplayRunnerCapacity(unittest.TestCase):
     def test_swap_plan_reserves_disk_and_accounts_for_existing_swap(self):
         gib = runner_swap.GIB
-        self.assertEqual(runner_swap.additional_swap(20 * gib, 0), 12 * gib)
-        self.assertEqual(runner_swap.additional_swap(10 * gib, 0), 8 * gib)
-        self.assertEqual(runner_swap.additional_swap(10 * gib, 6 * gib), 6 * gib)
-        self.assertEqual(runner_swap.additional_swap(0, 12 * gib), 0)
+        # Observed hosted runner: ~80 GiB free disk and 3 GiB existing swap.
+        self.assertEqual(runner_swap.additional_swap(80 * gib, 3 * gib), 61 * gib)
+        self.assertEqual(runner_swap.additional_swap(60 * gib, 0), 52 * gib)
+        self.assertEqual(runner_swap.additional_swap(60 * gib, 10 * gib), 52 * gib)
+        self.assertEqual(runner_swap.additional_swap(0, 64 * gib), 0)
+        self.assertEqual(runner_swap.additional_swap(0, 48 * gib), 0)
+        # Swap metadata must not eat into the required minimum.
+        self.assertEqual(runner_swap.additional_swap(56 * gib + runner_swap.MIB, 0),
+                         48 * gib + runner_swap.MIB)
         with self.assertRaisesRegex(ValueError, "disk headroom"):
-            runner_swap.additional_swap(5 * gib, 0)
+            runner_swap.additional_swap(56 * gib, 0)
+        with self.assertRaisesRegex(ValueError, "disk headroom"):
+            runner_swap.additional_swap(20 * gib, 3 * gib)
         with self.assertRaises(ValueError):
             runner_swap.additional_swap(-1, 0)
 
     def test_swap_activation_is_checked_and_file_remains_private(self):
         gib = runner_swap.GIB
-        before = {"SwapFree": 0}
-        after = {"SwapFree": 8 * gib}
+        before = {"SwapFree": 3 * gib}
+        after = {"SwapFree": 64 * gib - runner_swap.MIB}
         with TemporaryDirectory() as tmp, \
                 patch.object(runner_swap, "memory_info", side_effect=[before, after]), \
-                patch.object(runner_swap.shutil, "disk_usage", return_value=MagicMock(free=10 * gib)), \
+                patch.object(runner_swap.shutil, "disk_usage", return_value=MagicMock(free=80 * gib)), \
                 patch.object(runner_swap.subprocess, "run") as run:
             runner_swap.provision(tmp)
             files = list(Path(tmp).iterdir())
@@ -37,7 +44,7 @@ class ReplayRunnerCapacity(unittest.TestCase):
             self.assertEqual(files[0].stat().st_mode & 0o777, 0o600)
             self.assertEqual(run.call_args_list, [
                 call(["dd", "if=/dev/zero", f"of={name}", "bs=1M",
-                      "count=8192", "status=none"], check=True),
+                      "count=62464", "status=none"], check=True),
                 call(["mkswap", name], check=True),
                 call(["sudo", "-n", "swapon", name], check=True),
             ])
@@ -46,7 +53,7 @@ class ReplayRunnerCapacity(unittest.TestCase):
         gib = runner_swap.GIB
         with TemporaryDirectory() as tmp, \
                 patch.object(runner_swap, "memory_info", return_value={"SwapFree": 0}), \
-                patch.object(runner_swap.shutil, "disk_usage", return_value=MagicMock(free=10 * gib)), \
+                patch.object(runner_swap.shutil, "disk_usage", return_value=MagicMock(free=80 * gib)), \
                 patch.object(runner_swap.subprocess, "run",
                              side_effect=[None, None, subprocess.CalledProcessError(1, "swapon")]):
             with self.assertRaises(subprocess.CalledProcessError):
@@ -57,7 +64,7 @@ class ReplayRunnerCapacity(unittest.TestCase):
         gib = runner_swap.GIB
         with TemporaryDirectory() as tmp, \
                 patch.object(runner_swap, "memory_info", return_value={"SwapFree": 0}), \
-                patch.object(runner_swap.shutil, "disk_usage", return_value=MagicMock(free=10 * gib)), \
+                patch.object(runner_swap.shutil, "disk_usage", return_value=MagicMock(free=80 * gib)), \
                 patch.object(runner_swap.subprocess, "run"):
             with self.assertRaisesRegex(ValueError, "after provisioning"):
                 runner_swap.provision(tmp)

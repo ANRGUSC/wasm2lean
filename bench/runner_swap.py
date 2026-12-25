@@ -1,7 +1,8 @@
 """Provision disk-backed memory headroom on a disposable Linux CI runner.
 
-The canonical replay has reached 15.5 GB RSS immediately before a hosted
-runner shutdown. This is an operational mitigation, not a proof result.
+The canonical replay exhausted almost all 12 GiB of swap as well as
+physical memory before the hosted runner shut down (exit 143).
+This is an operational mitigation, not a proof result.
 Do not run this on a shared or persistent machine.
 """
 import argparse
@@ -13,9 +14,9 @@ import os
 
 MIB = 1 << 20
 GIB = 1 << 30
-TARGET = 12 * GIB
-MINIMUM = 4 * GIB
-DISK_RESERVE = 2 * GIB
+TARGET = 64 * GIB
+MINIMUM = 48 * GIB
+DISK_RESERVE = 8 * GIB
 
 
 def memory_info():
@@ -31,14 +32,16 @@ def memory_info():
 
 
 def additional_swap(free_disk, free_swap):
-    """Target 12 GiB free swap; retain 2 GiB disk and require at least 4 GiB."""
+    """Target 64 GiB free swap; retain 8 GiB disk and require 48 GiB."""
     if min(free_disk, free_swap) < 0:
         raise ValueError("invalid capacity")
+    # A swapfile has metadata pages, so reserve one MiB of additional
+    # file capacity when provisioning to avoid a threshold rounding failure.
     needed = max(0, TARGET - free_swap)
     available = max(0, free_disk - DISK_RESERVE)
     size = min(needed, available) // MIB * MIB
-    if free_swap + size < MINIMUM:
-        raise ValueError("runner lacks disk headroom for at least 4 GiB free swap")
+    if free_swap < MINIMUM and free_swap + size < MINIMUM + MIB:
+        raise ValueError("runner lacks disk headroom for at least 48 GiB free swap")
     return size
 
 

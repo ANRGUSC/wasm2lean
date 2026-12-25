@@ -258,6 +258,44 @@ def link_and_check(mods, outdir, ns, jobs=1, timeout=3600, tamper=None, static_t
     return res
 
 
+def prove_valid(ns, n, closed, out, timeout):
+    """`ns.valid`: every instance runs a valid module; `ns.typed`: the layout fits their types; `ns.sound`
+    and `ns.call_sound`: neither instantiation nor a well-typed call ever gives `invalid`.  Returns
+    'proved' or why not."""
+    from . import check as C, replay
+    L = ns + '.layout'
+    ks = range(n)
+    pre = ('{σ : Type} (ext : Nat → Host σ)' if closed else
+           '{σ : Type} {J : σ → Prop} {ext : Nat → Host σ} (he : Link.ExtTyped %s J ext)' % L)
+    J = '(fun _ => True)' if closed else 'J'
+    he = '(Link.ExtTyped.of_closed (by kernel_rfl))' if closed else 'he'
+    src = 'import %s\nopen Wasm2Lean\nset_option maxRecDepth 1000000\n\n' % ns
+    for k in ks:
+        src += 'theorem %s.i%d_valid : validate %s.i%d.mod = .ok () := by kernel_rfl\n' % (ns, k, ns, k)
+    src += ('\n/-- every instance runs a valid module -/\ntheorem %s.valid : ∀ it ∈ %s.insts, validate it.mod = .ok () := by\n  intro it h\n'
+            '  simp only [%s, %s.insts, List.mem_cons, List.not_mem_nil, or_false] at h\n  rcases h with %s\n%s\n' % (
+                ns, L, L, ns, ' | '.join(['rfl'] * n), ''.join('  · exact %s.i%d_valid\n' % (ns, k) for k in ks)))
+    src += ('/-- imports are bound to functions of their types, and globals have the declared types -/\n'
+            'theorem %s.typed : Link.typed %s = true := by kernel_rfl\n\n' % (ns, L))
+    src += ('/-- Instantiating the program never gives `invalid`%s. -/\n'
+            'theorem %s.sound %s (fuel : Nat) (hs : σ)%s : Link.PGood %s %s [] (Link.instantiate %s ext fuel hs) :=\n'
+            '  Link.instantiate_sound %s.typed %s.valid %s fuel hs %s\n\n' % (
+                '' if closed else ', if the outside answers with values of the declared types',
+                ns, pre, '' if closed else ' (hj : J hs)', L, J, L, ns, ns, he, 'trivial' if closed else 'hj'))
+    src += ('/-- Nor does a call with arguments of its types, from the state instantiation or an earlier call left. -/\n'
+            'theorem %s.call_sound %s (fuel i f : Nat) {it : Link.Inst} (hi : %s.insts[i]? = some it) {ft : FuncType}\n'
+            '    (hf : it.mod.funcType f = some ft) {args : List Value} (ha : args.map Sound.tyOf = ft.params) {ps : Link.PState σ}\n'
+            '    (hp : Link.PInv %s %s ps) : Link.PGood %s %s ft.results (Link.call %s.insts ext fuel i f args ps) :=\n'
+            '  Link.call_sound %s.typed %s.valid %s fuel i f hi hf ha hp\n' % (ns, pre, L, L, J, L, J, L, ns, ns, he))
+    with open(os.path.join(out, ns + '_valid.lean'), 'w', encoding='utf-8') as f:
+        f.write(src)
+    r = replay.check_theorems(src.encode('utf-8'), [ns + x for x in ('.valid', '.typed', '.sound', '.call_sound')],
+                              C.LIB + os.pathsep + os.path.abspath(out), timeout)
+    if r['timed_out']:
+        return 'Lean was stopped after %d s' % timeout
+    return 'proved' if r['rc'] == 0 and ': error' not in r['out'] else 'Lean did not accept it: ' + r['out'][:600]
+
+
 def main(argv):
     import argparse
     ap = argparse.ArgumentParser(prog='wasm2lean link', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -266,6 +304,8 @@ def main(argv):
     ap.add_argument('--name', default=None, help='namespace of the link file (default: Link_<last module name>)')
     ap.add_argument('-j', '--jobs', type=int, default=2)
     ap.add_argument('--timeout', type=int, default=3600)
+    ap.add_argument('--valid', action='store_true', help='also prove that every module is valid and that the program '
+                    'therefore never reaches the outcome `invalid` (NAME.valid, NAME.sound, NAME.call_sound)')
     ap.add_argument('--no-check', action='store_true', help='only write the Lean files')
     ap.add_argument('--import-prefix', default='', help="with --no-check: prefix of the Lean module names of the lifted files, "
                     "when the output directory is inside a Lean library (`Showcase.` for lean/Showcase)")
@@ -303,7 +343,14 @@ def main(argv):
     if lk['ok']:
         print('link certificate %s: checked by the kernel, %d theorems, axioms %s (%.0f s in all)' % (
             os.path.join(a.out, ns + '.lean'), lk['theorems'], lk['audit']['axioms'], time.time() - t0))
-        return 0 if all(m['cert'] for m in res['modules']) else 1
+        ok = all(m['cert'] for m in res['modules'])
+        if a.valid:
+            closed = all(t[0] != 'ext' for it in lay['insts'] for t in it['funcs'])
+            v = prove_valid(ns, len(lay['insts']), closed, a.out, a.timeout)
+            print('validation: ' + ('%s.valid, %s.sound and %s.call_sound proved: never `invalid`%s (%s_valid.lean)' % (
+                ns, ns, ns, '' if closed else ', given a well-typed outside', ns) if v == 'proved' else 'NOT proved: ' + v))
+            ok = ok and v == 'proved'
+        return 0 if ok else 1
     print('link certificate REJECTED')
     print(lk['out'][-2000:])
     return 1

@@ -57,11 +57,36 @@ class CommandLine(unittest.TestCase):
         head = b'\x00asm\x01\x00\x00\x00'
         args = ['check', self.wasm, '-d', self.tmp, '--valid', '--report', self.report]
         self.wasm.write_bytes(head + code % b'\x05\x01\x01f\x00\x00')
-        self.assertIn('Example.valid proved in the kernel', self.cli(*args))
+        self.assertIn('Example.valid proved in the kernel, and Example.sound', self.cli(*args))
         self.assertEqual(json.loads(self.report.read_text())['check']['valid'], 'proved')
         self.wasm.write_bytes(head + code % b'\x09\x02\x01f\x00\x00\x01f\x00\x00')
         self.assertIn('NOT proved: invalid duplicate export name', self.cli(*args, code=1))
         self.assertEqual(json.loads(self.report.read_text())['check']['valid'], 'invalid duplicate export name')
+
+    def test_soundness_of_a_linked_program(self):
+        """`link --valid`: both modules valid, the layout typed, and the program never `invalid`"""
+        head = b'\x00asm\x01\x00\x00\x00'
+        a, b = Path(self.tmp) / 'a.wasm', Path(self.tmp) / 'b.wasm'
+        a.write_bytes(head + b'\x01\x05\x01\x60\x00\x01\x7f' b'\x03\x02\x01\x00' b'\x07\x05\x01\x01f\x00\x00' b'\x0a\x06\x01\x04\x00\x41\x2a\x0b')
+        b.write_bytes(head + b'\x01\x05\x01\x60\x00\x01\x7f' b'\x02\x07\x01\x01a\x01f\x00\x00' b'\x03\x02\x01\x00' b'\x07\x05\x01\x01g\x00\x01'
+                      b'\x0a\x06\x01\x04\x00\x10\x00\x0b')
+        out = self.cli('link', 'a=%s' % a, 'b=%s' % b, '-o', self.tmp, '--name', 'Prog', '--valid')
+        self.assertIn('Prog.sound and Prog.call_sound proved: never `invalid` (Prog_valid.lean)', out)
+
+    def test_extended_constants_at_start_up(self):
+        """globals and a data segment whose initial value is an expression: (i64.add 40 2), (i32.mul 6 7),
+        offset (i32.add 100 4).  The runner once started them all at an `i32` 0"""
+        runner = ROOT / 'lean/.lake/build/bin/w2lrun'
+        if not runner.exists():
+            self.skipTest('the batch runner is not built')
+        self.wasm.write_bytes(bytes.fromhex(
+                '0061736d010000000109026000017e6000017f03040300010105030100010611027e00422842027c0b7f00410641076c'
+                '0b070d030167000001680001016400020a1403040023000b040023010b080041e8002d00000b0b0b010041e40041046a'
+                '0b012a000e046e616d65070702000167010168'))
+        vectors = Path(self.tmp) / 'v.txt'
+        vectors.write_text('g||\nh||\nd||\n')
+        r = subprocess.run([str(runner), str(self.wasm), str(vectors)], capture_output=True, text=True)
+        self.assertEqual([l.split('|')[0] for l in r.stdout.splitlines()], ['ok i64:42', 'ok i32:42', 'ok i32:42'])
 
     def test_ready_schedule_preserves_exact_sources_and_verdict(self):
         wat = self.wasm.with_suffix('.wat')

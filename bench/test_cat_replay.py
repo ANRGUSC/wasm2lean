@@ -5,6 +5,7 @@ from pathlib import Path
 import json
 import re
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 import unittest
@@ -13,6 +14,13 @@ HERE = Path(__file__).resolve().parent / "adopt-cat"
 spec = spec_from_file_location("canonical_replay", HERE / "replay.py")
 replay = module_from_spec(spec)
 spec.loader.exec_module(replay)
+handoff_spec = spec_from_file_location("canonical_handoff", HERE / "final_handoff.py")
+handoff = module_from_spec(handoff_spec)
+with patch.dict(sys.modules, {"replay": replay}):
+    handoff_spec.loader.exec_module(handoff)
+data_spec = spec_from_file_location("locale_data_order", HERE / "guest_locale660_data_order.py")
+locale_data_order = module_from_spec(data_spec)
+data_spec.loader.exec_module(locale_data_order)
 
 
 class Replay(unittest.TestCase):
@@ -25,6 +33,289 @@ class Replay(unittest.TestCase):
         self.assertTrue(set(modules) <= set(namespaces))
         for name in replay.REQUIRED:
             self.assertIn(name.split(".")[0], namespaces)
+
+    def test_final_verdict_requires_kernel_theorem_and_independent_replay(self):
+        audit = "w2l_audit theorems=2 axioms=[propext, Classical.choice, Quot.sound] decode_axioms=[]\n"
+        line = "'CatCanonicalCat.io' depends on axioms: [propext, Classical.choice, Quot.sound]\n"
+        contract = line.replace("CatCanonicalCat.io", "CatCanonicalCat.io_contract")
+        log = line + contract + audit
+        self.assertEqual(replay.final_audit(log)["theorems"], 2)
+        for bad in (audit, line + audit, contract + audit, log + line,
+                    log.replace("CatCanonicalCat.io", "CatCanonicalCat.localeResult"),
+                    log.replace("Quot.sound", "sorryAx"), log + audit,
+                    log.replace("theorems=2", "theorems=0"), log.replace("theorems=2", "theorems=1")):
+            with self.assertRaises(ValueError):
+                replay.final_audit(bad)
+        good = dict(module="CatCanonicalCat", ok=True, rc=0,
+                    namespace_theorems={"CatCanonicalCat": 2}, declarations=100)
+        self.assertEqual(replay.final_independent([good], 2), [good])
+        for invalid_count in (0, 1, True, "2"):
+            with self.assertRaises(ValueError):
+                replay.final_independent([dict(good, namespace_theorems={"CatCanonicalCat": invalid_count})], invalid_count)
+        for bad in ([], [{}], [good, good], [None],
+                    [dict(good, ok=False)], [dict(good, rc=True)],
+                    [dict(good, module="CatReplay")],
+                    [dict(good, namespace_theorems={"CatCanonicalCat": 1})],
+                    [dict(good, declarations=1)]):
+            with self.assertRaises(ValueError):
+                replay.final_independent(bad, 2)
+
+    def test_final_independent_uses_work_filesystem_and_fresh_result(self):
+        good = dict(module="CatCanonicalCat", ok=True, rc=0,
+                    namespace_theorems={"CatCanonicalCat": 2}, declarations=100)
+        with TemporaryDirectory(prefix="chosen work ") as tmp:
+            work = Path(tmp).resolve()
+            (work / "candidate").mkdir()
+            (work / "lift").mkdir()
+            result = work / "candidate/nanoda.json"
+
+            def checker(command, *, cwd, env, check):
+                self.assertEqual(cwd, replay.ROOT)
+                self.assertTrue(check)
+                self.assertEqual(env["TMPDIR"], str(work))
+                self.assertEqual(command, [sys.executable, str(replay.ROOT / "bench/nanoda.py"),
+                                           "CatCanonicalCat", "--build-dir", str(work / "lift"),
+                                           "--threads", "1", "--stack-mib", "4096",
+                                           "--name", str(work / "candidate"),
+                                           "--namespace-count", "CatCanonicalCat=2"])
+                result.write_text(json.dumps([good]))
+
+            with patch.object(replay.subprocess, "run", side_effect=checker) as run:
+                self.assertEqual(replay.replay_final_independent(work, 2), [good])
+                run.assert_called_once()
+                with self.assertRaisesRegex(ValueError, "stale final independent replay result"):
+                    replay.replay_final_independent(work, 2)
+                run.assert_called_once()
+            result.unlink()
+            with patch.object(replay.subprocess, "run",
+                              side_effect=subprocess.CalledProcessError(1, ["nanoda_bin"])):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    replay.replay_final_independent(work, 2)
+            with patch.object(replay.subprocess, "run"):
+                with self.assertRaises(FileNotFoundError):
+                    replay.replay_final_independent(work, 2)
+
+    def test_two_runner_handoff_rejects_changed_inputs_and_partial_verdicts(self):
+        with TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            candidate = work / "candidate"
+            candidate.mkdir()
+            (work / "lift").mkdir()
+            wasm = work / "canonical.wasm"
+            wasm.write_bytes(b"fixture")
+            raw = sha256(b"fixture").hexdigest()
+            source = replay.final_source((HERE / "final-cat.lean.in").read_bytes())
+            (candidate / "CatCanonicalCat.lean").write_bytes(source)
+            line = "'CatCanonicalCat.io' depends on axioms: [propext, Classical.choice, Quot.sound]\n"
+            log = line + line.replace(".io'", ".io_contract'") + (
+                "w2l_audit theorems=2 axioms=[propext, Classical.choice, Quot.sound] decode_axioms=[]\n")
+            (candidate / "CatCanonicalCat.log").write_text(log)
+            lift = dict(input_identity=dict(raw_sha256=raw, certified_bytes_sha256=raw),
+                        check=dict(certified=True, scope=replay.SCOPE), claim_sha256="a" * 64)
+            (work / "lift/lift.json").write_text(json.dumps(lift))
+            prefix = work / "lift/prefix.json"
+            prefix.write_text("{}")
+            source_hash = sha256(source).hexdigest()
+            kernel = dict(revision="b" * 40, raw_sha256=raw, theorem="CatCanonicalCat.io",
+                          source_sha256=source_hash, kernel=replay.final_audit(log),
+                          kernel_whole_guest_proved=True, whole_guest_proved=False,
+                          lift_claim_sha256=lift["claim_sha256"],
+                          prefix_receipt_sha256=handoff.digest(prefix),
+                          candidate_sources={"CatCanonicalCat.lean": source_hash})
+            (candidate / "final-kernel.json").write_text(json.dumps(kernel))
+            exp = candidate / "CatCanonicalCat.export"
+            result = candidate / "final-receipt.json"
+            row = dict(module="CatCanonicalCat", namespace_theorems={"CatCanonicalCat": 2},
+                       export_bytes=5, t_export=1.0)
+
+            def export(ns, output, counts, *, build_dir):
+                self.assertEqual((ns, counts, build_dir),
+                                 ("CatCanonicalCat", {"CatCanonicalCat": 2}, work / "lift"))
+                output.write_bytes(b"proof")
+                return row
+
+            with patch.object(replay, "DIGEST", raw), patch.object(handoff, "revision", return_value="b" * 40), \
+                    patch.object(handoff.nanoda, "export_module", side_effect=export), \
+                    patch.object(handoff.nanoda, "check_export") as checker:
+                with patch.object(handoff.nanoda, "export_module",
+                                  return_value=dict(row, error="export failed", ok=False)):
+                    with self.assertRaisesRegex(ValueError, "export failed"):
+                        handoff.prepare(work, wasm)
+                self.assertFalse((candidate / "final-export.json").exists())
+                manifest = handoff.prepare(work, wasm)
+                self.assertFalse(result.exists())
+                with self.assertRaisesRegex(ValueError, "stale"):
+                    handoff.prepare(work, wasm)
+                with self.assertRaisesRegex(ValueError, "manifest digest"):
+                    handoff.finish(work, wasm, "0" * 64)
+                # Each file in the handoff is independently hash-bound.
+                for name in handoff.FILES:
+                    path = work / name
+                    original = path.read_bytes()
+                    path.write_bytes(original + b"x")
+                    with self.assertRaisesRegex(ValueError, "file digest"):
+                        handoff.finish(work, wasm, manifest)
+                    path.write_bytes(original)
+                with patch.object(handoff, "revision", return_value="c" * 40):
+                    with self.assertRaisesRegex(ValueError, "exact revision"):
+                        handoff.finish(work, wasm, manifest)
+                wasm.write_bytes(b"wrong")
+                with self.assertRaisesRegex(ValueError, "exact revision"):
+                    handoff.finish(work, wasm, manifest)
+                wasm.write_bytes(b"fixture")
+                # Even a newly hashed manifest cannot change the checked theorem count.
+                manifest_path = candidate / "final-export.json"
+                original = manifest_path.read_bytes()
+                changed = json.loads(original)
+                changed["export"]["namespace_theorems"] = {"CatCanonicalCat": 1}
+                manifest_path.write_text(json.dumps(changed))
+                with self.assertRaisesRegex(ValueError, "metadata"):
+                    handoff.finish(work, wasm, handoff.digest(manifest_path))
+                manifest_path.write_bytes(original)
+                checker.assert_not_called()
+                self.assertFalse(result.exists())
+                # A failed real checker invocation may produce diagnostics, never a positive receipt.
+                checker.return_value = dict(row, ok=False, rc=-6)
+                with self.assertRaisesRegex(ValueError, "independent"):
+                    handoff.finish(work, wasm, manifest)
+                self.assertFalse(result.exists())
+                with self.assertRaisesRegex(ValueError, "stale"):
+                    handoff.finish(work, wasm, manifest)
+                (candidate / "nanoda.json").unlink()
+                checker.return_value = dict(row, ok=True, rc=0, declarations=100)
+                handoff.finish(work, wasm, manifest)
+                self.assertEqual(checker.call_args.args[:3], (exp, row, 2))
+                self.assertEqual(checker.call_args.kwargs, {"stack_mib": 4096, "progress_seconds": 60})
+                final = json.loads(result.read_text())
+                self.assertIs(final["whole_guest_proved"], True)
+                self.assertEqual(final["export_sha256"], handoff.digest(exp))
+                self.assertEqual(final["export_manifest_sha256"], manifest)
+                self.assertEqual(final["nanoda"], [checker.return_value])
+                self.assertIs(json.loads((candidate / "final-kernel.json").read_text())["whole_guest_proved"], False)
+
+    def test_final_source_checks_exact_contract_before_audit(self):
+        template = (HERE / "final-cat.lean.in").read_bytes()
+        rendered = replay.final_source(template).decode()
+        self.assertEqual(rendered.count("#w2l_audit CatCanonicalCat"), 1)
+        self.assertIn("let some (.thmInfo _) := (← getEnv).checked.get.find? `CatCanonicalCat.io", rendered)
+        self.assertIn("theorem io_contract : ∀ (strict : Bool) (nan : NanChoice) (stdin : List UInt8)", rendered)
+        self.assertIn("⟨{catInitial stdin with stdin := [], stdout := stdin}, events⟩", rendered)
+        self.assertIn("@CatCanonicalCat.io", rendered)
+        self.assertLess(rendered.index("theorem io_contract"), rendered.index("#w2l_audit CatCanonicalCat"))
+        for bad in (b"", template + b"\n", template + b"#w2l_audit CatCanonicalCat\n"):
+            with self.assertRaises(ValueError):
+                replay.final_source(bad)
+
+    def test_final_replay_consumes_actual_data_without_redundant_wrappers(self):
+        template = (HERE / "final-cat.lean.in").read_bytes()
+        rendered = replay.final_source(template).decode()
+        imports = set(re.findall(r"^import (\w+)$", rendered, re.M))
+        self.assertEqual(imports, {"CatLocale660Data", "CatLocale660DataBridge"})
+        self.assertIn("have data : CatGrowingCheckpoint.Checked 65536 CatLocale660Paths.t0", rendered)
+        self.assertIn("CatLocale660Paths.state0 (1703936, CatLocale660SparseParts.source) :=", rendered)
+        self.assertIn("CatLocale660Data.verified", rendered)
+        self.assertIn("CatLocale660DataBridge.withData strict nan stdin data budget enough", rendered)
+        hosted = (HERE / "check-locale660-hosted.sh").read_text()
+        self.assertNotIn("CatLocale660FinalProjection", hosted)
+        self.assertIn("lean -j 1 -o CatCanonicalCat.olean CatCanonicalCat.lean", hosted)
+        candidate = (HERE / "check-locale660-candidate.sh").read_text()
+        self.assertIn("check CatLocale660Data\n  check CatLocale660", candidate)
+        self.assertIn("('run0','run_model','run_stable')", candidate)
+        self.assertLess(candidate.index("locale660-projection-modules.txt"),
+                        candidate.index("check CatLocale660Data\n"))
+
+    def test_sparse_projection_manifest_precedes_actual_data(self):
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            data = out / "CatLocale660DataPart0.lean"
+            data.write_text("def state42 : Snapshot.State := (1703936,[(1047928,9,0xff0000000000006e65)])\n"
+                            "theorem original_validation : True := trivial\n")
+            (out / "CatLocale660Data.lean").write_text("def finalState : Snapshot.State := state42\n")
+            subprocess.run([sys.executable, str(HERE / "guest_locale660_projection.py"), str(out)],
+                           check=True, capture_output=True)
+            self.assertTrue(data.read_text().startswith("import CatLocale660SparseParts\n"))
+            self.assertIn("def state42 : Snapshot.State := (1703936,CatLocale660SparseParts.source)",
+                          data.read_text())
+            self.assertIn("theorem original_validation : True := trivial", data.read_text())
+            modules = (out / "locale660-projection-modules.txt").read_text().splitlines()
+            self.assertEqual(len(modules), len(set(modules)))
+            self.assertEqual(set(modules), {p.stem for p in out.glob("CatLocale660Sparse*.lean")})
+            self.assertEqual(modules[-1], "CatLocale660SparseProjection")
+            for i, mod in enumerate(modules):
+                source = (out / (mod + ".lean")).read_text()
+                for dep in re.findall(r"^import (CatLocale660Sparse\w+)$", source, re.M):
+                    self.assertIn(dep, modules[:i])
+            self.assertFalse((out / "CatLocale660FinalProjection.lean").exists())
+            self.assertIn("theorem project (m : Mem) (h : Models m source.get) : Models m target.get",
+                          (out / "CatLocale660SparseProjection.lean").read_text())
+
+    def test_locale_data_manifest_checks_every_physical_predecessor(self):
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            names = ["CatLocale660DataPart0", "CatLocale660DataPart1Sub0",
+                     "CatLocale660DataPart1Sub1", "CatLocale660DataPart1",
+                     "CatLocale660DataPart2"]
+            previous = "CatLocale660Paths"
+            for name in names:
+                (out / (name + ".lean")).write_text(f"import {previous}\n")
+                previous = name
+            (out / "CatLocale660Data.lean").write_text(f"import {names[-1]}\n")
+            manifest = out / "CatLocale660DataOrder.txt"
+            with self.assertRaisesRegex(ValueError, "require Data order manifest"):
+                locale_data_order.data_order(out)
+            manifest.write_text("\n".join(names) + "\n")
+            self.assertEqual(locale_data_order.data_order(out), names)
+            for invalid in (names[:-1], names + [names[0]], [names[0], names[2], names[1], *names[3:]],
+                            names + ["CatLocale660DataPart02"], names + ["../CatLocale660DataPart3"]):
+                manifest.write_text("\n".join(invalid) + "\n")
+                with self.assertRaisesRegex(ValueError, "manifest"):
+                    locale_data_order.data_order(out)
+            manifest.write_text("\n".join(names) + "\n")
+            part = out / (names[2] + ".lean")
+            original = part.read_text()
+            part.write_text(f"import {names[0]}\n")
+            with self.assertRaisesRegex(ValueError, "predecessor"):
+                locale_data_order.data_order(out)
+            part.unlink()
+            with self.assertRaises(ValueError):
+                locale_data_order.data_order(out)
+            part.symlink_to(out / (names[1] + ".lean"))
+            with self.assertRaisesRegex(ValueError, "unexpected Data module"):
+                locale_data_order.data_order(out)
+            part.unlink()
+            part.write_text(original)
+            extra = out / "CatLocale660DataPart1Sub2.lean"
+            extra.write_text(f"import {names[2]}\n")
+            with self.assertRaisesRegex(ValueError, "manifest"):
+                locale_data_order.data_order(out)
+            extra.unlink()
+            bogus = out / "CatLocale660DataPartX.lean"
+            bogus.write_text("")
+            with self.assertRaisesRegex(ValueError, "unexpected Data module"):
+                locale_data_order.data_order(out)
+
+    def test_locale_legacy_unsplit_inventory_and_projection_submodule(self):
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            a,b = "CatLocale660DataPart0", "CatLocale660DataPart1"
+            (out / (a+".lean")).write_text("import CatLocale660Paths\n")
+            (out / (b+".lean")).write_text(f"import {a}\n")
+            (out / "CatLocale660Data.lean").write_text(f"import {b}\ndef finalState : Snapshot.State := state42\n")
+            self.assertEqual(locale_data_order.data_order(out), [a,b])
+            sub = b+"Sub0"
+            physical = out / (sub+".lean")
+            physical.write_text(f"import {a}\ndef state42 : Snapshot.State := "
+                                "(1703936,[(1047928,9,0xff0000000000006e65)])\n"
+                                "theorem original_validation : True := trivial\n")
+            (out / (b+".lean")).write_text(f"import {sub}\n")
+            (out / "CatLocale660DataOrder.txt").write_text(f"{a}\n{sub}\n{b}\n")
+            self.assertEqual(locale_data_order.data_order(out), [a,sub,b])
+            subprocess.run([sys.executable, str(HERE / "guest_locale660_projection.py"), str(out)],
+                           check=True, capture_output=True)
+            actual = physical.read_text()
+            self.assertIn("def state42 : Snapshot.State := (1703936,CatLocale660SparseParts.source)", actual)
+            self.assertIn("theorem original_validation : True := trivial", actual)
+            self.assertEqual(locale_data_order.data_order(out), [a,sub,b])
 
     @staticmethod
     def heap_fixture(directory):
@@ -41,10 +332,11 @@ class Replay(unittest.TestCase):
 
             def run(command, **opts):
                 if command[0] == replay.sys.executable:
-                    self.assertEqual(Path(command[1]), HERE / "generate-heap.py")
+                    self.assertIn(Path(command[1]), [HERE / name for name in ("generate-heap.py", "guest_trace_lean.py", "guest_format_lean.py", "guest_parse_matches_lean.py", "guest_command_data_lean.py", "guest_command_execution_lean.py")])
                     self.assertEqual(Path(command[2]), wasm)
                     self.assertTrue(opts["check"])
-                    self.heap_fixture(Path(command[3]))
+                    if not Path(command[3]).exists():
+                        self.heap_fixture(Path(command[3]))
                     return
                 source = (out / command[-1]).read_text()
                 log = "w2l_audit theorems=1 axioms=[] decode_axioms=[]\n" * source.count("#w2l_audit ")
@@ -58,6 +350,8 @@ class Replay(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "stale"):
                     replay.compile_sections(out, wasm)
             bundle = (out / "CatReplay.lean").read_text()
+            self.assertEqual(bundle.count("#w2l_audit Coreutils\n"), 1)
+            self.assertEqual(receipt["namespaces"]["Coreutils"]["theorems"], 1)
             self.assertEqual((out / "CatPathLift.lean").read_bytes(), supplemental)
             for name, deps in {**replay.HEAP_MODULES, **dict.fromkeys(replay.SUPPLEMENTAL, ())}.items():
                 filename = name + ".lean"
@@ -105,6 +399,73 @@ class Replay(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "missing generated dependency"):
                 replay.sources(directory)
 
+    def test_oversize_parser_calls_require_all_subtrees(self):
+        with TemporaryDirectory() as tmp:
+            directory = Path(tmp) / "generated"
+            self.heap_fixture(directory)
+            for i in (14, 16):
+                parent = f"CatParseMatchesProofPart{i}"
+                preceding = f"CatParseMatchesProofPart{i-1}"
+                chunks = tuple(f"{parent}Chunk{j}" for j in range(8))
+                self.assertEqual(replay.HEAP_MODULES[parent], chunks)
+                for chunk in chunks:
+                    if chunk == "CatParseMatchesProofPart14Chunk0":
+                        pieces = tuple(f"{chunk}Piece{k}" for k in range(4))
+                        self.assertEqual(replay.HEAP_MODULES[chunk], pieces)
+                        for piece in pieces:
+                            self.assertEqual(replay.HEAP_MODULES[piece], (preceding,))
+                    else:
+                        self.assertEqual(replay.HEAP_MODULES[chunk], (preceding,))
+                file = directory / f"{parent}.lean"
+                original = file.read_text()
+                file.write_text(original.replace(f"import {chunks[-1]}\n", ""))
+                with self.assertRaisesRegex(ValueError, "missing generated dependency"):
+                    replay.sources(directory)
+                file.write_text(original)
+                missing = directory / f"{chunks[-1]}.lean"
+                original = missing.read_text()
+                missing.unlink()
+                with self.assertRaisesRegex(ValueError, "missing or unexpected heap generator output"):
+                    replay.sources(directory)
+                missing.write_text(original)
+
+    def test_command_memory_generation_requires_all_parts_and_copy_proof(self):
+        with TemporaryDirectory() as tmp:
+            directory = Path(tmp) / "generated"
+            self.heap_fixture(directory)
+            for i in range(12):
+                part = f"CatCommandConstructionDataPart{i}"
+                deps = replay.HEAP_MODULES[part]
+                previous = "CatCommandConstructionPaths" if i == 0 else f"CatCommandConstructionDataPart{i-1}"
+                self.assertEqual(deps, (previous,) + (("CatCopyChunks",) if i == 7 else ()))
+            copy = directory / "CatCommandConstructionDataPart7.lean"
+            text = copy.read_text()
+            copy.write_text(text.replace("import CatCopyChunks\n", ""))
+            with self.assertRaisesRegex(ValueError, "missing generated dependency"):
+                replay.sources(directory)
+            copy.write_text(text)
+            final = directory / "CatCommandConstructionDataPart11.lean"
+            final.unlink()
+            with self.assertRaisesRegex(ValueError, "missing or unexpected heap generator output"):
+                replay.sources(directory)
+
+    def test_command_execution_requires_all_four_root_subtrees(self):
+        with TemporaryDirectory() as tmp:
+            directory = Path(tmp) / "generated"
+            self.heap_fixture(directory)
+            parent = "CatCommandExecutionProofPart19"
+            chunks = tuple(f"{parent}Chunk{j}" for j in range(4))
+            self.assertEqual(replay.HEAP_MODULES[parent], chunks)
+            file = directory / f"{parent}.lean"
+            original = file.read_text()
+            file.write_text(original.replace(f"import {chunks[-1]}\n", ""))
+            with self.assertRaisesRegex(ValueError, "missing generated dependency"):
+                replay.sources(directory)
+            file.write_text(original)
+            (directory / f"{chunks[-1]}.lean").unlink()
+            with self.assertRaisesRegex(ValueError, "missing or unexpected heap generator output"):
+                replay.sources(directory)
+
     def test_changed_generated_digest_rejected_before_lean(self):
         def changed(wasm, directory):
             self.heap_fixture(directory)
@@ -118,13 +479,27 @@ class Replay(unittest.TestCase):
             run.assert_not_called()
 
     def test_path_lift_preserves_original_entry(self):
-        # 662 void functions, each containing one nop. Exercise the actual
-        # lifter without the 1.2 MB adoption guest or optional tools.
-        raw = (bytes.fromhex("0061736d01000000 010401600000 0398059605") + bytes(662)
-               + bytes.fromhex("0ada149605") + 662 * bytes.fromhex("0300010b"))
+        # Cover the largest registered helper without relying on the real
+        # adoption binary. Each void function contains one nop.
+        def leb(n):
+            out = bytearray()
+            while n >= 128:
+                out.append((n & 127) | 128)
+                n >>= 7
+            out.append(n)
+            return bytes(out)
+        def section(tag, payload):
+            return bytes([tag]) + leb(len(payload)) + payload
+        count = 823
+        raw = (bytes.fromhex("0061736d01000000 010401600000")
+               + section(3, leb(count) + bytes(count))
+               + section(10, leb(count) + count * bytes.fromhex("0300010b")))
         self.assertEqual(replay.SUPPLEMENTAL, {
+            **{f"CatFormatLift{n}": (n, f"format{n}") for n in (43, 65, 81, 118, 128, 129, 137, 819)},
             "CatPathLift": (597, "path"), "CatLanguageLift": (661, "language"),
             "CatSearchLift": (86, "search"), "CatErrorLift": (637, "dropError"),
+            "CatParse455Lift": (455, "parse455"), "CatParse468Lift": (468, "parse468"),
+            **{f"CatEnvironmentLift{n}": (n, f"env{n}") for n in (147, 772, 795, 796, 797, 802)},
         })
         with TemporaryDirectory() as tmp, patch.object(replay, "DIGEST", sha256(raw).hexdigest()):
             wasm = Path(tmp) / "guest.wasm"
@@ -158,7 +533,8 @@ class Replay(unittest.TestCase):
                 replay.audit(bad, ["N"])
 
     def test_independent_failure_keeps_only_the_lean_receipt(self):
-        receipt = dict(whole_guest_proved=False, lift_audit={"theorems": 11}, namespaces={"Guest": {"theorems": 7}})
+        receipt = dict(whole_guest_proved=False, lift_audit={"theorems": 11},
+                       namespaces={"Coreutils": {"theorems": 15}, "Guest": {"theorems": 7}})
         with TemporaryDirectory() as tmp, patch.object(replay.subprocess, "run") as run:
             out = Path(tmp)
             run.side_effect = subprocess.CalledProcessError(-9, ["nanoda_bin"])
@@ -168,11 +544,11 @@ class Replay(unittest.TestCase):
             self.assertFalse((out / "sections.json").exists())
             run.side_effect = None
             ok = dict(module="CatReplay", ok=True, rc=0, declarations=100,
-                      namespace_theorems={"Coreutils": 11, "Guest": 7})
+                      namespace_theorems={"Coreutils": 15, "Guest": 7})
             for rows in ([], [ok, ok], [dict(ok, module="Other")], [dict(ok, rc=-9)],
-                         [dict(ok, declarations=17)], [dict(ok, ok=False)],
+                         [dict(ok, declarations=21)], [dict(ok, ok=False)],
                          [dict(ok, namespace_theorems={"Guest": 7})],
-                         [dict(ok, namespace_theorems={"Coreutils": 11, "Guest": 6})]):
+                         [dict(ok, namespace_theorems={"Coreutils": 11, "Guest": 7})]):
                 (out / "nanoda.json").write_text(json.dumps(rows))
                 with self.assertRaises(ValueError):
                     replay.finish_replay(out, receipt, True)
@@ -180,10 +556,20 @@ class Replay(unittest.TestCase):
             (out / "nanoda.json").write_text(json.dumps([ok]))
             replay.finish_replay(out, receipt, True)
             self.assertEqual(run.call_args.args[0][-4:],
-                             ["--namespace-count", "Coreutils=11", "--namespace-count", "Guest=7"])
+                             ["--namespace-count", "Coreutils=15", "--namespace-count", "Guest=7"])
             self.assertEqual(json.loads((out / "sections.json").read_text()),
                              dict(receipt, nanoda=[ok]))
             self.assertNotIn("nanoda", json.loads((out / "lean-sections.json").read_text()))
+
+    def test_bundle_must_include_original_lift(self):
+        receipt = dict(lift_audit={"theorems": 11}, whole_guest_proved=False)
+        with TemporaryDirectory() as tmp, patch.object(replay.subprocess, "run") as run:
+            out = Path(tmp)
+            for namespaces in ({}, {"Coreutils": {"theorems": 10}}):
+                with self.assertRaisesRegex(ValueError, "original lift"):
+                    replay.finish_replay(out, dict(receipt, namespaces=namespaces), True)
+            run.assert_not_called()
+            self.assertFalse((out / "lean-sections.json").exists())
 
     def test_incomplete_lift(self):
         identity = dict(raw_sha256=replay.DIGEST, certified_bytes_sha256=replay.DIGEST)

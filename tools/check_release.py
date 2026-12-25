@@ -3,6 +3,8 @@ import argparse
 from hashlib import sha256
 import json
 import os
+import re
+import runpy
 from pathlib import Path
 import subprocess
 import sys
@@ -15,7 +17,7 @@ from wasm2lean.runtime import _fingerprint
 
 EXAMPLE = 'ccf59f0f7a7625ee380ed228905aadfa11072ac14cea1c53d1e7f3953d4d48c6'
 CAT = '316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0'
-THEOREM = 'CatCanonical.copies_stdin'
+THEOREM = 'CatCanonicalCat.io'
 # Fill this only after reviewing the exact theorem statement and its host assumptions.
 REVIEWED_CAT_SOURCE = None
 
@@ -24,12 +26,19 @@ def digest(file):
     return sha256(file.read_bytes()).hexdigest()
 
 
+def cat_source_digest():
+    """Hash the exact rendered final theorem and independent contract assertion."""
+    here = ROOT / 'bench/adopt-cat'
+    replay = runpy.run_path(str(here / 'replay.py'))
+    return sha256(replay['final_source']((here / 'final-cat.lean.in').read_bytes())).hexdigest()
+
+
 def prerequisites(version, wasm):
     failures = []
     if version != '0.3.0':
         failures.append(f'expected final version 0.3.0, found {version}')
-    proof = ROOT / 'bench/adopt-cat/CatCanonical.lean'
-    if not REVIEWED_CAT_SOURCE or not proof.is_file() or digest(proof) != REVIEWED_CAT_SOURCE:
+    proof = ROOT / 'bench/adopt-cat/final-cat.lean.in'
+    if not REVIEWED_CAT_SOURCE or not proof.is_file() or cat_source_digest() != REVIEWED_CAT_SOURCE:
         failures.append(f'no matching reviewed source for {THEOREM}')
     if not wasm or not wasm.is_file() or digest(wasm) != CAT:
         failures.append(f'provide --cat with canonical Wasm SHA-256 {CAT}')
@@ -37,19 +46,36 @@ def prerequisites(version, wasm):
 
 
 def check_guest(receipt, revision):
-    require(receipt['revision'] == revision and receipt['raw_sha256'] == CAT,
+    require(receipt.get('revision') == revision and receipt.get('raw_sha256') == CAT,
             'guest replay used a different revision or input')
-    require(receipt['whole_guest_proved'] is True and THEOREM in receipt['checked_names']
-            and REVIEWED_CAT_SOURCE and receipt['source_sha256']['CatCanonical.lean'] == REVIEWED_CAT_SOURCE,
+    require(receipt.get('whole_guest_proved') is True
+            and receipt.get('kernel_whole_guest_proved') is True
+            and receipt.get('theorem') == THEOREM
+            and REVIEWED_CAT_SOURCE and receipt.get('source_sha256') == REVIEWED_CAT_SOURCE,
             'missing reviewed whole-guest proof')
-    counts = {'Coreutils': receipt['lift_audit']['theorems']}
-    counts.update({ns: row['theorems'] for ns, row in receipt['namespaces'].items()})
-    require('CatCanonical' in counts and all(type(n) is int and n > 0 for n in counts.values()),
-            'missing Lean namespace audit')
-    row, = receipt['nanoda']
-    require(row['module'] == 'CatReplay' and row['ok'] is True and type(row['rc']) is int and row['rc'] == 0
-            and type(row['declarations']) is int and row['declarations'] >= sum(counts.values())
-            and row['namespace_theorems'] == counts, 'incomplete independent replay')
+    sources = receipt.get('candidate_sources')
+    require(isinstance(sources, dict) and sources.get('CatCanonicalCat.lean') == REVIEWED_CAT_SOURCE
+            and all(isinstance(v, str) and re.fullmatch(r'[0-9a-f]{64}', v) for v in sources.values())
+            and isinstance(receipt.get('lift_claim_sha256'), str)
+            and re.fullmatch(r'[0-9a-f]{64}', receipt['lift_claim_sha256'])
+            and isinstance(receipt.get('prefix_receipt_sha256'), str)
+            and re.fullmatch(r'[0-9a-f]{64}', receipt['prefix_receipt_sha256']),
+            'missing final proof and input claim digests')
+    kernel = receipt.get('kernel')
+    require(isinstance(kernel, dict) and type(kernel.get('theorems')) is int
+            and kernel['theorems'] >= 2 and isinstance(kernel.get('axioms'), list)
+            and all(isinstance(a, str) and a in ('propext', 'Classical.choice', 'Quot.sound')
+                    for a in kernel['axioms']), 'missing or nonstandard Lean namespace audit')
+    count = kernel['theorems']
+    rows = receipt.get('nanoda')
+    require(isinstance(rows, list) and len(rows) == 1 and isinstance(rows[0], dict),
+            'missing independent replay')
+    row = rows[0]
+    require(row.get('module') == 'CatCanonicalCat' and row.get('ok') is True
+            and type(row.get('rc')) is int and row['rc'] == 0
+            and type(row.get('declarations')) is int and row['declarations'] >= count
+            and row.get('namespace_theorems') == {'CatCanonicalCat': count},
+            'incomplete independent replay')
 
 
 def install(out, report):
@@ -102,10 +128,9 @@ def check(out, package_only, wasm):
     require(report['version'] == __version__, 'checkout and wheel versions differ')
     result = dict(build=report, install=install(out, report), mode='package-only')
     if not package_only:
-        replay = ROOT / 'bench/adopt-cat/replay.py'
-        subprocess.run([sys.executable, str(replay), str(wasm), str(out / 'cat'), '--independent'],
-                       cwd=ROOT, check=True)
-        receipt = json.loads((out / 'cat/sections.json').read_text())
+        replay = ROOT / 'bench/adopt-cat/check-locale660-hosted.sh'
+        subprocess.run(['sh', str(replay), str(wasm), str(out / 'cat')], cwd=ROOT, check=True)
+        receipt = json.loads((out / 'cat/candidate/final-receipt.json').read_text())
         check_guest(receipt, report['revision'])
         result.update(mode='production-preflight', guest=receipt)
     require(git('rev-parse', 'HEAD').decode().strip() == report['revision']

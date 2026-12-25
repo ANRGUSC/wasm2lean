@@ -55,6 +55,187 @@ REQUIRED = [
     "CatHeap.copy",
     "CatCommand.conditional_command",
     "CatCommand.conditional_io",
+    "CatBudget.conditional_io",
+    "CatStartupHost.transfer",
+    "CatByteTrace.Path.sound",
+    "CatByteTrace.Path.preserve",
+    "CatFormatCopy.copy",
+    "CatFormatData.verified",
+    "CatFormatSeed.models",
+    "CatFormat.run0",
+    "CatFormat.run_model",
+    "CatFormat.run_stable",
+    "CatFormatTimeline.lookup",
+    "CatFormatTimeline.allocation11",
+    "CatFormatTimeline.enUS11",
+    "CatFormatTimeline.args11",
+    "CatFormatTimeline.layout10",
+    "CatLocaleEarly.formatCall",
+    "CatLocaleEarly.lookupCall",
+    "CatLocaleEarly.locale",
+    "CatParseActual.firstCall",
+    "CatParseActual.secondCall",
+    "CatParseActual.freeSecond",
+    "CatParseActual.staticSource",
+    "CatParseActual.savedArgs",
+    "CatLocaleMid.before660",
+    "CatLocaleMid.locale",
+    "CatLocaleTailMemory.verified",
+    "CatLocaleTailMemory.readback",
+    "CatLocaleTailCompose.derive",
+    "CatCampaign5.conditional_io",
+    "CatCampaign5.conditional_io_model",
+    "CatCampaign5.conditional_io_reduced",
+    "CatCampaign5Entry.conditional_io",
+    "CatLocaleTailSeed.assemble",
+    "CatLocaleTailSeed.project",
+    "CatLocaleTailSeed.preserve",
+    "CatCommandSeedParts.assemble",
+    "CatCommandEntryStatic.staticModel",
+    "CatCommandEntryStatic.lowModel",
+    "CatCommandEntryStatic.residualModel",
+    "CatCommandEntryStatic.parserColdFlag",
+    "CatCommandEntryStatic.parserBin",
+    "CatCommandParserSeed.setupFrame",
+    "CatCommandParserSeed.parserModel",
+    "CatCommandParserEntry.staticModel",
+    "CatCommandParserEntry.freshZero",
+    "CatCommandParserEntry.parser",
+    "CatCommandParserEntry.coldReadbacks",
+    "CatCommandParserEntry.nameHeader",
+    "CatCommandParserEntry.exitStatus",
+    "CatCommandParserEntry.writerFlag",
+    "CatCommandEntryStatic.nameHeader",
+    "CatCommandEntryStatic.exitStatus",
+    "CatCommandEntryStatic.writerFlag",
+    "CatCommandEntryStatic.tidPreserved",
+    "CatCommandTid.writerTid",
+    "CatCommandWriterEntry.tidEntry",
+    "CatCommandWriterEntry.writer",
+    "CatCommandModeledTransfer.dispatchModel",
+    "CatAppletCommandFacts.facts",
+    "CatCommandModeledTransfer.transfer",
+    "CatCommandEntryProof.entrySize",
+    "CatCommandEntryProof.seed",
+    "CatCommandEntryProof.execute",
+    "CatCommandEntryFrame.atEntry",
+    "CatCommandEntryFrame.frameOfCheck",
+    "CatSnapshotFilter.get",
+    "CatSnapshotFilter.project",
+    "CatSnapshotTreeFilter.get",
+    "CatSnapshotTreeFilter.project",
+    "CatCommandEntryFrame.tailFrame",
+    "CatCommandEntryFrame.dispatchFrame",
+    "CatCommandResidualFound.foundByte",
+    "CatCommandResidualFound.fieldByte",
+    "CatCommandResidualFound.argumentByte",
+    "CatLocale660Seed.modelsStatic",
+    "CatLocale660Seed.models",
+    "CatLocaleInputProof.size",
+    "CatLocaleInputProof.maximum",
+    "CatLocaleInputProof.entry",
+    "CatLocaleOutputProof.known",
+    "CatLocaleOutputProof.residual",
+    "CatLocaleExecutionBridge.derived",
+    "CatCampaign5FinalGlue.io",
+    "CatCommandStaticSeed.models",
+    "CatCommandParserStatic.models",
+    "CatCommandFdstat.stdout",
+    "CatCommandFdstat.call",
+    "CatCommandProbe.call",
+    "CatCopyChunks.readJoinTo",
+    "CatCopyChunks.applyCopy",
+    "CatCommandConstructionPaths.preserves_size",
+    "CatCommandConstructionData.verified",
+    "CatCommandExecution.run0",
+    "CatCommandExecution.run_model",
+    "CatCommandExecution.run_stable",
+    "CatCommandExecutionSupport.slot_7",
+    "CatCommandExecutionSupport.slot_99",
+    "CatCommandExecutionSupport.slot_269",
+    "CatCommandExecutionSupport.slot_270",
+    "CatCommandConstructionReadback.byteModel",
+    "CatCommandConstructionReadback.metadata",
+    "CatCommandConstructionReadback.callerFrame",
+    "CatCommandConstructionReadback.nameFrame",
+    "CatCommandConstructionReadback.oldVectorFrame",
+    "CatCommandConstructionReadback.staticFrame",
+    "CatCommandConstructionReadback.statusFrame",
+    "CatCommandConstructionReadback.stdinFlagFrame",
+    "CatCommandConstructionReadback.binFrame",
+    "CatCommandConstructionReadback.freshHeapFrame",
+    "CatCommandConstructionReadback.writer",
+    "CatStartupCopy.copy_matches",
+    "CatStartupCopy.Snapshot.sound",
+    "CatGrowingTrace.Snapshot.sound",
+    "CatGrowingTrace.Path.preserve",
+    "CatSnapshotCompact.compact_get",
+    "CatSnapshotCompactSplit.split_checked",
+    "CatSnapshotCompactSplit.filter_append_checked",
+    "CatGrowingCheckpoint.sound",
+    "CatZeroFrame.copied",
+    "CatZeroFound.zero",
+    "CatAppletObservation.extOutput",
+    "CatAppletPostMatches.layout",
+    "CatFoundName.nameBytes",
+    "CatAppletWriterFrame.preserved",
+    "CatParse.callHeap",
+    "CatParse.callStatic",
+    "CatParse.post",
+    "CatParse.frame",
+    "CatStartupTrace.Path.sound",
+    "CatStartupTrace.Snapshot.applyPath_sound",
+    "CatDropMatchesData.verified",
+    "CatDropMatches.run0",
+    "CatDropMatches.run_model",
+    "CatDropMatches.run_stable",
+    "CatParseMatchesPaths.preserves_size",
+    "CatParseMatchesData.verified",
+    "CatParseMatches.run0",
+    "CatParseMatches.run_model",
+    "CatParseMatches.run_stable",
+    "CatAppletParseWords.readback",
+    "CatAppletParseWords.parsedLayout",
+    "CatAppletParseFrame.writerFrame",
+    "CatAppletParseFrame.staticFrame",
+    "CatAppletParseReadback.seed",
+    "CatAppletParseReadback.extra",
+    "CatAppletParseReadback.layout",
+    "CatAppletReadbackWriter.writer",
+    "CatAppletReadbackWriter.exitStatus",
+    "CatAppletParseSetup.resultDescriptor",
+    "CatAppletParseSetup.nameMetadata",
+    "CatAppletParseSetup.parsedLayout",
+    "CatAppletParserBridge.callParser",
+    "CatAppletParserBridge.callCleanup",
+    "CatAppletParserBridge.to_preheader",
+    "CatAppletResidualFrame.residualOfCommand",
+    "CatAppletResidualStartup.staticBefore",
+    "CatAppletResidualStartup.parserResidual",
+    "CatAppletHeapLayout.layout",
+    "CatHeapStaticWords.staticBefore",
+    "CatHeapStaticWords.releasedStatic",
+    "CatHeapStaticWords.staticOfByteFrame",
+    "CatHeapEntryHeader.header",
+    "CatHeapEntryHeader.headerOfByteFrame",
+    "CatHeapEntryHeader.commandHeader",
+    "CatAppletDownstream.entryStatic",
+    "CatAppletDownstream.ready",
+    "CatAppletEntryFacts.residualReads",
+    "CatAppletEntryFacts.ready",
+    "CatByteTraceUnmodeled.soundOverlay",
+    "CatParserResidualCore.residualByteModel",
+    "CatParserResidualSeed.residual",
+    "CatParserResidualSeed.seed",
+    "CatAppletEntrySeed.seed",
+    "CatHeapResidualStatic.commandLayout",
+    "CatEnvironmentHost.initializeOnce",
+    "CatEnvironment.emptyEnvironment",
+    "CatEnvironmentMemory.source",
+    "CatEnvironmentMemory.beforeFormatting",
+    "CatEnvironmentMemory.beforeLookup",
+    "CatEnvironmentMemory.canonicalTrace",
+    "CatEnvironmentResult.frame",
     "CatPathLift.same_body",
     "CatLanguageLift.same_body",
     "CatSearchLift.same_body",
@@ -118,13 +299,141 @@ def audit(log, namespaces):
     return result
 
 
+# Keep the statement checked independently of the generated proof template.
+# The theorem alias is replayed transitively by Nanoda together with the proof.
+FINAL_CONTRACT = """
+open Lean Wasm2Lean Wasi
+namespace CatCanonicalCat
+run_cmd do
+  let some (.thmInfo _) := (← getEnv).checked.get.find? `CatCanonicalCat.io
+    | throwError "missing final theorem CatCanonicalCat.io"
+  pure ()
+
+theorem io_contract : ∀ (strict : Bool) (nan : NanChoice) (stdin : List UInt8)
+    (budget : Nat) (enough : max 97 ((stdin.length + 65535) / 65536 + 6) ≤ budget),
+    ∃ finalMem events, CatExport.command Coreutils.bytes strict nan budget stdin =
+      some (.ok [] ⟨finalMem, [.i32 1048576#32, .i32 0#32],
+        ⟨{catInitial stdin with stdin := [], stdout := stdin}, events⟩⟩) :=
+  @CatCanonicalCat.io
+#print axioms io_contract
+end CatCanonicalCat
+#w2l_audit CatCanonicalCat
+"""
+
+
+def final_source(template):
+    """Add an independent exact-type assertion before auditing the namespace."""
+    marker = b"#w2l_audit CatCanonicalCat\n"
+    if not template.endswith(marker) or template.count(marker) != 1:
+        raise ValueError("missing or duplicate final template audit")
+    return template[:-len(marker)] + FINAL_CONTRACT.encode()
+
+
+def final_audit(log):
+    """Require the final theorem and its independent exact-type assertion."""
+    result = audit(log, ["CatCanonicalCat"])["CatCanonicalCat"]
+    if result["theorems"] < 2:
+        raise ValueError("missing final contract theorem")
+    for theorem in ("io", "io_contract"):
+        matches = re.findall(r"^'CatCanonicalCat\." + theorem + r"' depends on axioms: \[([^\]]*)\]$", log, re.M)
+        if len(matches) != 1 or not {x.strip() for x in matches[0].split(",") if x.strip()} <= STD_AXIOMS:
+            raise ValueError("missing final theorem or nonstandard axiom: " + theorem)
+    return result
+
+
+def final_independent(rows, count):
+    """Reject missing, partial or mismatched independent replay verdicts."""
+    if not (type(count) is int and count >= 2 and isinstance(rows, list)
+            and len(rows) == 1 and isinstance(rows[0], dict)
+            and rows[0].get("module") == "CatCanonicalCat"
+            and rows[0].get("ok") is True
+            and type(rows[0].get("rc")) is int and rows[0]["rc"] == 0
+            and rows[0].get("namespace_theorems") == {"CatCanonicalCat": count}
+            and type(rows[0].get("declarations")) is int
+            and rows[0]["declarations"] >= count):
+        raise ValueError("missing or failed independent final theorem replay")
+    return rows
+
+
+def replay_final_independent(work, count):
+    """Run the final independent checker on the chosen work filesystem.
+
+    Its temporary export can be large. Avoid the default /tmp, which may
+    be a small memory-backed filesystem. Never reuse an earlier result.
+    """
+    work = Path(work).resolve()
+    candidate = work / "candidate"
+    result = candidate / "nanoda.json"
+    if result.exists() or result.is_symlink():
+        raise ValueError("stale final independent replay result")
+    command = [sys.executable, str(ROOT / "bench/nanoda.py"), "CatCanonicalCat",
+               # The full export overflowed Nanoda's default 1 GiB stack.
+               "--build-dir", str(work / "lift"), "--threads", "1", "--stack-mib", "4096",
+               "--name", str(candidate), "--namespace-count", f"CatCanonicalCat={count}"]
+    subprocess.run(command, cwd=ROOT, env=dict(os.environ, TMPDIR=str(work)), check=True)
+    return final_independent(json.loads(result.read_text()), count)
+
+
 # The inventory without a binary is only for source discovery. Compilation
 # always checks the actual generated imports, bytes and namespace declarations.
 HEAP_MODULES = {
     "CatHeapData": ("CatHeapTrace",),
     "CatHeapFree": ("CatHeapData",),
     "CatHeapDrop": ("CatHeapFree", "CatEntry"),
+    "CatDropMatchesData": ("CatStartupTrace",),
+    "CatDropMatches": ("CatDropMatchesData",),
+    "CatFormatData": ("CatByteTrace",),
+    "CatFormat": ("CatFormatData", "CatFormatCopy", *[f"CatFormatLift{n}" for n in (43, 65, 81, 118, 128, 129, 137, 819)]),
 }
+
+
+# The argument-parser proof is emitted in bounded source chunks. Exact
+# module inventory prevents missing parts or stale artifacts from passing.
+PARSE_MATCHES_LIFTS = (62, 156, 157, 166, 173, 174, 175, 181, 203, 226, 227, 228,
+                      247, 248, 256, 303, 306, 320, 323, 324, 332, 334, 338, 339,
+                      342, 344, 350, 353, 360, 556, 801, 819)
+PARSE_MATCHES_SPLIT = (14, 16)
+COMMAND_EXECUTION_LIFTS = (18, 22, 43, 46, 74, 76, 81, 82, 83, 86, 105, 118, 128, 129,
+                           131, 132, 137, 147, 156, 157, 194, 203, 635, 636, 638, 655,
+                           656, 657, 664, 665, 666, 669, 670, 673, 784, 795, 797, 801,
+                           802, 819)
+REQUIRED.extend(f"CatCommandExecutionLift{n}.same_body" for n in COMMAND_EXECUTION_LIFTS)
+HEAP_MODULES.update({
+    "CatParseMatchesPaths": ("CatStartupCopy",),
+    **{f"CatParseMatchesLift{n}": () for n in PARSE_MATCHES_LIFTS},
+    "CatParseMatchesSupport": ("CatParseMatchesPaths", *[f"CatParseMatchesLift{n}" for n in PARSE_MATCHES_LIFTS]),
+    **{f"CatParseMatchesDataPart{i}": ("CatParseMatchesPaths" if i == 0 else f"CatParseMatchesDataPart{i-1}",)
+       for i in range(32)},
+    "CatParseMatchesData": ("CatParseMatchesDataPart31",),
+    **{f"CatParseMatchesProofPart{i}": (
+        tuple(f"CatParseMatchesProofPart{i}Chunk{j}" for j in range(8))
+        if i in PARSE_MATCHES_SPLIT
+        else ("CatParseMatchesSupport" if i == 0 else f"CatParseMatchesProofPart{i-1}",))
+       for i in range(18)},
+    **{f"CatParseMatchesProofPart{i}Chunk{j}": (f"CatParseMatchesProofPart{i-1}",)
+       for i in PARSE_MATCHES_SPLIT for j in range(8) if (i, j) != (14, 0)},
+    "CatParseMatchesProofPart14Chunk0": tuple(f"CatParseMatchesProofPart14Chunk0Piece{k}" for k in range(4)),
+    **{f"CatParseMatchesProofPart14Chunk0Piece{k}": ("CatParseMatchesProofPart13",)
+       for k in range(4)},
+    "CatParseMatches": ("CatParseMatchesProofPart17", "CatParseMatchesData"),
+    # Checked finite memory validity/effects only; no f18 execution claim.
+    "CatCommandConstructionPaths": ("CatStartupCopy",),
+    **{f"CatCommandConstructionDataPart{i}":
+       ("CatCommandConstructionPaths" if i == 0 else f"CatCommandConstructionDataPart{i-1}",)
+       + (("CatCopyChunks",) if i == 7 else ())
+       for i in range(12)},
+    "CatCommandConstructionData": ("CatCommandConstructionDataPart11",),
+    **{f"CatCommandExecutionLift{n}": () for n in COMMAND_EXECUTION_LIFTS},
+    "CatCommandExecutionSupport": ("CatCommandConstructionPaths", "CatCommandProbe",
+                                   *[f"CatCommandExecutionLift{n}" for n in COMMAND_EXECUTION_LIFTS]),
+    **{f"CatCommandExecutionProofPart{i}": (
+        tuple(f"CatCommandExecutionProofPart19Chunk{j}" for j in range(4))
+        if i == 19 else ("CatCommandExecutionSupport" if i == 0 else f"CatCommandExecutionProofPart{i-1}",))
+       for i in range(20)},
+    **{f"CatCommandExecutionProofPart19Chunk{j}": ("CatCommandExecutionProofPart18",)
+       for j in range(4)},
+    "CatCommandExecution": ("CatCommandExecutionProofPart19", "CatCommandConstructionData"),
+})
 
 
 def generated_paths(directory):
@@ -143,12 +452,17 @@ def generate_heap(wasm, directory):
         raise ValueError("heap generator requires a fresh directory")
     if sha256(wasm.read_bytes()).hexdigest() != DIGEST:
         raise ValueError("wrong canonical heap input")
-    subprocess.run([sys.executable, str(HERE / "generate-heap.py"), str(wasm.resolve()),
-                    str(directory.resolve())], check=True, cwd=ROOT)
+    for script in ("generate-heap.py", "guest_trace_lean.py", "guest_format_lean.py", "guest_parse_matches_lean.py", "guest_command_data_lean.py", "guest_command_execution_lean.py"):
+        subprocess.run([sys.executable, str(HERE / script), str(wasm.resolve()),
+                        str(directory.resolve())], check=True, cwd=ROOT)
     return {p.name: sha256(p.read_bytes()).hexdigest() for p in generated_paths(directory)}
 
 
 SUPPLEMENTAL = {
+    **{f"CatFormatLift{n}": (n, f"format{n}") for n in (43, 65, 81, 118, 128, 129, 137, 819)},
+    "CatParse455Lift": (455, "parse455"),
+    "CatParse468Lift": (468, "parse468"),
+    **{f"CatEnvironmentLift{n}": (n, f"env{n}") for n in (147, 772, 795, 796, 797, 802)},
     "CatPathLift": (597, "path"),
     "CatLanguageLift": (661, "language"),
     "CatSearchLift": (86, "search"),
@@ -224,6 +538,10 @@ def prepare_sections(out, wasm):
         directory = Path(tmp) / "heap"
         generated = generate_heap(wasm, directory)
         modules, namespaces = sources(directory)
+        # Audit Coreutils in the same assembled environment Nanoda will
+        # export. Downstream sections can materialize additional equations
+        # for imported Coreutils definitions.
+        namespaces = ["Coreutils", *namespaces]
         hashes = {}
         for name in modules + ["CatReplay"]:
             path = out / (name + ".lean")
@@ -264,10 +582,11 @@ def compile_sections(out, wasm):
 
 def finish_replay(out, receipt, independent):
     """Keep the completed Lean audit even when the separate checker is interrupted."""
+    counts = {ns: row["theorems"] for ns, row in receipt["namespaces"].items()}
+    if counts.get("Coreutils", 0) < receipt["lift_audit"]["theorems"]:
+        raise ValueError("Coreutils bundle audit is missing part of the original lift")
     (out / "lean-sections.json").write_text(json.dumps(receipt, indent=2) + "\n")
     if independent:
-        counts = {"Coreutils": receipt["lift_audit"]["theorems"]}
-        counts.update({ns: row["theorems"] for ns, row in receipt["namespaces"].items()})
         command = [sys.executable, str(ROOT / "bench/nanoda.py"), "CatReplay", "--build-dir",
                    str(out), "--threads", "1", "--name", str(out)]
         for name, count in counts.items():

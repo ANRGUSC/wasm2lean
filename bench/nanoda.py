@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Re-check lifted modules with an independent type checker.
 
-  python3 bench/nanoda.py NAMESPACE [NAMESPACE ...] [--name RUN] [--threads N]
+  python3 bench/nanoda.py NAMESPACE [NAMESPACE ...] [--name RUN] [--threads N] [--stack-mib N]
 
 NAMESPACE is a module already checked by Lean (`wasm2lean check`, `bench/run.py`): its root
 file lean/Generated/NAMESPACE.olean must exist (or use --build-dir and --library-dir).  For each, `leanexport` (lean4export) writes
@@ -32,6 +32,7 @@ TOP = os.path.dirname(ROOT)
 GEN = os.path.join(TOP, 'lean', 'Generated')
 LIB = os.path.join(TOP, 'lean', '.lake', 'build', 'lib', 'lean')
 AXIOMS = ['propext', 'Classical.choice', 'Quot.sound']
+DEFAULT_STACK_MIB = 1024
 
 
 def tool(name):
@@ -57,11 +58,13 @@ def namespace_counts(specs):
     return counts
 
 
-def check(ns, threads, tmp, counts=None):
-    env = dict(os.environ, LEAN_PATH=LIB + os.pathsep + GEN)
+def export_module(ns, exp, counts=None, *, build_dir=None, library_dir=None):
+    """Export the actual audited environment, with no success verdict yet."""
+    build_dir = GEN if build_dir is None else str(build_dir)
+    library_dir = LIB if library_dir is None else str(library_dir)
+    env = dict(os.environ, LEAN_PATH=library_dir + os.pathsep + build_dir)
     if os.environ.get('LEAN_BIN'):
         env['PATH'] = os.environ['LEAN_BIN'] + os.pathsep + env.get('PATH', '')
-    exp = os.path.join(tmp, ns + '.export')
     if counts:
         cmd = [tool('lean'), '--run', os.path.join(ROOT, 'ExportNamespaces.lean'), ns]
         cmd.extend(f'{name}={n}' for name, n in counts.items())
@@ -69,7 +72,7 @@ def check(ns, threads, tmp, counts=None):
         cmd = [tool('leanexport'), ns]
     t0 = time.time()
     with open(exp, 'wb') as f:
-        p = subprocess.run(cmd, cwd=GEN, env=env, stdout=f, stderr=subprocess.PIPE)
+        p = subprocess.run(cmd, cwd=build_dir, env=env, stdout=f, stderr=subprocess.PIPE)
     t_export = time.time() - t0
     size = os.path.getsize(exp)
     row = dict(module=ns, export_bytes=size, t_export=round(t_export, 1))
@@ -77,24 +80,75 @@ def check(ns, threads, tmp, counts=None):
         row['namespace_theorems'] = counts
     if p.returncode != 0:
         row.update(ok=False, error='leanexport: ' + p.stderr.decode(errors='replace')[:300])
+    return row
+
+
+def run_checker(config, progress_seconds=None):
+    """Wait for the actual exit code; emit liveness/resource diagnostics only."""
+    cmd = [tool('nanoda_bin'), config]
+    if progress_seconds is None:
+        return subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if progress_seconds <= 0:
+        raise ValueError('progress interval must be positive')
+    started = time.monotonic()
+    with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as child:
+        while True:
+            try:
+                out, _ = child.communicate(timeout=progress_seconds)
+                return subprocess.CompletedProcess(cmd, child.returncode, stdout=out)
+            except subprocess.TimeoutExpired:
+                # Linux runners expose the current/high-water RSS. These are
+                # operational diagnostics, never evidence of checked theorems.
+                try:
+                    with open(f'/proc/{child.pid}/status') as f:
+                        resource = ', '.join(line.strip() for line in f
+                                             if line.startswith(('VmRSS:', 'VmHWM:', 'VmSwap:', 'Threads:')))
+                except OSError:
+                    resource = 'resource telemetry unavailable'
+                try:
+                    with open('/proc/meminfo') as f:
+                        host = ', '.join(line.strip() for line in f
+                                         if line.startswith(('MemAvailable:', 'SwapTotal:', 'SwapFree:')))
+                except OSError:
+                    host = 'host telemetry unavailable'
+                print(f'Nanoda still running after {time.monotonic() - started:.0f}s'
+                      f' ({resource}; host: {host})', flush=True)
+
+
+def check_export(exp, row, threads, tmp, *, stack_mib=DEFAULT_STACK_MIB,
+                 progress_seconds=None):
+    """Check an exact export using the same strict independent policy."""
+    row = dict(row, stack_size_bytes=stack_mib * (1 << 20), threads=threads)
+    if 'error' in row:
         return row
-    cfg = os.path.join(tmp, ns + '.json')
-    config = {'export_file_path': exp, 'use_stdin': False, 'num_threads': threads,
-               'stack_size_bytes': 1 << 30, 'permitted_axioms': AXIOMS,
+    if not row['export_bytes'] or os.path.getsize(exp) != row['export_bytes']:
+        raise ValueError('missing or changed export size')
+    counts = row.get('namespace_theorems')
+    cfg = os.path.join(tmp, row['module'] + '.json')
+    config = {'export_file_path': str(exp), 'use_stdin': False, 'num_threads': threads,
+               'stack_size_bytes': row['stack_size_bytes'], 'permitted_axioms': AXIOMS,
                'unpermitted_axiom_hard_error': bool(counts), 'nat_extension': True, 'string_extension': True,
                'print_success_message': True}
     with open(cfg, 'w') as f:
         json.dump(config, f)
     t0 = time.time()
-    q = subprocess.run([tool('nanoda_bin'), cfg], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    q = run_checker(cfg, progress_seconds)
     out = q.stdout.decode(errors='replace')
-    os.remove(exp)
     m = re.search(r'Checked (\d+) declarations with no typechecker errors', out)
     row.update(t_check=round(time.time() - t0, 1), rc=q.returncode, ok=bool(m) and q.returncode == 0,
                declarations=int(m.group(1)) if m else None, output=out[-600:])
     if counts and row['ok'] and row['declarations'] < sum(counts.values()):
         row.update(ok=False, error='Nanoda did not report enough checked declarations')
     return row
+
+
+def check(ns, threads, tmp, counts=None, *, stack_mib=DEFAULT_STACK_MIB):
+    exp = os.path.join(tmp, ns + '.export')
+    row = export_module(ns, exp, counts)
+    try:
+        return check_export(exp, row, threads, tmp, stack_mib=stack_mib)
+    finally:
+        os.remove(exp)
 
 
 CONTROLS = {
@@ -133,9 +187,13 @@ def main():
     ap.add_argument('--controls', action='store_true', help='MODULES is one checked module; check the two controls on it')
     ap.add_argument('--name', default='nanoda-' + time.strftime('%Y%m%d-%H%M%S'))
     ap.add_argument('--threads', type=int, default=1)
+    ap.add_argument('--stack-mib', type=int, default=DEFAULT_STACK_MIB,
+                    help='stack size per Nanoda checking worker in MiB (default: %(default)s)')
     ap.add_argument('--build-dir', default=GEN, help='directory of the certificate .olean files')
     ap.add_argument('--library-dir', default=LIB, help='Lean project library directory containing Wasm2Lean.olean')
     a = ap.parse_args()
+    if a.stack_mib <= 0:
+        ap.error('--stack-mib must be positive')
     GEN, LIB = os.path.abspath(a.build_dir), os.path.abspath(a.library_dir)
     if not os.path.isdir(GEN) or not os.path.isdir(LIB):
         ap.error('the requested certificate and Lean library directories must exist')
@@ -158,7 +216,7 @@ def main():
     mods = write_controls(a.modules[0]) if a.controls else a.modules
     with tempfile.TemporaryDirectory() as tmp:
         for ns in mods:
-            r = check(ns, a.threads, tmp, counts)
+            r = check(ns, a.threads, tmp, counts, stack_mib=a.stack_mib)
             if a.controls:
                 r['expected_refusal'] = refused_as_expected(r)
             rows.append(r)

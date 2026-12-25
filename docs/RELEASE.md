@@ -69,16 +69,18 @@ corresponding `hosted.build.sha256` map.
 A package report with `mode = "package-only"` covers the steps above.
 To run the production checks, first complete the following review.
 
-1. Review `CatCanonical.copies_stdin` against the [default no-options
+1. Review `CatCanonicalCat.io` against the [default no-options
    specification](ADOPTION.md). Require a statement starting from guest
    entry through normal completion, with exact stdout and exit status.
    Check every assumption. In particular, internal allocation, branch and
    cleanup facts must be derived. Runtime observations or a selected
    descriptor loop cannot discharge them.
-2. After review, pin the SHA-256 of `bench/adopt-cat/CatCanonical.lean`
+2. After review, pin the SHA-256 of the rendered final theorem and independent type
+   assertion (reported by `tools.check_release.cat_source_digest()`)
    in `REVIEWED_CAT_SOURCE` in [check_release.py](../tools/check_release.py).
-   Add the theorem to the canonical replay's required declarations. Only
-   set `whole_guest_proved` after the combined proof passes. Review the
+   The exact final theorem's namespace and transitive dependencies must be
+   accepted by Lean and independently by Nanoda. The ordinary sectional
+   receipt deliberately stays false; review `final-receipt.json` and the
    imported definitions and proof dependencies as well.
 3. Prepare a clean, reviewed commit with Python package version `0.3.0`.
    Confirm the [core checks](../.github/workflows/ci.yml), the [campaign
@@ -94,9 +96,20 @@ export LEAN_BIN="$(cd lean && dirname "$(elan which lean)")"
 python -m tools.check_release --cat "$module" "$work/production"
 ```
 
+The chosen new production work directory should be on a disk with substantial
+free space: the proof generation and compiled Lean modules are retained,
+and the final independent replay temporarily writes the transitive
+dependency export there (rather than to a possibly memory-backed
+`/tmp`). The first full hosted replay exported about 1.6 GB and exhausted
+Nanoda's default 1 GiB worker stack. The final invocation now requests a
+4 GiB stack for its single checking worker. Peak memory and time to a
+successful replay are still unmeasured. Insufficient disk, memory, or time
+fails the replay and cannot produce a successful final receipt.
+
 The preflight refuses an unreviewed source, a development version or
 different raw Wasm bytes before building. It repeats the package checks and
-runs a fresh canonical replay with `--independent`. It requires the same
+runs a fresh complete canonical replay, including the final locale certificate
+and independent checker. It requires the same
 revision, raw input digest, reviewed proof source digest, named theorem,
 positive whole-guest verdict and matching Lean and Nanoda theorem counts.
 Success writes `mode = "production-preflight"` and the guest evidence in

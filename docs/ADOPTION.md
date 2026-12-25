@@ -396,3 +396,95 @@ The compiled prefix/EOF/drain certificates now admit any fixed cache capacity up
 ### Clean hosted replay of the exact normalized input
 
 [Run 50667042953](https://github.com/ANRGUSC/wasm2lean/actions/runs/50667042953) at `57df8a1fbaf9939992ebf6bc6220bf64acc0c7cc` rebuilt the frozen exact raw bytes with the recorded build-only locale-order lock. All 810 reachable lifting functions passed the official Lean kernel (17,560 equations, 40,546 audited theorems). Nanoda independently checked 298,866 declarations with no typechecking errors, reporting one unrelated axiom pretty-printer warning. The changed input failed the strict identity gate. The installed wheel on a clean runner also copied empty, single-chunk, and multi-chunk smoke inputs, with no modeled memory faults. These are distinct kinds of evidence; neither lifting nor smokes alone prove normal completion of the whole guest for arbitrary input.
+
+### Campaign 5: default command startup proof (in progress)
+
+The target is the unchanged normalized guest identified above, executing its
+default `_start` with a finite stdin and the canonical cat WASI model. This
+is not a claim about arbitrary OS environments, file arguments, or a
+different build of the guest.
+
+The checked sections now establish the empty environment import and guest
+initialization, exact runtime formatting helper (f43), both concrete
+language-parser calls (f455), and all 6,866 required input bytes for the
+locale-construction call (f660) from the actual startup memory. The latter
+seed theorem quantifies over stdin and assumes no observed memory values.
+Exact f28 cleanup has a checked execution and preservation theorem given
+its seed. Parser and cleanup readback lemmas explicitly identify the
+remaining memory premises, including 265 residual words not supplied by
+f26's recorded writes. The exact f26 parser invocation now kernel-checks through 18 continuation
+parts and 20 bounded submodules, including `run0`, `run_model` and
+`run_stable`. The 42-declaration audit passed under the pinned Lean
+toolchain. A fresh hosted replay is still required.
+
+`CatCampaign5.conditional_io` composes the default-path sections with the
+arbitrary-input loop and shutdown result, subject to the remaining
+locale-tail, applet, writer and layout premises. `CatLocaleTailCompose.derive` discharges every post-f660 caller load,
+copy, and layout premise from a single explicit 301-byte seed and the
+successful f660 call. The f660 entry seed itself is already derived
+without observed-memory premises. The full f18 finite-memory data
+certificate checks in twelve bounded parts; its actual compiled
+continuation proof now also checks, including all 40 exact supplemental
+function bodies, the precise stdout host event, and the fuel-stable result.
+The 954-theorem execution audit uses only standard Lean axioms.
+`CatCommandEntryProof.execute` derives all 2,202 command-entry bytes and
+the successful exact f18 execution from the remaining f660 output projection
+and preservation condition, rather than assuming an f18 call. The 149
+residual locale bytes and static and residual command-entry bytes are
+derived from actual pre-locale memory. A generated exact-path certificate
+checks preservation of these regions across the proposed f660 execution.
+The checked caller transfer covers all 1,642 modeled command-entry bytes.
+All 351 heap-layout words are accounted for by checked parser/cleanup
+models, initial-image words and preservation lemmas.
+
+All 1,402 parser-input bytes and all 265 cleanup-seed residual words now
+have checked derivations, and `CatCampaign5Entry.conditional_io` composes
+the exact command, parser, cleanup, writer, exit status, heap layout,
+arbitrary-input loop and shutdown. It has no downstream observation
+premises: the only remaining guest obligation is the exact f660 locale
+call, its final size and byte-model projection, and the preserved frame.
+`CatLocaleExecutionBridge.derived` and `CatCampaign5FinalGlue.io` check
+the last composition interface from that certificate.
+
+All 144 locale continuation shards now kernel-check, including the exact
+`CatLocale660ProofPart143.run0` execution result under its finite-memory
+validity premise. The 75-module sparse projection also checks, with every
+required byte derived from the shared proposed final snapshot. The actual
+last data checkpoint still has to validate that snapshot against the
+compiled path.
+
+`CatLocale660DataBridge.withData` now kernel-checks the **complete** default
+command composition from just the finite-memory certificate
+`Checked 65536 t0 state0 (1703936, source)`. No guest call, branch,
+descriptor, I/O, parser, or memory readback is supplied by an observer.
+The final `CatCanonicalCat.io` candidate supplies that sole certificate
+premise with `CatLocale660Data.verified`. A hosted replay of the
+candidate at `06de2ea` completed all Data shards and the kernel audit;
+the runner shut down before independent checking completed. The final
+independent whole-guest audit is still required.
+
+The locale generator now shards large
+continuations, losslessly compacts byte models, and checks large copy
+source words in bounded chunks without replacing the original atomic copy.
+The `locale-kernel` hosted job checks the entire proposal and final
+candidate `CatCanonicalCat.io` and `io_contract` in the same kernel
+environment, then exports their audited namespace and transitive
+dependencies. To avoid exhausting a single runner's lifetime, the
+`locale-candidate` job independently checks that exact export with
+Nanoda on a fresh runner. It checks the producer's manifest hash, file
+hashes, revision, normalized Wasm digest, final source and kernel audit
+before running Nanoda. After repeated shutdowns during the long serial
+replay, the hosted check uses two independent-checker workers with periodic
+elapsed-time and memory diagnostics. The exported declarations, theorem
+counts and permitted axioms are unchanged. Partial checks and timeouts
+remain failures. It emits
+`final-receipt.json` with `whole_guest_proved: true` only after both
+checkers succeed; before that, the ordinary sectional receipt reports
+false. Concrete V8 observations used to construct proposals are never
+trusted proof premises.
+
+The replay gate binds generated sources to the normalized binary and
+checks their namespaces and required declarations. Its receipt continues
+to report `whole_guest_proved: false` until a composed default-command
+theorem and independent replay establish the requested property. This
+checkpoint is not an unconditional proof or a 0.3 release.

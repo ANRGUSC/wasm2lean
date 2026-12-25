@@ -60,6 +60,11 @@ class ProductionGateTests(unittest.TestCase):
         self.assertTrue(any('final version' in item for item in failures))
         self.assertTrue(any('canonical Wasm' in item for item in failures))
 
+    def test_rendered_proof_digest_binds_contract(self):
+        from tools import check_release as check
+        self.assertRegex(check.cat_source_digest(), r'^[0-9a-f]{64}$')
+        self.assertNotEqual(check.cat_source_digest(), check.digest(check.ROOT / 'bench/adopt-cat/final-cat.lean.in'))
+
     def test_guest_evidence(self):
         from copy import deepcopy
         from unittest.mock import patch
@@ -67,22 +72,28 @@ class ProductionGateTests(unittest.TestCase):
         revision = 'a' * 40
         source = 'b' * 64
         receipt = dict(revision=revision, raw_sha256=check.CAT, whole_guest_proved=True,
-                       checked_names=[check.THEOREM], source_sha256={'CatCanonical.lean': source},
-                       lift_audit={'theorems': 200}, namespaces={'CatCanonical': {'theorems': 3}},
-                       nanoda=[dict(module='CatReplay', ok=True, rc=0, declarations=1000,
-                                    namespace_theorems={'CatCanonical': 3, 'Coreutils': 200})])
+                       kernel_whole_guest_proved=True, theorem=check.THEOREM,
+                       source_sha256=source, candidate_sources={'CatCanonicalCat.lean': source},
+                       lift_claim_sha256='f' * 64, prefix_receipt_sha256='1' * 64,
+                       kernel={'theorems': 3, 'axioms': ['propext', 'Classical.choice', 'Quot.sound']},
+                       nanoda=[dict(module='CatCanonicalCat', ok=True, rc=0, declarations=1000,
+                                    namespace_theorems={'CatCanonicalCat': 3})])
         # A claimed verdict alone can never override an unreviewed proof.
         with patch.object(check, 'REVIEWED_CAT_SOURCE', None), self.assertRaises(ValueError):
             check.check_guest(receipt, revision)
         with patch.object(check, 'REVIEWED_CAT_SOURCE', source):
             check.check_guest(receipt, revision)
             for key, value in [('revision', 'c' * 40), ('raw_sha256', 'd' * 64),
-                               ('whole_guest_proved', False), ('checked_names', ['CatDefaultFlow.conditional_copy']),
-                               ('source_sha256', {'CatCanonical.lean': 'e' * 64}), ('nanoda', []),
-                               ('namespaces', {}), ('nanoda', receipt['nanoda'] * 2)]:
+                               ('whole_guest_proved', False), ('kernel_whole_guest_proved', False),
+                               ('theorem', 'CatDefaultFlow.conditional_copy'),
+                               ('source_sha256', 'e' * 64), ('nanoda', []),
+                               ('candidate_sources', {}), ('lift_claim_sha256', 'not a digest'),
+                               ('prefix_receipt_sha256', None),
+                               ('kernel', {}), ('kernel', {'theorems': 3, 'axioms': ['sorryAx']}),
+                               ('nanoda', receipt['nanoda'] * 2)]:
                 with self.subTest(field=key), self.assertRaises(ValueError):
                     check.check_guest({**receipt, key: value}, revision)
-            for key, value in [('ok', False), ('rc', False), ('declarations', 202),
+            for key, value in [('ok', False), ('rc', False), ('declarations', 2),
                                ('module', 'Coreutils'), ('namespace_theorems', {'Coreutils': 200})]:
                 changed = deepcopy(receipt)
                 changed['nanoda'][0][key] = value

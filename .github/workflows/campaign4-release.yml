@@ -2,7 +2,7 @@ name: Distribution and installed proof
 on:
   workflow_dispatch:
   push:
-    branches: [main, campaign3/wasi-fidelity]
+    branches: [main, campaign3/wasi-fidelity, campaign5/canonical-cat]
     paths:
       - .github/workflows/campaign4-release.yml
       - tools/build_release.py

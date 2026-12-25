@@ -49,7 +49,7 @@ jobs:
         if: always()
         run: |
           export WASM_TOOLS=$PWD/tools/wasm-tools/wasm-tools WASMTIME=$PWD/tools/wasmtime/wasmtime
-          python3 bench/regress.py --name dev --steps trap-store,wasi-divergent,wasi-suite,wasi-suite-base,trap-mutants || true
+          python3 bench/regress.py --name dev --steps wasi-fuzz,trap-store,wasi-divergent,wasi-suite,wasi-suite-base,trap-mutants || true
           cat bench/results/dev-regression/work/*.log
           python3 - <<'PY'
           import json

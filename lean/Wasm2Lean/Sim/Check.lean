@@ -50,7 +50,9 @@ def look (F : Facts) (t : Tm) : Option Bool :=
 def known (F : Facts) (t : Tm) : Option Bool :=
   match num .w32 t with
   | some n => some (!Nat.beq (n % 2 ^ 32) 0)
-  | none => look F t
+  | none => match t with
+    | .node .not _ a _ _ => (look F a).map (!·)
+    | t => look F t
 
 /-- add a fact -/
 def asm (t : Tm) (b : Bool) (F : Facts) : Facts :=
@@ -72,42 +74,42 @@ theorem viaInb_sound {u t : Tm} {b r : Bool} (hu : (eval I ρ u).tb = b) (h : vi
       rw [hm] at h
       have := Tm.eq_of_beq hm
       subst this
-      simp only [cond_true] at h
+      simp only [Bool.cond_true] at h
       simp only [eval, evalNode, tb_b] at hu ⊢
       cases ha : Tm.beq a a' with
       | true =>
         rw [ha] at h
         have := Tm.eq_of_beq ha
         subst this
-        simp only [cond_true] at h
+        simp only [Bool.cond_true] at h
         cases b with
         | true =>
-          simp only [Bool.true_and, Bool.not_true, Bool.false_and, cond_false] at h
+          simp only [Bool.true_and, Bool.not_true, Bool.false_and, Bool.cond_false] at h
           cases hk : Nat.ble k' k with
           | false => rw [hk] at h; simp at h
           | true =>
-            rw [hk] at h; simp only [cond_true, Option.some.injEq] at h; subst h
+            rw [hk] at h; simp only [Bool.cond_true, Option.some.injEq] at h; subst h
             have := Nat.le_of_ble_eq_true hk
             have := of_decide_eq_true hu
             apply decide_eq_true; omega
         | false =>
-          simp only [Bool.false_and, Bool.not_false, Bool.true_and, cond_false] at h
+          simp only [Bool.false_and, Bool.not_false, Bool.true_and, Bool.cond_false] at h
           cases hk : Nat.ble k k' with
           | false => rw [hk] at h; simp at h
           | true =>
-            rw [hk] at h; simp only [cond_true, Option.some.injEq] at h; subst h
+            rw [hk] at h; simp only [Bool.cond_true, Option.some.injEq] at h; subst h
             have := Nat.le_of_ble_eq_true hk
             have := of_decide_eq_false hu
             apply decide_eq_false; omega
       | false =>
         rw [ha] at h
-        simp only [cond_false] at h
+        simp only [Bool.cond_false] at h
         split at h
         · rename_i c c' hc hc'
           cases hb : (b && Nat.blt c (2 ^ 32) && Nat.ble (c' + k') (c + k)) with
           | false => rw [hb] at h; simp at h
           | true =>
-            rw [hb] at h; simp only [cond_true, Option.some.injEq] at h; subst h
+            rw [hb] at h; simp only [Bool.cond_true, Option.some.injEq] at h; subst h
             simp only [Bool.and_eq_true] at hb
             obtain ⟨⟨h1, h2⟩, h3⟩ := hb
             subst h1
@@ -132,11 +134,11 @@ theorem look_sound : ∀ {F : Facts} {t : Tm} {r : Bool}, Holds I ρ F → look 
     cases hb : Tm.beq u t with
     | true =>
       rw [hb] at h
-      simp only [cond_true, Option.some.injEq] at h
+      simp only [Bool.cond_true, Option.some.injEq] at h
       rw [← Tm.eq_of_beq hb, hu, h]
     | false =>
       rw [hb] at h
-      simp only [cond_false] at h
+      simp only [Bool.cond_false] at h
       split at h
       · rename_i r' hr
         cases h
@@ -163,7 +165,15 @@ theorem known_sound {F : Facts} {t : Tm} {r : Bool} (hF : Holds I ρ F) (h : kno
       have := Nat.eq_of_beq_eq_true e
       apply BitVec.eq_of_toNat_eq
       simpa using this
-  · exact look_sound I ρ hF h
+  · split at h
+    · rename_i a _ _ _
+      cases hl : look F a with
+      | none => rw [hl] at h; simp at h
+      | some b =>
+        rw [hl] at h
+        simp only [Option.map_some, Option.some.injEq] at h
+        rw [not_node, tb_b, look_sound I ρ hF hl, h]
+    · exact look_sound I ρ hF h
 
 theorem asm_sound {F : Facts} {t : Tm} {b : Bool} (hF : Holds I ρ F) (h : (eval I ρ t).tb = b) :
     Holds I ρ (asm t b F) := by
@@ -195,10 +205,10 @@ theorem reduce_sound {F : Facts} (hF : Holds I ρ F) : ∀ {x : SOut} {o : Out �
     unfold reduce
     split
     · rename_i hk
-      simp only [DOut, known_sound I ρ hF hk, cond_true] at h
+      simp only [DOut, known_sound I ρ hF hk, Bool.cond_true] at h
       exact reduce_sound hF h
     · rename_i hk
-      simp only [DOut, known_sound I ρ hF hk, cond_false] at h
+      simp only [DOut, known_sound I ρ hF hk, Bool.cond_false] at h
       exact reduce_sound hF h
     · exact h
   | .next _, _, h => h
@@ -992,7 +1002,7 @@ theorem atCall_sound {m : Module} {f : Nat} {ft : FuncType} {s : SSt} {as : List
       rw [hg] at h
       have := Nat.eq_of_beq_eq_true hg
       subst this
-      simp only [cond_true, Option.some.injEq, Prod.mk.injEq] at h
+      simp only [Bool.cond_true, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨h4, h5⟩ := h
       subst h4; subst h5
       refine ⟨⟨is, vls J ρ (stack.drop ft.params.length), ctls.map (dCtl J ρ), vls J ρ locals, rts⟩,
@@ -1348,7 +1358,7 @@ theorem start_sound (m : Module) (f : Nat) (gs : List Tm) (s : SSt) (fn : Func) 
   | true => rw [hb] at hs; simp at hs
   | false =>
     rw [hb] at hs
-    simp only [cond_false, hfn, hft] at hs
+    simp only [Bool.cond_false, hfn, hft] at hs
     split at hs
     · rename_i z hz
       cases hs
@@ -1394,7 +1404,7 @@ theorem all_ok (hC : C.ok = true) (hp : C.priv = true → host.indirect = none) 
           | true => intro p hp; simp at hp
           | false =>
             intro p hp
-            simp only [cond_false, List.mem_singleton] at hp
+            simp only [Bool.cond_false, List.mem_singleton] at hp
             subst hp
             simp only [minF, eval_mkInb, tb_b]
             apply decide_eq_true
@@ -1417,7 +1427,7 @@ theorem startS_defined {m : Module} {f : Nat} {gs : List Tm} {s : SSt} (h : star
     · intro hlt
       have : Nat.blt f m.nImportedFuncs = true := Nat.ble_eq_true_of_le hlt
       rw [this] at hb; contradiction
-    · simp only [cond_false] at h
+    · simp only [Bool.cond_false] at h
       split at h
       · rename_i fn _ hfn _; exact ⟨fn, hfn⟩
       · contradiction

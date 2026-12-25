@@ -1,0 +1,555 @@
+"""Symbolic terms, simplified exactly as `lean/Wasm2Lean/Sim/Term.lean` simplifies them.
+
+The search proposes certificates in terms of these functions and Lean recomputes everything.
+A difference between the two files can only make a certificate fail.
+"""
+from functools import lru_cache
+
+BITS = {'w32': 32, 'w64': 64}
+WTY = {'w32': 'i32', 'w64': 'i64'}
+BINOPS = ['add', 'sub', 'mul', 'divS', 'divU', 'remS', 'remU', 'and', 'or', 'xor', 'shl', 'shrS', 'shrU', 'rotl', 'rotr']
+RELOPS = ['eq', 'ne', 'ltS', 'ltU', 'gtS', 'gtU', 'leS', 'leU', 'geS', 'geU']
+UNOPS = ['clz', 'ctz', 'popcnt', 'ext8s', 'ext16s', 'ext32s']
+CVTOPS = ['wrapI64', 'extendI32S', 'extendI32U', 'i32ReinterpretF32', 'i64ReinterpretF64', 'f32ReinterpretI32', 'f64ReinterpretI64']
+LOADOPS = ['i32', 'i64', 'f32', 'f64', 'i32_8s', 'i32_8u', 'i32_16s', 'i32_16u', 'i64_8s', 'i64_8u', 'i64_16s', 'i64_16u', 'i64_32s', 'i64_32u']
+STOREOPS = ['i32', 'i64', 'f32', 'f64', 'i32_8', 'i32_16', 'i64_8', 'i64_16', 'i64_32']
+RANK = {'nil': 0, 'con': 1, 'cf32': 2, 'cf64': 3, 'var': 4, 'vmem': 5, 'vworld': 6, 'sum': 7, 'not': 8, 'sel': 9,
+        'f1': 10, 'f2': 11, 'fdom': 12, 'ovf': 13, 'inb': 14, 'inbn': 15, 'fill': 16, 'copy': 17, 'msz': 18,
+        'grok': 19, 'grow': 20, 'cons': 21, 'pair': 22, 'call': 23, 'host': 24, 'rval': 25, 'rmem': 26,
+        'rglob': 27, 'rworld': 28, 'as': 29, 'asm': 30}
+CVTTY = dict(zip(CVTOPS, ['i32', 'i64', 'i64', 'i32', 'i64', 'f32', 'f64']))
+
+
+def rank(h):
+    k = h[0]
+    if k == 'bin':
+        return 100 + BINOPS.index(h[2])
+    if k == 'rel':
+        return 120 + RELOPS.index(h[2])
+    if k == 'un':
+        return 140 + UNOPS.index(h[2])
+    if k == 'cvt':
+        return 150 + CVTOPS.index(h[1])
+    if k == 'ld':
+        return 160 + LOADOPS.index(h[1])
+    if k == 'sto':
+        return 180 + STOREOPS.index(h[1])
+    return RANK[k]
+
+
+class T:
+    """an interned term; `kids` is empty for a leaf"""
+    __slots__ = ('h', 'n', 'kids', 'rank', 'size', 'id')
+
+    def __repr__(self):
+        return show(self)
+
+
+_table = {}
+
+
+def reset():
+    _table.clear()
+    cmp.cache_clear()
+
+
+def _mk(h, n, kids):
+    key = (h, n) + tuple(map(id, kids))
+    t = _table.get(key)
+    if t is None:
+        t = T()
+        t.h, t.n, t.kids, t.rank = h, n, kids, rank(h)
+        t.size = 1 + sum(k.size for k in kids)
+        t.id = len(_table)
+        _table[key] = t
+    return t
+
+
+def leaf(h, n=0):
+    return _mk(h, n, ())
+
+
+def nil():
+    return leaf(('nil',))
+
+
+def node(h, n, a, b=None, c=None):
+    z = nil()
+    return _mk(h, n, (a, b or z, c or z))
+
+
+def cN(a, b):
+    return 0 if a < b else 1 if a == b else 2
+
+
+@lru_cache(maxsize=None)
+def cmp(a, b):
+    if a is b:
+        return 1
+    if not a.kids:
+        if b.kids:
+            return 0
+        r = cN(a.rank, b.rank)
+        return cN(a.n, b.n) if r == 1 else r
+    if not b.kids:
+        return 2
+    r = cN(a.rank, b.rank)
+    if r != 1:
+        return r
+    r = cN(a.n, b.n)
+    if r != 1:
+        return r
+    for x, y in zip(a.kids, b.kids):
+        r = cmp(x, y)
+        if r != 1:
+            return r
+    return 1
+
+
+def ftype(o):
+    k = o[0]
+    if k == 'rel':
+        return 'i32'
+    if k in ('un', 'bin', 'convert'):
+        return 'f32' if o[1] == 'w32' else 'f64'
+    if k in ('trunc', 'truncSat'):
+        return WTY[o[1]]
+    return 'f32' if k == 'demote' else 'f64'
+
+
+def ty(t):
+    h = t.h
+    k = h[0]
+    if k == 'con' or k in ('sum', 'bin', 'un'):
+        return WTY[h[1]]
+    if k == 'cf32':
+        return 'f32'
+    if k == 'cf64':
+        return 'f64'
+    if k in ('var', 'rval', 'rglob', 'as'):
+        return h[1]
+    if k in ('rel', 'not', 'fdom', 'ovf', 'inb', 'inbn', 'grok', 'msz'):
+        return 'i32'
+    if k == 'cvt':
+        return CVTTY[h[1]]
+    if k in ('f1', 'f2'):
+        return ftype(h[1])
+    if k == 'ld':
+        return h[1].split('_')[0]
+    if k == 'sel':
+        a, b = ty(t.kids[1]), ty(t.kids[2])
+        return a if a == b else None
+    return None
+
+
+def cst(w, n):
+    return leaf(('con', w), n % (1 << BITS[w]))
+
+
+def num(w, t):
+    return t.n if t.h == ('con', w) else None
+
+
+def is_sum(w, t):
+    return t.h == ('sum', w)
+
+
+def term(w, k, a, rest):
+    k %= 1 << BITS[w]
+    return rest if k == 0 else node(('sum', w), k, a, rest)
+
+
+def to_sum(w, t):
+    return t if is_sum(w, t) or num(w, t) is not None else node(('sum', w), 1, t, leaf(('con', w), 0))
+
+
+def add_s(w, a, b):
+    """merge two sums in the order of `cmp`"""
+    out = []
+    while True:
+        sa, sb = is_sum(w, a), is_sum(w, b)
+        if sa and sb:
+            t, u = a.kids[0], b.kids[0]
+            if t is u:
+                out.append((a.n + b.n, t))
+                a, b = a.kids[1], b.kids[1]
+            elif cmp(t, u) == 0:
+                out.append((a.n, t))
+                a = a.kids[1]
+            else:
+                out.append((b.n, u))
+                b = b.kids[1]
+        elif sa:
+            out.append((a.n, a.kids[0]))
+            a = a.kids[1]
+        elif sb:
+            out.append((b.n, b.kids[0]))
+            b = b.kids[1]
+        else:
+            r = cst(w, a.n + b.n)
+            break
+    for k, t in reversed(out):
+        r = term(w, k, t, r)
+    return r
+
+
+def scale_s(w, c, t):
+    if is_sum(w, t):
+        return term(w, c * t.n, t.kids[0], scale_s(w, c, t.kids[1]))
+    return cst(w, c * t.n)
+
+
+def guard(w, a):
+    return a if ty(a) == WTY[w] else node(('sum', w), 1, a, leaf(('con', w), 0))
+
+
+def close(w, t):
+    if is_sum(w, t) and t.n == 1 and num(w, t.kids[1]) == 0:
+        t = t.kids[0]
+    return t if ty(t) == WTY[w] else node(('sum', w), 1, t, leaf(('con', w), 0))
+
+
+def add(w, a, b):
+    return close(w, add_s(w, to_sum(w, a), to_sum(w, b)))
+
+
+def scale(w, c, a):
+    return close(w, scale_s(w, c, to_sum(w, a)))
+
+
+def sub(w, a, b):
+    return close(w, add_s(w, to_sum(w, a), scale_s(w, (1 << BITS[w]) - 1, to_sum(w, b))))
+
+
+BOOLS = ('rel', 'not', 'inb', 'inbn', 'fdom', 'grok', 'ovf')
+
+
+def is_bool(t):
+    return t.h[0] in BOOLS or (t.h == ('con', 'w32') and t.n in (0, 1))
+
+
+def Not(t):
+    if t.h == ('con', 'w32'):
+        return cst('w32', 1 if t.n % (1 << 32) == 0 else 0)
+    if t.h == ('not',) and is_bool(t.kids[0]):
+        return t.kids[0]
+    return node(('not',), 0, t)
+
+
+def nz(t):
+    return t if is_bool(t) else Not(Not(t))
+
+
+def eqz(w, t):
+    n = num(w, t)
+    if n is not None:
+        return cst('w32', 1 if n % (1 << BITS[w]) == 0 else 0)
+    if is_bool(t) and w == 'w32':
+        return Not(t)
+    return node(('rel', w, 'eq'), 0, t, leaf(('con', w), 0))
+
+
+def eq(w, a, b):
+    d = sub(w, a, b)
+    lead = d.n if is_sum(w, d) else 0
+    return eqz(w, scale(w, (1 << BITS[w]) - 1, d) if lead >= 1 << (BITS[w] - 1) else d)
+
+
+def signed(w, x):
+    return x - (1 << BITS[w]) if x >> (BITS[w] - 1) & 1 else x
+
+
+def lt(w, op, a, b):
+    x, y = num(w, a), num(w, b)
+    if x is not None and y is not None:
+        return cst('w32', int(x < y if op == 'ltU' else signed(w, x) < signed(w, y)))
+    if op == 'ltU' and y == 1:
+        return eqz(w, a)
+    if op == 'ltU' and x == 0:
+        return Not(eqz(w, b))
+    return node(('rel', w, op), 0, a, b)
+
+
+def rel(w, op, a, b):
+    if op == 'eq':
+        return eq(w, a, b)
+    if op == 'ne':
+        return Not(eq(w, a, b))
+    s = op[-1]
+    if op[:2] == 'lt':
+        return lt(w, op, a, b)
+    if op[:2] == 'gt':
+        return lt(w, 'lt' + s, b, a)
+    if op[:2] == 'le':
+        return Not(lt(w, 'lt' + s, b, a))
+    return Not(lt(w, 'lt' + s, a, b))
+
+
+def ubd(w, t):
+    if t.h == ('con', w):
+        return t.n
+    if not t.kids:
+        return None
+    if is_bool(t) and w == 'w32':
+        return 1
+    if t.h[0] == 'ld' and t.h[1] in ('i32_8u', 'i32_16u', 'i64_8u', 'i64_16u'):
+        if ty(t) == WTY[w]:
+            return 255 if '8u' in t.h[1] else 65535
+        return None
+    if t.h == ('bin', w, 'and'):
+        return num(w, t.kids[1])
+    if t.h == ('bin', w, 'remU'):
+        n = num(w, t.kids[1])
+        return n - 1 if n is not None and 0 < n < 1 << BITS[w] else None
+    return None
+
+
+def small(w, a, b):
+    m, u = num(w, b), ubd(w, a)
+    return m is not None and u is not None and u <= m and m & (m + 1) == 0
+
+
+def fold(w, op, x, y):
+    n = BITS[w]
+    s = y % n
+    if op == 'mul':
+        return x * y
+    if op == 'and':
+        return x & y
+    if op == 'or':
+        return x | y
+    if op == 'xor':
+        return x ^ y
+    if op == 'shl':
+        return x << s
+    if op == 'shrU':
+        return x >> s
+    if op == 'shrS':
+        return signed(w, x) >> s
+    if op == 'rotl':
+        return x << s | x >> (n - s) % n if s else x
+    return x >> s | x << (n - s) if s else x
+
+
+def binop(w, op, a, b):
+    if op == 'add':
+        return add(w, a, b)
+    if op == 'sub':
+        return sub(w, a, b)
+    x, y = num(w, a), num(w, b)
+    if x is not None and y is not None:
+        if op[:3] not in ('div', 'rem'):
+            return cst(w, fold(w, op, x, y))
+        if op in ('divU', 'remU') and 0 < y < 1 << BITS[w] and x < 1 << BITS[w]:
+            return cst(w, x // y if op == 'divU' else x % y)
+        return node(('bin', w, op), 0, a, b)
+    if op in ('and', 'or', 'xor', 'mul'):
+        if x is not None or (y is None and cmp(a, b) == 2):
+            a, b = b, a
+        if op == 'and' and small(w, a, b):
+            return guard(w, a)
+        n = num(w, b)
+        if n is not None:
+            if n == 0 and op in ('or', 'xor'):
+                return guard(w, a)
+            if n == 0 and op == 'and':
+                return cst(w, 0)
+            if w == 'w32' and op == 'xor' and n == 1 and is_bool(a):
+                return Not(a)
+            if w == 'w32' and op == 'and' and n == 1 and a.h == ('bin', 'w32', 'xor') and is_bool(a.kids[0]) and \
+                    num('w32', a.kids[1]) == (1 << 32) - 1:
+                return Not(a.kids[0])
+    elif y == 0 and op in ('shl', 'shrS', 'shrU', 'rotl', 'rotr'):
+        return guard(w, a)
+    return node(('bin', w, op), 0, a, b)
+
+
+def cvt(op, a):
+    if op == 'wrapI64' and a.h == ('con', 'w64'):
+        return cst('w32', a.n)
+    if op == 'extendI32U' and a.h == ('con', 'w32'):
+        return cst('w64', a.n % (1 << 32))
+    return node(('cvt', op), 0, a)
+
+
+def sel(c, a, b):
+    n = num('w32', c)
+    if n is not None:
+        return b if n % (1 << 32) == 0 else a
+    if a is b:
+        return a
+    x, y = num('w32', a), num('w32', b)
+    if x == 1 and y == 0:
+        return nz(c)
+    if x == 0 and y == 1:
+        return Not(c)
+    return node(('sel',), 0, nz(c), a, b)
+
+
+SSZ = {'i32': 4, 'i64': 8, 'f32': 4, 'f64': 8, 'i32_8': 1, 'i32_16': 2, 'i64_8': 1, 'i64_16': 2, 'i64_32': 4}
+
+
+def lsz(op):
+    return SSZ[op.rstrip('su')]
+
+
+def place(a, off):
+    """address and offset; a constant address takes the offset in"""
+    c = num('w32', a)
+    if c is not None and c + off < 1 << 32:
+        return cst('w32', c + off), 0
+    return a, off
+
+
+def store(op, off, m, a, v):
+    a, off = place(a, off)
+    return node(('sto', op), off, m, a, v)
+
+
+def unop(w, op, a):
+    n = num(w, a)
+    if n is None:
+        return node(('un', w, op), 0, a)
+    b = BITS[w]
+    n %= 1 << b
+    if op == 'clz':
+        r = b - n.bit_length()
+    elif op == 'ctz':
+        r = (n & -n).bit_length() - 1 if n else b
+    elif op == 'popcnt':
+        r = bin(n).count('1')
+    else:
+        k = int(op[3:-1])
+        n %= 1 << k
+        r = n - (1 << k) if n >> (k - 1) else n
+    return cst(w, r)
+
+
+def apart(a, o, n, b, p, m):
+    """do the ranges a+o..+n and b+p..+m not meet, whatever the variables are?"""
+    x, y = num('w32', a), num('w32', b)
+    if x is not None and y is not None:
+        return x < 1 << 32 and y < 1 << 32 and (x + o + n <= y + p or y + p + m <= x + o)
+    return a is b and (o + n <= p or p + m <= o)
+
+
+def stored(op, sop, v):
+    """what a load finds where `v` was just stored, if we can say it"""
+    if op == sop and '_' not in op and ty(v) == op:
+        return v
+    if op == sop + 'u' and sop == 'i32_8' and ty(v) == 'i32':
+        return binop('w32', 'and', v, cst('w32', 255))
+    return None
+
+
+def skip(op, off, a, m):
+    """a load, past the stores that cannot meet it"""
+    a, off = place(a, off)
+    while m.h[0] == 'sto' and apart(a, off, lsz(op), m.kids[1], m.n, SSZ[m.h[1]]):
+        m = m.kids[0]
+    return node(('ld', op), off, m, a)
+
+
+def load(op, off, a, m):
+    """a load whose address is in range"""
+    a, off = place(a, off)
+    while m.h[0] == 'sto':
+        if m.kids[1] is a and m.n == off:
+            v = stored(op, m.h[1], m.kids[2])
+            if v is not None:
+                return v
+            break
+        if not apart(a, off, lsz(op), m.kids[1], m.n, SSZ[m.h[1]]):
+            break
+        m = m.kids[0]
+    return node(('ld', op), off, m, a)
+
+
+def base(m):
+    while m.h[0] == 'sto':
+        m = m.kids[0]
+    return m
+
+
+def inb(m, a, k):
+    return node(('inb',), k, base(m), a)
+
+
+def inbn(m, a, n):
+    return node(('inbn',), 0, base(m), a, n)
+
+
+def msz(m):
+    return node(('msz',), 0, base(m))
+
+
+def grok(m, n):
+    return node(('grok',), 0, base(m), n)
+
+
+def mk(h, n, a, b, c):
+    """rebuild a node with the simplifying constructors"""
+    k = h[0]
+    if k == 'sum':
+        return add(h[1], scale(h[1], n, a), b)
+    if k == 'bin':
+        return binop(h[1], h[2], a, b)
+    if k == 'rel':
+        return rel(h[1], h[2], a, b)
+    if k == 'not':
+        return Not(a)
+    if k == 'cvt':
+        return cvt(h[1], a)
+    if k == 'sel':
+        return sel(a, b, c)
+    if k == 'un':
+        return unop(h[1], h[2], a)
+    if k == 'sto':
+        return store(h[1], n, a, b, c)
+    if k == 'ld':
+        return skip(h[1], n, b, a)
+    if k == 'inb':
+        return inb(a, b, n)
+    if k == 'inbn':
+        return inbn(a, b, c)
+    if k == 'msz':
+        return msz(a)
+    if k == 'grok':
+        return grok(a, b)
+    return node(h, n, a, b, c)
+
+
+VARS = ('var', 'vmem', 'vworld')
+MEMS = ('vmem', 'sto', 'fill', 'copy', 'grow', 'rmem', 'asm')
+
+
+def inst(theta, t, memo):
+    """replace variables, given by number"""
+    r = memo.get(t)
+    if r is None:
+        if t.kids:
+            r = mk(t.h, t.n, *(inst(theta, k, memo) for k in t.kids))
+        elif t.h[0] in VARS and t.n in theta:
+            u = theta[t.n]
+            if t.h[0] == 'var' and ty(u) != t.h[1]:
+                u = node(('as', t.h[1]), 0, u)
+            if t.h[0] == 'vmem' and u.h[0] not in MEMS:
+                u = node(('asm',), 0, u)
+            r = u
+        else:
+            r = t
+        memo[t] = r
+    return r
+
+
+def show(t, d=0):
+    if t.h[0] == 'con':
+        return str(t.n)
+    if not t.kids:
+        return '%s%d' % (t.h[0][:2], t.n)
+    if d > 7:
+        return '..'
+    if t.h[0] == 'sum':
+        k = t.n if t.n < 1 << (BITS[t.h[1]] - 1) else t.n - (1 << BITS[t.h[1]])
+        return '%s*%s + %s' % (k, show(t.kids[0], d + 1), show(t.kids[1], d + 1))
+    return '%s%s(%s)' % ('.'.join(map(str, t.h)), t.n or '', ', '.join(show(k, d + 1) for k in t.kids if k.h != ('nil',)))

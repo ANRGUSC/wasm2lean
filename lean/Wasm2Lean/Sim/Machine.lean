@@ -301,12 +301,12 @@ mutual
       rcases stack with _ | ⟨(v | _ | _ | _ | _ | _ | _), stk⟩ <;> simp only [] at hn h ⊢ <;> try exact h
       cases hz : I32.isZero v with
       | true =>
-        simp only [hz, cond_true] at hn h ⊢
+        simp only [hz, Bool.cond_true] at hn h ⊢
         refine exec_ok hc e ⟨stk.take (m.blockParams bt), locals, store⟩ _ rts up r ?_
           (after_block m host _ _ _ _ _ _ _ _ h)
         intro he; rw [he] at hn; exact hn rfl
       | false =>
-        simp only [hz, cond_false] at hn h ⊢
+        simp only [hz, Bool.cond_false] at hn h ⊢
         refine exec_ok hc t ⟨stk.take (m.blockParams bt), locals, store⟩ _ rts up r ?_
           (after_block m host _ _ _ _ _ _ _ _ h)
         intro he; rw [he] at hn; exact hn rfl

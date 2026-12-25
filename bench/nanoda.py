@@ -102,11 +102,17 @@ def run_checker(config, progress_seconds=None):
                 try:
                     with open(f'/proc/{child.pid}/status') as f:
                         resource = ', '.join(line.strip() for line in f
-                                             if line.startswith(('VmRSS:', 'VmHWM:', 'Threads:')))
+                                             if line.startswith(('VmRSS:', 'VmHWM:', 'VmSwap:', 'Threads:')))
                 except OSError:
                     resource = 'resource telemetry unavailable'
+                try:
+                    with open('/proc/meminfo') as f:
+                        host = ', '.join(line.strip() for line in f
+                                         if line.startswith(('MemAvailable:', 'SwapTotal:', 'SwapFree:')))
+                except OSError:
+                    host = 'host telemetry unavailable'
                 print(f'Nanoda still running after {time.monotonic() - started:.0f}s'
-                      f' ({resource})', flush=True)
+                      f' ({resource}; host: {host})', flush=True)
 
 
 def check_export(exp, row, threads, tmp, *, stack_mib=DEFAULT_STACK_MIB,

@@ -83,42 +83,68 @@ def export_module(ns, exp, counts=None, *, build_dir=None, library_dir=None):
     return row
 
 
-def run_checker(config, progress_seconds=None):
-    """Wait for the actual exit code; emit liveness/resource diagnostics only."""
+def resources(pid):
+    """Operational diagnostics only, never evidence of checked theorems."""
+    try:
+        with open(f'/proc/{pid}/status') as f:
+            return {k: v.strip() for k, _, v in (line.partition(':') for line in f)}
+    except OSError:
+        return {}
+
+
+def run_checker(config, progress_seconds=None, *, rss_limit_mib=None, timeout=None, usage=None):
+    """Wait for the actual exit code. A checker stopped at a limit is a failure, never a verdict."""
     cmd = [tool('nanoda_bin'), config]
-    if progress_seconds is None:
+    usage = {} if usage is None else usage
+    limited = rss_limit_mib is not None or timeout is not None
+    if progress_seconds is None and not limited:
         return subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    if progress_seconds <= 0:
+    if progress_seconds is not None and progress_seconds <= 0:
         raise ValueError('progress interval must be positive')
     started = time.monotonic()
+    report = started + (progress_seconds or float('inf'))
     with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as child:
         while True:
             try:
-                out, _ = child.communicate(timeout=progress_seconds)
+                out, _ = child.communicate(timeout=0.5 if limited else progress_seconds)
                 return subprocess.CompletedProcess(cmd, child.returncode, stdout=out)
             except subprocess.TimeoutExpired:
-                # Linux runners expose the current/high-water RSS. These are
-                # operational diagnostics, never evidence of checked theorems.
-                try:
-                    with open(f'/proc/{child.pid}/status') as f:
-                        resource = ', '.join(line.strip() for line in f
-                                             if line.startswith(('VmRSS:', 'VmHWM:', 'VmSwap:', 'Threads:')))
-                except OSError:
-                    resource = 'resource telemetry unavailable'
+                now, seen = time.monotonic(), resources(child.pid)
+                mib = sum(int(seen.get(k, '0').split()[0]) for k in ('VmRSS', 'VmSwap')) // 1024
+                usage['peak_mib'] = max(usage.get('peak_mib', 0), mib)
+                if rss_limit_mib is not None and mib > rss_limit_mib:
+                    usage['stopped'] = 'memory'
+                elif timeout is not None and now - started > timeout:
+                    usage['stopped'] = 'time'
+                if 'stopped' in usage:
+                    child.kill()
+                    out, _ = child.communicate()
+                    return subprocess.CompletedProcess(cmd, child.returncode, stdout=out)
+                if limited and now < report:
+                    continue
+                report = now + (progress_seconds or 0)
+                resource = ', '.join(f'{k}: {seen[k]}' for k in ('VmRSS', 'VmHWM', 'VmSwap', 'Threads')
+                                     if k in seen) or 'resource telemetry unavailable'
                 try:
                     with open('/proc/meminfo') as f:
                         host = ', '.join(line.strip() for line in f
                                          if line.startswith(('MemAvailable:', 'SwapTotal:', 'SwapFree:')))
                 except OSError:
                     host = 'host telemetry unavailable'
-                print(f'Nanoda still running after {time.monotonic() - started:.0f}s'
+                print(f'Nanoda still running after {now - started:.0f}s'
                       f' ({resource}; host: {host})', flush=True)
 
 
 def check_export(exp, row, threads, tmp, *, stack_mib=DEFAULT_STACK_MIB,
-                 progress_seconds=None):
-    """Check an exact export using the same strict independent policy."""
+                 progress_seconds=None, assumed=(), rss_limit_mib=None, timeout=None):
+    """Check an exact export using the same strict independent policy.
+
+    `assumed` names the theorems a shard states without proof (see bench/nanoda_shards.py);
+    it is empty for a whole export."""
     row = dict(row, stack_size_bytes=stack_mib * (1 << 20), threads=threads)
+    sharded = row.get('sharded', False)
+    if assumed and not sharded:
+        raise ValueError('only a shard may assume theorems')
     if 'error' in row:
         return row
     if not row['export_bytes'] or os.path.getsize(exp) != row['export_bytes']:
@@ -126,17 +152,19 @@ def check_export(exp, row, threads, tmp, *, stack_mib=DEFAULT_STACK_MIB,
     counts = row.get('namespace_theorems')
     cfg = os.path.join(tmp, row['module'] + '.json')
     config = {'export_file_path': str(exp), 'use_stdin': False, 'num_threads': threads,
-               'stack_size_bytes': row['stack_size_bytes'], 'permitted_axioms': AXIOMS,
-               'unpermitted_axiom_hard_error': bool(counts), 'nat_extension': True, 'string_extension': True,
+               'stack_size_bytes': row['stack_size_bytes'], 'permitted_axioms': [*AXIOMS, *assumed],
+               'unpermitted_axiom_hard_error': bool(counts) or sharded, 'nat_extension': True, 'string_extension': True,
                'print_success_message': True}
     with open(cfg, 'w') as f:
         json.dump(config, f)
-    t0 = time.time()
-    q = run_checker(cfg, progress_seconds)
+    t0, usage = time.time(), {}
+    q = run_checker(cfg, progress_seconds, rss_limit_mib=rss_limit_mib, timeout=timeout, usage=usage)
     out = q.stdout.decode(errors='replace')
     m = re.search(r'Checked (\d+) declarations with no typechecker errors', out)
     row.update(t_check=round(time.time() - t0, 1), rc=q.returncode, ok=bool(m) and q.returncode == 0,
-               declarations=int(m.group(1)) if m else None, output=out[-600:])
+               declarations=int(m.group(1)) if m else None, output=out[-600:], **usage)
+    if 'stopped' in usage:
+        row['ok'] = False
     if counts and row['ok'] and row['declarations'] < sum(counts.values()):
         row.update(ok=False, error='Nanoda did not report enough checked declarations')
     return row

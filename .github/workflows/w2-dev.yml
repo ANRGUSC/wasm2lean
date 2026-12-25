@@ -52,6 +52,8 @@ jobs:
         if: always()
         run: |
           export WASM_TOOLS=$PWD/tools/wasm-tools/wasm-tools WASMTIME=$PWD/tools/wasmtime/wasmtime
+          mkdir -p pd && (cd pd && $WASMTIME run --dir .::/ ../probe.wasm) || true
+          echo "== model"; mkdir -p pm && lean/.lake/build/bin/w2lwasi --dir pm probe.wasm || true
           timeout 400 python3 -u bench/wasi_fuzz.py --programs 300 --show 14 || true
           python3 bench/regress.py --name dev --steps trap-store,wasi-divergent,wasi-suite,wasi-suite-base,trap-mutants || true
           cat bench/results/dev-regression/work/*.log

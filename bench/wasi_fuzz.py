@@ -31,7 +31,9 @@ REC = 32                     # bytes recorded per call: the error number, then w
 NAMES = ['a', 'b', 'c', 'd', 'd/a', 'd/b', 'd/e', 'd/e/a', 'c/a', 'a/b', 'd/', 'a/', './b', 'd/./a', 'd//b', 'd/../a', 'd/e/../b', '.', '..', '../a']
 WEIGHTS = [8, 8, 8, 8, 6, 6, 5, 4, 4, 3, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1]
 SLOTS = 4                    # descriptors a program keeps
-RIGHTS = sum(1 << b for b in (0, 2, 3, 4, 5, 7, 8, 21, 22, 23, 27))
+# uvwasi opens a file for writing when any right that needs it is asked for, so those go together
+RIGHTS = sum(1 << b for b in (2, 3, 4, 5, 7, 21, 23, 27))
+WRITE_RIGHTS = sum(1 << b for b in (0, 6, 8, 22))
 DIR_RIGHTS = sum(1 << b for b in (9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 23, 24, 25, 26))
 
 IMPORTS = {
@@ -68,9 +70,9 @@ def program(rng, ncalls):
         if op == 'open':
             n, fl, of = name(), rng.randrange(2), rng.choice([0, 0, 1, 1, 1, 5, 8, 9, 2, 2])
             rd, wr = rng.choice([(1, 0), (0, 1), (1, 1), (1, 1)]) if not of & 2 else (1, 0)
-            r = RIGHTS | (DIR_RIGHTS if of & 2 or not wr else 0) | rd << 1 | wr << 6
+            r = (DIR_RIGHTS if of & 2 else RIGHTS) | rd << 1 | (WRITE_RIGHTS if wr else 0)
             app = rng.randrange(4) == 0
-            call = 'path_open', [c(3), c(fl), s(n), c(of), q(r), q(RIGHTS | DIR_RIGHTS | 66), c(int(app)), c(SLOT + 4 * rng.randrange(SLOTS))]
+            call = 'path_open', [c(3), c(fl), s(n), c(of), q(r), q(RIGHTS | WRITE_RIGHTS | DIR_RIGHTS | 2), c(int(app)), c(SLOT + 4 * rng.randrange(SLOTS))]
             what = 'open %s follow=%d oflags=%d read=%d write=%d append=%d' % (n, fl, of, rd, wr, app)
         elif op == 'close':
             call, what = ('fd_close', [slot()]), 'close'

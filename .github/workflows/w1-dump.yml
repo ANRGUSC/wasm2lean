@@ -7,9 +7,9 @@ permissions:
   contents: read
   actions: read
 jobs:
-  dump:
+  why:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,24 +24,102 @@ jobs:
           path: ${{ runner.temp }}/x
           run-id: 51763801084
           github-token: ${{ github.token }}
-      - name: Dump
+      - name: Single equalities
+        run: |
+          export ELAN_TOOLCHAIN="$(cat lean/lean-toolchain)"
+          export LEAN_BIN="$(cd lean && dirname "$(elan which lean)")"
+          mkdir -p /tmp/t && cat > /tmp/t/T.lean <<'LEAN'
+          namespace T
+          def clz (a : BitVec 32) : BitVec 32 := BitVec.clz a
+          def shrU (a b : BitVec 32) : BitVec 32 := a >>> (b &&& 31#32)
+          def shl (a b : BitVec 32) : BitVec 32 := a <<< (b &&& 31#32)
+          theorem a1 : 27#32 = BitVec.clz 16#32 := @Eq.refl _ (27#32)
+          theorem a2 : 27#32 = BitVec.clz 16#32 := @Eq.refl _ (BitVec.clz 16#32)
+          theorem a3 : BitVec.clz 16#32 = 27#32 := @Eq.refl _ (BitVec.clz 16#32)
+          theorem a4 : clz (((shl 15#32 3#32) / 7#32) + 4294967295#32) = 27#32 := @Eq.refl _ (27#32)
+          theorem b1 : 17#32 = 120#32 / 7#32 := @Eq.refl _ (17#32)
+          theorem b2 : 17#32 = 120#32 / 7#32 := @Eq.refl _ (120#32 / 7#32)
+          theorem c1 : 16#32 = 17#32 + 4294967295#32 := @Eq.refl _ (16#32)
+          theorem c2 : 16#32 = 17#32 + 4294967295#32 := @Eq.refl _ (17#32 + 4294967295#32)
+          theorem d1 : 27#32 = 27#32 &&& 31#32 := @Eq.refl _ (27#32)
+          theorem e1 : 31#32 = 4294967295#32 >>> 27#32 := @Eq.refl _ (31#32)
+          theorem e2 : 31#32 = 4294967295#32 >>> 27#32 := @Eq.refl _ (4294967295#32 >>> 27#32)
+          theorem e3 : shrU 4294967295#32 27#32 = 31#32 := @Eq.refl _ (31#32)
+          theorem f1 : 32#32 = 31#32 + 1#32 := @Eq.refl _ (32#32)
+          theorem g1 : 120#32 = 15#32 <<< 3#32 := @Eq.refl _ (120#32)
+          theorem h1 : false = BitVec.ult 536870911#32 15#32 := @Eq.refl _ false
+          theorem h2 : false = BitVec.ule 15#32 7#32 := @Eq.refl _ false
+          theorem i1 : false = (7#32 == 0#32) := @Eq.refl _ false
+          theorem j1 (x : BitVec 32) : clz (((shl x 3#32) / 7#32) + 4294967295#32) = BitVec.clz (((shl x 3#32) / 7#32) + 4294967295#32) := @Eq.refl _ (clz (((shl x 3#32) / 7#32) + 4294967295#32))
+          theorem j2 : clz (((shl 15#32 3#32) / 7#32) + 4294967295#32) = BitVec.clz (((shl 15#32 3#32) / 7#32) + 4294967295#32) := @Eq.refl _ (BitVec.clz (((shl 15#32 3#32) / 7#32) + 4294967295#32))
+          theorem k1 : shrU 4294967295#32 (clz (((shl 15#32 3#32) / 7#32) + 4294967295#32)) = 4294967295#32 >>> (clz (((shl 15#32 3#32) / 7#32) + 4294967295#32) &&& 31#32) := @Eq.refl _ (4294967295#32 >>> (clz (((shl 15#32 3#32) / 7#32) + 4294967295#32) &&& 31#32))
+          theorem k2 : shrU 4294967295#32 (clz (((shl 15#32 3#32) / 7#32) + 4294967295#32)) + 1#32 = 32#32 := @Eq.refl _ (32#32)
+          end T
+
+          LEAN
+          (cd /tmp/t && lean -o T.olean T.lean && LEAN_PATH=/tmp/t lean --run "$GITHUB_WORKSPACE/bench/ExportNamespaces.lean" T T=21 > T.export) || true
+          ls -la /tmp/t
+          python3 - <<'PY'
+          import sys, json
+          sys.path.insert(0, '.')
+          from bench import split_export, verify_shards, nanoda
+          from pathlib import Path
+          x = split_export.Export('/tmp/t/T.export')
+          for d, (k, r) in enumerate(x.decls):
+              if x.title(d).startswith('T.') and k == 'thm':
+                  p = Path('/tmp/t/one.export')
+                  x.write([d], p)
+                  names = []
+                  # stubs: list every axiom of the file
+                  y = split_export.Export(p)
+                  names = [y.name(q['name']) for kk, q in y.decls if kk == 'axiom']
+                  row = nanoda.check_export(p, dict(module='one', sharded=True, export_bytes=p.stat().st_size), 1, '/tmp/t',
+                                            assumed=names, stack_mib=4096, rss_limit_mib=4000, timeout=60)
+                  print('EQ', x.title(d), row['ok'], row.get('stopped'), row['t_check'], row.get('peak_mib'), '' if row['ok'] else row['output'][-200:])
+          PY
+      - name: Traced Nanoda
         run: |
           export LEAN_BIN="$(cd lean && dirname "$(elan which lean)")"
           e="$RUNNER_TEMP/x/candidate/CatCanonicalCat.export"
-          for t in con-leche lean4lean leanchecker-paranoid nanoda_bin; do echo "== $t"; "$LEAN_BIN/$t" --help 2>&1 | head -40 || true; done
-          cat > /tmp/d.py <<'PY'
-          import sys, base64, lzma, json
+          git clone -q https://github.com/ammkrn/nanoda_lib /tmp/n && git -C /tmp/n checkout -q 7aa17cf6d5aca6a298db935f5a317076db2d1e25
+          python3 - <<'PY'
+          p = '/tmp/n/src/tc.rs'
+          s = open(p).read()
+          s = s.replace("""    pub fn def_eq(&mut self, x: ExprPtr<'t>, y: ExprPtr<'t>) -> bool {
+                  if let Some(easy)""", """    pub fn def_eq(&mut self, x: ExprPtr<'t>, y: ExprPtr<'t>) -> bool {
+                  use std::cell::Cell;
+                  thread_local!{ static DEPTH: Cell<usize> = const { Cell::new(0) }; static COUNT: Cell<usize> = const { Cell::new(0) }; }
+                  let d = DEPTH.with(|c| { let v = c.get(); c.set(v + 1); v });
+                  let n = COUNT.with(|c| { let v = c.get(); c.set(v + 1); v });
+                  if d < 14 {
+                      let a = format!("{:?}", self.ctx.debug_print(x)); let b = format!("{:?}", self.ctx.debug_print(y));
+                      eprintln!("D{} n{} {} =?= {}", d, n, a.chars().take(260).collect::<String>().replace('\\n', " "), b.chars().take(260).collect::<String>().replace('\\n', " "));
+                  }
+                  let r = self.def_eq2(x, y);
+                  if d < 14 { eprintln!("R{} {}", d, r); }
+                  DEPTH.with(|c| c.set(d));
+                  r
+              }
+              pub fn def_eq2(&mut self, x: ExprPtr<'t>, y: ExprPtr<'t>) -> bool {
+                  if let Some(easy)""")
+          assert 'def_eq2' in s
+          open(p, 'w').write(s)
+          PY
+          (cd /tmp/n && cargo build --release 2>&1 | tail -5)
+          python3 - "$e" <<'PY'
+          import sys, json
           sys.path.insert(0, '.')
           from bench import split_export
           x = split_export.Export(sys.argv[1])
-          print(len(x.decls))
           for d in (237803,):
-              p = f'/tmp/d{d}.export'
-              print(d, x.title(d), x.write([d], p))
-              b = base64.b85encode(lzma.compress(open(p, 'rb').read())).decode()
-              print('BEGIN', d, len(b))
-              for i in range(0, len(b), 4000): print('B|' + b[i:i+4000])
-              print('END', d)
+              x.write([d], f'/tmp/d{d}.export')
+              y = split_export.Export(f'/tmp/d{d}.export')
+              names = [y.name(q['name']) for kk, q in y.decls if kk == 'axiom']
+              json.dump(dict(export_file_path=f'/tmp/d{d}.export', use_stdin=False, num_threads=1, stack_size_bytes=4 << 30,
+                             permitted_axioms=names, unpermitted_axiom_hard_error=True, nat_extension=True, string_extension=True,
+                             print_success_message=True), open(f'/tmp/d{d}.json', 'w'))
           PY
-          python3 /tmp/d.py "$e"
-          python3 -u bench/nanoda_shards.py check "$e" "$RUNNER_TEMP/out" --only 237803-237804 --shards 331435 --jobs 1 --timeout 60 --last-timeout 2400 || true
+          (ulimit -v 12000000; timeout 60 /tmp/n/target/release/nanoda_bin /tmp/d237803.json > /tmp/trace.txt 2>&1) || echo "exit $?"
+          wc /tmp/trace.txt; tail -c 3000000 /tmp/trace.txt > /tmp/tail.txt
+          echo LAST; tail -150 /tmp/tail.txt | cut -c1-700
+          echo SHALLOW; grep -E '^D[0-3] ' /tmp/trace.txt | tail -60 | cut -c1-900

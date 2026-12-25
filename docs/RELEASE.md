@@ -100,10 +100,11 @@ The chosen new production work directory should be on a disk with substantial
 free space: the proof generation and compiled Lean modules are retained,
 and the final independent replay temporarily writes the transitive
 dependency export there (rather than to a possibly memory-backed
-`/tmp`). The first full hosted replay exported about 1.6 GB and exhausted
-Nanoda's default 1 GiB worker stack. The final invocation now requests a
-4 GiB stack for its single checking worker. Peak memory and time to a
-successful replay are still unmeasured. Insufficient disk, memory, or time
+`/tmp`). The export is about 1.6 GB. Nanoda checks it in shards of at most
+3.3 GB of memory each, four at a time ([how and why](ADOPTION.md#checking-the-export-in-shards)).
+Python needs about 2 GB more to verify them. The release gate accepts the
+receipt only if every declaration of the export was checked in an accepted
+shard under the same three standard axioms. Insufficient disk, memory, or time
 fails the replay and cannot produce a successful final receipt.
 
 The preflight refuses an unreviewed source, a development version or

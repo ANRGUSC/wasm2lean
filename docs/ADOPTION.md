@@ -469,18 +469,15 @@ source words in bounded chunks without replacing the original atomic copy.
 The `locale-kernel` hosted job checks the entire proposal and final
 candidate `CatCanonicalCat.io` and `io_contract` in the same kernel
 environment, then exports their audited namespace and transitive
-dependencies. To avoid exhausting a single runner's lifetime, the
-`locale-candidate` job independently checks that exact export with
-Nanoda on a fresh runner. It checks the producer's manifest hash, file
-hashes, revision, normalized Wasm digest, final source and kernel audit
-before running Nanoda. After repeated shutdowns during the long serial
-replay, the hosted check uses two independent-checker workers with periodic
-elapsed-time and memory diagnostics. The exported declarations, theorem
-counts and permitted axioms are unchanged. Partial checks and timeouts
-remain failures. It emits
-`final-receipt.json` with `whole_guest_proved: true` only after both
-checkers succeed; before that, the ordinary sectional receipt reports
-false. Concrete V8 observations used to construct proposals are never
+dependencies. The `locale-shards` jobs then have
+Nanoda check that exact export in pieces, and the `locale-candidate` job
+combines them; see [Checking the export in shards](#checking-the-export-in-shards).
+Every consumer first checks the producer's manifest hash, file hashes,
+revision, normalized Wasm digest, final source and kernel audit. Partial
+checks and timeouts remain failures. `final-receipt.json` with
+`whole_guest_proved: true` is written only after the kernel audit, every
+shard and the coverage check succeeded; before that, the ordinary sectional
+receipt reports false. Concrete V8 observations used to construct proposals are never
 trusted proof premises.
 
 The replay gate binds generated sources to the normalized binary and
@@ -488,3 +485,68 @@ checks their namespaces and required declarations. Its receipt continues
 to report `whole_guest_proved: false` until a composed default-command
 theorem and independent replay establish the requested property. This
 checkpoint is not an unconditional proof or a 0.3 release.
+
+### Checking the export in shards
+
+The export of `CatCanonicalCat` and everything it depends on is one 1.6 GB
+file with 331,435 declaration records (331,435 at `a00ae62`). Nanoda never
+finished it in one piece on a 16 GB runner. It is now checked in shards.
+
+**What a shard is.** [split_export.py](../bench/split_export.py) cuts the list
+of declarations into consecutive ranges. A shard file holds one range and
+everything the range needs. Definitions, opaque constants, inductive types and
+quotients always keep their real content. A theorem outside the range is
+written as an axiom with the same name, universe parameters and type: a *stub*.
+The unmodified `nanoda_bin` of the pinned toolchain checks the file. It may use
+only `propext`, `Classical.choice`, `Quot.sound` and the stubs of that file. Any
+other axiom is an error.
+
+**What the verifier requires.** The splitter is not trusted.
+[verify_shards.py](../bench/verify_shards.py) shares no code with it. It hashes
+the full content of every declaration, in the original and in the shard, with
+SHA-256 over the tree of names, universe levels and expressions. A shard is
+accepted only if
+
+1. each declaration that is not a stub hashes equal to the original;
+2. each stub is a theorem of the original with exactly its name, universe
+   parameters and type (a definition cannot be a stub);
+3. there is no other axiom, and declarations keep the original order;
+4. in the original, every declaration refers only to earlier ones;
+5. Nanoda accepts the file and reports exactly the number of declarations the
+   verifier counted.
+
+At the end the verifier reads the original again and requires that every
+declaration of it, theorem or not, was really checked in some accepted shard.
+The number of theorems in the namespace must equal the kernel's audit.
+
+**Why this is enough.** Go through the original in order. Suppose everything
+before declaration *d* is already known to be correct. Some accepted shard
+checked the real *d*. The only things it took on trust are stubs, and by 2 and 4
+these are theorems from earlier in the same list, with exactly the statement
+that was assumed. They are correct by supposition, so *d* is correct as well: a
+proof that is valid when a theorem is given as an axiom stays valid when the
+theorem has a proof. Nothing is assumed in a circle, because the order is that of
+the original file, not of the shards. If a proof needs the inside of an earlier
+theorem and not only its statement, Nanoda rejects the shard. The driver then
+checks that declaration once more with the real proofs in place.
+
+**What is trusted.** For the independent verdict: Nanoda, Lean's exporter, the
+verifier (one Python file without dependencies), the few lines that start Nanoda
+with the verifier's list of stubs and read its exit code and count
+([nanoda_shards.py](../bench/nanoda_shards.py), [nanoda.py](../bench/nanoda.py)),
+SHA-256, and that GitHub runs the jobs and moves their files as written. The
+splitter is not trusted. The kernel verdict does not depend on any of this.
+[The tests](../bench/test_nanoda_shards.py) try a wrong stub type, wrong universe
+parameters, a definition or a new statement passed off as an axiom, a changed
+value, type or reducibility hint, a missing theorem, a circular original, a false
+proof and ambiguous JSON records. Each must be refused for the stated reason. CI
+runs them against the real Nanoda before every part.
+
+A shard over its limit (3.3 GB or 25 minutes, four at a time) is cut
+into smaller ones, and a single declaration that still does not fit gets the
+whole runner at the end. The same check runs on one machine with
+
+```sh
+python3 bench/nanoda_shards.py check CatCanonicalCat.export shards
+python3 bench/nanoda_shards.py finish CatCanonicalCat.export CatCanonicalCat shards/shards-1.json
+```

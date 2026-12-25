@@ -5,7 +5,7 @@ on:
     # The proof receipt binds the exact commit, including CI-only fixes.
     branches: [campaign3/wasi-fidelity, campaign5/canonical-cat]
 concurrency:
-  group: canonical-cat-${{ github.ref }}
+  group: canonical-cat-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.ref_name == 'campaign5/canonical-cat' }}
 permissions:
   contents: read
@@ -246,7 +246,7 @@ jobs:
     # The full kernel audit and independent replay exceeded one hosted
     # runner's lifetime. Freeze the audited export before changing runners.
     # Partial checks or timeouts remain failures.
-    if: ${{ github.ref_name == 'campaign5/canonical-cat' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.ref_name == 'campaign5/canonical-cat' }}
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 360

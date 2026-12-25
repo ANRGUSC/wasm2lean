@@ -104,8 +104,8 @@ A call of a missing function has the outcome `unsupported`. It is never guessed.
 
 - `Wasi` resolves a path by its text: `a/../b` is `b` even when `a` does not exist.
 - `WasiFull` walks it: everything on the way has to be a directory or a link to one, `..`
-  goes to the parent of where the walk is, and leaving the preopened directory is
-  `ENOTCAPABLE`. A path that starts with `/`, is empty or contains a zero byte is refused.
+  goes to the parent of where the walk is, and leaving the directory of the descriptor is
+  `ENOTCAPABLE`. (`Wasi` only stops at the preopened directory.) A path that starts with `/`, is empty or contains a zero byte is refused.
 
 ### Limits of both models
 

@@ -59,7 +59,7 @@ theorem loop_map (φ : σ → τ) (a : Config σ → Res σ) (b : Config τ → 
     cases a c with
     | br l c' =>
       cases l with
-      | zero => exact loop_map φ a b h np nr below f _
+      | zero => exact loop_map φ a b h np nr below f ⟨c'.stack.take np, c'.locals, c'.store⟩
       | succ _ => rfl
     | _ => rfl
 
@@ -219,10 +219,12 @@ theorem instr_map
     ∀ i c, execInstr i EB (mapConfig φ c) = mapRes φ (execInstr i EA c)
   | .block bt body, c => by
     simp only [execInstr]
-    exact (congrArg (blockR _ _) (exec_map ha hb hn hinst hi hc body _)).trans (block_map φ _ _ _)
+    exact (congrArg (blockR (m.blockResults bt) (c.stack.drop (m.blockParams bt)))
+      (exec_map ha hb hn hinst hi hc body ⟨c.stack.take (m.blockParams bt), c.locals, c.store⟩)).trans (block_map φ _ _ _)
   | .loop bt body, c => by
     simp only [execInstr]
-    exact loop_map φ _ _ (exec_map ha hb hn hinst hi hc body) _ _ _ fuel _
+    exact loop_map φ _ _ (exec_map ha hb hn hinst hi hc body) (m.blockParams bt) (m.blockResults bt) (c.stack.drop (m.blockParams bt)) fuel
+      ⟨c.stack.take (m.blockParams bt), c.locals, c.store⟩
   | .ite bt thn els, c => by
     cases hs : c.stack with
     | nil => simp only [execInstr, mapConfig, hs]; rfl
@@ -231,8 +233,10 @@ theorem instr_map
       | i32 n =>
         simp only [execInstr, mapConfig, hs]
         cases I32.isZero n
-        · exact (congrArg (blockR _ _) (exec_map ha hb hn hinst hi hc thn _)).trans (block_map φ _ _ _)
-        · exact (congrArg (blockR _ _) (exec_map ha hb hn hinst hi hc els _)).trans (block_map φ _ _ _)
+        · exact (congrArg (blockR (m.blockResults bt) (stk.drop (m.blockParams bt)))
+            (exec_map ha hb hn hinst hi hc thn ⟨stk.take (m.blockParams bt), c.locals, c.store⟩)).trans (block_map φ _ _ _)
+        · exact (congrArg (blockR (m.blockResults bt) (stk.drop (m.blockParams bt)))
+            (exec_map ha hb hn hinst hi hc els ⟨stk.take (m.blockParams bt), c.locals, c.store⟩)).trans (block_map φ _ _ _)
       | _ => simp only [execInstr, mapConfig, hs]; rfl
   | .unreachable, c | .nop, c | .br _, c | .brIf _, c | .brTable _ _, c | .ret, c
   | .drop, c | .select _, c | .localGet _, c | .localSet _, c | .localTee _, c
@@ -270,8 +274,9 @@ theorem invokeD_map (φ : σ → τ) (m : Module) (hostA : Host σ) (hostB : Hos
     · exact hostCall_map φ hostA hostB h f args st
     · split
       · rename_i fn _
-        exact (congrArg (finishK _) (exec_map φ m hostA hostB fuel _ _ ha hb hn hinst (hostCall_map φ hostA hostB h)
-          (invokeD_map φ m hostA hostB ha hb hn hinst h fuel) fn.body _)).trans (finish_map φ _ _)
+        exact (congrArg (finishK (m.nResults fn.type)) (exec_map φ m hostA hostB fuel _ _ ha hb hn hinst (hostCall_map φ hostA hostB h)
+          (invokeD_map φ m hostA hostB ha hb hn hinst h fuel) fn.body
+          ⟨[], args ++ fn.locals.map ValType.zero, st⟩)).trans (finish_map φ _ _)
       · rfl
 
 /-- **A run under the larger host is the run under the smaller one, with the state mapped.** -/

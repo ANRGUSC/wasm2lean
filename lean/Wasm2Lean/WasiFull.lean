@@ -129,21 +129,21 @@ def look (s : State) (p : Path) : At :=
       | .file i => .file i false
       | .none => .none
 
-/-- Walk the components `cs` from directory `base`.  Everything on the way has to be a
+/-- Walk the components `cs` from directory `base`, without ever leaving directory `root`.  Everything on the way has to be a
     directory or a link to one; a link in the last place is followed when `follow` says so.
     The number bounds the components passed: a cycle of links ends in `ELOOP`. -/
-def walk (s : State) (follow : Bool) : Nat → Path → Path → Except Nat Path
+def walk (s : State) (root : Path) (follow : Bool) : Nat → Path → Path → Except Nat Path
   | _, base, [] => .ok base
   | 0, _, _ :: _ => .error ELOOP
   | n+1, base, c :: r =>
-    if c = [46, 46] then (if base = [] then .error ENOTCAPABLE else walk s follow n base.dropLast r)
+    if c = [46, 46] then (if base = root then .error ENOTCAPABLE else walk s root follow n base.dropLast r)
     else
       match look s (base ++ [c]) with
       | .link t =>
         if r = [] ∧ follow = false then .ok (base ++ [c])
         else if t.head? = some 47 then .error EPERM
-        else walk s follow n base (splitPath t ++ r)
-      | .dir => walk s follow n (base ++ [c]) r
+        else walk s root follow n base (splitPath t ++ r)
+      | .dir => walk s root follow n (base ++ [c]) r
       | .file _ _ => if r = [] then .ok (base ++ [c]) else .error ENOTDIR
       | .none => if r = [] then .ok (base ++ [c]) else .error ENOENT
 
@@ -152,7 +152,7 @@ structure Loc where
   path : Path
   slash : Bool
 
-/-- The place that the `n` bytes at `path` name, from the directory of descriptor `dirfd`.
+/-- The place that the `n` bytes at `path` name, in the directory of descriptor `dirfd`.
     `follow`: a link in the last place is followed; `slashFollow`: it is when a slash
     comes after it. -/
 def locate (m : Mem) (s : State) (dirfd path n : Nat) (follow slashFollow : Bool) : Except Nat Loc :=
@@ -167,7 +167,7 @@ def locate (m : Mem) (s : State) (dirfd path n : Nat) (follow slashFollow : Bool
       else if bs.head? = some 47 then .error EPERM
       else if bs.contains 0 then .error EINVAL
       else
-        match walk s (follow || (slash && slashFollow)) (n + 256) base (splitPath bs) with
+        match walk s base (follow || (slash && slashFollow)) (n + 256) base (splitPath bs) with
         | .error e => .error e
         | .ok p =>
           match look s p with

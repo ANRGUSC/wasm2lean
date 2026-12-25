@@ -178,7 +178,7 @@ theorem answers (rich : Bool) {fn : Fn} (hn : fn ≠ .base .procExit) {args : Li
     cases f <;>
       (simp only [Fn.sig, Ext.sig, map_eq_cons, List.map_eq_nil_iff, ty_i32, ty_i64] at ha
        repeat obtain ⟨_, _, rfl, ⟨_, rfl⟩, ha⟩ := ha
-       subst ha
+       try subst ha
        exact ⟨⟨_, rfl⟩, _, rfl⟩)
 
 theorem hcall_good (m : Module) (rich strict : Bool) {fn : Fn} {args : List Value} (ha : args.map tyOf = fn.sig.params) (mem : Mem)

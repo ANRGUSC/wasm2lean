@@ -342,36 +342,35 @@ def final_audit(log):
 
 
 def final_independent(rows, count):
-    """Reject missing, partial or mismatched independent replay verdicts."""
-    if not (type(count) is int and count >= 2 and isinstance(rows, list)
-            and len(rows) == 1 and isinstance(rows[0], dict)
-            and rows[0].get("module") == "CatCanonicalCat"
-            and rows[0].get("ok") is True
-            and type(rows[0].get("rc")) is int and rows[0]["rc"] == 0
-            and rows[0].get("namespace_theorems") == {"CatCanonicalCat": count}
-            and type(rows[0].get("declarations")) is int
-            and rows[0]["declarations"] >= count):
+    """Reject missing, partial or mismatched independent replay verdicts.
+
+    The replay is done in shards. bench/nanoda_shards.py builds this row only after
+    every declaration of the export was checked in some accepted shard.
+    """
+    def sha(value):
+        return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value)
+
+    def natural(value):
+        return type(value) is int and value >= 0
+
+    row = rows[0] if isinstance(rows, list) and len(rows) == 1 and isinstance(rows[0], dict) else {}
+    pieces, records = row.get("shards"), row.get("records")
+    if not (type(count) is int and count >= 2
+            and row.get("module") == "CatCanonicalCat"
+            and row.get("ok") is True
+            and type(row.get("rc")) is int and row["rc"] == 0
+            and row.get("namespace_theorems") == {"CatCanonicalCat": count}
+            and row.get("sharded") is True and sha(row.get("export_sha256"))
+            and isinstance(records, dict) and all(map(natural, records.values()))
+            and records.get("thm", 0) >= count
+            and natural(row.get("declarations")) and row["declarations"] >= sum(records.values())
+            and isinstance(pieces, list) and pieces
+            and all(isinstance(p, dict) and p.get("ok") is True and type(p.get("rc")) is int and p["rc"] == 0
+                    and sha(p.get("shard_sha256")) and natural(p.get("declarations"))
+                    and natural(p.get("stubs")) and p["declarations"] > p["stubs"] for p in pieces)
+            and sum(p["declarations"] - p["stubs"] for p in pieces) >= row["declarations"]):
         raise ValueError("missing or failed independent final theorem replay")
     return rows
-
-
-def replay_final_independent(work, count):
-    """Run the final independent checker on the chosen work filesystem.
-
-    Its temporary export can be large. Avoid the default /tmp, which may
-    be a small memory-backed filesystem. Never reuse an earlier result.
-    """
-    work = Path(work).resolve()
-    candidate = work / "candidate"
-    result = candidate / "nanoda.json"
-    if result.exists() or result.is_symlink():
-        raise ValueError("stale final independent replay result")
-    command = [sys.executable, str(ROOT / "bench/nanoda.py"), "CatCanonicalCat",
-               # The full export overflowed Nanoda's default 1 GiB stack.
-               "--build-dir", str(work / "lift"), "--threads", "1", "--stack-mib", "4096",
-               "--name", str(candidate), "--namespace-count", f"CatCanonicalCat={count}"]
-    subprocess.run(command, cwd=ROOT, env=dict(os.environ, TMPDIR=str(work)), check=True)
-    return final_independent(json.loads(result.read_text()), count)
 
 
 # The inventory without a binary is only for source discovery. Compilation

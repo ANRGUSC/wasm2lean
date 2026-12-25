@@ -34,6 +34,12 @@ class Replay(unittest.TestCase):
         for name in replay.REQUIRED:
             self.assertIn(name.split(".")[0], namespaces)
 
+    def verdict(self):
+        piece = dict(ok=True, rc=0, shard_sha256="d" * 64, declarations=60, stubs=10)
+        return dict(module="CatCanonicalCat", ok=True, rc=0, sharded=True, export_sha256="e" * 64,
+                    namespace_theorems={"CatCanonicalCat": 2}, declarations=100,
+                    records={"def": 5, "inductive": 1, "thm": 90}, shards=[piece, piece])
+
     def test_final_verdict_requires_kernel_theorem_and_independent_replay(self):
         audit = "w2l_audit theorems=2 axioms=[propext, Classical.choice, Quot.sound] decode_axioms=[]\n"
         line = "'CatCanonicalCat.io' depends on axioms: [propext, Classical.choice, Quot.sound]\n"
@@ -46,8 +52,7 @@ class Replay(unittest.TestCase):
                     log.replace("theorems=2", "theorems=0"), log.replace("theorems=2", "theorems=1")):
             with self.assertRaises(ValueError):
                 replay.final_audit(bad)
-        good = dict(module="CatCanonicalCat", ok=True, rc=0,
-                    namespace_theorems={"CatCanonicalCat": 2}, declarations=100)
+        good = self.verdict()
         self.assertEqual(replay.final_independent([good], 2), [good])
         for invalid_count in (0, 1, True, "2"):
             with self.assertRaises(ValueError):
@@ -56,46 +61,21 @@ class Replay(unittest.TestCase):
                     [dict(good, ok=False)], [dict(good, rc=True)],
                     [dict(good, module="CatReplay")],
                     [dict(good, namespace_theorems={"CatCanonicalCat": 1})],
-                    [dict(good, declarations=1)]):
-            with self.assertRaises(ValueError):
+                    [dict(good, declarations=1)],
+                    # A whole-export row from the old checker does not count as shards.
+                    [{k: good[k] for k in ("module", "ok", "rc", "namespace_theorems", "declarations")}],
+                    [dict(good, sharded=False)], [dict(good, export_sha256="1")],
+                    [dict(good, records={"thm": 1})], [dict(good, records={"thm": 101})],
+                    [dict(good, records=None)], [dict(good, records={"thm": True})],
+                    [dict(good, shards=[])], [dict(good, shards=good["shards"][:1])],
+                    [dict(good, shards=[*good["shards"], None])],
+                    *([dict(good, shards=[good["shards"][0], {**good["shards"][1], **change}])] for change in (
+                        dict(ok=False), dict(rc=1), dict(rc=False), dict(shard_sha256=None), dict(stubs=60),
+                        dict(stubs=-1), dict(declarations=None)))):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
                 replay.final_independent(bad, 2)
 
-    def test_final_independent_uses_work_filesystem_and_fresh_result(self):
-        good = dict(module="CatCanonicalCat", ok=True, rc=0,
-                    namespace_theorems={"CatCanonicalCat": 2}, declarations=100)
-        with TemporaryDirectory(prefix="chosen work ") as tmp:
-            work = Path(tmp).resolve()
-            (work / "candidate").mkdir()
-            (work / "lift").mkdir()
-            result = work / "candidate/nanoda.json"
-
-            def checker(command, *, cwd, env, check):
-                self.assertEqual(cwd, replay.ROOT)
-                self.assertTrue(check)
-                self.assertEqual(env["TMPDIR"], str(work))
-                self.assertEqual(command, [sys.executable, str(replay.ROOT / "bench/nanoda.py"),
-                                           "CatCanonicalCat", "--build-dir", str(work / "lift"),
-                                           "--threads", "1", "--stack-mib", "4096",
-                                           "--name", str(work / "candidate"),
-                                           "--namespace-count", "CatCanonicalCat=2"])
-                result.write_text(json.dumps([good]))
-
-            with patch.object(replay.subprocess, "run", side_effect=checker) as run:
-                self.assertEqual(replay.replay_final_independent(work, 2), [good])
-                run.assert_called_once()
-                with self.assertRaisesRegex(ValueError, "stale final independent replay result"):
-                    replay.replay_final_independent(work, 2)
-                run.assert_called_once()
-            result.unlink()
-            with patch.object(replay.subprocess, "run",
-                              side_effect=subprocess.CalledProcessError(1, ["nanoda_bin"])):
-                with self.assertRaises(subprocess.CalledProcessError):
-                    replay.replay_final_independent(work, 2)
-            with patch.object(replay.subprocess, "run"):
-                with self.assertRaises(FileNotFoundError):
-                    replay.replay_final_independent(work, 2)
-
-    def test_two_runner_handoff_rejects_changed_inputs_and_partial_verdicts(self):
+    def test_handoff_across_runners_rejects_changed_inputs_and_partial_verdicts(self):
         with TemporaryDirectory() as tmp:
             work = Path(tmp)
             candidate = work / "candidate"
@@ -136,7 +116,9 @@ class Replay(unittest.TestCase):
 
             with patch.object(replay, "DIGEST", raw), patch.object(handoff, "revision", return_value="b" * 40), \
                     patch.object(handoff.nanoda, "export_module", side_effect=export), \
-                    patch.object(handoff.nanoda, "check_export") as checker:
+                    patch.object(handoff.nanoda_shards, "check") as checker, \
+                    patch.object(handoff.verify_shards, "Index") as index, \
+                    patch.object(handoff.nanoda_shards, "finish") as combine:
                 with patch.object(handoff.nanoda, "export_module",
                                   return_value=dict(row, error="export failed", ok=False)):
                     with self.assertRaisesRegex(ValueError, "export failed"):
@@ -146,22 +128,26 @@ class Replay(unittest.TestCase):
                 self.assertFalse(result.exists())
                 with self.assertRaisesRegex(ValueError, "stale"):
                     handoff.prepare(work, wasm)
-                with self.assertRaisesRegex(ValueError, "manifest digest"):
-                    handoff.finish(work, wasm, "0" * 64)
+                consumers = (lambda m: handoff.finish(work, wasm, m),
+                             lambda m: handoff.shards(work, wasm, m, (1, 2)))
+
+                def both_refuse(reason, digest):
+                    for consume in consumers:
+                        with self.assertRaisesRegex(ValueError, reason):
+                            consume(digest)
+
+                both_refuse("manifest digest", "0" * 64)
                 # Each file in the handoff is independently hash-bound.
                 for name in handoff.FILES:
                     path = work / name
                     original = path.read_bytes()
                     path.write_bytes(original + b"x")
-                    with self.assertRaisesRegex(ValueError, "file digest"):
-                        handoff.finish(work, wasm, manifest)
+                    both_refuse("file digest", manifest)
                     path.write_bytes(original)
                 with patch.object(handoff, "revision", return_value="c" * 40):
-                    with self.assertRaisesRegex(ValueError, "exact revision"):
-                        handoff.finish(work, wasm, manifest)
+                    both_refuse("exact revision", manifest)
                 wasm.write_bytes(b"wrong")
-                with self.assertRaisesRegex(ValueError, "exact revision"):
-                    handoff.finish(work, wasm, manifest)
+                both_refuse("exact revision", manifest)
                 wasm.write_bytes(b"fixture")
                 # Even a newly hashed manifest cannot change the checked theorem count.
                 manifest_path = candidate / "final-export.json"
@@ -169,28 +155,64 @@ class Replay(unittest.TestCase):
                 changed = json.loads(original)
                 changed["export"]["namespace_theorems"] = {"CatCanonicalCat": 1}
                 manifest_path.write_text(json.dumps(changed))
-                with self.assertRaisesRegex(ValueError, "metadata"):
-                    handoff.finish(work, wasm, handoff.digest(manifest_path))
+                both_refuse("metadata", handoff.digest(manifest_path))
                 manifest_path.write_bytes(original)
                 checker.assert_not_called()
                 self.assertFalse(result.exists())
-                # A failed real checker invocation may produce diagnostics, never a positive receipt.
-                checker.return_value = dict(row, ok=False, rc=-6)
-                with self.assertRaisesRegex(ValueError, "independent"):
+                # Without results from every part there is no receipt.
+                refused = lambda reason: self.assertRaisesRegex(ValueError, reason)
+                with refused("missing or duplicate parts"):
+                    handoff.finish(work, wasm, manifest)
+                checker.return_value = ([{"row": 1}], [])
+                handoff.shards(work, wasm, manifest, (1, 2))
+                self.assertEqual(checker.call_args.args, (exp, candidate / "shards", (1, 2)))
+                with refused("stale"):
+                    handoff.shards(work, wasm, manifest, (1, 2))
+                with refused("missing or duplicate parts"):
+                    handoff.finish(work, wasm, manifest)
+                # A failed part leaves diagnostics, never a positive receipt.
+                second = candidate / "shards/part-2-of-2.json"
+                checker.return_value = ([], ["Some.theorem"])
+                with refused("failed for 1 declarations"):
+                    handoff.shards(work, wasm, manifest, (2, 2))
+                with refused("a part of the independent replay failed"):
+                    handoff.finish(work, wasm, manifest)
+                second.unlink()
+                checker.return_value = ([{"row": 2}], [])
+                handoff.shards(work, wasm, manifest, (2, 2))
+                original = second.read_text()
+                for change in (dict(export_manifest_sha256="0" * 64), dict(export_sha256="0" * 64),
+                               dict(unchecked=["x"])):
+                    second.write_text(json.dumps({**json.loads(original), **change}))
+                    with refused("a part of the independent replay failed or used a different export"):
+                        handoff.finish(work, wasm, manifest)
+                second.write_text(json.dumps({**json.loads(original), "part": [1, 2]}))
+                with refused("missing or duplicate parts"):
+                    handoff.finish(work, wasm, manifest)
+                second.write_text(original)
+                index.return_value.sha256 = "0" * 64
+                with refused("the export changed"):
+                    handoff.finish(work, wasm, manifest)
+                index.return_value.sha256 = handoff.digest(exp)
+                combine.side_effect = ValueError("3 declarations were never checked")
+                with refused("never checked"):
+                    handoff.finish(work, wasm, manifest)
+                combine.side_effect = None
+                combine.return_value = dict(self.verdict(), ok=False)
+                with refused("independent"):
                     handoff.finish(work, wasm, manifest)
                 self.assertFalse(result.exists())
-                with self.assertRaisesRegex(ValueError, "stale"):
-                    handoff.finish(work, wasm, manifest)
-                (candidate / "nanoda.json").unlink()
-                checker.return_value = dict(row, ok=True, rc=0, declarations=100)
+                combine.return_value = self.verdict()
                 handoff.finish(work, wasm, manifest)
-                self.assertEqual(checker.call_args.args[:3], (exp, row, 2))
-                self.assertEqual(checker.call_args.kwargs, {"stack_mib": 4096, "progress_seconds": 60})
+                self.assertEqual(combine.call_args.args,
+                                 (index.return_value, [{"row": 1}, {"row": 2}], "CatCanonicalCat"))
+                with refused("stale"):
+                    handoff.finish(work, wasm, manifest)
                 final = json.loads(result.read_text())
                 self.assertIs(final["whole_guest_proved"], True)
                 self.assertEqual(final["export_sha256"], handoff.digest(exp))
                 self.assertEqual(final["export_manifest_sha256"], manifest)
-                self.assertEqual(final["nanoda"], [checker.return_value])
+                self.assertEqual(final["nanoda"], [self.verdict()])
                 self.assertIs(json.loads((candidate / "final-kernel.json").read_text())["whole_guest_proved"], False)
 
     def test_final_source_checks_exact_contract_before_audit(self):

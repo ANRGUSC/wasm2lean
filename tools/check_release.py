@@ -45,6 +45,14 @@ def prerequisites(version, wasm):
     return failures
 
 
+def is_digest(value):
+    return isinstance(value, str) and re.fullmatch(r'[0-9a-f]{64}', value) is not None
+
+
+def is_count(value):
+    return type(value) is int and value >= 0
+
+
 def check_guest(receipt, revision):
     require(receipt.get('revision') == revision and receipt.get('raw_sha256') == CAT,
             'guest replay used a different revision or input')
@@ -76,6 +84,21 @@ def check_guest(receipt, revision):
             and type(row.get('declarations')) is int and row['declarations'] >= count
             and row.get('namespace_theorems') == {'CatCanonicalCat': count},
             'incomplete independent replay')
+    # The export is checked in shards (docs/ADOPTION.md). `records` counts the declarations of
+    # the whole export by kind; bench/verify_shards.py refuses to count one nobody checked.
+    records, shards = row.get('records'), row.get('shards')
+    require(row.get('sharded') is True and is_digest(row.get('export_sha256'))
+            and row['export_sha256'] == receipt.get('export_sha256')
+            and is_digest(receipt.get('export_manifest_sha256'))
+            and isinstance(records, dict) and all(is_count(n) for n in records.values())
+            and records.get('thm', 0) >= count and sum(records.values()) <= row['declarations'],
+            'independent replay does not cover the exported proof')
+    require(isinstance(shards, list) and shards
+            and all(isinstance(s, dict) and s.get('ok') is True and type(s.get('rc')) is int and s['rc'] == 0
+                    and is_digest(s.get('shard_sha256')) and is_count(s.get('declarations'))
+                    and is_count(s.get('stubs')) and s['stubs'] < s['declarations'] for s in shards)
+            and sum(s['declarations'] - s['stubs'] for s in shards) >= row['declarations'],
+            'a shard of the independent replay is missing or failed')
 
 
 def install(out, report):

@@ -81,13 +81,10 @@ receipt = dict(revision=subprocess.check_output(['git','rev-parse','HEAD'],text=
                candidate_sources={p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                                   for p in sorted(candidate.glob('*.lean'))})
 (candidate/'final-kernel.json').write_text(json.dumps(receipt, indent=2)+'\n')
-if sys.argv[3] == '--export-only':
-    import final_handoff
-    final_handoff.prepare(work, wasm)
-    sys.exit(0)
-count = result['theorems']
-rows = replay.replay_final_independent(work,count)
-receipt.update(whole_guest_proved=True,nanoda=rows)
-(candidate/'final-receipt.json').write_text(json.dumps(receipt,indent=2)+'\n')
-print('Exact canonical default cat theorem and independent replay passed.')
+import final_handoff
+manifest = final_handoff.prepare(work, wasm)
+if sys.argv[3] != '--export-only':
+    # CI does the same on several runners (campaign3-canonical-cat.yml).
+    final_handoff.shards(work, wasm, manifest, (1, 1))
+    final_handoff.finish(work, wasm, manifest)
 PYFINAL

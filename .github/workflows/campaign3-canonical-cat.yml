@@ -301,13 +301,19 @@ jobs:
             ${{ runner.temp }}/locale-candidate/candidate/*.json
           if-no-files-found: warn
 
-  locale-candidate:
-    # The same audited export must pass Nanoda on a fresh hosted runner.
-    # This is the only job that can emit the final positive receipt.
-    if: ${{ github.ref_name == 'campaign5/canonical-cat' }}
+  locale-shards:
+    # Nanoda checks the audited export in shards that fit an ordinary runner.
+    # Each part is bound to the exact manifest of the kernel job. No part
+    # reports anything about the whole export.
+    if: ${{ github.event_name == 'workflow_dispatch' || github.ref_name == 'campaign5/canonical-cat' }}
     needs: [build, locale-kernel]
     runs-on: ubuntu-24.04
-    timeout-minutes: 360
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -320,6 +326,10 @@ jobs:
           curl -fsSL --retry 5 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
           sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Negative controls for the splitter, the verifier and Nanoda itself
+        run: |
+          export LEAN_BIN="$(cd lean && dirname "$(elan which lean)")"
+          python3 -m unittest bench.test_nanoda_shards
       - uses: actions/download-artifact@v4
         with:
           name: canonical-build
@@ -328,18 +338,63 @@ jobs:
         with:
           name: locale-final-export
           path: ${{ runner.temp }}/locale-candidate
-      - name: Independently replay the exact audited final theorem export
+      - name: Check this part of the exact audited export
+        env:
+          EXPECTED_MANIFEST: ${{ needs.locale-kernel.outputs.manifest-sha256 }}
+          PART: ${{ matrix.part }}/8
+        run: |
+          wasm="$RUNNER_TEMP/adoption-evidence/rebuilt-exact-output.wasm"
+          export LEAN_BIN="$(cd lean && dirname "$(elan which lean)")"
+          python3 -u bench/adopt-cat/final_handoff.py shards "$wasm" "$RUNNER_TEMP/locale-candidate" \
+            --manifest-sha256 "$EXPECTED_MANIFEST" --part "$PART"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: locale-shards-${{ matrix.part }}
+          path: ${{ runner.temp }}/locale-candidate/candidate/shards/*.json
+          if-no-files-found: error
+
+  locale-candidate:
+    # Requires every part, reads the export again and requires that the
+    # accepted shards check all of it. This is the only job that can emit
+    # the final positive receipt.
+    if: ${{ github.event_name == 'workflow_dispatch' || github.ref_name == 'campaign5/canonical-cat' }}
+    needs: [build, locale-kernel, locale-shards]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: canonical-build
+          path: ${{ runner.temp }}/adoption-evidence
+      - uses: actions/download-artifact@v4
+        with:
+          name: locale-final-export
+          path: ${{ runner.temp }}/locale-candidate
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: locale-shards-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/locale-candidate/candidate/shards
+      - name: Require that the shards together check the whole exported proof
         env:
           EXPECTED_MANIFEST: ${{ needs.locale-kernel.outputs.manifest-sha256 }}
         run: |
           wasm="$RUNNER_TEMP/adoption-evidence/rebuilt-exact-output.wasm"
           echo "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0  $wasm" | sha256sum -c
-          export LEAN_BIN="$(cd lean && dirname "$(elan which lean)")"
-          # The previous full check exhausted ~16 GB RAM and 12 GiB swap
-          # before exit 143. Increase bounded backing memory while retaining
-          # disk headroom, without altering the checker or exact handoff.
-          python3 bench/runner_swap.py "$RUNNER_TEMP"
           python3 bench/adopt-cat/final_handoff.py finish "$wasm" "$RUNNER_TEMP/locale-candidate" --manifest-sha256 "$EXPECTED_MANIFEST"
+          python3 - "$RUNNER_TEMP/locale-candidate/candidate/final-receipt.json" <<'PY'
+          import json, sys
+          receipt = json.load(open(sys.argv[1]))
+          receipt.pop('candidate_sources')
+          print(json.dumps(receipt, indent=1))
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:

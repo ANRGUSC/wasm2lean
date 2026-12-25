@@ -65,6 +65,10 @@ class Export:
         self.builtin = [i for i in range(len(self.decls))
                         if any(self.name(m['name']) in BUILTIN for m in members(*self.decls[i]))]
 
+    def close(self):
+        self.data.close()
+        self.file.close()
+
     def name(self, i):
         """Dotted form, for people and for the built-in list only."""
         if i == 0:

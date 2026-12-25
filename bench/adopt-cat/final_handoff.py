@@ -1,5 +1,10 @@
 """Split the canonical kernel/export and Nanoda checks across CI runners.
 
+prepare: after the kernel audit, export the final theorem and its dependencies.
+shards:  one part of the independent replay (bench/nanoda_shards.py).
+finish:  require that all parts together checked the whole export, and only then
+         write the positive receipt.
+
 Only the actual, count-checked Lean export is transferred, not an assumed
 theorem or a prior successful independent verdict. Bind the artifact to the
 kernel job's manifest hash, this exact checkout, and the canonical input.
@@ -10,10 +15,9 @@ import json
 from pathlib import Path
 import re
 import subprocess
-from tempfile import TemporaryDirectory
 
 import replay
-from bench import nanoda
+from bench import nanoda, nanoda_shards, verify_shards
 
 MODULE = "CatCanonicalCat"
 FILES = (
@@ -91,7 +95,7 @@ def prepare(work, wasm):
     """Called only after the complete kernel audit in the producer job."""
     candidate = work / "candidate"
     require_fresh(candidate, ("CatCanonicalCat.export", "final-export.json",
-                              "nanoda.json", "final-receipt.json"))
+                              "nanoda.json", "final-receipt.json", "shards"))
     receipt = validate_kernel(work, wasm)
     exp = candidate / f"{MODULE}.export"
     counts = {MODULE: receipt["kernel"]["theorems"]}
@@ -108,10 +112,9 @@ def prepare(work, wasm):
     return digest(path)
 
 
-def finish(work, wasm, expected_manifest):
-    """Called on a fresh runner with the producer's exact exported proof."""
+def accept_export(work, wasm, expected_manifest):
+    """On a fresh runner: only the producer's exact export, for this checkout and input."""
     candidate = work / "candidate"
-    require_fresh(candidate, ("nanoda.json", "final-receipt.json"))
     path = candidate / "final-export.json"
     if digest(path) != expected_manifest:
         raise ValueError("final export manifest digest mismatch")
@@ -131,39 +134,71 @@ def finish(work, wasm, expected_manifest):
             and row["export_bytes"] == exp.stat().st_size > 0
             and type(row["t_export"]) in (float, int) and row["t_export"] >= 0):
         raise ValueError("invalid final export metadata")
-    # Serial checking has repeatedly been interrupted by hosted runner
-    # shutdowns. Use the pinned checker's parallel workers, not a reduced
-    # root set or a different axiom policy. Keep memory growth observable.
-    print(f"Starting independent replay of {row['export_bytes']} bytes with 2 workers", flush=True)
-    with TemporaryDirectory(dir=work) as tmp:
-        checked = nanoda.check_export(exp, row, 2, tmp, stack_mib=4096, progress_seconds=60)
-    rows = [checked]
-    json_new(candidate / "nanoda.json", rows)
-    print(json.dumps(checked), flush=True)
+    return receipt, exp, count, manifest["files"][f"candidate/{MODULE}.export"]
+
+
+def shards(work, wasm, expected_manifest, part):
+    """Check one part of the export with Nanoda. No verdict about the whole."""
+    out = work / "candidate/shards"
+    name = f"part-{part[0]}-of-{part[1]}.json"
+    require_fresh(out, (name,))
+    _, exp, _, export_hash = accept_export(work, wasm, expected_manifest)
+    out.mkdir(exist_ok=True)
+    rows, failed = nanoda_shards.check(exp, out, part)
+    json_new(out / name, dict(export_manifest_sha256=expected_manifest, export_sha256=export_hash,
+                              part=list(part), unchecked=failed, rows=rows))
+    if failed:
+        raise ValueError(f"independent replay failed for {len(failed)} declarations: {failed[:20]}")
+
+
+def finish(work, wasm, expected_manifest):
+    """The only place that can write a positive final receipt."""
+    candidate = work / "candidate"
+    require_fresh(candidate, ("nanoda.json", "final-receipt.json"))
+    receipt, exp, count, export_hash = accept_export(work, wasm, expected_manifest)
+    results = [json.loads(p.read_text()) for p in sorted((candidate / "shards").glob("*.json"))]
+    parts = [r.get("part") for r in results]
+    if not parts or sorted(parts) != [[i + 1, len(parts)] for i in range(len(parts))]:
+        raise ValueError(f"missing or duplicate parts of the independent replay: {parts}")
+    for r in results:
+        if not (r.get("export_manifest_sha256") == expected_manifest
+                and r.get("export_sha256") == export_hash and r.get("unchecked") == []):
+            raise ValueError("a part of the independent replay failed or used a different export")
+    index = verify_shards.Index(exp)
+    if index.sha256 != export_hash:
+        raise ValueError("the export changed while it was read")
+    rows = [nanoda_shards.finish(index, [row for r in results for row in r["rows"]], MODULE)]
     replay.final_independent(rows, count)
-    receipt.update(whole_guest_proved=True, nanoda=rows,
-                   export_sha256=manifest["files"][f"candidate/{MODULE}.export"],
+    json_new(candidate / "nanoda.json", rows)
+    receipt.update(whole_guest_proved=True, nanoda=rows, export_sha256=export_hash,
                    export_manifest_sha256=expected_manifest)
     json_new(candidate / "final-receipt.json", receipt)
+    print(json.dumps({**rows[0], "shards": len(rows[0]["shards"])}), flush=True)
     print("Exact canonical default cat theorem and independent replay passed.", flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("prepare", "finish"))
+    parser.add_argument("mode", choices=("prepare", "shards", "finish"))
     parser.add_argument("wasm", type=Path)
     parser.add_argument("work", type=Path)
     parser.add_argument("--manifest-sha256")
+    parser.add_argument("--part", default="1/1", help="shards only: I/N")
     args = parser.parse_args()
     if args.mode == "prepare":
         if args.manifest_sha256 is not None:
             parser.error("prepare does not accept a manifest digest")
         prepare(args.work.resolve(), args.wasm.resolve())
+        return
+    if not re.fullmatch(r"[0-9a-f]{64}", args.manifest_sha256 or ""):
+        parser.error("a consumer requires the producer's manifest SHA-256")
+    if args.mode == "shards":
+        part = re.fullmatch(r"([1-9][0-9]*)/([1-9][0-9]*)", args.part)
+        if not part or int(part[1]) > int(part[2]):
+            parser.error("--part must be I/N with 1 <= I <= N")
+        shards(args.work.resolve(), args.wasm.resolve(), args.manifest_sha256, (int(part[1]), int(part[2])))
     else:
-        if not re.fullmatch(r"[0-9a-f]{64}", args.manifest_sha256 or ""):
-            parser.error("finish requires the producer's manifest SHA-256")
         finish(args.work.resolve(), args.wasm.resolve(), args.manifest_sha256)
-
 
 if __name__ == "__main__":
     main()

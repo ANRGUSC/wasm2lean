@@ -2,7 +2,7 @@
 """Check one large Lean export with Nanoda in pieces that fit an ordinary machine.
 
   python3 bench/nanoda_shards.py check EXPORT OUT [--part I/N] [--jobs J] [--shards S]
-  python3 bench/nanoda_shards.py finish EXPORT RESULT.json [RESULT.json ...]
+  python3 bench/nanoda_shards.py finish EXPORT NAMESPACE RESULT.json [RESULT.json ...]
 
 `check` cuts EXPORT into shards (bench/split_export.py), has each one verified against
 EXPORT (bench/verify_shards.py) and then checked by the unmodified `nanoda_bin`. The
@@ -140,23 +140,19 @@ def check(path, out, part, jobs, shards, only=None, limits=LIMITS, last=ALONE):
     return accepted, failed
 
 
-def finish(path, files, namespace=None, index=None):
-    """Combine the parts. Raises unless every declaration was checked."""
-    index = index or verify_shards.Index(path)
-    rows = [row for f in files for row in json.loads(Path(f).read_text())]
+def finish(index, rows, namespace):
+    """One verdict from the accepted shards. Raises unless every declaration was checked."""
     for row in rows:
         if not (row.get('ok') is True and type(row.get('rc')) is int and row['rc'] == 0 and 'stopped' not in row
                 and type(row.get('declarations')) is int
                 and row['declarations'] == row.get('verified_declarations')):
             raise ValueError(f"shard {row.get('range')} was not accepted")
-    kinds = verify_shards.cover(index, rows)
-    total = sum(d['size'] for d in index.decls)
-    result = dict(ok=True, rc=0, sharded=True, declarations=total, records=kinds, export_sha256=index.sha256,
-                  shards=[{k: row[k] for k in ('range', 'shard_sha256', 'declarations', 'stubs', 'rc', 'ok')}
-                          for row in sorted(rows, key=lambda r: r['range'])])
-    if namespace:
-        result.update(module=namespace, namespace_theorems={namespace: index.theorems(namespace)})
-    return result
+    records = verify_shards.cover(index, rows)
+    keep = ('range', 'shard_sha256', 'export_bytes', 'declarations', 'stubs', 'rc', 'ok', 't_check')
+    return dict(module=namespace, ok=True, rc=0, sharded=True, export_sha256=index.sha256,
+                declarations=sum(d['size'] for d in index.decls), records=records,
+                namespace_theorems={namespace: index.theorems(namespace)},
+                shards=[{k: row[k] for k in keep} for row in sorted(rows, key=lambda r: r['range'])])
 
 
 def main():
@@ -174,10 +170,12 @@ def main():
                      help='seconds for a declaration that needs the whole machine (0: do not try)')
     end = sub.add_parser('finish')
     end.add_argument('export', type=Path)
+    end.add_argument('namespace', help='count the theorems of this namespace')
     end.add_argument('results', type=Path, nargs='+')
     args = parser.parse_args()
     if args.mode == 'finish':
-        done = finish(args.export, args.results)
+        rows = [row for f in args.results for row in json.loads(f.read_text())]
+        done = finish(verify_shards.Index(args.export), rows, args.namespace)
         print(f"{len(done['shards'])} shards check all {done['declarations']} declarations {done['records']}")
         return
     part = tuple(int(x) for x in args.part.split('/'))

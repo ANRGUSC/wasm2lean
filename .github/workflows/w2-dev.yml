@@ -32,3 +32,40 @@ jobs:
       - name: Soundness
         if: always()
         run: cd lean && lake build Wasm2Lean.SoundnessWasiFull 2>&1 | tail -150
+      - name: Runners
+        id: exe
+        if: always()
+        run: cd lean && lake build w2lwasi w2llink w2lspec 2>&1 | tail -80 && test -x .lake/build/bin/w2lwasi
+      - uses: actions/setup-node@v4
+        if: steps.exe.outcome == 'success' || always()
+        with:
+          node-version: 22
+      - name: Tools
+        if: always()
+        run: |
+          (cd tools && npm ci)
+          sh tools/fetch_ci_tools.sh
+      - name: WASI suite
+        if: always()
+        run: |
+          export WASM_TOOLS=$PWD/tools/wasm-tools/wasm-tools WASMTIME=$PWD/tools/wasmtime/wasmtime
+          python3 bench/regress.py --name dev --steps trap-store,wasi-divergent,wasi-suite,wasi-suite-base,trap-mutants || true
+          cat bench/results/dev-regression/work/*.log
+          python3 - <<'PY'
+          import json
+          r = json.load(open('bench/results/dev-wasi-suite/results.json'))
+          for m in r['results']:
+              for it in m['items'].values():
+                  if not it['diff'] or not it['expect']['model']:
+                      print('MISS', m['id'], it['status'], it['code'], it['expect'], 'refs_agree', it['refs_agree'], it.get('why', '')[:200])
+          PY
+      - name: Messages of the misses
+        if: always()
+        run: |
+          export WASMTIME=$PWD/tools/wasmtime/wasmtime
+          for f in $(python3 -c "
+          import json
+          r=json.load(open('bench/results/dev-wasi-suite/results.json'))
+          print(' '.join(m['id'][4:] for m in r['results'] for it in m['items'].values() if not it['diff'] or not it['expect']['model']))"); do
+            echo "== $f"; python3 bench/wasi.py run bench/build/ood-wasi/$f.wasm --case bench/build/ood-wasi/$f.cases.json -v 2>&1 | cut -c1-900 || true
+          done

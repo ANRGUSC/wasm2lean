@@ -395,7 +395,7 @@ inductive Prf
   /-- the first side forks: a script for each way -/
   | sa (p q : Prf)
   | sb (p q : Prf)
-  /-- both sides are at cut point `k`, whose variables stand for these terms -/
+  /-- both sides are at cut point `k`; `θ` gives the variables that do not stand alone in its states -/
   | cut (k : Nat) (θ : List (Nat × Tm))
   /-- both sides call function pair `k` with the same arguments and state -/
   | call (k : Nat) (p : Prf)
@@ -528,6 +528,28 @@ def atCall (m : Module) (f : Nat) (ft : FuncType) (s : SSt) : Option (List Tm ×
     else none
   | _ => none
 
+/-- values for the variables that stand alone in a list of terms -/
+def bindL : List Tm → List Tm → List (Nat × Tm)
+  | .leaf h v :: ps, t :: ts => match h with
+    | .var _ | .vmem | .vworld => (v, t) :: bindL ps ts
+    | _ => bindL ps ts
+  | _ :: ps, _ :: ts => bindL ps ts
+  | _, _ => []
+
+def bindC : List SCtl → List SCtl → List (Nat × Tm)
+  | .blk _ b _ :: cs, .blk _ b' _ :: cs' => bindL b b' ++ bindC cs cs'
+  | .lp _ _ b _ _ :: cs, .lp _ _ b' _ _ :: cs' => bindL b b' ++ bindC cs cs'
+  | _, _ => []
+
+def bindF (f g : SFr) : List (Nat × Tm) := bindL f.stack g.stack ++ (bindL f.locals g.locals ++ bindC f.ctls g.ctls)
+
+def bindFs : List SFr → List SFr → List (Nat × Tm)
+  | f :: fs, g :: gs => bindF f g ++ bindFs fs gs
+  | _, _ => []
+
+def bindS (s t : SSt) : List (Nat × Tm) :=
+  bindL [s.mem, s.w] [t.mem, t.w] ++ (bindL s.gs t.gs ++ (bindF s.fr t.fr ++ bindFs s.up t.up))
+
 /-- replay a script -/
 def check (C : Cert) : Prf → Facts → SOut → SOut → Bool → Bool
   | .a n p, F, x, y, pa => match adv C.A C.priv F n x with
@@ -544,6 +566,7 @@ def check (C : Cert) : Prf → Facts → SOut → SOut → Bool → Bool
     | _ => false
   | .cut k θ, F, x, y, pa => match C.cuts[k]?, reduce F x, reduce F y with
     | some (c, _), .next s, .next t =>
+      let θ := θ ++ (bindS c.a s ++ bindS c.b t)
       pa && beqS (instS θ c.a) s && beqS (instS θ c.b) t &&
         c.F.all fun p => decide (known F (inst θ p.1) = some p.2)
     | _, _, _ => false
@@ -573,8 +596,9 @@ def check (C : Cert) : Prf → Facts → SOut → SOut → Bool → Bool
 
 def Cert.entryF (C : Cert) : Facts := bif Nat.beq C.min 0 then [] else [(minF C.min vM, true)]
 
-def Cert.okPair (C : Cert) (p : Nat × Nat × Prf) : Bool :=
-  match startS C.A p.1 C.ga, startS C.B p.2.1 C.gb with
+/-- function pair `p`, entered with globals `ga` and `gb` -/
+def Cert.okEntry (C : Cert) (ga gb : List Tm) (p : Nat × Nat × Prf) : Bool :=
+  match startS C.A p.1 ga, startS C.B p.2.1 gb with
   | some s, some t =>
     decide (C.A.funcType p.1 = C.B.funcType p.2.1) &&
     (match C.A.funcType p.1 with
@@ -583,9 +607,42 @@ def Cert.okPair (C : Cert) (p : Nat × Nat × Prf) : Bool :=
     check C p.2.2 C.entryF (.next s) (.next t) false
   | _, _ => false
 
+def Cert.okPair (C : Cert) (p : Nat × Nat × Prf) : Bool := C.okEntry C.ga C.gb p
+
+/-- the same for a pair entered with constant globals `ea` and `eb`, as an instance starts -/
+def Cert.okRoot (C : Cert) (ea eb : List Tm) (p : Nat × Nat × Prf) : Bool :=
+  decide (varsG ea = some []) && decide (varsG eb = some []) && C.okEntry ea eb p
+
 def Cert.okCut (C : Cert) (c : Cut × Prf) : Bool := check C c.2 c.1.F (.next c.1.a) (.next c.1.b) false
 
 def Cert.ok (C : Cert) : Bool := C.okG && C.pairs.all C.okPair && C.cuts.all C.okCut
+
+/-! ### places in the code, for certificates -/
+
+def dropI : Nat → Instrs → Instrs
+  | 0, c => c
+  | n+1, .cons _ c => dropI n c
+  | _+1, .nil => .nil
+
+def armI : Instr → Nat → Instrs
+  | .block _ b, _ => b
+  | .loop _ b, _ => b
+  | .ite _ t _, 0 => t
+  | .ite _ _ e, _ => e
+  | _, _ => .nil
+
+def goI : List Nat → Instrs → Instrs
+  | i :: a :: p, c => match dropI i c with
+    | .cons x _ => goI p (armI x a)
+    | .nil => .nil
+  | [i], c => dropI i c
+  | [], c => c
+
+/-- the code of defined function `k` from a place: position and arm for each enclosing block, then the position -/
+def codeAt (m : Module) (k : Nat) (p : List Nat) : Instrs :=
+  match m.funcs[k]? with
+  | some f => goI p f.body
+  | none => .nil
 
 /-! ### what a certificate proves -/
 
@@ -1090,7 +1147,7 @@ theorem check_sound (hG : C.okG = true) (hp : C.priv = true → host.indirect = 
       subst e1; subst e2
       rw [← beqS_sound h2] at d1
       rw [← beqS_sound h3] at d2
-      refine (hN n (hpa h1)).1 k c p' hc (under J ρ θ) a b ?_ (den_inst J ρ θ d1) (den_inst J ρ θ d2)
+      refine (hN n (hpa h1)).1 k c p' hc (under J ρ _) a b ?_ (den_inst J ρ _ d1) (den_inst J ρ _ d2)
       intro q hq
       have := of_decide_eq_true (List.all_eq_true.mp h4 q hq)
       have := known_sound J ρ hF this
@@ -1367,6 +1424,48 @@ theorem start_sound (m : Module) (f : Nat) (gs : List Tm) (s : SSt) (fn : Func) 
       rfl
     · contradiction
 
+theorem entry_ok (hG : C.okG = true) (hp : C.priv = true → host.indirect = none) (n : Nat)
+    (ih : ∀ k, k < n → CutOK C host k ∧ PairOK C host k) {ga gb : List Tm} (vA : VarOrConst σ ga)
+    (vB : VarOrConst σ gb) {f g : Nat} {p : Prf} (h : C.okEntry ga gb (f, g, p) = true) (fn gn : Func)
+    (ft : FuncType) (args : List Value) (st st' : Store σ)
+    (hfn : C.A.funcs[f - C.A.nImportedFuncs]? = some fn) (hgn : C.B.funcs[g - C.B.nImportedFuncs]? = some gn)
+    (hft : C.A.funcType f = some ft) (hft' : C.B.funcType g = some ft) (hty : args.map tyOf = ft.params)
+    (sm : st.mem = st'.mem) (sw : st.world = st'.world) (ρg : Nat → D σ) (g1 : st.globals = vls J ρg ga)
+    (g2 : st'.globals = vls J ρg gb) (hmin : C.min ≤ st.mem.size) :
+    OK C host n (.next (start fn ft.results args st)) (.next (start gn ft.results args st')) := by
+  simp only [Cert.okEntry] at h
+  split at h
+  · rename_i s t hs ht
+    simp only [hft, Bool.and_eq_true] at h
+    obtain ⟨⟨_, hlen⟩, hchk⟩ := h
+    have hlen := Nat.le_of_ble_eq_true hlen
+    have hargs : vls J (entryρ args st ρg) (argsS ft.params 0) = args := by
+      apply argsS_vls J _ ft.params 0 args hty
+      intro j v hj
+      have hj2 : j < args.length := (List.getElem?_eq_some_iff.mp hj).1
+      have hl2 : args.length = ft.params.length := by rw [← hty, List.length_map]
+      simp only [entryρ, Nat.zero_add]
+      rw [if_pos (by omega), hj]
+    have dA := entry_store J args st ρg vA st rfl rfl g1
+    have dB := entry_store J args st ρg vB st' sm.symm sw.symm g2
+    have hF : Holds J (entryρ args st ρg) C.entryF := by
+      unfold Cert.entryF
+      cases hz : Nat.beq C.min 0 with
+      | true => intro p hp; simp at hp
+      | false =>
+        intro p hp
+        simp only [Bool.cond_false, List.mem_singleton] at hp
+        subst hp
+        simp only [minF, eval_mkInb, tb_b]
+        apply decide_eq_true
+        rw [dA.1, eval_cst]
+        simp only [D.bv_ofBv, BitVec.toNat_ofNat, D.mem]
+        omega
+    exact check_sound C host hG hp n ih p C.entryF _ _ false hchk _ hF _ _
+      ⟨_, rfl, start_sound C.A f ga s fn ft st J _ args hargs hs hfn hft dA⟩
+      ⟨_, rfl, start_sound C.B g gb t gn ft st' J _ args hargs ht hgn hft' dB⟩ n (Nat.le_refl _) (by simp)
+  · contradiction
+
 theorem all_ok (hC : C.ok = true) (hp : C.priv = true → host.indirect = none) :
     ∀ n, CutOK C host n ∧ PairOK C host n := by
   simp only [Cert.ok, Bool.and_eq_true] at hC
@@ -1381,40 +1480,9 @@ theorem all_ok (hC : C.ok = true) (hp : C.priv = true → host.indirect = none) 
       exact check_sound C host hG hp n ih p c.F _ _ false this ρ hF _ _ ⟨a, rfl, da⟩ ⟨b, rfl, db⟩ n (Nat.le_refl _)
         (by simp)
     · intro k f g p hk fn gn ft args st st' hfn hgn hft hft' hty hst hmin
-      have := List.all_eq_true.mp h1 (f, g, p) (List.mem_of_getElem? hk)
-      simp only [Cert.okPair] at this
-      split at this
-      · rename_i s t hs ht
-        simp only [hft, Bool.and_eq_true] at this
-        obtain ⟨⟨_, hlen⟩, hchk⟩ := this
-        have hlen := Nat.le_of_ble_eq_true hlen
-        obtain ⟨sm, sw, ρg, g1, g2⟩ := hst
-        have hargs : vls J (entryρ args st ρg) (argsS ft.params 0) = args := by
-          apply argsS_vls J _ ft.params 0 args hty
-          intro j v hj
-          have hj2 : j < args.length := (List.getElem?_eq_some_iff.mp hj).1
-          have hl2 : args.length = ft.params.length := by rw [← hty, List.length_map]
-          simp only [entryρ, Nat.zero_add]
-          rw [if_pos (by omega), hj]
-        have dA := entry_store J args st ρg vA st rfl rfl g1
-        have dB := entry_store J args st ρg vB st' sm.symm sw.symm g2
-        have hF : Holds J (entryρ args st ρg) C.entryF := by
-          unfold Cert.entryF
-          cases hz : Nat.beq C.min 0 with
-          | true => intro p hp; simp at hp
-          | false =>
-            intro p hp
-            simp only [Bool.cond_false, List.mem_singleton] at hp
-            subst hp
-            simp only [minF, eval_mkInb, tb_b]
-            apply decide_eq_true
-            rw [dA.1, eval_cst]
-            simp only [D.bv_ofBv, BitVec.toNat_ofNat, D.mem]
-            omega
-        exact check_sound C host hG hp n ih p C.entryF _ _ false hchk _ hF _ _
-          ⟨_, rfl, start_sound C.A f C.ga s fn ft st J _ args hargs hs hfn hft dA⟩
-          ⟨_, rfl, start_sound C.B g C.gb t gn ft st' J _ args hargs ht hgn hft' dB⟩ n (Nat.le_refl _) (by simp)
-      · contradiction
+      obtain ⟨sm, sw, ρg, g1, g2⟩ := hst
+      exact entry_ok C host hG hp n ih vA vB (List.all_eq_true.mp h1 (f, g, p) (List.mem_of_getElem? hk)) fn gn ft
+        args st st' hfn hgn hft hft' hty sm sw ρg g1 g2 hmin
 
 theorem startS_defined {m : Module} {f : Nat} {gs : List Tm} {s : SSt} (h : startS m f gs = some s) :
     ¬ f < m.nImportedFuncs ∧ ∃ fn, m.funcs[f - m.nImportedFuncs]? = some fn := by
@@ -1432,6 +1500,33 @@ theorem startS_defined {m : Module} {f : Nat} {gs : List Tm} {s : SSt} (h : star
       · rename_i fn _ hfn _; exact ⟨fn, hfn⟩
       · contradiction
 
+theorem finish_entry (hC : C.ok = true) (hp : C.priv = true → host.indirect = none) {ga gb : List Tm}
+    (vA : VarOrConst σ ga) (vB : VarOrConst σ gb) {f g : Nat} {p : Prf} (h : C.okEntry ga gb (f, g, p) = true)
+    {ft : FuncType} (hft : C.A.funcType f = some ft) (args : List Value) (hty : args.map tyOf = ft.params)
+    (st st' : Store σ) (sm : st.mem = st'.mem) (sw : st.world = st'.world) (ρg : Nat → D σ)
+    (g1 : st.globals = vls J ρg ga) (g2 : st'.globals = vls J ρg gb) (hmin : C.min ≤ st.mem.size)
+    (lo hi : Nat) (ha : invoke host lo C.A f args st ≠ .oof) (hb : invoke host hi C.B g args st' ≠ .oof) :
+    RRel C J (invoke host lo C.A f args st) (invoke host hi C.B g args st') := by
+  have hG : C.okG = true := by
+    have := hC
+    simp only [Cert.ok, Bool.and_eq_true] at this
+    exact this.1.1
+  have h0 := h
+  simp only [Cert.okEntry] at h0
+  split at h0
+  · rename_i s t hs ht
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at h0
+    have hft' : C.B.funcType g = some ft := by rw [← h0.1.1]; exact hft
+    obtain ⟨nf, fn, hfn⟩ := startS_defined hs
+    obtain ⟨ng, gn, hgn⟩ := startS_defined ht
+    obtain ⟨n, rA⟩ := invoke_run C.A host lo f args st ft fn nf hft hfn ha
+    have rB := invoke_run C.B host hi g args st' ft gn ng hft' hgn hb
+    obtain ⟨r', e1, e2⟩ := entry_ok C host hG hp n (fun k _ => all_ok C host hC hp k) vA vB h fn gn ft args st st'
+      hfn hgn hft hft' hty sm sw ρg g1 g2 hmin _ rA
+    rw [Ends.unique rB e1]
+    exact e2
+  · contradiction
+
 /-- **What an accepted certificate proves.** Take a listed pair of functions, arguments of the
     declared types, and two stores with the same memory and world and matching globals. If both
     invocations finish, each within its own budget, then they have the same outcome: the same
@@ -1443,20 +1538,28 @@ theorem Cert.finished (hC : C.ok = true) (hp : C.priv = true → host.indirect =
     RRel C J (invoke host lo C.A f args st) (invoke host hi C.B g args st') := by
   have hok := hC
   simp only [Cert.ok, Bool.and_eq_true] at hok
-  have := List.all_eq_true.mp hok.1.2 (f, g, p) (List.mem_of_getElem? hk)
-  simp only [Cert.okPair] at this
-  split at this
-  · rename_i s t hs ht
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at this
-    have hft' : C.B.funcType g = some ft := by rw [← this.1.1]; exact hft
-    obtain ⟨nf, fn, hfn⟩ := startS_defined hs
-    obtain ⟨ng, gn, hgn⟩ := startS_defined ht
-    obtain ⟨n, rA⟩ := invoke_run C.A host lo f args st ft fn nf hft hfn ha
-    have rB := invoke_run C.B host hi g args st' ft gn ng hft' hgn hb
-    obtain ⟨r', e1, e2⟩ := (all_ok C host hC hp n).2 k f g p hk fn gn ft args st st' hfn hgn hft hft' hty hst hmin _ rA
-    rw [Ends.unique rB e1]
-    exact e2
-  · contradiction
+  obtain ⟨vA, vB⟩ := okG_var (σ := σ) C hok.1.1
+  obtain ⟨sm, sw, ρg, g1, g2⟩ := hst
+  exact finish_entry C host hC hp vA vB (List.all_eq_true.mp hok.1.2 (f, g, p) (List.mem_of_getElem? hk)) hft args
+    hty st st' sm sw ρg g1 g2 hmin lo hi ha hb
+
+theorem consts_var {l : List Tm} (h : varsG l = some []) : VarOrConst σ l := by
+  intro t ht
+  rcases varsG_mem (σ := σ) h t ht with ⟨_, _, _, hm⟩ | h
+  · simp at hm
+  · exact Or.inr h
+
+/-- The same for a pair entered with constant globals, such as those of a fresh instance. -/
+theorem Cert.finished_at (hC : C.ok = true) (hp : C.priv = true → host.indirect = none) {ea eb : List Tm}
+    {f g : Nat} {p : Prf} (hr : C.okRoot ea eb (f, g, p) = true) {ft : FuncType} (hft : C.A.funcType f = some ft)
+    (args : List Value) (hty : args.map tyOf = ft.params) (st st' : Store σ) (sm : st.mem = st'.mem)
+    (sw : st.world = st'.world) (ρg : Nat → D σ) (g1 : st.globals = vls J ρg ea) (g2 : st'.globals = vls J ρg eb)
+    (hmin : C.min ≤ st.mem.size) (lo hi : Nat) (ha : invoke host lo C.A f args st ≠ .oof)
+    (hb : invoke host hi C.B g args st' ≠ .oof) :
+    RRel C J (invoke host lo C.A f args st) (invoke host hi C.B g args st') := by
+  simp only [Cert.okRoot, Bool.and_eq_true, decide_eq_true_eq] at hr
+  exact finish_entry C host hC hp (consts_var hr.1.1) (consts_var hr.1.2) hr.2 hft args hty st st' sm sw ρg g1 g2
+    hmin lo hi ha hb
 
 /-- with one description of the globals for both modules, the same outcome is the same result -/
 theorem RRel.eq {C : Cert} {I : Interp σ} (h : C.ga = C.gb) : ∀ {r r' : FRes σ}, RRel C I r r' → r = r'

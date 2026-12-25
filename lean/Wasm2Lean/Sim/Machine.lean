@@ -10,6 +10,7 @@
 -/
 import Wasm2Lean.Direct
 import Wasm2Lean.Summary
+set_option linter.deprecated false
 namespace Wasm2Lean
 namespace Sim
 

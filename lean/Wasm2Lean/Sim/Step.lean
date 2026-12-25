@@ -9,6 +9,7 @@ import Wasm2Lean.Sim.Term
 import Wasm2Lean.Frame
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
+set_option linter.deprecated false
 namespace Wasm2Lean
 namespace Sim
 

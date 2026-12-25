@@ -9,6 +9,7 @@
 import Wasm2Lean.Sim.Machine
 import Wasm2Lean.MemLemmas
 set_option linter.unusedSimpArgs false
+set_option linter.deprecated false
 namespace Wasm2Lean
 namespace Sim
 
@@ -198,16 +199,21 @@ theorem tyOf_rd (op : LoadOp) (m : Mem) (ea : Nat) : tyOf (rd op m ea) = lty op 
 
 theorem loadK_rd {α : Type} (op : LoadOp) (m : Mem) (ea : Nat) (ok : Value → α) (trap : α) :
     loadK op m ea ok trap = if ea + lsz op ≤ m.size then ok (rd op m ea) else trap := by
-  cases op <;> simp only [loadK, lsz, rd] <;> split <;> rename_i h <;>
-    first
-      | rw [Mem.load8_eq_some h]; rfl
-      | rw [Mem.load16_eq_some h]; rfl
-      | rw [Mem.load32_eq_some h]; rfl
-      | rw [Mem.load64_eq_some h]; rfl
-      | rw [Mem.load8_eq_none (by omega)]; rfl
-      | rw [Mem.load16_eq_none (by omega)]; rfl
-      | rw [Mem.load32_eq_none (by omega)]; rfl
-      | rw [Mem.load64_eq_none (by omega)]; rfl
+  by_cases h : ea + lsz op ≤ m.size
+  · rw [if_pos h]
+    cases op <;> simp only [loadK, lsz, rd] at h ⊢ <;>
+      first
+        | rw [Mem.load8_eq_some h]; rfl
+        | rw [Mem.load16_eq_some h]; rfl
+        | rw [Mem.load32_eq_some h]; rfl
+        | rw [Mem.load64_eq_some h]; rfl
+  · rw [if_neg h]
+    cases op <;> simp only [loadK, lsz, rd] at h ⊢ <;>
+      first
+        | rw [Mem.load8_eq_none (by omega)]; rfl
+        | rw [Mem.load16_eq_none (by omega)]; rfl
+        | rw [Mem.load32_eq_none (by omega)]; rfl
+        | rw [Mem.load64_eq_none (by omega)]; rfl
 
 /-- the memory a store leaves, whether or not the address is in range -/
 def wr (op : StoreOp) (m : Mem) (ea : Nat) (v : Value) : Mem :=
@@ -229,17 +235,21 @@ theorem maxPages_wr (op : StoreOp) (m : Mem) (ea : Nat) (v : Value) : (wr op m e
 theorem storeK_wr {α : Type} (op : StoreOp) (m : Mem) (ea : Nat) (v : Value) (ok : Mem → α) (trap inv : α)
     (hv : tyOf v = sty op) :
     storeK op m ea v ok trap inv = if ea + ssz op ≤ m.size then ok (wr op m ea v) else trap := by
-  cases op <;> cases v <;> simp only [tyOf, sty, reduceCtorEq] at hv <;> simp only [storeK, ssz, wr] <;>
-    split <;> rename_i h <;>
-    first
-      | rw [Mem.store8_eq_some h]; rfl
-      | rw [Mem.store16_eq_some h]; rfl
-      | rw [Mem.store32_eq_some h]; rfl
-      | rw [Mem.store64_eq_some h]; rfl
-      | rw [Mem.store8_eq_none (by omega)]; rfl
-      | rw [Mem.store16_eq_none (by omega)]; rfl
-      | rw [Mem.store32_eq_none (by omega)]; rfl
-      | rw [Mem.store64_eq_none (by omega)]; rfl
+  by_cases h : ea + ssz op ≤ m.size
+  · rw [if_pos h]
+    cases op <;> cases v <;> simp only [tyOf, sty, reduceCtorEq] at hv <;> simp only [storeK, ssz, wr] at h ⊢ <;>
+      first
+        | rw [Mem.store8_eq_some h]; rfl
+        | rw [Mem.store16_eq_some h]; rfl
+        | rw [Mem.store32_eq_some h]; rfl
+        | rw [Mem.store64_eq_some h]; rfl
+  · rw [if_neg h]
+    cases op <;> cases v <;> simp only [tyOf, sty, reduceCtorEq] at hv <;> simp only [storeK, ssz, wr] at h ⊢ <;>
+      first
+        | rw [Mem.store8_eq_none (by omega)]; rfl
+        | rw [Mem.store16_eq_none (by omega)]; rfl
+        | rw [Mem.store32_eq_none (by omega)]; rfl
+        | rw [Mem.store64_eq_none (by omega)]; rfl
 
 /-- a store changes nothing outside its range -/
 theorem byte_wr (op : StoreOp) (m : Mem) (ea : Nat) (v : Value) (j : Nat) (h : j < ea ∨ ea + ssz op ≤ j) :

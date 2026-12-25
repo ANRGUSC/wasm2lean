@@ -1,3 +1,3 @@
 set -u
 cd lean
-for f in Machine Term; do echo "== $f"; time lake build Wasm2Lean.Sim.$f 2>&1 | tail -150; done
+for f in Machine Term Step; do echo "== $f"; time lake build Wasm2Lean.Sim.$f 2>&1 | tail -150; done

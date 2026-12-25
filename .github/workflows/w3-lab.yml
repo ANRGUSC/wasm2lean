@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: w3-lab-${{ github.ref }}
+  group: w3-lab-${{ github.run_id }}
   cancel-in-progress: true
 jobs:
   lab:

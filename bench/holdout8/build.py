@@ -113,9 +113,10 @@ def build_c(src, name):
     got = {}
     for cfg, (cc, flags) in C_CFG.items():
         out = OUT / 'c' / f'{name}__{cfg}.wasm'
-        rc, log = run(cc + flags + inc + link + ['-o', str(out), str(src)])
+        args = [x for x in link if cfg != 'zigcc-O2' or 'allow-undefined' not in x]   # zig's linker has no such flag
+        rc, log = run(cc + flags + inc + args + ['-o', str(out), str(src)])
         if rc:
-            return None, f'{cfg}: {log[:300]}'
+            return None, f'{cfg}: {log[-300:]}'
         got[cfg] = out
     out = OUT / 'c' / f'{name}__wopt-O3.wasm'
     rc, log = run(WOPT + [str(got['clang-O0']), '-o', str(out)])

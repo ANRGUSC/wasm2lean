@@ -10,7 +10,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: c8-${{ github.ref }}
+  group: c8-${{ github.run_id }}
   cancel-in-progress: true
 jobs:
   holdout-pins:

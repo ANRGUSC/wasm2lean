@@ -1,0 +1,33 @@
+# Campaign 8 working file: compile the proof files and print every message.
+name: w3 lab
+on:
+  push:
+    branches: ['w3/**']
+    paths: ['lean/Wasm2Lean/Sim/**', '.github/workflows/w3-lab.yml', 'lab/**']
+permissions:
+  contents: read
+concurrency:
+  group: w3-lab-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  lab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Lean
+        run: |
+          curl -fsSL --retry 5 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain', 'lean/lakefile.toml', 'lean/lake-manifest.json', 'lean/*.lean', 'lean/Wasm2Lean/**') }}
+          restore-keys: |
+            lake-${{ runner.os }}-
+      - name: Library
+        run: cd lean && time lake build Wasm2Lean > /tmp/lib.log 2>&1 || { tail -50 /tmp/lib.log; exit 1; }
+      - name: Lab
+        run: bash lab/run.sh

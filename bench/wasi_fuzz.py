@@ -100,7 +100,8 @@ def program(rng, ncalls):
             f = rng.choice([5, 5, 1, 4, 3, 12, 15])
             call, what = ('fd_filestat_set_times', [slot(), q(10**18 + 1000 * i), q(10**18 + 1000 * i + 500), c(f)]), 'fdtimes %d' % f
         elif op == 'times':
-            n, fl, f = name(), rng.randrange(2), rng.choice([5, 5, 5, 3, 12])
+            # not 3 and 12: uvwasi refuses them without giving its lock back, and Node hangs in the next call
+            n, fl, f = name(), rng.randrange(2), rng.choice([5, 5, 5, 1, 4, 10])
             call, what = ('path_filestat_set_times', [c(3), c(fl), s(n), q(10**18 + 1000 * i), q(10**18 + 1000 * i + 500), c(f)]), 'times %s follow=%d %d' % (n, fl, f)
             if f == 5:        # the times that were just set are read back
                 after = ['(drop (call $path_filestat_get (i32.const 3) (i32.const %d) %s (i32.const %d)))' % (fl, s(n), STAT),
@@ -163,7 +164,7 @@ def one(seed, ncalls, work):
     os.makedirs(d)
     wasm = live.wat2wasm(wat, os.path.join(d, 'p.wasm'))
     case = {'name': 'default'}
-    rs = {'model': wasi.run_model(wasm, case, d, 60), 'node': wasi.run_node(wasm, case, d, 60), 'wasmtime': wasi.run_wasmtime(wasm, case, d, 60)}
+    rs = {'model': wasi.run_model(wasm, case, d, 15), 'node': wasi.run_node(wasm, case, d, 15), 'wasmtime': wasi.run_wasmtime(wasm, case, d, 15)}
     rec = {k: records(r) for k, r in rs.items()}
     out = {'seed': seed, 'status': {k: r['status'] for k, r in rs.items()}, 'common': 0, 'miss': None, 'refs_differ': None, 'other': None}
     if any(r['status'] != 'exit' or len(rec[k]) != ncalls for k, r in rs.items()):

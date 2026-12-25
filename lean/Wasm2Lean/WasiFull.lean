@@ -719,8 +719,9 @@ def viaBase (f : Wasi.Fn) (args : List Value) (s : State) (o : Wasi.Out) : Out :
     let r := lift s o
     if o.errno = ESUCCESS then { r with st := after f args r.st } else r
 
-/-- the functions of the first group where links, times and access modes exist -/
-def richCall (f : Wasi.Fn) (args : List Value) (m : Mem) (s : State) : Option Out :=
+/-- the functions of the first group that see links, times and access modes themselves;
+    `none`: any other, and arguments that do not have the types of the standard -/
+def own (f : Wasi.Fn) (args : List Value) (m : Mem) (s : State) : Option Out :=
   match f, args with
   | .fdFdstatGet, [.i32 fd, .i32 p] => some (put FdStat.bytes s p.toNat (fdFdstat s fd.toNat))
   | .fdFilestatGet, [.i32 fd, .i32 p] => some (put Stat.bytes s p.toNat (fdStat s fd.toNat))
@@ -735,7 +736,13 @@ def richCall (f : Wasi.Fn) (args : List Value) (m : Mem) (s : State) : Option Ou
   | .pathUnlinkFile, [.i32 fd, .i32 path, .i32 n] => some (done s (unlinkAt m s fd.toNat path.toNat n.toNat))
   | .pathRename, [.i32 ofd, .i32 op, .i32 on, .i32 nfd, .i32 np, .i32 nn] =>
     some (done s (renameAt m s ofd.toNat op.toNat on.toNat nfd.toNat np.toNat nn.toNat))
-  | f, args => (Wasi.call f args m s.base).map (viaBase f args s)
+  | _, _ => none
+
+/-- the functions of the first group where links, times and access modes exist -/
+def richCall (f : Wasi.Fn) (args : List Value) (m : Mem) (s : State) : Option Out :=
+  match own f args m s with
+  | some o => some o
+  | none => (Wasi.call f args m s.base).map (viaBase f args s)
 
 /-- a call of any function but `proc_exit` -/
 def call (rich : Bool) (f : Fn) (args : List Value) (m : Mem) (s : State) : Option Out :=

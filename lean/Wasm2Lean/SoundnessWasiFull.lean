@@ -26,6 +26,7 @@ theorem put_covered {α : Type} {a : Access} {enc : α → List UInt8} {n p : Na
   cases r with
   | error e => rfl
   | ok x =>
+    obtain ⟨y, s'⟩ := x
     simp only [put, List.all_cons, List.all_nil, Bool.and_true]
     exact covered_of h (Nat.le_of_eq (hl _))
 
@@ -34,6 +35,7 @@ theorem fill_covered {a : Access} {buf len used : Nat} (h : (buf, len) ∈ a.wri
   cases r with
   | error e => rfl
   | ok x =>
+    obtain ⟨y, s'⟩ := x
     simp only [fill, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true]
     exact ⟨covered_of h (by simp only [List.length_take]; omega), covered_of h' (Nat.le_of_eq (length_le _ _))⟩
 
@@ -58,12 +60,34 @@ theorem viaBase_covered {a : Access} {f : Wasi.Fn} {args : List Value} {s : Stat
   · simp only []
     split <;> exact h
 
+theorem own_covered (f : Wasi.Fn) (args : List Value) (m : Mem) (s : State) (a : Access) (o : Out)
+    (ha : Wasi.access f args m s.base = some a) (ho : own f args m s = some o) : o.writes.all (covered a) = true := by
+  unfold own at ho
+  split at ho
+  all_goals first
+    | (cases ho; done)
+    | (simp only [Option.some.injEq] at ho
+       subst ho
+       simp only [Wasi.access, Option.some.injEq] at ha
+       subst ha
+       first
+         | exact done_covered _ _ _
+         | exact put_covered length_fdStat List.mem_cons_self _ _
+         | exact put_covered length_stat List.mem_cons_self _ _
+         | exact put_covered (length_le 4) List.mem_cons_self _ _
+         | exact fill_covered List.mem_cons_self (List.mem_cons_of_mem _ List.mem_cons_self) _ _)
+
 theorem richCall_covered (f : Wasi.Fn) (args : List Value) (m : Mem) (s : State) (a : Access) (o : Out)
     (ha : Wasi.access f args m s.base = some a) (hk : a.ok m = true) (ho : richCall f args m s = some o) :
     o.writes.all (covered a) = true := by
   unfold richCall at ho
-  split at ho
-  case h_10 =>
+  cases h : own f args m s with
+  | some x =>
+    rw [h] at ho
+    cases ho
+    exact own_covered f args m s a _ ha h
+  | none =>
+    rw [h] at ho
     cases hc : Wasi.call f args m s.base with
     | none => rw [hc] at ho; cases ho
     | some b =>
@@ -71,17 +95,6 @@ theorem richCall_covered (f : Wasi.Fn) (args : List Value) (m : Mem) (s : State)
       simp only [Option.map_some, Option.some.injEq] at ho
       subst ho
       exact viaBase_covered (Wasi.call_covered f args m s.base a b ha hk hc)
-  all_goals
-    simp only [Option.some.injEq] at ho
-    subst ho
-    simp only [Wasi.access, Option.some.injEq] at ha
-    subst ha
-    first
-      | exact done_covered _ _ _
-      | exact put_covered length_fdStat List.mem_cons_self _ _
-      | exact put_covered length_stat List.mem_cons_self _ _
-      | exact put_covered (length_le 4) List.mem_cons_self _ _
-      | exact fill_covered List.mem_cons_self (List.mem_cons_of_mem _ List.mem_cons_self) _ _
 
 theorem extCall_covered (rich : Bool) (f : Ext) (args : List Value) (m : Mem) (s : State) (a : Access) (o : Out)
     (ha : extAccess f args = some a) (ho : extCall rich f args m s = some o) : o.writes.all (covered a) = true := by
@@ -145,9 +158,9 @@ def typed (m : Module) : Bool :=
 theorem richCall_isSome {f : Wasi.Fn} {args : List Value} {m : Mem} {s : State} (h : ∃ o, Wasi.call f args m s.base = some o) :
     ∃ o, richCall f args m s = some o := by
   unfold richCall
-  split <;> first
-    | exact ⟨_, rfl⟩
-    | (obtain ⟨o, h⟩ := h; rw [h]; exact ⟨_, rfl⟩)
+  cases own f args m s with
+  | some o => exact ⟨_, rfl⟩
+  | none => obtain ⟨o, h⟩ := h; rw [h]; exact ⟨_, rfl⟩
 
 theorem answers (rich : Bool) {fn : Fn} (hn : fn ≠ .base .procExit) {args : List Value} (ha : args.map tyOf = fn.sig.params) (m : Mem) (s : State) :
     (∃ a, access fn args m s = some a) ∧ ∃ o, call rich fn args m s = some o := by

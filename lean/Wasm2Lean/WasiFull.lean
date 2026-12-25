@@ -813,8 +813,8 @@ theorem hcall_contract (rich strict : Bool) (f : Fn) (args : List Value) (mem : 
   by_cases h : f = .base .procExit
   · rw [ite_eq_left h]
     rcases procExit_cases args mem globals s.base with ⟨c, hc⟩ | hc <;> rw [hc]
-    · exact ⟨h, rfl, rfl, rfl⟩
-    · trivial
+    · exact (show f = .base .procExit ∧ mem = mem ∧ globals = globals ∧ s = s from ⟨h, rfl, rfl, rfl⟩)
+    · exact True.intro
   · rw [ite_eq_right h]
     cases ha : access f args mem s with
     | none => trivial

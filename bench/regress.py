@@ -59,6 +59,8 @@ STEPS = {
                           'the official wasi-testsuite, runs only: all 46 functions against Node and wasmtime'),
     'wasi-suite-base':   ('python3 -I bench/wasi_fetch.py && python3 -u bench/wasi.py eval --dir bench/build/ood-wasi --no-lift --base --name {n} -j 4',
                           'the same on the model of 34 functions that theorems about commands name'),
+    'wasi-fuzz':         ('python3 -u bench/wasi_fuzz.py --programs 300 --calls 40 --name {n}',
+                          'random programs of file-system calls, against Node and wasmtime'),
     'trap-mutants':      ('python3 bench/trap_mutants.py --name {n}', 'wrong semantics of traps, each to be caught by the trap regression'),
     'spec-link':         ('python3 bench/spec.py run --link --name {n}', 'official core suite on the linking semantics, direct-style interpreter'),
     'spec-link-cps':     ('python3 bench/spec.py run --link --cps --name {n}', 'official core suite on the linking semantics, CPS'),
@@ -137,6 +139,8 @@ def verdict(step, rc, text):
         return bool(re.search(r'^instructions 235 +exports 372 +vectors [1-9]\d* +disagreements 0 ', text, re.M))
     if step == 'wasi-divergent':
         return '3 programs, 0 disagreements with the runtime of the same kind' in text
+    if step == 'wasi-fuzz':
+        return bool(re.search(r'^programs 300  calls 12000  common calls [1-9]\d{3,}  missed by the model 0 ', text, re.M))
     if step in WASI_SUITE:
         # 72 tests; Node and wasmtime agree with each other on 59 of them
         floors = WASI_SUITE[step]

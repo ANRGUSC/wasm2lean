@@ -630,6 +630,7 @@ def table(results, name, cps, link=False):
              'Skips by reason: ' + ', '.join('%s %d' % (k, v) for k, v in sorted(reasons_all.items(), key=lambda kv: -kv[1])), '',
              '| File | Commands | Pass | Fail | Skip | Skip reasons |', '|---|---|---|---|---|---|']
     tot['linking'] = ltot
+    tot['reasons'] = dict(sorted(reasons_all.items(), key=lambda kv: -kv[1]))
     return '\n'.join(head + rows) + '\n', tot
 
 
@@ -690,6 +691,7 @@ def main():
                 print('FAIL %s:%s %s -> %s %s' % (r['file'], x['line'], x['kind'], x['why'][:80], (x.get('text') or '')[:40]))
     print('files %d  commands %d  pass %d  fail %d  skip %d   (%.0fs)' % (
         len(results), tot['n'], tot['pass'], tot['fail'], tot['skip'], time.time() - t0))
+    print('skipped, by reason: ' + ', '.join('%s %d' % kv for kv in tot['reasons'].items()))
     if a.link:
         lt = tot['linking']
         print('files that link instances %d  commands %d  pass %d  fail %d  skip %d' % (

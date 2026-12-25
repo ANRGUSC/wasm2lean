@@ -316,7 +316,7 @@ theorem invoke_base {m : Module} (hm : baseOnly m = true) (nan : NanChoice) (str
           rw [ite_eq_left hmod] at h1
           cases h3 : Ext.table.find? (fun p => decide (p.1 = ((funcImports m)[f]).name)) with
           | none => rfl
-          | some p => rw [h3] at h1; cases h1
+          | some p => rw [h3] at h1; first | (cases h1; done) | (simp at h1; done)
         · rfl
     · simp only [fnOf, Wasi.fnOf, List.getElem?_eq_none (Nat.le_of_not_lt hf), Option.bind_none, Option.map_none]
   rw [key]

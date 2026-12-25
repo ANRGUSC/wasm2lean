@@ -49,6 +49,9 @@ sh bench/loop-bytes/run.sh || fail=1
 python3 bench/ci_build.py || fail=1          # the five corpus binaries the controls mutate
 python3 bench/spec.py fetch || fail=1
 python3 bench/regress.py --name ci --steps inplace,trap-store,trap-mutants,wasi-divergent,wasi-suite,wasi-suite-base,spec,spec-cps,spec-link,controls,validate-fuzz,table-ops || fail=1
+for s in spec spec-cps spec-link wasi-suite wasi-suite-base trap-mutants; do    # what the one-line results leave out
+  echo "--- $s"; grep -E '^skipped, by reason|^items|agree with both|agree with each other|is met by|^  FAIL|^(ok|BAD|\?\?) ' "bench/results/ci-regression/work/$s.log" | cut -c1-240
+done
 
 step "4  tutorial"
 sh docs/tutorial/run.sh > /tmp/w2l-tutorial.log 2>&1 || { fail=1; cat /tmp/w2l-tutorial.log; }

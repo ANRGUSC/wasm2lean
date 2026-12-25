@@ -260,6 +260,7 @@ class Prover:
         self.A, self.B, self.mode, self.priv = A, B, mode, False
         self.deadline, self.left = time.time() + seconds, steps
         self.recA, self.recB = recursive(A), recursive(B)
+        self.weak, self.deadA, self.deadB = False, noreturn(A), noreturn(B)
         self.min = 0
         if mode != 'any' and A.m.mems and B.m.mems:
             self.min = min(A.m.mems[0][0], B.m.mems[0][0]) * 65536
@@ -398,16 +399,18 @@ class Prover:
                     self.explore(S.assume(y[1], False, F), x, y[3], sa, sb))
         f = callee(x[1]) if x[0] == 'next' else None
         g = callee(y[1]) if y[0] == 'next' else None
+        if self.weak and (f in self.deadA or x[0] == 'trap') and (g in self.deadB or y[0] == 'trap'):
+            return ('dead',)
         if f is not None and g is not None:
             r = self.match(F, x[1], y[1], f, g, sa, sb)
             if r is not None:
                 return r
         if f is not None:
-            if f in self.recA or f < self.A.nimp or len(x[1].up) > 12:
+            if f < self.A.nimp or len(x[1].up) > 12 or (f in self.recA and active(self.A, x[1], f)):
                 raise Fail('recursive call without a partner')
             return ('a', 1, self.explore(F, S.step(self.A, self.priv, x[1]), y, sa, sb))
         if g is not None:
-            if g in self.recB or g < self.B.nimp or len(y[1].up) > 12:
+            if g < self.B.nimp or len(y[1].up) > 12 or (g in self.recB and active(self.B, y[1], g)):
                 raise Fail('recursive call without a partner')
             return ('b', 1, self.explore(F, x, S.step(self.B, self.priv, y[1]), sa, sb))
         if x[0] == 'next' and y[0] == 'next':
@@ -521,10 +524,60 @@ class Prover:
         return ('cut', key, dict(th))
 
 
+def active(M, s, f):
+    """is a call of function `f` already open in state `s`?"""
+    return any(M.path[id(x.code[0])][0] == f - M.nimp for x in (s.fr,) + s.up)
+
+
 def constant(T, init):
     if len(init) == 1 and init[0][0] in ('i32.const', 'i64.const'):
         return t.cst('w32' if T == 'i32' else 'w64', init[0][1])
     return None
+
+
+def noreturn(M):
+    """functions that never return: every way through their body ends in a trap, in a loop, or in
+    a call of another such function"""
+    N = set(range(M.nimp, M.nimp + len(M.m.funcs)))
+
+    def seq(code, out):
+        """may the end be reached? `out` collects the labels that may be reached, seen from here"""
+        for i in code:
+            o = i[0]
+            if o in ('unreachable',):
+                return False
+            if o == 'return':
+                out.add(None)
+                return False
+            if o == 'br':
+                out.add(i[1])
+                return False
+            if o == 'br_if':
+                out.add(i[1])
+            elif o == 'br_table':
+                out.update(i[1])
+                out.add(i[2])
+                return False
+            elif o == 'call':
+                if i[1] in N:
+                    return False
+            elif o in ('block', 'loop', 'if'):
+                sub, fall = set(), False
+                for c in i[2:]:
+                    fall = seq(c, sub) or fall
+                out.update(None if x is None else x - 1 for x in sub if x is None or x > 0)
+                if not fall and not (o != 'loop' and 0 in sub):
+                    return False
+        return True
+    while True:
+        bad = set()
+        for f in N:
+            out = set()
+            if seq(M.m.funcs[f - M.nimp][2], out) or out:
+                bad.add(f)
+        if not bad:
+            return N
+        N -= bad
 
 
 def recursive(M):
@@ -582,19 +635,19 @@ def reaches_indirect(M, f):
     return False
 
 
-def prove_pair(A, B, f, g, seconds=4):
+def prove_pair(A, B, f, g, seconds=4, weak=(False, True)):
     """a certificate, or the reason why there is none, over the three descriptions of the globals"""
     why = {}
     priv = reaches_indirect(A, f) or reaches_indirect(B, g)
-    for mode in MODES:
+    for w, mode in itertools.product(weak, MODES):
         t.reset()
         try:
             P = Prover(A, B, mode, seconds)
-            P.priv = priv
+            P.priv, P.weak = priv, w
             pairs, cuts = P.prove(f, g)
             return P, pairs, cuts, why
         except Fail as e:
-            why[mode] = str(e)
+            why[mode + ' weak' * w] = str(e)
         except RecursionError:
-            why[mode] = 'recursion limit'
+            why[mode + ' weak' * w] = 'recursion limit'
     return None, None, None, why

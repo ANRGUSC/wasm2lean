@@ -256,11 +256,11 @@ theorem byte_wr (op : StoreOp) (m : Mem) (ea : Nat) (v : Value) (j : Nat) (h : j
     (wr op m ea v).byte j = m.byte j := by
   cases op <;> cases v <;> simp only [wr, ssz] at h ⊢ <;>
     first
-      | rfl
-      | exact Mem.byte_write8_of_disjoint h
-      | exact Mem.byte_write16_of_disjoint h
-      | exact Mem.byte_write32_of_disjoint h
-      | exact Mem.byte_write64_of_disjoint h
+      | with_reducible exact rfl
+      | with_reducible exact Mem.byte_write8_of_disjoint h
+      | with_reducible exact Mem.byte_write16_of_disjoint h
+      | with_reducible exact Mem.byte_write32_of_disjoint h
+      | with_reducible exact Mem.byte_write64_of_disjoint h
 
 /-- a load looks at nothing outside its range -/
 theorem rd_congr (op : LoadOp) (m m' : Mem) (ea : Nat) (h : ∀ i, i < lsz op → m.byte (ea + i) = m'.byte (ea + i)) :
@@ -852,11 +852,15 @@ theorem eval_mkEq (I : Interp σ) (ρ : Nat → D σ) (w : Width) (a b : Tm) :
     eval I ρ (mkEq w a b) = D.b ((eval I ρ a).bv w == (eval I ρ b).bv w) := by
   unfold mkEq
   have h : BitVec.ofNat (wb w) (2 ^ wb w - 1) = -1#(wb w) := by cases w <;> decide
-  cases Nat.ble (2 ^ (wb w - 1)) (lead w (mkSub w a b)) with
-  | true =>
-    simp only [Bool.cond_true, eval_mkEqz, eval_mkScale, eval_mkSub, D.bv_ofBv]
-    rw [h, BitVec.neg_mul, BitVec.one_mul, neg_eq_zero', sub_eq_zero']
-  | false => simp only [Bool.cond_false, eval_mkEqz, eval_mkSub, D.bv_ofBv, sub_eq_zero']
+  have key : ∀ c : Bool, eval I ρ (bif c then mkEqz w (mkScale w (2 ^ wb w - 1) (mkSub w a b))
+      else mkEqz w (mkSub w a b)) = D.b ((eval I ρ a).bv w == (eval I ρ b).bv w) := by
+    intro c
+    cases c with
+    | true =>
+      simp only [Bool.cond_true, eval_mkEqz, eval_mkScale, eval_mkSub, D.bv_ofBv]
+      rw [h, BitVec.neg_mul, BitVec.one_mul, neg_eq_zero', sub_eq_zero']
+    | false => simp only [Bool.cond_false, eval_mkEqz, eval_mkSub, D.bv_ofBv, sub_eq_zero']
+  exact key _
 
 /-- a strict order test, folded on constants -/
 def mkLt (w : Width) (op : IRelOp) (a b : Tm) : Tm :=
@@ -1011,20 +1015,16 @@ theorem ubd_sound (I : Interp σ) (ρ : Nat → D σ) (w : Width) (t : Tm) (u : 
       split at h <;> (try contradiction) <;> split at h <;> (try contradiction) <;> rename_i hw
       · cases h; subst hw
         simp only [eval, evalNode, rd, D.bv, BitVec.toNat_setWidth]
-        have := (Mem.read8 (eval I ρ a).mem (((eval I ρ b).bv .w32).toNat + n)).isLt
-        omega
+        exact Nat.le_trans (Nat.mod_le _ _) (Nat.le_of_lt_succ (BitVec.isLt _))
       · cases h; subst hw
         simp only [eval, evalNode, rd, D.bv, BitVec.toNat_setWidth]
-        have := (Mem.read8 (eval I ρ a).mem (((eval I ρ b).bv .w32).toNat + n)).isLt
-        omega
+        exact Nat.le_trans (Nat.mod_le _ _) (Nat.le_of_lt_succ (BitVec.isLt _))
       · cases h; subst hw
         simp only [eval, evalNode, rd, D.bv, BitVec.toNat_setWidth]
-        have := (Mem.read16 (eval I ρ a).mem (((eval I ρ b).bv .w32).toNat + n)).isLt
-        omega
+        exact Nat.le_trans (Nat.mod_le _ _) (Nat.le_of_lt_succ (BitVec.isLt _))
       · cases h; subst hw
         simp only [eval, evalNode, rd, D.bv, BitVec.toNat_setWidth]
-        have := (Mem.read16 (eval I ρ a).mem (((eval I ρ b).bv .w32).toNat + n)).isLt
-        omega
+        exact Nat.le_trans (Nat.mod_le _ _) (Nat.le_of_lt_succ (BitVec.isLt _))
       · subst hw
         have hn := num_sound I ρ h
         simp only [eval, evalNode, D.bv_ofBv]
@@ -1489,7 +1489,6 @@ theorem eval_skip (I : Interp σ) (ρ : Nat → D σ) (op : LoadOp) (off : Nat) 
         rw [eval_skip I ρ op off a m]
         simp only [eval, evalNode, D.mem]
         rw [rd_wr_disjoint op sop _ _ _ _ (apart_sound I ρ hc)]
-        rfl
     all_goals rfl
 
 def mkLd (op : LoadOp) (off : Nat) (m a : Tm) : Tm := skip op (place a off).2 (place a off).1 m
@@ -1604,7 +1603,6 @@ theorem eval_fwd (I : Interp σ) (ρ : Nat → D σ) (op : LoadOp) (off : Nat) (
           rw [eval_fwd I ρ op off a m hr]
           simp only [eval, evalNode, D.mem]
           rw [rd_wr_disjoint op sop _ _ _ _ (apart_sound I ρ hc)]
-          rfl
     all_goals rfl
 
 def mkFwd (op : LoadOp) (off : Nat) (m a : Tm) : Tm := fwd op (place a off).2 (place a off).1 m

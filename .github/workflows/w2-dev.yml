@@ -32,6 +32,9 @@ jobs:
       - name: Soundness
         if: always()
         run: cd lean && lake build Wasm2Lean.SoundnessWasiFull 2>&1 | tail -150
+      - name: Contract
+        if: always()
+        run: cd lean && lake build Wasm2Lean.WasiFullContract 2>&1 | tail -150
       - name: Runners
         id: exe
         if: always()

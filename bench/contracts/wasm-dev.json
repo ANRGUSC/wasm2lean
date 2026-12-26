@@ -99,7 +99,7 @@
    "agree": 200,
    "admitted": 0,
    "label": "contradicted",
-   "cause": "documented input breaks the contract: scalars [6, 0, 1] regions ['a16161822103', '61000000000000000000000000', 'c1ac2c6158b058fc53370d401e1d41fc6f4cfe5f']"
+   "cause": "the original code breaks its documentation on an intended input, confirmed in Node and in the model"
   },
   "D13": {
    "import": true,
@@ -114,14 +114,14 @@
    "agree": 200,
    "admitted": 0,
    "label": "contradicted",
-   "cause": "documented input breaks the contract: scalars [62, 0, 1020, 1] regions ['bf02d82441de18186bc8f24894f47198a2f330c50061ea3b80ffffffffffffffffffffffbf3b000000ffdb0000000100004000d820668fe720e389e5ffff', '1fa005b736860f45ff0d2c21']"
+   "cause": "the original code breaks its documentation on an intended input, confirmed in Node and in the model"
   },
   "D15": {
    "import": true,
    "agree": 200,
    "admitted": 0,
    "label": "contradicted",
-   "cause": "documented input breaks the contract: scalars [0, 0, 107, 2617761798, 17, 65534, 12, 9, 2, 1, 1, 0] regions ['', '9aaa936d029fc18a3929ab9e34d7551b9833f9d07d99dc77dddc7cc6467669771a14f5823a29cec401cb98b338487841cc6e9f058454da9aa979cf17919f7108b2862995b3726d760c51f876a30047c92004b675e6eb73b803bc8f180c59d81d44ddb90127cac9c861c78c2894880a529cb7f7d811c8747ba7ac7cd4d14256ee4f2fe45495bc0a8eec33d57adb08d51dcc198b8cabb7cc8e1e5df9008868df8a4e4ef84765439db7ebf05724b6e655af220096e3357f14dbe2c015c1f06dcb9b36dbc0c201cd87576b9150c97f001b52fd481dd0b0f3bf09428f7fa24dee084496e5cb3f368a2d77842ea8e470cd1e8a347a2d5f96a75b1c1b39', '00000000000045de0c26f8f60b352fe1db241283a51293']"
+   "cause": "the original code breaks its documentation on an intended input, confirmed in Node and in the model"
   },
   "D16": {
    "import": true,
@@ -280,7 +280,7 @@
    "agree": 200,
    "admitted": 0,
    "label": "contradicted",
-   "cause": "documented input breaks the contract: scalars [1, 2147483649] regions ['000000000000000007000000000000000000000000000000']"
+   "cause": "the original code breaks its documentation on an intended input, confirmed in Node and in the model"
   },
   "D36": {
    "import": true,

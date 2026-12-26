@@ -7,6 +7,24 @@ session by reading this file and `git log`. Newest status is at the top of each 
 Baseline: commit `b173ad4` (campaign 1). Campaign brief: see the pull request
 descriptions; the axis table is repeated in `bench/RESULTS.md`.
 
+## Whole-program proof of `cat` (2026-12-26)
+
+`CatCanonicalCat.io` (default `cat` of uutils coreutils, exact binary `316191156f08…`, modeled WASI
+host, every finite stdin, budget at least `max 97 (⌈n / 65536⌉ + 6)`) has a kernel proof and a complete
+independent replay. Kernel at `b503ff8`, run 51868850288; Nanoda at `e9f106b`, run 51891523726: 332,336
+declarations in 787 shards, none unchecked, only the three standard axioms.
+Receipt: `bench/evidence/campaign8-cat-whole-guest.json`. Statement, assumptions and the
+argument for the shards: `docs/ADOPTION.md`.
+
+- Dead end: one Nanoda process for the 1.6 GB export. It hit GitHub's six-hour limit and ran out of memory.
+- Not the size but a few theorems with an untraced `bif true` step took over 14 GB. Their proofs now
+  name the rule; no statement changed.
+- Dead end: a cut that left a range unchanged when its last declaration held most of the size.
+  One tuning job repeated the same shard for four hours. Every cut now makes smaller ranges, with a test.
+- con-leche on the full export gave no verdict (the runner shut down) and was dropped. Nanoda is the only independent checker of the whole proof.
+- Open: the replay at the release commit, and a person's review of the statement
+  (`REVIEWED_CAT_SOURCE` in `tools/check_release.py` is still empty).
+
 ## Status per workstream
 
 | | Workstream | Branch | State |

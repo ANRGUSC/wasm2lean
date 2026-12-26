@@ -86,6 +86,16 @@ To run the production checks, first complete the following review.
    Confirm the [core checks](../.github/workflows/ci.yml), the [campaign
    evidence](../bench/CAMPAIGN3.md) and coverage limits for that revision.
    Preserve any failures or conditional results in the release notes.
+   Replay the whole proof at that commit on GitHub's runners, about four
+   hours, with one command:
+
+```sh
+gh api repos/ANRGUSC/wasm2lean/actions/workflows/campaign3-canonical-cat.yml/dispatches -f ref=BRANCH
+```
+
+   The proof itself passed [this replay](../bench/evidence/campaign8-cat-whole-guest.json)
+   with the kernel at `b503ff8` and the shards at `e9f106b`. That does not
+   replace the replay of the released commit.
 4. Build the [canonical upstream binary](ADOPTION.md#replay-the-default-guest)
    and set `module` to its absolute path. Use the pinned Lean toolchain with
    `leanexport` and `nanoda_bin` available. In the builder shell run
@@ -111,7 +121,8 @@ The preflight refuses an unreviewed source, a development version or
 different raw Wasm bytes before building. It repeats the package checks and
 runs a fresh complete canonical replay, including the final locale certificate
 and independent checker. It requires the same
-revision, raw input digest, reviewed proof source digest, named theorem,
+revision for the kernel and the independent checker, the digest of the proof
+inputs in that revision's git tree, raw input digest, reviewed proof source digest, named theorem,
 positive whole-guest verdict and matching Lean and Nanoda theorem counts.
 Success writes `mode = "production-preflight"` and the guest evidence in
 `checks.json`. Review the evidence and the theorem statement before any

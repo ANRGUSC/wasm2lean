@@ -1,13 +1,37 @@
 # Verifying the default uutils cat command
 
-**Current scope.** The canonical guest has a complete reachable lifting
-certificate. Default no-options `cat` uses Rust stdin at `f17.n175`. A
-separate path at `n238` reads a descriptor directly and closes it at EOF.
-[CatCommand.conditional_io](../bench/adopt-cat/CatCommand.lean) connects
-the exported command to exact stdout, full consumption of stdin and normal
-return under explicit startup and memory premises. The complete application
-guarantee remains open. The archived results below
-identify the exact binaries and revisions they cover.
+**Result.** `CatCanonicalCat.io` ([statement](../bench/adopt-cat/final-cat.lean.in))
+is proved without open premises about the guest. For the binary with SHA-256
+`316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0`, started at
+its exported `_start` with `argv = ["cat"]`, an empty environment and any finite
+stdin, the command returns normally, stdin is consumed and stdout is exactly
+stdin. This holds for every fuel budget of at least
+`max 97 (⌈length / 65536⌉ + 6)`, both settings of the model's `strict` flag and
+every choice of NaN bits.
+
+**What it assumes.** WebAssembly means this project's Lean definitions of decoding
+and execution, applied to the file's bytes. The host is the deterministic WASI preview 1 model in
+[Wasi.lean](../lean/Wasm2Lean/Wasi.lean) with standard descriptors: writes and
+reads succeed as modeled, and nothing else writes to the guest's memory. That a real
+runtime or operating system behaves like this model is tested, not proved.
+Options, file arguments, a nonempty environment, I/O errors, and any other build
+of `cat` are outside the statement. It says nothing about running time.
+
+**What checked it.** The Lean 4.37.1 kernel at `b503ff8`
+([run 51868850288](https://github.com/ANRGUSC/wasm2lean/actions/runs/51868850288)),
+using only `propext`, `Classical.choice` and `Quot.sound`. Then the unmodified
+`nanoda_bin` checked the full export, all 332,336 declarations in 787
+[verified shards](#checking-the-export-in-shards)
+([run 51891523726](https://github.com/ANRGUSC/wasm2lean/actions/runs/51891523726)). The
+shards ran at `e9f106b`, where every file the kernel job reads is byte-identical.
+[The receipt](../bench/evidence/campaign8-cat-whole-guest.json) names both
+revisions. No person has yet reviewed the statement for a release
+([RELEASE.md](RELEASE.md)).
+
+The sections below keep the history of the proof. What they call open or
+conditional was so at the revisions they name. Default no-options `cat` uses
+Rust stdin at `f17.n175`. A separate path at `n238` reads a descriptor directly
+and closes it at EOF.
 
 The replay checks 45 selected functions. The scoped guest lift has
 1,310 equations and 11,321 audited theorems. The replay also generates
@@ -41,8 +65,7 @@ premises in the command theorem remain in force.
 A [smaller replay at `4b74fb1`](../bench/evidence/campaign4-command-scope.json)
 selected the four command theorems and their dependencies. Nanoda also
 received SIGKILL after about 855 seconds of checking the 138 MB export.
-Neither attempt returned a verdict. The [release preflight](RELEASE.md)
-requires a fresh check of the reviewed unconditional command theorem.
+Neither attempt returned a verdict.
 
 **Earlier evidence.** The [incremental Lean replay](../bench/evidence/campaign3-default-lean.json)
 checked 39 proof files in one environment, with 585 theorems in 40
@@ -126,10 +149,13 @@ normal return, exact stdout, consumed stdin, the full trace and globals.
 On this guest the command with empty stdin exhausts fuel at 96. All six examples
 complete at 97, corresponding to `fuel = 81` in the theorem. The largest
 startup budget is 92 units at the entry to `f660`.
-These are observations for the recorded inputs. The proof still needs
-a sufficient startup budget and a derivation of the helper results.
+These are observations for the recorded inputs. `CatCanonicalCat.io` proves
+the same bound, 97, for every input up to 91 full reads.
 
-### What is still conditional
+### The conditional theorem of Campaign 4
+
+This section and the next describe the proof as it stood before Campaign 5
+[derived every remaining premise](#campaign-5-default-command-startup-proof).
 
 [CatCommand.conditional_command](../bench/adopt-cat/CatCommand.lean)
 starts from the exact decoded bytes with `argv = ["cat"]`, an empty
@@ -184,7 +210,7 @@ fields. The [compiled flag checks](../bench/adopt-cat/CatAppletFlags.lean)
 cover 13 calls to `f29` for nine distinct flag names, using 131 read
 facts after parsing and a minimum fuel bound of seven.
 
-### Remaining proof obligations
+### Obligations open at the end of Campaign 4 (now proved)
 
 Eight call results still appear in the two startup input structures.
 The same compiled language parser runs twice with different pointers.
@@ -370,7 +396,7 @@ A diagnostic run of the canonical bytes with `argv = ["cat"]`, empty environment
 
 The exact `n175` branch itself is now kernel-checked for positive-return loop-back and the EOF transition to outer control without a close. Its Rust `f47` helper has an exact success theorem under a free lock and an empty cached buffer, with concrete memory, POSIX return and result-record premises. The host's stdin/out fdstat and the compiled success-record encoding are independently stated. The exact decoded root has initial globals `[1048576, 0]`, no implicit start section, and a zero restart guard because the actual active data segments end before it. The `n175` proof does not yet establish or preserve all those premises from the actual `_start` sequence. Replay its six-function exact scope with `sh bench/adopt-cat/check-stdin.sh "$module" stdin-cert`.
 
-## Functional proof gate (open)
+## Functional proof gate (met by `CatCanonicalCat.io`)
 
 Prove byte-for-byte preservation and normal completion for default `cat`
 without options or inputs other than stdin, for the specified finite streams
@@ -396,3 +422,186 @@ The compiled prefix/EOF/drain certificates now admit any fixed cache capacity up
 ### Clean hosted replay of the exact normalized input
 
 [Run 50667042953](https://github.com/ANRGUSC/wasm2lean/actions/runs/50667042953) at `57df8a1fbaf9939992ebf6bc6220bf64acc0c7cc` rebuilt the frozen exact raw bytes with the recorded build-only locale-order lock. All 810 reachable lifting functions passed the official Lean kernel (17,560 equations, 40,546 audited theorems). Nanoda independently checked 298,866 declarations with no typechecking errors, reporting one unrelated axiom pretty-printer warning. The changed input failed the strict identity gate. The installed wheel on a clean runner also copied empty, single-chunk, and multi-chunk smoke inputs, with no modeled memory faults. These are distinct kinds of evidence; neither lifting nor smokes alone prove normal completion of the whole guest for arbitrary input.
+
+### Campaign 5: default command startup proof
+
+The target is the unchanged normalized guest identified above, executing its
+default `_start` with a finite stdin and the canonical cat WASI model. This
+is not a claim about arbitrary OS environments, file arguments, or a
+different build of the guest.
+
+The checked sections now establish the empty environment import and guest
+initialization, exact runtime formatting helper (f43), both concrete
+language-parser calls (f455), and all 6,866 required input bytes for the
+locale-construction call (f660) from the actual startup memory. The latter
+seed theorem quantifies over stdin and assumes no observed memory values.
+Exact f28 cleanup has a checked execution and preservation theorem given
+its seed. Parser and cleanup readback lemmas explicitly identify the
+remaining memory premises, including 265 residual words not supplied by
+f26's recorded writes. The exact f26 parser invocation now kernel-checks through 18 continuation
+parts and 20 bounded submodules, including `run0`, `run_model` and
+`run_stable`. The 42-declaration audit passed under the pinned Lean
+toolchain.
+
+`CatCampaign5.conditional_io` composes the default-path sections with the
+arbitrary-input loop and shutdown result, subject to the remaining
+locale-tail, applet, writer and layout premises. `CatLocaleTailCompose.derive` discharges every post-f660 caller load,
+copy, and layout premise from a single explicit 301-byte seed and the
+successful f660 call. The f660 entry seed itself is already derived
+without observed-memory premises. The full f18 finite-memory data
+certificate checks in twelve bounded parts; its actual compiled
+continuation proof now also checks, including all 40 exact supplemental
+function bodies, the precise stdout host event, and the fuel-stable result.
+The 954-theorem execution audit uses only standard Lean axioms.
+`CatCommandEntryProof.execute` derives all 2,202 command-entry bytes and
+the successful exact f18 execution from the remaining f660 output projection
+and preservation condition, rather than assuming an f18 call. The 149
+residual locale bytes and static and residual command-entry bytes are
+derived from actual pre-locale memory. A generated exact-path certificate
+checks preservation of these regions across the proposed f660 execution.
+The checked caller transfer covers all 1,642 modeled command-entry bytes.
+All 351 heap-layout words are accounted for by checked parser/cleanup
+models, initial-image words and preservation lemmas.
+
+All 1,402 parser-input bytes and all 265 cleanup-seed residual words now
+have checked derivations, and `CatCampaign5Entry.conditional_io` composes
+the exact command, parser, cleanup, writer, exit status, heap layout,
+arbitrary-input loop and shutdown. It has no downstream observation
+premises. What it leaves to prove is the exact f660 locale call, its
+final size and byte-model projection, and the preserved frame.
+`CatLocaleExecutionBridge.derived` and `CatCampaign5FinalGlue.io` check
+the last composition interface from that certificate.
+
+All 144 locale continuation shards now kernel-check, including the exact
+`CatLocale660ProofPart143.run0` execution result under its finite-memory
+validity premise. The 75-module sparse projection also checks, with every
+required byte derived from the shared proposed final snapshot. The last
+data checkpoint validates that snapshot against the compiled path.
+
+`CatLocale660DataBridge.withData` now kernel-checks the **complete** default
+command composition from just the finite-memory certificate
+`Checked 65536 t0 state0 (1703936, source)`. No guest call, branch,
+descriptor, I/O, parser, or memory readback is supplied by an observer.
+`CatCanonicalCat.io` supplies that sole certificate premise with
+`CatLocale660Data.verified`. The kernel accepted it at `b503ff8` and Nanoda
+then checked all of it.
+
+The locale generator now shards large
+continuations, losslessly compacts byte models, and checks large copy
+source words in bounded chunks without replacing the original atomic copy.
+The `locale-kernel` hosted job checks the entire proposal and final
+candidate `CatCanonicalCat.io` and `io_contract` in the same kernel
+environment, then exports their audited namespace and transitive
+dependencies. The `locale-shards` jobs then have
+Nanoda check that exact export in pieces, and the `locale-candidate` job
+combines them; see [Checking the export in shards](#checking-the-export-in-shards).
+Every consumer first checks the producer's manifest hash, file hashes,
+revision, normalized Wasm digest, final source and kernel audit. Partial
+checks and timeouts remain failures. `final-receipt.json` with
+`whole_guest_proved: true` is written only after the kernel audit, every
+shard and the coverage check succeeded; before that, the ordinary sectional
+receipt reports false. Concrete V8 observations used to construct proposals are never
+trusted proof premises.
+
+The replay gate binds generated sources to the normalized binary and
+checks their namespaces and required declarations. Its receipt continues
+to report `whole_guest_proved: false`: it covers the sections, not the
+composed command. Only `final-receipt.json` reports the whole guest. Version
+0.3 is not released.
+
+### Checking the export in shards
+
+The export of `CatCanonicalCat` and everything it depends on is one 1.6 GB
+file with 331,455 declaration records, 198,330 of them theorems (at `b503ff8`).
+Nanoda never finished it in one piece on a 16 GB runner. It is now checked in
+shards, on six ordinary runners in under an hour (2.9 hours of Nanoda in the
+accepted shards together).
+
+**What a shard is.** [split_export.py](../bench/split_export.py) cuts the list
+of declarations into consecutive ranges. A shard file holds one range and
+everything the range needs. Definitions, opaque constants, inductive types and
+quotients always keep their real content. A theorem outside the range is
+written as an axiom with the same name, universe parameters and type: a *stub*.
+The unmodified `nanoda_bin` of the pinned toolchain checks the file. It may use
+only `propext`, `Classical.choice`, `Quot.sound` and the stubs of that file. Any
+other axiom is an error.
+
+**What the verifier requires.** The splitter is not trusted.
+[verify_shards.py](../bench/verify_shards.py) shares no code with it. It hashes
+the full content of every declaration, in the original and in the shard, with
+SHA-256 over the tree of names, universe levels and expressions. A shard is
+accepted only if
+
+1. each declaration that is not a stub hashes equal to the original;
+2. each stub is a theorem of the original with exactly its name, universe
+   parameters and type (a definition cannot be a stub);
+3. there is no other axiom, and declarations keep the original order;
+4. in the original, every declaration refers only to earlier ones;
+5. Nanoda accepts the file and reports exactly the number of declarations the
+   verifier counted.
+
+At the end the verifier reads the original again and requires that every
+declaration of it, theorem or not, was really checked in some accepted shard.
+The number of theorems in the namespace must equal the kernel's audit.
+
+**Why this is enough.** Go through the original in order. Suppose everything
+before declaration *d* is already known to be correct. Some accepted shard
+checked the real *d*. The only things it took on trust are stubs, and by 2 and 4
+these are theorems from earlier in the same list, with exactly the statement
+that was assumed. They are correct by supposition, so *d* is correct as well: a
+proof that is valid when a theorem is given as an axiom stays valid when the
+theorem has a proof. Nothing is assumed in a circle, because the order is that of
+the original file, not of the shards. If a proof needs the inside of an earlier
+theorem and not only its statement, Nanoda rejects the shard. The driver then
+checks that declaration once more with the real proofs in place.
+
+**What is trusted.** For the independent verdict: Nanoda, Lean's exporter, the
+verifier (one Python file without dependencies), the few lines that start Nanoda
+with the verifier's list of stubs and read its exit code and count
+([nanoda_shards.py](../bench/nanoda_shards.py), [nanoda.py](../bench/nanoda.py)),
+SHA-256, and that GitHub runs the jobs and moves their files as written. The
+splitter is not trusted. The kernel verdict does not depend on any of this.
+[The tests](../bench/test_nanoda_shards.py) try a wrong stub type, wrong universe
+parameters, a definition or a new statement passed off as an axiom, a changed
+value, type or reducibility hint, a missing theorem, a circular original, a false
+proof and ambiguous JSON records. Each must be refused for the stated reason. CI
+runs them against the real Nanoda before every part.
+
+**What had exhausted the memory.** Not the size of the export. A few theorems
+did, `step890s0._proof_1` and `step1110s0._proof_1` of the locale proof among
+them. They describe the same step of the guest, the choice of a new
+hash table size. Simplification had used `(bif true then x else y) = x` without
+leaving a trace, because it holds by computation. Nanoda looked for it by
+comparing the branches of a larger conditional first. A trace of an instrumented
+build shows it inside the comparison of two unequal 32-bit numbers, one of them
+a shift by a count of leading zeros, when the memory ran out.
+The generator now writes this rule out for these steps. The statements did not
+change, and each check went from over 14 GB to a fraction of a second.
+
+**Checking again without the kernel's three hours.** A commit that changes only the
+checking scripts or a document does not change the proof. The `kernel_run` input
+of [the workflow](../.github/workflows/campaign3-canonical-cat.yml) takes the
+export of an earlier run and does the independent part alone:
+
+```sh
+gh api repos/ANRGUSC/wasm2lean/actions/workflows/campaign3-canonical-cat.yml/dispatches \
+  -f ref=BRANCH -f 'inputs[kernel_run]=RUN_ID'
+```
+
+It refuses unless every proof input is byte-identical in the kernel's revision and
+this one: `lean/`, `wasm2lean/`, `bench/adopt-cat/` (except `final_handoff.py`,
+which passes the export on), `bench/nanoda.py` and `bench/ExportNamespaces.lean`.
+[proof_inputs.py](../bench/proof_inputs.py) computes one digest of them from the git
+trees of the two commits. The receipt records the digest and both revisions
+(`revision` for the kernel, `checker_revision` for the shards). Without the input
+the workflow does everything at one revision, which a release needs.
+
+A shard over its limit (2.7 GB or 25 minutes, four at a time) is cut
+into smaller ones, and a single declaration that still does not fit gets the
+whole runner at the end. Three did, `v1254s7o1_2read0_128` and two like it in the
+last part of the locale data. The same check runs on one machine with
+
+```sh
+python3 bench/nanoda_shards.py check CatCanonicalCat.export shards
+python3 bench/nanoda_shards.py finish CatCanonicalCat.export CatCanonicalCat shards/shards-1.json
+```

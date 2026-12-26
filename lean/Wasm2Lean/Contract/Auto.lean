@@ -5,7 +5,7 @@
   symbolic address or loop count, has the kernel repeat each run, and proves the contract's
   postcondition at every leaf.  All choices are search; the kernel checks every step.
 -/
-import Wasm2Lean.Contract.Norm
+import Wasm2Lean.Contract.Arith
 import Lean
 open Lean Meta Elab
 namespace Wasm2Lean.Contract
@@ -51,12 +51,14 @@ structure Job where
   tmax : Nat
   verbose : Bool := false
   notes : IO.Ref (Array String)
+  cache : IO.Ref (Std.HashMap Expr Expr)
 
 def Job.log (J : Job) (m : MessageData) : MetaM Unit := do
   if J.verbose then
-    if (← J.notes.get).size < 40 then
+    if (← J.notes.get).size < 400 then
       let s ← (← addMessageContextFull m).toString
       J.notes.modify (·.push s)
+      if let some f ← IO.getEnv "W2L_LOG" then IO.FS.withFile f .append fun h => h.putStrLn s!"note {s}"
 
 /-! ### reading the hypotheses -/
 
@@ -295,7 +297,7 @@ def addDefn (n : Name) (ty val : Expr) : MetaM Expr := do
 def normLemmas : Array Name := #[``b2n_ne, ``b2n_ne', ``b2n_eq, ``b2n_ite, ``b2n_not_ite, ``r32_eq, ``r32_ne, ``r32_ltU, ``r32_gtU, ``r32_leU, ``r32_geU,
   ``r32_ltS, ``r32_gtS, ``r32_leS, ``r32_geS, ``r64_eq, ``r64_ne, ``r64_ltU, ``r64_gtU, ``r64_leU, ``r64_geU, ``r64_ltS, ``r64_gtS,
   ``r64_leS, ``r64_geS, ``b32_add, ``b64_add, ``b32_sub, ``b64_sub, ``b32_mul, ``b64_mul, ``b32_divU, ``b64_divU, ``b32_remU, ``b64_remU,
-  ``b32_shl, ``b64_shl, ``b32_shrU, ``b64_shrU, ``b32_and, ``b64_and, ``b32_or, ``b64_or, ``b32_xor, ``b64_xor] ++ ((List.range 32).toArray.map fun k => `Wasm2Lean.Contract ++ Name.mkSimple s!"msk{k+1}")
+  ``b32_shl, ``b64_shl, ``b32_shrU, ``b64_shrU, ``b32_and, ``b64_and, ``b32_or, ``b64_or, ``b32_xor, ``b64_xor, ``b32_shrS, ``b64_shrS] ++ ((List.range 32).toArray.map fun k => `Wasm2Lean.Contract ++ Name.mkSimple s!"msk{k+1}")
 
 /-- are the two sides equal by computation, for the kernel? -/
 def kdefeq (a b : Expr) : MetaM Bool := do
@@ -352,6 +354,133 @@ def kwhnf (e : Expr) : MetaM Expr := do
   | .ok e => return e
   | .error _ => whnf e
 
+/-- every `ofF b n j` with literals as an explicit list -/
+def expandF (e : Expr) : MetaM Expr := do
+  let e ← instantiateMVars e
+  return e.replace fun t => match t.getAppFnArgs with
+    | (``ofF, #[b, n, j]) => match lit? n, lit? j with
+      | some n, some j => if n ≤ 300 then
+          some ((List.range n).foldr (fun i r => mkApp3 (mkConst ``List.cons [0]) b8T (mkApp b (mkNatLit (i + j))) r) (mkApp (mkConst ``List.nil [0]) b8T))
+        else none
+      | _, _ => none
+    | _ => none
+
+/-- the arithmetic normal form (`Arith`) of the target and the path conditions -/
+def arithNorm (J : Job) (g : MVarId) (hyps : Bool) : MetaM (Option MVarId) := g.withContext do
+  let (c, ps) ← simpCtx J (normLemmas ++ #[``BitVec.toNat_eq]) (J.unf ++ #[``sg32, ``sg64, `CC2Lean.le, `CC2Lean.bytes, `CC2Lean.slice, `CC2Lean.splice])
+  let ps := ps.push (← arithProcs {})
+  let ids := (← getLCtx).foldl (init := #[]) fun a d => if d.isImplementationDetail || !hyps || !(d.userName.eraseMacroScopes == `hpc || d.userName.eraseMacroScopes == `h) then a else a.push d.fvarId
+  let ids ← ids.filterM fun i => do isProp (← i.getType)
+  let (r, _) ← simpGoal g c ps (fvarIdsToSimp := ids)
+  return r.map (·.2)
+
+/-- an input with few values that occurs in the target -/
+def fewVals (g : MVarId) (lim : Nat) : MetaM (Option (Expr × Nat)) := g.withContext do
+  let F ← facts
+  let t ← instantiateMVars (← g.getType)
+  let mut best : Option (Expr × Nat) := none
+  for (k, b) in F do
+    let some h := b.hi | continue
+    if h == b.lo then continue
+    if h > lim then continue
+    let e? := match k with
+      | .sc f => if (f.name != Name.anonymous) then some (Expr.fvar f) else none
+      | .byte b i => some (mkApp (.fvar b) (mkNatLit i))
+      | .len _ => none
+    let some e := e? | continue
+    let occ := (t.find? fun x => x == e || (match k, keyOf? x with | k, some k' => k == k' | _, _ => false)).isSome
+    unless occ do continue
+    if (match best with | some (_, h') => decide (h < h') | none => true) then best := some (e, h)
+  return best
+
+mutual
+partial def arithG (J : Job) (g : MVarId) (depth : Nat) : MetaM Bool := g.withContext do
+  let t0 ← IO.monoMsNow
+  let ty ← instantiateMVars (← g.getType)
+  if let some pf := (← J.cache.get)[ty]? then
+    let lctx ← getLCtx
+    if (collectFVars {} pf).fvarIds.all lctx.contains then g.assign pf; return true
+  let r ← (do
+    let (g', cut) ← trim g ty
+    let st ← saveState
+    if ← tryTac g' (← `(tactic| bv_omega)) then return true
+    if cut then
+      if ← arithG' J g' 0 then return true
+      st.restore
+    arithG' J g depth)
+  if r then
+    let pf ← instantiateMVars (mkMVar g)
+    J.cache.modify (·.insert ty pf)
+  let t1 ← IO.monoMsNow
+  if t1 - t0 > 200 then J.log m!"slow {t1-t0} ms {r}: ⊢ {ty}"
+  return r
+where
+  /-- only the hypotheses that speak about the variables of the target -/
+  trim (g : MVarId) (ty : Expr) : MetaM (MVarId × Bool) := do
+    let fs := (collectFVars {} ty).fvarSet
+    let mut out := #[]
+    for d in ← getLCtx do
+      if d.isImplementationDetail then continue
+      if ← isProp d.type then
+        let t ← instantiateMVars d.type
+        unless (t.find? fun | .fvar f => fs.contains f | _ => false).isSome && !t.isForall do out := out.push d.fvarId
+    return (← g.tryClearMany out, !out.isEmpty)
+partial def arithG' (J : Job) (g : MVarId) (depth : Nat) : MetaM Bool := g.withContext do
+  if (← IO.monoMsNow) > J.tmax then throwError "time limit"
+  let t0 ← instantiateMVars (← g.getType)
+  unless t0.hasFVar do
+    if ← tryTac g (← `(tactic| decide +kernel)) then return true
+  let st ← saveState
+  let t1 ← expandF t0
+  let g1 ← if t1 == t0 then pure g else g.replaceTargetDefEq t1
+  match ← (try arithNorm J g1 true catch e => do J.log m!"arithNorm: {e.toMessageData}"; pure (some g1)) with
+  | none => return true
+  | some g2 =>
+    if ← ites g2 6 then return true
+    -- one value at a time
+    if depth > 0 then
+      if let some (e, h) ← fewVals g2 260 then
+        if ← enum g2 e h then return true
+    g2.withContext <| J.log m!"open:{g2}"
+    st.restore; return false
+where
+  ites (g : MVarId) (n : Nat) : MetaM Bool := g.withContext do
+    if ← tryTac g (← `(tactic| bv_omega)) then return true
+    if n == 0 then return false
+    if let some gs ← (try splitTarget? g catch _ => pure none) then
+      for g' in gs do
+        if ← tryTac g' (← `(tactic| bv_omega)) then continue
+        let some g' ← (try arithNorm J g' true catch _ => pure (some g')) | continue
+        unless ← ites g' (n-1) do return false
+      return true
+    return false
+  enum (g : MVarId) (e : Expr) (h : Nat) : MetaM Bool := g.withContext do
+    let w ← (do let ty ← whnf (← inferType e); return (ty.getAppArgs.getD 0 (mkNatLit 0)))
+    let tn := mkApp2 (mkConst ``BitVec.toNat) w e
+    let p ← mkAppM ``LE.le #[tn, mkNatLit h]
+    let some pf ← byOmega p | return false
+    let t ← instantiateMVars (← g.getType)
+    -- P e for each value
+    let some n := lit? w | return false
+    let mot ← withLocalDeclD `z (← inferType e) fun z => do
+      -- hypotheses about `e` go into the statement
+      mkLambdaFVars #[z] (t.replace fun x => if x == e then some z else none)
+    let mut pfs := mkConst ``True.intro
+    let nT := mkNatLit n
+    for v in List.range (h+1) do
+      let val := mkApp2 (mkConst ``BitVec.ofNat) nT (mkNatLit v)
+      let hT := mkApp3 (mkConst ``Eq [1]) (mkConst ``Nat) tn (mkNatLit v)
+      let gi ← withLocalDeclD `h hT fun hv => do
+        let gi ← mkFreshExprSyntheticOpaqueMVar (mot.beta #[val])
+        unless ← arithG J gi.mvarId! (depth-1) do return none
+        return some (← mkLambdaFVars #[hv] (← instantiateMVars gi))
+      let some gi := gi | return false
+      if v == 0 then pfs := gi else
+        pfs := mkApp4 (mkConst ``And.intro) (← mkArrow hT (mot.beta #[val])) (mkApp4 (mkConst ``AllV) nT mot e (mkNatLit (v-1))) gi pfs
+    g.assign (mkApp6 (mkConst ``enumBv) nT mot e (mkNatLit h) pf pfs)
+    return true
+end
+
 partial def closeAtom (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
   let t ← instantiateMVars (← g.getType)
   if t.isConstOf ``True then g.assign (mkConst ``True.intro); return true
@@ -372,7 +501,7 @@ partial def closeAtom (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
             pfs := pfs.push (x, y, r, q, mkApp2 (mkConst ``Eq.refl [1]) e x)
           else
             let g1 ← mkFreshExprSyntheticOpaqueMVar (mkApp3 (mkConst ``Eq [1]) e x y)
-            unless ← arith g1.mvarId! do return false
+            unless ← arith g1.mvarId! do throwError "element"
             pfs := pfs.push (x, y, r, q, ← instantiateMVars g1)
           a := r
           b := q
@@ -390,20 +519,7 @@ partial def closeAtom (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
     else arith g
   else arith g
 where
-  arith (g : MVarId) : MetaM Bool := do
-    if ← tryTac g (← `(tactic| bv_omega)) then return true
-    let st ← saveState
-    let (c, ps) ← simpCtx J normLemmas J.unf
-    let ids := (← g.withContext getLCtx).foldl (init := #[]) fun a d => if d.isImplementationDetail then a else a.push d.fvarId
-    let ids ← g.withContext <| ids.filterM fun i => do isProp (← i.getType)
-    let (r, _) ← simpGoal g c ps (fvarIdsToSimp := ids)
-    match r with
-    | none => return true
-    | some (_, g) =>
-      if ← tryTac g (← `(tactic| bv_omega)) then return true
-      if ← tryTac g (← `(tactic| (simp only [← BitVec.toNat_inj, BitVec.toNat_ofNat] at *; omega))) then return true
-      g.withContext <| J.log m!"open:{g}"
-      st.restore; return false
+  arith (g : MVarId) : MetaM Bool := arithG J g 3
 
 partial def splitGoal (J : Job) (g : MVarId) (n : Nat) : MetaM Bool := g.withContext do
   let t ← instantiateMVars (← g.getType)
@@ -417,8 +533,10 @@ partial def splitGoal (J : Job) (g : MVarId) (n : Nat) : MetaM Bool := g.withCon
     if let some (ty, _, _) := t.eq? then
       if ty.isAppOf ``List || ty.isConstOf ``Bs then
         let st ← saveState
-        if ← closeAtom J g then return true
+        let r ← (do try some <$> closeAtom J g catch _ => pure none)
+        if r == some true then return true
         st.restore
+        if r == none then return false
     if n > 0 then
       if let some gs ← (try splitTarget? g catch _ => pure none) then
         for g' in gs do
@@ -890,7 +1008,8 @@ unsafe def runJob (T M C : Name) (file : String) (f hb : Nat) (pkS retS : Syntax
   let cnt ← IO.mkRef 0
   let notes ← IO.mkRef #[]
   let own ← IO.mkRef []
-  let J : Job := { name := T, mE := mE, romE := romE, romP := romP, datP := datP, m := m, f := f, hb := hb, pk := pk, ret := ret, post := post, sel := sel, unf := unf, cnt := cnt, own := own, tmax := t0 + 280000, verbose := verbose, notes := notes }
+  let cache ← IO.mkRef {}
+  let J : Job := { name := T, mE := mE, romE := romE, romP := romP, datP := datP, m := m, f := f, hb := hb, pk := pk, ret := ret, post := post, sel := sel, unf := unf, cnt := cnt, own := own, tmax := t0 + (match (← IO.getEnv "W2L_TMAX") with | some s => s.toNat! | none => 280) * 1000, verbose := verbose, notes := notes, cache := cache }
   let pT := mkApp2 (mkConst ``Prod [0,0]) (mkConst ``Nat) (mkConst ``Nat)
   let ownM ← mkFreshExprMVar (mkApp (mkConst ``List [0]) pT)
   let resOf (xs rs : Expr) := mkAppN (mkConst ``Res) #[mE, toExpr f, toExpr hb, ownM, toExpr pk, toExpr ret, post, xs, rs]

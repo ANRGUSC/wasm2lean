@@ -1,0 +1,254 @@
+/-
+  Wasm2Lean.Contract.Arith — a normal form for the arithmetic of leaves: wrap-arounds that cannot
+  happen are removed, and masks, disjoint `or`, complements and signed operations become `/`, `%`,
+  `+` and `-`, so that `omega` can decide.  Side conditions are proved by `omega`.
+-/
+import Wasm2Lean.Contract.Norm
+import Lean
+open Lean Meta Elab
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
+namespace Wasm2Lean.Contract
+
+theorem mod_lt' {a n : Nat} (h : a < n) : a % n = a := Nat.mod_eq_of_lt h
+theorem mod_mod_mul (x a b : Nat) : x % (a * b) % a = x % a := Nat.mod_mul_right_mod x a b
+theorem mod_mod_mul' (x a b : Nat) (h : b % a = 0) : x % b % a = x % a := by
+  obtain ⟨c, rfl⟩ := Nat.dvd_of_mod_eq_zero h; exact Nat.mod_mul_right_mod x a c
+theorem or_hi {a b k : Nat} (h : a < 2 ^ k) (hb : b % 2 ^ k = 0) : a ||| b = a + b := by
+  obtain ⟨c, rfl⟩ := Nat.dvd_of_mod_eq_zero hb
+  rw [Nat.or_comm, ← Nat.two_pow_add_eq_or_of_lt h, Nat.add_comm]
+theorem or_lo {a b k : Nat} (h : b < 2 ^ k) (ha : a % 2 ^ k = 0) : a ||| b = a + b := by
+  rw [Nat.or_comm, or_hi h ha, Nat.add_comm]
+theorem xor_hi {a b k : Nat} (h : a < 2 ^ k) (hb : b % 2 ^ k = 0) : a ^^^ b = a + b := by
+  rw [← or_hi h hb]
+  obtain ⟨c, rfl⟩ := Nat.dvd_of_mod_eq_zero hb
+  apply Nat.eq_of_testBit_eq; intro i
+  simp only [Nat.testBit_xor, Nat.testBit_or, Nat.testBit_two_pow_mul]
+  by_cases hi : k ≤ i
+  · have : a.testBit i = false := Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le h (Nat.pow_le_pow_right (by decide) hi))
+    simp [this]
+  · simp [hi]
+theorem xor_lo {a b k : Nat} (h : b < 2 ^ k) (ha : a % 2 ^ k = 0) : a ^^^ b = a + b := by
+  rw [Nat.xor_comm, xor_hi h ha, Nat.add_comm]
+/-- a mask of adjacent bits -/
+theorem and_mid (x j k : Nat) : x &&& (2 ^ j * (2 ^ k - 1)) = 2 ^ j * (x / 2 ^ j % 2 ^ k) := by
+  apply Nat.eq_of_testBit_eq; intro i
+  simp only [Nat.testBit_and, Nat.testBit_two_pow_mul, Nat.testBit_two_pow_sub_one, Nat.testBit_mod_two_pow, Nat.testBit_div_two_pow]
+  by_cases hi : j ≤ i
+  · simp only [hi, decide_true, Bool.true_and, Nat.sub_add_cancel hi]; rw [Bool.and_comm]
+  · simp [hi]
+theorem and_mid' {x m : Nat} (j k : Nat) (h : m = 2 ^ j * (2 ^ k - 1)) : x &&& m = 2 ^ j * (x / 2 ^ j % 2 ^ k) := h ▸ and_mid x j k
+theorem and_mid2 {x m : Nat} (j k : Nat) (h : m = 2 ^ j * (2 ^ k - 1)) : m &&& x = 2 ^ j * (x / 2 ^ j % 2 ^ k) := by rw [Nat.and_comm, and_mid' j k h]
+/-- the complement -/
+theorem xor_all {x m : Nat} (k : Nat) (hm : m = 2 ^ k - 1) (h : x < 2 ^ k) : x ^^^ m = m - x := by
+  subst hm
+  apply Nat.eq_of_testBit_eq; intro i
+  rw [Nat.testBit_xor, Nat.testBit_two_pow_sub_one, Nat.sub_sub, Nat.add_comm 1 x, Nat.testBit_two_pow_sub_succ h]
+  by_cases hi : i < k
+  · simp [hi]
+  · have : x.testBit i = false := Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le h (Nat.pow_le_pow_right (by decide) (Nat.le_of_not_lt hi)))
+    simp [hi, this]
+theorem xor_all' {x m : Nat} (k : Nat) (hm : m = 2 ^ k - 1) (h : x < 2 ^ k) : m ^^^ x = m - x := by rw [Nat.xor_comm, xor_all k hm h]
+/-- the top bit flipped -/
+theorem xor_top {x m : Nat} (k : Nat) (hm : m = 2 ^ k) (h : x < 2 * 2 ^ k) : x ^^^ m = if x < m then x + m else x - m := by
+  subst hm
+  split
+  · next h' => exact xor_hi h' (Nat.mod_self _)
+  · next h' =>
+    have e : x = 2 ^ k ^^^ (x - 2 ^ k) := by
+      rw [xor_lo (k := k) (by omega) (Nat.mod_self _)]; omega
+    conv => lhs; rw [e, Nat.xor_comm, ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
+
+/-! signed operations -/
+theorem ofInt32 (z : Int) : (BitVec.ofInt 32 z).toNat = (z % 4294967296).toNat := by rw [BitVec.toNat_ofInt]; rfl
+theorem ofInt64 (z : Int) : (BitVec.ofInt 64 z).toNat = (z % 18446744073709551616).toNat := by rw [BitVec.toNat_ofInt]; rfl
+theorem b32_divS (a b : Nat) (h : a % 4294967296 < 2147483648) (h' : b % 4294967296 < 2147483648) :
+    (bin32 .divS (.ofNat 32 a) (.ofNat 32 b)).toNat = a % 4294967296 / (b % 4294967296) := by
+  have m1 : (BitVec.ofNat 32 a).msb = false := by rw [BitVec.msb_eq_decide, BitVec.toNat_ofNat]; simp only [decide_eq_false_iff_not]; omega
+  have m2 : (BitVec.ofNat 32 b).msb = false := by rw [BitVec.msb_eq_decide, BitVec.toNat_ofNat]; simp only [decide_eq_false_iff_not]; omega
+  simp only [bin32, BitVec.sdiv_eq, m1, m2, BitVec.udiv_eq, BitVec.toNat_udiv, BitVec.toNat_ofNat]
+theorem b64_divS (a b : Nat) (h : a % 18446744073709551616 < 9223372036854775808) (h' : b % 18446744073709551616 < 9223372036854775808) :
+    (bin64 .divS (.ofNat 64 a) (.ofNat 64 b)).toNat = a % 18446744073709551616 / (b % 18446744073709551616) := by
+  have m1 : (BitVec.ofNat 64 a).msb = false := by rw [BitVec.msb_eq_decide, BitVec.toNat_ofNat]; simp only [decide_eq_false_iff_not]; omega
+  have m2 : (BitVec.ofNat 64 b).msb = false := by rw [BitVec.msb_eq_decide, BitVec.toNat_ofNat]; simp only [decide_eq_false_iff_not]; omega
+  simp only [bin64, BitVec.sdiv_eq, m1, m2, BitVec.udiv_eq, BitVec.toNat_udiv, BitVec.toNat_ofNat]
+theorem b32_remS (a b : Nat) (h : a % 4294967296 < 2147483648) (h' : b % 4294967296 < 2147483648) :
+    (bin32 .remS (.ofNat 32 a) (.ofNat 32 b)).toNat = a % 4294967296 % (b % 4294967296) := by
+  have m1 : (BitVec.ofNat 32 a).msb = false := by rw [BitVec.msb_eq_decide, BitVec.toNat_ofNat]; simp only [decide_eq_false_iff_not]; omega
+  have m2 : (BitVec.ofNat 32 b).msb = false := by rw [BitVec.msb_eq_decide, BitVec.toNat_ofNat]; simp only [decide_eq_false_iff_not]; omega
+  simp only [bin32, BitVec.srem_eq, m1, m2, BitVec.umod_eq, BitVec.toNat_umod, BitVec.toNat_ofNat]
+theorem b64_remS (a b : Nat) (h : a % 18446744073709551616 < 9223372036854775808) (h' : b % 18446744073709551616 < 9223372036854775808) :
+    (bin64 .remS (.ofNat 64 a) (.ofNat 64 b)).toNat = a % 18446744073709551616 % (b % 18446744073709551616) := by
+  have m1 : (BitVec.ofNat 64 a).msb = false := by rw [BitVec.msb_eq_decide, BitVec.toNat_ofNat]; simp only [decide_eq_false_iff_not]; omega
+  have m2 : (BitVec.ofNat 64 b).msb = false := by rw [BitVec.msb_eq_decide, BitVec.toNat_ofNat]; simp only [decide_eq_false_iff_not]; omega
+  simp only [bin64, BitVec.srem_eq, m1, m2, BitVec.umod_eq, BitVec.toNat_umod, BitVec.toNat_ofNat]
+theorem toNat_of_toInt32 (x : BitVec 32) : x.toNat = (x.toInt % 4294967296).toNat := by
+  rw [BitVec.toInt_eq_toNat_cond]; have := x.isLt; split <;> omega
+theorem toNat_of_toInt64 (x : BitVec 64) : x.toNat = (x.toInt % 18446744073709551616).toNat := by
+  rw [BitVec.toInt_eq_toNat_cond]; have := x.isLt; split <;> omega
+theorem b32_shrS (a b : Nat) : (bin32 .shrS (.ofNat 32 a) (.ofNat 32 b)).toNat =
+    (sg32 (a % 4294967296) / ((2 ^ (b % 4294967296 % 32) : Nat) : Int) % 4294967296).toNat := by
+  rw [toNat_of_toInt32]
+  have : (31 : Nat) = 2 ^ 5 - 1 := rfl
+  simp only [bin32, I32.shrS, BitVec.sshiftRight', BitVec.toInt_sshiftRight, toInt32, BitVec.toNat_and, BitVec.toNat_ofNat, Int.shiftRight_eq_div_pow]
+  rw [show (31 % 2 ^ 32 : Nat) = 2 ^ 5 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
+theorem b64_shrS (a b : Nat) : (bin64 .shrS (.ofNat 64 a) (.ofNat 64 b)).toNat =
+    (sg64 (a % 18446744073709551616) / ((2 ^ (b % 18446744073709551616 % 64) : Nat) : Int) % 18446744073709551616).toNat := by
+  rw [toNat_of_toInt64]
+  simp only [bin64, I64.shrS, BitVec.sshiftRight', BitVec.toInt_sshiftRight, toInt64, BitVec.toNat_and, BitVec.toNat_ofNat, Int.shiftRight_eq_div_pow]
+  rw [show (63 % 2 ^ 64 : Nat) = 2 ^ 6 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
+theorem sx_toNat (f t : Nat) (a : Nat) (h : f ≤ t) : (BitVec.signExtend t (BitVec.ofNat f a)).toNat =
+    if 2 ^ f ≤ 2 * (a % 2 ^ f) then a % 2 ^ f + (2 ^ t - 2 ^ f) else a % 2 ^ f := by
+  rw [BitVec.toNat_signExtend, BitVec.toNat_setWidth_of_le h, BitVec.msb_eq_decide, BitVec.toNat_ofNat]
+  by_cases hf : f = 0
+  · subst hf; simp [Nat.mod_one]
+  · have e : 2 ^ f = 2 * 2 ^ (f - 1) := by rw [Nat.mul_comm, ← Nat.pow_succ]; congr 1; omega
+    simp only [decide_eq_true_eq]; split <;> split <;> omega
+
+/-- a statement for every value of a small number -/
+def AllV {w : Nat} (P : BitVec w → Prop) (x : BitVec w) : Nat → Prop
+  | 0 => x.toNat = 0 → P (BitVec.ofNat w 0)
+  | n+1 => (x.toNat = n+1 → P (BitVec.ofNat w (n+1))) ∧ AllV P x n
+theorem enumBv {w : Nat} (P : BitVec w → Prop) (x : BitVec w) : ∀ h, x.toNat ≤ h → AllV P x h → P x
+  | 0, hx, H => by
+    have e : x.toNat = 0 := by omega
+    have := H e; rwa [← e, BitVec.ofNat_toNat, BitVec.setWidth_eq] at this
+  | n+1, hx, H => by
+    by_cases e : x.toNat = n+1
+    · have := H.1 e; rwa [← e, BitVec.ofNat_toNat, BitVec.setWidth_eq] at this
+    · exact enumBv P x n (by omega) H.2
+
+/-! ### the rewriting -/
+
+/-- prove by `omega` with the hypotheses in scope -/
+def byOmega (p : Expr) : MetaM (Option Expr) := do
+  let p ← instantiateMVars p
+  if p.hasMVar then return none
+  let g ← mkFreshExprSyntheticOpaqueMVar p
+  let st ← saveState
+  try
+    let r ← (Term.withoutErrToSorry <| Tactic.run g.mvarId! (Tactic.withoutRecover (Tactic.evalTactic (← `(tactic| omega))))).run'
+    if r.isEmpty then return some (← instantiateMVars g)
+    st.restore; return none
+  catch _ => st.restore; return none
+
+def nlit? (e : Expr) : Option Nat := e.nat? <|> e.rawNatLit?
+def tz (n : Nat) : Nat := if n == 0 then 0 else ((List.range 64).takeWhile fun k => n % 2 ^ (k+1) == 0).length
+/-- a power of two that divides the value -/
+partial def divs (e : Expr) : Nat :=
+  match nlit? e with
+  | some 0 => 64
+  | some n => tz n
+  | none => match e.getAppFnArgs with
+    | (``HMul.hMul, #[_, _, _, _, a, b]) => divs a + divs b
+    | (``HAdd.hAdd, #[_, _, _, _, a, b]) => min (divs a) (divs b)
+    | (``HMod.hMod, #[_, _, _, _, a, b]) => min (divs a) (divs b)
+    | (``HPow.hPow, #[_, _, _, _, a, b]) => match nlit? a, nlit? b with | some 2, some k => k | _, _ => 0
+    | _ => 0
+def natEqE (a b : Expr) : Expr := mkApp3 (mkConst ``Eq [1]) (mkConst ``Nat) a b
+def litP (a : Nat) (b : Expr) : Expr := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Nat) (let _ := b; mkNatLit a)
+
+def cond (n : Name) (args : Array (Option Expr)) : MetaM (Option (Expr × Expr)) := do
+  -- apply a conditional equation, prove its conditions, return the new side and the proof
+  let e ← mkConstWithFreshMVarLevels n
+  let (ms, _, ty) ← forallMetaTelescope (← inferType e)
+  for (m, a) in ms.zip args do
+    if let some a := a then unless ← isDefEq m a do return none
+  for m in ms do
+    let m' ← instantiateMVars m
+    if m'.isMVar then
+      let t ← instantiateMVars (← inferType m')
+      unless ← isProp t do return none
+      let some p ← (do
+        if !t.hasFVar then
+          if let some d ← (try some <$> mkDecideProof t catch _ => pure none) then return some d
+        byOmega t) | return none
+      m'.mvarId!.assign p
+  let ty ← instantiateMVars ty
+  let some (_, _, r) := ty.eq? | return none
+  return some (r, ← instantiateMVars (mkAppN e ms))
+
+def res (r : Option (Expr × Expr)) : Simp.Step := match r with
+  | some (e, p) => .visit { expr := e, proof? := some p }
+  | none => .continue
+
+simproc_decl modLt ((_ : Nat) % _) := fun e => do
+  let_expr HMod.hMod _ _ _ _ a b := e | return .continue
+  let some n := nlit? b | return .continue
+  if (nlit? a).isSome then return .continue
+  if let (``HMod.hMod, #[_, _, _, _, x, b']) := a.getAppFnArgs then
+    if let some n' := nlit? b' then if n' % n == 0 && n > 0 then
+      return res (← cond ``mod_mod_mul' #[some x, some b, some b'])
+  return res (← cond ``mod_lt' #[some a, some b])
+
+/-- a mask `2^j * (2^k - 1)` -/
+def mask? (m : Nat) : Option (Nat × Nat) :=
+  if m == 0 then none else
+  let j := tz m
+  let q := m / 2 ^ j + 1
+  let k := Nat.log2 q
+  if 2 ^ k == q then some (j, k) else none
+
+simproc_decl andMask ((_ : Nat) &&& _) := fun e => do
+  let_expr HAnd.hAnd _ _ _ _ a b := e | return .continue
+  if let some m := nlit? b then
+    if let some (j, k) := mask? m then return res (← cond ``and_mid' #[some a, some b, some (mkNatLit j), some (mkNatLit k)])
+  if let some m := nlit? a then
+    if let some (j, k) := mask? m then return res (← cond ``and_mid2 #[some b, some a, some (mkNatLit j), some (mkNatLit k)])
+  return .continue
+
+simproc_decl orAdd ((_ : Nat) ||| _) := fun e => do
+  let_expr HOr.hOr _ _ _ _ a b := e | return .continue
+  let kb := divs b
+  let ka := divs a
+  if kb > 0 then if let some r ← cond ``or_hi #[some a, some b, some (mkNatLit kb)] then return res (some r)
+  if ka > 0 then if let some r ← cond ``or_lo #[some a, some b, some (mkNatLit ka)] then return res (some r)
+  return .continue
+
+simproc_decl xorAdd ((_ : Nat) ^^^ _) := fun e => do
+  let_expr HXor.hXor _ _ _ _ a b := e | return .continue
+  let kb := divs b
+  let ka := divs a
+  if kb > 0 then if let some r ← cond ``xor_hi #[some a, some b, some (mkNatLit kb)] then return res (some r)
+  if ka > 0 then if let some r ← cond ``xor_lo #[some a, some b, some (mkNatLit ka)] then return res (some r)
+  if let some m := nlit? b then
+    if let some (0, k) := mask? m then
+      if let some r ← cond ``xor_all #[some a, some b, some (mkNatLit k)] then return res (some r)
+    if m > 0 && 2 ^ (Nat.log2 m) == m then
+      if let some r ← cond ``xor_top #[some a, some b, some (mkNatLit (Nat.log2 m))] then return res (some r)
+  if let some m := nlit? a then
+    if let some (0, k) := mask? m then
+      if let some r ← cond ``xor_all' #[some b, some a, some (mkNatLit k)] then return res (some r)
+  return .continue
+
+/-- signed operations on numbers without sign -/
+simproc_decl signed (BitVec.toNat _) := fun e => do
+  let_expr BitVec.toNat _ v := e | return .continue
+  let num (e : Expr) : Option Expr := match e.getAppFnArgs with
+    | (``BitVec.ofNat, #[_, n]) => some n
+    | (``OfNat.ofNat, #[_, n, _]) => some n
+    | _ => none
+  match v.getAppFnArgs with
+  | (``bin32, #[op, a, b]) =>
+    let some a := num a | return .continue
+    let some b := num b | return .continue
+    if op.isConstOf ``IBinOp.divS then return res (← cond ``b32_divS #[some a, some b])
+    if op.isConstOf ``IBinOp.remS then return res (← cond ``b32_remS #[some a, some b])
+    return .continue
+  | (``bin64, #[op, a, b]) =>
+    let some a := num a | return .continue
+    let some b := num b | return .continue
+    if op.isConstOf ``IBinOp.divS then return res (← cond ``b64_divS #[some a, some b])
+    if op.isConstOf ``IBinOp.remS then return res (← cond ``b64_remS #[some a, some b])
+    return .continue
+  | (``BitVec.signExtend, #[f, t, a]) =>
+    let some a := num a | return .continue
+    return res (← cond ``sx_toNat #[some f, some t, some a])
+  | _ => return .continue
+
+def arithProcs (s : Simprocs) : CoreM Simprocs := do
+  let mut s := s
+  for n in [``modLt, ``andMask, ``orAdd, ``xorAdd, ``signed] do s ← s.add n true
+  return s
+
+end Wasm2Lean.Contract

@@ -3,16 +3,16 @@
  "tool": "Wasm2Lean",
  "profile": "Wasm core 1.0",
  "side": "development",
- "commit": "7c42e87012350fc347cccd9cdcc56e92f2f43c3f",
- "command": "python3 bench/contracts/run.py; python3 bench/contracts/search.py",
+ "commit": "7b068c6c2b6980887df6577bb141c8686803fba8",
+ "command": "python3 bench/contracts/run.py; python3 bench/contracts/search.py; python3 bench/contracts/agree.py",
  "functions": {
   "D01": {
    "import": true,
    "agree": 200,
    "admitted": 0,
    "label": "inconclusive",
-   "cause": "time limit at 60 s with an earlier version; not measured at 5 minutes",
-   "seconds": 60.0
+   "cause": "time limit (measured at 5 minutes with an earlier version of the same day)",
+   "seconds": 300.0
   },
   "D02": {
    "import": true,
@@ -20,7 +20,7 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 73.8
+   "seconds": 68.1
   },
   "D03": {
    "import": true,
@@ -28,15 +28,15 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 0.7
+   "seconds": 0.9
   },
   "D04": {
    "import": true,
    "agree": 200,
    "admitted": 0,
    "label": "inconclusive",
-   "cause": "time limit at 60 s with an earlier version; not measured at 5 minutes",
-   "seconds": 60.0
+   "cause": "time limit (measured at 5 minutes with an earlier version of the same day)",
+   "seconds": 300.1
   },
   "D05": {
    "import": true,
@@ -49,18 +49,18 @@
   "D06": {
    "import": true,
    "agree": 200,
-   "admitted": 0,
-   "label": "inconclusive",
-   "cause": "region 0 is too short note split [Wasm2Lean.Contract.Want.scalar 1] (bad 2, leaves 3) note split [Wasm2Lean.Contract.Wan",
-   "seconds": 1.1
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 83.7
   },
   "D07": {
    "import": true,
    "agree": 200,
    "admitted": 0,
    "label": "inconclusive",
-   "cause": "time limit at 60 s with an earlier version; not measured at 5 minutes",
-   "seconds": 60.0
+   "cause": "time limit (measured at 5 minutes with an earlier version of the same day)",
+   "seconds": 300.0
   },
   "D08": {
    "import": true,
@@ -68,7 +68,7 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 12.2
+   "seconds": 10.1
   },
   "D09": {
    "import": true,
@@ -76,7 +76,7 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 2.3
+   "seconds": 2.0
   },
   "D10": {
    "import": true,
@@ -84,52 +84,51 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 121.7
+   "seconds": 53.7
   },
   "D11": {
    "import": true,
    "agree": 200,
-   "admitted": 0,
-   "label": "inconclusive",
-   "cause": "time limit at 60 s with an earlier version; not measured at 5 minutes",
-   "seconds": 60.0
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 1.2
   },
   "D12": {
    "import": true,
    "agree": 200,
    "admitted": 0,
    "label": "contradicted",
-   "cause": "documented input breaks the contract: scalars [6, 0, 1] regions ['a16161822103', '61000000000000000000000000', 'c1ac2c6158b058fc53370d401e1d41fc6f4cfe5f']"
+   "cause": "documented input breaks the contract: scalars [8, 0, 130] regions ['a1616183000000c6', '610000000000000000000000000000', '8c20348a710b5532c9d952c8dbf4e1a074e0ab1c']"
   },
   "D13": {
    "import": true,
    "agree": 200,
    "admitted": 0,
-   "label": "inconclusive",
-   "cause": "contradicts its documentation (PROTOCOL.md); no counterexample found in 1144131 intended inputs",
-   "seconds": null
+   "label": "contradicted",
+   "cause": "documented input breaks the contract: scalars [7, 1, 0] regions ['9a0000fffe6161', '537089fe546ea5f05100e1e3d1c67166']"
   },
   "D14": {
    "import": true,
    "agree": 200,
    "admitted": 0,
    "label": "contradicted",
-   "cause": "documented input breaks the contract: scalars [62, 0, 1020, 1] regions ['bf02d82441de18186bc8f24894f47198a2f330c50061ea3b80ffffffffffffffffffffffbf3b000000ffdb0000000100004000d820668fe720e389e5ffff', '1fa005b736860f45ff0d2c21']"
+   "cause": "documented input breaks the contract: scalars [58, 1, 24, 1] regions ['a41903e842449418182021a33b00000000000000fb403b00000000000000ff81f639013d371b7fffffffffffffffc482213b838383833d0b84a0', '6443d50000010113d0aba955']"
   },
   "D15": {
    "import": true,
    "agree": 200,
    "admitted": 0,
    "label": "contradicted",
-   "cause": "documented input breaks the contract: scalars [0, 0, 107, 2617761798, 17, 65534, 12, 9, 2, 1, 1, 0] regions ['', '9aaa936d029fc18a3929ab9e34d7551b9833f9d07d99dc77dddc7cc6467669771a14f5823a29cec401cb98b338487841cc6e9f058454da9aa979cf17919f7108b2862995b3726d760c51f876a30047c92004b675e6eb73b803bc8f180c59d81d44ddb90127cac9c861c78c2894880a529cb7f7d811c8747ba7ac7cd4d14256ee4f2fe45495bc0a8eec33d57adb08d51dcc198b8cabb7cc8e1e5df9008868df8a4e4ef84765439db7ebf05724b6e655af220096e3357f14dbe2c015c1f06dcb9b36dbc0c201cd87576b9150c97f001b52fd481dd0b0f3bf09428f7fa24dee084496e5cb3f368a2d77842ea8e470cd1e8a347a2d5f96a75b1c1b39', '00000000000045de0c26f8f60b352fe1db241283a51293']"
+   "cause": "documented input breaks the contract: scalars [0, 0, 48629, 2894997266, 0, 254, 12, 113, 2, 2, 0, 9] regions ['00ff00000003a08405', 'c38a5b7b58930ac06db80000000000010001058d7097da8827ce3504f9db39ce340e1b8672703aacb339fd26a65a9585a3741e8d2ad87fe559951fd9ef9a965f17a98eb5fb5d1c344ff6baba78a71255dda6c305f00115f29db12e3d11060f4cf74c5010785997ba40471f67ce983b93df69d6d5d46f4b0411a36f22e8bc01f00314ac78e84f53faf489f40f688efec3fce6132d1580ee8669bffb53390ec41eb6650536c9ef928d442ebc3e9f229e0458e2944558d12e854db20c4fa211e793183a972f15e97a02425e65e2385e0000000000007ffe76573ad1d253304179d488c8abc1cb2296e67678ae0440f9270cf198a2724a53b131c91d', '8ac39bc2d2f1b5af6e82c30c9cce2f78f5697104e4794d']"
   },
   "D16": {
    "import": true,
    "agree": 200,
    "admitted": 0,
    "label": "inconclusive",
-   "cause": "time limit at 60 s with an earlier version; not measured at 5 minutes",
-   "seconds": 60.0
+   "cause": "time limit note split [Wasm2Lean.Contract.Want.region 0] (bad 1, leaves 2) note  (measured at 5 minutes with an earlier version of the same day)",
+   "seconds": 294.9
   },
   "D17": {
    "import": true,
@@ -137,23 +136,23 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 62.9
+   "seconds": 78.4
   },
   "D18": {
    "import": true,
    "agree": 200,
    "admitted": 0,
    "label": "inconclusive",
-   "cause": "time limit at 60 s with an earlier version; not measured at 5 minutes",
-   "seconds": 60.0
+   "cause": "too many splits steps [(bounds, (13, 135)), (facts, (15, 1)), (hyps, (4, 257)), (absurdQ, (14, 12)), (commit, (2, 76)), ",
+   "seconds": 13.9
   },
   "D19": {
    "import": true,
    "agree": 200,
    "admitted": 0,
    "label": "inconclusive",
-   "cause": "time limit at 60 s with an earlier version; not measured at 5 minutes",
-   "seconds": 60.0
+   "cause": "libc++abi: terminating due to uncaught exception of type lean::memory_exception: (measured at 5 minutes with an earlier version of the same day)",
+   "seconds": 234.3
   },
   "D20": {
    "import": true,
@@ -161,23 +160,23 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 1.1
+   "seconds": 1.2
   },
   "D21": {
    "import": true,
    "agree": 200,
    "admitted": 0,
    "label": "inconclusive",
-   "cause": "time limit at 60 s with an earlier version; not measured at 5 minutes",
-   "seconds": 60.0
+   "cause": "too many splits steps [(bounds, (13, 68)), (facts, (15, 1)), (hyps, (5, 204)), (absurdQ, (14, 10)), (commit, (2, 83)), (",
+   "seconds": 4.5
   },
   "D22": {
    "import": true,
    "agree": 200,
    "admitted": 0,
    "label": "inconclusive",
-   "cause": "too many splits note split [Wasm2Lean.Contract.Want.region 0] (bad 1, leaves 5) note split [Wasm2Lean.Contract.Want.byte",
-   "seconds": 6.1
+   "cause": "too many splits steps [(bounds, (13, 10)), (facts, (15, 2)), (hyps, (4, 209)), (absurdQ, (14, 15)), (commit, (2, 165)), ",
+   "seconds": 26.6
   },
   "D23": {
    "import": true,
@@ -185,31 +184,31 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 18.1
+   "seconds": 9.7
   },
   "D24": {
    "import": true,
-   "agree": 200,
+   "agree": 189,
    "admitted": 0,
    "label": "inconclusive",
-   "cause": "time limit at 60 s with an earlier version; not measured at 5 minutes",
-   "seconds": 60.0
+   "cause": "time limit",
+   "seconds": 300.1
   },
   "D25": {
    "import": true,
    "agree": 200,
    "admitted": 0,
    "label": "inconclusive",
-   "cause": "memory limit in the search with an earlier version; not measured at 5 minutes",
-   "seconds": 50.0
+   "cause": "libc++abi: terminating due to uncaught exception of type lean::memory_exception: excessive memory consumption detected a",
+   "seconds": 53.1
   },
   "D26": {
    "import": true,
    "agree": 200,
-   "admitted": 0,
-   "label": "inconclusive",
-   "cause": "(kernel) excessive memory consumption detected 'D26.fulfilled' depends on axioms: [propext, Classical.choice, P_D26.run_",
-   "seconds": 18.4
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 8.0
   },
   "D27": {
    "import": true,
@@ -217,15 +216,15 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 1.6
+   "seconds": 1.9
   },
   "D28": {
    "import": true,
    "agree": 200,
    "admitted": 0,
    "label": "inconclusive",
-   "cause": "time limit at 60 s with an earlier version; not measured at 5 minutes",
-   "seconds": 60.0
+   "cause": "too many splits steps [(bounds, (13, 665)), (facts, (16, 11)), (hyps, (7, 755)), (absurdQ, (15, 21)), (commit, (3, 278))",
+   "seconds": 15.0
   },
   "D29": {
    "import": true,
@@ -233,23 +232,23 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 2.1
+   "seconds": 2.4
   },
   "D30": {
    "import": true,
    "agree": 200,
    "admitted": 0,
    "label": "inconclusive",
-   "cause": "time limit note split [Wasm2Lean.Contract.Want.scalar 0, Wasm2Lean.Contract.Want.scalar 1] (bad 1, leaves 1) note split ",
-   "seconds": 284.6
+   "cause": "time limit steps [(bounds, (1543, 364)), (kernel case, (1536, 2115)), (absurdQ, (1543, 2536)), (splitGoal, (1536, 10848)",
+   "seconds": 293.1
   },
   "D31": {
    "import": true,
    "agree": 200,
    "admitted": 0,
    "label": "inconclusive",
-   "cause": "memory limit in the search with an earlier version; not measured at 5 minutes",
-   "seconds": 50.0
+   "cause": "libc++abi: terminating due to uncaught exception of type lean::memory_exception: excessive memory consumption detected a",
+   "seconds": 51.4
   },
   "D32": {
    "import": true,
@@ -257,30 +256,30 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 105.4
+   "seconds": 116.8
   },
   "D33": {
    "import": true,
    "agree": 200,
    "admitted": 0,
    "label": "inconclusive",
-   "cause": "time limit at 60 s with an earlier version; not measured at 5 minutes",
-   "seconds": 60.0
+   "cause": "`simp` failed: maximum number of steps exceeded (measured at 5 minutes with an earlier version of the same day)",
+   "seconds": 281.9
   },
   "D34": {
    "import": true,
    "agree": 200,
-   "admitted": 0,
-   "label": "inconclusive",
-   "cause": "time limit at 60 s with an earlier version; not measured at 5 minutes",
-   "seconds": 60.0
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 180.9
   },
   "D35": {
    "import": true,
    "agree": 200,
    "admitted": 0,
    "label": "contradicted",
-   "cause": "documented input breaks the contract: scalars [1, 2147483649] regions ['000000000000000007000000000000000000000000000000']"
+   "cause": "documented input breaks the contract: scalars [129, 4294967295] regions ['000000002100000000000000000000000000000000000000']"
   },
   "D36": {
    "import": true,
@@ -288,7 +287,7 @@
    "admitted": 0,
    "label": "inconclusive",
    "cause": "leaf open: D36.contract.post { scalars := [x0, x1], regions := [] } { ret := BitVec.ofNat 64 (bin64 IBinOp.or (BitVec.of",
-   "seconds": 8.0
+   "seconds": 11.8
   },
   "D37": {
    "import": true,
@@ -296,7 +295,7 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 0.9
+   "seconds": 1.1
   },
   "D38": {
    "import": true,
@@ -304,7 +303,7 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 9.2
+   "seconds": 9.7
   },
   "D39": {
    "import": true,
@@ -312,23 +311,23 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 1.8
+   "seconds": 2.1
   },
   "D40": {
    "import": true,
    "agree": 200,
-   "admitted": 0,
-   "label": "inconclusive",
-   "cause": "leaf open: D40.contract.post { scalars := [x0], regions := [ofF w\u271d\u00b2 4 0, ofF w\u271d\u00b9 3 0 ++ w\u271d] } { ret := BitVec.ofNat 64 (",
-   "seconds": 11.6
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 17.3
   },
   "D41": {
    "import": true,
    "agree": 200,
-   "admitted": 0,
-   "label": "inconclusive",
-   "cause": "time limit at 60 s with an earlier version; not measured at 5 minutes",
-   "seconds": 60.1
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 10.1
   },
   "D42": {
    "import": true,
@@ -336,7 +335,7 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 42.9
+   "seconds": 19.1
   },
   "D43": {
    "import": true,
@@ -344,7 +343,7 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 1.8
+   "seconds": 2.3
   },
   "D44": {
    "import": true,
@@ -352,23 +351,23 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 0.8
+   "seconds": 1.0
   },
   "D45": {
    "import": true,
    "agree": 200,
    "admitted": 0,
    "label": "inconclusive",
-   "cause": "time limit at 60 s with an earlier version; not measured at 5 minutes",
-   "seconds": 60.0
+   "cause": "time limit",
+   "seconds": 300.1
   },
   "D46": {
    "import": true,
    "agree": 200,
-   "admitted": 0,
-   "label": "inconclusive",
-   "cause": "leaf open: D46.contract.post { scalars := [x0], regions := [ofF w\u271d\u00b2 3 0, ofF w\u271d\u00b9 4 0 ++ w\u271d] } { ret := 0#64, regions := ",
-   "seconds": 4.3
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 5.8
   },
   "D47": {
    "import": true,
@@ -376,7 +375,7 @@
    "admitted": 0,
    "label": "inconclusive",
    "cause": "leaf open: D47.contract.post { scalars := [], regions := [ofF w\u271d 24 0] } { ret := BitVec.ofNat 64 ((bin32 IBinOp.and (Bi",
-   "seconds": 1.1
+   "seconds": 4.3
   },
   "D48": {
    "import": true,
@@ -384,7 +383,7 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 12.8
+   "seconds": 3.9
   },
   "D49": {
    "import": true,
@@ -392,7 +391,7 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 1.6
+   "seconds": 2.5
   },
   "D50": {
    "import": true,
@@ -400,7 +399,8 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 2.0
+   "seconds": 2.3
   }
- }
+ },
+ "note": "D24: on 11 samples the model gave no answer (memory of the interpreter); no sample differs. The search for counterexamples ran at the commit after the measured one."
 }

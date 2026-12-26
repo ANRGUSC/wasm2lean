@@ -36,7 +36,22 @@ Lean accepts the file and the axioms are among propext, Classical.choice, Quot.s
 7. `wasm2lean/counterexample.py`: Node on samples from other seeds and changed copies of them, the contract's own `pre`/`post`
    in Lean, then a fresh Node instance and the Lean model on the same input. All three must agree.
 
-@STATE@
+## State
+Measured on 26 December 2026 at 7b068c6, one function at a time, 5 minutes and 6 GB each, one attempt. Row: `wasm-dev.json`.
+
+| Label | Functions | Count |
+|---|---|---|
+| Unconditional | D02 D03 D05 D06 D08 D09 D10 D11 D17 D20 D23 D26 D27 D29 D32 D34 D37 D38 D39 D40 D41 D42 D43 D44 D46 D48 D49 D50 | 28 |
+| Contradicted, confirmed by Node and the Lean model | D12 D13 D14 D15 D35 | 5 |
+| Inconclusive | D01 D04 D07 D16 D18 D19 D21 D22 D24 D25 D28 D30 D31 D33 D36 D45 D47 | 17 |
+| Restricted, conditional, unsupported | none | 0 |
+
+- D01 D04 D07 D16 D19 D33 had their 5 minutes with an earlier version of the same day, not with 7b068c6.
+- Slowest proofs: D34 181 s, D32 117 s, D06 84 s, D17 78 s, D02 68 s. The times of D32 varied between 105 s and 117 s; no proof is within 100 s of the limit.
+- D13 is refuted by the sweep that puts every number near a power of two at every place of the shortest samples. It took 293 of 300 s.
+  The contract's own notes name this input, and the author of the sweep had read them; the sweep itself knows nothing of CBOR.
+- Model and Node agree on 9,989 of the 10,000 samples. On the other 11 (all D24) the model gave no answer, because the
+  interpreter ran out of memory. No sample differs.
 
 ## What stops the others
 | Functions | What is missing |

@@ -97,7 +97,9 @@ def one(coh, wasm, out, i):
 
     mod = model(cs)
     same = [ref[k].split() == mod[k].split() or (ref[k][:1] == 'T' and mod[k] == 'T') for k in range(len(cs))]
-    return len(cs), sum(same), '' if all(same) else 'first difference: sample %d, model %s' % (same.index(False), mod[same.index(False)][:120])
+    lost = [k for k in range(len(cs)) if mod[k].startswith('model:')]          # no answer, not a different one
+    diff = [k for k in range(len(cs)) if not same[k] and k not in lost]
+    return len(cs), sum(same), ('no answer from the model (memory or time): %s ' % lost if lost else '') + ('DIFFERENT: %s' % diff if diff else '')
 
 
 if __name__ == '__main__':

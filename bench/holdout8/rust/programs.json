@@ -1,0 +1,122 @@
+[
+ {
+  "name": "adler2",
+  "dep": "adler2 = \"=2.0.0\"",
+  "wrapper": "use core::slice::{from_raw_parts as r, from_raw_parts_mut as w};\n#[no_mangle] pub unsafe extern \"C\" fn adler(p:*const u8,n:usize)->u32{ adler2::adler32_slice(r(p,n)) }\n"
+ },
+ {
+  "name": "crc32fast",
+  "dep": "crc32fast = \"=1.4.2\"",
+  "wrapper": "use core::slice::{from_raw_parts as r, from_raw_parts_mut as w};\n#[no_mangle] pub unsafe extern \"C\" fn crc(p:*const u8,n:usize)->u32{ crc32fast::hash(r(p,n)) }\n"
+ },
+ {
+  "name": "fnv",
+  "dep": "fnv = \"=1.0.7\"",
+  "wrapper": "use core::slice::{from_raw_parts as r, from_raw_parts_mut as w};\nuse core::hash::Hasher;\n#[no_mangle] pub unsafe extern \"C\" fn fnv(p:*const u8,n:usize)->u64{ let mut h=fnv::FnvHasher::default(); h.write(r(p,n)); h.finish() }\n"
+ },
+ {
+  "name": "memchr",
+  "dep": "memchr = { version = \"=2.7.4\", default-features = false }",
+  "wrapper": "use core::slice::{from_raw_parts as r, from_raw_parts_mut as w};\n#[no_mangle] pub unsafe extern \"C\" fn find(c:u32,p:*const u8,n:usize)->i32{ memchr::memchr(c as u8,r(p,n)).map_or(-1,|x|x as i32) }\n#[no_mangle] pub unsafe extern \"C\" fn rfind(c:u32,p:*const u8,n:usize)->i32{ memchr::memrchr(c as u8,r(p,n)).map_or(-1,|x|x as i32) }\n"
+ },
+ {
+  "name": "itoa",
+  "dep": "itoa = \"=1.0.11\"",
+  "wrapper": "use core::slice::{from_raw_parts as r, from_raw_parts_mut as w};\n#[no_mangle] pub unsafe extern \"C\" fn fmt_u32(v:u32,p:*mut u8)->usize{ let mut b=itoa::Buffer::new(); let s=b.format(v).as_bytes(); w(p,s.len()).copy_from_slice(s); s.len() }\n#[no_mangle] pub unsafe extern \"C\" fn len_i64(v:i64)->usize{ itoa::Buffer::new().format(v).len() }\n"
+ },
+ {
+  "name": "hex",
+  "dep": "hex = { version = \"=0.4.3\", default-features = false }",
+  "wrapper": "use core::slice::{from_raw_parts as r, from_raw_parts_mut as w};\n#[no_mangle] pub unsafe extern \"C\" fn enc(p:*const u8,n:usize,q:*mut u8)->u32{ hex::encode_to_slice(r(p,n),w(q,2*n)).is_ok() as u32 }\n#[no_mangle] pub unsafe extern \"C\" fn dec(p:*const u8,n:usize,q:*mut u8)->u32{ hex::decode_to_slice(r(p,n),w(q,n/2)).is_ok() as u32 }\n"
+ },
+ {
+  "name": "siphasher",
+  "dep": "siphasher = \"=1.0.1\"",
+  "wrapper": "use core::slice::{from_raw_parts as r, from_raw_parts_mut as w};\nuse core::hash::Hasher;\n#[no_mangle] pub unsafe extern \"C\" fn sip(k0:u64,k1:u64,p:*const u8,n:usize)->u64{ let mut h=siphasher::sip::SipHasher13::new_with_keys(k0,k1); h.write(r(p,n)); h.finish() }\n"
+ },
+ {
+  "name": "sha1_smol",
+  "dep": "sha1_smol = \"=1.0.1\"",
+  "wrapper": "use core::slice::{from_raw_parts as r, from_raw_parts_mut as w};\n#[no_mangle] pub unsafe extern \"C\" fn sha1(p:*const u8,n:usize,q:*mut u8){ let mut h=sha1_smol::Sha1::new(); h.update(r(p,n)); w(q,20).copy_from_slice(&h.digest().bytes()) }\n"
+ },
+ {
+  "name": "md5",
+  "dep": "md5 = \"=0.7.0\"",
+  "wrapper": "use core::slice::{from_raw_parts as r, from_raw_parts_mut as w};\n#[no_mangle] pub unsafe extern \"C\" fn md5sum(p:*const u8,n:usize,q:*mut u8){ w(q,16).copy_from_slice(&md5::compute(r(p,n)).0) }\n"
+ },
+ {
+  "name": "strsim",
+  "dep": "strsim = \"=0.11.1\"",
+  "wrapper": "use core::slice::{from_raw_parts as r, from_raw_parts_mut as w};\n#[no_mangle] pub unsafe extern \"C\" fn hamming(p:*const u8,q:*const u8,n:usize)->i32{ strsim::generic_hamming(r(p,n),r(q,n)).map_or(-1,|x|x as i32) }\n#[no_mangle] pub unsafe extern \"C\" fn lev(p:*const u8,n:usize,q:*const u8,m:usize)->usize{ strsim::generic_levenshtein(&r(p,n).to_vec(),&r(q,m).to_vec()) }\n"
+ },
+ {
+  "name": "num_integer",
+  "dep": "num-integer = { version = \"=0.1.46\", default-features = false }",
+  "wrapper": "use core::slice::{from_raw_parts as r, from_raw_parts_mut as w};\nuse num_integer::{Integer,Roots};\n#[no_mangle] pub unsafe extern \"C\" fn gcd(a:u32,b:u32)->u32{ a.gcd(&b) }\n#[no_mangle] pub unsafe extern \"C\" fn lcm(a:u64,b:u64)->u64{ a.lcm(&b) }\n#[no_mangle] pub unsafe extern \"C\" fn sqrt(a:u64)->u64{ a.sqrt() }\n#[no_mangle] pub unsafe extern \"C\" fn cbrt(a:u32)->u32{ a.cbrt() }\n#[no_mangle] pub unsafe extern \"C\" fn binom(n:u32,k:u32)->u32{ num_integer::binomial(n,k) }\n"
+ },
+ {
+  "name": "integer_sqrt",
+  "dep": "integer-sqrt = \"=0.1.5\"",
+  "wrapper": "use core::slice::{from_raw_parts as r, from_raw_parts_mut as w};\nuse integer_sqrt::IntegerSquareRoot;\n#[no_mangle] pub unsafe extern \"C\" fn isqrt32(a:u32)->u32{ a.integer_sqrt() }\n#[no_mangle] pub unsafe extern \"C\" fn isqrt64(a:u64)->u64{ a.integer_sqrt() }\n"
+ },
+ {
+  "name": "oorandom",
+  "dep": "oorandom = \"=11.1.4\"",
+  "wrapper": "use core::slice::{from_raw_parts as r, from_raw_parts_mut as w};\n#[no_mangle] pub unsafe extern \"C\" fn pcg(seed:u64,n:u32)->u32{ let mut g=oorandom::Rand32::new(seed); let mut s=0u32; for _ in 0..n { s^=g.rand_u32() } s }\n#[no_mangle] pub unsafe extern \"C\" fn range(seed:u64,lo:u32,hi:u32)->u32{ oorandom::Rand32::new(seed).rand_range(lo..hi) }\n"
+ },
+ {
+  "name": "crc",
+  "dep": "crc = \"=3.2.1\"",
+  "wrapper": "use core::slice::{from_raw_parts as r, from_raw_parts_mut as w};\nconst X:crc::Crc<u16>=crc::Crc::<u16>::new(&crc::CRC_16_IBM_SDLC);\n#[no_mangle] pub unsafe extern \"C\" fn crc16(p:*const u8,n:usize)->u32{ X.checksum(r(p,n)) as u32 }\n"
+ },
+ {
+  "name": "cobs",
+  "dep": "cobs = { version = \"=0.2.3\", default-features = false }",
+  "wrapper": "use core::slice::{from_raw_parts as r, from_raw_parts_mut as w};\n#[no_mangle] pub unsafe extern \"C\" fn enc(p:*const u8,n:usize,q:*mut u8,m:usize)->usize{ cobs::encode(r(p,n),w(q,m)) }\n#[no_mangle] pub unsafe extern \"C\" fn dec(p:*const u8,n:usize,q:*mut u8,m:usize)->i32{ cobs::decode(r(p,n),w(q,m)).map_or(-1,|x|x as i32) }\n"
+ },
+ {
+  "name": "bytecount",
+  "dep": "bytecount = \"=0.6.8\"",
+  "wrapper": "use core::slice::{from_raw_parts as r, from_raw_parts_mut as w};\n#[no_mangle] pub unsafe extern \"C\" fn count(c:u32,p:*const u8,n:usize)->usize{ bytecount::naive_count_32(r(p,n),c as u8) }\n#[no_mangle] pub unsafe extern \"C\" fn chars(p:*const u8,n:usize)->usize{ bytecount::naive_num_chars(r(p,n)) }\n"
+ },
+ {
+  "name": "leb128",
+  "dep": "leb128 = \"=0.2.5\"",
+  "wrapper": "use core::slice::{from_raw_parts as r, from_raw_parts_mut as w};\n#[no_mangle] pub unsafe extern \"C\" fn rd(p:*const u8,n:usize)->u64{ let mut s=r(p,n); leb128::read::unsigned(&mut s).unwrap_or(!0) }\n"
+ },
+ {
+  "name": "base64",
+  "dep": "base64 = { version = \"=0.22.1\", default-features = false }",
+  "wrapper": "use core::slice::{from_raw_parts as r, from_raw_parts_mut as w};\nuse base64::Engine;\nuse base64::engine::general_purpose::STANDARD as S;\n#[no_mangle] pub unsafe extern \"C\" fn enc(p:*const u8,n:usize,q:*mut u8,m:usize)->i32{ S.encode_slice(r(p,n),w(q,m)).map_or(-1,|x|x as i32) }\n#[no_mangle] pub unsafe extern \"C\" fn dec(p:*const u8,n:usize,q:*mut u8,m:usize)->i32{ S.decode_slice(r(p,n),w(q,m)).map_or(-1,|x|x as i32) }\n"
+ },
+ {
+  "name": "smawk",
+  "dep": "smawk = { version = \"=0.3.2\", default-features = false }",
+  "wrapper": "use core::slice::{from_raw_parts as r, from_raw_parts_mut as w};\n#[no_mangle] pub unsafe extern \"C\" fn minima(p:*const i32,n:usize,k:i32)->usize{ smawk::online_column_minima(0,n,|_,i,j| *p.add(i)+k*(j as i32-i as i32)).len() }\n"
+ },
+ {
+  "name": "unicode_width",
+  "dep": "unicode-width = \"=0.2.0\"",
+  "wrapper": "use core::slice::{from_raw_parts as r, from_raw_parts_mut as w};\nuse unicode_width::UnicodeWidthStr;\n#[no_mangle] pub unsafe extern \"C\" fn width(p:*const u8,n:usize)->i32{ core::str::from_utf8(r(p,n)).map_or(-1,|s|s.width() as i32) }\n"
+ },
+ {
+  "name": "primal_check",
+  "dep": "primal-check = \"=0.3.4\"",
+  "wrapper": "use core::slice::{from_raw_parts as r, from_raw_parts_mut as w};\n#[no_mangle] pub unsafe extern \"C\" fn prime(n:u64)->u32{ primal_check::miller_rabin(n) as u32 }\n"
+ },
+ {
+  "name": "percent_encoding",
+  "dep": "percent-encoding = { version = \"=2.3.1\", default-features = false }",
+  "wrapper": "use core::slice::{from_raw_parts as r, from_raw_parts_mut as w};\n#[no_mangle] pub unsafe extern \"C\" fn enc_len(p:*const u8,n:usize)->usize{ percent_encoding::percent_encode(r(p,n),percent_encoding::NON_ALPHANUMERIC).map(|s|s.len()).sum() }\n#[no_mangle] pub unsafe extern \"C\" fn dec_sum(p:*const u8,n:usize)->u32{ percent_encoding::percent_decode(r(p,n)).map(|b|b as u32).sum() }\n"
+ },
+ {
+  "name": "murmur3",
+  "dep": "murmur3 = \"=0.5.2\"",
+  "wrapper": "use core::slice::{from_raw_parts as r, from_raw_parts_mut as w};\n#[no_mangle] pub unsafe extern \"C\" fn m32(p:*const u8,n:usize,seed:u32)->u32{ murmur3::murmur3_32(&mut r(p,n),seed).unwrap_or(0) }\n"
+ },
+ {
+  "name": "ryu",
+  "dep": "ryu = \"=1.0.18\"",
+  "wrapper": "use core::slice::{from_raw_parts as r, from_raw_parts_mut as w};\n#[no_mangle] pub unsafe extern \"C\" fn flen(v:u64)->usize{ ryu::Buffer::new().format(f64::from_bits(v)).len() }\n"
+ }
+]

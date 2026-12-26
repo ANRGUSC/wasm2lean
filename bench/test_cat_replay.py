@@ -593,6 +593,19 @@ class Replay(unittest.TestCase):
             run.assert_not_called()
             self.assertFalse((out / "lean-sections.json").exists())
 
+    def test_explicit_conditionals_change_only_two_lemmas(self):
+        """The Nanoda-friendly tactic must stay the original tactic, spelled out."""
+        with patch.object(sys, "path", [str(HERE), *sys.path]):
+            generator_spec = spec_from_file_location("locale_generator", HERE / "guest_locale660_lean.py")
+            generator = module_from_spec(generator_spec)
+            generator_spec.loader.exec_module(generator)
+        source = (HERE / "guest_locale660_lean.py").read_text()
+        header = source[source.index('local macro "step_simp "'):source.index("/-! `Bool.cond_true` holds")]
+        explicit = generator.explicit_step_simp(header)
+        self.assertEqual(explicit.replace("step_simp_explicit", "step_simp").replace(
+            "condTrue, condFalse", "Bool.cond_true, Bool.cond_false").strip(), header.strip())
+        self.assertIn("condTrue, condFalse", explicit)
+
     def test_incomplete_lift(self):
         identity = dict(raw_sha256=replay.DIGEST, certified_bytes_sha256=replay.DIGEST)
         check = dict(certified=True, scope=replay.SCOPE)

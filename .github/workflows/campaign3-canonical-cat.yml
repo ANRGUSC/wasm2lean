@@ -311,9 +311,9 @@ jobs:
     timeout-minutes: 355
     strategy:
       fail-fast: false
-      max-parallel: 8
+      max-parallel: 6
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8]
+        part: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -341,7 +341,7 @@ jobs:
       - name: Check this part of the exact audited export
         env:
           EXPECTED_MANIFEST: ${{ needs.locale-kernel.outputs.manifest-sha256 }}
-          PART: ${{ matrix.part }}/8
+          PART: ${{ matrix.part }}/6
         run: |
           wasm="$RUNNER_TEMP/adoption-evidence/rebuilt-exact-output.wasm"
           export LEAN_BIN="$(cd lean && dirname "$(elan which lean)")"

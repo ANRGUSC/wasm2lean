@@ -3,8 +3,8 @@
 Campaign 8 adds one mechanism for comparing two builds of a function with loops, recursion or
 matched calls. It follows the [protocol](W3_PROTOCOL.md), whose pass marks were fixed before
 the Lean checker existed, but after an untrusted Python prototype had run on the development rows
-([what it had found](W3_PROTOCOL.md#changes)). **The round is not finished.** This page gives the state with the classes S2, S3
-and S4 on the development rows. The held-out sets have not been run with it.
+([what it had found](W3_PROTOCOL.md#changes)). **The round is finished.** This page has the results of the classes S2, S3
+and S4 on the [development rows](#development-rows) and on two [held-out sets](#held-out-rows), and the [marks](#pass-marks) that were met and missed.
 
 ## What a proof says
 
@@ -133,7 +133,108 @@ the assumption it needs, the hash of its Lean file, the SHA-256 of every module,
 of the run has one line for every row. [`campaign8/collect.py`](campaign8/collect.py) takes the
 denominators from the frozen reports and recounts all numbers on this page in CI.
 
-## Why the other rows are open
+## Held-out rows
+
+Each held-out set was run once, from the merge commit
+[`8ec386d`](https://github.com/ANRGUSC/wasm2lean/commit/8ec386d) of this mechanism. The branches of the two runs change
+`campaign8/request.json` and nothing else. Nothing was changed after looking at a result, and no single held-out program was looked at.
+
+- The **old held-out split** is a **repeated measurement**. Earlier campaigns have measured these programs many times, though never with this mechanism.
+  [Run 51953870862](https://github.com/ANRGUSC/wasm2lean/actions/runs/51953870862).
+- The **new held-out set** was seen **for the first time**. It has musl's C files and published Rust crates
+  that a mechanical rule chose ([protocol](W3_PROTOCOL.md#denominators)).
+  [Run 51953874301](https://github.com/ANRGUSC/wasm2lean/actions/runs/51953874301).
+
+| Looping pairs | Development | Old held-out split | New held-out set |
+|---|---:|---:|---:|
+| S2 | <!-- c8:dev:looping -->620 / 2,824 (22.0%) | <!-- c8:heldout:looping -->159 / 669 (23.8%) | <!-- c8:holdout8:looping -->109 / 1,085 (10.0%) |
+| S3 | <!-- c8:dev:looping:S3 -->349 / 2,824 (12.4%) | <!-- c8:heldout:looping:S3 -->85 / 669 (12.7%) | <!-- c8:holdout8:looping:S3 -->26 / 1,085 (2.4%) |
+| S4 | <!-- c8:dev:looping:S4 -->44 / 2,824 (1.6%) | <!-- c8:heldout:looping:S4 -->28 / 669 (4.2%) | <!-- c8:holdout8:looping:S4 -->13 / 1,085 (1.2%) |
+| **S2 to S4** | <!-- c8:dev:looping:to S4 -->1,013 / 2,824 (35.9%) | <!-- c8:heldout:looping:to S4 -->272 / 669 (40.7%) | <!-- c8:holdout8:looping:to S4 -->148 / 1,085 (13.6%) |
+
+| By language | Development | Old held-out split | New held-out set |
+|---|---:|---:|---:|
+| C and other, S2 | <!-- c8:dev:looping:orig -->531 / 1,370 (38.8%) | <!-- c8:heldout:looping:orig -->132 / 350 (37.7%) | <!-- c8:holdout8:looping:orig -->92 / 705 (13.0%) |
+| Rust, S2 | <!-- c8:dev:looping:rust -->89 / 1,454 (6.1%) | <!-- c8:heldout:looping:rust -->27 / 319 (8.5%) | <!-- c8:holdout8:looping:rust -->17 / 380 (4.5%) |
+| C and other, S2 to S4 | <!-- c8:dev:looping:orig:to S4 -->867 / 1,370 (63.3%) | <!-- c8:heldout:looping:orig:to S4 -->202 / 350 (57.7%) | <!-- c8:holdout8:looping:orig:to S4 -->112 / 705 (15.9%) |
+| Rust, S2 to S4 | <!-- c8:dev:looping:rust:to S4 -->146 / 1,454 (10.0%) | <!-- c8:heldout:looping:rust:to S4 -->70 / 319 (21.9%) | <!-- c8:holdout8:looping:rust:to S4 -->36 / 380 (9.5%) |
+
+| S2 to S4, by builds | Development | Old held-out split | New held-out set |
+|---|---:|---:|---:|
+| C and other, both optimised | <!-- c8:dev:looping:orig:optimised / optimised:to S4 -->438 / 546 | <!-- c8:heldout:looping:orig:optimised / optimised:to S4 -->108 / 140 | <!-- c8:holdout8:looping:orig:optimised / optimised:to S4 -->81 / 282 |
+| C and other, `-O0` / Binaryen's `-O3` of it | <!-- c8:dev:looping:orig:Binaryen(O0) / O0:to S4 -->85 / 90 | <!-- c8:heldout:looping:orig:Binaryen(O0) / O0:to S4 -->21 / 23 | <!-- c8:holdout8:looping:orig:Binaryen(O0) / O0:to S4 -->13 / 47 |
+| C and other, `-O0` / optimised | <!-- c8:dev:looping:orig:O0 / optimised:to S4 -->183 / 374 | <!-- c8:heldout:looping:orig:O0 / optimised:to S4 -->38 / 95 | <!-- c8:holdout8:looping:orig:O0 / optimised:to S4 -->18 / 188 |
+| C and other, Binaryen's build of `-O0` / optimised | <!-- c8:dev:looping:orig:Binaryen(O0) / optimised:to S4 -->161 / 360 | <!-- c8:heldout:looping:orig:Binaryen(O0) / optimised:to S4 -->35 / 92 | <!-- c8:holdout8:looping:orig:Binaryen(O0) / optimised:to S4 -->0 / 188 |
+| Rust, both optimised | <!-- c8:dev:looping:rust:optimised / optimised:to S4 -->68 / 414 | <!-- c8:heldout:looping:rust:optimised / optimised:to S4 -->28 / 95 | <!-- c8:holdout8:looping:rust:optimised / optimised:to S4 -->23 / 114 |
+| Rust, `-O0` / Binaryen's `-O3` of it | <!-- c8:dev:looping:rust:Binaryen(O0) / O0:to S4 -->39 / 149 | <!-- c8:heldout:looping:rust:Binaryen(O0) / O0:to S4 -->8 / 32 | <!-- c8:holdout8:looping:rust:Binaryen(O0) / O0:to S4 -->9 / 38 |
+| Rust, `-O0` / optimised | <!-- c8:dev:looping:rust:O0 / optimised:to S4 -->19 / 447 | <!-- c8:heldout:looping:rust:O0 / optimised:to S4 -->17 / 96 | <!-- c8:holdout8:looping:rust:O0 / optimised:to S4 -->2 / 114 |
+| Rust, Binaryen's build of `-O0` / optimised | <!-- c8:dev:looping:rust:Binaryen(O0) / optimised:to S4 -->20 / 444 | <!-- c8:heldout:looping:rust:Binaryen(O0) / optimised:to S4 -->17 / 96 | <!-- c8:holdout8:looping:rust:Binaryen(O0) / optimised:to S4 -->2 / 114 |
+
+**What this shows.** On the new programs the mechanism proves less than half the share that it proves on the development rows. It was
+built while looking at the development rows, and it fits them better than programs from elsewhere. The old split is close
+to the development rows, or above them: it is a fifth of the same benchmark, chosen by a hash, and
+earlier campaigns have measured it. So the first run on the new set is the better estimate for a program that nobody has tried.
+*C and other* in the new set is C alone. The largest loss is there: Binaryen's build of `-O0` against an optimised build, where no pair of the new set was proved.
+
+### Assumptions and premises
+
+| Looping pairs | Development | Old held-out split | New held-out set |
+|---|---:|---:|---:|
+| S2 without any assumption | <!-- c8:dev:looping:no assumption -->564 / 2,824 | <!-- c8:heldout:looping:no assumption -->146 / 669 | <!-- c8:holdout8:looping:no assumption -->99 / 1,085 |
+| certificates with two frames | <!-- c8:dev:looping:stack -->60 / 2,824 | <!-- c8:heldout:looping:stack -->4 / 669 | <!-- c8:holdout8:looping:stack -->13 / 1,085 |
+| of these, with matched calls | <!-- c8:dev:looping:calls -->26 / 2,824 | <!-- c8:heldout:looping:calls -->0 / 669 | <!-- c8:holdout8:looping:calls -->2 / 1,085 |
+| S3 or S4 with a premise about the stack | <!-- c8:dev:looping:premises -->376 / 2,824 | <!-- c8:heldout:looping:premises -->113 / 669 | <!-- c8:holdout8:looping:premises -->38 / 1,085 |
+| of these, a concrete run met every premise | <!-- c8:dev:looping:premises met -->376 / 2,824 | <!-- c8:heldout:looping:premises met -->113 / 669 | <!-- c8:holdout8:looping:premises met -->38 / 1,085 |
+| and it went round a loop or into a call | <!-- c8:dev:looping:premises met in a loop -->353 / 2,824 | <!-- c8:heldout:looping:premises met in a loop -->99 / 669 | <!-- c8:holdout8:looping:premises met in a loop -->35 / 1,085 |
+
+A premise about the stack is an assumption about the runs of the two builds that no theorem establishes. The sweep tests it on small
+concrete inputs, as for the development rows. In both sets some concrete run met every premise for every row that has one, so no row was
+dropped for a premise that never holds. For the rows of the table that are missing in the last line, the runs that met the premises went round no loop and into no
+call in at least one build. This is a test and no proof. One row of S3 or S4 in the new set has no premise about the stack, because its certificate has no frame.
+
+### Loop-free Rust pairs
+
+| Loop-free Rust pairs | Development | Old held-out split |
+|---|---:|---:|
+| S2 | <!-- c8:dev:loop-free -->220 / 536 (41.0%) | <!-- c8:heldout:loop-free -->44 / 141 (31.2%) |
+| S3 | <!-- c8:dev:loop-free:S3 -->61 / 536 (11.4%) | <!-- c8:heldout:loop-free:S3 -->19 / 141 (13.5%) |
+| S4 | <!-- c8:dev:loop-free:S4 -->60 / 536 (11.2%) | <!-- c8:heldout:loop-free:S4 -->12 / 141 (8.5%) |
+| **S2 to S4** | <!-- c8:dev:loop-free:to S4 -->341 / 536 (63.6%) | <!-- c8:heldout:loop-free:to S4 -->75 / 141 (53.2%) |
+| S2 without any assumption | <!-- c8:dev:loop-free:no assumption -->215 / 536 (40.1%) | <!-- c8:heldout:loop-free:no assumption -->43 / 141 (30.5%) |
+| S2 or S3 | <!-- c8:dev:loop-free:to S3 -->281 / 536 (52.4%) | <!-- c8:heldout:loop-free:to S3 -->63 / 141 (44.7%) |
+
+The new set has no loop-free rows. The protocol set no mark for the loop-free held-out rows.
+
+### Open held-out rows
+
+| Obstacle | Old split, looping and loop-free | New set |
+|---|---:|---:|
+| recursive call without a partner | 38 | 337 |
+| result | 87 | 205 |
+| one side loops alone | 76 | 95 |
+| call_indirect at an unknown index | 55 | 42 |
+| the program uses an address in the frame | 90 | 6 |
+| different globals | 19 | 65 |
+| memory | 33 | 46 |
+| only the second build panics | 29 | 20 |
+| one side traps | 22 | 24 |
+| memory.copy | 0 | 34 |
+| budget | 3 | 23 |
+| time | 5 | 12 |
+| memory.fill | 0 | 11 |
+| table | 0 | 11 |
+| memory.grow | 4 | 4 |
+| one place addresses the frame and the program | 1 | 1 |
+| certificate rejected by Lean | 1 | 1 |
+
+Each row is counted once, with the obstacle that the search met for the weakest class it tried ([what the names mean](#why-the-other-development-rows-are-open)). *table* is
+an instruction on tables that the search does not have. Lean rejected one proposed certificate in each set. Those rows
+count as open, in the last line of the table. An open row is not a difference between the builds. No job failed, and nothing was run a second time.
+
+The evidence is in [`evidence/campaign8-heldout.json`](evidence/campaign8-heldout.json) and
+[`evidence/campaign8-holdout8.json`](evidence/campaign8-holdout8.json), in the format of the development rows. CI recounts both.
+
+## Why the other development rows are open
 
 This is the most frequent obstacle that the search met for the weakest class it tried.
 
@@ -179,7 +280,7 @@ Constant data lies at different addresses in different builds. A pair that reads
 no proof here, because the theorem allows any contents of the memory at entry.
 An open row is not a difference between the builds.
 
-## Pass marks so far
+## Pass marks
 
 | Mark, development rows | Fixed before | Now |
 |---|---:|---:|
@@ -192,9 +293,22 @@ An open row is not a difference between the builds.
 
 The mark for S2 was **missed by 30**. The mark for S3 was **missed by 31**. The mark for S4 was **missed by 237**. The mark for loop-free pairs without assumption was met. The mark for loop-free pairs up to S3 was **missed by 49**.
 The prototype had already accepted 205 of the loop-free pairs when the mark of 200 was set, so meeting that mark was no forecast.
-Nothing was changed about the marks or the denominators. The old held-out split
-and the new held-out set have not been run with this mechanism. These are development rows: the
+Nothing was changed about the marks or the denominators. These are development rows: the
 rules of the simplifier were extended while looking at them.
+
+### Held-out marks
+
+The protocol fixed these before the Lean checker existed.
+
+| Mark | Old split, fixed | Old split, result | New set, fixed | New set, result |
+|---|---:|---:|---:|---:|
+| S2, looping pairs | 20% of 669 | <!-- c8:heldout:looping -->159 / 669 (23.8%) **met** | 15% of 1,085 | <!-- c8:holdout8:looping -->109 / 1,085 (10.0%) **missed by 54** |
+| up to S3 | 30% | <!-- c8:heldout:looping:to S3 -->244 / 669 (36.5%) **met** | 25% | <!-- c8:holdout8:looping:to S3 -->135 / 1,085 (12.4%) **missed by 137** |
+| up to S4 | 35% | <!-- c8:heldout:looping:to S4 -->272 / 669 (40.7%) **met** | 30% | <!-- c8:holdout8:looping:to S4 -->148 / 1,085 (13.6%) **missed by 178** |
+
+**All three marks for the new set were missed**, and none of them narrowly: the results are about two thirds, half and less than half of the marks.
+All three marks for the old split were met. That split is a repeated measurement, so meeting its marks is weaker evidence than missing those of the new set.
+The marks and the denominators stay as they were fixed.
 
 ## Negative controls
 
@@ -224,20 +338,20 @@ python3 bench/build.py && python3 bench/tracks/rust/build.py
 (cd lean && lake build Wasm2Lean Wasm2Lean.Sim.Frames Wasm2Lean.Sim.Stack)
 python3 -m bench.campaign8.sweep --cohort dev --sources orig --programs adler --keep /tmp/adler
 python3 bench/campaign8/regress.py
-python3 bench/campaign8/collect.py --check bench/evidence/campaign8-dev.json
+python3 bench/campaign8/collect.py --check bench/evidence/campaign8-*.json
 ```
 
 The cohort in [`campaign8/request.json`](campaign8/request.json) names the rows of a CI sweep: `dev`,
 `heldout` (the old held-out split) or `holdout8` (the new set, read from its pins). The last two
-commands of the round, to be run once at a frozen commit, are below. The frozen commit is the merge commit of the
-pull request that brings this page into `multi-agent` (branch `w3/two-frames`). Both held-out runs use it.
+commands of the round were run once, at the frozen commit `8ec386d`. That is the merge commit of pull request #29, as
+this page had fixed before the runs. Running them again gives a repeated measurement.
 
 ```sh
 python3 -m bench.campaign8.sweep --cohort heldout --kinds looping,loop-free
 python3 bench/holdout8/build.py --check && python3 -m bench.campaign8.sweep --cohort holdout8
 ```
 
-To run them in CI, push a branch `w3/...` cut from the frozen commit that changes only `campaign8/request.json`, to
+CI ran them, and runs them again, from a branch `w3/...` cut from the frozen commit that changes only `campaign8/request.json`, to
 `{"cohort": "heldout", "kinds": "looping,loop-free"}` or `{"cohort": "holdout8", "kinds": "looping"}`.
 `campaign8/collect.py --cohort heldout --logs ... --commit ... --run ... --out ...` turns the job logs into evidence.
 

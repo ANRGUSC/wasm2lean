@@ -115,8 +115,8 @@ class ProductionGateTests(unittest.TestCase):
                        nanoda=[dict(module='CatCanonicalCat', ok=True, rc=0, declarations=1000,
                                     namespace_theorems={'CatCanonicalCat': 3}, sharded=True,
                                     export_sha256='2' * 64, records={'def': 300, 'inductive': 20, 'thm': 600},
-                                    shards=[dict(ok=True, rc=0, shard_sha256='4' * 64, declarations=900, stubs=n)
-                                            for n in (300, 400)])])
+                                    shards=[dict(ok=True, rc=0, shard_sha256='4' * 64, declarations=900, stubs=n, range=r)
+                                            for n, r in ((300, [0, 500]), (400, [500, 920]))])])
         # A claimed verdict alone can never override an unreviewed proof.
         with patch.object(check, 'REVIEWED_CAT_SOURCE', None), self.assertRaises(ValueError):
             check.check_guest(receipt, revision, '6' * 64)
@@ -146,7 +146,10 @@ class ProductionGateTests(unittest.TestCase):
                 with self.subTest(field=key), self.assertRaises(ValueError):
                     check.check_guest(changed, revision, '6' * 64)
             for key, value in [('ok', False), ('ok', 1), ('rc', 1), ('rc', None), ('shard_sha256', 'x'),
-                               ('declarations', None), ('stubs', 900), ('stubs', None), ('stubs', -1)]:
+                               ('declarations', None), ('stubs', 900), ('stubs', None), ('stubs', -1),
+                               # a gap, an overlap, a missing end, an end beyond the export, no range
+                               ('range', [501, 920]), ('range', [499, 920]), ('range', [500, 919]),
+                               ('range', [500, 921]), ('range', None)]:
                 changed = deepcopy(receipt)
                 changed['nanoda'][0]['shards'][1][key] = value
                 with self.subTest(shard=key), self.assertRaises(ValueError):

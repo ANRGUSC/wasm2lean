@@ -551,6 +551,8 @@ WIDER = {'extendI32U': {'i32_8u': 'i64_8u', 'i32_16u': 'i64_16u', 'i32': 'i64_32
 
 
 def cvt(op, a):
+    if op == 'wrapI64' and a.h[:2] == ('bin', 'w64') and a.h[2] in ('and', 'or', 'xor', 'mul'):
+        return binop('w32', a.h[2], cvt(op, a.kids[0]), cvt(op, a.kids[1]))
     if a.h[0] == 'ld' and a.h[1] in WIDER.get(op, ()):
         return node(('ld', WIDER[op][a.h[1]]), a.n, *a.kids[:2])
     if op == 'wrapI64' and a.h in (('cvt', 'extendI32U'), ('cvt', 'extendI32S')) and ty(a.kids[0]) == 'i32':

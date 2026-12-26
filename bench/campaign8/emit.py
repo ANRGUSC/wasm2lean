@@ -1,6 +1,7 @@
 """Lean text for a certificate and for the theorems that follow from it. Untrusted."""
 from . import terms as t
 from . import search as S
+from .step import support
 
 
 def op(x):
@@ -124,7 +125,7 @@ def frame_theorem(P, cuts, A, B, name, label):
            '  base := { A := %s.module, B := %s.module, priv := %s, ga := %s, gb := %s, min := %d, pairs := [], cuts := [] }' %
            (A, B, str(P.priv).lower(), tms(P.ga), tms(P.gb), P.min),
            '  ea := ' + tms(ea), '  eb := ' + tms(eb), '  sp := ' + tm(sp), '  spi := %d' % P.spi, '  K := %d' % P.K,
-           '  lay := [%s]' % ', '.join('(.%s, %d)' % (o, P.K - d) for o, d in P.lay), '  dbg := %s' % str(P.dbg).lower(),
+           '  lay := [%s]' % ', '.join('(.%s, %d)' % (o, P.K - d) for o, d in P.lay), '  dbg := %s' % str(P.dbg).lower(), '  nr := [%s]' % ', '.join(map(str, support(P.A, P.gone))),
            '  f := %d' % f, '  g := %d' % g, '  script := ' + script(P.pairs[f, g], P.cuts, {}),
            '  cuts := [%s]' % ',\n    '.join('(⟨%s,\n     %s,\n     %s,\n     [%s]⟩,\n     %s)' % (
                ca.state(c.a), cb.state(c.b), facts(F), ', '.join(map(access, Q)), script(c.script, P.cuts, {}))
@@ -136,7 +137,7 @@ def frame_theorem(P, cuts, A, B, name, label):
     ty = '⟨%s, %s⟩' % (types(ps), types(rs))
     left, right = ('invoke host %s %s.module %d args %%s' % x for x in (('l', A, f), ('r', B, g)))
     runs = '(left : %s ≠ .oof) (right : %s ≠ .oof)' % (left, right)
-    trap = '(∀ vs st, %s ≠ .ok vs st) ∨\n      ' % left if P.dbg else ''
+    trap = 'Fails (%s) ∨\n      ' % left if P.dbg else ''
     if any_ and P.K:
         a = ('st',) * 2
         out.append("""theorem agree {σ : Type} (host : Host σ) (l r : Nat) (args : List Value) (st : Store σ)%s

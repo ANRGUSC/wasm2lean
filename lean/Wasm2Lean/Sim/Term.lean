@@ -3078,7 +3078,7 @@ theorem cvtLd_sound {op : CvtOp} {l l' : LoadOp} (h : cvtLd op l = some l') (m :
       | (exact (cut_z _ (by decide)).symm)
       | (exact (cut_s _ (by decide)).symm)
 
-def mkCvt (op : CvtOp) (a : Tm) : Tm :=
+def mkCvt1 (op : CvtOp) (a : Tm) : Tm :=
   match a with
   | .node (.ld l) n m b c => match cvtLd op l with
     | some l' => .node (.ld l') n m b c
@@ -3090,9 +3090,9 @@ def mkCvt (op : CvtOp) (a : Tm) : Tm :=
     | _, _ => mkCvt0 op a
   | a => mkCvt0 op a
 
-theorem eval_mkCvt (I : Interp σ) (ρ : Nat → D σ) (op : CvtOp) (a : Tm) :
-    eval I ρ (mkCvt op a) = .v (cvtT op (eval I ρ a)) := by
-  unfold mkCvt
+theorem eval_mkCvt1 (I : Interp σ) (ρ : Nat → D σ) (op : CvtOp) (a : Tm) :
+    eval I ρ (mkCvt1 op a) = .v (cvtT op (eval I ρ a)) := by
+  unfold mkCvt1
   split
   · split
     · rename_i l' hl
@@ -3117,6 +3117,52 @@ theorem eval_mkCvt (I : Interp σ) (ρ : Nat → D σ) (op : CvtOp) (a : Tm) :
         exact congrArg (fun z => D.v (.i32 z)) (cut_s _ (by decide)).symm
     · exact eval_mkCvt0 I ρ _ _
   · exact eval_mkCvt0 I ρ _ _
+
+/-- the low half of a product or of a bitwise operation is that operation on the low halves -/
+def lowOp : IBinOp → Bool
+  | .and | .or | .xor | .mul => true
+  | _ => false
+
+def mkWrap : Tm → Tm
+  | .node (.bin .w64 op) n a b c =>
+    bif lowOp op then mkBin .w32 op (mkWrap a) (mkWrap b) else mkCvt1 .wrapI64 (.node (.bin .w64 op) n a b c)
+  | a => mkCvt1 .wrapI64 a
+
+theorem low_bin {op : IBinOp} (h : lowOp op = true) (x y : BitVec 64) :
+    binT .w32 op (x.setWidth 32) (y.setWidth 32) = (binT .w64 op x y).setWidth 32 := by
+  cases op <;> first | (simp [lowOp] at h; done) | skip
+  · show x.setWidth 32 * y.setWidth 32 = (x * y).setWidth 32
+    exact (BitVec.setWidth_mul x y (by decide)).symm
+  · exact BitVec.setWidth_and.symm
+  · exact BitVec.setWidth_or.symm
+  · exact BitVec.setWidth_xor.symm
+
+theorem eval_mkWrap (I : Interp σ) (ρ : Nat → D σ) : ∀ a : Tm, eval I ρ (mkWrap a) = .v (cvtT .wrapI64 (eval I ρ a))
+  | .leaf _ _ => by unfold mkWrap; exact eval_mkCvt1 I ρ _ _
+  | .node h k x y z => by
+    unfold mkWrap
+    split
+    · rename_i op n a b c e
+      cases h' : lowOp op with
+      | false => simp only [Bool.cond_false]; rw [e]; exact eval_mkCvt1 I ρ _ _
+      | true =>
+        simp only [Bool.cond_true]
+        cases e
+        rw [eval_mkBin, eval_mkWrap I ρ x, eval_mkWrap I ρ y]
+        exact congrArg (fun z => D.v (.i32 z)) (low_bin h' _ _)
+    · exact eval_mkCvt1 I ρ _ _
+
+def mkCvt (op : CvtOp) (a : Tm) : Tm :=
+  match op with
+  | .wrapI64 => mkWrap a
+  | op => mkCvt1 op a
+
+theorem eval_mkCvt (I : Interp σ) (ρ : Nat → D σ) (op : CvtOp) (a : Tm) :
+    eval I ρ (mkCvt op a) = .v (cvtT op (eval I ρ a)) := by
+  unfold mkCvt
+  split
+  · exact eval_mkWrap I ρ a
+  · exact eval_mkCvt1 I ρ _ _
 
 /-- `select` on a condition that is not negated -/
 def selN (c a b : Tm) : Tm :=

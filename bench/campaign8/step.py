@@ -67,6 +67,7 @@ class Mod:
         for k, f in enumerate(parsed.funcs):
             self._paths(f[2], (k,))
         self.table = self._table()
+        self.never = never(self)
 
     def _paths(self, code, p):
         self.path[id(code)] = p
@@ -101,6 +102,66 @@ class Mod:
             return 0, 1
         p, r = self.m.types[bt[1]]
         return len(p), len(r)
+
+
+PLAIN = {'nop', 'drop', 'select', 'local.get', 'local.set', 'local.tee', 'global.get', 'global.set', 'load', 'store',
+         'i32.const', 'i64.const', 'f32.const', 'f64.const'}
+
+
+def ends(m, code, G, r, N):
+    """does the code never reach its end? The same function as `nrs` in Lean."""
+    def to(l):
+        return l < len(G) and G[l]
+    for i in reversed(code):
+        o = i[0]
+        if o == 'unreachable':
+            r = True
+        elif o == 'block':
+            r = ends(m, i[2], [r] + G, r, N)
+        elif o == 'loop':
+            r = ends(m, i[2], [True] + G, r, N)
+        elif o == 'if':
+            r = ends(m, i[2], [r] + G, r, N) and ends(m, i[3], [r] + G, r, N)
+        elif o == 'br':
+            r = to(i[1])
+        elif o == 'br_if':
+            r = r and to(i[1])
+        elif o == 'call':
+            r = i[1] >= m.nimp and (r or i[1] in N)
+        else:
+            r = r and (o in PLAIN or (o in ('ibinop', 'ieqz', 'irelop') and i[1] == 'w32'))
+    return r
+
+
+def never(m):
+    """the functions that never return: panics, and what always ends in one"""
+    N = set()
+    while True:
+        new = {m.nimp + k for k, f in enumerate(m.m.funcs) if m.nimp + k not in N and ends(m, f[2], [], False, N)}
+        if not new:
+            return N
+        N |= new
+
+
+def called(code, out):
+    for i in code:
+        if i[0] == 'call':
+            out.add(i[1])
+        elif i[0] in ('block', 'loop', 'if'):
+            for c in i[2:]:
+                called(c, out)
+    return out
+
+
+def support(m, fs):
+    """the given functions that never return, with those that the check of each one uses"""
+    out, todo = set(), list(fs)
+    while todo:
+        f = todo.pop()
+        if f not in out:
+            out.add(f)
+            todo += called(m.m.funcs[f - m.nimp][2], set()) & m.never
+    return sorted(out)
 
 
 ZERO = {'i32': lambda: t.cst('w32', 0), 'i64': lambda: t.cst('w64', 0),

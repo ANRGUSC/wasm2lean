@@ -16,6 +16,7 @@
   invocation lies in the frame. Nothing here is trusted.
 -/
 import Wasm2Lean.Sim.Check
+import Wasm2Lean.Sim.NoReturn
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 set_option linter.deprecated false
@@ -620,6 +621,8 @@ inductive FPrf
   | fin
   /-- the first build traps (class S4 only) -/
   | tr
+  /-- the first build is in a function that never returns (class S4 only) -/
+  | nr
 
 structure FCut where
   a : SSt
@@ -643,6 +646,8 @@ structure FCert where
   lay : List (StoreOp × Nat)
   /-- class S4: nothing is claimed when the first build traps -/
   dbg : Bool
+  /-- functions of the first build that never return -/
+  nr : List Nat
   f : Nat
   g : Nat
   script : FPrf
@@ -713,6 +718,9 @@ def fcheck (C : FCert) : FPrf → Tm → Facts → List Acc → SOut → SOut �
   | .tr, _, F, _, x, _, _ => C.dbg && match reduce F x with
     | .trap _ _ _ => true
     | _ => false
+  | .nr, _, F, _, x, _, _ => C.dbg && match reduce F x with
+    | .next s => goodSt C.base.A.nImportedFuncs C.nr s
+    | _ => false
 
 /-- the memory of the first build at entry, split -/
 def FCert.mem0 (C : FCert) : Tm := .node .ov C.K vM (layS (fp C.K C.sp) C.lay) C.sp
@@ -737,7 +745,7 @@ def FCert.okG (C : FCert) : Bool :=
 def FCert.okCut (C : FCert) (c : FCut × FPrf) : Bool :=
   fcheck C c.2 (spOf c.1.a) c.1.F c.1.Q (.next c.1.a) (.next c.1.b) false
 
-def FCert.ok (C : FCert) : Bool := C.okG && C.okEntry && C.cuts.all C.okCut
+def FCert.ok (C : FCert) : Bool := C.okG && nrOk C.base.A C.nr && C.okEntry && C.cuts.all C.okCut
 
 /-! ### what a certificate proves -/
 
@@ -751,9 +759,6 @@ def FRel (C : Cert) (I : Interp σ) (i lo hi : Nat) : FRes σ → FRes σ → Pr
     Mem.EqOutside lo hi st.mem st'.mem ∧ st.world = st'.world ∧ ∃ v, GRel C I (st.globals.set i v) st'.globals
   | .invalid, .invalid => True
   | _, _ => False
-
-/-- the invocation does not return: it traps, or the host ends the program -/
-def Fails (r : FRes σ) : Prop := ∀ vs st, r ≠ .ok vs st
 
 section
 variable (C : FCert) (host : Host σ) (hi : Nat)
@@ -837,7 +842,7 @@ theorem over_eval {ρ : Nat → D σ} {S m j : Tm} (hS : adr J ρ S = hi) :
     eval J ρ (.node .ov C.K m j S) = .m (over lo hi (eval J ρ m).mem (eval J ρ j).mem) := by
   subst hS; rfl
 
-theorem fcheck_sound (hp : C.base.priv = true → host.indirect = none) (hK : C.K ≤ hi) (N : Nat)
+theorem fcheck_sound (hp : C.base.priv = true → host.indirect = none) (hK : C.K ≤ hi) (hV : nrOk C.base.A C.nr = true) (N : Nat)
     (hN : ∀ n, n < N → FCutOK C host hi n) :
     ∀ (p : FPrf) (S : Tm) (F : Facts) (Q : List Acc) (x y : SOut) (pa : Bool), fcheck C p S F Q x y pa = true →
     ∀ ρ, Holds J ρ F → (∀ q, q ∈ Q → AccOK J ρ lo hi q) → adr J ρ S = hi →
@@ -849,7 +854,7 @@ theorem fcheck_sound (hp : C.base.priv = true → host.indirect = none) (hK : C.
       obtain ⟨o', h1, h2⟩ := advF_sound C host hi hF hp hS hK hQ k hx' hx
       intro r hr hq
       obtain ⟨j, hj, hr'⟩ := h2 n r hr
-      refine fcheck_sound hp hK N hN p S F Q x' y _ h ρ hF hQ hS o' oy h1 hy j (by omega) ?_ r hr' hq
+      refine fcheck_sound hp hK hV N hN p S F Q x' y _ h ρ hF hQ hS o' oy h1 hy j (by omega) ?_ r hr' hq
       intro he
       simp only [Bool.or_eq_true] at he
       rcases he with he | he
@@ -863,7 +868,7 @@ theorem fcheck_sound (hp : C.base.priv = true → host.indirect = none) (hK : C.
     · rename_i Q' y' hy'
       intro r hr hq
       obtain ⟨o', h1, h2, h3, h4⟩ := advB_sound C host hi hF hp k hy' hy hq hQ
-      rcases fcheck_sound hp hK N hN p S F Q' x y' pa h ρ hF h3 hS ox o' hx h1 n hn hpa r hr h2 with h5 | ⟨r', h5, h6⟩
+      rcases fcheck_sound hp hK hV N hN p S F Q' x y' pa h ρ hF h3 hS ox o' hx h1 n hn hpa r hr h2 with h5 | ⟨r', h5, h6⟩
       · exact Or.inl h5
       · exact Or.inr ⟨r', h4 r' h5, h6⟩
     · contradiction
@@ -878,10 +883,10 @@ theorem fcheck_sound (hp : C.base.priv = true → host.indirect = none) (hK : C.
       cases ht : (eval J ρ t).tb with
       | true =>
         rw [ht] at h1
-        exact fcheck_sound hp hK N hN p S _ Q x1 y pa h.1 ρ (asm_sound J ρ hF ht) hQ hS ox oy h1 hy n hn hpa
+        exact fcheck_sound hp hK hV N hN p S _ Q x1 y pa h.1 ρ (asm_sound J ρ hF ht) hQ hS ox oy h1 hy n hn hpa
       | false =>
         rw [ht] at h1
-        exact fcheck_sound hp hK N hN q S _ Q x2 y pa h.2 ρ (asm_sound J ρ hF ht) hQ hS ox oy h1 hy n hn hpa
+        exact fcheck_sound hp hK hV N hN q S _ Q x2 y pa h.2 ρ (asm_sound J ρ hF ht) hQ hS ox oy h1 hy n hn hpa
     · contradiction
   | .sb p q, S, F, Q, x, y, pa, h, ρ, hF, hQ, hS, ox, oy, hx, hy, n, hn, hpa => by
     simp only [fcheck] at h
@@ -894,15 +899,15 @@ theorem fcheck_sound (hp : C.base.priv = true → host.indirect = none) (hK : C.
       cases ht : (eval J ρ t).tb with
       | true =>
         rw [ht] at h1
-        exact fcheck_sound hp hK N hN p S _ Q x y1 pa h.1 ρ (asm_sound J ρ hF ht) hQ hS ox oy hx h1 n hn hpa
+        exact fcheck_sound hp hK hV N hN p S _ Q x y1 pa h.1 ρ (asm_sound J ρ hF ht) hQ hS ox oy hx h1 n hn hpa
       | false =>
         rw [ht] at h1
-        exact fcheck_sound hp hK N hN q S _ Q x y2 pa h.2 ρ (asm_sound J ρ hF ht) hQ hS ox oy hx h1 n hn hpa
+        exact fcheck_sound hp hK hV N hN q S _ Q x y2 pa h.2 ρ (asm_sound J ρ hF ht) hQ hS ox oy hx h1 n hn hpa
     · contradiction
   | .eq u v p, S, F, Q, x, y, pa, h, ρ, hF, hQ, hS, ox, oy, hx, hy, n, hn, hpa => by
     simp only [fcheck, Bool.and_eq_true] at h
     have e := same_sound J ρ hF h.1
-    refine fcheck_sound hp hK N hN p _ _ _ _ _ pa h.2 ρ (eqF_sound J ρ hF e) ?_ ?_ ox oy
+    refine fcheck_sound hp hK hV N hN p _ _ _ _ _ pa h.2 ρ (eqF_sound J ρ hF e) ?_ ?_ ox oy
       (mapO_sound J ρ (eval_repl J ρ e) hx) (mapO_sound J ρ (eval_repl J ρ e) hy) n hn hpa
     · intro q hq
       obtain ⟨q', h1, h2⟩ := List.mem_map.mp hq
@@ -919,7 +924,7 @@ theorem fcheck_sound (hp : C.base.priv = true → host.indirect = none) (hK : C.
       have e : eval J ρ t = eval J ρ (cst .w32 (bif b then 1 else 0)) := by
         rw [isBool_sound J ρ h.1, known_sound J ρ hF hb, eval_cst]
         cases b <;> rfl
-      refine fcheck_sound hp hK N hN p _ _ _ _ _ pa h.2 ρ hF ?_ ?_ ox oy
+      refine fcheck_sound hp hK hV N hN p _ _ _ _ _ pa h.2 ρ hF ?_ ?_ ox oy
         (mapO_sound J ρ (eval_repl J ρ e) hx) (mapO_sound J ρ (eval_repl J ρ e) hy) n hn hpa
       · intro q hq
         obtain ⟨q', h1, h2⟩ := List.mem_map.mp hq
@@ -932,8 +937,8 @@ theorem fcheck_sound (hp : C.base.priv = true → host.indirect = none) (hK : C.
   | .cs t p q, S, F, Q, x, y, pa, h, ρ, hF, hQ, hS, ox, oy, hx, hy, n, hn, hpa => by
     simp only [fcheck, Bool.and_eq_true] at h
     cases ht : (eval J ρ t).tb with
-    | true => exact fcheck_sound hp hK N hN p S _ Q x y pa h.1 ρ (asm_sound J ρ hF ht) hQ hS ox oy hx hy n hn hpa
-    | false => exact fcheck_sound hp hK N hN q S _ Q x y pa h.2 ρ (asm_sound J ρ hF ht) hQ hS ox oy hx hy n hn hpa
+    | true => exact fcheck_sound hp hK hV N hN p S _ Q x y pa h.1 ρ (asm_sound J ρ hF ht) hQ hS ox oy hx hy n hn hpa
+    | false => exact fcheck_sound hp hK hV N hN q S _ Q x y pa h.2 ρ (asm_sound J ρ hF ht) hQ hS ox oy hx hy n hn hpa
   | .abs, S, F, Q, x, y, pa, h, ρ, hF, hQ, hS, ox, oy, hx, hy, n, hn, hpa => by
     simp only [fcheck] at h
     exact absurd hF (absurdF_sound J ρ h)
@@ -982,6 +987,18 @@ theorem fcheck_sound (hp : C.base.priv = true → host.indirect = none) (hK : C.
       have : r = .trap st := by cases n <;> simpa [run] using hr.symm
       subst this
       exact Or.inl ⟨hd, fun _ _ h => by cases h⟩
+    · contradiction
+  | .nr, S, F, Q, x, y, pa, h, ρ, hF, hQ, hS, ox, oy, hx, hy, n, hn, hpa => by
+    simp only [fcheck, Bool.and_eq_true] at h
+    obtain ⟨hd, h⟩ := h
+    split at h
+    · rename_i s h1
+      have hx' := reduce_sound J ρ hF hx
+      rw [h1] at hx'
+      obtain ⟨c, o1, hc⟩ := hx'
+      subst o1
+      intro r hr _
+      exact Or.inl ⟨hd, never_ok C.base.A host hV n _ r (goodSt_sound J ρ h hc) hr⟩
     · contradiction
   | .fin, S, F, Q, x, y, pa, h, ρ, hF, hQ, hS, ox, oy, hx, hy, n, hn, hpa => by
     simp only [fcheck] at h
@@ -1041,7 +1058,7 @@ theorem all_cuts (hC : C.ok = true) (hp : C.base.priv = true → host.indirect =
   | ind n ih =>
     intro k c p hk ρ a b hF hQ hS da db
     have := List.all_eq_true.mp hC.2 (c, p) (List.mem_of_getElem? hk)
-    exact fcheck_sound C host hi hp hK n ih p _ c.F c.Q _ _ false this ρ hF hQ hS _ _ ⟨a, rfl, da⟩ ⟨b, rfl, db⟩ n
+    exact fcheck_sound C host hi hp hK hC.1.1.2 n ih p _ c.F c.Q _ _ false this ρ hF hQ hS _ _ ⟨a, rfl, da⟩ ⟨b, rfl, db⟩ n
       (Nat.le_refl _) (by simp)
 
 /-- **What an accepted certificate proves.** Take arguments of the declared types and two stores with
@@ -1060,7 +1077,7 @@ theorem FCert.finished (hC : C.ok = true) (hp : C.base.priv = true → host.indi
       FRel C.base J C.spi lo hi (invoke host l C.base.A C.f args st) (invoke host r C.base.B C.g args st') := by
   have hok := hC
   simp only [FCert.ok, FCert.okG, Bool.and_eq_true] at hok
-  obtain ⟨⟨⟨⟨⟨hG, hE⟩, hSp⟩, hTy⟩, h0⟩, hcuts⟩ := hok
+  obtain ⟨⟨⟨⟨⟨⟨hG, hE⟩, hSp⟩, hTy⟩, hV⟩, h0⟩, hcuts⟩ := hok
   obtain ⟨vA0, vB0⟩ := okG_var (σ := σ) C.base hG
   have vAB : VarOrConst σ C.ea ∧ VarOrConst σ C.eb := by
     rcases Bool.or_eq_true _ _ ▸ hE with h | h
@@ -1141,7 +1158,7 @@ theorem FCert.finished (hC : C.ok = true) (hp : C.base.priv = true → host.indi
       ⟨sA.1, sA.2.1, dA'.1, sA.2.2.2⟩
     have sB := start_sound C.base.B C.g C.eb t gn ft st' J _ args hargs ht hgn hft' dB
     have quiet := sep gn ft hgn hft'
-    rcases fcheck_sound C host hi hp hK n (fun k _ => all_cuts C host hi hC hp hK k) C.script C.sp C.entryF [] _ _ false
+    rcases fcheck_sound C host hi hp hK hV n (fun k _ => all_cuts C host hi hC hp hK k) C.script C.sp C.entryF [] _ _ false
       hchk _ hF (by intro q hq; simp at hq) hS' _ _ ⟨_, rfl, sA'⟩ ⟨_, rfl, sB⟩ n (Nat.le_refl _) (by simp) _ rA quiet with
       h | ⟨r', e1, e2⟩
     · exact Or.inl h
@@ -1155,7 +1172,7 @@ theorem FCert.sure (C : FCert) (host : Host σ) (hd : C.dbg = false) {P : Prop} 
   · rw [hd] at h; contradiction
   · exact h
 theorem FCert.or_fails (C : FCert) (host : Host σ) {P : Prop} {r : FRes σ}
-    (h : (C.dbg = true ∧ Fails r) ∨ P) : (∀ vs st, r ≠ .ok vs st) ∨ P := by
+    (h : (C.dbg = true ∧ Fails r) ∨ P) : Fails r ∨ P := by
   rcases h with ⟨_, h⟩ | h
   · exact Or.inl h
   · exact Or.inr h

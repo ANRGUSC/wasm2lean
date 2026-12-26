@@ -59,6 +59,7 @@ class FrameProver(X.Prover):
                 raise Fail('no stack pointer')
             sp = self.ea[0]
         self.sp, self.eqs = sp, True
+        self.gone = set()       # functions of the first build that a script leaves as never returning
 
     def entry_facts(self):
         m, z = t.leaf(('vmem',), 1000), t.cst(W, 0)
@@ -180,6 +181,8 @@ class FrameProver(X.Prover):
                 return n, F, x
             f = X.callee(x[1])
             if f is not None:
+                if self.dbg and f in (self.A if side == 'a' else self.B).never:
+                    return n, F, x
                 M, rec = (self.A, self.recA) if side == 'a' else (self.B, self.recB)
                 if f < M.nimp or len(x[1].up) > 12 or (f in rec and X.active(M, x[1], f)):
                     raise Fail('recursive call without a partner')
@@ -210,6 +213,9 @@ class FrameProver(X.Prover):
         x = S.reduce(F, x)
         if self.dbg and x[0] == 'trap':
             return ('tr',)
+        if self.panics(self.A, x):
+            self.gone.add(X.callee(x[1]))
+            return ('nr',)
         e = self.high(F, x, y)
         if e:
             memo = {}
@@ -228,11 +234,15 @@ class FrameProver(X.Prover):
         if x[0] == 'fork':
             return ('sa', self.way(S.assume(x[1], True, F), x[2], y, sa, sb),
                     self.way(S.assume(x[1], False, F), x[3], y, sa, sb))
+        if self.panics(self.B, y) and x[0] == 'next' and sa[1] < 4:
+            return ('a', 1, self.explore(F, self.step_a(F, x[1]), y, (sa[0], sa[1] + 1), sb))
         if x[0] == 'next' and sa[0] and X.pos(x[1]) == self.home.key[0]:
             return ('a', 1, self.explore(F, self.step_a(F, x[1]), y, (sa[0] - 1, 0), sb))
         if y[0] == 'next' and sb[0] and X.pos(y[1]) == self.home.key[1]:
             F, y = self.step_b(F, y[1])
             return ('b', 1, self.explore(F, x, y, sa, (sb[0] - 1, 0)))
+        if self.panics(self.B, y):
+            raise Fail('only the second build panics')
         if self.new:
             raise Relayout('slot')
         if x[0] == 'next' or y[0] != 'next':
@@ -270,6 +280,9 @@ class FrameProver(X.Prover):
         if not self.same_globals(ga, y[k + 1]):
             raise Fail('globals')
         return ('fin',)
+
+    def panics(self, M, x):
+        return self.dbg and x[0] == 'next' and X.callee(x[1]) in M.never
 
     def choose(self, F, x, y, sa, sb, terms):
         """decide a selection inside one of the terms, by the facts or by cases"""

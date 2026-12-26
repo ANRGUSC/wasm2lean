@@ -180,10 +180,39 @@ All of it compares outputs, errors, exit status and the files left behind, on pr
 run under the model, Node and wasmtime. It is testing, not proof. CI repeats the rows marked
 *push* on every push.
 
-@@EVIDENCE@@
+| What | Command | `WasiFull` | `Wasi` |
+|---|---|---|---|
+| Traps and exits on live instances, 28 cases, 165 steps (*push*) | `bench/trap_store.py` | all agree | all agree |
+| Wrong semantics that this has to notice (*push*) | `bench/trap_mutants.py` | 16 of 16 noticed | (the same run) |
+| Three programs on which the runtimes disagree (*push*) | `bench/wasi.py divergent` | lenient as Node, strict as wasmtime | |
+| Official WASI suite: agrees with both runtimes (*push*) | `bench/regress.py --steps wasi-suite,wasi-suite-base` | 59 of 72 | 50 of 72 |
+| The same suite: meets what the test itself expects (Node 59, wasmtime 71) (*push*) | the same | 71 of 72 | 51 of 72 |
+| Random file-system programs, 300 of 40 calls (*push*) | `bench/wasi_fuzz.py` | 0 differences where the runtimes agree | not run |
+| The same, @@FUZZ@@ | `bench/wasi_fuzz.py --programs 1500 --seed N` | 0 differences where the runtimes agree | not run |
+| C, Zig and other programs, development set | `bench/wasi.py eval --split dev --no-lift` | 292 of 292 | 292 of 292 |
+| Rust programs, development set | the same with `--track rustwasi` | 407 of 408 | 407 of 408 |
+
+On the official suite the two runtimes agree with each other on 59 of the 72 tests, so 59 is
+the most that a model can reach in the first of the two rows. The one test whose own
+expectation is not met, `sock_shutdown-invalid_fd`, traps in both runtimes as well. The one
+Rust case that is missing reaches the time limit of 120 s under both models.
+
+The last two rows ran the programs only. The certificates do not depend on the host.
 
 The official suite was first run on this project when the model had 32 functions (40 of 72);
 the model has been improved against it since, so it is no longer an unseen set.
+
+## Open
+
+- Real sockets, several preopened directories, and enforcement of rights beyond reading and
+  writing have no model.
+- The interface contract that the lifter uses for a module (`wasi.frame`) covers the 34
+  functions of `Wasi`. A module that imports one of the 12 others is lifted and certified, but
+  its frame contracts treat those calls as "anything". `WasiFull.Contract.hostOK` is the
+  lemma that would lift this; `lift.py` does not use it yet.
+- `strict` follows wasmtime for refused calls, not for exit codes of 126 or more.
+- The compiled reference definition (`--cps`) copies the memory at every store. The
+  direct-style interpreter, proved equal to it, does not.
 
 ## Proposed for `Wasi.lean`
 

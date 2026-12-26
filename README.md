@@ -142,6 +142,10 @@ python3 bench/campaign_totals.py             # recompute the table from the reco
 
 ### WASI file and descriptor assumptions
 
+[What the WASI host means here](docs/WASI_SEMANTICS.md) lists all 46 functions of
+preview 1, what stays after a trap and after an exit, which theorems depend on which
+model, and where Node and wasmtime disagree.
+
 The Preview 1 model supports `fd_renumber` between two open slots. It uses
 stable synthetic inode numbers for regular files within one run. A write
 to an append descriptor goes to EOF, including a positional write. Growth
@@ -157,8 +161,8 @@ sizes of the initial directories, including the preopen. Both path and
 descriptor stat see that snapshot value; regular file size still comes from
 modeled contents. An abstract host without snapshot metadata uses zero, as do
 newly created directories and directories whose membership changes. This does
-not model a real filesystem's later allocation decisions, timestamps, rights,
-or link metadata. A reproducible concrete claim must record the initial
+not model a real filesystem's later allocation decisions. File times start at the start
+of the clock, not at the times of the host's files. A reproducible concrete claim must record the initial
 directory sizes rather than assuming they agree across filesystems.
 
 ## Install the wheel outside a checkout
@@ -263,8 +267,8 @@ The statement depends on these definitions and assumptions.
   (`Wasm2Lean.invoke_eq`). The official suite and V8 comparisons test fidelity
   to Wasm. Equivalence to the official specification remains unproved.
 - A linked-program theorem also uses [linking](lean/Wasm2Lean/Link.lean).
-  Statements about the concrete [WASI model](lean/Wasm2Lean/Wasi.lean) use
-  that model. A theorem over arbitrary hosts only makes its explicit host
+  Statements about a concrete WASI model ([34 functions](lean/Wasm2Lean/Wasi.lean),
+  [all 46](lean/Wasm2Lean/WasiFull.lean)) use that model. A theorem over arbitrary hosts only makes its explicit host
   assumptions. Check the hypotheses on memory, globals, stack and fuel.
 - Property proofs using `bv_decide` or `native_decide` rely on native
   evaluation. We report those separately. Admitted theorems do not count.
@@ -294,8 +298,10 @@ come in three strengths:
   function of the standard leaves the globals and the size of the memory alone, and one
   that returns nothing through memory changes no byte, whether it returns, traps or
   exits): the frame contract of every function (`Wasi.Contract.hostOK`);
-- **against the model** (`Wasi.host m nan strict`): what a program prints, which files it
-  leaves, its exit code.
+- **against the model** (`Wasi.host m nan strict`, or `WasiFull.host` for all 46
+  functions): what a program prints, which files it leaves, its exit code. The two agree on
+  programs of the 34 functions of the first when links, times and access modes are off
+  (`WasiFull.invoke_base`).
 
 Per exported function the lifter reports which imports it may call and which it never
 calls. "Never calls" is a theorem: it is the import mask of the function's
@@ -371,9 +377,11 @@ every held-out run is appended to `bench/results/HELDOUT_TOUCHES.log`.
   loop-free functions. A termination argument for a loop still requires a
   separate proof (see `gcd_correct`).
 - **Host model.** Imports are an arbitrary `Host σ`, universally quantified in every
-  lifting theorem. The WASI preview 1 model covers 34 functions; `poll_oneoff`, the
-  socket functions, symbolic and hard links, timestamps and rights have none, and a
-  program that calls one stops with `unsupported` there. One preopened directory.
+  lifting theorem. `Wasi.host`, which the command proofs name, covers 34 functions of WASI
+  preview 1; a program that calls another one stops with `unsupported` there. `WasiFull.host`,
+  which `wasi-run` uses, covers all 46. It has no real sockets and does not enforce rights
+  beyond reading and writing. One preopened directory. See
+  [docs/WASI_SEMANTICS.md](docs/WASI_SEMANTICS.md).
 - **Custom sections.** The byte literal includes names and debug information
   by default. With `--strip-custom`, the certificate applies to the stripped file.
 - **Size.** Modules over 32 KiB are split into Lean files by default. Giant

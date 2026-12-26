@@ -162,12 +162,12 @@ def run_wasmtime(script, work):
     return run_ref('wasmtime', script, work)[0]
 
 
-def wasi_model(wasm, args, thens, work, cps=False, strict=False, timeout=300):
+def wasi_model(wasm, args, thens, work, cps=False, strict=False, base=False, timeout=300):
     rep = os.path.join(work, 'report%s.json' % ('-cps' if cps else ''))
     cmd = [os.path.join(BIN, 'w2lwasi'), '--report', rep, '--argv0', 'prog']
     for t in thens:
         cmd += ['--then', t]
-    cmd += (['--cps'] if cps else []) + (['--strict'] if strict else []) + [wasm] + list(args)
+    cmd += (['--cps'] if cps else []) + (['--strict'] if strict else []) + (['--base'] if base else []) + [wasm] + list(args)
     p = subprocess.run(cmd, capture_output=True, timeout=timeout)
     r = json.load(open(rep))
     status = 'trap' if r['status'] == 'trap' else ('exit %d' % r['code'] if r['status'] == 'exit' else r['status'])
@@ -180,12 +180,12 @@ def wasi_ref(runtime, wasm, args, thens, work):
     return {'status': res[1], 'stdout': out, 'then': res[2:]}
 
 
-def wasi_link_model(mods, args, thens, work, cps=False, strict=False, timeout=300):
+def wasi_link_model(mods, args, thens, work, cps=False, strict=False, base=False, timeout=300):
     rep = os.path.join(work, 'linkreport%s%s.json' % ('-cps' if cps else '', '-strict' if strict else ''))
     cmd = [os.path.join(BIN, 'w2llink'), '--report', rep, '--argv0', 'prog']
     for t in thens:
         cmd += ['--then', t]
-    cmd += (['--cps'] if cps else []) + (['--strict'] if strict else [])
+    cmd += (['--cps'] if cps else []) + (['--strict'] if strict else []) + (['--base'] if base else [])
     cmd += ['%s=%s' % (n, w) for n, w in mods] + ['--wasi', '--'] + list(args)
     p = subprocess.run(cmd, capture_output=True, timeout=timeout)
     if not os.path.exists(rep):

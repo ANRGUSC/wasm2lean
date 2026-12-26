@@ -28,6 +28,8 @@ from pathlib import Path
 ROOT = os.path.dirname(os.path.abspath(__file__))
 TOP = os.path.dirname(ROOT)
 sys.path.insert(0, TOP)
+sys.path.insert(0, ROOT)
+import live                                                          # noqa: E402
 
 LEAN_DIR = os.path.join(TOP, 'lean')
 MODEL = os.path.join(LEAN_DIR, '.lake', 'build', 'bin', 'w2lwasi')
@@ -48,6 +50,7 @@ ARGV0 = 'prog'
 
 
 MODEL_RSS_MB = 4096
+BASE = False            # --base: the model of 34 functions (Wasi.host) instead of all 46 (WasiFull.host)
 
 
 def big_stack():
@@ -126,7 +129,7 @@ def run_model(wasm, case, work, timeout, strict=False, indexed=False):
     w, d = setup(work, mode + ('-strict' if strict else ''), case)
     o = os.path.join(w, 'out')
     cmd = [MODEL, '--stdin', os.path.join(w, 'stdin'), '--dir', d, '--out-dir', o, '--argv0', ARGV0,
-           '--report', os.path.join(w, 'report.json')] + (['--strict'] if strict else []) + (['--indexed'] if indexed else [])
+           '--report', os.path.join(w, 'report.json')] + (['--strict'] if strict else []) + (['--indexed'] if indexed else []) + (['--base'] if BASE else [])
     for k, v in (case.get('env') or {}).items():
         cmd += ['--env', '%s=%s' % (k, v)]
     cmd += ['--', wasm] + list(case.get('args') or [])
@@ -244,7 +247,7 @@ def divergent(a):
         if not f.endswith('.wat'):
             continue
         wasm = os.path.join(out, f[:-4] + '.wasm')
-        subprocess.run(['wat2wasm', os.path.join(d, f), '-o', wasm], check=True)
+        live.wat2wasm(Path(d, f).read_text(), wasm)
         with tempfile.TemporaryDirectory() as work:
             case = {'name': 'default'}
             rs = {'model': run_model(wasm, case, work, 60), 'model-strict': run_model(wasm, case, work, 60, strict=True),
@@ -313,6 +316,10 @@ def item_passes(item, lifted):
     return item['diff'] is True and (not lifted or (item['lift'] is True and item['cert'] is True))
 
 
+def runner_name(indexed):
+    return ('indexed' if indexed else 'direct') + ('-base' if BASE else '')
+
+
 def eval_module(mod, outdir, timeout, lean_jobs, do_lift, *, indexed=False):
     from wasm2lean.lift import ModuleLifter
     from wasm2lean import check
@@ -323,7 +330,7 @@ def eval_module(mod, outdir, timeout, lean_jobs, do_lift, *, indexed=False):
     data = Path(wasm).read_bytes()
     res = {'id': mid, 'split': mod.get('split'), 'family': mod['family'], 'cfg': mod['cfg'], 'prog': mod['prog'],
            'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest(),
-           'runner': 'indexed' if indexed else 'direct', 'run_timeout': RUN_TIMEOUT,
+           'runner': runner_name(indexed), 'run_timeout': RUN_TIMEOUT,
            'cases_sha256': case_digest(cases), 'lift_requested': do_lift,
            'items': {}, 'errors': []}
     work = os.path.join(outdir, 'work', ns)
@@ -475,6 +482,7 @@ def main():
     r.add_argument('--case', default=None)
     r.add_argument('-v', action='store_true')
     r.add_argument('--indexed', action='store_true', help='compare the optional indexed model runner')
+    r.add_argument('--base', action='store_true', help='the model of 34 functions that theorems about commands name, not the full one')
     r.add_argument('args', nargs='*')
     e = sub.add_parser('eval')
     e.add_argument('--split', choices=['dev', 'heldout'])
@@ -489,10 +497,12 @@ def main():
     e.add_argument('--no-lift', action='store_true')
     e.add_argument('--resume', action='store_true')
     e.add_argument('--indexed', action='store_true', help='compare the optional indexed model runner')
+    e.add_argument('--base', action='store_true', help='the model of 34 functions that theorems about commands name, not the full one')
     dv = sub.add_parser('divergent')
     dv.add_argument('--name', default=None)
     a = ap.parse_args()
-    global RUN_TIMEOUT
+    global RUN_TIMEOUT, BASE
+    BASE = getattr(a, 'base', False)
     if getattr(a, 'run_timeout', None):
         RUN_TIMEOUT = a.run_timeout
     if a.cmd == 'divergent':
@@ -542,7 +552,7 @@ def main():
     full = subprocess.run(['git', '-C', TOP, 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
     commit = full[:7]
     run_identity = {
-        'commit': full, 'runner': 'indexed' if a.indexed else 'direct',
+        'commit': full, 'runner': runner_name(a.indexed),
         'run_timeout': RUN_TIMEOUT, 'lean_timeout': a.timeout, 'lift': not a.no_lift,
         'modules': [m['id'] for m in mods],
         'runtime_sha256': {name: hashlib.sha256(Path(path).read_bytes()).hexdigest()

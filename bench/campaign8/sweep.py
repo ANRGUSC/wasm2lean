@@ -23,7 +23,7 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.setrecursionlimit(20000)
-from bench.campaign8 import cohort, emit, frames, search, step  # noqa: E402
+from bench.campaign8 import cohort, emit, frames, search, stack, step  # noqa: E402
 from wasm2lean import check  # noqa: E402
 from wasm2lean.lift import ModuleLifter  # noqa: E402
 from wasm2lean.wasmparse import parse  # noqa: E402
@@ -77,16 +77,25 @@ def certificate(a, b, mods, label, name, seconds):
     why['S2'] = w
     x, y = sorted((a, b), key=rank)
     debug = x.startswith('rust/') and rank(x) < 2
+    f, g = (exported(mods[k].m, label) for k in (x, y))
     for dbg in (False, True)[:1 + debug]:
-        P, order, cuts, w = limited(seconds, lambda: frames.prove_frame(
-            mods[x], mods[y], *(exported(mods[k].m, label) for k in (x, y)), seconds, dbg=dbg))
+        cls = 'S4' if dbg else 'S3'
+        P, order, cuts, w = limited(seconds, lambda: frames.prove_frame(mods[x], mods[y], f, g, seconds, dbg=dbg))
         if P is not None:
             text = emit.frame_theorem(P, cuts, namespace(x), namespace(y), name, label)
             if text is not None:
-                cls = 'S4' if dbg else 'S3' if P.K or P.mode != 'any' else 'S2'
+                cls = cls if dbg or P.K or P.mode != 'any' else 'S2'
                 return dict(cls=cls, mode=P.mode, own_table=P.priv, cuts=len(cuts), pairs=len(order), frame=P.K, framed=x), text
             w = {P.mode: 'initial globals are not constants'}
-        why['S4' if dbg else 'S3'] = w
+        why[cls] = w
+        P, order, cuts, w = limited(seconds, lambda: stack.prove_stack(mods[x], mods[y], f, g, seconds, dbg=dbg))
+        if P is not None:
+            text = emit.stack_theorem(P, order, cuts, namespace(x), namespace(y), name, label)
+            if text is not None:
+                return dict(cls=cls, mode=P.mode, own_table=P.priv, cuts=len(cuts), pairs=len(order), frame=P.K, framed='both',
+                            slots=[len(l) for l in P.lay], calls=len(order) - 1, stack_room=1 + P.rb if len(order) > 1 else 0), text
+            w = {P.mode: 'initial globals are not constants'}
+        why[cls + ' both'] = w
     return dict(reason=why), None
 
 
@@ -104,7 +113,7 @@ def audit(output):
 
 
 def group(source, prog, rows, paths, pins, seconds, timeout, keep):
-    data, mods, results, texts, used = {}, {}, [], {}, set()
+    data, mods, results, texts = {}, {}, [], {}
     for a, b, *_ in rows:
         for k in (a, b):
             if k not in data:
@@ -123,36 +132,53 @@ def group(source, prog, rows, paths, pins, seconds, timeout, keep):
             if text is not None:
                 r.update(chars=len(text), name=name)
                 texts[name] = text
-                used |= {a, b}
         except (KeyError, IndexError, ValueError, TypeError, RecursionError) as e:
             r['reason'] = {'error': '%s %s' % (type(e).__name__, str(e)[:120])}
         r['search_s'] = round(time.time() - t0, 2)
-    if texts:
-        text = lean_file({k: data[k] for k in used}, list(texts.values()))
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / 'Pairs.lean'
-            path.write_text(text)
-            res = check.run_lean([path.name], tmp, check.LIB, timeout=timeout)
-        if keep:
-            Path(keep).mkdir(parents=True, exist_ok=True)
-            (Path(keep) / (re.sub(r'\W', '_', source + '_' + prog) + '.lean')).write_text(text)
-        errors = check.decl_errors(text, res['out']) if res['rc'] else set()
-        axioms, digest = audit(res['out']), sha256(text.encode()).hexdigest()
-        decodes = check.AUDIT_RE.findall(res['out'])
-        clean = len(decodes) == len(used) and all(set(map(str.strip, x.split(','))) <= check.STD_AXIOMS for _, *y in decodes for x in y)
-        print('FILE', source, prog, 'pairs', len(texts), 'modules', len(used), 'rc', res['rc'], 'timeout', res['timed_out'],
-              'wall %.0f rss %.0f' % (res['wall'], res['rss_mb']), 'decodes ok' if clean else 'DECODE AUDIT FAILED', flush=True)
-        if res['rc']:
-            print(res['out'][:3000], flush=True)
-        for r in results:
-            if 'name' not in r:
-                continue
-            names = [n for n in axioms if ('.' + n).endswith('.%s.agree' % r['name'])]
-            ok = len(names) == 1 and axioms[names[0]] <= check.STD_AXIOMS and clean and not res['timed_out']
-            r.update(status='proved' if ok else 'rejected', file=digest)
-            if not ok and errors:
-                r['reason'] = {'lean': 'errors in this file'}
+    for k, x in sorted(data.items()):
+        print('MODULE', k, sha256(x).hexdigest(), flush=True)
+    named = {r['name']: r for r in results if 'name' in r}
+    # a file counts only if Lean accepts all of it; the certificates that it refuses are taken out once
+    for _ in range(2):
+        if not texts:
+            break
+        used = {k for n in texts for k in (named[n]['a'], named[n]['b'])}
+        ok, text = accept(source, prog, texts, {k: data[k] for k in used}, timeout, keep)
+        good = set(texts) if ok is None else ok
+        for n in list(texts):
+            if n not in good:
+                named[n].update(status='rejected', reason={'lean': 'not accepted'})
+                del texts[n]
+        if ok is None:
+            for n in texts:
+                named[n].update(status='proved', file=sha256(text.encode()).hexdigest())
+            texts = {}
+    for n in texts:
+        named[n].update(status='rejected', reason={'lean': 'the file was not accepted'})
     return results
+
+
+def accept(source, prog, texts, modules, timeout, keep):
+    """None if Lean accepts the whole file, or else the names of the certificates without an error"""
+    text = lean_file(modules, list(texts.values()))
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / 'Pairs.lean'
+        path.write_text(text)
+        res = check.run_lean([path.name], tmp, check.LIB, timeout=timeout)
+    if keep:
+        Path(keep).mkdir(parents=True, exist_ok=True)
+        (Path(keep) / (re.sub(r'\W', '_', source + '_' + prog) + '.lean')).write_text(text)
+    axioms, decodes = audit(res['out']), check.AUDIT_RE.findall(res['out'])
+    clean = len(decodes) == len(modules) and all(set(map(str.strip, x.split(','))) <= check.STD_AXIOMS for _, *y in decodes for x in y)
+    good = {n for n in texts if all(
+        [axioms[x] <= check.STD_AXIOMS for x in axioms if ('.' + x).endswith('.%s.%s' % (n, y))] == [True] for y in ('agree', 'decoded'))}
+    print('FILE', source, prog, 'pairs', len(texts), 'accepted', len(good), 'modules', len(modules), 'rc', res['rc'], 'timeout', res['timed_out'],
+          'wall %.0f rss %.0f' % (res['wall'], res['rss_mb']), 'decodes ok' if clean else 'DECODE AUDIT FAILED', flush=True)
+    if res['rc']:
+        print(res['out'][:3000], flush=True)
+    if not clean:
+        return set(), text
+    return None if res['rc'] == 0 and not res['timed_out'] and len(good) == len(texts) else good, text
 
 
 def work(job):

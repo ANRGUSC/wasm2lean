@@ -32,6 +32,13 @@ def sort(x):
     return t.ty(x)
 
 
+def restart():
+    """start the terms and the names over, so that a certificate does not depend on the ones before"""
+    global _fresh
+    _fresh = itertools.count(2000)
+    t.reset()
+
+
 def fresh(s):
     h = (VS[s],) if s in VS else ('var', s)
     return t.leaf(h, next(_fresh))
@@ -721,7 +728,9 @@ class Prover:
         """go on with the new fact F[0]: use an equation, split a small range"""
         if not self.wide and not self.eqs:
             return self.go(F, x, y, *a)
-        e = solve(*F[0])
+        e = solve(*F[0], True) or solve(*F[0])
+        if e and e[1].h[0] == 'con' and e[0].h[0] == 'bin' and e[0].h[2] == 'and' and self.wide != 2:
+            e = None            # as a fact it says more than the terms without it
         if e and (not self.eqs or e[0].h[0] == 'var' or (self.wide == 2 and e[0].h[0] == 'bin' and e[0].h[2] == 'and')):
             memo, u = {}, t.ubd(e[0].h[1], e[0]) if e[0].h[0] == 'bin' else None
             G = [f for f in F[1:]]
@@ -1142,7 +1151,7 @@ def prove_pair(A, B, f, g, seconds=4, wide=(0, 1, 2)):
     why = {}
     priv = reaches_indirect(A, f) or reaches_indirect(B, g)
     for z, mode in itertools.product(wide, MODES):
-        t.reset()
+        restart()
         try:
             P = Prover(A, B, mode, seconds)
             P.priv, P.wide = priv, z

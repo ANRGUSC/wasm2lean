@@ -324,7 +324,7 @@ def one_mode(A, B, f, g, mode, seconds, wide, dbg, frame=True):
     """search with a layout that grows until every slot is known; without `frame` there is none"""
     lay, K = [], 0
     for _ in range(24):
-        t.reset()
+        X.restart()
         P = FrameProver(A, B, mode, seconds, lay, K, dbg, None if frame else t.cst(W, 0))
         P.priv, P.wide, P.new = X.reaches_indirect(A, f) or X.reaches_indirect(B, g), wide, []
         try:

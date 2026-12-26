@@ -407,7 +407,7 @@ class StackProver(FrameProver):
 def one_mode(A, B, f, g, mode, seconds, wide, dbg):
     lay, K = [[], []], 0
     for _ in range(24):
-        t.reset()
+        X.restart()
         P = StackProver(A, B, mode, seconds, lay, K, dbg)
         P.priv, P.wide = X.reaches_indirect(A, f) or X.reaches_indirect(B, g), wide
         new = None

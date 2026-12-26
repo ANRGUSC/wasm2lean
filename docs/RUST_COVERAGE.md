@@ -112,7 +112,7 @@ at every common fuel value. The checker is verified in Lean and the search for c
 
 No row counts twice. Of the S2 rows, <!-- c8:dev:loop-free:rust:no assumption -->208 / 536 loop-free and <!-- c8:dev:looping:rust:no assumption -->78 / 1,454
 looping pairs need no assumption. The others assume that the memory has at least its declared size, that the globals start at
-their initial values, or that the module uses its own table. The marks set beforehand, and which of them
+their initial values, or that the module uses its own table. The marks, set after an untrusted prototype had run on development rows but before the Lean checker existed, and which of them
 were missed, are on the Campaign 8 page. The held-out splits have not been run with it. Most open pairs have
 an array on the stack in both builds, or reach the formatting code of the standard library.
 

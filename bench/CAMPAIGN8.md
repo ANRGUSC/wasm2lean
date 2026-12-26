@@ -2,7 +2,8 @@
 
 Campaign 8 adds one mechanism for comparing two builds of a function with loops, recursion or
 matched calls. It follows the [protocol](W3_PROTOCOL.md), whose pass marks were fixed before
-any of it ran. **The round is not finished.** This page gives the state with the classes S2, S3
+the Lean checker existed, but after an untrusted Python prototype had run on the development rows
+([what it had found](W3_PROTOCOL.md#changes)). **The round is not finished.** This page gives the state with the classes S2, S3
 and S4 on the development rows. The held-out sets have not been run with it.
 
 ## What a proof says
@@ -136,7 +137,8 @@ An open row is not a difference between the builds.
 | Loop-free Rust pairs, S2 or S3 | 330 of 536 | <!-- c8:dev:loop-free:to S3 -->251 / 536 |
 | Rust no trap | 250 of 3,341 | not measured |
 
-The mark for S2 was **missed by 67**. The mark for S3 was **missed by 165**. The mark for S4 was **missed by 395**. The mark for loop-free pairs without assumption was met. The mark for loop-free pairs up to S3 was **missed by 79**.
+The mark for S2 was **missed by 67**. The mark for S3 was **missed by 165**. The mark for S4 was **missed by 395**. The mark for loop-free pairs without assumption was met, but it was no forecast:
+the prototype had already accepted 205 of these rows when the mark was set at 200. The mark for loop-free pairs up to S3 was **missed by 79**.
 Nothing was changed about the marks or the denominators. The old held-out split
 and the new held-out set have not been run with this mechanism. These are development rows: the
 rules of the simplifier were extended while looking at them.

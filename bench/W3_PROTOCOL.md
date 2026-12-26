@@ -122,3 +122,9 @@ Development first, as often as needed. Then the old held-out split. Then the new
 - Before the new held-out set was pinned, its build script passed a linker flag that zig does not
   support. The flag is now left out for zig. Sources, configurations and denominators did not change, and no
   prover had seen a binary of the set.
+- 2026-12-26, disclosure asked for by the review of PR #24. The marks were written before the Lean
+  checker existed, not before any search ran. Mechanism 1 above names what the untrusted Python prototype had
+  accepted among the looping development rows (about 470). It had also finished the 536 loop-free Rust
+  development rows, 27 seconds before this protocol was committed: 205 accepted, 196 of them without
+  initial globals. The mark of 200 for those rows was therefore close to a known result. It stays as
+  it is and is reported with this caveat. The held-out marks were not informed by any held-out run.

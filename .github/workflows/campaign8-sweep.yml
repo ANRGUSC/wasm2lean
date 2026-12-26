@@ -43,7 +43,7 @@ jobs:
           restore-keys: |
             lake-${{ runner.os }}-
       - name: Library
-        run: cd lean && lake build Wasm2Lean Wasm2Lean.Sim.Frames > /tmp/lib.log 2>&1 || { tail -50 /tmp/lib.log; exit 1; }
+        run: cd lean && lake build Wasm2Lean Wasm2Lean.Sim.Frames Wasm2Lean.Sim.Stack > /tmp/lib.log 2>&1 || { tail -50 /tmp/lib.log; exit 1; }
       - name: Binaries
         run: |
           (cd tools && npm ci)

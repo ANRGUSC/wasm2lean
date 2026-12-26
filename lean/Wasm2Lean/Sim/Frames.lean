@@ -623,6 +623,8 @@ inductive FPrf
   | tr
   /-- the first build is in a function that never returns (class S4 only) -/
   | nr
+  /-- both builds call function pair `k` (only in `Sim/Stack.lean`) -/
+  | call (k : Nat) (p : FPrf)
 
 structure FCut where
   a : SSt
@@ -721,6 +723,7 @@ def fcheck (C : FCert) : FPrf → Tm → Facts → List Acc → SOut → SOut �
   | .nr, _, F, _, x, _, _ => C.dbg && match reduce F x with
     | .next s => goodSt C.base.A.nImportedFuncs C.nr s
     | _ => false
+  | .call _ _, _, _, _, _, _, _ => false
 
 /-- the memory of the first build at entry, split -/
 def FCert.mem0 (C : FCert) : Tm := .node .ov C.K vM (layS (fp C.K C.sp) C.lay) C.sp
@@ -1000,6 +1003,7 @@ theorem fcheck_sound (hp : C.base.priv = true → host.indirect = none) (hK : C.
       intro r hr _
       exact Or.inl ⟨hd, never_ok C.base.A host hV n _ r (goodSt_sound J ρ h hc) hr⟩
     · contradiction
+  | .call _ _, S, F, Q, x, y, pa, h, _, _, _, _, _, _, _, _, _, _, _ => by simp [fcheck] at h
   | .fin, S, F, Q, x, y, pa, h, ρ, hF, hQ, hS, ox, oy, hx, hy, n, hn, hpa => by
     simp only [fcheck] at h
     have hx' := reduce_sound J ρ hF hx
@@ -1024,7 +1028,7 @@ theorem fcheck_sound (hp : C.base.priv = true → host.indirect = none) (hK : C.
         have := (D.m.inj d1).symm
         rw [this]; exact over_outside _ _ _ _
       · rw [← Tm.eq_of_beq e3, d3] at d3'; simpa using d3'
-      · rw [d2, d2']; exact sameG_sound C.base host e4
+      · rw [d2, d2']; exact sameG_sound C.base e4
     · rename_i k m j T g w m' g' w' h1 h2
       rw [h1] at hx'
       rw [h2] at hy'
@@ -1044,7 +1048,7 @@ theorem fcheck_sound (hp : C.base.priv = true → host.indirect = none) (hK : C.
         have := (D.m.inj d1).symm
         rw [this]; exact over_outside _ _ _ _
       · rw [← Tm.eq_of_beq e3, d3] at d3'; simpa using d3'
-      · have := sameG_sound C.base host (ρ := ρ) e4
+      · have := sameG_sound C.base (I := J) (ρ := ρ) e4
         rw [d2, d2']
         have e : vls J ρ (trapG C T g) = (vls J ρ g).set C.spi (vl J ρ T) := List.map_set
         rw [← e]; exact this

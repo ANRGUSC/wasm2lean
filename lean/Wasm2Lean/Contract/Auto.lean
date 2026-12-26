@@ -1179,6 +1179,24 @@ Terms with multiplications of two unknowns, divisions by an unknown, or long car
 large for the normal form: each intermediate value occurs many times in them.  Here every
 operation gets a name for its result, and `omega` sees the names with one equation each. -/
 
+/-- names for the expressions `es` in the target and in the facts, by their form alone -/
+def nameAll (g : MVarId) (es : Array (Expr × Name)) (facts : Array (Name × Expr × Expr)) : MetaM MVarId := g.withContext do
+  let t ← instantiateMVars (← g.getType)
+  let facts ← facts.mapM fun (n, ty, pf) => return (n, ← instantiateMVars ty, pf)
+  let T ← withLocalDeclsD (← es.mapM fun (e, n) => do let ty ← inferType e; return (n, fun _ => pure ty)) fun xs => do
+    let sub (e : Expr) : Expr := e.replace fun x => (es.findIdx? (·.1 == x)).map fun i => xs[i]!
+    let b := facts.foldr (fun (n, ty, _) b => mkForall n .default (sub ty) b) (sub t)
+    mkForallFVars xs b
+  let m ← mkFreshExprSyntheticOpaqueMVar T
+  g.assign (mkAppN m (es.map (·.1) ++ facts.map (·.2.2)))
+  return (← m.mvarId!.introN (es.size + facts.size) ((es.map (·.2)).toList ++ (facts.map (·.1)).toList)).2
+/-- replace `l` by `r` in the target, by its form alone -/
+def rwSyn (g : MVarId) (l r h : Expr) : MetaM MVarId := g.withContext do
+  let t ← instantiateMVars (← g.getType)
+  let f ← withLocalDeclD `x (← inferType l) fun x => mkLambdaFVars #[x] (t.replace fun e => if e == l then some x else none)
+  let new := f.beta #[r]
+  g.replaceTargetEq new (← mkExpectedTypeHint (← mkCongrArg f h) (← mkEq t new))
+
 /-- the innermost operation in `e` -/
 partial def innerOp? (e : Expr) : Option Expr :=
   let isOp (t : Expr) : Bool := match t.getAppFn with
@@ -1269,24 +1287,15 @@ partial def flatten (J : Job) (g : MVarId) (n : Nat) (k : MVarId → MetaM Bool)
           for n in cs do
             if c.isNone then if let some h ← byOmega (← mkEq v (mkNatLit n)) then c := some (mkNatLit n, ← mkEqTrans pf h)
           if let some (n, h) := c then
-            let r ← g.rewrite (← g.getType) (← mkExpectedTypeHint h (← mkEq e n))
-            if r.mvarIds.isEmpty then return ← flatten J (← g.replaceTargetEq r.eNew r.eqProof) (n0-1) k
-    -- facts first, then the name
-    let mut g := g
-    let mut ids := #[]
+            return ← flatten J (← rwSyn g e n h) (n0-1) k
+    -- facts and the name
     let mut facts := facts
     if let some w := w then
       let pf := mkApp2 (mkConst ``BitVec.isLt) (mkNatLit w) e.appArg!
       let ty ← mkAppM ``LT.lt #[e, mkNatLit (2 ^ w)]
       facts := facts.push (ty, ← mkExpectedTypeHint pf ty)
-    for (ty, pf) in facts do
-      let (f, g') ← (← g.assert `h ty pf).intro1P
-      ids := ids.push f
-      g := g'
-    let (_, g') ← g.withContext <| g.revert ids
-    let (_, g'') ← g'.withContext <| g'.generalize (#[{ expr := e, xName? := some `z }] ++ more.map fun q => { expr := q, xName? := some `q })
-    let (_, g3) ← g''.introN ids.size (ids.toList.map fun _ => `h)
-    flatten J g3 (n-1) k
+    let g ← nameAll g (#[(e, `z)] ++ more.map fun q => (q, `q)) (facts.map fun (ty, pf) => (`h, ty, pf))
+    flatten J g (n-1) k
   match e.getAppFnArgs with
   | (``b2n, _) =>
     let r ← opValue J e
@@ -1321,7 +1330,14 @@ partial def flatten (J : Job) (g : MVarId) (n : Nat) (k : MVarId → MetaM Bool)
           return true
       else do
         let r ← opValue J e
-        if r.expr == e then named g #[] (some w) else named g #[(← mkEq e r.expr, ← r.getProof)] (some w)
+        if r.expr == e then named g #[] (some w) else
+          let mut fs := #[(← mkEq e r.expr, ← r.getProof)]
+          -- the contract may have the two sides the other way round
+          for (f, l) in [(``HXor.hXor, ``Nat.xor_comm), (``HAnd.hAnd, ``Nat.and_comm), (``HOr.hOr, ``Nat.or_comm)] do
+            if let some t := r.expr.find? fun t => t.isAppOfArity f 6 && !t.hasLooseBVars && (lit? t.appArg!).isNone && (lit? t.appFn!.appArg!).isNone then
+              let p ← mkAppM l #[t.appFn!.appArg!, t.appArg!]
+              fs := fs.push (← inferType p, p)
+          named g fs (some w)
     | _ =>
       let r ← opValue J e
       if r.expr == e then named g #[] (some w) else named g #[(← mkEq e r.expr, ← r.getProof)] (some w)
@@ -1431,62 +1447,214 @@ def mkSum : List Expr → MetaM Expr
   | [a] => return a
   | a :: r => do mkAppM ``HAdd.hAdd #[a, ← mkAppM ``HMul.hMul #[mkNatLit 256, ← mkSum r]]
 
-/-- words of four and eight input bytes get names: carries do not depend on the bytes in them -/
-def nameWords (g : MVarId) : MetaM MVarId := g.withContext do
-  let mut ts := #[← instantiateMVars (← g.getType)]
-  for d in ← getLCtx do
-    if !d.isImplementationDetail && !d.type.isForall then ts := ts.push (← instantiateMVars d.type)
-  let sums ← IO.mkRef (#[] : Array (List Expr))
-  for t in ts do
-    t.forEach' fun e => do
-      if e.hasLooseBVars then return true
-      match byteSum? e with
-      | some l => if l.length ≥ 3 then sums.modify fun a => if a.contains l then a else a.push l
-                  return l.length < 3
-      | none => return true
-  let ss ← sums.get
-  let mut parts : Array (List Expr) := #[]
-  let mut eqs := #[]
+theorem split4 (a b c d T : Nat) : a + 256 * (b + 256 * (c + 256 * (d + 256 * T))) =
+    (a + 256 * (b + 256 * (c + 256 * d))) + 4294967296 * T := by omega
+theorem sum4_lt (a b c d : BitVec 8) : a.toNat + 256 * (b.toNat + 256 * (c.toNat + 256 * d.toNat)) < 4294967296 := by omega
+
+theorem byte_mod (b : BitVec 8) : b.toNat % 256 = b.toNat := by omega
+
+/-- the word of four bytes as the symbolic executor writes it -/
+abbrev raw4 (a b c d : BitVec 8) : Nat := a.toNat % 256 % 256 + 256 * (b.toNat % 256 % 256 + 256 * (c.toNat % 256 % 256 + 256 * (d.toNat % 256)))
+theorem raw4_eq (a b c d : BitVec 8) : a.toNat + 256 * (b.toNat + 256 * (c.toNat + 256 * d.toNat)) =
+    a.toNat % 256 % 256 + 256 * (b.toNat % 256 % 256 + 256 * (c.toNat % 256 % 256 + 256 * (d.toNat % 256))) := by omega
+theorem raw4_lt (a b c d : BitVec 8) :
+    a.toNat % 256 % 256 + 256 * (b.toNat % 256 % 256 + 256 * (c.toNat % 256 % 256 + 256 * (d.toNat % 256))) < 4294967296 := by omega
+theorem raw8_eq (a b c d : BitVec 8) (T : Nat) :
+    a.toNat % 256 % 256 + 256 * (b.toNat % 256 % 256 + 256 * (c.toNat % 256 % 256 + 256 * (d.toNat % 256 % 256 + 256 * T))) =
+    (a.toNat % 256 % 256 + 256 * (b.toNat % 256 % 256 + 256 * (c.toNat % 256 % 256 + 256 * (d.toNat % 256)))) + 4294967296 * T := by omega
+/-- the bytes of such a word -/
+partial def rawSum? (e : Expr) : Option (List Expr) :=
+  let md (e : Expr) : Option Expr := match e.getAppFnArgs with | (``HMod.hMod, #[_, _, _, _, a, m]) => if lit? m == some 256 then some a else none | _ => none
+  let byte (e : Expr) : Option Expr := match e.getAppFnArgs with
+    | (``BitVec.toNat, #[_, .app (.fvar b) i]) => if (lit? i).isSome then some (.app (.fvar b) i) else none
+    | _ => none
+  match (md e).bind byte with
+  | some b => some [b]
+  | none => match e.getAppFnArgs with
+    | (``HAdd.hAdd, #[_, _, _, _, a, r]) => do
+      let b ← ((md a).bind md).bind byte
+      let (``HMul.hMul, #[_, _, _, _, c, r]) := r.getAppFnArgs | none
+      unless lit? c == some 256 do none
+      return b :: (← rawSum? r)
+    | _ => none
+
+/-- names for the words of input bytes, before any operation gets one -/
+def nameRaw (g : MVarId) : MetaM MVarId := g.withContext do
+  let t ← instantiateMVars (← g.getType)
+  let sums ← IO.mkRef (#[] : Array (List Expr × Expr))
+  t.forEach' fun e => do
+    if e.hasLooseBVars then return true
+    match rawSum? e with
+    | some l => if l.length == 4 || l.length == 8 then sums.modify fun a => if a.any (·.1 == l) then a else a.push (l, e)
+                return !(l.length == 4 || l.length == 8)
+    | none => return true
   let mut g := g
-  let ctxHyps := (← getLCtx).foldl (init := #[]) fun a d => if d.isImplementationDetail || d.type.isForall then a else a.push d.fvarId
+  let mut parts : Array (List Expr) := #[]
+  for (l, e) in ← sums.get do
+    unless parts.contains (l.take 4) do parts := parts.push (l.take 4)
+    if l.length == 8 then
+      unless parts.contains (l.drop 4) do parts := parts.push (l.drop 4)
+      g ← g.withContext do
+        -- the last four bytes are a part of the sum
+        let mut T := e
+        for _ in [0:4] do T := T.appArg!.appArg!
+        let h := mkAppN (mkConst ``raw8_eq) ((l.take 4).toArray.push T)
+        let some (_, L, R) := (← instantiateMVars (← inferType h)).eq? | return g
+        unless L == e do return g
+        rwSyn g L R h
+  for l in parts do
+    g ← g.withContext do
+      let h1 := mkAppN (mkConst ``raw4_eq) l.toArray
+      let some (_, S, R) := (← instantiateMVars (← inferType h1)).eq? | return g
+      let hb := mkAppN (mkConst ``raw4_lt) l.toArray
+      nameAll g #[(R, `w)] #[(`hW, ← mkEq S R, h1), (`h, ← mkAppM ``LT.lt #[R, mkNatLit 4294967296], hb)]
+  return g
+
+/-- Words of four and eight input bytes get names: carries do not depend on the bytes in them.
+    The first time the equations `sum = name` are kept, for the words of the contract. -/
+def nameWords (g : MVarId) (first : Bool := false) : MetaM MVarId := g.withContext do
   -- `r + 256 * 0` at the end of a sum
   let mut s0 : SimpTheorems := {}
-  for n in [``Nat.mul_zero, ``Nat.add_zero] do s0 ← s0.addConst n
+  for n in [``Nat.mul_zero, ``Nat.add_zero, ``byte_mod] do s0 ← s0.addConst n
   let c0 ← Simp.mkContext (config := { failIfUnchanged := false }) (simpTheorems := #[s0]) (congrTheorems := ← getSimpCongrTheorems)
   let (some g0, _) ← simpTarget g c0 #[] | return g
-  g := g0
+  g0.withContext do
+  let mut g := g0
+  let t ← instantiateMVars (← g.getType)
+  let sums ← IO.mkRef (#[] : Array (List Expr))
+  t.forEach' fun e => do
+    if e.hasLooseBVars then return true
+    match byteSum? e with
+    | some l => if l.length == 4 || l.length == 8 then sums.modify fun a => if a.contains l then a else a.push l
+                return !(l.length == 4 || l.length == 8)
+    | none => return true
+  let ss ← sums.get
+  let known := (← getLCtx).foldl (init := #[]) fun a d => if d.userName.eraseMacroScopes == `hW then a.push d else a
+  if ss.isEmpty then return g
+  let mut parts : Array (List Expr) := #[]
+  let mut eqs := #[]
   for l in ss do
-    if l.length == 8 then
-      let a := l.take 4
-      let b := l.drop 4
-      for q in [a, b] do unless parts.contains q do parts := parts.push q
+    let a := l.take 4
+    let b := l.drop 4
+    unless parts.contains a do parts := parts.push a
+    unless b.isEmpty do
+      unless parts.contains b do parts := parts.push b
       let S ← mkSum l
       let A ← mkSum a
       let B ← mkSum b
-      if let some h ← byOmega (← mkEq S (← mkAppM ``HAdd.hAdd #[A, ← mkAppM ``HMul.hMul #[mkNatLit 4294967296, B]])) then eqs := eqs.push h
-    else unless parts.contains l do parts := parts.push l
-  if parts.isEmpty then return g
+      let eq ← mkEq S (← mkAppM ``HAdd.hAdd #[A, ← mkAppM ``HMul.hMul #[mkNatLit 4294967296, B]])
+      eqs := eqs.push (← mkExpectedTypeHint (mkAppN (mkConst ``split4) (a.toArray.push B)) eq)
   -- split the long sums
-  if !eqs.isEmpty then
+  unless eqs.isEmpty do
     let mut s : SimpTheorems := {}
     for h in eqs do s ← s.add (.stx (← mkFreshId) .missing) #[] h
     let c ← Simp.mkContext (config := { failIfUnchanged := false }) (simpTheorems := #[s]) (congrTheorems := ← getSimpCongrTheorems)
-    let ids ← ctxHyps.filterM fun f => do isProp (← f.getType)
-    let (r, _) ← simpGoal g c #[] (fvarIdsToSimp := ids)
-    let some (_, g') := r | return g
+    let (r, _) ← simpTarget g c #[]
+    let some g' := r | return g
     g := g'
-  -- names
   for l in parts do
     g ← g.withContext do
       let S ← mkSum l
-      let some hb ← byOmega (← mkAppM ``LT.lt #[S, mkNatLit (256 ^ l.length)]) | return g
-      let (_, g) ← (← g.assert `hw (← inferType hb) hb).intro1P
+      if let some d := known.find? fun d => (d.type.eq?.map (·.2.1)) == some S then
+        -- the name from the first time
+        let r ← g.rewrite (← g.getType) d.toExpr
+        return ← g.replaceTargetEq r.eNew r.eqProof
+      let hb := mkAppN (mkConst ``sum4_lt) (l.toArray.map (·.appArg!))
+      let (h, g) ← (← g.assert `hw (← mkAppM ``LT.lt #[S, mkNatLit 4294967296]) hb).intro1P
       g.withContext do
-        let ids ← (← getLCtx).foldlM (init := #[]) fun a d => do
-          if !d.isImplementationDetail && (d.type.find? (· == S)).isSome then return a.push d.fvarId else return a
-        let (fs, g) ← g.revert ids
-        let (_, g) ← g.withContext <| g.generalize #[{ expr := S, xName? := some `w }]
-        return (← g.introN fs.size (fs.toList.map fun _ => `h)).2
+        let (_, g) ← g.revert #[h]
+        let (fs, g) ← g.withContext <| g.generalize #[{ expr := S, xName? := some `w, hName? := if first then some `hW else none }]
+        let _ := fs
+        return (← g.intro `h).2
+  return g
+
+/-- `S` as a sum of words with powers of 2^32: (exponent, word) -/
+partial def wordSum? (e : Expr) (k : Nat := 0) : Option (List (Nat × Expr)) :=
+  match e with
+  | .fvar _ => some [(k, e)]
+  | _ => match e.getAppFnArgs with
+    | (``HAdd.hAdd, #[_, _, _, _, a, b]) => do return (← wordSum? a k) ++ (← wordSum? b k)
+    | (``HMul.hMul, #[_, _, _, _, a, b]) => do
+      let (c, r) ← (match lit? a, lit? b with | some c, _ => some (c, b) | _, some c => some (c, a) | _, _ => none)
+      if c == 4294967296 then wordSum? r (k+1) else if c == 18446744073709551616 then wordSum? r (k+2) else none
+    | _ => none
+
+/-- A product by a wide constant in the target is the sum of the products of its 32-bit digits, which
+    the code has computed.  After that the factors do not matter, only the products. -/
+def wideProducts (g : MVarId) : MetaM MVarId := g.withContext do
+  let mut prods : Array (Expr × Nat × Expr × FVarId) := #[]
+  for d in ← getLCtx do
+    if let some (_, z, v) := d.type.eq? then
+      if let (``HMul.hMul, #[_, _, _, _, a, b]) := v.getAppFnArgs then
+        if z.isFVar then
+          if let (some c, .fvar _) := (lit? b, a) then prods := prods.push (a, c, z, d.fvarId)
+          if let (some c, .fvar _) := (lit? a, b) then prods := prods.push (b, c, z, d.fvarId)
+  if prods.isEmpty then return g
+  let t ← instantiateMVars (← g.getType)
+  let found ← IO.mkRef (#[] : Array (Expr × Expr))
+  t.forEach' fun e => do
+    if e.hasLooseBVars then return true
+    let (``HMul.hMul, #[_, _, _, _, a, b]) := e.getAppFnArgs | return true
+    let some (K, S) := (match lit? a, lit? b with | some c, _ => some (c, b) | _, some c => some (c, a) | _, _ => none) | return true
+    if K < 65536 then return true
+    let some ws := wordSum? S | return true
+    let digits := (List.range 4).map fun j => (j, K / 4294967296 ^ j % 4294967296)
+    let mut terms : List Expr := []
+    for (i, w) in ws do
+      for (j, d) in digits do
+        if d != 0 then
+          let some (_, _, z, _) := prods.find? fun (w', c, _, _) => w' == w && c == d | return true
+          let zc ← mkAppM ``HMul.hMul #[mkNatLit (4294967296 ^ (i + j)), z]
+          terms := (if i + j == 0 then z else zc) :: terms
+    let t0 :: ts := terms | return true
+    let R ← ts.foldlM (fun a b => mkAppM ``HAdd.hAdd #[a, b]) t0
+    found.modify (·.push (e, R)); return false
+  let ids := prods.map (·.2.2.2)
+  let mut g := g
+  let fs ← found.get
+  if fs.isEmpty then return g
+  for (l, r) in fs do
+    let m ← mkFreshExprSyntheticOpaqueMVar (← mkEq l r)
+    let out := (← getLCtx).foldl (init := #[]) fun a d => if d.isImplementationDetail || ids.contains d.fvarId then a else a.push d.fvarId
+    let out ← out.filterM fun f => do isProp (← f.getType)
+    unless ← tryTac (← m.mvarId!.tryClearMany out) (← `(tactic| omega)) do return g
+    g ← rwSyn g l r (← instantiateMVars m)
+  g.tryClearMany ids
+
+theorem carry_eq {x y a c M : Nat} (hx : x < M) (hy : y < M) (ha : a = (x + y) % M) (hc : c = if a < x then 1 else 0) : x + y = a + M * c := by
+  have hM : 0 < M := by omega
+  subst ha
+  by_cases h : x + y < M
+  · rw [Nat.mod_eq_of_lt h] at hc ⊢; rw [if_neg (by omega)] at hc; subst hc; omega
+  · have e : (x + y) % M = x + y - M := by rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
+    rw [e] at hc ⊢; rw [if_pos (by omega)] at hc; subst hc; omega
+
+/-- `c = if a < x then 1 else 0` after `a = (x + y) % M` is the carry of the addition -/
+def carries (g : MVarId) : MetaM MVarId := g.withContext do
+  let mut g := g
+  let l ← getLCtx
+  let eqs := l.foldl (init := #[]) fun a d => if d.isImplementationDetail then a else match d.type.eq? with
+    | some (_, z, v) => if z.isFVar then a.push (z, v, d.fvarId) else a
+    | none => a
+  for (_, v, hc) in eqs do
+    let (``ite, #[_, p, _, one, zero]) := v.getAppFnArgs | continue
+    unless lit? one == some 1 && lit? zero == some 0 do continue
+    let (``LT.lt, #[_, _, a, x]) := p.getAppFnArgs | continue
+    let some (_, w, ha) := eqs.find? fun (z, _, _) => z == a | continue
+    let (``HMod.hMod, #[_, _, _, _, s, M]) := w.getAppFnArgs | continue
+    let (``HAdd.hAdd, #[_, _, _, _, x1, y1]) := s.getAppFnArgs | continue
+    let r ← g.withContext <| safe do
+      let (y, hs) ← (if x1 == x then return (y1, .fvar ha) else do
+        unless y1 == x do throwError "no carry"
+        let e ← mkEq a (← mkAppM ``HMod.hMod #[← mkAppM ``HAdd.hAdd #[y1, x1], M])
+        let f := mkLambda `s .default (mkConst ``Nat) (← mkAppM ``HMod.hMod #[.bvar 0, M])
+        return (x1, ← mkExpectedTypeHint (← mkEqTrans (.fvar ha) (← mkCongrArg f (← mkAppM ``Nat.add_comm #[x1, y1]))) e))
+      let some hx ← byOmega (← mkAppM ``LT.lt #[x, M]) | return none
+      let some hy ← byOmega (← mkAppM ``LT.lt #[y, M]) | return none
+      let pf ← mkAppM ``carry_eq #[hx, hy, hs, .fvar hc]
+      let (_, g') ← (← g.assert `h (← inferType pf) pf).intro1P
+      return some (← g'.tryClearMany #[hc, ha])
+    if let some g' := r then g := g'
   return g
 
 /-- The postcondition after `flatten`: element by element, by `omega` with all equations. -/
@@ -1535,10 +1703,19 @@ partial def flatGoal (J : Job) (g : MVarId) (n : Nat) : MetaM Bool := g.withCont
 where
   atom (g : MVarId) : MetaM Bool := do
     let st ← saveState
+    -- numbers of the contract computed
+    let t ← g.withContext <| instantiateMVars (← g.getType)
+    let r ← g.withContext <| safe do
+      let some (ty, a, b) := t.eq? | return none
+      unless ty.isConstOf ``Nat do return none
+      return some (← g.replaceTargetDefEq (← mkEq (foldLits (← evalN 200 (foldLits (← dropMD a)))) (foldLits (← evalN 200 (foldLits (← dropMD b))))))
+    let g := r.getD g
+    let g ← nameWords g
+    let st1 ← saveState
     let t ← g.withContext <| instantiateMVars (← g.getType)
     let hard := (t.find? fun e => e.isConstOf ``BitVec.toInt || e.isConstOf ``Int || e.isConstOf ``bin32 || e.isConstOf ``bin64 || e.isConstOf ``Int.bmod).isSome
     unless hard do if ← tryTac g (← `(tactic| omega)) then return true
-    st.restore
+    st1.restore
     let some g' ← (do
       let (c, ps) ← simpCtx J (normLemmas ++ #[``ite_mod, ``ite_div, ``toInt32, ``toInt64, ``bmod32, ``bmod64, ``Int.shiftRight_eq_div_pow, ``Nat.shiftRight_eq_div_pow]) (J.unf ++ (← #[``sg32, ``sg64, `CC2Lean.le, `CC2Lean.bytes, `CC2Lean.slice, `CC2Lean.splice].filterM fun n => return (← getEnv).contains n))
       let mut c := c
@@ -1577,9 +1754,10 @@ where
         | some c => if c == 1 then peel u k fuel else if c == 256 ^ (Nat.log2 c / 8) && c ≤ 72057594037927936 then peel u (k + Nat.log2 c / 8) fuel else (e, k)
         | none => (e, k)
       | _, _ => (e, k)
-    match e.getAppFnArgs with
-    | (``HMod.hMod, #[_, _, _, _, u, m]) => if lit? m == some 256 then some (peel u 0 20) else none
-    | _ => none
+    let rec top (e : Expr) (fuel : Nat) : Option Expr := match fuel, e.getAppFnArgs with
+      | fuel+1, (``HMod.hMod, #[_, _, _, _, u, m]) => if lit? m == some 256 then some ((top u fuel).getD u) else none
+      | _, _ => none
+    (top e 4).map fun u => peel u 0 20
   /-- two bytes that are the same digit of two words: the words are proved equal, once for all digits -/
   byWords (x y : Expr) (words : IO.Ref (Array (Expr × Expr × Option Expr))) : MetaM (Option Expr) := safe do
     unless (← inferType x) == b8T do return none
@@ -1592,7 +1770,7 @@ where
       | none => do
         let h? ← J.timed "word" <| safe do
           let m ← mkFreshExprSyntheticOpaqueMVar (← mkEq E F)
-          let g ← nameWords m.mvarId!
+          let g ← carries (← wideProducts (← nameWords m.mvarId!))
           if ← tryTac g (← `(tactic| omega)) then return some (← instantiateMVars m)
           if ← cases g 6 then return some (← instantiateMVars m)
           return none
@@ -1640,6 +1818,8 @@ def flatLeaf (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
   let c ← Simp.mkContext (config := { failIfUnchanged := false }) (simpTheorems := #[s]) (congrTheorems := ← getSimpCongrTheorems)
   let ids ← g.withContext do return (← getLCtx).foldl (init := #[]) fun a d => if !d.isImplementationDetail && (d.type.find? fun e => e.isConstOf ``Int.bmod).isSome then a.push d.fvarId else a
   let (some (_, g), _) ← simpGoal g c #[← Simp.getSimprocs] (simplifyTarget := false) (fvarIdsToSimp := ids) | return true
+  let g ← nameRaw g
+  J.log "named"
   flatten J g 80 fun g => do
     let (_, g) ← g.introN hs'.size (hs'.toList.map fun _ => `hpc)
     let some g ← normalize g false (fun d => d.userName.eraseMacroScopes == `hpc) | return true

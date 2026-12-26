@@ -416,10 +416,11 @@ def renameAt (m : Mem) (s : State) (ofd opath on nfd npath nn : Nat) : Except Na
     followed only when a slash comes after it; the flag that asks for more is refused. -/
 def linkAt (m : Mem) (s : State) (ofd flags opath on nfd npath nn : Nat) : Except Nat State :=
   if flags.testBit 0 then .error EINVAL else
-  match locate m s ofd opath on id, locate m s nfd npath nn (fun _ => false) with
-  | .error e, _ => .error e
-  | _, .error e => .error e
-  | .ok p, .ok q =>
+  match locate m s ofd opath on (fun _ => false), locate m s nfd npath nn (fun _ => false), locate m s ofd opath on id with
+  | .error e, _, _ => .error e
+  | _, .error e, _ => .error e
+  | _, _, .error e => .error e
+  | _, .ok q, .ok p =>
     if onFile s p then .error ENOTDIR else
     match look s p.path, look s q.path with
     | .none, _ => .error ENOENT

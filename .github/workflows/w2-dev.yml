@@ -52,12 +52,8 @@ jobs:
         if: always()
         run: |
           export WASM_TOOLS=$PWD/tools/wasm-tools/wasm-tools WASMTIME=$PWD/tools/wasmtime/wasmtime
-          mkdir -p pd && (cd pd && $WASMTIME run --dir .::/ ../probe.wasm) || true
-          echo "== model"; mkdir -p pm && lean/.lake/build/bin/w2lwasi --dir pm probe.wasm || true
-          timeout 400 python3 -u bench/wasi_fuzz.py --programs 1500 --show 12 || true
-          timeout 200 python3 -u bench/wasi_fuzz.py --programs 100 --seed 7 --calls 12 --show 0 || true
+          for s in 1 2 3; do timeout 300 python3 -u bench/wasi_fuzz.py --programs 1500 --seed $s --show 6 | cut -c1-600 || true; done
           python3 bench/regress.py --name dev --steps trap-store,wasi-suite || true
-          grep FAIL -r bench/results/dev-regression/work/*.log
           python3 - <<'PY'
           import json
           r = json.load(open('bench/results/dev-wasi-suite/results.json'))
@@ -66,3 +62,47 @@ jobs:
                   if not it['diff'] or not it['expect']['model']:
                       print('MISS', m['id'], it['status'], it['code'], it['expect'], 'refs_agree', it['refs_agree'], it.get('why', '')[:200])
           PY
+  tracks:
+    needs: lean
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        track: [wasi, rustwasi, multi]
+        model: [full, base]
+        exclude: [{track: multi, model: base}]
+    env:
+      RUSTUP_TOOLCHAIN: 1.97.0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: |
+          curl -sSfL --retry 5 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/e.sh && sh /tmp/e.sh -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: w2dev-${{ github.sha }}
+      - name: Tools
+        run: |
+          (cd lean && lake build Wasm2Lean w2lwasi w2llink w2lspec w2lrun | tail -3)
+          (cd tools && npm ci)
+          sudo apt-get update -q; sudo apt-get install -y -q clang-18 lld-18; echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH"
+          rustup toolchain install 1.97.0 --profile minimal --target wasm32-unknown-unknown,wasm32-wasip1
+          sh tools/fetch_ci_tools.sh
+          curl -fsSL --retry 5 https://github.com/WebAssembly/wabt/releases/download/1.0.37/wabt-1.0.37-ubuntu-20.04.tar.gz -o /tmp/wabt.tgz
+          mkdir -p /tmp/wabt && tar xzf /tmp/wabt.tgz --strip-components=1 -C /tmp/wabt && echo /tmp/wabt/bin >> "$GITHUB_PATH"
+          python3 -m pip install -q ziglang==0.14.1
+      - name: Run
+        run: |
+          export WASM_TOOLS=$PWD/tools/wasm-tools/wasm-tools WASMTIME=$PWD/tools/wasmtime/wasmtime
+          B=; [ ${{ matrix.model }} = base ] && B=--base
+          case ${{ matrix.track }} in
+            wasi) sh tools/fetch_wasi_tools.sh; python3 bench/tracks/wasi/build.py | tail -3; python3 -u bench/wasi.py eval --split dev --no-lift $B --name t -j 4 | tail -40 ;;
+            rustwasi) python3 bench/tracks/rustwasi/build.py | tail -3; python3 -u bench/wasi.py eval --track rustwasi --split dev --no-lift $B --name t -j 4 | tail -40 ;;
+            multi) sh tools/fetch_wasi_tools.sh; python3 bench/tracks/multi/build.py | tail -3; python3 -u bench/link.py eval --split dev --name t -j 2 | tail -40 ;;
+          esac

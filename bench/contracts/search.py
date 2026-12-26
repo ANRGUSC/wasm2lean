@@ -13,6 +13,6 @@ for i in a.ids or sorted(os.listdir(os.path.join(a.cohort, 'contracts', 'dev')))
     r = counterexample.find(os.path.abspath(os.path.join(a.wasm, i + '.wasm')), os.path.abspath(os.path.join(a.cohort, 'contracts', 'dev', i)),
                             os.path.abspath(os.path.join(a.cohort, 'kit', 'lean', 'CC2Lean.lean')), os.path.abspath(os.path.join(a.out, i)), a.t, a.n)
     rows.append(r)
-    print(i, json.dumps(r)[:900], flush=True)
+    print(i, json.dumps(r), flush=True)
 if a.json:
     json.dump(rows, open(a.json, 'w'), indent=1)

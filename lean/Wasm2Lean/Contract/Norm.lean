@@ -154,6 +154,14 @@ theorem msk32 (x : Nat) : x &&& 4294967295 = x % 4294967296 := Nat.and_two_pow_s
 
 /-! ### for the driver -/
 
+/-- evaluating this brings the whole spine of a list to light in one step -/
+def rev2 {α : Type} : List α → List α → List α
+  | [], acc => acc
+  | x :: r, acc => rev2 r (x :: acc)
+
+theorem bv_eq {w : Nat} {x y : BitVec w} (h : x.toNat = y.toNat) : x = y := BitVec.eq_of_toNat_eq h
+
+
 theorem cons_eq {α : Type} {x y : α} {r q : List α} (h : x = y) (h' : r = q) : x :: r = y :: q := by rw [h, h']
 
 

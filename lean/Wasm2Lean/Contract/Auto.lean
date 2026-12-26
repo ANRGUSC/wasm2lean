@@ -131,6 +131,14 @@ def simpCtx (_ : Job) (extra : Array Name) (unf : Array Name) : MetaM (Simp.Cont
   let c ← Simp.mkContext (config := { failIfUnchanged := false, maxSteps := 2000000 }) (simpTheorems := #[s]) (congrTheorems := ← getSimpCongrTheorems)
   return (c, #[← Simp.getSimprocs])
 
+/-- note the time of a slow step -/
+def Job.timed {α} (J : Job) (what : String) (x : MetaM α) : MetaM α := do
+  let t0 ← IO.monoMsNow
+  let r ← x
+  let t1 ← IO.monoMsNow
+  if t1 - t0 > 200 then J.log m!"time {what} {t1-t0} ms"
+  return r
+
 /-- `none` and the old state if `x` fails -/
 def safe {α} (x : MetaM (Option α)) : MetaM (Option α) := do
   let st ← saveState
@@ -670,6 +678,83 @@ where
     arithG J g (depth-1)
 end
 
+mutual
+/-- a number with the definitions of the contract computed away, equal by computation -/
+partial def evalN (fuel : Nat) (e : Expr) : MetaM Expr := do
+  if fuel == 0 then return e
+  if (lit? e).isSome then return e
+  let go := evalN (fuel-1)
+  match e.getAppFnArgs with
+  | (``HAdd.hAdd, #[t, u, v, i, a, b]) => return mkApp6 e.getAppFn t u v i (← go a) (← go b)
+  | (``HMul.hMul, #[t, u, v, i, a, b]) => return mkApp6 e.getAppFn t u v i (← go a) (← go b)
+  | (``HSub.hSub, #[t, u, v, i, a, b]) => return mkApp6 e.getAppFn t u v i (← go a) (← go b)
+  | (``HDiv.hDiv, #[t, u, v, i, a, b]) => return mkApp6 e.getAppFn t u v i (← go a) (← go b)
+  | (``HMod.hMod, #[t, u, v, i, a, b]) => return mkApp6 e.getAppFn t u v i (← go a) (← go b)
+  | (``BitVec.toNat, #[_, v]) => bvN (fuel-1) v
+  | (``ite, _) | (``HPow.hPow, _) => return e
+  | (n, args) =>
+    if n == Name.anonymous then return e
+    let args ← args.mapM fun a => do
+      if a.isApp && (a.getAppFn.isConst) then
+        let t ← inferType a
+        if t.isAppOf ``List || t.isConstOf ``Bs then return ← kwhnf a
+      return a
+    let e' := mkAppN e.getAppFn args
+    match ← unfoldDefinition? e' with
+    | some e'' => go e''.headBeta
+    | none => return e
+/-- the number of a bit vector -/
+partial def bvN (fuel : Nat) (v : Expr) : MetaM Expr := do
+  let w ← inferType v
+  let wE := w.getAppArgs.getD 0 (mkNatLit 8)
+  let dflt := mkApp2 (mkConst ``BitVec.toNat) wE v
+  if fuel == 0 then return dflt
+  match v.getAppFnArgs with
+  | (``BitVec.ofNat, #[w, a]) =>
+    let some n := lit? w | return dflt
+    match lit? a with
+    | some a => return mkNatLit (a % 2 ^ n)
+    | none => mkAppM ``HMod.hMod #[← evalN fuel a, mkNatLit (2 ^ n)]
+  | (``OfNat.ofNat, #[_, a, _]) => return (lit? a).elim dflt mkNatLit
+  | _ => return dflt
+end
+
+/-- the literal of a sum of literals -/
+partial def natVal? (e : Expr) : Option Nat :=
+  match lit? e with
+  | some n => some n
+  | none => match e.getAppFnArgs with
+    | (``Nat.add, #[a, b]) => do return (← natVal? a) + (← natVal? b)
+    | (``HAdd.hAdd, #[_, _, _, _, a, b]) => do return (← natVal? a) + (← natVal? b)
+    | (``Nat.succ, #[a]) => do return (← natVal? a) + 1
+    | _ => none
+def foldLits (e : Expr) : Expr := e.replace fun t =>
+  if t.isApp && !t.hasFVar && !t.hasLooseBVars && (lit? t).isNone then (natVal? t).map mkNatLit else none
+
+/-- two bytes, by `omega` on their numbers with the hypotheses about the same inputs -/
+def fastByte (J : Job) (x y : Expr) : MetaM (Option Expr) := do
+  let st ← saveState
+  try
+    let a := foldLits (← bvN 40 (foldLits x))
+    let b := foldLits (← bvN 40 (foldLits y))
+    let p := mkApp3 (mkConst ``Eq [1]) (mkConst ``Nat) a b
+    if p.hasMVar then return none
+    let g ← mkFreshExprSyntheticOpaqueMVar p
+    let fs := (collectFVars {} p).fvarSet
+    let mut out := #[]
+    for d in ← getLCtx do
+      if d.isImplementationDetail then continue
+      let t ← instantiateMVars d.type
+      if ← isProp t then
+        if t.isForall || !(t.find? fun | .fvar f => fs.contains f | _ => false).isSome then out := out.push d.fvarId
+    let g' ← g.mvarId!.tryClearMany out
+    if ← tryTac g' (← `(tactic| omega)) then
+      let wE := (← inferType x).getAppArgs.getD 0 (mkNatLit 8)
+      let q := mkApp3 (mkConst ``Eq [1]) (mkConst ``Nat) (mkApp2 (mkConst ``BitVec.toNat) wE x) (mkApp2 (mkConst ``BitVec.toNat) wE y)
+      return some (mkApp4 (mkConst ``bv_eq) wE x y (← mkExpectedTypeHint (← instantiateMVars g) q))
+    st.restore; J.log m!"fast: {p}"; return none
+  catch e => st.restore; J.log m!"fast: {e.toMessageData}"; return none
+
 partial def closeAtom (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
   let t ← instantiateMVars (← g.getType)
   if t.isConstOf ``True then g.assign (mkConst ``True.intro); return true
@@ -681,13 +766,31 @@ partial def closeAtom (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
       let mut b := b
       let mut pfs : Array (Expr × Expr × Expr × Expr × Expr) := #[]
       let nilT := mkApp (mkConst ``List.nil [0]) e
+      -- the whole spines at once, if nothing is in the way
+      let spine (l : Expr) : MetaM (Option Expr) := do
+        let r ← kwhnf (mkApp3 (mkConst ``rev2) e l nilT)
+        match ← listElems r with
+        | some es => return some (listE e es.toList.reverse)
+        | none => return none
+      if let some a' ← spine a then if let some b' ← spine b then
+        a := foldLits a'
+        b := foldLits b'
+      let mut tw : Nat := 0
+      let mut tf : Nat := 0
+      let mut nf : Nat := 0
       while true do
-        a ← kwhnf a
-        b ← kwhnf b
+        let t0 ← IO.monoMsNow
+        unless a.isAppOf ``List.cons || a.isAppOf ``List.nil do a ← kwhnf a
+        unless b.isAppOf ``List.cons || b.isAppOf ``List.nil do b ← kwhnf b
+        tw := tw + ((← IO.monoMsNow) - t0)
         match a.getAppFnArgs, b.getAppFnArgs with
         | (``List.cons, #[_, x, r]), (``List.cons, #[_, y, q]) =>
           if ← quickEq x y then
             pfs := pfs.push (x, y, r, q, mkApp2 (mkConst ``Eq.refl [1]) e x)
+          else if let some h ← (if e == b8T || e.isAppOf ``BitVec then fastByte J x y else pure none) then
+            nf := nf + 1
+            tf := tf + ((← IO.monoMsNow) - t0)
+            pfs := pfs.push (x, y, r, q, h)
           else
             let g1 ← mkFreshExprSyntheticOpaqueMVar (mkApp3 (mkConst ``Eq [1]) e x y)
             unless ← arith g1.mvarId! do throwError "element"
@@ -703,6 +806,7 @@ partial def closeAtom (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
       for (x, y, r, q, h) in pfs.reverse do
         pf := mkAppN (mkConst ``cons_eq) #[e, x, y, r, q, h, pf]
       let _ := nilT
+      if tw + tf > 100 then J.log m!"list: whnf {tw} ms, {nf} fast bytes {tf} ms of {pfs.size}"
       g.assign pf
       return true
     else arith g
@@ -760,14 +864,14 @@ def absurdT (J : Job) (g : MVarId) : MetaM Bool := do
 
 def leaf (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
   -- conditions of the path as arithmetic
-  let some g ← normalize g true (fun d => d.userName.eraseMacroScopes == `hpc) | return true
-  let some g ← simpHyps J g (fun d _ => return d.userName.eraseMacroScopes == `hpc) normLemmas #[] | return true
+  let some g ← J.timed "normalize" <| normalize g true (fun d => d.userName.eraseMacroScopes == `hpc) | return true
+  let some g ← J.timed "simpHyps" <| simpHyps J g (fun d _ => return d.userName.eraseMacroScopes == `hpc) normLemmas #[] | return true
   let (c, ps) ← simpCtx J (#[``Bool.and_eq_true, ``beq_iff_eq]) (J.unf.filter fun n => n.getString! == "contract" || n.getString! == "post")
-  let (r, _) ← simpTarget g c ps
+  let (r, _) ← J.timed "simpTarget" <| simpTarget g c ps
   let some g := r | return true
-  let some g ← condNorm J g | return true
+  let some g ← J.timed "condNorm" <| condNorm J g | return true
   let st ← saveState
-  if ← splitGoal J g 12 then return true
+  if ← J.timed "splitGoal" <| splitGoal J g 12 then return true
   st.restore
   if ← absurdT J g then return true
   return false
@@ -869,7 +973,7 @@ def finish (J : Job) (g : MVarId) (L : Lay) (tree : Tree Out) : MetaM Unit := g.
   let d := tree.dec
   let treeC ← addDefn (nm "tree") (mkApp (mkConst ``Tree) (mkConst ``Out)) (treeE tree)
   let runE := mkAppN (mkConst ``runC) #[cfg, toExpr J.pk, toExpr J.fuel, toExpr J.f, toExpr d]
-  let runT ← addThm (nm "run") (mkBTrue (mkApp2 (mkConst ``Tree.same) runE treeC)) eqReflB
+  let runT ← J.timed "kernel run" <| addThm (nm "run") (mkBTrue (mkApp2 (mkConst ``Tree.same) runE treeC)) eqReflB
   let hrun := mkApp3 (mkConst ``Tree.same_eq) runE treeC runT
   -- typing of the scalars
   let mut hty := mkConst ``True.intro
@@ -948,7 +1052,7 @@ def finish (J : Job) (g : MVarId) (L : Lay) (tree : Tree Out) : MetaM Unit := g.
   let ord := (lctx.foldl (init := #[]) fun a d => if need.contains d.fvarId then a.push d.toExpr else a)
   let T' ← mkForallFVars ord stmt
   let P' ← mkLambdaFVars ord pf
-  let c ← addThm (nm "case") T' P'
+  let c ← J.timed "kernel case" <| addThm (nm "case") T' P'
   g.assign (mkAppN (mkConst ``Res.mono) #[J.mE, toExpr J.f, toExpr J.hb, toExpr own, V.own, toExpr J.pk, toExpr J.ret, J.post, xsE, rsE, eqReflB, mkAppN c ord])
 
 /-! ### splitting into cases -/
@@ -1065,7 +1169,7 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
         if let .byte b' i := key then if b' == b then rng := (bvar (k+1) i, bd.lo, bd.hi.getD 255) :: rng
   let L : Lay := ⟨J.hb, lens.toList, romOf J.m, fix⟩
   let C : Cfg := ⟨J.m, L, J.sel, feas { rng := rng, maxBr := J.maxBr }⟩
-  let tree := runC C J.pk J.fuel J.f (.auto 0 [])
+  let tree ← J.timed "search" (do let t := runC C J.pk J.fuel J.f (.auto 0 []); if t.leaves == 0 then { J.log "no path" }; return t)
   let bads := tree.bads.filter fun (n, _) => !(n == 4 || n == 11)
   let isFix i := (look fix i).isSome
   let ws := (bads.flatMap fun (n, t) => wants isFix n t).filter fun w => !rem.contains w

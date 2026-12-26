@@ -130,12 +130,20 @@ def main(argv):
     ap.add_argument('-d', '--dir', help='where to write the Lean files')
     ap.add_argument('--timeout', type=int, default=300)
     ap.add_argument('--report')
+    ap.add_argument('--no-search', action='store_true', help='do not look for a counterexample when the proof fails')
     ap.add_argument('-v', '--verbose', action='store_true')
     a = ap.parse_args(argv)
     cdir = os.path.abspath(a.contract)
     kit = a.kit or os.path.join(cdir, '..', '..', '..', 'kit', 'lean', 'CC2Lean.lean')
     out = os.path.abspath(a.dir or 'proof-' + os.path.basename(cdir))
     row = prove(a.wasm, cdir, os.path.abspath(kit), out, a.timeout, a.verbose)
+    if row['label'] != 'unconditional' and row['label'] != 'unsupported' and not a.no_search:
+        from . import counterexample
+        r = counterexample.find(a.wasm, cdir, os.path.abspath(kit), os.path.join(out, 'search'), a.timeout)
+        if r and r['label'] == 'contradicted':
+            row = dict(row, **r)
+        elif r:
+            row['search'] = {k: r.get(k) for k in ('tested', 'intended', 'cause')}
     print(json.dumps(row, indent=1))
     if a.report:
         json.dump(row, open(a.report, 'w'), indent=1)

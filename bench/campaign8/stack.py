@@ -19,6 +19,48 @@ def top():
     return t.node(('top',), 0, t.nil())
 
 
+def huge(m):
+    return t.inb(m, t.cst(W, 0), TOP32 + 1)
+
+
+def nrm(F, m, a, off, sz):
+    """the same address, written with the lowest base for which the facts say that the access is in range"""
+    m0, need, b, c = t.base(m), off + sz, a, 0
+    if S.known(F, huge(m)) is not False:
+        return t.place(a, off)
+    for u, v in F:
+        if v and u.h == ('inb',) and u.kids[0] is m0:
+            d = t.num(W, t.sub(W, a, u.kids[1]))
+            if d is not None and c < d and d + need <= u.n:
+                b, c = u.kids[1], d
+    return t.place(b, off + c)
+
+
+def less(a, off, b, n):
+    x, y = t.num(W, a), t.num(W, b)
+    return x + off < y + n if x is not None and y is not None else off < n
+
+
+def insert(op, off, a, v, m):
+    """store, with stores that cannot meet in one order, and none twice to the same place"""
+    if m.h[0] == 'sto':
+        f, b, u = m.kids
+        if m.h[1] == op and b is a and m.n == off:
+            return t.node(m.h, off, f, a, t.cut(op, v))
+        if t.apart(a, off, t.SSZ[op], b, m.n, t.SSZ[m.h[1]]) and less(a, off, b, m.n):
+            return t.node(m.h, m.n, insert(op, off, a, v, f), b, u)
+    return t.node(('sto', op), off, m, a, t.cut(op, v))
+
+
+def terms_of(o):
+    """the terms of an outcome"""
+    if o[0] == 'next':
+        return X.slots(o[1])
+    if o[0] == 'fork':
+        return [o[1]]
+    return [v for z in o[1:] for v in (z if isinstance(z, tuple) else (z,))] if o[0] in ('ok', 'trap') else []
+
+
 def listed(l):
     z = t.nil()
     for x in reversed(l):
@@ -61,7 +103,7 @@ class StackProver(FrameProver):
     def entry_facts(self):
         m, a = (t.leaf(('vmem',), n) for n in (1000, 1002))
         F = ((t.inb(m, t.cst(W, 0), self.min), True),) if self.min else ()
-        return ((t.inb(m, top(), 0), True), (t.inb(a, top(), 0), True)) + F
+        return ((huge(m), False), (t.inb(m, top(), 0), True), (t.inb(a, top(), 0), True)) + F
 
     def enter(self, M, f, gs, i, s, lay, base):
         x = X.Prover.start(self, M, f, put(gs, i, s))
@@ -110,7 +152,7 @@ class StackProver(FrameProver):
         return F, self.step_a(F, c.a), y
 
     def always(self, c):
-        return [(t.inb(k, top(), 0), True) for k in dict.fromkeys((c.a.mem.kids[0], c.a.mem.kids[1], c.b.mem.kids[1]))]
+        return [(huge(c.a.mem), False)] + [(t.inb(k, top(), 0), True) for k in dict.fromkeys((c.a.mem.kids[0], c.a.mem.kids[1], c.b.mem.kids[1]))]
 
     # ---- steps
 
@@ -139,9 +181,10 @@ class StackProver(FrameProver):
             if store:
                 return F, go(stk[2:], m, self.fill(side, op, d, f, fp, stk[0]))
             return F, go((t.load(op, self.K - d, fp, f),) + stk[1:], m, f)
-        r = go(stk[2:], t.store(op, off, m, a, stk[0]), f) if store else go((t.load(op, off, a, m),) + stk[1:], m, f)
+        b, o = nrm(F, m, a, off, sz)
+        r = go(stk[2:], insert(op, o, b, stk[0], m), f) if store else go((t.load(op, o, b, m),) + stk[1:], m, f)
         self.others[side].add(site)
-        return F, ('fork', t.inb(m, a, off + sz), r, ('trap', s.mem, s.gs, s.w))
+        return F, ('fork', t.inb(m, b, o + sz), r, ('trap', s.mem, s.gs, s.w))
 
     def fill(self, side, op, d, f, fp, v):
         n = len(self.lay[side])
@@ -246,7 +289,7 @@ class StackProver(FrameProver):
             return ('next', S.St(fr, x.up, mem, put(tuple(t.inst(th, v, {}) for v in tmpl), i, y), w))
         if self.pairs.get((f, g), 0) == 0:
             self.need.append((f, g))
-        F = ((t.inb(ma, top(), 0), True), (t.inb(mb, top(), 0), True)) + F
+        F = ((huge(ma), False), (t.inb(ma, top(), 0), True), (t.inb(mb, top(), 0), True)) + F
         q = self.explore(F, after(a, self.ga, 0, sp, t.node(('os',), self.K, ma, r1, s)),
                          after(b, self.gb, self.spj, tp, t.node(('os',), self.K, ma, r2, s2)), sa, sb)
         return ('call', (f, g), q)
@@ -259,6 +302,15 @@ class StackProver(FrameProver):
     def explore(self, F, x, y, sa, sb):
         if X.time.time() > self.deadline:
             raise Budget('budget')
+        for z, b in F:
+            e = X.solve(z, b, True) if b and z.h[0] == 'rel' and z.h[2] == 'eq' else None
+            if e and e[0].h[0] == 'var' and any(X.within(e[0], v) for s in (x, y) for v in terms_of(s)):
+                memo = {}
+                G = [(t.repl(*e, u, memo), c) for u, c in F]
+                if any(u.h[0] == 'con' and (u.n != 0) != c for u, c in G):
+                    return ('eq', *e, ('abs',))
+                G = tuple(f for u, c in G if u.h[0] != 'con' for f in S.assume(u, c, ()))
+                return ('eq', *e, self.explore(G, X.substitute(x, e, memo), X.substitute(y, e, memo), sa, sb))
         n, F, y = self.settle2(F, y, 'b')
         if n:
             return ('b', n, self.explore(F, x, y, sa, sb))
@@ -325,20 +377,22 @@ class StackProver(FrameProver):
                 return r
             return self.arrive(F, x[1], y[1])
         if x[0] == 'next' or y[0] == 'next':
-            if (sa if x[0] == 'next' else sb)[1] > 8:
+            if S.absurd(F):
+                return ('abs',)
+            if (sa if x[0] == 'next' else sb)[1] > 40:
                 raise Fail('one side loops alone')
             if x[0] == 'next':
                 return ('a', 1, self.explore(F, self.step_a(F, x[1]), y, (sa[0], sa[1] + 1), sb))
             F, y = self.step_b(F, y[1])
             return ('b', 1, self.explore(F, x, y, sa, (sb[0], sb[1] + 1)))
         if x[0] != y[0]:
-            raise Fail('one side traps')
+            return self.stuck(F, 'one side traps')
         k = 1 if x[0] == 'trap' else 2
         if x[0] == 'ok' and any(p is not q for p, q in zip(x[1], y[1])):
             r = self.choose(F, x, y, sa, sb, [v for p, q in zip(x[1], y[1]) if p is not q for v in (p, q)])
             if r:
                 return r
-            raise Fail('result')
+            return self.stuck(F, 'result')
         if x[k].h != ('os',) or y[k].h != ('os',) or x[k].kids[0] is not y[k].kids[0]:
             raise Fail('memory')
         if x[k + 2] is not y[k + 2]:

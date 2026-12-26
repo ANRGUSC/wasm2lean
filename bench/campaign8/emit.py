@@ -236,10 +236,11 @@ def stack_theorem(P, order, cuts, A, B, name, label):
         out.append("""theorem agree {σ : Type} (host : Host σ) (l r : Nat) (args : List Value) (st : Store σ)%s
     (typed : args.map tyOf = %s) (globals : st.globals.map tyOf = %s)
     (sp : BitVec 32) (pointer : st.globals[0]? = some (.i32 sp))%s (inside : sp.toNat ≤ st.mem.size)
+    (small : st.mem.size ≤ 4294967296)
 %s    %s :
     %s :=
   %s (TCert.outside cert host %s ok %s rfl rfl rfl rfl rfl rfl rfl (ft := %s) krfl%% args typed (by decide) st globals sp pointer
-    %s %s inside separate separate' %s %s l r left right)""" % (
+    %s %s inside small separate separate' %s %s l r left right)""" % (
             own, types(ps), types(P.A.gts), room, prem, runs, claim, end, types(P.A.gts), hp, ty, lo, le, r1, r2))
     else:
         if P.min < P.sa.n:
@@ -247,11 +248,11 @@ def stack_theorem(P, order, cuts, A, B, name, label):
         le = 'room' if pairs else '(by decide)'
         g4 = '(fun v h => by cases h; rfl)' if P.spj == 0 else '(fun v h => by cases h)'
         out.append("""theorem agree {σ : Type} (host : Host σ) (l r : Nat) (args : List Value) (mem : Mem) (w : World σ)%s
-    (typed : args.map tyOf = %s) (size : %d ≤ mem.size)%s
+    (typed : args.map tyOf = %s) (size : %d ≤ mem.size) (small : mem.size ≤ 4294967296)%s
 %s    %s :
     %s :=
   %s (TCert.finished cert host %s %s ok %s (ft := %s) krfl%% args typed %s %s rfl rfl (fun _ => .l []) rfl rfl
-    rfl rfl %s size %s (Nat.le_trans (by decide) size)
+    rfl rfl %s size %s (Nat.le_trans (by decide) size) small
     (fun fn h => separate fn %s h krfl%%) (fun fn h => separate' fn %s h krfl%%) (fun e fn h => %s fn %s h krfl%%)
     (fun e e' fn h => %s fn %s h krfl%%) l r left right)""" % (
             own, types(ps), P.min, room, prem, runs, claim, end, lo, hi, hp, ty, sa, sb, g4, le, ty, ty,

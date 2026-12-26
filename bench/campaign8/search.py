@@ -185,9 +185,17 @@ def join(V1, V2, scaled=False, dead=(), F1=(), F2=()):
             return None
         s = sort(a)
         if s in INT:
-            x, _ = lin(a, b, INT[s])
+            w = INT[s]
+            x, _ = lin(a, b, w)
             if x is not None:
                 return x
+            if a.h == b.h == ('bin', w, 'and') and a.kids[1] is b.kids[1] and t.num(w, a.kids[1]):
+                # x & (2^k - 1) does not see multiples of 2^k in x
+                m = t.num(w, a.kids[1])
+                r, c = row(a.kids[0], b.kids[0], w)
+                r, comb, c = bases[w].reduce(r, c)
+                if m & (m + 1) == 0 and all(k % (m + 1) == 0 for k in r.values()):
+                    return t.binop(w, 'and', fromlin(w, c, comb), a.kids[1])
         elif (a, b) in same:
             return same[a, b]
         elif a is b and not a.kids and a.h[0] not in t.VARS:
@@ -196,6 +204,27 @@ def join(V1, V2, scaled=False, dead=(), F1=(), F2=()):
             return a if a is b and a.h == ('nil',) else None
         ch = [x if x.h == ('nil',) else au(x, y, d + 1) for x, y in zip(a.kids, b.kids)]
         return None if None in ch else t.mk(a.h, a.n, *ch)
+
+    def left(rest, w):
+        """what is left of a slot after the relations so far, when both sides have the same shape there"""
+        r, comb, c = rest
+        if 'k' in r or len(r) > 8:
+            return None
+        p, q = ([(a[1], k if a[0] == i else 0) for a, k in r.items() if a[0] == i] for i in (1, 2))
+        if len(p) != len(q) or not p:
+            return None
+        x = fromlin(w, c, comb)
+        for a, k in p:
+            for b, l in q:
+                if k == l and a.h == b.h and a.kids:
+                    z = au(a, b)
+                    if z is not None:
+                        x = t.add(w, x, t.scale(w, k, z))
+                        q.remove((b, l))
+                        break
+            else:
+                return None
+        return x
     ints = []
     for i, (a, b) in enumerate(zip(V1, V2)):
         if dead and dead[i] and sort(a) not in VS:
@@ -239,6 +268,7 @@ def join(V1, V2, scaled=False, dead=(), F1=(), F2=()):
                 continue
         if x is None:
             x = au(V1[i], V2[i])
+            x = left(rest, w) if x is None else x
             if x is None:
                 x = new(V1[i], V2[i])
             elif x.h[0] in ('con', 'sum'):
@@ -252,6 +282,7 @@ def join(V1, V2, scaled=False, dead=(), F1=(), F2=()):
             x, rest = lin(V1[i], V2[i], w)
             if x is None:
                 x = au(V1[i], V2[i])
+                x = left(rest, w) if x is None else x
                 if x is None or x.h[0] not in ('con', 'sum'):
                     x = x or new(V1[i], V2[i])
                     bases[w].insert(*rest, x)
@@ -631,6 +662,17 @@ class Prover:
                         if S.known(oldf, t.inst(t1, x, {})) and S.known(F, t.inst(t2, x, {})):
                             nf.append((x, True))
                             break
+        if self.wide:
+            for i, x in enumerate(c.vec):
+                if x.h == ('sum', 'w32') and not c.dead[i] and x.size < 40:
+                    z = t.eqz('w32', x)
+                    if z.h[0] != 'con' and S.known(oldf, t.inst(t1, z, {})) is False and S.known(F, t.inst(t2, z, {})) is False:
+                        nf += S.assume(z, False, ())
+                    for n in (2, 4, 8, 16):
+                        z = t.rel('w32', 'ltU', x, t.cst('w32', n))
+                        if z.h[0] != 'con' and S.known(oldf, t.inst(t1, z, {})) and S.known(F, t.inst(t2, z, {})):
+                            nf.append((z, True))
+                            break
         c.facts = tuple(dict.fromkeys(nf))
         return t2
 
@@ -770,13 +812,15 @@ class Prover:
         if x[0] == 'next' and y[0] == 'next':
             return self.arrive(F, x[1], y[1])
         if x[0] == 'next' or y[0] == 'next':
+            if S.absurd(F):
+                return ('abs',)
             if (sa if x[0] == 'next' else sb)[1] > 8:
                 raise Fail('one side loops alone')
             if x[0] == 'next':
                 return ('a', 1, self.explore(F, S.step(self.A, self.priv, x[1]), y, (sa[0], sa[1] + 1), sb))
             return ('b', 1, self.explore(F, x, S.step(self.B, self.priv, y[1]), sa, (sb[0], sb[1] + 1)))
         if x[0] != y[0]:
-            raise Fail('one side traps')
+            return self.stuck(F, 'one side traps')
         k = 1 if x[0] == 'trap' else 2
         if self.wide and x[0] == 'ok' and any(p is not q for p, q in zip(x[1], y[1])):
             for z in x[1] + y[1]:
@@ -786,7 +830,7 @@ class Prover:
                         e = b, t.cst('w32', int(k))
                         return ('eq', *e, self.explore(F, substitute(x, e, {}), substitute(y, e, {}), sa, sb))
         if x[0] == 'ok' and any(p is not q for p, q in zip(x[1], y[1])):
-            raise Fail('result')
+            return self.stuck(F, 'result')
         if x[k] is not y[k]:
             raise Fail('memory')
         if x[k + 2] is not y[k + 2]:
@@ -794,6 +838,12 @@ class Prover:
         if not self.same_globals(x[k + 1], y[k + 1]):
             raise Fail('globals')
         return ('fin',)
+
+    def stuck(self, F, why):
+        """the two ends differ: fine if nothing gets here"""
+        if S.absurd(F):
+            return ('abs',)
+        raise Fail(why)
 
     def same_globals(self, ga, gb):
         th = {}
@@ -1009,15 +1059,15 @@ def within(a, x):
     return x is a or any(within(a, k) for k in x.kids)
 
 
-def solve(x, v):
-    """the fact `x` = `v` as an equation atom = term, when it is one"""
+def solve(x, v, only=False):
+    """the fact `x` = `v` as an equation atom = term, when it is one; `only`: the atom is a variable"""
     if x.h[0] != 'rel' or x.h[2] != 'eq' or not v:
         return None
     w, s = x.h[1], x.kids[0]
     m, best = (1 << t.BITS[w]) - 1, None
     c, d = tolin(w, s)
     for a, k in d.items():
-        if k in (1, m) and (best is None or (a.size, a.n) > (best[0].size, best[0].n)) and not any(within(a, b) for b in d if b is not a):
+        if k in (1, m) and (not only or a.h[0] == 'var') and (best is None or (a.size, a.n) > (best[0].size, best[0].n)) and not any(within(a, b) for b in d if b is not a):
             best = a, k
     if best is None or t.ty(best[0]) != t.WTY[w]:
         return None

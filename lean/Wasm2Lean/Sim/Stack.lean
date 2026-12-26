@@ -311,6 +311,149 @@ theorem isPair_sound {own : List (Nat × Nat)} {a b : Nat} (h : (a, b) ∈ own) 
   apply List.any_eq_true.mpr
   exact ⟨_, h, by simp [Nat.beq_refl]⟩
 
+/-- a memory of more than 4 GiB -/
+def huge (m : Tm) : Tm := mkInb m (cst .w32 0) (2 ^ 32 + 1)
+
+def nrmL (m a : Tm) (need : Nat) : Facts → Tm → Nat → Tm × Nat
+  | [], b, c => (b, c)
+  | (.node .inb k m' b' _, v) :: F, b, c =>
+    bif v && Tm.beq m' m then
+      match num .w32 (mkSub .w32 a b') with
+      | some c' => bif Nat.blt c c' && Nat.ble (c' + need) k then nrmL m a need F b' c' else nrmL m a need F b c
+      | none => nrmL m a need F b c
+    else nrmL m a need F b c
+  | _ :: F, b, c => nrmL m a need F b c
+
+/-- The same address `a + off`, written with the lowest base for which the facts say that the access is in
+    range. Different builds put a constant into the address or into the offset. -/
+def nrm (F : Facts) (m a : Tm) (off sz : Nat) : Tm × Nat :=
+  bif decide (known F (huge m) = some false) then
+    let r := nrmL (base m) a (off + sz) F a 0
+    place r.1 (off + r.2)
+  else place a off
+
+def lessA (a : Tm) (off : Nat) (b : Tm) (n : Nat) : Bool :=
+  match num .w32 a, num .w32 b with
+  | some x, some y => Nat.blt (x + off) (y + n)
+  | _, _ => Nat.blt off n
+
+/-- store, with stores that cannot meet in one order, and none twice to the same place -/
+def insS (op : StoreOp) (off : Nat) (a v : Tm) : Tm → Tm
+  | .node (.sto op') n f b u =>
+    bif decide (op' = op) && Tm.beq b a && Nat.beq n off then .node (.sto op) off f a (cutV op v)
+    else bif apart a off (ssz op) b n (ssz op') && lessA a off b n then .node (.sto op') n (insS op off a v f) b u
+    else .node (.sto op) off (.node (.sto op') n f b u) a (cutV op v)
+  | m => .node (.sto op) off m a (cutV op v)
+
+theorem insS_sound (I : Interp σ) (ρ : Nat → D σ) {op : StoreOp} {off : Nat} {a v : Tm} (hv : tyOf (eval I ρ v).val = sty op) :
+    ∀ m : Tm, eval I ρ (insS op off a v m) = .m (wr op (eval I ρ m).mem (adr I ρ a + off) (eval I ρ v).val) := by
+  have top : ∀ m : Tm, eval I ρ (.node (.sto op) off m a (cutV op v)) =
+      .m (wr op (eval I ρ m).mem (adr I ρ a + off) (eval I ρ v).val) := by
+    intro m
+    show D.m (wr op (eval I ρ m).mem (adr I ρ a + off) (eval I ρ (cutV op v)).val) = _
+    rw [wr_cutV]
+  intro m
+  induction m with
+  | leaf h n => exact top _
+  | node h n f b u ih _ _ =>
+    unfold insS
+    split
+    · rename_i op' n' f' b' u' e
+      cases e
+      cases h1 : (decide (op' = op) && Tm.beq b a && Nat.beq n off) with
+      | true =>
+        simp only [Bool.cond_true]
+        simp only [Bool.and_eq_true, decide_eq_true_eq] at h1
+        obtain ⟨⟨e1, e2⟩, e3⟩ := h1
+        have e2 := Tm.eq_of_beq e2
+        have e3 := Nat.eq_of_beq_eq_true e3
+        subst e1; subst e2; subst e3
+        rw [top]
+        show D.m (wr op' (eval I ρ f).mem (adr I ρ b + n) (eval I ρ v).val) =
+          D.m (wr op' (wr op' (eval I ρ f).mem (adr I ρ b + n) (eval I ρ u).val) (adr I ρ b + n) (eval I ρ v).val)
+        rw [wr_wr_same _ _ _ _ _ hv]
+      | false =>
+        simp only [Bool.cond_false]
+        cases h2 : (apart a off (ssz op) b n (ssz op') && lessA a off b n) with
+        | false => exact top _
+        | true =>
+          simp only [Bool.and_eq_true] at h2
+          simp only [Bool.cond_true]
+          show D.m (wr op' (eval I ρ (insS op off a v f)).mem (adr I ρ b + n) (eval I ρ u).val) =
+            D.m (wr op (wr op' (eval I ρ f).mem (adr I ρ b + n) (eval I ρ u).val) (adr I ρ a + off) (eval I ρ v).val)
+          have h3 : adr I ρ a + off + ssz op ≤ adr I ρ b + n ∨ adr I ρ b + n + ssz op' ≤ adr I ρ a + off := apart_sound I ρ h2.1
+          rw [ih, mem_m, wr_wr_comm op op' _ _ _ _ _ h3]
+    · exact top _
+
+theorem huge_sound (I : Interp σ) (ρ : Nat → D σ) {F : Facts} (hF : Holds I ρ F) {m : Tm} (h : known F (huge m) = some false) :
+    (eval I ρ m).mem.size ≤ 2 ^ 32 := by
+  have h := known_sound I ρ hF h
+  rw [huge, eval_mkInb, tb_b, eval_cst] at h
+  have h := of_decide_eq_false h
+  simp only [D.bv_ofBv, BitVec.toNat_ofNat, Nat.zero_mod] at h
+  omega
+
+theorem nrmL_sound (I : Interp σ) (ρ : Nat → D σ) {m a : Tm} {need : Nat} (hn : 0 < need) (hs : (eval I ρ m).mem.size ≤ 2 ^ 32) :
+    ∀ (F : Facts) (b : Tm) (c : Nat), Holds I ρ F → adr I ρ b + c = adr I ρ a →
+      adr I ρ (nrmL (base m) a need F b c).1 + (nrmL (base m) a need F b c).2 = adr I ρ a
+  | [], b, c, _, h => h
+  | (f, v) :: F, b, c, hF, h => by
+    have hF' : Holds I ρ F := fun p hp => hF p (List.mem_cons_of_mem _ hp)
+    have ih := nrmL_sound I ρ hn hs F b c hF' h
+    cases f with
+    | leaf _ _ => exact ih
+    | node hd k m' b' x =>
+      by_cases hh : hd = .inb
+      · subst hh
+        simp only [nrmL]
+        cases h1 : (v && Tm.beq m' (base m)) with
+        | false => exact ih
+        | true =>
+          simp only [Bool.cond_true]
+          simp only [Bool.and_eq_true] at h1
+          split
+          · rename_i c' hc
+            cases h2 : (Nat.blt c c' && Nat.ble (c' + need) k) with
+            | false => exact ih
+            | true =>
+              simp only [Bool.cond_true]
+              simp only [Bool.and_eq_true] at h2
+              have h2 := Nat.le_of_ble_eq_true h2.2
+              refine nrmL_sound I ρ hn hs F b' c' hF' ?_
+              have hf := hF _ List.mem_cons_self
+              simp only at hf
+              rw [h1.1, Tm.eq_of_beq h1.2] at hf
+              have hf : (D.b (decide (adr I ρ b' + k ≤ (eval I ρ (base m)).mem.size)) : D σ).tb = true := hf
+              rw [tb_b] at hf
+              have hf := of_decide_eq_true hf
+              rw [(size_base I ρ m).1] at hf
+              have e := congrArg (D.bv .w32) (num_sound I ρ hc)
+              rw [eval_mkSub, D.bv_ofBv, D.bv_ofBv] at e
+              have e := congrArg BitVec.toNat e
+              rw [BitVec.toNat_sub, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show c' < 2 ^ wb .w32 by simp only [wb]; omega)] at e
+              have l1 := adr_lt I ρ a
+              have l2 := adr_lt I ρ b'
+              unfold adr at *
+              simp only [wb] at *
+              omega
+          · exact ih
+      · have : nrmL (base m) a need ((.node hd k m' b' x, v) :: F) b c = nrmL (base m) a need F b c := by
+          cases hd <;> first | rfl | exact absurd rfl hh
+        rw [this]; exact ih
+
+theorem nrm_sound (I : Interp σ) (ρ : Nat → D σ) {F : Facts} (hF : Holds I ρ F) (m a : Tm) (off : Nat) {sz : Nat} (hz : 0 < sz) :
+    adr I ρ (nrm F m a off sz).1 + (nrm F m a off sz).2 = adr I ρ a + off := by
+  unfold nrm
+  cases h : decide (known F (huge m) = some false) with
+  | false => exact place_sound I ρ a off
+  | true =>
+    simp only [Bool.cond_true]
+    have hs := huge_sound I ρ hF (of_decide_eq_true h)
+    have h1 := nrmL_sound I ρ (m := m) (a := a) (need := off + sz) (by omega) hs F a 0 hF (Nat.add_zero _)
+    have h2 := place_sound I ρ (nrmL (base m) a (off + sz) F a 0).1 (off + (nrmL (base m) a (off + sz) F a 0).2)
+    unfold adr at *
+    omega
+
 /-- A step of a build whose memory is split. -/
 def tstep (M : Module) (priv : Bool) (K : Nat) (own : List (Nat × Nat)) (S : Tm) (F : Facts) (s : SSt) : SOut :=
   match s with
@@ -321,7 +464,8 @@ def tstep (M : Module) (priv : Bool) (K : Nat) (own : List (Nat × Nat)) (S : Tm
         bif topOk F m j then .next ⟨⟨is, mkFwd op p j (fp K S) :: stk, cs, ls, rts⟩, up, .node .os n m j T, gs, w⟩
         else .bad
       | none => bif isPair own off (lenI is) then .bad else
-            .fork (mkInb m a (off + lsz op)) (.next ⟨⟨is, mkFwd op off m a :: stk, cs, ls, rts⟩, up, .node .os n m j T, gs, w⟩)
+            let r := nrm F m a off (lsz op)
+            .fork (mkInb m r.1 (r.2 + lsz op)) (.next ⟨⟨is, mkFwd op r.2 m r.1 :: stk, cs, ls, rts⟩, up, .node .os n m j T, gs, w⟩)
               (.trap (.node .os n m j T) gs w)
     else .bad
   | ⟨⟨.cons (.store op al off) is, v :: a :: stk, cs, ls, rts⟩, up, .node .os n m j T, gs, w⟩ =>
@@ -332,7 +476,8 @@ def tstep (M : Module) (priv : Bool) (K : Nat) (own : List (Nat × Nat)) (S : Tm
           .next ⟨⟨is, stk, cs, ls, rts⟩, up, .node .os n m (put op p (fp K S) v j) T, gs, w⟩
         else .bad
       | none => bif isPair own off (lenI is) then .bad else
-            .fork (mkInb m a (off + ssz op)) (.next ⟨⟨is, stk, cs, ls, rts⟩, up, .node .os n (mkSto op off m a v) j T, gs, w⟩)
+            let r := nrm F m a off (ssz op)
+            .fork (mkInb m r.1 (r.2 + ssz op)) (.next ⟨⟨is, stk, cs, ls, rts⟩, up, .node .os n (insS op r.2 r.1 v m) j T, gs, w⟩)
               (.trap (.node .os n m j T) gs w)
     else .bad
   | ⟨⟨.cons i is, stk, cs, ls, rts⟩, up, m, gs, w⟩ =>
@@ -443,6 +588,13 @@ theorem tstep_sound {priv : Bool} {K s0 : Nat} {own : List (Nat × Nat)} {S : Tm
         | false =>
           refine ⟨?_, fun _ => keepM⟩
           simp only [Bool.cond_false, DOut]
+          have hz : 0 < lsz op := by cases op <;> decide
+          have en := nrm_sound I ρ hF m a off hz
+          generalize nrm F m a off (lsz op) = q at en ⊢
+          have en' : ((eval I ρ q.1).bv .w32).toNat + q.2 = ((eval I ρ a).bv .w32).toNat + off := en
+          have eb : (eval I ρ (mkInb m q.1 (q.2 + lsz op))).tb = (eval I ρ (mkInb m a (off + lsz op))).tb := by
+            rw [eval_mkInb, eval_mkInb, tb_b, tb_b, ← Nat.add_assoc, ← Nat.add_assoc, en']
+          rw [eb]
           cases hb : (eval I ρ (mkInb m a (off + lsz op))).tb with
           | true =>
             simp only [Bool.cond_true]
@@ -454,7 +606,7 @@ theorem tstep_sound {priv : Bool} {K s0 : Nat} {own : List (Nat × Nat)} {S : Tm
               rfl (by simp only [touches, dFr, vls_cons, isTy_i32 I ρ ht, List.mem_singleton, adr])
               (by rw [eval_os]; simp only [mem_m, size_over]; exact hr)
             apply key _ hr
-            rw [eval_mkFwd I ρ _ _ _ _ (by unfold adr at hr; omega), rd_over_out _ _ _ _ _ _ r2]
+            rw [eval_mkFwd I ρ _ _ _ _ (by unfold adr at hr; omega), rd_over_out _ _ _ _ _ _ r2, en']
             rfl
           | false =>
             simp only [Bool.cond_false]
@@ -520,6 +672,13 @@ theorem tstep_sound {priv : Bool} {K s0 : Nat} {own : List (Nat × Nat)} {S : Tm
         | true => exact ⟨trivial, fun h => absurd rfl h⟩
         | false =>
           simp only [Bool.cond_false, DOut]
+          have hz : 0 < ssz op := by cases op <;> decide
+          have en := nrm_sound I ρ hF m a off hz
+          generalize nrm F m a off (ssz op) = q at en ⊢
+          have en' : ((eval I ρ q.1).bv .w32).toNat + q.2 = ((eval I ρ a).bv .w32).toNat + off := en
+          have eb : (eval I ρ (mkInb m q.1 (q.2 + ssz op))).tb = (eval I ρ (mkInb m a (off + ssz op))).tb := by
+            rw [eval_mkInb, eval_mkInb, tb_b, tb_b, ← Nat.add_assoc, ← Nat.add_assoc, en']
+          rw [eb]
           cases hb : (eval I ρ (mkInb m a (off + ssz op))).tb with
           | true =>
             simp only [Bool.cond_true]
@@ -530,9 +689,11 @@ theorem tstep_sound {priv : Bool} {K s0 : Nat} {own : List (Nat × Nat)} {S : Tm
             have r2 := outside_acc I ρ hd hB ho (a := a) (off := off) (sz := ssz op) (is := is) (by cases op <;> decide)
               rfl (by simp only [touches, dFr, vls_cons, isTy_i32 I ρ ht, List.mem_singleton, adr])
               (by rw [eval_os]; simp only [mem_m, size_over]; exact hr)
-            have e := key (mkSto op off m a v) j hr (by
-              rw [eval_mkSto, mem_m, wr_over_out _ _ _ _ _ _ _ hty hr r2]; rfl)
-            exact ⟨e, fun _ => keepM _ _ e (by rw [eval_mkSto, mem_m, size_wr]) (fun _ _ _ => rfl)⟩
+            have ei := insS_sound I ρ (op := op) (off := q.2) (a := q.1) hty m
+            rw [en] at ei
+            have e := key (insS op q.2 q.1 v m) j hr (by
+              rw [ei, mem_m, wr_over_out _ _ _ _ _ _ _ hty hr r2])
+            exact ⟨e, fun _ => keepM _ _ e (by rw [ei, mem_m, size_wr]) (fun _ _ _ => rfl)⟩
           | false =>
             simp only [Bool.cond_false]
             have g := gen
@@ -771,8 +932,9 @@ def TCert.meet (C : TCert) (S T : Tm) (F : Facts) (s t : SSt) (f g : Nat) : Opti
               decide (known F (mkInb j' TOP 0) = some true) &&
               Tm.beq s.w t.w && sameG C.base (s.gs.set C.i z0) (t.gs.set C.i' z0) && isTy sp .i32 && isTy tp .i32 &&
               Nat.blt C.i s.gs.length && (C.rb || Nat.beq d' 0) && (!C.rb || Nat.blt C.i' t.gs.length) &&
-              (Nat.beq C.base.min 0 || decide (known F (minF C.base.min m) = some true)) then
-            some ((mkInb mA TOP 0, true) :: (mkInb mB TOP 0, true) :: F,
+              (Nat.beq C.base.min 0 || decide (known F (minF C.base.min m) = some true)) &&
+              decide (known F (huge m) = some false) then
+            some ((huge mA, false) :: (mkInb mA TOP 0, true) :: (mkInb mB TOP 0, true) :: F,
               ra vs (.node .os C.K mA r S) ((C.base.ga.map (inst θ)).set C.i sp) w,
               rb vs (.node .os C.K mA r' T) ((C.base.gb.map (inst θ)).set C.i' tp) w)
           else none
@@ -820,7 +982,7 @@ def tcheck (C : TCert) : FPrf → Tm → Tm → Facts → SOut → SOut → Bool
     | .ok vs (.node .os _ m j S') g w, .ok vs' (.node .os _ m' j' T') g' w' =>
       Tm.beq S' S && Tm.beq T' T && beqL vs vs' && Tm.beq m m' && Tm.beq w w' && topOk F m j &&
         sameG C.base (g.set C.i z0) (g'.set C.i' z0) && isAt g C.i S false && isAt g' C.i' T true &&
-        isTy S .i32 && isTy T .i32
+        isTy S .i32 && isTy T .i32 && decide (known F (huge m) = some false)
     | .trap (.node .os _ m _ _) g w, .trap (.node .os _ m' _ _) g' w' =>
       Tm.beq m m' && Tm.beq w w' && sameG C.base (g.set C.i z0) (g'.set C.i' z0)
     | _, _ => false
@@ -839,7 +1001,7 @@ def layT (b a : Tm) : List (StoreOp × Nat) → Tm
   | [] => b
   | (op, p) :: l => mkSto op p (layT b a l) a (mkLd (back op) p b a)
 
-def TCert.entryF (C : TCert) : Facts := (mkInb vM TOP 0, true) :: (mkInb vA TOP 0, true) :: C.base.entryF
+def TCert.entryF (C : TCert) : Facts := (huge vM, false) :: (mkInb vM TOP 0, true) :: (mkInb vA TOP 0, true) :: C.base.entryF
 
 /-- functions `f` and `g`, entered with these globals and stack pointers -/
 def TCert.okEntry (C : TCert) (ea eb : List Tm) (sa sb : Tm) (p : Nat × Nat × FPrf) : Bool :=
@@ -880,12 +1042,15 @@ def TG (C : TCert) (I : Interp σ) (sA sB : Nat) (g g' : List Value) : Prop :=
   GRel C.base I (g.set C.i (.i32 0#32)) (g'.set C.i' (.i32 0#32)) ∧ g[C.i]? = some (.i32 (BitVec.ofNat 32 sA)) ∧
     ∀ v, g'[C.i']? = some v → v = .i32 (BitVec.ofNat 32 sB)
 
+/-- the stack lies in the memory, and the memory has at most 4 GiB -/
+def Sized (hi : Nat) (M : Mem) : Prop := hi ≤ M.size ∧ M.size ≤ 2 ^ 32
+
 /-- The same outcome, except for the stack `lo ≤ a < hi`: both return the same values or both trap, with the
     same bytes outside the stack, the same world and matching globals. After a return the stack pointers are
     those of the entry, and the bytes above them are those of the entry, `MA` and `MB`. -/
 def TRel (C : TCert) (I : Interp σ) (sA sB : Nat) (MA MB : Mem) : FRes σ → FRes σ → Prop
   | .ok vs st, .ok vs' st' =>
-    vs = vs' ∧ Mem.EqOutside I.lo I.hi st.mem st'.mem ∧ I.hi ≤ st.mem.size ∧ st.world = st'.world ∧
+    vs = vs' ∧ Mem.EqOutside I.lo I.hi st.mem st'.mem ∧ Sized I.hi st.mem ∧ st.world = st'.world ∧
       TG C I sA sB st.globals st'.globals ∧ Agree sA I.hi MA st.mem ∧ Agree sB I.hi MB st'.mem
   | .trap st, .trap st' =>
     Mem.EqOutside I.lo I.hi st.mem st'.mem ∧ st.world = st'.world ∧
@@ -923,7 +1088,7 @@ def TCutOK (n : Nat) : Prop := ∀ (k : Nat) (c : FCut) (p : FPrf), C.cuts[k]? =
 def TPairOK (n : Nat) : Prop := ∀ (k f g : Nat) (p : FPrf), C.pairs[k]? = some (f, g, p) → ∀ fn gn ft args st st' sA sB,
   C.base.A.funcs[f - C.base.A.nImportedFuncs]? = some fn → C.base.B.funcs[g - C.base.B.nImportedFuncs]? = some gn →
   C.base.A.funcType f = some ft → C.base.B.funcType g = some ft → args.map tyOf = ft.params →
-  Mem.EqOutside lo hi st.mem st'.mem → hi ≤ st.mem.size → st.world = st'.world → TG C J sA sB st.globals st'.globals →
+  Mem.EqOutside lo hi st.mem st'.mem → Sized hi st.mem → st.world = st'.world → TG C J sA sB st.globals st'.globals →
   C.base.min ≤ st.mem.size → Fits C lo hi sA → Fits C lo hi sB →
   TOK C host lo hi n sA sB st.mem st'.mem (.next (start fn ft.results args st)) (.next (start gn ft.results args st'))
 
@@ -1066,7 +1231,7 @@ theorem meet_sound (hG : C.base.okG = true) {F F' : Facts} {S T : Tm} {s t s' t'
     ∃ fn gn ft args sA' sB' ca ua cb ub,
       C.base.A.funcs[f - C.base.A.nImportedFuncs]? = some fn ∧ C.base.B.funcs[g - C.base.B.nImportedFuncs]? = some gn ∧
       C.base.A.funcType f = some ft ∧ C.base.B.funcType g = some ft ∧ args.map tyOf = ft.params ∧
-      Mem.EqOutside lo hi a.store.mem b.store.mem ∧ hi ≤ a.store.mem.size ∧ a.store.world = b.store.world ∧
+      Mem.EqOutside lo hi a.store.mem b.store.mem ∧ Sized hi a.store.mem ∧ a.store.world = b.store.world ∧
       TG C J sA' sB' a.store.globals b.store.globals ∧ C.base.min ≤ a.store.mem.size ∧ Fits C lo hi sA' ∧ Fits C lo hi sB' ∧
       mstep C.base.A host a = .next ⟨(start fn ft.results args a.store).fr, ca :: ua, a.store⟩ ∧
       mstep C.base.B host b = .next ⟨(start gn ft.results args b.store).fr, cb :: ub, b.store⟩ ∧
@@ -1094,7 +1259,7 @@ theorem meet_sound (hG : C.base.okG = true) {F F' : Facts} {S T : Tm} {s t s' t'
   simp only [Bool.cond_true, Option.some.injEq, Prod.mk.injEq] at h
   obtain ⟨hF', hs', ht'⟩ := h
   simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at hc
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨c0, c1⟩, c2⟩, c3⟩, c4⟩, c5⟩, c6⟩, c7⟩, c8⟩, c9⟩, c10⟩, c11⟩, c12⟩, c13⟩, c14⟩, c15⟩, c16⟩, c17⟩, c18⟩, c19⟩, c20⟩, c21⟩ := hc
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨c0, c1⟩, c2⟩, c3⟩, c4⟩, c5⟩, c6⟩, c7⟩, c8⟩, c9⟩, c10⟩, c11⟩, c12⟩, c13⟩, c14⟩, c15⟩, c16⟩, c17⟩, c18⟩, c19⟩, c20⟩, c21⟩, c22⟩ := hc
   subst c1
   have hf : ¬ f < C.base.A.nImportedFuncs := by
     intro hlt
@@ -1197,7 +1362,7 @@ theorem meet_sound (hG : C.base.okG = true) {F F' : Facts} {S T : Tm} {s t s' t'
   refine ⟨fn, gn, ft, vls J ρ as, adr J ρ sp, adr J ρ tp, ca, ua, cb, ub, hfn, hgn, hft, hft', tysOk_sound J ρ c7, ?_, ?_, ?_,
     ⟨?_, gA, gB⟩, hmin, fA', fB', sa, sb, ?_⟩
   · rw [m1, m2]; exact over_both ..
-  · rw [m1, size_over]; exact t1
+  · rw [m1]; exact ⟨by rw [size_over]; exact t1, by rw [size_over]; exact huge_sound J ρ hF c22⟩
   · rw [← Tm.eq_of_beq c14, w1] at w2; simpa using w2
   · rw [g1, g2, ← vl_z0 J ρ, ← vls_set, ← vls_set]; exact sameG_sound C.base c15
   · intro vs st1 st1' hden hden' hvs rel
@@ -1217,6 +1382,7 @@ theorem meet_sound (hG : C.base.okG = true) {F F' : Facts} {S T : Tm} {s t s' t'
         simp only [itpT, if_neg (show ¬ g + BB < BB by omega), Nat.add_sub_cancel]; exact hden')
     have eA : eval J ρ (.node .rmem 0 cA .nil .nil) = .m st1.mem := by simp only [eval, evalNode, evA]
     have eB : eval J ρ (.node .rmem 0 cB .nil .nil) = .m st1'.mem := by simp only [eval, evalNode, evB]
+    obtain ⟨r2, r2'⟩ := r2
     have r2 : hi ≤ st1.mem.size := r2
     have sz' : hi ≤ st1'.mem.size := by rw [r1.1]; exact r2
     have hA2 := fA.2
@@ -1264,7 +1430,12 @@ theorem meet_sound (hG : C.base.okG = true) {F F' : Facts} {S T : Tm} {s t s' t'
       unfold adr at ht
       intro q hq
       simp only [List.mem_cons] at hq
-      rcases hq with hq | hq | hq
+      rcases hq with hq | hq | hq | hq
+      · subst hq
+        rw [huge, eval_mkInb, tb_b, eA, eval_cst]
+        apply decide_eq_false
+        simp only [D.bv_ofBv, BitVec.toNat_ofNat, Nat.zero_mod, mem_m]
+        omega
       · subst hq
         rw [eval_mkInb, tb_b, eA, ht]
         exact decide_eq_true r2
@@ -1468,7 +1639,8 @@ theorem tcheck_sound (hG : C.base.okG = true) (hp : C.base.priv = true → host.
       rw [h1] at hx'
       rw [h2] at hy'
       simp only [Bool.and_eq_true] at h
-      obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨e1, e2⟩, e3⟩, e4⟩, e5⟩, e6⟩, e7⟩, e8⟩, e9⟩, e10⟩, e11⟩ := h
+      obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨e1, e2⟩, e3⟩, e4⟩, e5⟩, e6⟩, e7⟩, e8⟩, e9⟩, e10⟩, e11⟩, e12⟩ := h
+      have e12 := huge_sound J ρ hF (of_decide_eq_true e12)
       obtain ⟨st, o1, d1, d2, d3⟩ := hx'
       obtain ⟨st', o2, d1', d2', d3'⟩ := hy'
       subst o1; subst o2
@@ -1482,7 +1654,7 @@ theorem tcheck_sound (hG : C.base.okG = true) (hp : C.base.priv = true → host.
       have d1' := (D.m.inj d1').symm
       refine Or.inr ⟨_, ⟨0, rfl⟩, by rw [beqL_sound e3], ?_, ?_, ?_, ⟨?_, ?_, ?_⟩, kx', ky'⟩
       · rw [d1, d1']; exact over_both ..
-      · rw [d1, size_over]; exact hsz
+      · rw [d1]; exact ⟨by rw [size_over]; exact hsz, by rw [size_over]; exact e12⟩
       · rw [← Tm.eq_of_beq e5, d3] at d3'; simpa using d3'
       · rw [d2, d2', ← vl_z0 J ρ, ← vls_set, ← vls_set]; exact sameG_sound C.base e7
       · rw [d2, isAt_some J ρ e8, vl_adr J ρ e10, hS]
@@ -1651,7 +1823,7 @@ theorem tentry_ok (hG : C.base.okG = true) (hp : C.base.priv = true → host.ind
     (sA sB : Nat) (hfn : C.base.A.funcs[f - C.base.A.nImportedFuncs]? = some fn)
     (hgn : C.base.B.funcs[g - C.base.B.nImportedFuncs]? = some gn) (hft : C.base.A.funcType f = some ft)
     (hft' : C.base.B.funcType g = some ft) (hty : args.map tyOf = ft.params) (sm : Mem.EqOutside lo hi st.mem st'.mem)
-    (hsz : hi ≤ st.mem.size) (sw : st.world = st'.world) (ρg : Nat → D σ)
+    (hsz : Sized hi st.mem) (sw : st.world = st'.world) (ρg : Nat → D σ)
     (g1 : st.globals.set C.i (.i32 0#32) = vls J ρg ea) (g2 : st'.globals.set C.i' (.i32 0#32) = vls J ρg eb)
     (hA : adr J ρg sa = sA) (hB : adr J ρg sb = sB) (g3 : st.globals[C.i]? = some (.i32 (BitVec.ofNat 32 sA)))
     (g4 : ∀ v, st'.globals[C.i']? = some v → v = .i32 (BitVec.ofNat 32 sB)) (hmin : C.base.min ≤ st.mem.size)
@@ -1681,7 +1853,9 @@ theorem tentry_ok (hG : C.base.okG = true) (hp : C.base.priv = true → host.ind
     have eM : eval J (tρ args st.mem st' ρg) vM = .m st'.mem := rfl
     have eA : eval J (tρ args st.mem st' ρg) vA = .m st.mem := rfl
     have eW : eval J (tρ args st.mem st' ρg) vW = .w st'.world := rfl
+    obtain ⟨hsz, hbig⟩ := hsz
     have szB : hi ≤ st'.mem.size := by rw [sm.1]; exact hsz
+    have hbig' : st'.mem.size ≤ 2 ^ 32 := by rw [sm.1]; exact hbig
     have mA : eval J (tρ args st.mem st' ρg) (.node .os C.K vM (layT vA (fp C.K sa) C.lay) sa) = .m st.mem := by
       rw [eval_os, eM, layT_sound J _ eA]
       have := over_eq (lo := lo) (hi := hi) (M := st'.mem) (N := st.mem)
@@ -1700,7 +1874,12 @@ theorem tentry_ok (hG : C.base.okG = true) (hp : C.base.priv = true → host.ind
     have hF : Holds J (tρ args st.mem st' ρg) C.entryF := by
       intro p hp
       simp only [TCert.entryF, List.mem_cons] at hp
-      rcases hp with hp | hp | hp
+      rcases hp with hp | hp | hp | hp
+      · subst hp
+        rw [huge, eval_mkInb, tb_b, eM, eval_cst]
+        apply decide_eq_false
+        simp only [D.bv_ofBv, BitVec.toNat_ofNat, Nat.zero_mod, mem_m]
+        omega
       · subst hp
         rw [eval_mkInb, tb_b, eM, hT]; exact decide_eq_true szB
       · subst hp
@@ -1793,7 +1972,7 @@ theorem TCert.finished (hC : C.ok = true) (hp : C.base.priv = true → host.indi
     (g1 : st.globals.set C.i (.i32 0#32) = vls J ρg C.ea) (g2 : st'.globals.set C.i' (.i32 0#32) = vls J ρg C.eb)
     (hS : adr J ρg C.sa = hi) (g3 : st.globals[C.i]? = some (.i32 (BitVec.ofNat 32 hi)))
     (g4 : ∀ v, st'.globals[C.i']? = some v → v = .i32 (BitVec.ofNat 32 hi)) (hmin : C.base.min ≤ st.mem.size)
-    (hK : lo + C.K ≤ hi) (hM : hi ≤ st.mem.size)
+    (hK : lo + C.K ≤ hi) (hM : hi ≤ st.mem.size) (hM' : st.mem.size ≤ 2 ^ 32)
     (sep : ∀ fn, C.base.A.funcs[C.f - C.base.A.nImportedFuncs]? = some fn →
       Always C.base.A host (Outside C.own lo hi) (.next (start fn ft.results args st)))
     (sep' : ∀ gn, C.base.B.funcs[C.g - C.base.B.nImportedFuncs]? = some gn →
@@ -1838,7 +2017,7 @@ theorem TCert.finished (hC : C.ok = true) (hp : C.base.priv = true → host.indi
     have rB := invoke_run C.base.B host r C.g args st' ft gn ng hft' hgn hb
     have hf : Fits C lo hi hi := ⟨hK, Nat.le_refl _⟩
     rcases tentry_ok C host lo hi hG hp hI hV n (fun k _ => all_tok C host lo hi hC hp hI k) vAB.1 vAB.2 vS'.1 vS'.1 vS'.2 vS'.2
-        h0 fn gn ft args st st' hi hi hfn hgn hft hft' hty ⟨by rw [sm], by rw [sm], fun _ _ => by rw [sm]⟩ hM sw ρg g1 g2 hS hS g3 g4
+        h0 fn gn ft args st st' hi hi hfn hgn hft hft' hty ⟨by rw [sm], by rw [sm], fun _ _ => by rw [sm]⟩ ⟨hM, hM'⟩ sw ρg g1 g2 hS hS g3 g4
         hmin hf hf _ rA ⟨sep fn hfn, sep' gn hgn, fun e => ⟨room e fn hfn, fun e' => room' e e' gn hgn⟩⟩ with h | ⟨r', e1, e2⟩
     · exact Or.inl h
     · right; rw [Ends.unique rB e1]; exact e2
@@ -1917,7 +2096,7 @@ theorem TCert.outside (C : TCert) (host : Host σ) (gts : List ValType) (hC : C.
     {ft : FuncType} (hft : C.base.A.funcType C.f = some ft) (args : List Value) (hty : args.map tyOf = ft.params)
     (hlow : gts.length ≤ 90)
     (st : Store σ) (hg : st.globals.map tyOf = gts) (sp : BitVec 32) (hsp : st.globals[C.i]? = some (.i32 sp)) (lo : Nat)
-    (hK : lo + C.K ≤ sp.toNat) (hM : sp.toNat ≤ st.mem.size) 
+    (hK : lo + C.K ≤ sp.toNat) (hM : sp.toNat ≤ st.mem.size) (hM' : st.mem.size ≤ 2 ^ 32) 
     (sep : Separate C.base.A host C.f args st C.own lo sp.toNat) (sep' : Separate C.base.B host C.g args st C.own' lo sp.toNat)
     (room : C.pairs ≠ [] → StackRoom C.base.A host C.f args st C.i (lo + C.K))
     (room' : C.pairs ≠ [] → C.rb = true → StackRoom C.base.B host C.g args st C.i (lo + C.K)) (l r : Nat)
@@ -1943,7 +2122,7 @@ theorem TCert.outside (C : TCert) (host : Host σ) (gts : List ValType) (hC : C.
     (by rw [h4]; rfl) (hsp.trans hsp') (by
       intro v hv
       rw [h5, hsp, hsp'] at hv
-      exact (Option.some.inj hv).symm) (by rw [h6]; exact Nat.zero_le _) hK hM
+      exact (Option.some.inj hv).symm) (by rw [h6]; exact Nat.zero_le _) hK hM hM'
     (fun fn hfn => sep fn ft hfn hft) (fun gn hgn => sep' gn ft hgn (by
       have := hC
       simp only [TCert.ok, TCert.okEntry, Bool.and_eq_true] at this

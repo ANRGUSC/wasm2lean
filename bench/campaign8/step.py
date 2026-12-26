@@ -362,6 +362,10 @@ def via_inb(u, b, x):
             d = t.num(w, t.add(w, u.kids[0], x.kids[0]))
         if d is not None and (b or d == 0):
             return b and d == 0
+    if u.h == x.h and u.h[0] == 'rel' and u.h[2] == 'ltU' and u.kids[0] is x.kids[0]:
+        k, j = t.num(u.h[1], u.kids[1]), t.num(u.h[1], x.kids[1])
+        if k is not None and j is not None and max(k, j) < 1 << t.BITS[u.h[1]] and (k <= j if b else j <= k):
+            return b
     if not b and u.h[0] == 'rel' and u.h[2] == 'ltU' and x.h == ('rel', u.h[1], 'eq') and t.num(u.h[1], x.kids[1]) == 0:
         w, k = u.h[1], t.num(u.h[1], u.kids[1])
         if k is not None:
@@ -441,6 +445,10 @@ def chain(F, x):
             break
         if known1(F, t.rel(w, op, a, y)) is False:
             return False
+    if op == 'ltU':
+        y = t.add(w, a, one)
+        if known1(F, t.eqz(w, y)) is False and known1(F, t.rel(w, op, y, b)):
+            return True
     return None
 
 
@@ -466,6 +474,16 @@ def look1(F, x):
         if r is not None:
             return r
     return None
+
+
+def absurd(F):
+    """is some y < k known while every value below k is excluded?"""
+    for u, b in F:
+        if b and u.h[0] == 'rel' and u.h[2] == 'ltU':
+            w, k = u.h[1], t.num(u.h[1], u.kids[1])
+            if k is not None and 1 < k <= 16 and all(known1(F, t.eq(w, u.kids[0], t.cst(w, j))) is False for j in range(k)):
+                return True
+    return False
 
 
 def assume(x, b, F):

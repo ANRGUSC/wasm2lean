@@ -124,15 +124,22 @@ class RegressionGates(unittest.TestCase):
 
     def test_full_counts_and_known_miss(self):
         for step, run in [('dev', 'c2-E3-dev'), ('heldout', 'c2-E3-heldout'),
-                          ('floats-heldout', 'c2-B-floats-heldout'), ('multi-dev', 'c2-G3-multi-dev'),
-                          ('fuzz-link', 'c2-G3-fuzz-link'), ('rustwasi-dev', 'c2-H-rustwasi-dev-01'),
-                          ('wasi-dev', 'c2-F2-wasi-dev'), ('wasi-ood', 'c2-F2-wasi-ood'),
+                          ('floats-heldout', 'c2-B-floats-heldout'),
+                          ('fuzz-link', 'full-51901224467-fuzz-link'), ('rustwasi-dev', 'c2-H-rustwasi-dev-01'),
+                          ('wasi-dev', 'c2-F2-wasi-dev'),
                           ('props-dev', 'c2-E3-props-dev'), ('props-heldout', 'c2-E3-props-heldout'),
                           ('summaries-dev', 'c2-E3-summaries-dev')]:
             report = (RESULTS / run / 'summary.txt').read_text()
             self.assertTrue(verdict(step, 0, report), step)
             self.assertFalse(verdict(step, 1, report), step)
             self.assertFalse(verdict(step, 0, 'runner finished'), step)
+        # What was enough in campaign 2 is a regression now.
+        for step, run in [('multi-dev', 'c2-G3-multi-dev'), ('fuzz-link', 'c2-G3-fuzz-link'), ('wasi-ood', 'c2-F2-wasi-ood')]:
+            self.assertFalse(verdict(step, 0, (RESULTS / run / 'summary.txt').read_text()), step)
+        for step, passed, total in [('multi-dev', 258, 261), ('wasi-ood', 59, 72)]:
+            text = 'items (x): %d\n  ALL THREE   %d  99%%\n'
+            self.assertTrue(verdict(step, 0, text % (total, passed)), step)
+            self.assertFalse(verdict(step, 0, text % (total, passed - 1)), step)
         self.assertFalse(verdict('dev', 0, 'items (exported functions): 1\n  ALL THREE   1   100.00%'))
         self.assertFalse(verdict('wasi-heldout', 0, (RESULTS / 'c2-F2-wasi-heldout/summary.txt').read_text()))
 

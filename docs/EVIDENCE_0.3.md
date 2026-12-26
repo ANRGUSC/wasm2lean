@@ -47,6 +47,8 @@ lean-certify: 696 theorems at `2a7dfc8`, [run 51878144312](https://github.com/AN
 An item passes when it is lifted completely, its certificates are accepted with the standard axioms, and the semantics agrees
 with the reference runtimes on its test cases. The first two parts are kernel results, the third is a test. *First touch* is the first
 evaluation of a set that was frozen before. ↻ applies to all rows but the last two.
+The development numbers of SIMD, WASI, linked programs, Rust and Rust with WASI are from
+[run 51901224467](https://github.com/ANRGUSC/wasm2lean/actions/runs/51901224467) at `6c6ec04`, a rehearsal of the release run.
 
 | Set | Development | Held-out, first touch | Held-out, latest | Step of `bench/regress.py` |
 |---|---:|---:|---:|---|
@@ -54,11 +56,12 @@ evaluation of a set that was frozen before. ↻ applies to all rows but the last
 | Floating point | 1,049 / 1,049 | 266 / 266 | 266 / 266 | `floats-dev`, `floats-heldout` |
 | SIMD | 356 / 356 | 97 / 97 | 97 / 97 | `simd-dev`, `simd-heldout` |
 | WASI | 292 / 292 | **58 / 62** | 62 / 62 | `wasi-dev`, `wasi-heldout` |
-| Linked programs | 253 / 261 | 73 / 73 | 73 / 73 | `multi-dev`, `multi-heldout` |
+| Linked programs | 258 / 261 (Campaign 2: 253) | 73 / 73 | 73 / 73 | `multi-dev`, `multi-heldout` |
 | Rust | 995 / 995 | 230 / 230 | 230 / 230 | `rust-dev`, `rust-heldout` |
-| Rust with WASI | 407 / 408 | 105 / 105 | 105 / 105 | `rustwasi-dev`, `rustwasi-heldout` |
+| Rust with WASI | 408 / 408 (Campaign 2: 407; one case comes close to its time limit) | 105 / 105 | 105 / 105 | `rustwasi-dev`, `rustwasi-heldout` |
 | Generated large modules | 15,586 / 15,586 | 3,359 / 3,359 | not repeated | `large-dev` |
 | Loop-free pairs of builds | 1,018 / 1,060 | **126 / 141**, target 95% missed | 126 / 141 | `props-dev`, `props-heldout` |
+| Random linked programs | 4,027 / 4,029; on the other two Node and wasmtime disagree about NaN bits | | | `fuzz-link` |
 | Loop-free pairs of Rust builds | 299 / 536 | 82 / 141 | not repeated | workflow *Rust properties* |
 | Third-party modules, certified functions | | 13,537 / 13,548 in nine modules; later 948 / 948 in three with SIMD and 3,020 / 3,020 in two with table instructions | rollup 2,010 / 2,010 | workflow *Large module checks*, [Campaign 6](../bench/CAMPAIGN6.md) |
 

@@ -97,14 +97,21 @@ def one(cmd, log):
 
 # Frozen denominators and lower bounds. Keep the 100% gate even for the
 # known WASI held-out miss. A successful process alone is never a score.
+# Raised after campaigns 3 to 7 (full regression 51901224467):
+#   fuzz-link  4,029 runs, 3,942 before: 87 reached an instruction without semantics and were
+#              skipped; it has one now. On the two misses Node and wasmtime disagree about NaN bits.
+#   multi-dev  258, 253 before: `bulk_shared` has a semantics. The three left are `global_chain`.
+#   wasi-ood   59, 40 before: all tests on which Node and wasmtime agree.
+#   wild, floats-ood: no function is left uncertified.
+# rustwasi-dev reached 408 there, but one case needs most of its 120 s, so its floor stays.
 ITEMS = {
     'dev': (1133, 1133), 'heldout': (228, 228), 'fuzz': (1348, 1348),
     'floats-dev': (1049, 1049), 'floats-heldout': (266, 266),
     'simd-dev': (356, 356), 'simd-heldout': (97, 97),
     'rust-dev': (995, 995), 'rust-heldout': (230, 230),
     'rustwasi-dev': (407, 408), 'rustwasi-heldout': (105, 105),
-    'wasi-dev': (292, 292), 'wasi-heldout': (62, 62), 'wasi-ood': (40, 72),
-    'multi-dev': (253, 261), 'multi-heldout': (73, 73), 'fuzz-link': (2852, 3942),
+    'wasi-dev': (292, 292), 'wasi-heldout': (62, 62), 'wasi-ood': (59, 72),
+    'multi-dev': (258, 261), 'multi-heldout': (73, 73), 'fuzz-link': (4027, 4029),
     'large-dev': (15586, 15586),
 }
 
@@ -169,7 +176,7 @@ def verdict(step, rc, text):
         passed = re.findall(r'^ +ALL THREE +(\d+) +[\d.]+%', text, re.M)
         return sizes == [str(total)] and len(passed) == 1 and floor <= int(passed[0]) <= total
     if step in ('wild', 'floats-ood'):
-        modules, funcs, floor = (27, 427, 423) if step == 'wild' else (10, 2543, 2542)
+        modules, funcs, floor = (27, 427, 427) if step == 'wild' else (10, 2543, 2543)
         m = re.search(r'^modules (\d+) +functions (\d+) +lifted (\d+) .*?certified (\d+) ', text, re.M)
         return bool(m and (int(m[1]), int(m[2])) == (modules, funcs) and floor <= int(m[4]) <= int(m[3]) <= funcs)
     if step.startswith('summaries-'):

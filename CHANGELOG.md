@@ -80,6 +80,7 @@ numbers next to development ones, missed marks named.
 ### Open or missed
 
 - Of 24,047 benchmark items in Campaign 2, 13 failed. Later repeats closed four (WASI held-out, 58 of 62, now 62 of 62) and the
-  four `bulk_shared` cases. `global_chain` and one Rust case at its time limit stay open.
+  `bulk_shared` cases. `global_chain` stays open, and one Rust
+  case passes only if the machine is fast enough for its time limit.
 - The held-out comparisons of builds missed their target of 95%, with 89.4%.
 - 694 Rust functions have no unconditional fuel bound.

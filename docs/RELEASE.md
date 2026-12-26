@@ -75,9 +75,15 @@ To run the production checks, first complete the following review.
    Check every assumption. In particular, internal allocation, branch and
    cleanup facts must be derived. Runtime observations or a selected
    descriptor loop cannot discharge them.
-2. After review, pin the SHA-256 of the rendered final theorem and independent type
-   assertion (reported by `tools.check_release.cat_source_digest()`)
-   in `REVIEWED_CAT_SOURCE` in [check_release.py](../tools/check_release.py).
+2. After review, set two pins in [check_release.py](../tools/check_release.py).
+   `REVIEWED_CAT_SOURCE` is the SHA-256 of the rendered final theorem and independent type
+   assertion. `REVIEWED_DEFINITIONS` has the git blob of each file that defines
+   what the statement talks about: the command, the initial state, decoding,
+   execution and the WASI model (`DEFINITION_FILES`). Without it, a later edit of `Wasi.lean`
+   could change the meaning of a statement whose own digest stays the same. After such an edit
+   the gate names the file and stops until it is reviewed again.
+   `python3 -m tools.check_release --print-pins` prints both values for the
+   checked-out commit. Copy them only for the commit that was reviewed.
    The exact final theorem's namespace and transitive dependencies must be
    accepted by Lean and independently by Nanoda. The ordinary sectional
    receipt deliberately stays false; review `final-receipt.json` and the

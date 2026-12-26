@@ -65,6 +65,41 @@ class ProductionGateTests(unittest.TestCase):
         self.assertRegex(check.cat_source_digest(), r'^[0-9a-f]{64}$')
         self.assertNotEqual(check.cat_source_digest(), check.digest(check.ROOT / 'bench/adopt-cat/final-cat.lean.in'))
 
+    def test_definitions_need_their_own_pin(self):
+        from unittest.mock import patch
+        from tools import check_release as check
+
+        def unreviewed():
+            return [x for x in check.prerequisites('0.3.0', None) if 'definitions behind' in x]
+        blobs = check.definition_blobs()
+        self.assertEqual(set(blobs), set(check.DEFINITION_FILES))
+        wasi = 'lean/Wasm2Lean/Wasi.lean'
+        self.assertEqual(blobs[wasi], builder.git('rev-parse', 'HEAD:' + wasi).decode().strip())
+        with patch.object(check, 'REVIEWED_DEFINITIONS', blobs):
+            self.assertEqual(unreviewed(), [])
+        # Not pinned, one file edited since, one file never pinned, one file too many.
+        for pin, named in ((None, wasi), ({**blobs, wasi: '0' * 40}, wasi),
+                           ({k: v for k, v in blobs.items() if k != wasi}, wasi), ({**blobs, 'x': '0' * 40}, 'x')):
+            with self.subTest(pin=pin), patch.object(check, 'REVIEWED_DEFINITIONS', pin):
+                failure, = unreviewed()
+                self.assertIn(named, failure)
+                # A reviewed statement does not stand in for its definitions.
+                with patch.object(check, 'REVIEWED_CAT_SOURCE', check.cat_source_digest()):
+                    self.assertEqual(unreviewed(), [failure])
+        with patch.object(check, 'DEFINITION_FILES', (*check.DEFINITION_FILES, 'lean/Gone.lean')), \
+                self.assertRaisesRegex(ValueError, 'missing'):
+            check.definition_blobs()
+
+    def test_printed_pins_are_the_ones_the_gate_wants(self):
+        import subprocess
+        import sys
+        from tools import check_release as check
+        printed = {}
+        exec(subprocess.check_output([sys.executable, '-m', 'tools.check_release', '--print-pins'],
+                                     cwd=check.ROOT, text=True), printed)
+        self.assertEqual(printed['REVIEWED_CAT_SOURCE'], check.cat_source_digest())
+        self.assertEqual(printed['REVIEWED_DEFINITIONS'], check.definition_blobs())
+
     def test_guest_evidence(self):
         from copy import deepcopy
         from unittest.mock import patch

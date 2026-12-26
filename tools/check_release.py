@@ -1,4 +1,6 @@
-"""Rebuild and exercise the distribution. Production also requires fresh canonical cat replay."""
+"""Rebuild and exercise the distribution. Production also requires fresh canonical cat replay.
+
+`python3 -m tools.check_release --print-pins` prints the current values of the two pins of the reviewed statement."""
 import argparse
 from hashlib import sha256
 import json
@@ -21,6 +23,20 @@ CAT = '316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0'
 THEOREM = 'CatCanonicalCat.io'
 # Fill this only after reviewing the exact theorem statement and its host assumptions.
 REVIEWED_CAT_SOURCE = None
+# The digest above covers the statement, not the definitions it names. These files hold every
+# definition of this project that `CatExport.command` unfolds to, except `Coreutils.bytes`,
+# which is generated from the file with digest CAT. (Transitive closure of the constants in the
+# definitions, computed in Lean, theorems left out.)
+DEFINITION_FILES = (
+    'bench/adopt-cat/CatExport.lean',           # command: decode, initialise, call _start
+    'lean/Showcase/WasiCatArguments.lean',      # catInitial: argv, environment, directory
+    'lean/Wasm2Lean/Wasi.lean', 'lean/Wasm2Lean/Run.lean', 'lean/Wasm2Lean/Semantics.lean',
+    'lean/Wasm2Lean/Link.lean', 'lean/Wasm2Lean/Decode.lean', 'lean/Wasm2Lean/Basic.lean',
+    'lean/Wasm2Lean/Const.lean', 'lean/Wasm2Lean/Memory.lean', 'lean/Wasm2Lean/MemLemmas.lean',
+    'lean/Wasm2Lean/Numeric.lean', 'lean/Wasm2Lean/Float.lean', 'lean/Wasm2Lean/Simd.lean',
+)
+# Their git blobs {path: object id} at the reviewed commit. Fill this together with the source pin.
+REVIEWED_DEFINITIONS = None
 
 
 def digest(file):
@@ -34,6 +50,21 @@ def cat_source_digest():
     return sha256(replay['final_source']((here / 'final-cat.lean.in').read_bytes())).hexdigest()
 
 
+def definition_blobs():
+    """Path -> git blob of every definition file in the checked-out commit."""
+    entries = git('ls-tree', '-z', '--full-tree', 'HEAD', '--', *DEFINITION_FILES).decode().split('\0')
+    blobs = {path: meta.split()[2] for meta, path in (e.split('\t', 1) for e in entries if e)}
+    require(set(blobs) == set(DEFINITION_FILES), 'a definition file of the statement is missing')
+    return blobs
+
+
+def print_pins():
+    print(f'REVIEWED_CAT_SOURCE = {cat_source_digest()!r}\nREVIEWED_DEFINITIONS = {{')
+    for path, blob in definition_blobs().items():
+        print(f'    {path!r}: {blob!r},')
+    print('}')
+
+
 def prerequisites(version, wasm):
     failures = []
     if version != '0.3.0':
@@ -41,6 +72,11 @@ def prerequisites(version, wasm):
     proof = ROOT / 'bench/adopt-cat/final-cat.lean.in'
     if not REVIEWED_CAT_SOURCE or not proof.is_file() or cat_source_digest() != REVIEWED_CAT_SOURCE:
         failures.append(f'no matching reviewed source for {THEOREM}')
+    blobs = definition_blobs()
+    if REVIEWED_DEFINITIONS != blobs:
+        pins = REVIEWED_DEFINITIONS or {}
+        changed = sorted(p for p in {*blobs, *pins} if blobs.get(p) != pins.get(p))
+        failures.append(f'definitions behind {THEOREM} not reviewed as they are now: {", ".join(changed)}')
     if not wasm or not wasm.is_file() or digest(wasm) != CAT:
         failures.append(f'provide --cat with canonical Wasm SHA-256 {CAT}')
     return failures
@@ -169,6 +205,9 @@ def check(out, package_only, wasm):
 
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['--print-pins']:
+        print_pins()
+        sys.exit()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path, help='new artifact directory')
     mode = parser.add_mutually_exclusive_group()

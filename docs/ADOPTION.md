@@ -16,6 +16,17 @@ reads succeed as modeled, and nothing else writes to the guest's memory. That a 
 runtime or operating system behaves like this model is tested, not proved.
 Options, file arguments, a nonempty environment, I/O errors, and any other build
 of `cat` are outside the statement. It says nothing about running time.
+Three points of the model are easy to miss:
+
+- *The directory.* Descriptor 3 is a preopened directory `/` with no files or
+  subdirectories in it ([`catInitial`](../lean/Showcase/WasiCatArguments.lean)).
+- *Memory.* The guest starts with 25 pages of 64 KiB and grows its memory once, by one page,
+  while it sets up its locale. The model grants every growth within the page limit, here
+  65,536 pages. A real runtime may refuse it, and the theorem does not cover that run.
+- *Data segments.* The model's initialisation (`initStore` in [Run.lean](../lean/Wasm2Lean/Run.lean))
+  does not check that they fit in memory. It would drop bytes outside, where WebAssembly refuses
+  to start the module. This file is not affected: its two segments end at bytes 1,623,402 and
+  1,623,668 ([CatImage.lean](../bench/adopt-cat/CatImage.lean)), and the memory has 1,638,400.
 
 **What checked it.** The Lean 4.37.1 kernel at `b503ff8`
 ([run 51868850288](https://github.com/ANRGUSC/wasm2lean/actions/runs/51868850288)),
@@ -535,7 +546,8 @@ accepted only if
 1. each declaration that is not a stub hashes equal to the original;
 2. each stub is a theorem of the original with exactly its name, universe
    parameters and type (a definition cannot be a stub);
-3. there is no other axiom, and declarations keep the original order;
+3. there is no other axiom, and declarations keep the original order (the
+   original itself has no axiom but the three standard ones, see below);
 4. in the original, every declaration refers only to earlier ones;
 5. Nanoda accepts the file and reports exactly the number of declarations the
    verifier counted.
@@ -555,6 +567,16 @@ the original file, not of the shards. If a proof needs the inside of an earlier
 theorem and not only its statement, Nanoda rejects the shard. The driver then
 checks that declaration once more with the real proofs in place.
 
+**Which axioms.** Nanoda knows the three by their printed names only, so it would
+also accept a false axiom that is called `propext`. The verifier therefore has the hashes of
+the real ones, taken from Lean 4.37.1, and refuses an original with any other axiom.
+The hash of an axiom fixes its name, universe parameters and type, but the type only
+names what it is about: with another `Iff`, the same `propext` could be false. So the
+list also has `Eq`, `Iff`, `Nonempty` and the four `Quot` primitives. With the three axioms
+these are ten declarations that refer to nothing outside the list, so their
+meaning cannot depend on anything else in the file. A test recomputes the hashes with the real
+exporter and requires that it exports exactly these ten for the three axioms.
+
 **What is trusted.** For the independent verdict: Nanoda, Lean's exporter, the
 verifier (one Python file without dependencies), the few lines that start Nanoda
 with the verifier's list of stubs and read its exit code and count
@@ -564,7 +586,7 @@ splitter is not trusted. The kernel verdict does not depend on any of this.
 [The tests](../bench/test_nanoda_shards.py) try a wrong stub type, wrong universe
 parameters, a definition or a new statement passed off as an axiom, a changed
 value, type or reducibility hint, a missing theorem, a circular original, a false
-proof and ambiguous JSON records. Each must be refused for the stated reason. CI
+proof, a false axiom under a standard name and ambiguous JSON records. Each must be refused for the stated reason. CI
 runs them against the real Nanoda before every part.
 
 **What had exhausted the memory.** Not the size of the export. A few theorems
@@ -590,7 +612,7 @@ gh api repos/ANRGUSC/wasm2lean/actions/workflows/campaign3-canonical-cat.yml/dis
 
 It refuses unless every proof input is byte-identical in the kernel's revision and
 this one: `lean/`, `wasm2lean/`, `bench/adopt-cat/` (except `final_handoff.py`,
-which passes the export on), `bench/nanoda.py` and `bench/ExportNamespaces.lean`.
+which starts the exporter and passes the export on, and changes no proof), `bench/nanoda.py` and `bench/ExportNamespaces.lean`.
 [proof_inputs.py](../bench/proof_inputs.py) computes one digest of them from the git
 trees of the two commits. The receipt records the digest and both revisions
 (`revision` for the kernel, `checker_revision` for the shards). Without the input

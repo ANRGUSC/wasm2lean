@@ -141,6 +141,12 @@ def check_guest(receipt, revision, inputs):
                     and is_count(s.get('stubs')) and s['stubs'] < s['declarations'] for s in shards)
             and sum(s['declarations'] - s['stubs'] for s in shards) >= row['declarations'],
             'a shard of the independent replay is missing or failed')
+    # The shards take the records of the export in order, with no gap and no overlap.
+    ranges = [s.get('range') for s in shards]
+    require(all(isinstance(r, list) and len(r) == 2 and all(type(n) is int for n in r) and r[0] < r[1] for r in ranges)
+            and ranges[0][0] == 0 and ranges[-1][1] == sum(records.values())
+            and all(x[1] == y[0] for x, y in zip(ranges, ranges[1:])),
+            'the shards of the independent replay do not cover the whole export')
 
 
 def install(out, report):

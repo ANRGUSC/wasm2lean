@@ -541,7 +541,9 @@ other axiom is an error.
 **What the verifier requires.** The splitter is not trusted.
 [verify_shards.py](../bench/verify_shards.py) shares no code with it. It hashes
 the full content of every declaration, in the original and in the shard, with
-SHA-256 over the tree of names, universe levels and expressions. A shard is
+SHA-256 over the tree of names, universe levels and expressions. The names and
+brackets of bound variables are left out: no kernel looks at them, and the exporter
+shares expressions that differ only there. A shard is
 accepted only if
 
 1. each declaration that is not a stub hashes equal to the original;

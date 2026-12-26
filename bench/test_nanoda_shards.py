@@ -403,6 +403,17 @@ class RealChecker(Base):
         self.assertEqual({d['text']: d['hash'].hex() for d in read.decls}, verify_shards.PINNED)
         self.assertEqual({d['text'] for d in read.decls if d['kind'] == 'axiom'}, set(verify_shards.STANDARD))
 
+    def test_pins_hold_after_an_expression_with_other_variable_names(self):
+        """The exporter writes `Prop → Prop → Prop` once, with the variable names of its first use."""
+        (self.tmp/'First.lean').write_text('def first : Prop → Prop → Prop := fun x _ => x\n'
+                                           'theorem second (p q : Prop) (h : p ↔ q) : p = q := propext h\n')
+        env = {**os.environ, 'PATH': os.environ['LEAN_BIN'] + os.pathsep + os.environ.get('PATH', '')}
+        subprocess.run([nanoda.tool('lean'), '-o', 'First.olean', 'First.lean'], env=env, cwd=self.tmp, check=True)
+        done = subprocess.run([nanoda.tool('leanexport'), 'First', '--', 'first', 'second'], cwd=self.tmp,
+                              env={**env, 'LEAN_PATH': str(self.tmp)}, check=True, stdout=subprocess.PIPE, text=True)
+        index = verify_shards.Index(self.save('first', done.stdout.splitlines()))
+        self.assertIn('Iff', {d['text'] for d in index.decls})
+
     def test_real_axioms_pass_and_a_false_one_does_not(self):
         lines = self.library('Classical.em')        # uses all three
         real, out = self.save('real', lines), self.tmp / 'out'

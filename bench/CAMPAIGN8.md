@@ -44,23 +44,23 @@ Each theorem depends only on `propext`, `Classical.choice` and `Quot.sound`.
 
 | Rows | Proved |
 |---|---:|
-| Looping pairs | <!-- c8:dev:looping -->544 / 2,824 |
-| of these without any assumption | <!-- c8:dev:looping:no assumption -->498 / 2,824 |
-| Original corpus | <!-- c8:dev:looping:orig -->473 / 1,370 |
+| Looping pairs | <!-- c8:dev:looping -->553 / 2,824 |
+| of these without any assumption | <!-- c8:dev:looping:no assumption -->501 / 2,824 |
+| Original corpus | <!-- c8:dev:looping:orig -->480 / 1,370 |
 | both builds optimised | <!-- c8:dev:looping:orig:optimised / optimised -->389 / 546 |
-| `-O0` against Binaryen's `-O3` of it | <!-- c8:dev:looping:orig:Binaryen(O0) / O0 -->70 / 90 |
+| `-O0` against Binaryen's `-O3` of it | <!-- c8:dev:looping:orig:Binaryen(O0) / O0 -->77 / 90 |
 | `-O0` against optimised | <!-- c8:dev:looping:orig:O0 / optimised -->14 / 374 |
 | Binaryen's build of `-O0` against optimised | <!-- c8:dev:looping:orig:Binaryen(O0) / optimised -->0 / 360 |
-| Rust | <!-- c8:dev:looping:rust -->71 / 1,454 |
+| Rust | <!-- c8:dev:looping:rust -->73 / 1,454 |
 | both builds optimised | <!-- c8:dev:looping:rust:optimised / optimised -->44 / 414 |
-| `-O0` against Binaryen's `-O3` of it | <!-- c8:dev:looping:rust:Binaryen(O0) / O0 -->27 / 149 |
+| `-O0` against Binaryen's `-O3` of it | <!-- c8:dev:looping:rust:Binaryen(O0) / O0 -->29 / 149 |
 | `-O0` against optimised | <!-- c8:dev:looping:rust:O0 / optimised -->0 / 447 |
 | Binaryen's build of `-O0` against optimised | <!-- c8:dev:looping:rust:Binaryen(O0) / optimised -->0 / 444 |
-| Loop-free Rust pairs | <!-- c8:dev:loop-free -->191 / 536 |
-| of these without any assumption | <!-- c8:dev:loop-free:no assumption -->187 / 536 |
+| Loop-free Rust pairs | <!-- c8:dev:loop-free -->210 / 536 |
+| of these without any assumption | <!-- c8:dev:loop-free:no assumption -->206 / 536 |
 
 Lean rejected none of the certificates that the search proposed. All rows were checked at commit
-[`0fb58fa`](https://github.com/ANRGUSC/wasm2lean/commit/0fb58fa6b41931a1dc6f8c01ef9b88a4c42126a2) in [one run](https://github.com/ANRGUSC/wasm2lean/actions/runs/51872581694) of eight jobs.
+[`2f2ae99`](https://github.com/ANRGUSC/wasm2lean/commit/2f2ae9934d6a38b02268c58b775317264a01abad) in [one run](https://github.com/ANRGUSC/wasm2lean/actions/runs/51875559805) of eight jobs.
 
 The evidence is in [`evidence/campaign8-dev.json`](evidence/campaign8-dev.json): every proved row,
 the assumption it needs, the hash of its Lean file, the commit and the run. The job log
@@ -71,12 +71,12 @@ denominators from the frozen reports and recounts all numbers on this page in CI
 
 | First obstacle met by the search | Rows |
 |---|---:|
-| memory | 875 |
-| one side loops alone | 396 |
-| result | 387 |
-| one side traps | 346 |
+| memory | 881 |
+| one side loops alone | 394 |
+| result | 363 |
+| one side traps | 344 |
 | call_indirect at an unknown index | 284 |
-| different globals | 229 |
+| different globals | 223 |
 | recursive call without a partner | 105 |
 | globals | 3 |
 
@@ -95,16 +95,17 @@ An open row is not a difference between the builds.
 
 | Mark, development rows | Fixed before | Now |
 |---|---:|---:|
-| S1 or S2, looping pairs | 650 of 2,824 | <!-- c8:dev:looping -->544 / 2,824 |
+| S1 or S2, looping pairs | 650 of 2,824 | <!-- c8:dev:looping -->553 / 2,824 |
 | S1 to S3, looping pairs | 1,000 of 2,824 | S3 not built |
 | S1 to S4, looping pairs | 1,250 of 2,824 | S4 not built |
-| Loop-free Rust pairs without assumption | 200 of 536 | <!-- c8:dev:loop-free:no assumption -->187 / 536 |
-| Loop-free Rust pairs, S2 or S3 | 330 of 536 | <!-- c8:dev:loop-free -->191 / 536 |
+| Loop-free Rust pairs without assumption | 200 of 536 | <!-- c8:dev:loop-free:no assumption -->206 / 536 |
+| Loop-free Rust pairs, S2 or S3 | 330 of 536 | <!-- c8:dev:loop-free -->210 / 536 |
 | Rust no trap | 250 of 3,341 | not measured |
 
-**Both marks that the first mechanism can reach were missed:** looping pairs by 106 and loop-free
-Rust pairs without assumption by 13. The other marks need S3 or S4, which are not built. The old
-held-out split and the new held-out set have not been run with this mechanism.
+**The mark for looping pairs was missed by 97.** The mark for loop-free Rust pairs without
+assumption was met. The other marks need S3 or S4, which are not built. The old held-out split
+and the new held-out set have not been run with this mechanism. These are development rows: the
+rules of the simplifier were extended while looking at them.
 
 ## Negative controls
 

@@ -102,14 +102,14 @@ The checker is verified in Lean and the search for certificates is not trusted.
 
 | Development pairs of the frozen Rust cohort | Proved |
 |---|---:|
-| Loop-free exports | <!-- c8:dev:loop-free:rust -->191 / 536 |
-| of these without any assumption | <!-- c8:dev:loop-free:rust:no assumption -->187 / 536 |
-| Looping exports | <!-- c8:dev:looping:rust -->71 / 1,454 |
-| of these without any assumption | <!-- c8:dev:looping:rust:no assumption -->70 / 1,454 |
+| Loop-free exports | <!-- c8:dev:loop-free:rust -->210 / 536 |
+| of these without any assumption | <!-- c8:dev:loop-free:rust:no assumption -->206 / 536 |
+| Looping exports | <!-- c8:dev:looping:rust -->73 / 1,454 |
+| of these without any assumption | <!-- c8:dev:looping:rust:no assumption -->72 / 1,454 |
 
 The other proofs assume that the memory has at least its declared size, that the globals start at
-their initial values, or that the module uses its own table. **The marks set beforehand for this
-mechanism were missed.** The held-out splits have not been run with it. Most open loop-free
+their initial values, or that the module uses its own table. Of the marks set beforehand, 200 loop-free pairs
+without assumption was met and 650 looping pairs over both corpora **was missed**. The held-out splits have not been run with it. Most open loop-free
 pairs compare an unoptimised build with an optimised one. Their dead stack bytes differ, or one of
 them calls panic code with other addresses.
 

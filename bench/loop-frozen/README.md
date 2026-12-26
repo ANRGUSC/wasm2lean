@@ -213,8 +213,8 @@ above covers the AssemblyScript and C array bundles. No held-out score changed.
 
 ## Campaign 8 coverage
 
-[Campaign 8](../CAMPAIGN8.md) runs one mechanism on all looping development pairs. It proves <!-- c8:dev:looping -->544 / 2,824
-of them, <!-- c8:dev:looping:no assumption -->498 / 2,824 without any assumption. Its statement differs from the ones above: *if both
+[Campaign 8](../CAMPAIGN8.md) runs one mechanism on all looping development pairs. It proves <!-- c8:dev:looping -->553 / 2,824
+of them, <!-- c8:dev:looping:no assumption -->501 / 2,824 without any assumption. Its statement differs from the ones above: *if both
 invocations finish, their results, memory, globals and world are equal*. It gives no fuel bound
 and does not say that either build finishes. These counts therefore do not add to the shared-fuel or
 sufficient-fuel counts on this page. No held-out score changed.

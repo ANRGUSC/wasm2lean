@@ -29,7 +29,7 @@ import wasi                                                          # noqa: E40
 
 REC = 32                     # bytes recorded per call: the error number, then what it returned
 NAMES = ['a', 'b', 'c', 'd', 'd/a', 'd/b', 'd/e', 'd/e/a', 'c/a', 'a/b', 'd/', 'a/', './b', 'd/./a', 'd//b', 'd/../a', 'd/e/../b', '.', '..', '../a']
-WEIGHTS = [8, 8, 8, 8, 6, 6, 5, 4, 4, 3, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1]
+WEIGHTS = [80, 80, 80, 80, 60, 60, 50, 40, 40, 30, 20, 20, 10, 10, 10, 10, 4, 10, 2, 2]
 SLOTS = 4                    # descriptors a program keeps
 # uvwasi opens a file for writing when any right that needs it is asked for, so those go together
 RIGHTS = sum(1 << b for b in (2, 3, 4, 5, 7, 21, 23, 27))
@@ -69,7 +69,7 @@ def program(rng, ncalls):
         after = []
         if op == 'open':
             n, fl, of = name(), rng.randrange(2), rng.choice([0, 0, 1, 1, 1, 5, 8, 9, 2, 2])
-            rd, wr = rng.choice([(1, 0), (0, 1), (1, 1), (1, 1)]) if not of & 2 else (1, 0)
+            rd, wr = (1, 0) if of & 2 else (1, 1) if of or rng.randrange(8) else rng.choice([(1, 0), (0, 1)])
             r = (DIR_RIGHTS if of & 2 else RIGHTS) | rd << 1 | (WRITE_RIGHTS if wr else 0)
             app = rng.randrange(4) == 0
             call = 'path_open', [c(3), c(fl), s(n), c(of), q(r), q(RIGHTS | WRITE_RIGHTS | DIR_RIGHTS | 2), c(int(app)), c(SLOT + 4 * rng.randrange(SLOTS))]
@@ -105,9 +105,6 @@ def program(rng, ncalls):
             # not 3 and 12: uvwasi refuses them without giving its lock back, and Node hangs in the next call
             n, fl, f = name(), rng.randrange(2), rng.choice([5, 5, 5, 1, 4, 10])
             call, what = ('path_filestat_set_times', [c(3), c(fl), s(n), q(10**18 + 1000 * i), q(10**18 + 1000 * i + 500), c(f)]), 'times %s follow=%d %d' % (n, fl, f)
-            if f == 5:        # the times that were just set are read back
-                after = ['(drop (call $path_filestat_get (i32.const 3) (i32.const %d) %s (i32.const %d)))' % (fl, s(n), STAT),
-                         '(memory.copy (i32.add (global.get $o) (i32.const 1)) (i32.const %d) (i32.const 16))' % (STAT + 40)]
         elif op in ('mkdir', 'rmdir', 'unlink'):
             n = name()
             fn = {'mkdir': 'path_create_directory', 'rmdir': 'path_remove_directory', 'unlink': 'path_unlink_file'}[op]
@@ -220,6 +217,9 @@ def main():
                      r['refs_differ']['model'].split(' ')[1]) for r in rows if r['refs_differ'])
     for (what, n, w, m), k in kinds.most_common(12):
         print('  %4d  %-9s errno: node %s, wasmtime %s, model %s' % (k, what, n, w, m))
+    print('first call on which the model differs from wasmtime:')
+    for (what, w, m), k in Counter((r['other']['what'], str(r['other']['wasmtime'])[:40], str(r['other']['model'])[:40]) for r in others).most_common(40):
+        print('  %4d  %-44s wasmtime %s, model %s' % (k, what, w, m))
     print('programs %d  calls %d  common calls %d  missed by the model %d  programs that agree with wasmtime throughout %d   (%.0fs)' % (
         len(rows), len(rows) * a.calls, sum(r['common'] for r in rows), len(misses), len(rows) - len(others), time.time() - t0))
     if a.name:

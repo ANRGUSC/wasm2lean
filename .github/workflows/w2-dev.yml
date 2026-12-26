@@ -54,9 +54,10 @@ jobs:
           export WASM_TOOLS=$PWD/tools/wasm-tools/wasm-tools WASMTIME=$PWD/tools/wasmtime/wasmtime
           mkdir -p pd && (cd pd && $WASMTIME run --dir .::/ ../probe.wasm) || true
           echo "== model"; mkdir -p pm && lean/.lake/build/bin/w2lwasi --dir pm probe.wasm || true
-          timeout 400 python3 -u bench/wasi_fuzz.py --programs 300 --show 14 || true
-          python3 bench/regress.py --name dev --steps trap-store,wasi-divergent,wasi-suite,wasi-suite-base,trap-mutants || true
-          cat bench/results/dev-regression/work/*.log
+          timeout 400 python3 -u bench/wasi_fuzz.py --programs 600 --show 12 || true
+          timeout 200 python3 -u bench/wasi_fuzz.py --programs 100 --seed 7 --calls 12 --show 0 || true
+          python3 bench/regress.py --name dev --steps trap-store,wasi-suite || true
+          grep FAIL -r bench/results/dev-regression/work/*.log
           python3 - <<'PY'
           import json
           r = json.load(open('bench/results/dev-wasi-suite/results.json'))

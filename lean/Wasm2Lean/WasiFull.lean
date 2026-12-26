@@ -36,6 +36,7 @@ namespace Wasm2Lean
 namespace WasiFull
 open Wasi
 
+def EBUSY : Nat := 10
 def ELOOP : Nat := 32
 def ENOTSOCK : Nat := 57
 def EPERM : Nat := 63
@@ -136,7 +137,7 @@ def walk (s : State) (root : Path) (follow : Bool) : Nat → Path → Path → E
   | _, base, [] => .ok base
   | 0, _, _ :: _ => .error ELOOP
   | n+1, base, c :: r =>
-    if c = [46, 46] then (if base = root then .error ENOTCAPABLE else walk s root follow n base.dropLast r)
+    if c = [46, 46] then (if base = root then .error EPERM else walk s root follow n base.dropLast r)
     else
       match look s (base ++ [c]) with
       | .link t =>
@@ -154,7 +155,7 @@ structure Loc where
 
 /-- The place that the `n` bytes at `path` name, in the directory of descriptor `dirfd`.
     `follow`: a link in the last place is followed; `slashFollow`: it is when a slash
-    comes after it. -/
+    comes after it.  What a slash after a file means is for the caller to say (`onFile`). -/
 def locate (m : Mem) (s : State) (dirfd path n : Nat) (follow slashFollow : Bool) : Except Nat Loc :=
   match getFd s.base dirfd with
   | none => .error EBADF
@@ -169,11 +170,12 @@ def locate (m : Mem) (s : State) (dirfd path n : Nat) (follow slashFollow : Bool
       else
         match walk s base (follow || (slash && slashFollow)) (n + 256) base (splitPath bs) with
         | .error e => .error e
-        | .ok p =>
-          match look s p with
-          | .file _ _ | .link _ => if slash then .error ENOTDIR else .ok ⟨p, slash⟩
-          | _ => .ok ⟨p, slash⟩
+        | .ok p => .ok ⟨p, slash⟩
     | _ => .error ENOTDIR
+
+/-- the path ends with a slash and names something that is not a directory -/
+def onFile (s : State) (l : Loc) : Bool :=
+  l.slash && match look s l.path with | .file _ _ | .link _ => true | _ => false
 
 /-- directory `d` has an entry -/
 def filled (s : State) (d : Path) : Bool :=
@@ -230,6 +232,7 @@ def pathStat (m : Mem) (s : State) (dirfd flags path n : Nat) : Except Nat (Stat
   match locate m s dirfd path n (flags.testBit 0) true with
   | .error e => .error e
   | .ok l =>
+    if onFile s l then .error ENOTDIR else
     match look s l.path with
     | .none => .error ENOENT
     | .dir => .ok (statDir s l.path, s)
@@ -289,8 +292,10 @@ def openAt (m : Mem) (s : State) (dirfd flags path n oflags rights fdflags : Nat
   match locate m s dirfd path n (flags.testBit 0 && !(creat && excl)) true with
   | .error e => .error e
   | .ok l =>
+    if creat && l.slash then .error EISDIR
+    else if onFile s l then .error ENOTDIR else
     match look s l.path with
-    | .link _ => .error (if creat && excl then EEXIST else ELOOP)
+    | .link _ => .error (if creat && excl then EEXIST else if wantDir then ENOTDIR else ELOOP)
     | .dir =>
       if creat && excl then .error EEXIST
       else if md.write then .error EISDIR
@@ -305,7 +310,6 @@ def openAt (m : Mem) (s : State) (dirfd flags path n oflags rights fdflags : Nat
         enter s1 ⟨.file i, 0, app, false⟩
     | .none =>
       if !creat then .error ENOENT
-      else if l.slash then .error EISDIR
       else
         let i := s.base.files.length
         let s1 := born { s with base := { s.base with files := s.base.files ++ [⟨l.path, [], true⟩] } } (.file i)
@@ -339,6 +343,7 @@ def unlinkAt (m : Mem) (s : State) (dirfd path n : Nat) : Except Nat State :=
   match locate m s dirfd path n false false with
   | .error e => .error e
   | .ok l =>
+    if onFile s l then .error ENOTDIR else
     match look s l.path with
     | .none => .error ENOENT
     | .dir => .error EISDIR
@@ -358,8 +363,8 @@ def rename (s : State) (p q : Path) : Except Nat State :=
   match look s p, look s q with
   | .none, _ => .error ENOENT
   | .dir, x =>
-    if p = q then .ok s
-    else if p = [] ∨ q = [] ∨ below p q then .error EINVAL
+    if below p q then .error EINVAL
+    else if p = q then .ok s
     else
       match x with
       | .none => done (moveDir s p q)
@@ -393,10 +398,15 @@ def renameAt (m : Mem) (s : State) (ofd opath on nfd npath nn : Nat) : Except Na
   | .error e, _ => .error e
   | _, .error e => .error e
   | .ok p, .ok q =>
-    match look s p.path, look s q.path with
-    -- only a directory can take a name that ends with a slash
-    | .file _ _, .none | .link _, .none => if q.slash then .error ENOTDIR else rename s p.path q.path
-    | _, _ => rename s p.path q.path
+    if p.path = [] ∨ q.path = [] then .error EBUSY else
+    match look s p.path with
+    | .none => .error ENOENT
+    | .dir => if onFile s q then .error ENOTDIR else rename s p.path q.path
+    | _ =>
+      -- only a directory can have or take a name that ends with a slash
+      if p.slash || q.slash then .error ENOTDIR
+      else if below q.path p.path then .error ENOTEMPTY
+      else rename s p.path q.path
 
 /-- `path_link`: a further name for a file, or a copy of a symbolic link.  A link in the
     last place is never followed; the flag that asks for it is refused. -/
@@ -406,9 +416,10 @@ def linkAt (m : Mem) (s : State) (ofd flags opath on nfd npath nn : Nat) : Excep
   | .error e, _ => .error e
   | _, .error e => .error e
   | .ok p, .ok q =>
+    if onFile s p then .error ENOTDIR else
     match look s p.path, look s q.path with
     | .none, _ => .error ENOENT
-    | .dir, .none => .error EPERM
+    | .dir, .none => .error (if q.slash then ENOENT else EPERM)
     | .link t, .none =>
       if q.slash then .error ENOENT
       else .ok (touchParent (setTimes { s with links := (q.path, t) :: s.links } (.path q.path) (timesOf s (.path p.path))) q.path)
@@ -437,6 +448,7 @@ def readlinkAt (m : Mem) (s : State) (dirfd path n : Nat) : Except Nat (List UIn
   match locate m s dirfd path n false true with
   | .error e => .error e
   | .ok l =>
+    if onFile s l then .error ENOTDIR else
     match look s l.path with
     | .none => .error ENOENT
     | .link t => .ok (t, s)
@@ -447,14 +459,17 @@ def readlinkAt (m : Mem) (s : State) (dirfd path n : Nat) : Except Nat (List UIn
 /-- the times after `fd_filestat_set_times` and `path_filestat_set_times`: bits 0 and 2 of
     `flags` set the time of access and of modification to the argument, bits 1 and 3 to now -/
 def newTimes (s : State) (n : Node) (a m flags : Nat) : Except Nat State :=
-  if (flags.testBit 0 && flags.testBit 1) || (flags.testBit 2 && flags.testBit 3) then .error EINVAL else
   let t := timesOf s n
   .ok (setTimes s n
     { a := if flags.testBit 0 then a else if flags.testBit 1 then now s else t.a
       m := if flags.testBit 2 then m else if flags.testBit 3 then now s else t.m
       c := now s })
 
+/-- a time is asked to be both the argument and now -/
+def bothTimes (flags : Nat) : Bool := (flags.testBit 0 && flags.testBit 1) || (flags.testBit 2 && flags.testBit 3)
+
 def fdSetTimes (s : State) (fd a m flags : Nat) : Except Nat State :=
+  if bothTimes flags then .error EINVAL else
   match getFd s.base fd with
   | some d =>
     match d.kind with
@@ -464,9 +479,11 @@ def fdSetTimes (s : State) (fd a m flags : Nat) : Except Nat State :=
   | none => .error EBADF
 
 def pathSetTimes (mem : Mem) (s : State) (dirfd flags path n a m fst : Nat) : Except Nat State :=
+  if bothTimes fst then .error EINVAL else
   match locate mem s dirfd path n (flags.testBit 0) true with
   | .error e => .error e
   | .ok l =>
+    if onFile s l then .error ENOTDIR else
     match look s l.path with
     | .none => .error ENOENT
     | .file i _ => newTimes s (.file i) a m fst

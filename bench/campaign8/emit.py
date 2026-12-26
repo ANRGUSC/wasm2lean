@@ -158,7 +158,8 @@ def theorem(P, order, cuts, A, B, name, label):
         if init:
             out.append('def root : Nat × Nat × Prf := %s' % pair(P.root))
             out.append('theorem root_ok : cert.okRoot %s %s root = true := krfl%%' % (tms(P.ea), tms(P.eb)))
-            out.append(stm + '  Cert.finished_at cert host ok %s root_ok (ft := %s) krfl%% args typed _ _ rfl rfl (fun _ => .l []) rfl rfl size lo hi left right' % (hp, ty))
+            out.append(stm + '  Cert.finished_at cert host ok %s root_ok (ft := %s) krfl%% args typed
+    %s %s rfl rfl (fun _ => .l []) rfl rfl size lo hi left right' % (hp, ty, sa, sb))
         else:
             h, l, r = runs('st', "st'")
             out.append('''theorem related {σ : Type} (host : Host σ) (lo hi : Nat) (args : List Value) (st st' : Store σ)%s

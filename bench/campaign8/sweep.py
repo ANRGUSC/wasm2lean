@@ -145,6 +145,7 @@ def group(source, prog, rows, paths, pins, seconds, timeout, keep):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--cohort', default='dev', choices=['dev', 'heldout'])
+    ap.add_argument('--request', default='', help='a JSON file that names the cohort and the kinds of rows')
     ap.add_argument('--sources', default='orig,rust')
     ap.add_argument('--kinds', default='looping')
     ap.add_argument('--shard', default='0/1')
@@ -154,6 +155,10 @@ def main():
     ap.add_argument('--keep', default='')
     ap.add_argument('--stride', type=int, default=1, help='take every n-th program, for a quick look')
     o = ap.parse_args()
+    if o.request:
+        for key, v in json.loads(Path(o.request).read_text()).items():
+            if key in ('cohort', 'kinds'):
+                setattr(o, key, v)
     k, n = map(int, o.shard.split('/'))
     groups, info = collections.OrderedDict(), {}
     for source in o.sources.split(','):
@@ -161,7 +166,7 @@ def main():
         info[source] = paths, pins
         for t in report['pairs']:
             for p in t['pairs']:
-                if p['kind'] in o.kinds.split(','):
+                if p['kind'] in o.kinds.split(',') and (source == 'rust' or p['kind'] == 'looping'):
                     prog = t['a'].rsplit('/', 1)[0]
                     groups.setdefault((source, prog), []).append((t['a'], t['b'], p['label'], p['kind'], p.get('status')))
     keys = sorted(groups, key=lambda x: (-len(groups[x]), x))[::o.stride]

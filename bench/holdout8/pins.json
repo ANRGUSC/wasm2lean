@@ -1,0 +1,1230 @@
+{
+ "programs": [
+  {
+   "exports": [
+    "stpcpy"
+   ],
+   "looping": [
+    "stpcpy"
+   ],
+   "program": "c/string_stpcpy",
+   "source_sha256": "05231b57f01b5d192d6ac50bf376e1adb987feda4ea79c22248b8bba3d64f04a",
+   "wasm": {
+    "clang-O0": "f83bc2f3033a9fffc9f67784a97d7ea9196094a89502d6e15739b0d027ed778b",
+    "clang-O1": "61c0e6741697ef92c5fe83027f77ef98525ad2db5111073d6ca7d174f1126aec",
+    "clang-O2": "388f7916de210036b8b0afbbfaff264b50c29622c64fce90fd66de1c42144cd6",
+    "clang-Os-bulk": "b2886d58817ca24040463832a022ce150692c0d232fb9eb6b1fd69cb98b355f2",
+    "wopt-O3": "64c5923fadf2d20634124064dd4f92221324346c7b8cf47c18e0a9db54ad8dc8",
+    "zigcc-O2": "ba91797bb94df58d4f47dac8f543ffd3bf134075dc7266c9566d7ac9c90e31db"
+   }
+  },
+  {
+   "exports": [
+    "bcopy"
+   ],
+   "looping": [
+    "bcopy"
+   ],
+   "program": "c/string_bcopy",
+   "source_sha256": "05ac51132fe66be79dce93307ac61cec22f0ffc3dc8e910591bff47ba33765e3",
+   "wasm": {
+    "clang-O0": "d3a83df3492154d4498a2f3a037ff1cb62314f505f83bd1426e4636339f961d4",
+    "clang-O1": "c9b5a7a600129e91b69a1dd8f6a978baa4989f0af28a3641c86ad6382ffdf090",
+    "clang-O2": "86c30db190edfe4284b9e060f42722ea3b98a56450ccb793b751b91c927869bf",
+    "clang-Os-bulk": "32896c8c297bf237f706c872e0a0d206544dbd7de946fd0a5f2d94c5e8a866e1",
+    "wopt-O3": "f26a58cece93e5255d2102919d08b9c3816e7b6ba11c2163f8821028647d20e2",
+    "zigcc-O2": "2193cdd84f77a0e5b19370c3161de96cdc8d672066aa14720a847f9b4d6b96c3"
+   }
+  },
+  {
+   "exports": [
+    "tfind"
+   ],
+   "looping": [
+    "tfind"
+   ],
+   "program": "c/search_tfind",
+   "source_sha256": "08b00beeffdd3ba5b8853c1e6a0b8cfc9cf7a789086164ffa59866d4b010f941",
+   "wasm": {
+    "clang-O0": "f8eaffa7d5e819c6deec62db01bddf099adf91a3390f2f96afac53c677856a32",
+    "clang-O1": "d502def23527a6550078e77d17e4e4a198e7429efa4c1ed3db57948a53a51d3e",
+    "clang-O2": "b7bd44b9400642e7b19127b32f8ab76126297538a2776765b3b69c42c8fb1c56",
+    "clang-Os-bulk": "f82e6c0ed518afa794d3b6e7137700c2cfc99dce4860f93635a4c6775b734cf8",
+    "wopt-O3": "7d857980353f3db18b8a33205d2d15d70dcd9aa92efa0863ddeaa7c3cbd951f8",
+    "zigcc-O2": "5319916c517744c116e03cf4a9f005be910aa502fa3b3bb8f3406e2e8ab3da5c"
+   }
+  },
+  {
+   "exports": [
+    "stpncpy"
+   ],
+   "looping": [
+    "stpncpy"
+   ],
+   "program": "c/string_stpncpy",
+   "source_sha256": "12f0e4fd1005104a6c1200af5b90e1694d75ad0fb2586305b560341be0ef6481",
+   "wasm": {
+    "clang-O0": "e36d6f97a49c069936707a5101e9f1731f59511a6360c5732378dfa0a1f91dc5",
+    "clang-O1": "14dcb11d20c2b8fa2643ec73b5b51394a6cb01447432652a1f8b78e9f421b3ab",
+    "clang-O2": "9f03c729164aa2fc7160a5e27718d1852bc9e0059c6311197d1b903046e59fb9",
+    "clang-Os-bulk": "a948737c6d31889029f27083324a048742f05635f6288758dae41908bf0303a1",
+    "wopt-O3": "593283b74af8f1f7c6ffb729623c7030eecc0a21f189157ada33e90097d6cb65",
+    "zigcc-O2": "c42842872988800c350083255aa201f79a9256d7245728159985d6d92976f69f"
+   }
+  },
+  {
+   "exports": [
+    "bzero"
+   ],
+   "looping": [
+    "bzero"
+   ],
+   "program": "c/string_bzero",
+   "source_sha256": "14afb69ec5a84fa9901f1ef167a6c9fb558701084641492d0433bb7db57e1397",
+   "wasm": {
+    "clang-O0": "cfdbaebdd90dabd702b201c4d9fc6662815770559c0e8cd84d1e8263d9428450",
+    "clang-O1": "ee4897077c49cc1631b9b94a0091bfd7b830a5d60ea67ecc95644cb8cb7248d0",
+    "clang-O2": "965d45ed69f75c89edb42e6bea378e2edf36612abf881f47efec9c43d9b24a2a",
+    "clang-Os-bulk": "26f7abb1b953cea26c268ed2951e015a04903fd385259969c9fbd49e97a07e11",
+    "wopt-O3": "58cdbba627358dcc575dbb8d6f4c8d1e36f453067187208a84ab68fee87524d9",
+    "zigcc-O2": "37e0916198b7b0b950e9b36352616e67ce3aea6d129f2876c7dc74cd51dbed77"
+   }
+  },
+  {
+   "exports": [
+    "bcmp"
+   ],
+   "looping": [
+    "bcmp"
+   ],
+   "program": "c/string_bcmp",
+   "source_sha256": "15cf97fb0fbba4f484ad6bbafdf7df0e6772658e83cb26668df793726f66a167",
+   "wasm": {
+    "clang-O0": "8417f8e52784e75f69078285181d490fd029d068ff096f93f2a940b7fdbbb662",
+    "clang-O1": "69592e363e69c117209254b050cb9438b0948fb3dd46f935e15ba45675283b47",
+    "clang-O2": "a941f4a609926d4f2efe29f2ded25eb3f63875ba74814a791fee7a6a3d4e3a45",
+    "clang-Os-bulk": "ab665536721092b9e5d5fab1f4b6d4b744177f202b9d6490027b9635bbbdf4c8",
+    "wopt-O3": "472b34c35ba43245a0a38d486260890e903ca5a3331ca427a3bdc36115c7c689",
+    "zigcc-O2": "9a227627532e79a2fe6aca2d4f68871104a75137595bc82cdc7108aff90c1614"
+   }
+  },
+  {
+   "exports": [
+    "j1f",
+    "y1f"
+   ],
+   "looping": [
+    "j1f",
+    "y1f"
+   ],
+   "program": "c/math_j1f",
+   "source_sha256": "1b16747ce913d4e65dec522710265bd004f923a7f33b5e88d7e4057b9c7b8d79",
+   "wasm": {
+    "clang-O0": "f1d28ca3ea3d240a8ec27978f587b5bd12ea3a72d2b3ea3a4a5c099d568ed5dd",
+    "clang-O1": "4d7ff4ffa26ae17b5c966b169d8abc1a1b83bb8200b858ef911d6ff9b0dd275b",
+    "clang-O2": "753e02914c43404e0d812c0bd173749933ecdd5f213fcf964a334f8e737b6a67",
+    "clang-Os-bulk": "a1b7197ad4bd0c1da77d2b9f1c42929336654df33d504d70130cb61090f20c4e",
+    "wopt-O3": "ab6486c3a51f0d5813cf7de4761436aed0b27f3b4b7738174b553db2757ad313",
+    "zigcc-O2": "e16d1a332af87600f576ecb5f636dd65fc5c4d4e86bca7e75ba9a43d37e1cb31"
+   }
+  },
+  {
+   "exports": [
+    "ilogbl"
+   ],
+   "looping": [
+    "ilogbl"
+   ],
+   "program": "c/math_ilogbl",
+   "source_sha256": "1d2ac88f9b2316e6cf5e73878800c5b96c26de6813e8f528c4c60cceb98fa3ea",
+   "wasm": {
+    "clang-O0": "035ea01b359c05b65507e110ee19fa849139933d6ba44d9c611f79aa9f850ba8",
+    "clang-O1": "a7af26618067bdee6c97de7985a898b48702b7d51e91355f1887937eabd83d2b",
+    "clang-O2": "2b997280e7f290b9eb0ca592a9251b858131d53ed6e9959b8a05e7c7ad678af3",
+    "clang-Os-bulk": "de0d4e7110b085202b212eaae63f79dcaba84d61384c9418bc56b2c1ba8207be",
+    "wopt-O3": "3c87ed36ea3345523f002972811d79ab5942edcf5d6d829f04615e077039137b",
+    "zigcc-O2": "7ee63a829a08c19ba0ac1d762ed9d0b4f3fd81cd9bca76ff8092ef8141e80621"
+   }
+  },
+  {
+   "exports": [
+    "mempcpy"
+   ],
+   "looping": [
+    "mempcpy"
+   ],
+   "program": "c/string_mempcpy",
+   "source_sha256": "212007d0595d4f08c12aceb63eb688b7526c225b47051128c040e0b1c87b90f9",
+   "wasm": {
+    "clang-O0": "ff8c6daef28066600414e7f27088e2a5fa1d9199633e85f89f747cb53dca80f1",
+    "clang-O1": "59082337997db7eb3ce53525f62f617f479cbebdcc5682af976381d93e83f3ff",
+    "clang-O2": "a961daccbfab3835693b7eee7a045dcb81201fbfeffbe4eb836a350053a64fb4",
+    "clang-Os-bulk": "2accf9d94a5dc50053f791883f1be3d18a1433e56fdf419242e8ff5564a701cc",
+    "wopt-O3": "a4343b2e5b64cef3dfeb25de782a72f2b95735cf9810c8d614c9d42497835e64",
+    "zigcc-O2": "f56e74fc31a2778284d4a547b88e2bc5a9941919ba36fbd139557b9b3370642a"
+   }
+  },
+  {
+   "exports": [
+    "lfind",
+    "lsearch"
+   ],
+   "looping": [
+    "lfind",
+    "lsearch"
+   ],
+   "program": "c/search_lsearch",
+   "source_sha256": "2a42feea258b9751480fb679d5c73f19e8dd2b422a1b526649474786d3645675",
+   "wasm": {
+    "clang-O0": "1eae07a1366eebd266c4d662a4904e9f4a666c6e23cae85a1158925fc5f695b9",
+    "clang-O1": "de83defe06ea882067cc15fec5e3f5826aaba5fc907eb48f7cac4c1fb6cefaf7",
+    "clang-O2": "6034e98d38e96514500aff71a0f1dcdac48231d6b613854ad90736ff287b62e6",
+    "clang-Os-bulk": "3adbd17e7ea66f0d508535e6afb3da2dd8e931b819fc24d1c4a047f030d92422",
+    "wopt-O3": "d03f9b49bbd0a2661df04a8f94140fd68ac26193afe9526836cf48d13d85ee57",
+    "zigcc-O2": "4e53e6d306a991d7f71cdbecbefbcf86f31ab583c56a3e7c48e0d02765882ed4"
+   }
+  },
+  {
+   "exports": [
+    "memset"
+   ],
+   "looping": [
+    "memset"
+   ],
+   "program": "c/string_memset",
+   "source_sha256": "2a74d9e7f988945e0d691d480b78d77a228da0d2be401c1000637cc879b2c0be",
+   "wasm": {
+    "clang-O0": "09ee9c7523be48f8176adbe90e3f121f5dfed6cb7a4c86ed28437b2d10006e1a",
+    "clang-O1": "f25bfeed0d71fd86bd97c7700ce87f7bf1670e4a15c1d53fd795831fa2f84421",
+    "clang-O2": "9a27ffd81da4db37016320ff8478c3a5b53d4db67e10beb77b0c4388e01651cf",
+    "clang-Os-bulk": "63a3b058271240a4ef54cd828dad63822d095bfc509c73f847935a68f2b5bb1c",
+    "wopt-O3": "7225620036a5a9d7e4975e7a52b764624c3bc5edc9ed650573cd87e7ccd74077",
+    "zigcc-O2": "ef9cea8bddf99fa3845db32554c4fc5a4a52fc50e0b77bfcce71be5332f98bc9"
+   }
+  },
+  {
+   "exports": [
+    "fmodl"
+   ],
+   "looping": [
+    "fmodl"
+   ],
+   "program": "c/math_fmodl",
+   "source_sha256": "2e0331976ad4414bae10293befdb06a36b89cb8a7fcd66522cdb48c8485b97cb",
+   "wasm": {
+    "clang-O0": "d28e71209cf23b32d1b518cb5dffe57c858de1680f0a603c31af3b4b565e386b",
+    "clang-O1": "3908e6c80f565fa4445a6581c2f3c0eb1ce59d7da23f6e3c2001000169683fa2",
+    "clang-O2": "7ea68beebcbd4deb13a315ecf3314beabd398cb61b7da0feb520a3c2b5c6a9e8",
+    "clang-Os-bulk": "962737c74acacefa6ab35757ec10a22651acac96fbb98e379ebbcd3494e9ef34",
+    "wopt-O3": "ae23dfaf84d839588b9bd7564d01342ac1db060ecf4d0dbc6f91d17b37dd2d7c",
+    "zigcc-O2": "317d45d9c851947552dd9b6d74919a122d84f1bd4723572201dd386127f603ef"
+   }
+  },
+  {
+   "exports": [
+    "fmod"
+   ],
+   "looping": [
+    "fmod"
+   ],
+   "program": "c/math_fmod",
+   "source_sha256": "33fb61093e04783081b9e8f8a8a303456b2f919c215cd0c378c1ed0acf41934c",
+   "wasm": {
+    "clang-O0": "9ce782d3765ed1ceb08ce7bffd82a8b4cb99735c667d1c8ab5fe2f5121974b7b",
+    "clang-O1": "75c95558aba7792a5c1fc4a6760cc17d00052877aca5e652984a5610b2d265c1",
+    "clang-O2": "ccf45ab4d08339f3938f4bdbb90e2280334901a2fcb720b1ccace8875eb276a8",
+    "clang-Os-bulk": "b791a39a79bafce74439a3a96c8b17331926ee1cc05f2471c4343430a95bfebb",
+    "wopt-O3": "bc8ff2babddbb6eb299cdec4824cafdc77b1e5a6088c055eb29ca13bec82aa1a",
+    "zigcc-O2": "8b30d1a45cdd5efa4172a9bcce3f82030bacac2259fedf7a06b4dfde56bab0d6"
+   }
+  },
+  {
+   "exports": [
+    "swab"
+   ],
+   "looping": [
+    "swab"
+   ],
+   "program": "c/string_swab",
+   "source_sha256": "37c12849072e2283498cfd129465be016b1afcf282930e89d382a9e2af859550",
+   "wasm": {
+    "clang-O0": "32f578bfb08c4508a9a44c641daeef5e92eb6e7ff32892ba0be968a35535e461",
+    "clang-O1": "203bb275f4bf536d7ef0e2f73660318cefbf013c1154667a722c82f9e9656bd6",
+    "clang-O2": "a4abbbfbb2b8d3d1e6fd5011c4bdd5803d91af70a2652ee4bfe846a7e4ccd23e",
+    "clang-Os-bulk": "8f47e7dfc93ed7be4adbfe724af64be79e78cf294a1b0628f2ae0cc4e37965fc",
+    "wopt-O3": "82db382f13b0d080d941ff48e0407682f75ea08698f79291b382c0f85338a1be",
+    "zigcc-O2": "8807b63c3df9835d9b262e8356aba5b390df977bc606117f878578d1bb8a0dda"
+   }
+  },
+  {
+   "exports": [
+    "memrchr"
+   ],
+   "looping": [
+    "memrchr"
+   ],
+   "program": "c/string_memrchr",
+   "source_sha256": "3926a6c6ef783c440c65f762a1693cc83a53035abfe80059586b7bc7b1e8a97f",
+   "wasm": {
+    "clang-O0": "51d7451f75c60dab3a74b99c0905a0b763561647cf757e0966490cc818e4010c",
+    "clang-O1": "025ae9cab849486a04e34c7e1f9c6e65d994aa0cb96dc6a9d1c025559f9f752d",
+    "clang-O2": "ecd2567bfa8f0b1dd2b3f2763c31c110c915c983b2cea38951ae71e8d70c96f9",
+    "clang-Os-bulk": "8e6b5ecb1e18c4eb8b261e513be1aeab8366115e98aa05d405694f6ac01867ee",
+    "wopt-O3": "fd40b374f338d8a8ee5d7c46e65886af7e0d4dcba489c8b8457a6a5ff45b0f77",
+    "zigcc-O2": "2197cf3fe2e31fb2a30d359ec2636f9b650d32d929dc96cc42cf6a7ae0fafd15"
+   }
+  },
+  {
+   "exports": [
+    "strcmp"
+   ],
+   "looping": [
+    "strcmp"
+   ],
+   "program": "c/string_strcmp",
+   "source_sha256": "3e1793ea2dd358e5c884c4dd232083605d0f6775f7ebe19d03d64fe97068a78f",
+   "wasm": {
+    "clang-O0": "7ce02feb4f6404c637fefd3d63247e69fed8f17b859eee49997d9218033a41bd",
+    "clang-O1": "e5710cbb78610e6e4f86b937264db576eafd1ebc3f6833f694ff5195e137a21e",
+    "clang-O2": "026cae5298e0d5330eff81c62ac0f7320327dad8de9591c8b24e2c765d8a3569",
+    "clang-Os-bulk": "9e06bbfa176648f97b78e3898e36061a671f94b9cf9e2796e3006919df9397b3",
+    "wopt-O3": "83c8a4b39a4b64256a7b61cea2bf5b33be3c8b9b2520cc0276f0ef18254afe2f",
+    "zigcc-O2": "d89ce2cb86db1fd74610382272727ff4bd8c4b4da44eed9f8987d6107f10d09c"
+   }
+  },
+  {
+   "exports": [
+    "frexpf"
+   ],
+   "looping": [
+    "frexpf"
+   ],
+   "program": "c/math_frexpf",
+   "source_sha256": "508dff44e12172d6f43002c8cddedcbaa0e327a9dcf16bfcaebdfda76a4696bc",
+   "wasm": {
+    "clang-O0": "ce698d61f5ff26b87f61ab49a4bc22b4b4f1f3ca44a6fe7efec1f663f229a219",
+    "clang-O1": "0867f303f386acb5b19cdf50ecf9430463e1a57721098fc97495cefcd6386b97",
+    "clang-O2": "f797c7852ea1f8580b99305f4a4b331b7438a8872846c2379eeab60f638a0c2a",
+    "clang-Os-bulk": "1900325c2d2014b91419ce391f19a67b87f46e823b7a473aabe66de8c2c654cf",
+    "wopt-O3": "3bae8fa5c41c0e9fb32e23fa46cbecfaebb2d91fb7170f28f1b01d144bb4d756",
+    "zigcc-O2": "520b39f34d9f9fc12fa511d90e11f745e00d301556d7170d5d33cf0902d9398a"
+   }
+  },
+  {
+   "exports": [
+    "frexp"
+   ],
+   "looping": [
+    "frexp"
+   ],
+   "program": "c/math_frexp",
+   "source_sha256": "58a2973f80f9def7940708850e97f8080da38be2496cd473f7cb9023e9d59e94",
+   "wasm": {
+    "clang-O0": "60ea1a472f1b49fddbb5a0575905daa94392d93085a4a28318ce91a789da72f0",
+    "clang-O1": "898c5a651ffb48f8f49cdd34871cae15d1c8617e2085bd5a80f83ebe6b206c8e",
+    "clang-O2": "5cb06c51914fe2604f6ccca2d4e6edcff3d51638d69bcdf199a8adee3e70b4b3",
+    "clang-Os-bulk": "180e10b8b85e66527333618bf623bb0e359aa1e803b32650aa6f67751187bb1c",
+    "wopt-O3": "75703667a73991f83a5277160bee454e09e62a2ff6ab57a2a0bd2c805dac6f4b",
+    "zigcc-O2": "1dce5e19748a7ec9a3929553c97931d8a53cf3e4459dcc78bdc1b091c971da63"
+   }
+  },
+  {
+   "exports": [
+    "memccpy"
+   ],
+   "looping": [
+    "memccpy"
+   ],
+   "program": "c/string_memccpy",
+   "source_sha256": "6553b856b9e76c30705de05e36a2ce42957fd118405fad71a9eae4122b46ef32",
+   "wasm": {
+    "clang-O0": "5bb3b862342f10a6331f911b356cbfdb67fdda0b802ed0f82fce860da18b324a",
+    "clang-O1": "f07483f0f333add5f7bd2c7c0ce7f378b22ef908b4d0c8f0a1b9c3684a8e8770",
+    "clang-O2": "7e04a83a88414bc0e366e348740d1b7f04b5bba2b5c83d9083cf8953e8401619",
+    "clang-Os-bulk": "a95be4e94236b1a3f611749bc7df925ac6fbf4fb2612aeab8b60b8585d7bacb7",
+    "wopt-O3": "840622722ec7e222726268410ee107ace839a4fadee5d173771e01518c476738",
+    "zigcc-O2": "19db611e347929d554ca6ad8a24040480b240086810e8baa458ad282b949800b"
+   }
+  },
+  {
+   "exports": [
+    "frexpl"
+   ],
+   "looping": [
+    "frexpl"
+   ],
+   "program": "c/math_frexpl",
+   "source_sha256": "69d438311e12c803275c68d12c541e255ed393fa8e7af3e6d1a6559ac198ac7e",
+   "wasm": {
+    "clang-O0": "59c1b5bd9ea6b87545bd6f9aa05f92463669ce230337db9ea80a670d17cde496",
+    "clang-O1": "ed97678580b80d366383c5554add59d727a647664155724c13d65ee4e96fbd23",
+    "clang-O2": "3ca40c794d7ce268b7af87a35d264fe461d123f5aa0bff135ef39bb3e57c13ed",
+    "clang-Os-bulk": "15103ca60f211b2be82983395f978dba951d515545e1de89782d0ac64d8a26fc",
+    "wopt-O3": "47260f7c7cfb2aa01da6c7ff42d5fa1a881747c2778a6710d926582ea20d750b",
+    "zigcc-O2": "dcb76e05b4475be457068fd636f5b791be2098690d4a0df20b45cf37694437b0"
+   }
+  },
+  {
+   "exports": [
+    "asinf"
+   ],
+   "looping": [
+    "asinf"
+   ],
+   "program": "c/math_asinf",
+   "source_sha256": "6bc9b2392b81efa4c6a80c8602a2c0898d3b5c77444f6d3266ac71c18df222c5",
+   "wasm": {
+    "clang-O0": "fe025fc58db92399c0d5f9e3990cc44f9552b2185a05b273a87b6908a458f06e",
+    "clang-O1": "e46ea74cb98a473ae5b14c525777a05c3c17b8a6381b81ec071e9fe569165be1",
+    "clang-O2": "9f1165f9fa7633c7d25131dacd800c4fc7325c0dce1f783c1e34b0c329667b87",
+    "clang-Os-bulk": "056950114524c44c5a271114704d95f7d7304bab03a9e535067247fc725b2a80",
+    "wopt-O3": "ef20e8ca8b4866c264543c39c899ea2f6b8d5b3445c3bcde65f7315d4f093900",
+    "zigcc-O2": "67aa3e8746f314313747e78903731cde742edfb771de55a26b9446bc376c7f72"
+   }
+  },
+  {
+   "exports": [
+    "j1",
+    "y1"
+   ],
+   "looping": [
+    "j1",
+    "y1"
+   ],
+   "program": "c/math_j1",
+   "source_sha256": "73ec22fae7f2e3fccd2cc6ea777b296d0022a7c1d137035f1ef45cbf0c75ed4e",
+   "wasm": {
+    "clang-O0": "ade165004d50d6b802ce10bc726c17753b8536654acb90fd46243f462075f64b",
+    "clang-O1": "32e43849237054893dca23814406372d453321da6f917dd502f28ef380c6e963",
+    "clang-O2": "8649773aafad193a28792fec30993c7a97c6cc889c6fe836a3d595afd753c4a3",
+    "clang-Os-bulk": "de9721bad873a727c25e71fa483f4ea3c7d71afa387817368c6b07ea466ef809",
+    "wopt-O3": "95a117168774bc014bb3fa059bd1e2be5dd8f299c2c9cfa8e0239ab55486c9b3",
+    "zigcc-O2": "4d5f81a6664ac70d7970ce5fc278d5734f9f5e5dff72c5bca60461ce75d3299c"
+   }
+  },
+  {
+   "exports": [
+    "remquo"
+   ],
+   "looping": [
+    "remquo"
+   ],
+   "program": "c/math_remquo",
+   "source_sha256": "7ccf8f5c1376de85a8741dcbdcd9feb69fe8268ddd49aebc796036f80a9eaee9",
+   "wasm": {
+    "clang-O0": "0d9562bec9fcac2cd36cbb344f453edd5dd2926f6a14e717db72313e63c2a52d",
+    "clang-O1": "595c3e1c1e6468f800fe292164c700bf1b0d318f6050e0e94b405ca475ac558c",
+    "clang-O2": "3fbc0b6b0070e8e60043729db073fb02e75d42222f5dad6cb730165c19763123",
+    "clang-Os-bulk": "68ca7ff43e1a6642ad89359a2000c5158d72bad9ebea91e970a047bdd8235d25",
+    "wopt-O3": "0833e00f9dc55bf7cac0a04b9669c9e61d90d968888e2bbf89e24eb76911b13d",
+    "zigcc-O2": "b59c2233d0c9adb318121e327af4cd3da6f1a20b0af157cfcef217442bef217c"
+   }
+  },
+  {
+   "exports": [
+    "memcmp"
+   ],
+   "looping": [
+    "memcmp"
+   ],
+   "program": "c/string_memcmp",
+   "source_sha256": "826b1b5e84d3c0fb68be827c051f6dc0d67da17ee3a444e94be0e5360586916f",
+   "wasm": {
+    "clang-O0": "7d0b7311a154ea1d7c0746533bb86fc9949327d6d7ed565559283d3d5fd4cdcc",
+    "clang-O1": "672b2312b5c2b7f206b2be916246b2448402e7f95469b778a734bcc7f09ab3b6",
+    "clang-O2": "4b63760ef72c877931ae92e036848d5aa2d2fb352e62eabaa01f017b924547af",
+    "clang-Os-bulk": "66b6ff2faaf1e388ee826b6a46a42516936911520437d140c1b232afca7c2d10",
+    "wopt-O3": "d82fb589459f4942ae35ff5b59127f752b36ec51f96da0550feb923494e59a96",
+    "zigcc-O2": "c51d411b0315af4f6e07ff5693950c94b7273afc05d1093c331c8dfd72249a9c"
+   }
+  },
+  {
+   "exports": [
+    "twalk"
+   ],
+   "looping": [
+    "twalk"
+   ],
+   "program": "c/search_twalk",
+   "source_sha256": "840581c1330b960234eee1424e3c95d5feba1244e526dfc3bd89ae7562d8ca29",
+   "wasm": {
+    "clang-O0": "0f29da94a0ac4a62634c76b6f32d28a565f0a85c938b1a9b72597c41aacff211",
+    "clang-O1": "18fc3b28410df43ed5c1b4a35a6058cb9cad125e54c3c8aac9b45153ea3d0c96",
+    "clang-O2": "2132fd78864477218438c3a2c33452bfdaa47e57e5b79da4c96d098328e8cc5b",
+    "clang-Os-bulk": "ef7195c8aa581e121192f7bad9b2f1501b983b14712ff7cbcd99e354fd75ea98",
+    "wopt-O3": "2ecf71412488551b58dc24be08f1e18c81d719d892e8acbb2f9764115ed4c354",
+    "zigcc-O2": "21f3d0b6f495d2fba8293b13d7c23346cda7bb063da0c849e01b121ae4b33d23"
+   }
+  },
+  {
+   "exports": [
+    "j0",
+    "y0"
+   ],
+   "looping": [
+    "j0",
+    "y0"
+   ],
+   "program": "c/math_j0",
+   "source_sha256": "88fc190ff03d253791b9fab281caf82e5943e5d4251052c91cc29b14b39055bd",
+   "wasm": {
+    "clang-O0": "f5e2d65ade2daf93854fd68c803697c9041eb440b21675256c38d7bf47979141",
+    "clang-O1": "123b3b57a200b65eb59ee4e3370decc0b4cf6c38c7238f6faab1b5bc04caa936",
+    "clang-O2": "320f686201370f461d702a9b1e02009174f762b7da89455782a6e43529bf4a08",
+    "clang-Os-bulk": "9b5237f187b57f3e8c92375d1eda89f54ec9409c50f30dee17920f9397b5f600",
+    "wopt-O3": "39acdbaab3f31f258436b9a689743aca3d8368bc84e538aeedd18020e5b0b86e",
+    "zigcc-O2": "7b7fff797fa4410893af8ac9ec0069b0b03c73072ac9ebabca82386ca44ed431"
+   }
+  },
+  {
+   "exports": [
+    "strspn"
+   ],
+   "looping": [
+    "strspn"
+   ],
+   "program": "c/string_strspn",
+   "source_sha256": "906d82e1ffe26848e99bcc8b3179812f00a8717c44b409c1fdfd24beae2566ef",
+   "wasm": {
+    "clang-O0": "1d16c7495c68edc9338872440854c7c54490b8d95f2da1ea40dbf8d64f11f3fa",
+    "clang-O1": "9b7ca73d5c324ac4196485eb9f73e3c4b4341bd6bb25cd9b259629a924224e3f",
+    "clang-O2": "4b0309d62a03c64c7845aba339811d877472d0dfd64b006370bc66e5bb0de281",
+    "clang-Os-bulk": "fad56f7c662d19024ffbca5182ab0daf57137b6159f809cfd8454fb104bdbcf1",
+    "wopt-O3": "57e64798bbd9bec5d303fff96974617570546dd5fd6018e109418762ab896840",
+    "zigcc-O2": "8ba893f5d5664ceca1b13dfe1384f77a0de1cceacf9f6f1ad18e00a13df57403"
+   }
+  },
+  {
+   "exports": [
+    "asin"
+   ],
+   "looping": [
+    "asin"
+   ],
+   "program": "c/math_asin",
+   "source_sha256": "9302dd0b2f302f7b7decce82e737ed250bae1bcc65c19eaf3d7ec19010892e63",
+   "wasm": {
+    "clang-O0": "9d55a5c534a2cff5490e7f2b708c19e7d4e881d0b77885e631feb83acd0b252c",
+    "clang-O1": "159a31e0bdb81c5b09dcb18d781df3f512737795630aafa880513f6c14a67a55",
+    "clang-O2": "4c347538a52201e91389474d7945bc82a82e9b6f77e8921ca5195d50cedcd623",
+    "clang-Os-bulk": "e848fd39756beeeba70d9ad5cc98ad4b8b962ba77d72c3775d15ada229c3e8a4",
+    "wopt-O3": "56e5d576ba487886680b1a68742f36183cbac36e1c056dfdb7e12cd4242feba0",
+    "zigcc-O2": "199ae082149b0902ef701869353ad764df4bcdfb7f5fae95ad76967e02e76aa6"
+   }
+  },
+  {
+   "exports": [
+    "memchr"
+   ],
+   "looping": [
+    "memchr"
+   ],
+   "program": "c/string_memchr",
+   "source_sha256": "9c641c12fbcc6acd2cc18f6d969d9ccdcf11b27fdfb1f47b8804206bbef05581",
+   "wasm": {
+    "clang-O0": "315e3f81870d97651e650837909d8be0d082af5ccbf9df1d6aacc5a2feb70242",
+    "clang-O1": "8e123c30f7e376af184639135520ecbce73fdb6bb3ee5b78d132bf131afc7d6e",
+    "clang-O2": "69b775537ec6488afa39fbb3251d210ed1749e2076c3279c2324105c621cb907",
+    "clang-Os-bulk": "e081f3894728cc1dced00b59fee4f29367c76a514f926001f0ee3fdf09e4a9bc",
+    "wopt-O3": "844e0312bff6eccc612335319fe2c5d055aa8058d3a49ff0b483789c50646552",
+    "zigcc-O2": "c0ffcb281cb10d4ee2c9c210fe615bbca0ba3a6134fbf92c589016d022d17082"
+   }
+  },
+  {
+   "exports": [
+    "hypot"
+   ],
+   "looping": [
+    "hypot"
+   ],
+   "program": "c/math_hypot",
+   "source_sha256": "a5532b3328310bb3ac9f7cd9074fd26c5fe7288c719c907c5c03a615442f9e7e",
+   "wasm": {
+    "clang-O0": "5c278d03b65af3565577b0d1a43b1feacf0bc51c31563a271d2b831980fd51f1",
+    "clang-O1": "468b64b621d50346a704735db788e0ca5de571d6dd5dc8ad219fae4232f1c0c5",
+    "clang-O2": "3d038cf80702e2bc376515fc23cf2c7a009ba44c97f00597cab73e89bcf7fc00",
+    "clang-Os-bulk": "6d9e30553f47b0e4c48f7e207eadc32e446693158eafab9919f8d478fa8a82ae",
+    "wopt-O3": "5f3a81782e780bf115cd15033a288996ffb5db23c0a7de27a9173c02801e0b23",
+    "zigcc-O2": "2591af7813e92778466abdb955536e210dcd4d3ceee034afb922d1e38d1e4989"
+   }
+  },
+  {
+   "exports": [
+    "hypotl"
+   ],
+   "looping": [
+    "hypotl"
+   ],
+   "program": "c/math_hypotl",
+   "source_sha256": "a6a4b8ee90aec01a225f4a135f506faa96ae4a50c2b16ef8d7a7f2216903abcb",
+   "wasm": {
+    "clang-O0": "b54015c06733ddb0cc88e876b57585714569c7d9ecf9ab1229e8300d788c34d4",
+    "clang-O1": "52b33888696cb59fe65ebdce53d8dd798cdb3de82af08aa69d840413a61610f2",
+    "clang-O2": "2d00eb174c315d20d89afbe76edc8a1c66d9345f64f7655630c4fe8804bc1404",
+    "clang-Os-bulk": "4608ecaffa6486e4ae184482f8575e019d59942d2348f84b2e9e8d7168a0ec8b",
+    "wopt-O3": "64ea3e16035efa90af334e14448aafe26d325ee8eefa06a701c5effdd53ed22a",
+    "zigcc-O2": "09b52bdbdf566c61bae0f2d17221a5f8aa43bbba0ac7a051adc6b1b7fb6d9fc5"
+   }
+  },
+  {
+   "exports": [
+    "strverscmp"
+   ],
+   "looping": [
+    "strverscmp"
+   ],
+   "program": "c/string_strverscmp",
+   "source_sha256": "a930674aa1b018d6ef5a256e01cd64639f11b1376d151e6a9c979c2b1eba7d82",
+   "wasm": {
+    "clang-O0": "e9f1c8668611af9a39915ca9932ae3c5b8dbad2ad0fc74e6d312ca568480e655",
+    "clang-O1": "41d09c3acace6e514702ad9f52b615a27c4199133ed74500839e257a680a4b92",
+    "clang-O2": "6039d7c8fb859f4637badfb9ecc99d2edc2465da235032c4e99d7c272000aea8",
+    "clang-Os-bulk": "b7d0e9a779a8d7b8889a102e1d4dd5ff3014575c6f142c754a8d7c35426f3541",
+    "wopt-O3": "5fdc6a80be538a6d62b9f5732fbdae23771c0f56c463346ab77779d23cb54637",
+    "zigcc-O2": "482abe22a16d211eeb6a96afb3e5fe7a8a453053b75f1800f19c03ebdf1cf63f"
+   }
+  },
+  {
+   "exports": [
+    "ilogb"
+   ],
+   "looping": [
+    "ilogb"
+   ],
+   "program": "c/math_ilogb",
+   "source_sha256": "c9875bc2118b90b16f2a8f3770a61dad59e2e5e076e744d4c054191ba00611be",
+   "wasm": {
+    "clang-O0": "bc99ffe0500fcf46e232ab318174d39415451cb3ebd00fec1c7cf2c0f8c8a945",
+    "clang-O1": "8662fbb29b490876f0e49b0c9bceb23c5d879e9046777e287a6a6c684d7af8ef",
+    "clang-O2": "9cd0f807d845e34b371f1d4bfb57430fe59745d631f2ef70b6d1bf85cda0eeed",
+    "clang-Os-bulk": "75a6bf59e27b216c217648738d089a9811c3632669b01b902c4e0fc357c277cd",
+    "wopt-O3": "fc32a9ac4da1259ff1710399231cd40e554841381e0d4dda5c66c7036042e592",
+    "zigcc-O2": "b12e48b38984aaba8574e53fb25f8741b5ef12966a9c48723d6365209abf7ade"
+   }
+  },
+  {
+   "exports": [
+    "acos"
+   ],
+   "looping": [
+    "acos"
+   ],
+   "program": "c/math_acos",
+   "source_sha256": "cc6f9017e7e2e0ef01516fa12c68aa63865e6415c90dc039dfce9abffae09a4c",
+   "wasm": {
+    "clang-O0": "83c6d360039fb5125c9a0d21df1487a0466cd0649502263e52c6ab7198d6906d",
+    "clang-O1": "3fd5a7af056e71e1159e36748634f2c9e17fde87e9ae356ba511bdd226fbe963",
+    "clang-O2": "0de90f05809c4338e98a2bdecaf5fc95ad31d23cfaf32332f104fd17c9dae1d6",
+    "clang-Os-bulk": "86db20aced7920f1eca63a7f971adb2641ccbad91a12a3d3a5c688d58c286d4f",
+    "wopt-O3": "4383ff9cce3608963a286bf8292ba4e134586b689a2800c6669a76a697a1a3e1",
+    "zigcc-O2": "6c0dbc820bdb8cdcdfa7080f22f6d48ed98ff1f7fdeb8d23249bc925572db41c"
+   }
+  },
+  {
+   "exports": [
+    "remquol"
+   ],
+   "looping": [
+    "remquol"
+   ],
+   "program": "c/math_remquol",
+   "source_sha256": "ce2ab067c4780ef11482b40c6e93d0ce27b5c5df4fdb117716243b533ee1a829",
+   "wasm": {
+    "clang-O0": "8cb5522ada89cf9686453e68cdc80823aaa214bb974ad6fd2ae7e617ec02021e",
+    "clang-O1": "263771505906b133657db1381e41f8b7863154ef26a4d19258b208c97f193fed",
+    "clang-O2": "a0cf1e7272842176ebcb890e94b69cf24d75103d585c2e8ab29a74966e9fe858",
+    "clang-Os-bulk": "489f59d03407aebeabc87eefc7bf0ba39dd703a6482782fb1eef6bad6db9854a",
+    "wopt-O3": "4f246fe77741a768dc20f0946c88c29596623052e1aed8905199003b2dcea7a0",
+    "zigcc-O2": "bdeb69c45e5616df7969d3b23e549a747fefdcf1101723173de9a1019a2bb5cc"
+   }
+  },
+  {
+   "exports": [
+    "strlen"
+   ],
+   "looping": [
+    "strlen"
+   ],
+   "program": "c/string_strlen",
+   "source_sha256": "cf9359c1bcee96df1f3a7ef0fb969339b7ed87b202d80dc7e7fcd6d1239b7484",
+   "wasm": {
+    "clang-O0": "8e1b4656bcb8180581980a7706278983a99b0e286e93337a59c23b6585589d9f",
+    "clang-O1": "d4a05f79de57eb0ea3ff646ac1c2dfd008ca2db17c2b737a1e003fefd17dc5f8",
+    "clang-O2": "939604919d95c26197539d9f612f215ed758c2c881fdf8af7e8ce983bfb3a9ab",
+    "clang-Os-bulk": "fb11693de16d41f857c42dffd8216a63014cd97563dc95912bcc0e12376dec40",
+    "wopt-O3": "076ba50863f1424db8158bc80de3d15d7292d699a6ac86dfdf38443b22413cb4",
+    "zigcc-O2": "2fbb9b463c47c37b6f01d3e3c971f31a112f9cdb6fddcecd7130c43c7fa06922"
+   }
+  },
+  {
+   "exports": [
+    "j0f",
+    "y0f"
+   ],
+   "looping": [
+    "j0f",
+    "y0f"
+   ],
+   "program": "c/math_j0f",
+   "source_sha256": "d0721c1c30f12badb67820e33299a2db0d9cec0209f7993fddee2a40d8d296a4",
+   "wasm": {
+    "clang-O0": "248535aa90d6d3cbcaa88da50092718bab2b1a6bb4aeb161cff0f02d83def228",
+    "clang-O1": "017327ef4c7766461bda9e13de489f5a178437eb93179dec1fc0da4977e2f16a",
+    "clang-O2": "75905aaec433adf9f689a1679a9b88a0cf005841d1e84c77c4478926aed6e94f",
+    "clang-Os-bulk": "4ad0a11dbff4e58585f7d6acad3f38baabc8abf2002cc354b858e70dd65709cf",
+    "wopt-O3": "d4307b04d01b8187c269d92c090a293ec6acd702dcdbae8f6a8cc7b60e44beeb",
+    "zigcc-O2": "50ad49f1525570c32095e569881af2487271034ce065127d7010760238ba4947"
+   }
+  },
+  {
+   "exports": [
+    "ilogbf"
+   ],
+   "looping": [
+    "ilogbf"
+   ],
+   "program": "c/math_ilogbf",
+   "source_sha256": "d872a912229d178401482fc6b7cc7c3397a838b43d30f61bfdad8f8d03f63f4d",
+   "wasm": {
+    "clang-O0": "1eba1c98cfaa232dc5747dd4cfd36fcfb3d63f852aacd0a01459179b0366ca3d",
+    "clang-O1": "0d7de7ab280a8b6a09d5bcff486681db10cb3c68ad9cf0f4bcf2c2b95dd96db7",
+    "clang-O2": "a9631d890b5e8385847ffd414c52fb6545410117ec88803d0246181c1470e634",
+    "clang-Os-bulk": "2ac23c3b6cf8fb1ed7b6d159737c317c56bea256c1781238dd94397a4ed87b0e",
+    "wopt-O3": "94290b0a20519a8dd4484c96954e4b78a87de574bfa028cbda8584db2ae878ec",
+    "zigcc-O2": "bc2a1c7c239caab52fb9911e7fcaecd06b7c58c343f73de9287a2dbd549b595d"
+   }
+  },
+  {
+   "exports": [
+    "strncmp"
+   ],
+   "looping": [
+    "strncmp"
+   ],
+   "program": "c/string_strncmp",
+   "source_sha256": "df801c43304b27dcda67f219a7a3ca34a8fb06f4e63d21e8a6bcb36b03c3c012",
+   "wasm": {
+    "clang-O0": "f0133bcd4410d49105c5513a928495e799f0660278decd54be25ebe9cfca1bb0",
+    "clang-O1": "df8142ca85143c61f1245551b929cbf13a33ee72e5ad00760bff3ade4e118762",
+    "clang-O2": "797c7596b584650a392deb38166194ba4346a9c2aef033a71f3fe6da5fbb3684",
+    "clang-Os-bulk": "c90f0d00d3c6f76bde47c56a6c5571c83d83ba24723da5ada40fdc5ab0364e5e",
+    "wopt-O3": "c8f5de2ac0c5b6e7f84e8b2ec4efd4b864f18ce4b03630b566555248a259fc7f",
+    "zigcc-O2": "45a7bcbc9d12807a5885b81c8d35eca3faa3a920d6cdb32b10fca6bf138b6b06"
+   }
+  },
+  {
+   "exports": [
+    "fmodf"
+   ],
+   "looping": [
+    "fmodf"
+   ],
+   "program": "c/math_fmodf",
+   "source_sha256": "eecc1cf499f143181880a33a95f1614be323aca704815a7b57d4969a7cacc2d4",
+   "wasm": {
+    "clang-O0": "07bac4b07bf837c662ff34ce96fb0dc55a8164c0f6205b65463d87e1a258e9d3",
+    "clang-O1": "ebe67ebd2167b6081b39f3c17e49c4ccf731570d5ff4ae8e58a01dcc0ffe4800",
+    "clang-O2": "47d97ef484dd2e9f8a2e33586fc9fd62af3eb0f0d90fbe9db3bb00c77e526550",
+    "clang-Os-bulk": "1732f0a3a6d4f031c9197dc0963a04e4951e2be83036a856db7f35fef7e448c3",
+    "wopt-O3": "ec2112db2c68c4b38d830405fe41571b63675ecd298a8404932c392def3358e8",
+    "zigcc-O2": "69cb0445cd670271cab85af51b2f521e452722c6e0f9aa3490a74be5dc74c53f"
+   }
+  },
+  {
+   "exports": [
+    "remquof"
+   ],
+   "looping": [
+    "remquof"
+   ],
+   "program": "c/math_remquof",
+   "source_sha256": "f40401d2bc1732932375a64590a6844229d566c1a6907a6aa6480a455284fcf9",
+   "wasm": {
+    "clang-O0": "1071475f2775c896baea38bea0735ce5aa6c8b42363848fec2da4d391a34ce82",
+    "clang-O1": "3d8b7e46cb50885eb1a9e3e79729b8137017577a64228582086fe66b14965777",
+    "clang-O2": "8004c4de8b086505d38d11d507d3526fff70bdbbea27058cc82889cc212af315",
+    "clang-Os-bulk": "0e5e4dd40169abe8e297c22e0a0a381a9e9dcdc42575c4c7e9ee45906a6224c0",
+    "wopt-O3": "9e1a8a349daa28e9d7b8dd5efc698d09648739fc293654e92f70371e2498df0f",
+    "zigcc-O2": "7ff2a63fb9b5cc4201368e55cbaea2e2fd451d2e296e201fde8488b14a3cafc9"
+   }
+  },
+  {
+   "exports": [
+    "explicit_bzero"
+   ],
+   "looping": [
+    "explicit_bzero"
+   ],
+   "program": "c/string_explicit_bzero",
+   "source_sha256": "fbd2b46b1b8ca5ad1f47476741eb552beb8b12b9dff9ce2a773f747e1ea07189",
+   "wasm": {
+    "clang-O0": "5cefcc232c75bd56281ce51513d22510a2ce003e607bf2f13972235e49c8be54",
+    "clang-O1": "8b98d4f0a98f1e176e58a63b22f674739e07597020bb3d44842572ee8008c9c4",
+    "clang-O2": "572787bb138d41f92918fca365d116973942a4bce2265ac94cb722eec148371a",
+    "clang-Os-bulk": "c3c0ee17ab6a8146f6c556859827767617f4eca41238dccde3c1bc9b6610e42a",
+    "wopt-O3": "64b415c8849852ea6fb3df31e351dc2367351da93a6dda3982b8c85606e38855",
+    "zigcc-O2": "ebe542d468d2d1cb1b60dd1348a9b85c823fc8ac8a148919ce098c1c1e837c03"
+   }
+  },
+  {
+   "exports": [
+    "adler"
+   ],
+   "lock_sha256": "f00b16d19647cd8caa0be68e99fc940de1eb29bccdabb791b01fd95982dc29e3",
+   "looping": [
+    "adler"
+   ],
+   "program": "rust/adler2",
+   "source_sha256": "230d699c2a6c205f7fba4f886e088662c5233af4929cb54970a8a1ec40e3da80",
+   "wasm": {
+    "rustc-O0": "3daf66118dca7fc892643d7480d74f08e3c0cc14bb9046d6ae1875eb40f611d5",
+    "rustc-O1": "4f2b11f6496561567d2b9ec33c3bb83ed6527357915ce1180ddc5b1c3d5f3b11",
+    "rustc-O3": "c6732660f0afa37be4e472e6d1721d65f3576591e95dffb0ea7da7ad3d7bac4f",
+    "rustc-Os-lto": "86a0159a3aaa46f61ce461bb9bfb042967bc77d6c147086666f4853c8a4f0bee",
+    "wopt-O3": "8bb672776dff3dc0e50dbe102d4b64c60d04daf10a71d1ef50a4ec6d215dbd40"
+   }
+  },
+  {
+   "exports": [
+    "crc"
+   ],
+   "lock_sha256": "b746bbd530248cabb15b90b55287dd7a7bdcbd1a6178021b5bd777cd29df73b0",
+   "looping": [
+    "crc"
+   ],
+   "program": "rust/crc32fast",
+   "source_sha256": "af9b23ddf625b7480446c5f82111e5236c6dc46b7ec12b6ad2e21fbaaabf65c5",
+   "wasm": {
+    "rustc-O0": "eb4b0a104af0d428ecdedeafe03043989a96b7707f160b8b9aa0ac830ffec205",
+    "rustc-O1": "e74a7c589cb341ae0e11a7a90dad1113825ff1fd7acbd90ed2ba2239c857f24e",
+    "rustc-O3": "c239f6566b9d772518fee0cef40260bd391fbc2cccff1e2dc29b9746d040c18e",
+    "rustc-Os-lto": "02339ba0120aa0aa614798de434d29e02c73c8a1eb3e45a84ad52a5e77123cd2",
+    "wopt-O3": "f2fdd80d48e22811e4f694edfa01439bfd7a16cf60874d5f3652db7bc3d8dec6"
+   }
+  },
+  {
+   "exports": [
+    "fnv"
+   ],
+   "lock_sha256": "17d56f4422a0eb9570ea164f943fb75a53c1bc795b085faaf71a13455ebb5613",
+   "looping": [
+    "fnv"
+   ],
+   "program": "rust/fnv",
+   "source_sha256": "0476cb7ab5bea60861521346942e04c1b7f34de7ce8edcf8952bea1c88e332ff",
+   "wasm": {
+    "rustc-O0": "b84878437775be809f171b62b2bcfee716778ec719f92b08c2af6f1422c3d0b1",
+    "rustc-O1": "b7f083736a1798304134a5b6d69886f9bfeac9be660874dff98d09d68c4d7c91",
+    "rustc-O3": "c4923b7d2045812e2bf5da7f7e7ee582e7fa0b9e1407c2756e744e67bf0c9af0",
+    "rustc-Os-lto": "0e908fa546ddc7017430b3dc59f751f2b57d8fd2cb09e80d3d2b732ac5ee0e43",
+    "wopt-O3": "4a3b410a3d62b74db594b5c426c10e5bc964456329323c01f086d2778b9cbd31"
+   }
+  },
+  {
+   "exports": [
+    "find",
+    "rfind"
+   ],
+   "lock_sha256": "794a9409a8b3390da306c3e2b227e3c210d17a514dc5014d0167dceb5285efef",
+   "looping": [
+    "find",
+    "rfind"
+   ],
+   "program": "rust/memchr",
+   "source_sha256": "b45870b746179d342056c66b8e619df4925074bc5ef27c8f65d4cc787344329c",
+   "wasm": {
+    "rustc-O0": "14d1b2a22d5d5571ae2a36c21b3b4e8a0600662a4c529a67f48836eea917f2a6",
+    "rustc-O1": "bc29503e0ad222de223d7ceb3540f18046fc5beabdbeea57b69c5821467b02d2",
+    "rustc-O3": "1ab4edf57d78f0f4f5c295837c79a81d3815f507fdc45f67711a93322fa7fd4b",
+    "rustc-Os-lto": "b533fa6345401e3c78105d0a44e55849cb458a74c430209913025e47bbc78279",
+    "wopt-O3": "3fa36f4fbbef2b3c7edc03e4b3c96d8e9e76c4ea031cba869bc424d4672d89fc"
+   }
+  },
+  {
+   "exports": [
+    "fmt_u32",
+    "len_i64"
+   ],
+   "lock_sha256": "d83379f2d721d06bf31f8f9daaa90ef9a0af8be4016f97158d796703150967ce",
+   "looping": [
+    "fmt_u32",
+    "len_i64"
+   ],
+   "program": "rust/itoa",
+   "source_sha256": "8fd36b3fd1020935d909117f00834d25e7c4e2bc588ce0c35f0ac6ea3c45407d",
+   "wasm": {
+    "rustc-O0": "47a9c76c96f3f5f373aec93f6756662e77b2b75802be795a50fac8aa736f6ba6",
+    "rustc-O1": "2b473a7ea9e57bc1b0d22ba3c2fd30dd8d0cb4188f431b410394684d54d893e5",
+    "rustc-O3": "9273ec93b571ee03dc8e1b97e476261421a09480cd87ea7239b22f072f2025dc",
+    "rustc-Os-lto": "d83fda6beedc235de6d62986c35b14278500c5900a1077c7704e5bec1f82f3a3",
+    "wopt-O3": "dd6742edc67c66314354afd12d2bd23e5a483d5ac6d8b5d9a781d012c36764b8"
+   }
+  },
+  {
+   "exports": [
+    "dec",
+    "enc"
+   ],
+   "lock_sha256": "64d1f8c5310fc7fe35f8ea9b09c4b27134155ff843d8456383860b1d617fcdb5",
+   "looping": [
+    "dec",
+    "enc"
+   ],
+   "program": "rust/hex",
+   "source_sha256": "c2be8b467c63dbdc081074b6ffdce65ee8f60410a9a83dd24c6c98f1c756ec2e",
+   "wasm": {
+    "rustc-O0": "c2e6ad1bbad4a91260e80f15ba8e231f7f84c33b5cec0a58aa4e8fa5fbe4db3d",
+    "rustc-O1": "27a8f15d6ba661282afef0e1727828ba55f53dafc0bb1235bcf843d8df0a92a7",
+    "rustc-O3": "06e553a089f144013e50d279a158fcb3719d1986785d2115cbbb220c0b68a051",
+    "rustc-Os-lto": "876cdd252fe43f7d3869c15aa5e7857ca60b5367d6deff1c7639c1ba72e1d9e9",
+    "wopt-O3": "9888387495509a47b67f8a2f5c78431a30f153124660329778e2a05c6dfba526"
+   }
+  },
+  {
+   "exports": [
+    "sip"
+   ],
+   "lock_sha256": "8d16a3f57f79f262f52c57ce9d19396317ca736d38eebfb23d77c68bf55f4752",
+   "looping": [
+    "sip"
+   ],
+   "program": "rust/siphasher",
+   "source_sha256": "c78402b9c6ebdedb959124129c98259fcd921c65668996e5dc3052233a4667ac",
+   "wasm": {
+    "rustc-O0": "62d85a2cf284a0eebc2f68d76a430401c0e7bc96b39868b0de4e1f23b1ea99fb",
+    "rustc-O1": "91daecbc8d875100c497c9f09b357c22d15e9526028b99d5d5c1a90a9d37a96b",
+    "rustc-O3": "3f27cf4446e9b022ab3b1a42e8dbedc1b7222b5b632304eba9501de71eebbe91",
+    "rustc-Os-lto": "3f27cf4446e9b022ab3b1a42e8dbedc1b7222b5b632304eba9501de71eebbe91",
+    "wopt-O3": "590120b0586293a034ebacb1f0eff72e28ca96f9bcdecf9510a1b4ba9a01a47a"
+   }
+  },
+  {
+   "exports": [
+    "sha1"
+   ],
+   "lock_sha256": "1467a75799a980c12e522279d81bd4240bcd305212904b66a352459582082091",
+   "looping": [
+    "sha1"
+   ],
+   "program": "rust/sha1_smol",
+   "source_sha256": "e70f28d4abb6dda74e3793a3f74ff0abef01c17fe2c3a8955086c5b141267d0c",
+   "wasm": {
+    "rustc-O0": "51704171285b0f112a23309474debc57ac1434075aa3b5ec400e7ea98881576e",
+    "rustc-O1": "3f4e7c5025fa60cbeac784fb2cc10bc41d17fa9defab69971727c89f6e43a6e4",
+    "rustc-O3": "d2a85a956edfdf55c482512d4f1f675c8acae76180f59fea2e7896a9838d95ee",
+    "rustc-Os-lto": "76596b02327723d634f7b3539605f0a5ce82e6db291eeb6d596dc66d90a333b9",
+    "wopt-O3": "398cfbb06d1b581afd25bafa47b3e55e6b4be84e762160c5866261a3c0407bdb"
+   }
+  },
+  {
+   "exports": [
+    "md5sum"
+   ],
+   "lock_sha256": "3d31908ac3d5a5248aedaf91543802ca005dfa8bac83bff5a0e1b81d4e539c71",
+   "looping": [
+    "md5sum"
+   ],
+   "program": "rust/md5",
+   "source_sha256": "3aa450347f5a97806722796b7a218c7339489af992faffc68aa6e0831b11e275",
+   "wasm": {
+    "rustc-O0": "f3f06c192fe4540a51625af6ec20f79602e7ea059c57febee1b5efb4fbaa5037",
+    "rustc-O1": "2d6e7aa59b68f1ae3bb5cb4cb04b44da7d1c573b5862852228bd9160ea8d9303",
+    "rustc-O3": "dbe1ef425ce3b4e1db2459398c51aa86e589d79c0a2651f9ab7e74ea04247372",
+    "rustc-Os-lto": "84c9b51de16f82e222a8457f7220d344f783e72594aea10cde1cba7f635228ce",
+    "wopt-O3": "142304780a61827cf0b58de5bfa15bde6a0793779fb9b4047e55fb7db8f4e790"
+   }
+  },
+  {
+   "exports": [
+    "hamming",
+    "lev"
+   ],
+   "lock_sha256": "6ced6090a7c016854a6f4dbc1f36fe8dcae9649e0249f77392fed1ddbe9b802f",
+   "looping": [
+    "hamming",
+    "lev"
+   ],
+   "program": "rust/strsim",
+   "source_sha256": "cebe58e09a2ccc897ac9767ca2ca422d469a6d7cc25d4de6d227f95c416b4ca4",
+   "wasm": {
+    "rustc-O0": "a3242f0851f86d103c0f9ade1f233fac0aec63cb4e462bf8160da53edd382486",
+    "rustc-O1": "0e603d599e573112a28945de39f2abfe0ac838f6873dd965980f2a15e4e12db3",
+    "rustc-O3": "f570f9f887df928235ca79073bf716e300389dbaa529e01269190e1f3429a4b3",
+    "rustc-Os-lto": "4456a9d597cd42088596b32f721a1a39a3913b8ef94162937821256289364d82",
+    "wopt-O3": "57dc32589538c6273ed7ca2c127bc9147ea12777fc6dcf1b868bf24eee1edca5"
+   }
+  },
+  {
+   "exports": [
+    "binom",
+    "cbrt",
+    "gcd",
+    "lcm",
+    "sqrt"
+   ],
+   "lock_sha256": "21d4c7e4a566803a26ad423c38ab0eba6d3f91d92b051539a09a96b178b5df3a",
+   "looping": [
+    "binom",
+    "cbrt",
+    "gcd",
+    "lcm",
+    "sqrt"
+   ],
+   "program": "rust/num_integer",
+   "source_sha256": "5ce824155f0b8c687c4382c0b70ceb5a77f772f8ad55530b7656e49b0c6582d5",
+   "wasm": {
+    "rustc-O0": "86f333c3c05f2755cc00fd63abf2a3c2baf8a500f88e33d3ed3152e99ddb1cad",
+    "rustc-O1": "cbe7ee4c4bf2123001732354c2e6fd69b5562bfad21a200b625dc0ddfa46fad5",
+    "rustc-O3": "7b25b37ba14a763aff0b2ece571d53101181fbf7ced95b654600a16ee5e458ac",
+    "rustc-Os-lto": "3f8938edab4bcf0c92fae8553c937ae78cb1dde849d9735e96e08f18cb3fc108",
+    "wopt-O3": "b20f12130cf13e281e9c27eb6da28a61cc8113ee83c7afb526ae24bac9dd55bf"
+   }
+  },
+  {
+   "exports": [
+    "isqrt32",
+    "isqrt64"
+   ],
+   "lock_sha256": "01afbecc998d9cde5338a16fdf9eb523ec01758974d0ad34f54f137afdf5e4cc",
+   "looping": [
+    "isqrt32",
+    "isqrt64"
+   ],
+   "program": "rust/integer_sqrt",
+   "source_sha256": "4588bf7a92c91ba472eaecaa5c9006779825d3ea32582bb3b3f5af65edfc1efa",
+   "wasm": {
+    "rustc-O0": "bddf5b222cd7d7613e106c7f26113775cde5fc1959a91bd6ab476bb9bf3412dc",
+    "rustc-O1": "487cfbe5fbbc67d95c911abddba2e076064b08d584e8d438bd6e22080ebdb67b",
+    "rustc-O3": "bf0bd0ba54525b46acd5e4a086d06ab7bc7d04dea05f3d9e3939e181afa3fec7",
+    "rustc-Os-lto": "e5cf5e3ceea069c0129f825fbfb38835b37b1fe63b675b02a83816db623377e1",
+    "wopt-O3": "0777934fee4da532db2984f48b6c4dbf4ef7165c8b35ea07ce543117b2927dd4"
+   }
+  },
+  {
+   "exports": [
+    "pcg",
+    "range"
+   ],
+   "lock_sha256": "045172a41509e2a4310385ea0a08cf50a50cff06fe36da6134c78e4dda2a829d",
+   "looping": [
+    "pcg",
+    "range"
+   ],
+   "program": "rust/oorandom",
+   "source_sha256": "b721a47832d4ba2165393478d87cff026f7e1b7fb25bb3306569dbd91053abc4",
+   "wasm": {
+    "rustc-O0": "561f439bfbc425f4c8f96b1d2d76ea10d4a32752edc6799167a1df7a0e5e0fa5",
+    "rustc-O1": "21473595d36f8feafec6bbcbe1e10e87494c2c2b65b8e986ae3532c33385fccb",
+    "rustc-O3": "78b7babb51ab100be2777af5b4c5208ca3d3e2b31de0836fda72562f9607b285",
+    "rustc-Os-lto": "d8b239b55cacb9c6bf7cb9391f804815b409173bae94f7209fd1333d28a367de",
+    "wopt-O3": "c9daae8d55ec4718fc532e28e51aa7e948844faad806fde1a9ac1bb1c2d26a4b"
+   }
+  },
+  {
+   "exports": [
+    "crc16"
+   ],
+   "lock_sha256": "1427d1d565c90b4f70d4d210cd473ed48c62ca90d585e59f4fbf409fb0b63c44",
+   "looping": [
+    "crc16"
+   ],
+   "program": "rust/crc",
+   "source_sha256": "88b9c5f8989e3159d1572856d50ffa12da17d2ce15a87bdc04f852115def603e",
+   "wasm": {
+    "rustc-O0": "6e9fb4e2da87a6b1c9b5b172853901ccaadad176b941c6956a84e285bb1f0ee2",
+    "rustc-O1": "f45701149f7724c7febcf60a1eaec873becc2c66981c957fe407eff3750b9c0b",
+    "rustc-O3": "c54e9de2c661ab204e66c041eed1d4f4f79c67987e3791ecbe66506469ee58b0",
+    "rustc-Os-lto": "bcceacfea0f9e5d16e504bfcdb610b0c9397ba29fefa16dd5da9d3053daccca5",
+    "wopt-O3": "571a6bf9d187244077a26cbcb835b82cee15057d442754495ed1c4d498726361"
+   }
+  },
+  {
+   "exports": [
+    "dec",
+    "enc"
+   ],
+   "lock_sha256": "e5441cce758f0174b3ee824909a5a66c4cfa937ee2d9535d95e481f0d4a53b37",
+   "looping": [
+    "dec",
+    "enc"
+   ],
+   "program": "rust/cobs",
+   "source_sha256": "485afd665d6f9c1833f41687b2eb01924319e2329f9ebc032789ca3add7fa481",
+   "wasm": {
+    "rustc-O0": "c6e80ce1a4cd8a03b941a244c7d0a2e66365122babae407cc444d9582953f55a",
+    "rustc-O1": "b0e743d174cf2164bdd5c771abeab9c0cb0b091a56cfd75c96bf0552d4620638",
+    "rustc-O3": "a08b5961d5475f83401cfd69c482f7527735d12b05051b556c43d6e227417271",
+    "rustc-Os-lto": "c4198c1c686f88691335385640f06a26006011cba113972f3c5a6f3949fdc7be",
+    "wopt-O3": "538703d1ac89b3e75df76df85c873ad0d85d266cbe0c7fcad5bdc4e75f9b17a3"
+   }
+  },
+  {
+   "exports": [
+    "chars",
+    "count"
+   ],
+   "lock_sha256": "037b4dae0876598668a703ccd868dd111aa7398e1ac7d381d4ccf972cfc7fc24",
+   "looping": [
+    "chars",
+    "count"
+   ],
+   "program": "rust/bytecount",
+   "source_sha256": "4fe1cf1e1932ecead1754248197b1504310835a2abb9cd9e73476cadb79da681",
+   "wasm": {
+    "rustc-O0": "d87b0d2757a1a666030f6cbbbdd0e68e0c4da008c8a8b310d6f0b6694c1c0f0d",
+    "rustc-O1": "175c76e38f3abb406d0dec333a15d095acd572cefbb7d812ed3869ff0b82e433",
+    "rustc-O3": "c5875ae4f3ea9f2ca5cc42a5f248a2bdd3e160b7671c684520e01c313e9e40ae",
+    "rustc-Os-lto": "43384aeb5eee47d3daf75104b234648681da780cd57e8540c0c62d1ee04e9231",
+    "wopt-O3": "c97dc35215943eadd7429bcc0b9097c4a355b98d4b42dd8405bca1bfc3b8cf79"
+   }
+  },
+  {
+   "exports": [
+    "rd"
+   ],
+   "lock_sha256": "9897977f6a73ed63b5cbda7b31a034d2e063fb0b8cf7a9754a8aab33e12252ce",
+   "looping": [
+    "rd"
+   ],
+   "program": "rust/leb128",
+   "source_sha256": "0be692e2918b696836e266eee49111800b688870213e2fca09e89583a62c79bd",
+   "wasm": {
+    "rustc-O0": "2e16a7c2d5a946df363bbaae0acbf20fbd74bdcb5ede2955983dc9709e4ee22a",
+    "rustc-O1": "6780e01a463e4e28404fe4bdb15beb741e2a54c1b20b35777cea809d7bd51f51",
+    "rustc-O3": "b2ff022de1172582f69693f19316d7270001740c8cc97503d2f1e8ae0c5532c7",
+    "rustc-Os-lto": "696660423c9fe50e00d293c191e7475106db1a0720f00e4d83c1c47a16e8ec4b",
+    "wopt-O3": "f3e478e6ac35b9ab9e8f0fbb74e5733e1c3251c8ce719ffaf5e2fa39e3610f80"
+   }
+  },
+  {
+   "exports": [
+    "dec",
+    "enc"
+   ],
+   "lock_sha256": "a46d01f12f748b51cc5d1d35b3e25de50a9991e4e24591ebb800681502883608",
+   "looping": [
+    "dec",
+    "enc"
+   ],
+   "program": "rust/base64",
+   "source_sha256": "aa05f6f40474376aedaabd07571954386fd0886e594fc761ba81a0f1ea5369dd",
+   "wasm": {
+    "rustc-O0": "6f278faafee6fcd4450851479cd20d37c0b8ca9b5d1c1b5b4dbe3d573072aaa5",
+    "rustc-O1": "a24c08d9b9af7c13c630ae73c2ef4e85421032b9c2cb02fb6a6f3d94193e4152",
+    "rustc-O3": "9921eb7f796690a20f9b2a3243d3fad7e169d3b1dd85eed67498da859d06bad2",
+    "rustc-Os-lto": "b36d8647222bb943eaf8f6ab2d893f9f9ae2e45c763dd49f226ed7260bfff241",
+    "wopt-O3": "c1ad130dcf5bc83ae9ad6115b76b9518389700e9d86cdd23fb4213aefb7c703a"
+   }
+  },
+  {
+   "exports": [
+    "minima"
+   ],
+   "lock_sha256": "80ab3fd539e1c9d24d6f081482176865f5c916054b9d4e5d23cadb0558043ad2",
+   "looping": [
+    "minima"
+   ],
+   "program": "rust/smawk",
+   "source_sha256": "b69df9b2ddffbc76867e454925052288ec064a1b93e9bfe73f1145831dce3db6",
+   "wasm": {
+    "rustc-O0": "628c523d13bf34a283ce06c5497ba708889d4895c81a426fc8ce6b14a972162c",
+    "rustc-O1": "8ed075b27f9ac3e0adbba316c3741c32f48ade54111b08a2e57aa73b66b01a54",
+    "rustc-O3": "3519ae6909c443b74b225dbee5c57f718fe8cfa3f2e9bc365f86e8cc6cc22ed2",
+    "rustc-Os-lto": "3e42c82a9da06aaf7558dce039eb449ab82e685617b620d443ede2cfd48de93c",
+    "wopt-O3": "2d02cbebc508b0b22eca1fc8afa8a0e91f940ef6c7233e6065f23a3775015c15"
+   }
+  },
+  {
+   "exports": [
+    "width"
+   ],
+   "lock_sha256": "b1d21d0bae705e12455fd170a99000787981cdcb62aad17a97bb8858ce322a7e",
+   "looping": [
+    "width"
+   ],
+   "program": "rust/unicode_width",
+   "source_sha256": "ad9f62765f5912f987c9b74c4ba32b48e23adfdcc4b95c885f1b3719b613b7ce",
+   "wasm": {
+    "rustc-O0": "d0f5e59b82a5992a1ca8124c4d1daed04905c0178ecdd9437b07d24745449723",
+    "rustc-O1": "446a0212da5b8494cd3fb209c9dc142b36e8366a5dde5c4a9d35c0d7d0d6ac4e",
+    "rustc-O3": "1cedc8c3117613f2f71856d987dcec131f61fb93d904377303c86cc7d85c13b2",
+    "rustc-Os-lto": "49dcabdff0b15b4983a142f7a9ce53bb31800c7dbb6e24fd316ce86d2fceeea1",
+    "wopt-O3": "0087d4f5423ef7ff8e53dc0d0c84002bbbe38b0cd5102c2363084ff6758a94df"
+   }
+  },
+  {
+   "exports": [
+    "prime"
+   ],
+   "lock_sha256": "36938526a60e6219f4ff1bc4058e9e9f545855cfb5ef9eb3184b879ed40cf627",
+   "looping": [
+    "prime"
+   ],
+   "program": "rust/primal_check",
+   "source_sha256": "c42d4c477fd8217b1586c55bff5ddcdb299ae9bdc0ed007cabb40fe3dc0c40bf",
+   "wasm": {
+    "rustc-O0": "d9da5ad308afb167787d15f47304af20a9c9a24ae79c8116380206d86c9b1c36",
+    "rustc-O1": "5842e87e71803533f9ba8ac4bb3d56506013c41a0bce3a8017b64d64195bbc99",
+    "rustc-O3": "0be9c43949277578d2108860a50afcc21a5450a07b527eafa94a314bb915fcf5",
+    "rustc-Os-lto": "5c51a02ca4e7b505168552a31339736c4bb9428ca40ce0514357a2db6af87236",
+    "wopt-O3": "6312ab7d3b3eb95c7ee8e4882701da8e6cbb03fa0a4f9bb74edf29b511b6c5d1"
+   }
+  },
+  {
+   "exports": [
+    "dec_sum",
+    "enc_len"
+   ],
+   "lock_sha256": "d61b3fd0f195f4fb179c758902354770abe7b34982427a1bbcf7f92fb29df058",
+   "looping": [
+    "dec_sum",
+    "enc_len"
+   ],
+   "program": "rust/percent_encoding",
+   "source_sha256": "cce08c54732e005174a8e89a0ead4089058a13314b3d0b9a9540e07fcc57c3d0",
+   "wasm": {
+    "rustc-O0": "293e95fc869da57338e2d5a3306e523ece294a8c543b10a6108fba124526e098",
+    "rustc-O1": "4b5adcca8dae85646142cc6ba99020001a2515632c7c68346fef18cb80bd35f4",
+    "rustc-O3": "e3c1a1d19fb48c3dcb49d713ff4c7833aa6c1864a7e1ed3283320eeb32fd2fe4",
+    "rustc-Os-lto": "125f5e22fdde8cf679a4eda863f831d91112b708a397dd7eaf959b1dbc740fc5",
+    "wopt-O3": "a8257eb6e89e07ae85f9b95aa6cb5bfc6a09010f4a0b6982be56f30a9600848a"
+   }
+  },
+  {
+   "exports": [
+    "m32"
+   ],
+   "lock_sha256": "4e7fd7f2bf49dc0a27477fc29f5fb0ce8aabe8e3c49a0be7409894193eb8825b",
+   "looping": [
+    "m32"
+   ],
+   "program": "rust/murmur3",
+   "source_sha256": "e6ee6fa340bb2a421a8d1e584fc532aa925e743b4a997b5a57caf403f47a7645",
+   "wasm": {
+    "rustc-O0": "303187628693221b47d501ad100a931a18fd5d8eec2bd0e00cac4ac72cd5918a",
+    "rustc-O1": "c32662b8e9a126cf43660c4c36197f86b1e3ae05c4fd6815d32e23ae5a0eb907",
+    "rustc-O3": "be9009515f29932ae9f7c74c06a8e4af9b2a809bf968aa027492018d239f9430",
+    "rustc-Os-lto": "6147b7758960d8f8b716f5b6fee769dc762824ecd6b4b49bd85a9d231fe30e48",
+    "wopt-O3": "2fbe5e07648930894acad3e1aad8ef038deed6684206739d49b6366c57ed620c"
+   }
+  },
+  {
+   "exports": [
+    "flen"
+   ],
+   "lock_sha256": "b6bb5ae00b36aa231d857adf9a2d994964b05addb5133c4010aef672ee6d61a3",
+   "looping": [
+    "flen"
+   ],
+   "program": "rust/ryu",
+   "source_sha256": "ea5901cb97bea6a46ac5ee9b7244ca23a9f4228942ac4b584b61ece43c95050b",
+   "wasm": {
+    "rustc-O0": "0ae21bb8add2e245f30334459229d514b922c2736d4119712f25d5224683b6b0",
+    "rustc-O1": "abdb0729e677fa617f6140f123c9ac1198e0cb40d61c8109727765575dc91fb0",
+    "rustc-O3": "95a74548938e4cdab693c0d67b1ee21c51f6120a9d70a19ab936180d9a23b488",
+    "rustc-Os-lto": "ebaa34934120c7cbcb83f4e7de8354617a2da580e3edf8a33efbab583aa3f874",
+    "wopt-O3": "7d6cc3bd6b998ad705921a8729a4e9f092cfed8ed07366a9fdf5e075ac821445"
+   }
+  }
+ ]
+}

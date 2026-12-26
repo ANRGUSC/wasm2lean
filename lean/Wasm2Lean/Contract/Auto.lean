@@ -640,6 +640,19 @@ partial def evalN (fuel : Nat) (e : Expr) : MetaM Expr := do
     if p.hasFVar then return mkAppN e.getAppFn #[t, ← evalD (fuel-1) p, ← evalD (fuel-1) i, ← go a, ← go b] else return e
   | (``ite, _) => return e
   | (n, args) =>
+    -- a component of a structure
+    let pr : Option (Nat × Expr) ← match e with
+      | .proj _ i s => pure (some (i, s))
+      | _ => do
+        match ← getProjectionFnInfo? n with
+        | some i => if i.numParams < args.size && i.numParams + 1 == args.size && !i.fromClass then pure (some (i.i, args[i.numParams]!)) else pure none
+        | none => pure none
+    if let some (i, s) := pr then
+      let s ← kwhnf s
+      if let .const c _ := s.getAppFn then
+        if let some (.ctorInfo ci) := (← getEnv).find? c then
+          return ← go (s.getAppArgs[ci.numParams + i]!)
+      return e
     if n == Name.anonymous || n.getRoot == `Wasm2Lean || n.getRoot == `Int || n.getRoot == `BitVec then return e
     let args ← args.mapM fun a => do
       if a.isApp && (a.getAppFn.isConst) && (lit? a).isNone then
@@ -674,7 +687,7 @@ partial def bvN (fuel : Nat) (v : Expr) : MetaM Expr := do
 /-- a proposition (or its decision) with the numbers in it computed -/
 partial def evalD (fuel : Nat) (e : Expr) : MetaM Expr :=
   Meta.transform e (pre := fun e => do
-    if e.isApp && !e.hasLooseBVars && e.hasFVar && !e.isLambda then
+    if (e.isApp || e.isProj) && !e.hasLooseBVars && e.hasFVar && !e.isLambda then
       if (← whnfR (← inferType e)).isConstOf ``Nat then return .done (foldLits (← evalN fuel (foldLits e)))
     return .continue)
 /-- a word with the numbers in it computed -/
@@ -828,7 +841,9 @@ where
     -- every input is a number or a byte
     for a in as do
       let t ← whnfR (← inferType a)
-      unless t.isAppOf ``BitVec || t.isConstOf ``Nat do return none
+      unless t.isAppOf ``BitVec || t.isConstOf ``Nat do
+        if (← IO.getEnv "W2L_LOG").isSome then J.log m!"region left {toString ((ty'.find? fun e => e.isAppOf ``ite).getD a)}"
+        return none
     let mut hs : Array LocalDecl := #[]
     for d in ← getLCtx do
       if d.isImplementationDetail then continue
@@ -952,8 +967,12 @@ where
     g.withContext do
     let w ← (do let ty ← whnf (← inferType e); return (ty.getAppArgs.getD 0 (mkNatLit 0)))
     let tn := mkApp2 (mkConst ``BitVec.toNat) w e
-    let p ← mkAppM ``LE.le #[tn, mkNatLit h]
-    let some pf ← byOmega p | return false
+    -- the bound may have come from a hypothesis that is part of the target now
+    let mut bd : Option (Nat × Expr) := none
+    for h' in [h, h+1, h+2, h+3, h+4, h+8, h+16, 63, 127, 255] do
+      if h' ≥ h && bd.isNone then
+        if let some pf ← byOmega (← mkAppM ``LE.le #[tn, mkNatLit h']) then bd := some (h', pf)
+    let some (h, pf) := bd | return false
     let t ← instantiateMVars (← g.getType)
     -- P e for each value
     let some n := lit? w | return false

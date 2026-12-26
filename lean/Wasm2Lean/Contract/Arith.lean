@@ -426,9 +426,46 @@ simproc_decl minBy (min (_ : Nat) _) := fun e => do
   if let some r ← cond ``min_r #[some a, some b] then return res (some r)
   return .continue
 
+/-! digits put together again: `x / p % n + n * (x / (p * n) % m) = x / p % (n * m)` -/
+theorem fuse_mod (x p q n m N : Nat) (hq : q = p * n) (hN : N = n * m) : x / p % n + n * (x / q % m) = x / p % N := by
+  subst hq; subst hN; rw [← Nat.div_div_eq_div_mul, Nat.mod_mul]
+theorem fuse_mod0 (x n m N : Nat) (hN : N = n * m) : x % n + n * (x / n % m) = x % N := by
+  subst hN; rw [Nat.mod_mul]
+theorem fuse_mod_c (x p q n m N : Nat) (hq : q = p * n) (hN : N = n * m) : x / p % n + x / q % m * n = x / p % N := by
+  rw [Nat.mul_comm, fuse_mod x p q n m N hq hN]
+theorem fuse_mod0_c (x n m N : Nat) (hN : N = n * m) : x % n + x / n % m * n = x % N := by
+  rw [Nat.mul_comm, fuse_mod0 x n m N hN]
+theorem fuse_mod1 (x n m N M : Nat) (hN : N = n * m) (hM : M % N = 0) : x % n + n * (x % M / n % m) = x % N := by
+  have e : N ∣ M := Nat.dvd_of_mod_eq_zero hM
+  have h := fuse_mod0 (x % M) n m N hN
+  rwa [Nat.mod_mod_of_dvd _ e, Nat.mod_mod_of_dvd _ (Nat.dvd_trans ⟨m, hN⟩ e)] at h
+theorem fuse_mod1_c (x n m N M : Nat) (hN : N = n * m) (hM : M % N = 0) : x % n + x % M / n % m * n = x % N := by
+  rw [Nat.mul_comm, fuse_mod1 x n m N M hN hM]
+simproc_decl fuseMod ((_ : Nat) + _) := fun e => do
+  let (``HAdd.hAdd, #[_, _, _, _, a, b]) := e.getAppFnArgs | return .continue
+  let (``HMod.hMod, #[_, _, _, _, a1, n]) := a.getAppFnArgs | return .continue
+  let (``HMul.hMul, #[_, _, _, _, u, v]) := b.getAppFnArgs | return .continue
+  let some nn := nlit? n | return .continue
+  let (c, r) ← if nlit? u == some nn then pure (false, v) else if nlit? v == some nn then pure (true, u) else return .continue
+  let (``HMod.hMod, #[_, _, _, _, b1, m]) := r.getAppFnArgs | return .continue
+  let some mm := nlit? m | return .continue
+  let (``HDiv.hDiv, #[_, _, _, _, x', q]) := b1.getAppFnArgs | return .continue
+  let some qq := nlit? q | return .continue
+  let N := mkNatLit (nn * mm)
+  if qq == nn && x' == a1 then
+    return res (← cond (if c then ``fuse_mod0_c else ``fuse_mod0) #[some a1, some n, some m, some N])
+  if let (``HMod.hMod, #[_, _, _, _, x2, M]) := x'.getAppFnArgs then
+    if qq == nn && x2 == a1 && (nlit? M).isSome then
+      return res (← cond (if c then ``fuse_mod1_c else ``fuse_mod1) #[some a1, some n, some m, some N, some M])
+  let (``HDiv.hDiv, #[_, _, _, _, x, p]) := a1.getAppFnArgs | return .continue
+  let some pp := nlit? p | return .continue
+  if x == x' && qq == pp * nn then
+    return res (← cond (if c then ``fuse_mod_c else ``fuse_mod) #[some x, some p, some q, some n, some m, some N])
+  return .continue
+
 def arithProcs (s : Simprocs) : CoreM Simprocs := do
   let mut s := s
-  for n in [``modLt, ``modLtI, ``andMask, ``orAdd, ``xorAdd, ``signed, ``iteBy, ``minBy] do s ← s.add n true
+  for n in [``modLt, ``modLtI, ``andMask, ``orAdd, ``xorAdd, ``signed, ``iteBy, ``minBy, ``fuseMod] do s ← s.add n true
   return s
 
 end Wasm2Lean.Contract

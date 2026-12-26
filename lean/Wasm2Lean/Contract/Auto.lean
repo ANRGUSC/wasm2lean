@@ -319,6 +319,8 @@ def runT (g : MVarId) (s : TSyntax `tactic) : MetaM (List MVarId) :=
   (Term.withoutErrToSorry <| Tactic.run g (Tactic.withoutRecover (Tactic.evalTactic s))).run'
 
 def tryTac (g : MVarId) (s : TSyntax `tactic) : MetaM Bool := do
+  if let some f ← IO.getEnv "W2L_TRACE" then
+    IO.FS.writeFile f s!"{s.raw.prettyPrint}\n{← g.withContext (return (← ppGoal g).pretty)}\n"
   let st ← saveState
   try
     let r ← runT g s
@@ -739,6 +741,8 @@ def fastByte (J : Job) (x y : Expr) : MetaM (Option Expr) := do
     let b := foldLits (← bvN 40 (foldLits y))
     let p := mkApp3 (mkConst ``Eq [1]) (mkConst ``Nat) a b
     if p.hasMVar then return none
+    -- operations without a normal form yet go to the full normalizer
+    if (p.find? fun | .const n _ => n == ``bin32 || n == ``bin64 || n == ``I32.unop || n == ``I64.unop || n == ``BitVec.signExtend || n == ``HOr.hOr || n == ``HAnd.hAnd || n == ``HXor.hXor | _ => false).isSome then return none
     let g ← mkFreshExprSyntheticOpaqueMVar p
     let fs := (collectFVars {} p).fvarSet
     let mut out := #[]
@@ -963,7 +967,12 @@ def finish (J : Job) (g : MVarId) (L : Lay) (tree : Tree Out) : MetaM Unit := g.
       gsL := gsL.push (mkApp3 (mkConst ``Rg.mk) (mkApp (mkConst ``nth8) l) (mkNatLit es.size) (mkApp (mkConst ``Option.none [0]) (mkConst ``Bs)))
       bs := bs.push fun i => es.getD i (b8 0)
       tails := tails.push none
-    | .list _ => throwError "region not committed"
+    | .list l =>
+      -- nothing is known or needed of this region: no first bytes, all rest
+      let z := mkLambda `i .default (mkConst ``Nat) (b8 0)
+      gsL := gsL.push (mkApp3 (mkConst ``Rg.mk) z (mkNatLit 0) (mkApp2 (mkConst ``Option.some [0]) (mkConst ``Bs) (.fvar l)))
+      bs := bs.push fun _ => b8 0
+      tails := tails.push (some (.fvar l))
   let bv64 := mkApp (mkConst ``BitVec) (mkNatLit 64)
   let xsE := listE bv64 V.xs.toList
   let gsE := listE (mkConst ``Rg) gsL.toList
@@ -1124,6 +1133,12 @@ partial def casesDown (J : Job) (g : MVarId) (e : Expr) (n : Nat) (h : Expr) (k 
 partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM Unit := g.withContext do
   if (← IO.monoMsNow) > J.tmax then throwError "time limit"
   Core.checkSystem "contract"
+  -- a region known to be empty
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    if let some (_, a, b) := (← instantiateMVars d.type).eq? then
+      if a.isFVar && b.isAppOf ``List.nil then
+        if let some g' ← safe (some <$> subst g d.fvarId) then return ← solve J g' depth rem
   let V ← view g
   let mut F ← facts
   -- lower bounds of lengths that follow from several hypotheses
@@ -1177,7 +1192,9 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
   | [] =>
     -- no input to split on: whatever is bad must be impossible
     for r in V.rs do
-      if let .fvar l := r then return ← commit J g l (F.get (.len l)).lo false depth rem
+      if let .fvar l := r then
+        let lo := (F.get (.len l)).lo
+        if lo > 0 then return ← commit J g l lo false depth rem
     finish J g L tree
   | w :: _ =>
     if depth == 0 then throwError "too many splits"

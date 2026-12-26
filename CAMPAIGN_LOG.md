@@ -22,8 +22,22 @@ argument for the shards: `docs/ADOPTION.md`.
 - Dead end: a cut that left a range unchanged when its last declaration held most of the size.
   One tuning job repeated the same shard for four hours. Every cut now makes smaller ranges, with a test.
 - con-leche on the full export gave no verdict (the runner shut down) and was dropped. Nanoda is the only independent checker of the whole proof.
-- Open: the replay at the release commit, and a person's review of the statement
-  (`REVIEWED_CAT_SOURCE` in `tools/check_release.py` is still empty).
+- The pins `REVIEWED_CAT_SOURCE` and `REVIEWED_DEFINITIONS` in `tools/check_release.py` are set after a review by a
+  separate AI agent (pull request #23).
+- Open: the replay at the release commit, and a review of the statement by a person outside the project.
+
+## Campaign 8, held-out runs, and the 0.3.0 candidate (2026-12-26)
+
+Each held-out set ran once, at merge commit `8ec386d`: the old split in run 51953870862, the new set in run 51953874301. No job failed and none
+was repeated. Tables and marks: `bench/CAMPAIGN8.md`.
+
+- Old split, a repeated measurement: 159 S2, 85 S3 and 28 S4 of 669 looping pairs. Its three marks (20%, 30%, 35%) were met.
+- New set, first run: 109 S2, 26 S3 and 13 S4 of 1,085. Its three marks (15%, 25%, 30%) were missed, by 54, 137 and 178 pairs.
+- Lesson: rules added while looking at development rows did not carry over to musl and to published crates. The commonest
+  obstacle there is a recursive call in one build against a loop in the other (337 rows). The new set has been seen now, so the next round needs another one.
+- The ledger `docs/EVIDENCE_0.3.md` names the last runs before the release commit. The results at that commit are attached to the
+  release, because adding them would change the commit.
+- The full regression at `020ef67` (run 51924595953) passed 39 of 39 steps. In it `rustwasi-dev` has 407 of 408: the case near its time limit missed it again.
 
 ## Status per workstream
 

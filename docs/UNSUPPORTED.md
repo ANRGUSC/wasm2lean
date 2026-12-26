@@ -116,7 +116,9 @@ Tests: the steps `wasi-suite`, `wasi-suite-base` and `wasi-fuzz` of `bench/regre
 | `prove no-trap` and `equiv` on recursion, calls of imports, table instructions, or more than 64 paths through a function | not attempted, with the reason |
 | `prove terminates` on loops, recursion, calls of imports and indirect calls | not attempted, except indirect calls with `--managed-table` or through a small static table |
 | Loops: `prove no-trap` handles loops that are not nested, in a function without memory access | not attempted. The equations `fN.nK.eq_succ` are where a proof by hand starts |
-| Comparing two builds with loops | not in `equiv`; the experiments in [bench](../bench) say what they prove and under which assumptions |
+| Comparing two builds with loops or recursion | not in `equiv`. The sweep of [Campaign 8](../bench/CAMPAIGN8.md) proves agreement if both runs finish for <!-- c8:dev:looping:to S4 -->1,013 / 2,824 development and <!-- c8:holdout8:looping:to S4 -->148 / 1,085 first-seen pairs, in three classes of different strength; the others are open, with the reason |
+| In that sweep: termination or a fuel bound of either build | never claimed |
+| In that sweep: a loop in one build where the other has none that the search can match; a recursive call against a loop; constant data at different addresses; an array on the stack that is indexed with a variable | open |
 | A proof that needed `bv_decide` | proved, and always reported as `NOT kernel only` |
 | Equivalence of two builds that use a stack frame | proved under the listed hypotheses on the stack pointer (`hsp`, `hmem`) and the data segments |
 | Large modules | no fixed limit, and checking is never skipped. The largest module checked is resvg, 2.48 MB. A timeout or lack of memory ends as `NOT certified` |

@@ -27,6 +27,33 @@ def dist(a, off, s):
     return None if n is None or n < TOP - 4096 else TOP - n - off
 
 
+def reaches(a, off, sz, s, K):
+    """does an access of `sz` bytes at a+off touch the `K` bytes below `s`? None if the distance is not a constant"""
+    n = t.num(W, t.sub(W, a, s))
+    if n is None:
+        return None
+    lo = t.signed(W, n) + off
+    return lo < 0 and lo + sz > -K
+
+
+def of_stack(a, s, K):
+    """is the address `a` built from the stack pointer `s`, or from a constant in the `K` bytes below it?
+    A loaded value counts as one of the program"""
+    names = {x.n for x in X.leaves([s]).values()} | {1190, 1191}
+    c = t.num(W, s)
+    seen, todo = {a}, [a]
+    while todo:
+        x = todo.pop()
+        if x.h[0] == 'var' and x.n in names or c is not None and x.h == ('con', W) and c - K <= x.n < c:
+            return True
+        if x.h[0] not in t.MEMS and x.h[0] not in ('ld', 'rval', 'rglob'):
+            for k in x.kids:
+                if k not in seen:
+                    seen.add(k)
+                    todo.append(k)
+    return False
+
+
 def covers(a, off, sz, b, n, m):
     """does the range b+n (length m) lie inside a+off (length sz)?"""
     if a is b:
@@ -160,8 +187,7 @@ class FrameProver(X.Prover):
             i, stk = code[pc], s.fr.stack
             op, off, store = i[1], i[3], i[0] == 'store'
             a, sz = stk[1] if store else stk[0], t.SSZ[op] if store else t.lsz(op)
-            d = dist(a, off, self.cs)
-            if d is not None and 0 < d <= self.K:
+            if reaches(a, off, sz, self.cs, self.K):
                 raise Fail('the second build has a frame')
             b, o = t.place(a, off)
             q = t.sep(s.mem, b, o, t.cst(W, sz))
@@ -254,7 +280,7 @@ class FrameProver(X.Prover):
             r = self.choose(F, x, y, sa, sb, [v for v, d in zip(X.slots(x[1]) + X.slots(y[1]), dead) if not d and v.h[0] not in t.MEMS])
             if r:
                 return r
-            return self.arrive(F, x[1], y[1])
+            return self.wide and self.use(F, x, y, sa, sb) or self.arrive(F, x[1], y[1])
         if x[0] == 'next' or y[0] == 'next':
             if (sa if x[0] == 'next' else sb)[1] > 8:
                 raise Fail('one side loops alone')
@@ -263,13 +289,13 @@ class FrameProver(X.Prover):
             F, y = self.step_b(F, y[1])
             return ('b', 1, self.explore(F, x, y, sa, (sb[0], sb[1] + 1)))
         if x[0] != y[0]:
-            raise Fail('one side traps')
+            return self.stuck(F, 'one side traps')
         k = 1 if x[0] == 'trap' else 2
         if x[0] == 'ok' and any(p is not q for p, q in zip(x[1], y[1])):
             r = self.choose(F, x, y, sa, sb, [v for p, q in zip(x[1], y[1]) if p is not q for v in (p, q)])
             if r:
                 return r
-            raise Fail('result')
+            return self.use(F, x, y, sa, sb) or self.stuck(F, 'result')
         if x[k].h != ('ov',) or x[k].kids[0] is not y[k]:
             raise Fail('memory')
         if x[k + 2] is not y[k + 2]:
@@ -324,7 +350,7 @@ def one_mode(A, B, f, g, mode, seconds, wide, dbg, frame=True):
     """search with a layout that grows until every slot is known; without `frame` there is none"""
     lay, K = [], 0
     for _ in range(24):
-        t.reset()
+        X.restart()
         P = FrameProver(A, B, mode, seconds, lay, K, dbg, None if frame else t.cst(W, 0))
         P.priv, P.wide, P.new = X.reaches_indirect(A, f) or X.reaches_indirect(B, g), wide, []
         try:

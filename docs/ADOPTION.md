@@ -30,7 +30,8 @@ Three points of the model are easy to miss:
   1,623,668 ([CatImage.lean](../bench/adopt-cat/CatImage.lean)), and the memory has 1,638,400.
 
 **What checked it.** The Lean 4.37.1 kernel at `b503ff8`
-([run 51868850288](https://github.com/ANRGUSC/wasm2lean/actions/runs/51868850288)),
+([run 51868850288](https://github.com/ANRGUSC/wasm2lean/actions/runs/51868850288), job `locale-kernel`; the run
+is red overall because its first shard jobs failed, and that job is the evidence),
 using only `propext`, `Classical.choice` and `Quot.sound`. Then the unmodified
 `nanoda_bin` checked the full export, all 332,336 declarations in 787
 [verified shards](#checking-the-export-in-shards)
@@ -518,8 +519,7 @@ trusted proof premises.
 The replay gate binds generated sources to the normalized binary and
 checks their namespaces and required declarations. Its receipt continues
 to report `whole_guest_proved: false`: it covers the sections, not the
-composed command. Only `final-receipt.json` reports the whole guest. Version
-0.3 is not released.
+composed command. Only `final-receipt.json` reports the whole guest.
 
 ### Checking the export in shards
 
@@ -559,10 +559,10 @@ The number of theorems in the namespace must equal the kernel's audit.
 
 **Why this is enough.** Go through the original in order. Suppose everything
 before declaration *d* is already known to be correct. Some accepted shard
-checked the real *d*. The only things it took on trust are stubs, and by 2 and 4
-these are theorems from earlier in the same list, with exactly the statement
-that was assumed. They are correct by supposition, so *d* is correct as well: a
-proof that is valid when a theorem is given as an axiom stays valid when the
+checked the real *d*. By 2 and 4, the only stubs a declaration can refer to are earlier theorems of
+the same list, with exactly the statement that was assumed. (A shard also holds the declarations that Nanoda
+has built in, and the stubs they need. These can come later in the list, and *d* cannot refer to them.) They are correct
+by supposition, so *d* is correct as well: a proof that is valid when a theorem is given as an axiom stays valid when the
 theorem has a proof. Nothing is assumed in a circle, because the order is that of
 the original file, not of the shards. If a proof needs the inside of an earlier
 theorem and not only its statement, Nanoda rejects the shard. The driver then

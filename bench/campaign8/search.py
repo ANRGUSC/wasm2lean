@@ -19,6 +19,25 @@ class Budget(Fail):
     pass
 
 
+class Stop(Exception):
+    """the time of the whole row is over; not a `Fail`, so that no class or mode goes on after it"""
+
+
+class Clock:
+    """two limits by the wall clock, looked at by a repeating timer: a mode ends soon after its own deadline
+    even inside one long step, and nothing goes on after the end of the row"""
+    row = mode = float('inf')
+
+    @classmethod
+    def ring(cls, *_):
+        now = time.time()
+        if now > cls.row:
+            raise Stop('time')
+        if now > cls.mode:
+            cls.mode = float('inf')
+            raise Budget('time')
+
+
 _fresh = itertools.count(2000)
 VS = {'mem': 'vmem', 'world': 'vworld'}
 
@@ -30,6 +49,13 @@ def sort(x):
     if k in ('vworld', 'rworld'):
         return 'world'
     return t.ty(x)
+
+
+def restart():
+    """start the terms and the names over, so that a certificate does not depend on the ones before"""
+    global _fresh
+    _fresh = itertools.count(2000)
+    t.reset()
 
 
 def fresh(s):
@@ -185,9 +211,17 @@ def join(V1, V2, scaled=False, dead=(), F1=(), F2=()):
             return None
         s = sort(a)
         if s in INT:
-            x, _ = lin(a, b, INT[s])
+            w = INT[s]
+            x, _ = lin(a, b, w)
             if x is not None:
                 return x
+            if a.h == b.h == ('bin', w, 'and') and a.kids[1] is b.kids[1] and t.num(w, a.kids[1]):
+                # x & (2^k - 1) does not see multiples of 2^k in x
+                m = t.num(w, a.kids[1])
+                r, c = row(a.kids[0], b.kids[0], w)
+                r, comb, c = bases[w].reduce(r, c)
+                if m & (m + 1) == 0 and all(k % (m + 1) == 0 for k in r.values()):
+                    return t.binop(w, 'and', fromlin(w, c, comb), a.kids[1])
         elif (a, b) in same:
             return same[a, b]
         elif a is b and not a.kids and a.h[0] not in t.VARS:
@@ -196,6 +230,27 @@ def join(V1, V2, scaled=False, dead=(), F1=(), F2=()):
             return a if a is b and a.h == ('nil',) else None
         ch = [x if x.h == ('nil',) else au(x, y, d + 1) for x, y in zip(a.kids, b.kids)]
         return None if None in ch else t.mk(a.h, a.n, *ch)
+
+    def left(rest, w):
+        """what is left of a slot after the relations so far, when both sides have the same shape there"""
+        r, comb, c = rest
+        if 'k' in r or len(r) > 8:
+            return None
+        p, q = ([(a[1], k if a[0] == i else 0) for a, k in r.items() if a[0] == i] for i in (1, 2))
+        if len(p) != len(q) or not p:
+            return None
+        x = fromlin(w, c, comb)
+        for a, k in p:
+            for b, l in q:
+                if k == l and a.h == b.h and a.kids:
+                    z = au(a, b)
+                    if z is not None:
+                        x = t.add(w, x, t.scale(w, k, z))
+                        q.remove((b, l))
+                        break
+            else:
+                return None
+        return x
     ints = []
     for i, (a, b) in enumerate(zip(V1, V2)):
         if dead and dead[i] and sort(a) not in VS:
@@ -239,6 +294,7 @@ def join(V1, V2, scaled=False, dead=(), F1=(), F2=()):
                 continue
         if x is None:
             x = au(V1[i], V2[i])
+            x = left(rest, w) if x is None and scaled else x
             if x is None:
                 x = new(V1[i], V2[i])
             elif x.h[0] in ('con', 'sum'):
@@ -246,12 +302,41 @@ def join(V1, V2, scaled=False, dead=(), F1=(), F2=()):
                 continue
             bases[w].insert(*rest, x)
         out[i] = x
+    def climb(i, w):
+        """a slot that moves by the same term D in every lap: start + laps * D"""
+        one, m = t.cst(w, 1), bases[w].m
+        laps = next(((v, th1[v]) for v in list(th1) if t.num(w, th1[v]) is not None and sort(th1[v]) == sort(V1[i]) and
+                     t.sub(w, th2[v], th1[v]) is one), None)
+        if laps is None:
+            return None
+
+        def still(x):
+            c, d = tolin(w, x)
+            r = t.cst(w, c)
+            for a, k in d.items():
+                y = lin(a, a, w)[0] or au(a, a)
+                if y is None or t.is_sum(w, y) and y.n != 1 and y.kids[0].h[0] not in t.VARS:
+                    return None
+                r = t.add(w, r, t.scale(w, k, y))
+            return r
+        d = t.sub(w, V2[i], V1[i])
+        if holds(d, 'ld'):          # a sum of what the laps read
+            return None
+        a, d = still(V1[i]), still(d)
+        v = t.leaf(('var', sort(V1[i])), laps[0])
+        return None if a is None or d is None else t.add(w, a, t.mul(w, t.sub(w, v, laps[1]), d))
+
     for i in late:
         w = INT[sort(V1[i])]
+        x = climb(i, w)
+        if x is not None:
+            out[i] = x
+            continue
         if scaled == 2:         # a relation with the slots before, such as `count = n - i`
             x, rest = lin(V1[i], V2[i], w)
             if x is None:
                 x = au(V1[i], V2[i])
+                x = left(rest, w) if x is None and scaled else x
                 if x is None or x.h[0] not in ('con', 'sum'):
                     x = x or new(V1[i], V2[i])
                     bases[w].insert(*rest, x)
@@ -346,9 +431,12 @@ def slots(s):
     return v + [*mem_slots(s.mem), *s.gs, s.w]
 
 
+SPLIT = (('ov',), ('os',))
+
+
 def mem_slots(m):
     """a memory split in two is its parts: the program's memory, the frame slots, the rest, the stack pointer"""
-    if m.h != ('ov',):
+    if m.h not in SPLIT:
         return [m]
     out, f = [m.kids[2], m.kids[0]], m.kids[1]
     while f.h[0] == 'sto':
@@ -359,7 +447,7 @@ def mem_slots(m):
 
 def mem_pos(m):
     out = [m.n]
-    if m.h == ('ov',):
+    if m.h in SPLIT:
         f = m.kids[1]
         while f.h[0] == 'sto':
             out.append((f.h[1], f.n if f.kids[1].h[0] != 'con' else f.kids[1].n))
@@ -368,7 +456,7 @@ def mem_pos(m):
 
 
 def rebuild_mem(m, it):
-    if m.h != ('ov',):
+    if m.h not in SPLIT:
         return next(it)
     s, p, st, f = next(it), next(it), [], m.kids[1]
     while f.h[0] == 'sto':
@@ -379,7 +467,7 @@ def rebuild_mem(m, it):
     for x, v in reversed(st):
         c = t.num('w32', x.kids[1])
         f = t.store(x.h[1], x.n if c is None else c - s.n + m.n, f, a, v)
-    return t.node(('ov',), m.n, p, f, s)
+    return t.node(m.h, m.n, p, f, s)
 
 
 def rebuild(s, it):
@@ -401,7 +489,7 @@ def fr_pos(f):
 
 
 def pos(s):
-    return tuple(fr_pos(f) for f in (s.fr,) + s.up) + ((mem_pos(s.mem),) if s.mem.h == ('ov',) else ())
+    return tuple(fr_pos(f) for f in (s.fr,) + s.up) + ((mem_pos(s.mem),) if s.mem.h in SPLIT else ())
 
 
 def at_loop(s):
@@ -431,6 +519,7 @@ class Prover:
     def __init__(self, A, B, mode='any', seconds=4, steps=60000):
         self.A, self.B, self.mode, self.priv = A, B, mode, False
         self.deadline, self.left = time.time() + seconds, steps
+        Clock.mode = self.deadline + 1
         self.recA, self.recB = recursive(A), recursive(B)
         self.wide, self.eqs, self.hits = False, False, None
         self.min = 0
@@ -628,6 +717,17 @@ class Prover:
                         if S.known(oldf, t.inst(t1, x, {})) and S.known(F, t.inst(t2, x, {})):
                             nf.append((x, True))
                             break
+        if self.wide:
+            for i, x in enumerate(c.vec):
+                if x.h == ('sum', 'w32') and not c.dead[i] and x.size < 40:
+                    z = t.eqz('w32', x)
+                    if z.h[0] != 'con' and S.known(oldf, t.inst(t1, z, {})) is False and S.known(F, t.inst(t2, z, {})) is False:
+                        nf += S.assume(z, False, ())
+                    for n in (2, 4, 8, 16):
+                        z = t.rel('w32', 'ltU', x, t.cst('w32', n))
+                        if z.h[0] != 'con' and S.known(oldf, t.inst(t1, z, {})) and S.known(F, t.inst(t2, z, {})):
+                            nf.append((z, True))
+                            break
         c.facts = tuple(dict.fromkeys(nf))
         return t2
 
@@ -676,8 +776,10 @@ class Prover:
         """go on with the new fact F[0]: use an equation, split a small range"""
         if not self.wide and not self.eqs:
             return self.go(F, x, y, *a)
-        e = solve(*F[0])
-        if e and (not self.eqs or e[0].h[0] == 'var' or (e[0].h[0] == 'bin' and e[0].h[2] == 'and')):
+        e = not self.eqs and solve(*F[0], True) or solve(*F[0])
+        if e and e[1].h[0] == 'con' and (e[0].h[0] == 'ld' or e[0].h[0] == 'bin' and e[0].h[2] == 'and' and self.wide != 2):
+            e = None            # as a fact it says more than the terms without it
+        if e and (not self.eqs or e[0].h[0] == 'var' or (self.wide == 2 and e[0].h[0] == 'bin' and e[0].h[2] == 'and')):
             memo, u = {}, t.ubd(e[0].h[1], e[0]) if e[0].h[0] == 'bin' else None
             G = [f for f in F[1:]]
             if u is not None and u < 16:
@@ -695,15 +797,19 @@ class Prover:
                 return self.split(F, x, y, *a, cs=[t.eq(w, z.kids[0], t.cst(w, j)) for j in range(k)])
         return self.go(F, x, y, *a)
 
-    def split(self, F, x, y, *a, cs):
+    def split(self, F, x, y, *a, cs, every=None):
+        every = every or cs
         cs = [c for c in cs if S.known(F, c) is not False]
-        if not cs:
-            raise Fail('no case left')
+        if not cs:              # nothing gets here
+            p = ('abs',)
+            for c in reversed(every):
+                p = ('cs', c, ('abs',), p)
+            return p
         c = cs[0]
         p = self.way(S.assume(c, True, F), x, y, *a)
         if S.known(F, c):
             return ('cs', c, p, ('abs',))
-        return ('cs', c, p, self.split(S.assume(c, False, F), x, y, *a, cs=cs[1:]))
+        return ('cs', c, p, self.split(S.assume(c, False, F), x, y, *a, cs=cs[1:], every=every))
 
     def go(self, *a):
         if self.hits is None:
@@ -765,15 +871,17 @@ class Prover:
         if y[0] == 'next' and sb[0] and pos(y[1]) == self.home.key[1]:
             return ('b', 1, self.explore(F, x, S.step(self.B, self.priv, y[1]), sa, (sb[0] - 1, 0)))
         if x[0] == 'next' and y[0] == 'next':
-            return self.arrive(F, x[1], y[1])
+            return self.wide and self.use(F, x, y, sa, sb) or self.arrive(F, x[1], y[1])
         if x[0] == 'next' or y[0] == 'next':
+            if S.absurd(F):
+                return ('abs',)
             if (sa if x[0] == 'next' else sb)[1] > 8:
                 raise Fail('one side loops alone')
             if x[0] == 'next':
                 return ('a', 1, self.explore(F, S.step(self.A, self.priv, x[1]), y, (sa[0], sa[1] + 1), sb))
             return ('b', 1, self.explore(F, x, S.step(self.B, self.priv, y[1]), sa, (sb[0], sb[1] + 1)))
         if x[0] != y[0]:
-            raise Fail('one side traps')
+            return self.stuck(F, 'one side traps')
         k = 1 if x[0] == 'trap' else 2
         if self.wide and x[0] == 'ok' and any(p is not q for p, q in zip(x[1], y[1])):
             for z in x[1] + y[1]:
@@ -783,7 +891,7 @@ class Prover:
                         e = b, t.cst('w32', int(k))
                         return ('eq', *e, self.explore(F, substitute(x, e, {}), substitute(y, e, {}), sa, sb))
         if x[0] == 'ok' and any(p is not q for p, q in zip(x[1], y[1])):
-            raise Fail('result')
+            return self.use(F, x, y, sa, sb) or self.stuck(F, 'result')
         if x[k] is not y[k]:
             raise Fail('memory')
         if x[k + 2] is not y[k + 2]:
@@ -791,6 +899,25 @@ class Prover:
         if not self.same_globals(x[k + 1], y[k + 1]):
             raise Fail('globals')
         return ('fin',)
+
+    def use(self, F, x, y, sa, sb):
+        """go on with the value of a load that a fact gives, if one of the states still has the load"""
+        for z, b in F:
+            e = solve(z, b) if b and z.h[0] == 'rel' and z.h[2] == 'eq' else None
+            if e and e[0].h[0] == 'ld' and any(within(e[0], v) for v in terms_of(x) + terms_of(y)):
+                memo = {}
+                G = [(t.repl(*e, u, memo), c) for u, c in F]
+                if any(u.h[0] == 'con' and (u.n != 0) != c for u, c in G):
+                    return ('eq', *e, ('abs',))
+                G = tuple(f for u, c in G if u.h[0] != 'con' for f in S.assume(u, c, ()))
+                return ('eq', *e, self.explore(G, substitute(x, e, memo), substitute(y, e, memo), sa, sb))
+        return None
+
+    def stuck(self, F, why):
+        """the two ends differ: fine if nothing gets here"""
+        if S.absurd(F):
+            return ('abs',)
+        raise Fail(why)
 
     def same_globals(self, ga, gb):
         th = {}
@@ -932,9 +1059,7 @@ def leaves(l):
 
 
 def free(x, th):
-    if x.h[0] in t.VARS:
-        return x.n not in th
-    return any(free(k, th) for k in x.kids)
+    return any(y.h[0] in t.VARS and y.n not in th for y in parts(x))
 
 
 def reads(terms):
@@ -1001,15 +1126,45 @@ def substitute(s, e, memo):
     return (s[0],) + tuple(tuple(map(f, z)) if isinstance(z, tuple) else f(z) for z in s[1:])
 
 
-def solve(x, v):
-    """the fact `x` = `v` as an equation atom = term, when it is one"""
+def terms_of(o):
+    """the terms of an outcome"""
+    if o[0] == 'next':
+        return slots(o[1])
+    if o[0] == 'fork':
+        return [o[1]]
+    return [v for z in o[1:] for v in (z if isinstance(z, tuple) else (z,))] if o[0] in ('ok', 'trap') else []
+
+
+def parts(x):
+    """the different subterms of `x`; terms share structure, so a walk without a memory can take exponential time"""
+    seen, todo = {x}, [x]
+    while todo:
+        y = todo.pop()
+        yield y
+        for k in y.kids:
+            if k not in seen:
+                seen.add(k)
+                todo.append(k)
+
+
+def holds(x, head):
+    return any(y.h[0] == head for y in parts(x))
+
+
+def within(a, x):
+    """does the term `a` occur in `x`?"""
+    return a.size <= x.size and any(y is a for y in parts(x))
+
+
+def solve(x, v, only=False):
+    """the fact `x` = `v` as an equation atom = term, when it is one; `only`: the atom is a variable"""
     if x.h[0] != 'rel' or x.h[2] != 'eq' or not v:
         return None
     w, s = x.h[1], x.kids[0]
     m, best = (1 << t.BITS[w]) - 1, None
     c, d = tolin(w, s)
     for a, k in d.items():
-        if k in (1, m) and (best is None or (a.size, a.n) > (best[0].size, best[0].n)):
+        if k in (1, m) and (not only or a.h[0] == 'var') and (best is None or (a.size, a.n) > (best[0].size, best[0].n)) and not any(within(a, b) for b in d if b is not a):
             best = a, k
     if best is None or t.ty(best[0]) != t.WTY[w]:
         return None
@@ -1084,7 +1239,7 @@ def prove_pair(A, B, f, g, seconds=4, wide=(0, 1, 2)):
     why = {}
     priv = reaches_indirect(A, f) or reaches_indirect(B, g)
     for z, mode in itertools.product(wide, MODES):
-        t.reset()
+        restart()
         try:
             P = Prover(A, B, mode, seconds)
             P.priv, P.wide = priv, z

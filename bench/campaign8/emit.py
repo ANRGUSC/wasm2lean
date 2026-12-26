@@ -23,6 +23,8 @@ def head(h):
 def tm(x):
     if x.h == ('nil',):
         return '.nil'
+    if x.size > 200000:
+        raise S.Fail('a term is too large to write down')
     if not x.kids:
         return '(.leaf %s %d)' % (head(x.h), x.n)
     return '(.node %s %d %s)' % (head(x.h), x.n, ' '.join(tm(k) for k in x.kids))
@@ -62,7 +64,7 @@ class Code:
 
 def alone(s):
     """the variables that Lean finds by itself: those that are a slot of the state, but not a frame slot"""
-    v = S.slots(s if s.mem.h != ('ov',) else s._replace(mem=s.w))
+    v = S.slots(s if s.mem.h not in S.SPLIT else s._replace(mem=s.w))
     return [x.n for x in v if x.h[0] in t.VARS]
 
 
@@ -177,6 +179,86 @@ def frame_theorem(P, cuts, A, B, name, label):
                     'separate' if P.K else '(Apart.empty _ _ _ _ _ (Nat.le_refl _))'))
         if P.min < hi:
             return None
+    out.append('#print axioms agree\n#print axioms decoded\nend ' + name)
+    return '\n'.join(out)
+
+
+def places(l):
+    return '[%s]' % ', '.join('(%d, %d)' % x for x in sorted(l))
+
+
+def stack_theorem(P, order, cuts, A, B, name, label):
+    """Lean text for a pair of class S3 or S4 with a certificate of `Sim/Stack.lean`"""
+    f, g = P.root
+    ca, cb = Code(P.A, A + '.module'), Code(P.B, B + '.module')
+    ps, rs = P.A.ftype(f)
+    any_, pairs = P.mode == 'any', order[1:]
+    out = ['namespace ' + name, 'def cert : TCert where',
+           '  base := { A := %s.module, B := %s.module, priv := %s, ga := %s, gb := %s, min := %d, pairs := [], cuts := [] }' %
+           (A, B, str(P.priv).lower(), tms(P.ga), tms(P.gb), P.min),
+           '  ea := ' + tms(P.ea), '  eb := ' + tms(P.eb), '  sa := ' + tm(P.sa), '  i := 0', "  i' := %d" % P.spj, '  K := %d' % P.K]
+    for key, lay in zip(('lay', "lay'"), P.lay):
+        out.append('  %s := [%s]' % (key, ', '.join('(.%s, %d)' % (o, P.K - d) for o, d in lay)))
+    out += ['  own := ' + places(P.own[0]), "  own' := " + places(P.own[1]), '  rb := %s' % str(P.rb).lower(), '  dbg := %s' % str(P.dbg).lower(),
+            '  nr := [%s]' % ', '.join(map(str, support(P.A, P.gone))),
+            '  pairs := [%s]' % ',\n    '.join('(%d, %d, %s)' % (*p, script(P.pairs[p], P.cuts, P.pair_index)) for p in pairs),
+            '  f := %d' % f, '  g := %d' % g, '  script := ' + script(P.pairs['R'], P.cuts, P.pair_index),
+            '  cuts := [%s]' % ',\n    '.join('(⟨%s,\n     %s,\n     %s, []⟩,\n     %s)' % (
+                ca.state(c.a), cb.state(c.b), facts(c.facts), script(c.script, P.cuts, P.pair_index)) for c in cuts),
+            'theorem ok : cert.ok = true := krfl%', decoded(A, B, f, g, label)]
+    own = ' (own : host.indirect = none)' if P.priv else ''
+    hp = '(fun _ => own)' if P.priv else '(fun h => absurd h (by decide))'
+    ty = '⟨%s, %s⟩' % (types(ps), types(rs))
+    left, right = ('invoke host %s %s.module %d args %%s' % x for x in (('l', A, f), ('r', B, g)))
+    if any_:
+        sa = sb = 'st'
+        what = 'SameButStack 0 %s sp.toNat'
+        hi = 'sp.toNat'
+    else:
+        sa, sb = ('⟨mem, [%s], w⟩' % ', '.join(map(value, x)) for x in (P.ia, P.ib))
+        hi = str(P.sa.n)
+        what = 'TRel cert (itpT cert host %%s %s) %s %s mem mem' % (hi, hi, hi)
+    lo = 'lo' if pairs else '(%s - %d)' % (hi, P.K)
+    room = ' (lo : Nat) (room : lo + %d ≤ %s)' % (P.K, hi) if pairs else ' (room : %d ≤ %s)' % (P.K, hi) if any_ else ''
+    prem = '    (separate : Separate %s.module host %d args %s %s %s %s)\n    (separate\' : Separate %s.module host %d args %s %s %s %s)\n' % (
+        A, f, sa, places(P.own[0]), lo, hi, B, g, sb, places(P.own[1]), lo, hi)
+    r1 = r2 = '(fun h => absurd rfl h)'
+    if pairs:
+        prem += '    (stack : StackRoom %s.module host %d args %s 0 (lo + %d))\n' % (A, f, sa, P.K)
+        r1, r2 = '(fun _ => stack)', '(fun _ h => absurd h (by decide))'
+        if P.rb:
+            prem += "    (stack' : StackRoom %s.module host %d args %s 0 (lo + %d))\n" % (B, g, sb, P.K)
+            r2 = "(fun _ _ => stack')"
+    runs = '(left : %s ≠ .oof) (right : %s ≠ .oof)' % (left % sa, right % sb)
+    claim = '%s%s (%s) (%s)' % ('Fails (%s) ∨\n      ' % (left % sa) if P.dbg else '', what % lo, left % sa, right % sb)
+    end = 'TCert.or_fails cert host' if P.dbg else 'TCert.sure cert host rfl'
+    k = lo if pairs else '_'
+    if any_:
+        le = 'room' if pairs else '(by show _ - %d + %d ≤ _; omega)' % (P.K, P.K)
+        out.append("""theorem agree {σ : Type} (host : Host σ) (l r : Nat) (args : List Value) (st : Store σ)%s
+    (typed : args.map tyOf = %s) (globals : st.globals.map tyOf = %s)
+    (sp : BitVec 32) (pointer : st.globals[0]? = some (.i32 sp))%s (inside : sp.toNat ≤ st.mem.size)
+    (small : st.mem.size ≤ 4294967296)
+%s    %s :
+    %s :=
+  %s (TCert.outside cert host %s ok %s rfl rfl rfl rfl rfl rfl rfl (ft := %s) krfl%% args typed (by decide) st globals sp pointer
+    %s %s inside small separate separate' %s %s l r left right)""" % (
+            own, types(ps), types(P.A.gts), room, prem, runs, claim, end, types(P.A.gts), hp, ty, lo, le, r1, r2))
+    else:
+        if P.min < P.sa.n:
+            return None
+        le = 'room' if pairs else '(by decide)'
+        g4 = '(fun v h => by cases h; rfl)' if P.spj == 0 else '(fun v h => by cases h)'
+        out.append("""theorem agree {σ : Type} (host : Host σ) (l r : Nat) (args : List Value) (mem : Mem) (w : World σ)%s
+    (typed : args.map tyOf = %s) (size : %d ≤ mem.size) (small : mem.size ≤ 4294967296)%s
+%s    %s :
+    %s :=
+  %s (TCert.finished cert host %s %s ok %s (ft := %s) krfl%% args typed %s %s rfl rfl (fun _ => .l []) rfl rfl
+    rfl rfl %s size %s (Nat.le_trans (by decide) size) small
+    (fun fn h => separate fn %s h krfl%%) (fun fn h => separate' fn %s h krfl%%) (fun e fn h => %s fn %s h krfl%%)
+    (fun e e' fn h => %s fn %s h krfl%%) l r left right)""" % (
+            own, types(ps), P.min, room, prem, runs, claim, end, lo, hi, hp, ty, sa, sb, g4, le, ty, ty,
+            '(stack)' if pairs else '(absurd rfl e)', ty, "(stack')" if pairs and P.rb else "(absurd e' (by decide))" if pairs else '(absurd rfl e)', ty))
     out.append('#print axioms agree\n#print axioms decoded\nend ' + name)
     return '\n'.join(out)
 

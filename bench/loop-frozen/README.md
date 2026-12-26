@@ -213,10 +213,19 @@ above covers the AssemblyScript and C array bundles. No held-out score changed.
 
 ## Campaign 8 coverage
 
-[Campaign 8](../CAMPAIGN8.md) runs one mechanism on all looping development pairs. It proves <!-- c8:dev:looping -->583 / 2,824
-of them equal, <!-- c8:dev:looping:no assumption -->527 / 2,824 without any assumption. Another <!-- c8:dev:looping:S3 -->252 / 2,824
-agree outside a stack frame, under a premise about the other build's accesses (class S3), and
-<!-- c8:dev:looping:S4 -->20 / 2,824 agree unless the debug build does not return (class S4). The first statement differs from the ones above: *if both
+[Campaign 8](../CAMPAIGN8.md) runs one mechanism on all looping development pairs. It proves <!-- c8:dev:looping -->620 / 2,824
+of them equal, <!-- c8:dev:looping:no assumption -->564 / 2,824 without any assumption. Another <!-- c8:dev:looping:S3 -->349 / 2,824
+agree outside the stack frames, under a premise about which accesses touch them (class S3), and
+<!-- c8:dev:looping:S4 -->44 / 2,824 agree unless the debug build does not return (class S4). The first statement differs from the ones above: *if both
 invocations finish, their results, memory, globals and world are equal*. It gives no fuel bound
 and does not say that either build finishes. These counts therefore do not add to the shared-fuel or
-sufficient-fuel counts on this page. No held-out score changed.
+sufficient-fuel counts on this page.
+
+| Looping pairs | Development | Old held-out split, repeated | New held-out set, first run |
+|---|---:|---:|---:|
+| S2 | <!-- c8:dev:looping -->620 / 2,824 (22.0%) | <!-- c8:heldout:looping -->159 / 669 (23.8%) | <!-- c8:holdout8:looping -->109 / 1,085 (10.0%) |
+| S3 | <!-- c8:dev:looping:S3 -->349 / 2,824 (12.4%) | <!-- c8:heldout:looping:S3 -->85 / 669 (12.7%) | <!-- c8:holdout8:looping:S3 -->26 / 1,085 (2.4%) |
+| S4 | <!-- c8:dev:looping:S4 -->44 / 2,824 (1.6%) | <!-- c8:heldout:looping:S4 -->28 / 669 (4.2%) | <!-- c8:holdout8:looping:S4 -->13 / 1,085 (1.2%) |
+| S2 to S4 | <!-- c8:dev:looping:to S4 -->1,013 / 2,824 (35.9%) | <!-- c8:heldout:looping:to S4 -->272 / 669 (40.7%) | <!-- c8:holdout8:looping:to S4 -->148 / 1,085 (13.6%) |
+
+The old split is a repeated measurement. The new set was run once, and had not been seen before. Earlier held-out scores do not change.

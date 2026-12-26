@@ -128,3 +128,9 @@ Development first, as often as needed. Then the old held-out split. Then the new
   development rows, 27 seconds before this protocol was committed: 205 accepted, 196 of them without
   initial globals. The mark of 200 for those rows was therefore close to a known result. It stays as
   it is and is reported with this caveat. The held-out marks were not informed by any held-out run.
+- 2026-12-26, S3 for two builds with a frame. The class did not change: the memory is compared outside the stack
+  frames below the entry stack pointer. Its premise, that the program's own pointers do not point into those
+  frames, is now stated for both builds (`Separate`), with the list of the instructions that use the frame.
+  Two premises were added for these certificates. The memory has at most 4 GiB, which every valid 32-bit memory satisfies. If
+  calls are matched, the stack has room for the frame at every call (`StackRoom`). `CAMPAIGN8.md` counts
+  the rows that need them. Marks, denominators and held-out sets did not change.

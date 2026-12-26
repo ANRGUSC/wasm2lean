@@ -102,3 +102,5 @@
 2026-12-24 02:28:03 run=c7-floats-heldout commit=c56e67ad8e21b0d5ba868e388860af28a19e5b0c dirty=no filter=None modules=51 track=floats
 2026-12-24 02:28:48 run=c7-wasi-heldout commit=c56e67ad8e21b0d5ba868e388860af28a19e5b0c dirty=yes filter=^(?!.*/?r_) modules=14 track=wasi
 2026-12-24 02:32:36 run=c7-multi-heldout commit=c56e67ad8e21b0d5ba868e388860af28a19e5b0c dirty=yes filter=^(?:multi/allocator/wat|multi/elem_overwrite/wat|multi/shared_global_mut/wat|multi/stack_library/wat|multi/two_names/wat|multi/c_matrix/O2|multi/c_matrix/Os|multi/wasi_c_checksum/O2|multi/wasi_c_checksum/Os)$ modules=9 track=multi
+2026-12-26 13:23:17 run=51953870862 commit=8ec386d56805be440a35ae2ef78036ab916c02dc dirty=no filter=None kind=campaign8-loops cohort=heldout rows=810
+2026-12-26 13:23:19 run=51953874301 commit=8ec386d56805be440a35ae2ef78036ab916c02dc dirty=no filter=None kind=campaign8-loops cohort=holdout8 rows=1085

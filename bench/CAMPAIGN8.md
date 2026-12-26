@@ -8,7 +8,8 @@ mechanism. The new held-out set has not been run.
 ## What a proof says
 
 For two decoded files and one exported function, the theorem `agree` says: take any host, any
-arguments of the declared types, and any store that both builds share. If both invocations
+arguments of the declared types, and any store that both builds share, with globals of the
+declared types. If both invocations
 finish, each within its own budget, their results are equal. That covers returned values or
 a trap, the memory at that point, the globals and the world. In the protocol this is class S2.
 

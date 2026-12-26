@@ -375,7 +375,7 @@ command with a limit, what the tool answers when it meets one, and the test that
   `.unsupported`, and no automatic property is claimed for a function that contains one.
   Relaxed SIMD, threads and tail calls
   are decoded but have no semantics: a function that can reach one gets an
-  `.unsupported` leaf and is reported as partial. Shared and 64-bit memories, a second memory,
+  `.unsupported` leaf and is reported as partial. Shared and 64-bit memories, instructions on a second memory,
   exceptions, GC and typed function references are not decoded: the module is refused.
 - **Fuel.** Summaries are fuel-indexed. The prover derives bounds for eligible
   functions without loops or recursion. A termination argument for a loop still requires a

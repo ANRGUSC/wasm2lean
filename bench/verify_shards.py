@@ -1,13 +1,16 @@
 """Decide whether shards of a Lean export may stand in for the whole export.
 
   python3 bench/verify_shards.py ORIGINAL SHARD [SHARD ...]
+  python3 bench/verify_shards.py --hashes EXPORT      (print the hash of each declaration)
 
 This file is trusted; the splitter that wrote the shards is not. It imports nothing from
 this repository. docs/ADOPTION.md ("Checking the export in shards") gives the argument.
 
 `Index(original)` reads the full export and gives every declaration a SHA-256 hash of its
 whole content: names, universe levels and expressions are hashed as trees, so numbering
-does not matter. It also requires that a declaration refers only to earlier declarations.
+does not matter. It also requires that a declaration refers only to earlier declarations,
+that every axiom is one of Lean's three standard ones, and that these and everything their
+types mention are the declarations of Lean's own library, by hash and not only by name.
 `check(index, shard)` accepts a shard only if
 
 * every declaration in it that is not an assumption is hash-equal to the original;
@@ -24,6 +27,28 @@ import re
 import sys
 
 STANDARD = ('propext', 'Classical.choice', 'Quot.sound')
+# What Lean 4.37.1 really declares under these names: the content hash of each whole record
+# (for an inductive type: with its constructors and recursor). An axiom means what its type
+# says, so the list also has every declaration that the three types mention, directly or not.
+# It is closed: these ten refer to nothing outside it. To recompute it, with the `lean` of
+# lean/lean-toolchain first on PATH:
+#   leanexport Init -- propext Classical.choice Quot.sound > axioms.export
+#   python3 bench/verify_shards.py --hashes axioms.export
+PINNED = {
+    'propext': 'ab08ded6bdc3ae74179ba8751ebe7adc9163c54eca9b0c9622ff094c1497fc78',
+    'Classical.choice':
+        '4a978f2f3eeda334f3f5ccd042b16af5d8d2e7513748d07ad80e3443d9bbcecc',
+    'Quot.sound':
+        '384cd44d7198f759d2605fee07e5bcf98b0e33f0b206c3425b127b0843302c15',
+    'Eq': '9a0c80ecaefe65d933cb59e6f231ab58a204422bbdbeef5fea010e50c37d9794',
+    'Iff': '3a78ef491f722ba9f96bac7277a1f93b4cbeb97a936fcb827d3c90695a444eb2',
+    'Nonempty': 'fd23e9f0806fe3c34a4b28f9be1807f975d5af19128e0e6f4f2f4127bb1758a3',
+    'Quot': '7bb935e1fd703ed2bec5e9da49c4bbba28b29d11741b35e63b6fb80228ab1ee7',
+    'Quot.mk': '091a26c9099c59ac17d4089aaa8ffa89115eefeb43d35d8e896444161518d52f',
+    'Quot.lift':
+        '07da355578423cbd200708080c1fe897cccd401faedc9a7c9ff2be37ab63802b',
+    'Quot.ind': '9ecd890b54b80cd64106187878068db9bbb7ff15ae36b9675ff7088cfd11e847',
+}
 TEXT, INT, BOOL, IDS = 'text', 'int', 'bool', 'ids'
 NAME, LEVEL, EXPR, NAMES, LEVELS = 'name', 'level', 'expr', 'names', 'levels'
 
@@ -97,6 +122,17 @@ def scan_order(path):
 def name_hash(names, kind, val):
     text = str(val['i']) if kind == 'num' else val['str']
     return sha256(b'name ' + kind.encode() + names[val['pre']] + text.encode()).digest()
+
+
+def pinned():
+    """Name hash -> required content hash, for PINNED."""
+    out = {}
+    for text, content in PINNED.items():
+        chain = [sha256(b'anonymous').digest()]
+        for part in text.split('.'):
+            chain.append(name_hash(chain, 'str', {'pre': len(chain) - 1, 'str': part}))
+        out[chain[-1]] = bytes.fromhex(content)
+    return out
 
 
 class Reader:
@@ -269,12 +305,16 @@ class Index:
         read = Reader(path, order)
         self.sha256, self.meta, self.decls = read.sha256, read.meta, read.decls
         self.expressions, self.order = read.expressions, order
+        pins = pinned()
         for i, d in enumerate(self.decls):
             refuse(any(order.get(n) != i for n in d['names']), 'inconsistent declaration order')
             # Only an inductive block may mention itself (its constructors do).
             refuse(d['last'] >= i + (d['kind'] == 'inductive'),
                    f'{d["text"]} refers to itself, to a later declaration or to an unknown name')
-            refuse(d['kind'] == 'axiom' and d['text'] not in STANDARD, f'nonstandard axiom {d["text"]}')
+            # By name hash: the printed name does not tell «Quot.sound» from Quot.sound.
+            refuse(d['kind'] == 'axiom' and d['name'] not in pins, f'nonstandard axiom {d["text"]}')
+            refuse(any(pins.get(n, d['hash']) != d['hash'] for n in d['names']),
+                   f'{d["text"]} is not the declaration of that name in Lean\'s library')
 
     def theorems(self, namespace):
         return sum(d['kind'] == 'thm' and d['text'].split('.')[0] == namespace for d in self.decls)
@@ -321,6 +361,10 @@ def cover(index, results):
 
 if __name__ == '__main__':
     try:
+        if sys.argv[1] == '--hashes':
+            for d in Reader(sys.argv[2], scan_order(sys.argv[2])).decls:
+                print(d['hash'].hex(), d['kind'], d['text'])
+            sys.exit()
         index = Index(sys.argv[1])
         done = [check(index, p) for p in sys.argv[2:]]
         print(cover(index, done))

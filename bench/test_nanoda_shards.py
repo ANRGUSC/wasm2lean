@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import signal
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -257,6 +258,26 @@ class ShardTests(Base):
         with self.assertRaisesRegex(verify_shards.Refused, 'nonstandard axiom T.const'):
             verify_shards.Index(self.save('axiom', bad))
 
+    def test_axiom_with_a_standard_name_only(self):
+        w = Writer()
+        w.declare('axiom', 'propext', w.bind('forallE', w.expr('sort', 0), w.expr('bvar', 0)))     # ∀ p : Prop, p
+        with self.assertRaisesRegex(verify_shards.Refused, 'propext is not the declaration of that name'):
+            verify_shards.Index(self.save('false', w.lines))
+        # The one-component name «Quot.sound» prints like the real one.
+        w = Writer()
+        w.names['Quot.sound'] = 1
+        w.lines.append(line({'in': 1, 'str': {'pre': 0, 'str': 'Quot.sound'}}))
+        w.declare('axiom', 'Quot.sound', w.expr('sort', 0))
+        with self.assertRaisesRegex(verify_shards.Refused, 'nonstandard axiom Quot.sound'):
+            verify_shards.Index(self.save('false', w.lines))
+        # propext would be false for an Iff that always holds.
+        w = Writer()
+        prop = w.expr('sort', 0)
+        w.declare('def', 'Iff', w.bind('forallE', prop, w.bind('forallE', prop, prop)),
+                  w.bind('lam', prop, w.bind('lam', prop, w.bind('forallE', w.expr('bvar', 0), w.expr('bvar', 1)))))
+        with self.assertRaisesRegex(verify_shards.Refused, 'Iff is not the declaration of that name'):
+            verify_shards.Index(self.save('false', w.lines))
+
     def test_records_nanoda_could_read_differently(self):
         lines = self.read(self.shard(1, 2))
         thm = next(t for t in lines if t.startswith('{"thm"'))
@@ -366,6 +387,37 @@ class RealChecker(Base):
         self.assertEqual(failed, ['T.const'])
         with self.assertRaisesRegex(verify_shards.Refused, "never checked.*'T.const'"):
             nanoda_shards.finish(verify_shards.Index(bad), accepted, 'T')
+
+    def library(self, *names):
+        """Declarations of Lean's own library with all they need, from the real exporter."""
+        env = {k: v for k, v in os.environ.items() if k != 'LEAN_PATH'}
+        env['PATH'] = env['LEAN_BIN'] + os.pathsep + env.get('PATH', '')
+        done = subprocess.run([nanoda.tool('leanexport'), 'Init', '--', *names], env=env, cwd=self.tmp,
+                              check=True, stdout=subprocess.PIPE, text=True)
+        return done.stdout.splitlines()
+
+    def test_pins_are_the_axioms_of_lean(self):
+        """The pins are current, and nothing that gives the axioms their meaning is left out."""
+        path = self.save('axioms', self.library(*verify_shards.STANDARD))
+        read = verify_shards.Reader(path, verify_shards.scan_order(path))
+        self.assertEqual({d['text']: d['hash'].hex() for d in read.decls}, verify_shards.PINNED)
+        self.assertEqual({d['text'] for d in read.decls if d['kind'] == 'axiom'}, set(verify_shards.STANDARD))
+
+    def test_real_axioms_pass_and_a_false_one_does_not(self):
+        lines = self.library('Classical.em')        # uses all three
+        real, out = self.save('real', lines), self.tmp / 'out'
+        out.mkdir()
+        accepted, failed = nanoda_shards.check(real, out, (1, 1), 2, 8)
+        self.assertFalse(failed)
+        done = nanoda_shards.finish(verify_shards.Index(real), accepted, 'Classical')
+        self.assertEqual((done['ok'], done['records']['axiom']), (True, 3))
+        # propext : ∀ p : Prop, p. Nanoda knows the axiom by name only; the verifier must refuse it.
+        w = Writer()
+        w.declare('axiom', 'propext', w.bind('forallE', w.expr('sort', 0), w.expr('bvar', 0)))
+        bad = self.save('false', w.lines)
+        self.assertTrue(self.nanoda(bad, [])['ok'])
+        with self.assertRaisesRegex(verify_shards.Refused, 'propext is not the declaration of that name'):
+            verify_shards.Index(bad)
 
     def test_unlisted_assumption_is_refused(self):
         """A theorem written as an axiom passes only under the verifier's own list."""

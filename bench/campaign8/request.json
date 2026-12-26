@@ -1,1 +1,1 @@
-{"cohort": "dev", "kinds": "looping,loop-free", "note": "development rows"}
+{"cohort": "dev", "kinds": "looping,loop-free", "note": "development rows, with unrolled loops"}

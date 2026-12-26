@@ -16,9 +16,12 @@ done, so that N machines can share the work.
 check every declaration of it. docs/ADOPTION.md has the argument why that is enough.
 """
 import argparse
+import gc
 import json
 import multiprocessing
+import multiprocessing.connection
 from pathlib import Path
+import signal
 import sys
 from tempfile import TemporaryDirectory
 import time
@@ -27,9 +30,9 @@ if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from bench import nanoda, split_export, verify_shards  # noqa: E402
 
-SHARDS = 96
+SHARDS = 768                                # small ones: Nanoda needs seconds and little memory for most
 JOBS = 4
-LIMITS = dict(rss_limit_mib=3300, timeout=1500)
+LIMITS = dict(rss_limit_mib=2700, timeout=1500)
 ALONE = dict(rss_limit_mib=14000, timeout=4 * 3600)
 EXPORT = INDEX = OUT = None                 # shared with the forked workers
 
@@ -54,20 +57,30 @@ def replay(lo, hi, keep, limits):
     return row
 
 
+def deliver(pipe, *task):
+    """In a worker process. If it fails, the pipe closes without a result."""
+    pipe.send(replay(*task))
+    pipe.close()
+
+
 def pieces(lo, hi, count):
-    """Cut a range that did not fit, by size."""
+    """Cut a range of several declarations that did not fit into 2 to `count` ranges, by size."""
     cost = [EXPORT.weight[i] + 200 for i in range(lo, hi)]
     out, acc = [lo], 0
     for i, c in enumerate(cost[:-1]):
         acc += c
         if acc * count >= sum(cost) * len(out) and len(out) < count:
             out.append(lo + i + 1)
+    if len(out) == 1:                       # nearly all the size is in the last declaration
+        out.append(hi - 1)
     return list(zip(out, out[1:] + [hi]))
 
 
 def describe(row):
     lo, hi = row['range']
     state = 'ok' if row['ok'] else row.get('stopped') or 'refused'
+    if 't_check' not in row:
+        return f'{lo}-{hi} {state}: the worker was killed'
     return (f"{lo}-{hi} {state}: {row['verified_declarations']} declarations, {row['stubs']} assumed, "
             f"{row['expressions']} expressions, {row['export_bytes'] >> 20} MiB; split {row['t_split']} s, "
             f"verify {row['t_verify']} s, Nanoda {row['t_check']} s, peak {row.get('peak_mib', 0)} MiB"
@@ -84,7 +97,7 @@ def load(path):
           f'read in {t1 - t0:.0f} s, hashed in {time.time() - t1:.0f} s', flush=True)
 
 
-def check(path, out, part, jobs, shards, only=None, limits=LIMITS, last=ALONE):
+def check(path, out, part, jobs=JOBS, shards=SHARDS, only=None, limits=LIMITS, last=ALONE):
     """Returns (accepted rows, failed rows)."""
     global OUT
     load(path)
@@ -95,22 +108,37 @@ def check(path, out, part, jobs, shards, only=None, limits=LIMITS, last=ALONE):
     todo = [(lo, hi, False) for lo, hi in ranges[part[0] - 1::part[1]]]
     accepted, failed, alone = [], [], []
     context = multiprocessing.get_context('fork')
+    gc.collect()
+    gc.freeze()                             # keep the tables shared with the workers
 
     def round_(tasks, limits, jobs):
-        """Run tasks and yield the results as they come, letting the caller add more."""
-        with context.Pool(jobs, maxtasksperchild=1) as pool:
-            running = [(t, pool.apply_async(replay, (*t, limits))) for t in tasks]
-            while running:
-                done = [x for x in running if x[1].ready()]
-                if not done:
-                    time.sleep(0.2)
-                    continue
-                running = [x for x in running if not any(x is y for y in done)]
-                for item in done:
-                    row = item[1].get()
-                    print(describe(row), flush=True)
-                    more = settle(row)
-                    running.extend((t, pool.apply_async(replay, (*t, limits))) for t in more)
+        """At most `jobs` shards at a time. `settle` may answer a result with more tasks.
+
+        This process has a single thread, so forking a worker for each task is safe."""
+        waiting, running = list(reversed(tasks)), {}
+        while waiting or running:
+            while waiting and len(running) < jobs:
+                receive, send = context.Pipe(duplex=False)
+                task = waiting.pop()
+                worker = context.Process(target=deliver, args=(send, *task, limits))
+                worker.start()
+                send.close()
+                running[receive] = worker, task
+            for receive in multiprocessing.connection.wait(running):
+                worker, (lo, hi, keep) = running.pop(receive)
+                try:
+                    row = receive.recv()
+                except EOFError:
+                    row = None
+                worker.join()
+                receive.close()
+                if row is None:
+                    if worker.exitcode != -signal.SIGKILL:
+                        raise RuntimeError(f'the worker for shard {lo}-{hi} failed')
+                    # The system ran out of memory. That is a limit like the others.
+                    row = dict(range=[lo, hi], keep_proofs=keep, ok=False, stopped='memory')
+                print(describe(row), flush=True)
+                waiting.extend(reversed(settle(row)))
 
     def settle(row):
         lo, hi = row['range']

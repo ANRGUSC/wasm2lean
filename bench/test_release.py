@@ -71,7 +71,7 @@ class ProductionGateTests(unittest.TestCase):
         from tools import check_release as check
         revision = 'a' * 40
         source = 'b' * 64
-        receipt = dict(revision=revision, raw_sha256=check.CAT, whole_guest_proved=True,
+        receipt = dict(revision=revision, checker_revision=revision, proof_inputs_sha256='6' * 64, raw_sha256=check.CAT, whole_guest_proved=True,
                        kernel_whole_guest_proved=True, theorem=check.THEOREM,
                        source_sha256=source, candidate_sources={'CatCanonicalCat.lean': source},
                        lift_claim_sha256='f' * 64, prefix_receipt_sha256='1' * 64,
@@ -84,10 +84,11 @@ class ProductionGateTests(unittest.TestCase):
                                             for n in (300, 400)])])
         # A claimed verdict alone can never override an unreviewed proof.
         with patch.object(check, 'REVIEWED_CAT_SOURCE', None), self.assertRaises(ValueError):
-            check.check_guest(receipt, revision)
+            check.check_guest(receipt, revision, '6' * 64)
         with patch.object(check, 'REVIEWED_CAT_SOURCE', source):
-            check.check_guest(receipt, revision)
-            for key, value in [('revision', 'c' * 40), ('raw_sha256', 'd' * 64),
+            check.check_guest(receipt, revision, '6' * 64)
+            for key, value in [('revision', 'c' * 40), ('checker_revision', 'c' * 40), ('checker_revision', None),
+                               ('proof_inputs_sha256', '7' * 64), ('proof_inputs_sha256', None), ('raw_sha256', 'd' * 64),
                                ('whole_guest_proved', False), ('kernel_whole_guest_proved', False),
                                ('theorem', 'CatDefaultFlow.conditional_copy'),
                                ('source_sha256', 'e' * 64), ('nanoda', []),
@@ -98,7 +99,7 @@ class ProductionGateTests(unittest.TestCase):
                                ('export_sha256', '5' * 64), ('export_sha256', None),
                                ('export_manifest_sha256', None)]:
                 with self.subTest(field=key), self.assertRaises(ValueError):
-                    check.check_guest({**receipt, key: value}, revision)
+                    check.check_guest({**receipt, key: value}, revision, '6' * 64)
             for key, value in [('ok', False), ('rc', False), ('declarations', 2),
                                ('module', 'Coreutils'), ('namespace_theorems', {'Coreutils': 200}),
                                ('sharded', None), ('export_sha256', None), ('export_sha256', '5' * 64),
@@ -108,10 +109,10 @@ class ProductionGateTests(unittest.TestCase):
                 changed = deepcopy(receipt)
                 changed['nanoda'][0][key] = value
                 with self.subTest(field=key), self.assertRaises(ValueError):
-                    check.check_guest(changed, revision)
+                    check.check_guest(changed, revision, '6' * 64)
             for key, value in [('ok', False), ('ok', 1), ('rc', 1), ('rc', None), ('shard_sha256', 'x'),
                                ('declarations', None), ('stubs', 900), ('stubs', None), ('stubs', -1)]:
                 changed = deepcopy(receipt)
                 changed['nanoda'][0]['shards'][1][key] = value
                 with self.subTest(shard=key), self.assertRaises(ValueError):
-                    check.check_guest(changed, revision)
+                    check.check_guest(changed, revision, '6' * 64)

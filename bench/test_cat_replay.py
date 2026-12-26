@@ -3,12 +3,15 @@ from hashlib import sha256
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 import json
+import os
 import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 import unittest
+
+from bench import proof_inputs, test_nanoda_shards as small
 
 HERE = Path(__file__).resolve().parent / "adopt-cat"
 spec = spec_from_file_location("canonical_replay", HERE / "replay.py")
@@ -75,55 +78,146 @@ class Replay(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 replay.final_independent(bad, 2)
 
+    def kernel_job(self, work, count, exported):
+        """What the kernel job leaves behind, for a small export. Returns its exporter too."""
+        candidate = work / "candidate"
+        candidate.mkdir()
+        (work / "lift").mkdir()
+        wasm = work / "canonical.wasm"
+        wasm.write_bytes(b"fixture")
+        raw = sha256(b"fixture").hexdigest()
+        source = replay.final_source((HERE / "final-cat.lean.in").read_bytes())
+        (candidate / "CatCanonicalCat.lean").write_bytes(source)
+        line = "'CatCanonicalCat.io' depends on axioms: [propext, Classical.choice, Quot.sound]\n"
+        log = line + line.replace(".io'", ".io_contract'") + (
+            f"w2l_audit theorems={count} axioms=[propext, Classical.choice, Quot.sound] decode_axioms=[]\n")
+        (candidate / "CatCanonicalCat.log").write_text(log)
+        lift = dict(input_identity=dict(raw_sha256=raw, certified_bytes_sha256=raw),
+                    check=dict(certified=True, scope=replay.SCOPE), claim_sha256="a" * 64)
+        (work / "lift/lift.json").write_text(json.dumps(lift))
+        prefix = work / "lift/prefix.json"
+        prefix.write_text("{}")
+        source_hash = sha256(source).hexdigest()
+        kernel = dict(revision="b" * 40, raw_sha256=raw, theorem="CatCanonicalCat.io",
+                      source_sha256=source_hash, kernel=replay.final_audit(log),
+                      kernel_whole_guest_proved=True, whole_guest_proved=False,
+                      lift_claim_sha256=lift["claim_sha256"],
+                      prefix_receipt_sha256=handoff.digest(prefix),
+                      candidate_sources={"CatCanonicalCat.lean": source_hash})
+        (candidate / "final-kernel.json").write_text(json.dumps(kernel))
+        row = dict(module="CatCanonicalCat", namespace_theorems={"CatCanonicalCat": count},
+                   export_bytes=len(exported), t_export=1.0)
+
+        def export(ns, output, counts, *, build_dir):
+            self.assertEqual((ns, counts, build_dir),
+                             ("CatCanonicalCat", {"CatCanonicalCat": count}, work / "lift"))
+            output.write_bytes(exported)
+            return row
+        # Revisions b and c have the same proof inputs, d does not.
+        inputs = {"b" * 40: "1" * 64, "c" * 40: "1" * 64, "d" * 40: "2" * 64}
+        for target, name, new in (
+                (replay, "DIGEST", raw), (handoff, "revision", lambda: "b" * 40),
+                (handoff.nanoda, "export_module", export), (handoff.proof_inputs, "require_clean", lambda: None),
+                (handoff.proof_inputs, "digest", inputs.__getitem__)):
+            patcher = patch.object(target, name, new)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        return wasm, row
+
+    def test_handoff_runs_the_real_shard_checker(self):
+        """All steps as the workflow calls them, on a small export. Without the pinned Nanoda
+        only its verdict is replaced."""
+        def stand_in(path, row, *_, **opts):
+            kinds = [next(iter(json.loads(t))) for t in path.read_text().splitlines()]
+            count = sum(kind in ("def", "thm", "axiom") for kind in kinds)
+            return dict(row, ok=True, rc=0, declarations=count, t_check=0.0, output="")
+
+        lines = small.example("CatCanonicalCat")
+        with TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            wasm, _ = self.kernel_job(work, 4, ("\n".join(lines) + "\n").encode())
+            real = patch.dict(os.environ) if os.environ.get("LEAN_BIN") else \
+                patch.object(handoff.nanoda, "check_export", stand_in)
+            with real:
+                manifest = handoff.prepare(work, wasm)
+                with patch.object(handoff, "revision", return_value="c" * 40):
+                    for part in (1, 2):
+                        handoff.shards(work, wasm, manifest, (part, 2))
+                    handoff.finish(work, wasm, manifest)
+            final = json.loads((work / "candidate/final-receipt.json").read_text())
+            self.assertIs(final["whole_guest_proved"], True)
+            self.assertEqual(final["nanoda"][0]["records"], {"def": 1, "thm": 4})
+            self.assertGreater(len(final["nanoda"][0]["shards"]), 1)
+            self.assertEqual([final[k] for k in ("revision", "checker_revision", "proof_inputs_sha256")],
+                             ["b" * 40, "c" * 40, "1" * 64])
+
+    def test_proof_inputs_name_the_proof(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+
+            def git(*args):
+                return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+                                      cwd=root, check=True, stdout=subprocess.PIPE, text=True).stdout.strip()
+
+            def commit(**files):
+                for name, text in files.items():
+                    path = root / name.replace("__", "/").replace("_dot_", ".")
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text(text)
+                git("add", "-A")
+                git("commit", "-q", "--allow-empty", "-m", "x")
+                return git("rev-parse", "HEAD")
+
+            def digest(revision):
+                return proof_inputs.digest(revision, root)
+            git("init", "-q")
+            with self.assertRaisesRegex(ValueError, "lacks proof inputs"):
+                digest(commit(lean__A_dot_lean="1", wasm2lean__lift_dot_py="1", bench__nanoda_dot_py="1"))
+            (root / "bench/adopt-cat").mkdir()
+            (root / "bench/adopt-cat/generate-heap.py").write_text("1")
+            (root / "bench/adopt-cat/final_handoff.py").write_text("1")
+            first = commit(bench__ExportNamespaces_dot_lean="1")
+            good = digest(first)
+            # Documentation and the checking scripts are not part of the proof.
+            (root / "bench/adopt-cat/final_handoff.py").write_text("2")
+            last = commit(docs__A_dot_md="2", bench__nanoda_shards_dot_py="2")
+            self.assertEqual(digest(last), good)
+            proof_inputs.require_clean(root)
+            seen = {good}
+            for change in (dict(lean__A_dot_lean="2"), dict(lean__New_dot_lean="1"), dict(wasm2lean__lift_dot_py="2"),
+                           dict(bench__nanoda_dot_py="2"), dict(bench__ExportNamespaces_dot_lean="2")):
+                seen.add(digest(commit(**change)))
+            (root / "bench/adopt-cat/generate-heap.py").write_text("2")
+            with self.assertRaisesRegex(ValueError, "differ from the checked-out commit"):
+                proof_inputs.require_clean(root)
+            seen.add(digest(commit()))
+            (root / "bench/adopt-cat/generate-heap.py").chmod(0o755)
+            seen.add(digest(commit()))
+            git("mv", "lean/New.lean", "lean/Other.lean")
+            seen.add(digest(commit()))
+            self.assertEqual(len(seen), 9)
+            for unknown in ("0" * 40, first[:12], "HEAD", None):
+                with self.subTest(revision=unknown), self.assertRaises((ValueError, subprocess.CalledProcessError)):
+                    digest(unknown)
+
     def test_handoff_across_runners_rejects_changed_inputs_and_partial_verdicts(self):
         with TemporaryDirectory() as tmp:
             work = Path(tmp)
             candidate = work / "candidate"
-            candidate.mkdir()
-            (work / "lift").mkdir()
-            wasm = work / "canonical.wasm"
-            wasm.write_bytes(b"fixture")
-            raw = sha256(b"fixture").hexdigest()
-            source = replay.final_source((HERE / "final-cat.lean.in").read_bytes())
-            (candidate / "CatCanonicalCat.lean").write_bytes(source)
-            line = "'CatCanonicalCat.io' depends on axioms: [propext, Classical.choice, Quot.sound]\n"
-            log = line + line.replace(".io'", ".io_contract'") + (
-                "w2l_audit theorems=2 axioms=[propext, Classical.choice, Quot.sound] decode_axioms=[]\n")
-            (candidate / "CatCanonicalCat.log").write_text(log)
-            lift = dict(input_identity=dict(raw_sha256=raw, certified_bytes_sha256=raw),
-                        check=dict(certified=True, scope=replay.SCOPE), claim_sha256="a" * 64)
-            (work / "lift/lift.json").write_text(json.dumps(lift))
-            prefix = work / "lift/prefix.json"
-            prefix.write_text("{}")
-            source_hash = sha256(source).hexdigest()
-            kernel = dict(revision="b" * 40, raw_sha256=raw, theorem="CatCanonicalCat.io",
-                          source_sha256=source_hash, kernel=replay.final_audit(log),
-                          kernel_whole_guest_proved=True, whole_guest_proved=False,
-                          lift_claim_sha256=lift["claim_sha256"],
-                          prefix_receipt_sha256=handoff.digest(prefix),
-                          candidate_sources={"CatCanonicalCat.lean": source_hash})
-            (candidate / "final-kernel.json").write_text(json.dumps(kernel))
+            wasm, row = self.kernel_job(work, 2, b"proof")
             exp = candidate / "CatCanonicalCat.export"
             result = candidate / "final-receipt.json"
-            row = dict(module="CatCanonicalCat", namespace_theorems={"CatCanonicalCat": 2},
-                       export_bytes=5, t_export=1.0)
-
-            def export(ns, output, counts, *, build_dir):
-                self.assertEqual((ns, counts, build_dir),
-                                 ("CatCanonicalCat", {"CatCanonicalCat": 2}, work / "lift"))
-                output.write_bytes(b"proof")
-                return row
-
-            with patch.object(replay, "DIGEST", raw), patch.object(handoff, "revision", return_value="b" * 40), \
-                    patch.object(handoff.nanoda, "export_module", side_effect=export), \
-                    patch.object(handoff.nanoda_shards, "check") as checker, \
+            with patch.object(handoff.nanoda_shards, "check", autospec=True) as checker, \
                     patch.object(handoff.verify_shards, "Index") as index, \
-                    patch.object(handoff.nanoda_shards, "finish") as combine:
+                    patch.object(handoff.nanoda_shards, "finish", autospec=True) as combine:
                 with patch.object(handoff.nanoda, "export_module",
                                   return_value=dict(row, error="export failed", ok=False)):
                     with self.assertRaisesRegex(ValueError, "export failed"):
                         handoff.prepare(work, wasm)
                 self.assertFalse((candidate / "final-export.json").exists())
+                with patch.object(handoff, "revision", return_value="c" * 40), \
+                        self.assertRaisesRegex(ValueError, "another revision"):
+                    handoff.prepare(work, wasm)
                 manifest = handoff.prepare(work, wasm)
                 self.assertFalse(result.exists())
                 with self.assertRaisesRegex(ValueError, "stale"):
@@ -144,18 +238,22 @@ class Replay(unittest.TestCase):
                     path.write_bytes(original + b"x")
                     both_refuse("file digest", manifest)
                     path.write_bytes(original)
-                with patch.object(handoff, "revision", return_value="c" * 40):
-                    both_refuse("exact revision", manifest)
+                with patch.object(handoff, "revision", return_value="d" * 40):
+                    both_refuse("inputs changed since", manifest)
+                for name, error in (("digest", subprocess.CalledProcessError(128, "git")),
+                                    ("require_clean", ValueError("proof inputs differ"))):
+                    with patch.object(handoff.proof_inputs, name, side_effect=error):
+                        both_refuse("proof inputs", manifest)
                 wasm.write_bytes(b"wrong")
-                both_refuse("exact revision", manifest)
+                both_refuse("exact input", manifest)
                 wasm.write_bytes(b"fixture")
                 # Even a newly hashed manifest cannot change the checked theorem count.
                 manifest_path = candidate / "final-export.json"
                 original = manifest_path.read_bytes()
-                changed = json.loads(original)
-                changed["export"]["namespace_theorems"] = {"CatCanonicalCat": 1}
-                manifest_path.write_text(json.dumps(changed))
-                both_refuse("metadata", handoff.digest(manifest_path))
+                for change in (dict(export=dict(row, namespace_theorems={"CatCanonicalCat": 1})),
+                               dict(revision="c" * 40), dict(proof_inputs_sha256="2" * 64)):
+                    manifest_path.write_text(json.dumps({**json.loads(original), **change}))
+                    both_refuse("metadata", handoff.digest(manifest_path))
                 manifest_path.write_bytes(original)
                 checker.assert_not_called()
                 self.assertFalse(result.exists())
@@ -182,7 +280,7 @@ class Replay(unittest.TestCase):
                 handoff.shards(work, wasm, manifest, (2, 2))
                 original = second.read_text()
                 for change in (dict(export_manifest_sha256="0" * 64), dict(export_sha256="0" * 64),
-                               dict(unchecked=["x"])):
+                               dict(unchecked=["x"]), dict(checker_revision="c" * 40)):
                     second.write_text(json.dumps({**json.loads(original), **change}))
                     with refused("a part of the independent replay failed or used a different export"):
                         handoff.finish(work, wasm, manifest)

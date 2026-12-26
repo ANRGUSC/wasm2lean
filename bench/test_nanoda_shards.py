@@ -6,6 +6,7 @@ Nanoda also checks the good shards and refuses the false ones.
 import json
 import os
 from pathlib import Path
+import signal
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -64,7 +65,7 @@ class Writer:
         self.lines.append(line({kind: rec}))
 
 
-def example():
+def example(ns='T'):
     """def Imp a b := a → b;  T.id, T.const, T.use (from T.id), T.last (from T.use), all true."""
     w = Writer()
     prop = w.expr('sort', 0)
@@ -74,13 +75,13 @@ def example():
     imp = w.const('Imp')
     self_imp = w.app(imp, v[0], v[0])
     all_self = w.bind('forallE', prop, self_imp)
-    w.declare('thm', 'T.id', all_self, w.bind('lam', prop, w.bind('lam', v[0], v[0])))
-    w.declare('thm', 'T.const', w.bind('forallE', prop, w.app(imp, v[0], w.app(imp, v[0], v[0]))),
+    w.declare('thm', ns + '.id', all_self, w.bind('lam', prop, w.bind('lam', v[0], v[0])))
+    w.declare('thm', ns + '.const', w.bind('forallE', prop, w.app(imp, v[0], w.app(imp, v[0], v[0]))),
               w.bind('lam', prop, w.bind('lam', v[0], w.bind('lam', v[1], v[1]))))
-    w.declare('thm', 'T.use', w.bind('forallE', prop, w.app(imp, self_imp, self_imp)),
-              w.bind('lam', prop, w.bind('lam', self_imp, w.app(w.const('T.id'), v[1]))))
-    w.declare('thm', 'T.last', all_self,
-              w.bind('lam', prop, w.app(w.const('T.use'), v[0], w.app(w.const('T.id'), v[0]))))
+    w.declare('thm', ns + '.use', w.bind('forallE', prop, w.app(imp, self_imp, self_imp)),
+              w.bind('lam', prop, w.bind('lam', self_imp, w.app(w.const(ns + '.id'), v[1]))))
+    w.declare('thm', ns + '.last', all_self,
+              w.bind('lam', prop, w.app(w.const(ns + '.use'), v[0], w.app(w.const(ns + '.id'), v[0]))))
     return w.lines
 
 
@@ -302,6 +303,40 @@ class ShardTests(Base):
                 finish(rows)
         with self.assertRaisesRegex(verify_shards.Refused, 'never checked'):
             finish(self.rows()[:4])
+
+    def test_limits_cut_shards_and_never_count_as_success(self):
+        """A stopped or killed worker leads to smaller shards; a hopeless declaration to a failure."""
+        real = os.getpid()
+
+        def stand_in(lo, hi, keep, limits):
+            self.assertNotEqual(os.getpid(), real)
+            if lo <= 3 < hi and hi - lo > 1:
+                os.kill(os.getpid(), signal.SIGKILL)
+            stopped = {} if not lo <= 1 < hi else {'stopped': 'time'}
+            return dict(range=[lo, hi], keep_proofs=keep, ok=not stopped, t_check=0, verified_declarations=1,
+                        stubs=0, expressions=1, export_bytes=1, t_split=0, t_verify=0, **stopped)
+
+        with patch.object(nanoda_shards, 'replay', stand_in):
+            accepted, failed = nanoda_shards.check(self.original, self.tmp, (1, 1), 2, 1)
+        self.assertEqual(sorted(r['range'] for r in accepted), [[0, 1], [2, 3], [3, 4], [4, 5]])
+        self.assertEqual(failed, ['T.id'])
+
+    def test_every_cut_is_smaller(self):
+        """Also when the last declaration holds nearly all the size."""
+        class Sizes:
+            weight = [1, 5000, 1, 1, 9000]
+        with patch.object(nanoda_shards, 'EXPORT', Sizes):
+            self.assertEqual(nanoda_shards.pieces(0, 2, 4), [(0, 1), (1, 2)])
+            for lo in range(4):
+                for hi in range(lo + 2, 6):
+                    cut = nanoda_shards.pieces(lo, hi, 4)
+                    self.assertGreater(len(cut), 1)
+                    self.assertEqual([i for a, b in cut for i in range(a, b)], list(range(lo, hi)))
+
+    def test_broken_worker_stops_the_run(self):
+        with patch.object(nanoda_shards, 'replay', side_effect=verify_shards.Refused('bad shard')), \
+                self.assertRaisesRegex(RuntimeError, 'the worker for shard 0-5 failed'):
+            nanoda_shards.check(self.original, self.tmp, (1, 1), 2, 1)
 
 
 @unittest.skipUnless(os.environ.get('LEAN_BIN'), 'requires the pinned Nanoda')

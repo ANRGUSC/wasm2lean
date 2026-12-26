@@ -11,6 +11,7 @@ import sys
 import tempfile
 import venv
 
+from bench import proof_inputs
 from tools.build_release import ROOT, build, git, require
 from wasm2lean import __version__
 from wasm2lean.runtime import _fingerprint
@@ -53,8 +54,13 @@ def is_count(value):
     return type(value) is int and value >= 0
 
 
-def check_guest(receipt, revision):
-    require(receipt.get('revision') == revision and receipt.get('raw_sha256') == CAT,
+def check_guest(receipt, revision, inputs):
+    """`inputs`: the digest of the proof inputs of `revision`, computed here from its git tree."""
+    # A replay may be finished at a later revision (docs/ADOPTION.md). A release may not:
+    # kernel and independent checker both ran at the released commit.
+    require(receipt.get('revision') == revision and receipt.get('checker_revision') == revision
+            and is_digest(inputs) and receipt.get('proof_inputs_sha256') == inputs
+            and receipt.get('raw_sha256') == CAT,
             'guest replay used a different revision or input')
     require(receipt.get('whole_guest_proved') is True
             and receipt.get('kernel_whole_guest_proved') is True
@@ -154,7 +160,7 @@ def check(out, package_only, wasm):
         replay = ROOT / 'bench/adopt-cat/check-locale660-hosted.sh'
         subprocess.run(['sh', str(replay), str(wasm), str(out / 'cat')], cwd=ROOT, check=True)
         receipt = json.loads((out / 'cat/candidate/final-receipt.json').read_text())
-        check_guest(receipt, report['revision'])
+        check_guest(receipt, report['revision'], proof_inputs.digest(report['revision']))
         result.update(mode='production-preflight', guest=receipt)
     require(git('rev-parse', 'HEAD').decode().strip() == report['revision']
             and not git('status', '--porcelain', '--untracked-files=no'), 'checkout changed while checking')

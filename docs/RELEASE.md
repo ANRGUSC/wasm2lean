@@ -101,7 +101,7 @@ free space: the proof generation and compiled Lean modules are retained,
 and the final independent replay temporarily writes the transitive
 dependency export there (rather than to a possibly memory-backed
 `/tmp`). The export is about 1.6 GB. Nanoda checks it in shards of at most
-3.3 GB of memory each, four at a time ([how and why](ADOPTION.md#checking-the-export-in-shards)).
+2.7 GB of memory each, four at a time ([how and why](ADOPTION.md#checking-the-export-in-shards)).
 Python needs about 2 GB more to verify them. The release gate accepts the
 receipt only if every declaration of the export was checked in an accepted
 shard under the same three standard axioms. Insufficient disk, memory, or time

@@ -553,7 +553,7 @@ a shift by a count of leading zeros, when the memory ran out.
 The generator now writes this rule out for these steps. The statements did not
 change, and each check went from over 14 GB to a fraction of a second.
 
-A shard over its limit (3.3 GB or 25 minutes, four at a time) is cut
+A shard over its limit (2.7 GB or 25 minutes, four at a time) is cut
 into smaller ones, and a single declaration that still does not fit gets the
 whole runner at the end. The same check runs on one machine with
 

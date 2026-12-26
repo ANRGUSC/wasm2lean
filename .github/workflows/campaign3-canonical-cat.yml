@@ -1,6 +1,12 @@
 name: Campaign 3 canonical uutils full replay
 on:
   workflow_dispatch:
+    inputs:
+      kernel_run:
+        description: >-
+          Only check the export of this earlier run of this workflow with Nanoda
+          (a run id). Its proof inputs must be byte-identical here. Empty: full replay.
+        default: ''
   push:
     # The proof receipt binds the exact commit, including CI-only fixes.
     branches: [campaign3/wasi-fidelity, campaign5/canonical-cat]
@@ -9,8 +15,10 @@ concurrency:
   cancel-in-progress: ${{ github.ref_name == 'campaign5/canonical-cat' }}
 permissions:
   contents: read
+  actions: read
 jobs:
   build:
+    if: ${{ !inputs.kernel_run }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -301,12 +309,58 @@ jobs:
             ${{ runner.temp }}/locale-candidate/candidate/*.json
           if-no-files-found: warn
 
+  locale-handoff:
+    # Which kernel job the independent replay finishes: this run's, or with
+    # `kernel_run` that of an earlier one, if GitHub says that it succeeded for
+    # the revision its manifest names. final_handoff.py then compares the proof
+    # inputs of the two revisions.
+    if: ${{ !cancelled() && (inputs.kernel_run || needs.locale-kernel.result == 'success') }}
+    needs: locale-kernel
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      run: ${{ steps.kernel.outputs.run }}
+      manifest-sha256: ${{ steps.kernel.outputs.sha256 }}
+    steps:
+      - uses: actions/download-artifact@v4
+        if: ${{ inputs.kernel_run }}
+        with:
+          name: locale-kernel-evidence
+          path: ${{ runner.temp }}/earlier
+          run-id: ${{ inputs.kernel_run }}
+          github-token: ${{ github.token }}
+      - name: Name the kernel job and its manifest
+        id: kernel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KERNEL_RUN: ${{ inputs.kernel_run }}
+          MANIFEST: ${{ needs.locale-kernel.outputs.manifest-sha256 }}
+        run: |
+          run="$GITHUB_RUN_ID"
+          if test -n "$KERNEL_RUN"; then
+            run="$KERNEL_RUN"
+            file="$RUNNER_TEMP/earlier/candidate/final-export.json"
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" > run.json
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" > jobs.json
+            jq '{id, path, event, head_branch, head_sha}' run.json
+            jq -e --arg repo "$GITHUB_REPOSITORY" --arg sha "$(jq -r .revision "$file")" '
+              (.path | split("@")[0]) == ".github/workflows/campaign3-canonical-cat.yml"
+              and .repository.full_name == $repo and .head_repository.full_name == $repo
+              and (.event == "push" or .event == "workflow_dispatch") and .head_sha == $sha' run.json
+            jq -e '[.jobs[] | select(.name == "locale-kernel") | .conclusion] == ["success"]' jobs.json
+            MANIFEST="$(sha256sum "$file" | cut -d' ' -f1)"
+          fi
+          echo "Kernel job of run $run, manifest $MANIFEST"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "sha256=$MANIFEST" >> "$GITHUB_OUTPUT"
+
   locale-shards:
     # Nanoda checks the audited export in shards that fit an ordinary runner.
     # Each part is bound to the exact manifest of the kernel job. No part
-    # reports anything about the whole export.
-    if: ${{ github.event_name == 'workflow_dispatch' || github.ref_name == 'campaign5/canonical-cat' }}
-    needs: [build, locale-kernel]
+    # reports anything about the whole export. Only shards of the same commit
+    # are combined.
+    if: ${{ !cancelled() && needs.locale-handoff.result == 'success' }}
+    needs: locale-handoff
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     strategy:
@@ -318,6 +372,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          # Commits and trees of every branch, to compare the proof inputs.
+          fetch-depth: 0
+          filter: blob:none
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -329,18 +386,23 @@ jobs:
       - name: Negative controls for the splitter, the verifier and Nanoda itself
         run: |
           export LEAN_BIN="$(cd lean && dirname "$(elan which lean)")"
-          python3 -m unittest bench.test_nanoda_shards
+          python3 -m unittest bench.test_nanoda_shards \
+            bench.test_cat_replay.Replay.test_handoff_runs_the_real_shard_checker
       - uses: actions/download-artifact@v4
         with:
           name: canonical-build
           path: ${{ runner.temp }}/adoption-evidence
+          run-id: ${{ needs.locale-handoff.outputs.run }}
+          github-token: ${{ github.token }}
       - uses: actions/download-artifact@v4
         with:
           name: locale-final-export
           path: ${{ runner.temp }}/locale-candidate
+          run-id: ${{ needs.locale-handoff.outputs.run }}
+          github-token: ${{ github.token }}
       - name: Check this part of the exact audited export
         env:
-          EXPECTED_MANIFEST: ${{ needs.locale-kernel.outputs.manifest-sha256 }}
+          EXPECTED_MANIFEST: ${{ needs.locale-handoff.outputs.manifest-sha256 }}
           PART: ${{ matrix.part }}/6
         run: |
           wasm="$RUNNER_TEMP/adoption-evidence/rebuilt-exact-output.wasm"
@@ -358,14 +420,17 @@ jobs:
     # Requires every part, reads the export again and requires that the
     # accepted shards check all of it. This is the only job that can emit
     # the final positive receipt.
-    if: ${{ github.event_name == 'workflow_dispatch' || github.ref_name == 'campaign5/canonical-cat' }}
-    needs: [build, locale-kernel, locale-shards]
+    if: ${{ !cancelled() && needs.locale-shards.result == 'success' }}
+    needs: [locale-handoff, locale-shards]
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          # Commits and trees of every branch, to compare the proof inputs.
+          fetch-depth: 0
+          filter: blob:none
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -373,10 +438,14 @@ jobs:
         with:
           name: canonical-build
           path: ${{ runner.temp }}/adoption-evidence
+          run-id: ${{ needs.locale-handoff.outputs.run }}
+          github-token: ${{ github.token }}
       - uses: actions/download-artifact@v4
         with:
           name: locale-final-export
           path: ${{ runner.temp }}/locale-candidate
+          run-id: ${{ needs.locale-handoff.outputs.run }}
+          github-token: ${{ github.token }}
       - uses: actions/download-artifact@v4
         with:
           pattern: locale-shards-*
@@ -384,7 +453,7 @@ jobs:
           path: ${{ runner.temp }}/locale-candidate/candidate/shards
       - name: Require that the shards together check the whole exported proof
         env:
-          EXPECTED_MANIFEST: ${{ needs.locale-kernel.outputs.manifest-sha256 }}
+          EXPECTED_MANIFEST: ${{ needs.locale-handoff.outputs.manifest-sha256 }}
         run: |
           wasm="$RUNNER_TEMP/adoption-evidence/rebuilt-exact-output.wasm"
           echo "316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0  $wasm" | sha256sum -c
@@ -392,8 +461,11 @@ jobs:
           python3 - "$RUNNER_TEMP/locale-candidate/candidate/final-receipt.json" <<'PY'
           import json, sys
           receipt = json.load(open(sys.argv[1]))
-          receipt.pop('candidate_sources')
-          print(json.dumps(receipt, indent=1))
+          # The whole receipt, one shard to a line.
+          shards = receipt['nanoda'][0].pop('shards')
+          print('RECEIPT', json.dumps(receipt))
+          for shard in shards:
+              print('SHARD', json.dumps(shard))
           PY
       - uses: actions/upload-artifact@v4
         if: always()

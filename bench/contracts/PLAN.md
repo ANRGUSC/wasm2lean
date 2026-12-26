@@ -61,6 +61,8 @@ Measured on 26 December 2026, all 50 at 69f617b, 5 minutes and 6 GB each, two at
 | Inconclusive | D01 D04 D07 D16 D18 D19 D21 D22 D24 D25 D28 D30 D31 D33 D45 | 15 |
 | Restricted, unsupported | none | 0 |
 
+- After the measurement the check for a stack pointer got one more rule: a tail call counts as leaving the function (`runAI`). The modules of the cohort
+  are compiled without tail calls, so no row changes; they were not measured again.
 - 11 of the 24 unconditional ones have one premise, that the stack pointer has its start value: D08 D11 D20 D29 D32 D36 D41 D42 D47 D48 D49. The others have none.
 - At 30f481b, before the review of PR #31, the row said 30 unconditional. The label didn't say that some of these theorems held only for the start
   values of the data segments. Six of the 30 are conditional now: D02 D23 D26 D34 D40 D46. Each reads its data segments. The other 24 are proved again, now for any start values except the stack pointer's.

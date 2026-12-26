@@ -134,7 +134,9 @@ class ContractProver(unittest.TestCase):
         # another function lowers the global like a stack pointer, and never puts it back
         down = GGET(0) + const(16) + SUB + TEE(1) + GSET(0)
         for body in (down, b'\x02\x40' + GET(0) + b'\x0d\x00' + b'\x0f\x0b', down + GET(0) + b'\x04\x40\x0f\x0b' + GET(1) + const(16) + ADD + GSET(0),
-                     down + GET(1) + const(8) + ADD + GSET(0)):
+                     down + GET(1) + const(8) + ADD + GSET(0),
+                     # a tail call leaves before the code that puts it back
+                     down + GET(0) + b'\x04\x40' + GET(0) + b'\x12\x01\x0b' + GET(1) + const(16) + ADD + GSET(0)):
             m = wasm([('cc2lean_T', 1, 1, 0, GGET(0)), ('g', 1, 0, 1, (down if body[0] == 2 else b'') + body)], glob=[4096])
             self.assertEqual(self.label(m, '4096')['label'], 'conditional')
 

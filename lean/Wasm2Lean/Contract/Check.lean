@@ -225,6 +225,7 @@ where
         | _, _, _ => .any
       return (some (push v (pop 2 s)), [])
     | .irelop .. => return eff 2 s
+    | .other 0x12 .. | .other 0x13 .. => throw "a tail call leaves the function"
     | .fnum _ | .other .. => return (some { s with stk := [] }, [])
 
 /-- Every function of the module puts global `g` back to its start value before it returns, as compilers

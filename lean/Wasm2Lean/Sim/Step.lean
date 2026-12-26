@@ -100,6 +100,10 @@ theorem tysOk_sound (I : Interp σ) (ρ : Nat → D σ) : ∀ {ts : List Tm} {Ts
   | [], _ :: _, h => by simp [tysOk] at h
   | _ :: _, [], h => by simp [tysOk] at h
 
+theorem encodeTuple_dec : ∀ (ts : List ValType) (vs : List Value) (x : Tuple ts),
+    decodeTuple ts vs = some x → encodeTuple ts x = vs := by
+  open Frame in exact encodeTuple_decodeTuple
+
 theorem decodeVal_ty (t : ValType) (v : Value) (h : tyOf v = t) : ∃ x, decodeVal t v = some x := by
   subst h; cases v <;> exact ⟨_, rfl⟩
 theorem decodeTuple_ty : ∀ (ts : List ValType) (vs : List Value), vs.map tyOf = ts →
@@ -111,8 +115,8 @@ theorem decodeTuple_ty : ∀ (ts : List ValType) (vs : List Value), vs.map tyOf 
     simp only [List.map_cons, List.cons.injEq] at h
     obtain ⟨a, ha⟩ := decodeVal_ty t v h.1
     obtain ⟨b, hb, _⟩ := decodeTuple_ty ts vs h.2
-    have e : decodeTuple (t :: ts) (v :: vs) = some (a, b) := by simp only [decodeTuple, ha, hb]
-    exact ⟨(a, b), e, encodeTuple_decodeTuple _ _ _ e⟩
+    have e : decodeTuple (t :: ts) (v :: vs) = some (a, b) := by simp only [decodeTuple, ha, hb]; rfl
+    exact ⟨(a, b), e, encodeTuple_dec _ _ _ e⟩
 
 /-- `resume` of a normal return with well-typed values -/
 theorem resume_ok (gts : List ValType) (vs : List Value) (st : Store σ) (rts : List ValType) (c : Fr) (up : List Fr)
@@ -638,7 +642,7 @@ theorem plainS_sound (hs : DStore I ρ mem gs w st) (x : Ctx) (i : Instr) (stk l
       have e : vl I ρ (mkSel c a b) = bif !(eval I ρ c).tb then vl I ρ b else vl I ρ a := by
         simp only [vl, eval_mkSel]; cases (eval I ρ c).tb <;> rfl
       rw [e] at this; exact this
-  case h_9 i stk =>
+  case h_9 _ i =>
     simp only [step]
     have e : (V ls)[i]? = (ls[i]?).map (vl I ρ) := List.getElem?_map
     rw [e]
@@ -653,7 +657,7 @@ theorem plainS_sound (hs : DStore I ρ mem gs w st) (x : Ctx) (i : Instr) (stk l
     have := k_sound I ρ x (v :: stk) (ls.set i v) hs
     have e : V (ls.set i v) = (V ls).set i (vl I ρ v) := List.map_set
     rw [e] at this; exact this
-  case h_12 i stk =>
+  case h_12 _ i =>
     simp only [step]
     have e : st.globals[i]? = (gs[i]?).map (vl I ρ) := by rw [hs.2.1]; exact List.getElem?_map
     rw [e]
@@ -681,6 +685,7 @@ theorem plainS_sound (hs : DStore I ρ mem gs w st) (x : Ctx) (i : Instr) (stk l
           have e : vl I ρ (mkFwd op off mem a) = rd op st.mem (((eval I ρ a).bv .w32).toNat + off) := by
             simp only [vl]
             rw [eval_mkFwd I ρ op off mem a (by rw [hm]; exact of_decide_eq_true hc), hm]
+            rfl
           rw [vls_cons, e] at key
           exact key)
         (trap_sound I ρ x hs)
@@ -699,7 +704,7 @@ theorem plainS_sound (hs : DStore I ρ mem gs w st) (x : Ctx) (i : Instr) (stk l
           (st' := ⟨wr op st.mem (((eval I ρ a).bv .w32).toNat + off) (vl I ρ v), st.globals, st.world⟩)
           ⟨by rw [eval_mkSto, hm]; rfl, hs.2.1, hs.2.2⟩) (trap_sound I ρ x hs)
       cases hc : decide (((eval I ρ a).bv .w32).toNat + off + ssz op ≤ st.mem.size) <;> rw [hc] at this <;> exact this
-  case h_16 stk =>
+  case h_16 _ =>
     have := k_sound I ρ x (mkMsz mem :: stk) ls hs
     have e : vl I ρ (mkMsz mem) = .i32 (BitVec.ofNat 32 st.mem.pages) := by simp only [vl, eval_mkMsz, hm]; rfl
     rw [vls_cons, e] at this; exact this
@@ -766,22 +771,22 @@ theorem plainS_sound (hs : DStore I ρ mem gs w st) (x : Ctx) (i : Instr) (stk l
         simp only [h2, decide_true, Bool.cond_true] at this; exact this
       · rw [Mem.fill_eq_none (Nat.lt_of_not_le h2)]
         simp only [h2, decide_false, Bool.cond_false] at this; exact this
-  case h_20 v stk =>
+  case h_20 _ v =>
     have := k_sound I ρ x (cst .w32 v.toNat :: stk) ls hs
     have e : vl I ρ (cst .w32 v.toNat) = .i32 v := by
       simp only [vl, eval_cst, D.ofBv, D.val]; congr 1; apply BitVec.eq_of_toNat_eq; simp
     rw [vls_cons, e] at this; exact this
-  case h_21 v stk =>
+  case h_21 _ v =>
     have := k_sound I ρ x (cst .w64 v.toNat :: stk) ls hs
     have e : vl I ρ (cst .w64 v.toNat) = .i64 v := by
       simp only [vl, eval_cst, D.ofBv, D.val]; congr 1; apply BitVec.eq_of_toNat_eq; simp
     rw [vls_cons, e] at this; exact this
-  case h_22 v stk =>
+  case h_22 _ v =>
     have := k_sound I ρ x (.leaf .cf32 v.toNat :: stk) ls hs
     have e : vl I ρ (.leaf .cf32 v.toNat) = .f32 v := by
       simp only [vl, eval, evalLeaf, D.val]; congr 1; apply BitVec.eq_of_toNat_eq; simp
     rw [vls_cons, e] at this; exact this
-  case h_23 v stk =>
+  case h_23 _ v =>
     have := k_sound I ρ x (.leaf .cf64 v.toNat :: stk) ls hs
     have e : vl I ρ (.leaf .cf64 v.toNat) = .f64 v := by
       simp only [vl, eval, evalLeaf, D.val]; congr 1; apply BitVec.eq_of_toNat_eq; simp
@@ -854,12 +859,12 @@ theorem plainS_sound (hs : DStore I ρ mem gs w st) (x : Ctx) (i : Instr) (stk l
       simp only [Bool.cond_true, vls_cons, e1]
       subst hT
       cases op <;> cases v <;> simp only [tyOf, reduceCtorEq] at hv <;> exact key
-  case h_29 op stk =>
+  case h_29 _ op =>
     simp only [step]
     cases FOp.ofOpcode op with
     | none => trivial
     | some o => exact fopS_sound I ρ x o stk ls hs
-  case h_30 opc sub imms stk =>
+  case h_30 _ opc sub imms =>
     simp only [step]
     cases FOp.ofOther opc sub imms with
     | none => trivial
@@ -897,6 +902,7 @@ theorem sstep_sound {priv : Bool} {s : SSt} {c : St σ} (hd : Den I ρ s c)
   cases code with
   | nil => exact fallS_sound I ρ hs gts stk ls rts up cs
   | cons i is =>
+    have gen := plainS_sound I ρ m hs ⟨is, cs, rts, up, gts⟩ i stk ls rfl
     cases i with
     | block bt b =>
       refine ⟨_, rfl, ?_, rfl, hs⟩
@@ -968,6 +974,11 @@ theorem sstep_sound {priv : Bool} {s : SSt} {c : St σ} (hd : Den I ρ s c)
                     else .done (.trap st) := by
                 simp only [mstep, hp b1, ht, vls_cons, hv, hnn, b3, tableLookup_eq, ne_eq, not_true_eq_false,
                   Bool.true_eq_false, or_self, ↓reduceIte]
+                first
+                  | rfl
+                  | (cases tableLookupImpl m.elems n with
+                      | none => rfl
+                      | some f => simp only []; split <;> rfl)
               rw [key]
               simp only [Bool.cond_true]
               cases tableLookupImpl m.elems n with
@@ -987,7 +998,7 @@ theorem sstep_sound {priv : Bool} {s : SSt} {c : St σ} (hd : Den I ρ s c)
                     exact enterS_sound I ρ m hs f is stk cs ls rts up
                 · simp only [hft, decide_false, Bool.cond_false, ↓reduceIte]
                   exact ⟨st, rfl, hs⟩
-    | _ => exact plainS_sound I ρ m hs ⟨is, cs, rts, up, gts⟩ _ stk ls rfl
+    | _ => exact gen
 
 end
 end Sim

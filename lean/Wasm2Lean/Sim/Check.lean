@@ -154,18 +154,7 @@ theorem known_sound {F : Facts} {t : Tm} {r : Bool} (hF : Holds I ρ F) (h : kno
     cases h
     rw [num_sound I ρ hn]
     show (!(BitVec.ofNat 32 n == 0#32)) = _
-    congr 1
-    apply Bool.eq_iff_iff.mpr
-    simp only [beq_iff_eq]
-    constructor
-    · intro e
-      have := congrArg BitVec.toNat e
-      simp only [BitVec.toNat_ofNat] at this
-      rw [this]; rfl
-    · intro e
-      have := Nat.eq_of_beq_eq_true e
-      apply BitVec.eq_of_toNat_eq
-      simpa using this
+    rfl
   · split at h
     · rename_i a _ _ _
       cases hl : look F a with
@@ -245,6 +234,12 @@ theorem resume_done {gts rts : List ValType} {r : FRes σ} (h : ∀ vs st, r ≠
     | ok vs st => exact absurd rfl (h vs st)
     | _ => rfl
 
+theorem dn {gts rb : List ValType} {up : List Fr} {r : FRes σ} (h : ∀ vs st, r ≠ .ok vs st) :
+    (Out.done r : Out σ) = extO gts rb up (.done r) := (resume_done h up).symm
+
+theorem keep {fr' fr : Fr} {u : List Fr} {st : Store σ} (h : fr'.rts = fr.rts) :
+    KeepRts (lastRts fr u) (.next ⟨fr', u, st⟩) := lastRts_congr _ _ h u
+
 section
 variable (gts : List ValType) (up : List Fr)
 
@@ -257,36 +252,36 @@ theorem resume_ext (r : FRes σ) (fr : Fr) : ∀ u : List Fr,
     | ok vs st =>
       simp only [List.cons_append, resume]
       cases decodeTuple fr.rts vs <;> cases decodeTuple gts st.globals <;> simp only []
-      · exact ⟨(resume_done (by intros; simp) up).symm, trivial⟩
-      · exact ⟨(resume_done (by intros; simp) up).symm, trivial⟩
-      · exact ⟨(resume_done (by intros; simp) up).symm, trivial⟩
-      · exact ⟨rfl, lastRts_congr _ _ rfl _⟩
-    | _ => exact ⟨(resume_done (by intros; simp) up).symm, trivial⟩
+      · exact ⟨dn (by intros; simp), trivial⟩
+      · exact ⟨dn (by intros; simp), trivial⟩
+      · exact ⟨dn (by intros; simp), trivial⟩
+      · exact ⟨rfl, keep (fr := c) (by rfl)⟩
+    | _ => exact ⟨dn (by intros; simp), trivial⟩
 
 theorem branch_ext (stk ls : List Value) (st : Store σ) (fr : Fr) (u : List Fr) : ∀ (l : Nat) (cs : List Ctl),
     branch gts stk ls st fr.rts (u ++ up) l cs = extO gts (lastRts fr u) up (branch gts stk ls st fr.rts u l cs) ∧
       KeepRts (lastRts fr u) (branch gts stk ls st fr.rts u l cs)
   | 0, [] => resume_ext gts up _ fr u
-  | _+1, [] => ⟨(resume_done (by intros; simp) up).symm, trivial⟩
-  | 0, .blk _ _ _ :: _ => ⟨rfl, lastRts_congr _ _ rfl _⟩
-  | 0, .lp _ _ _ _ _ :: _ => ⟨rfl, lastRts_congr _ _ rfl _⟩
+  | _+1, [] => ⟨dn (by intros; simp), trivial⟩
+  | 0, .blk _ _ _ :: _ => ⟨rfl, keep (by rfl)⟩
+  | 0, .lp _ _ _ _ _ :: _ => ⟨rfl, keep (by rfl)⟩
   | l+1, _ :: cs => branch_ext stk ls st fr u l cs
 
 theorem fall_ext (stk ls : List Value) (st : Store σ) (fr : Fr) (u : List Fr) : ∀ (cs : List Ctl),
     fall gts stk ls st fr.rts (u ++ up) cs = extO gts (lastRts fr u) up (fall gts stk ls st fr.rts u cs) ∧
       KeepRts (lastRts fr u) (fall gts stk ls st fr.rts u cs)
   | [] => resume_ext gts up _ fr u
-  | .blk _ _ _ :: _ => ⟨rfl, lastRts_congr _ _ rfl _⟩
-  | .lp _ _ _ _ _ :: _ => ⟨rfl, lastRts_congr _ _ rfl _⟩
+  | .blk _ _ _ :: _ => ⟨rfl, keep (by rfl)⟩
+  | .lp _ _ _ _ _ :: _ => ⟨rfl, keep (by rfl)⟩
 
 theorem after_ext (is : Instrs) (cs : List Ctl) (fr : Fr) (u : List Fr) (q : Res σ) :
     after gts is cs fr.rts (u ++ up) q = extO gts (lastRts fr u) up (after gts is cs fr.rts u q) ∧
       KeepRts (lastRts fr u) (after gts is cs fr.rts u q) := by
   cases q with
-  | ok c => exact ⟨rfl, lastRts_congr _ _ rfl _⟩
+  | ok c => exact ⟨rfl, keep (by rfl)⟩
   | br l c => exact branch_ext gts up _ _ _ fr u l cs
   | ret c => exact resume_ext gts up _ fr u
-  | _ => exact ⟨(resume_done (by intros; simp) up).symm, trivial⟩
+  | _ => exact ⟨dn (by intros; simp), trivial⟩
 
 theorem enter_ext (m : Module) (f : Nat) (is : Instrs) (stk ls : List Value) (cs : List Ctl) (fr : Fr)
     (u : List Fr) (st : Store σ) :
@@ -294,8 +289,8 @@ theorem enter_ext (m : Module) (f : Nat) (is : Instrs) (stk ls : List Value) (cs
       KeepRts (lastRts fr u) (enter m f is stk cs ls fr.rts u st) := by
   unfold enter
   split
-  · exact ⟨rfl, lastRts_congr _ _ rfl _⟩
-  · exact ⟨(resume_done (by intros; simp) up).symm, trivial⟩
+  · exact ⟨rfl, lastRts_congr ⟨is, _, cs, ls, fr.rts⟩ fr rfl u⟩
+  · exact ⟨dn (by intros; simp), trivial⟩
 end
 
 theorem mstep_ext (m : Module) (host : Host σ) (up : List Fr) (fr : Fr) (u : List Fr) (st : Store σ) :
@@ -310,16 +305,17 @@ theorem mstep_ext (m : Module) (host : Host σ) (up : List Fr) (fr : Fr) (u : Li
   | nil => exact fall_ext m.globalTypes up stk ls st ⟨.nil, stk, cs, ls, rts⟩ u cs
   | cons i is =>
     have aft := fun q => after_ext m.globalTypes up is cs ⟨.cons i is, stk, cs, ls, rts⟩ u (σ := σ) q
+    have gen := aft (step i (idle m host) ⟨stk, ls, st⟩)
     have ent := fun f s => enter_ext m.globalTypes up m f is s ls cs ⟨.cons i is, stk, cs, ls, rts⟩ u st
     cases i with
-    | block bt b => exact ⟨rfl, lastRts_congr _ _ rfl _⟩
-    | loop bt b => exact ⟨rfl, lastRts_congr _ _ rfl _⟩
+    | block bt b => exact ⟨rfl, keep (by rfl)⟩
+    | loop bt b => exact ⟨rfl, keep (by rfl)⟩
     | ite bt t e =>
       simp only [mstep]
       rcases stk with _ | ⟨(v | _ | _ | _ | _ | _ | _), stk⟩ <;>
         first
           | exact bad _ (by intros; simp)
-          | exact ⟨rfl, lastRts_congr _ _ rfl _⟩
+          | exact ⟨rfl, keep (by rfl)⟩
     | call f =>
       simp only [mstep]
       split
@@ -340,7 +336,7 @@ theorem mstep_ext (m : Module) (host : Host σ) (up : List Fr) (fr : Fr) (u : Li
                 · exact ent _ _
               · exact bad _ (by intros; simp)
         · exact bad _ (by intros; simp)
-    | _ => exact aft _
+    | _ => exact gen
 
 /-- a run splits where the frame on top of `up` returns -/
 theorem run_split (m : Module) (host : Host σ) (up : List Fr) : ∀ (n : Nat) (fr : Fr) (u : List Fr) (st : Store σ)
@@ -687,10 +683,10 @@ local notation "J" => itp C host
 def OK (n : Nat) (ox oy : Out σ) : Prop :=
   ∀ r, run C.A host n ox = some r → ∃ r', Ends C.B host oy r' ∧ RRel C J r r'
 
-def CutOK (n : Nat) : Prop := ∀ k c p, C.cuts[k]? = some (c, p) → ∀ ρ a b, Holds J ρ c.F →
+def CutOK (n : Nat) : Prop := ∀ (k : Nat) (c : Cut) (p : Prf), C.cuts[k]? = some (c, p) → ∀ ρ a b, Holds J ρ c.F →
   Den J ρ c.a a → Den J ρ c.b b → OK C host n (.next a) (.next b)
 
-def PairOK (n : Nat) : Prop := ∀ k f g p, C.pairs[k]? = some (f, g, p) → ∀ fn gn ft args st st',
+def PairOK (n : Nat) : Prop := ∀ (k f g : Nat) (p : Prf), C.pairs[k]? = some (f, g, p) → ∀ fn gn ft args st st',
   C.A.funcs[f - C.A.nImportedFuncs]? = some fn → C.B.funcs[g - C.B.nImportedFuncs]? = some gn →
   C.A.funcType f = some ft → C.B.funcType g = some ft → args.map tyOf = ft.params → SRel C J st st' →
   C.min ≤ st.mem.size →
@@ -951,6 +947,36 @@ theorem varsG_mem : ∀ {l : List Tm} {vs : List (Nat × ValType)}, varsG l = so
          · exact ih h t ht)
 
 /-- the globals after a call, on either side, in terms of the first side's call -/
+theorem varsG_var {t : ValType} {v : Nat} : ∀ {l : List Tm} {w : List (Nat × ValType)}, varsG l = some w →
+    (Tm.leaf (.var t) v) ∈ l → (v, t) ∈ w
+  | [], _, _, hm => by simp at hm
+  | a :: l, w, h, hm => by
+    rcases List.mem_cons.mp hm with e | hm
+    · subst e
+      simp only [varsG] at h
+      cases hl : varsG l with
+      | none => rw [hl] at h; simp at h
+      | some w' =>
+        rw [hl] at h
+        simp only [Option.map_some, Option.some.injEq] at h
+        subst h
+        exact List.mem_cons_self
+    · unfold varsG at h
+      split at h
+      · contradiction
+      · rename_i T' v' ts e
+        cases e
+        cases hl : varsG l with
+        | none => rw [hl] at h; simp at h
+        | some w' =>
+          rw [hl] at h
+          simp only [Option.map_some, Option.some.injEq] at h
+          subst h
+          exact List.mem_cons_of_mem _ (varsG_var hl hm)
+      all_goals first
+        | contradiction
+        | (rename_i e; cases e; exact varsG_var h hm)
+
 theorem globs_after (hG : C.okG = true) {ρ ρ1 : Nat → D σ} {c : Tm} {vs : List Value} {st : Store σ}
     (hc : eval J ρ c = .r (.ok vs st)) (h1 : st.globals = vls J ρ1 C.ga) :
     (∀ t, t ∈ C.ga → vl J (under J ρ (globS c 0 C.ga)) t = vl J ρ1 t) ∧
@@ -999,19 +1025,7 @@ theorem globs_after (hG : C.okG = true) {ρ ρ1 : Nat → D σ} {c : Tm} {vs : L
         obtain ⟨j, t, hj, hu⟩ := globS_lookup c C.ga 0 v u hg
         subst hu
         have ht : t = T := by
-          have hmem : ∀ (l : List Tm) (w : List (Nat × ValType)), varsG l = some w → .leaf (.var t) v ∈ l → (v, t) ∈ w := by
-            intro l w h hm
-            rcases varsG_mem (σ := σ) h _ hm with ⟨T', v', e, h'⟩ | h'
-            · cases e; exact h'
-            · exfalso
-              have := h' ⟨fun _ _ _ => .oof, host⟩ (fun _ => .v (ValType.zero t)) (fun _ => .l [])
-              have h2 := h' ⟨fun _ _ _ => .oof, host⟩
-                (fun _ => .v (match t with | .i32 => .i32 1#32 | .i64 => .i64 1#64 | .f32 => .f32 1#32 | .f64 => .f64 1#64
-                                          | .v128 => .v128 1#128 | .funcref => .funcref (some (0, 0))
-                                          | .externref => .externref (some (0, 0)))) (fun _ => .v (ValType.zero t))
-              simp only [eval, evalLeaf, D.val, D.v.injEq] at h2
-              cases t <;> simp [coerce, tyOf, ValType.zero] at h2
-          have := all v t (List.mem_append_left _ (hmem _ _ hva (List.mem_of_getElem? hj)))
+          have := all v t (List.mem_append_left _ (varsG_var hva (List.mem_of_getElem? hj)))
           rw [hl] at this
           exact (Option.some.inj this).symm
         subst ht

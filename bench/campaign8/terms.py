@@ -350,6 +350,8 @@ def binop(w, op, a, b):
             return guard(w, a)
         n = num(w, b)
         if n is not None:
+            if op == 'mul':
+                return scale(w, n, a)
             if n == 0 and op in ('or', 'xor'):
                 return guard(w, a)
             if n == 0 and op == 'and':
@@ -361,6 +363,8 @@ def binop(w, op, a, b):
                 return Not(a.kids[0])
     elif y == 0 and op in ('shl', 'shrS', 'shrU', 'rotl', 'rotr'):
         return guard(w, a)
+    elif op == 'shl' and y is not None and y < BITS[w]:
+        return scale(w, 1 << y, a)
     return node(('bin', w, op), 0, a, b)
 
 

@@ -961,6 +961,24 @@ theorem binT_and (w : Width) (a b : BitVec (wb w)) : binT w .and a b = a &&& b :
 theorem binT_or (w : Width) (a b : BitVec (wb w)) : binT w .or a b = a ||| b := by cases w <;> rfl
 theorem binT_xor (w : Width) (a b : BitVec (wb w)) : binT w .xor a b = a ^^^ b := by cases w <;> rfl
 
+theorem binT_mul (w : Width) (a b : BitVec (wb w)) : binT w .mul a b = a * b := by cases w <;> rfl
+
+theorem binT_shl (w : Width) (a : BitVec (wb w)) (y : Nat) (h : y < wb w) :
+    binT w .shl a (BitVec.ofNat _ y) = BitVec.ofNat _ (2 ^ y) * a := by
+  cases w
+  · have h : y < 32 := h
+    show I32.shl a (BitVec.ofNat 32 y) = BitVec.ofNat 32 (2 ^ y) * a
+    apply BitVec.eq_of_toNat_eq
+    have e : (BitVec.ofNat 32 y).toNat % 32 = y := by rw [BitVec.toNat_ofNat]; omega
+    simp only [I32.shl, e, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, BitVec.toNat_mul, BitVec.toNat_ofNat,
+      Nat.mod_mul_mod, Nat.mul_comm]
+  · have h : y < 64 := h
+    show I64.shl a (BitVec.ofNat 64 y) = BitVec.ofNat 64 (2 ^ y) * a
+    apply BitVec.eq_of_toNat_eq
+    have e : (BitVec.ofNat 64 y).toNat % 64 = y := by rw [BitVec.toNat_ofNat]; omega
+    simp only [I64.shl, e, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, BitVec.toNat_mul, BitVec.toNat_ofNat,
+      Nat.mod_mul_mod, Nat.mul_comm]
+
 theorem isZero32_false {b : BitVec 32} (h : b.toNat ≠ 0) : I32.isZero b = false := by
   rw [I32.isZero_eq]; apply beq_eq_false_iff_ne.mpr; intro e; apply h; rw [e]; rfl
 theorem isZero64_false {b : BitVec 64} (h : b.toNat ≠ 0) : I64.isZero b = false := by
@@ -1053,8 +1071,7 @@ theorem ubd_sound (I : Interp σ) (ρ : Nat → D σ) (w : Width) (t : Tm) (u : 
             have e : (BitVec.ofNat (wb _) k).toNat = k := by
               rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt h2
             rw [binT_remU _ _ _ (by rw [e]; omega), BitVec.toNat_umod, e]
-            have := Nat.mod_lt ((eval I ρ a).bv _).toNat h1
-            omega
+            exact Nat.le_sub_one_of_lt (Nat.mod_lt _ h1)
         · contradiction
   · contradiction
 
@@ -1125,7 +1142,26 @@ def mkComm (w : Width) (op : IBinOp) (l r : Tm) : Tm :=
       bif Nat.beq n 0 then guard w l
       else bif Nat.beq n 1 && decide (w = .w32) && isBool l then mkNot l
       else .node (.bin w .xor) 0 l r .nil
+    | .mul => mkScale w n l
     | op => .node (.bin w op) 0 l r .nil
+
+/-- a shift to the left by a constant is a multiple -/
+def mkShl (w : Width) (op : IBinOp) (a b : Tm) : Tm :=
+  match op, num w b with
+  | .shl, some y => bif Nat.blt y (wb w) then mkScale w (2 ^ y) a else .node (.bin w .shl) 0 a b .nil
+  | op, _ => .node (.bin w op) 0 a b .nil
+
+theorem eval_mkShl (I : Interp σ) (ρ : Nat → D σ) (w : Width) (op : IBinOp) (a b : Tm) :
+    eval I ρ (mkShl w op a b) = D.ofBv w (binT w op ((eval I ρ a).bv w) ((eval I ρ b).bv w)) := by
+  unfold mkShl
+  split
+  · rename_i y hy
+    cases h : Nat.blt y (wb w) with
+    | false => rfl
+    | true =>
+      simp only [Bool.cond_true, eval_mkScale]
+      rw [num_sound I ρ hy, D.bv_ofBv, binT_shl w _ y (Nat.le_of_ble_eq_true h)]
+  · rfl
 
 def mkBin (w : Width) (op : IBinOp) (a b : Tm) : Tm :=
   match op with
@@ -1143,7 +1179,7 @@ def mkBin (w : Width) (op : IBinOp) (a b : Tm) : Tm :=
         -- a constant goes last, other operands in the order of `cmp`
         bif xa.isSome || (xb.isNone && Nat.beq (Tm.cmp a b) 2) then mkComm w op b a else mkComm w op a b
       else bif shift op && decide (xb = some 0) then guard w a
-      else .node (.bin w op) 0 a b .nil
+      else mkShl w op a b
 
 theorem binT_comm (w : Width) (op : IBinOp) (h : comm op = true) (a b : BitVec (wb w)) :
     binT w op a b = binT w op b a := by
@@ -1228,6 +1264,7 @@ theorem eval_mkComm (I : Interp σ) (ρ : Nat → D σ) (w : Width) (op : IBinOp
           rw [e2, hr, D.bv_ofBv]
           cases (eval I ρ l).tb <;> rfl
         | false => rfl
+    · rw [eval_mkScale, hr, D.bv_ofBv, binT_mul, BitVec.mul_comm]
     · rfl
 
 theorem shift_zero (w : Width) (op : IBinOp) (h : shift op = true) (a : BitVec (wb w)) :
@@ -1284,7 +1321,7 @@ theorem eval_mkBin (I : Interp σ) (ρ : Nat → D σ) (w : Width) (op : IBinOp)
       | false =>
         simp only [Bool.cond_false]
         cases hs : (shift op && decide (num w b = some 0)) with
-        | false => rfl
+        | false => exact eval_mkShl I ρ w op a b
         | true =>
           simp only [Bool.and_eq_true, decide_eq_true_eq] at hs
           simp only [Bool.cond_true, eval_guard]

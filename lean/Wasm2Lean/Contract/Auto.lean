@@ -2250,6 +2250,17 @@ where go : Tree Out → List Nat → List Nat
   | .br q l r, a => go l (go r ((vars q).filterMap (fun (_, i) => if i % 4 == 1 then some (i / 4) else none) ++ a))
   | _, a => a
 
+/-- the scalars that the code tests against zero -/
+def zeroScalars (t : Tree Out) : List Nat := (go t []).eraseDups
+where
+  one : T → Option Nat
+    | .v _ i => if i % 4 == 1 then some (i / 4) else none
+    | .r32 .eq a (.c 0) | .r32 .ne a (.c 0) | .r64 .eq a (.c 0) | .r64 .ne a (.c 0) => one a
+    | _ => none
+  go : Tree Out → List Nat → List Nat
+  | .br q l r, a => (one q).toList ++ go l (go r a)
+  | _, a => a
+
 /-- a bound that `omega` can prove -/
 def boundOf (e : Expr) (hint : Option Nat) : MetaM (Option (Nat × Expr)) := do
   let try1 (n : Nat) : MetaM (Option (Nat × Expr)) := do
@@ -2434,6 +2445,11 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
             if h ≤ 8 && !rem.contains (.scalar j) then c := (h, j) :: c
       if let some (_, j) := (c.toArray.qsort fun a b => a.1 < b.1)[0]? then
         return ← splitVar J g V.xs[j]! 64 F depth rem (.scalar j)
+      -- or one that the code tests against zero
+      for j in zeroScalars tree do
+        if let some (.fvar f) := V.xs[j]? then
+          if (F.get (.sc f)).lo == 0 && (F.get (.sc f)).hi != some 0 && !rem.contains (.scalar j) && w != .scalar j then
+            return ← zeroSplit J g (.fvar f) depth rem
   match ws with
   | [] =>
     -- no input to split on: whatever is bad must be impossible
@@ -2475,6 +2491,19 @@ partial def fixScalar (J : Job) (g : MVarId) (x : Expr) (f : FVarId) (depth : Na
   if ← absurdQ J g then return
   solve J g (depth-1) rem
 
+/-- the two cases `x = 0` and `x ≠ 0` -/
+partial def zeroSplit (J : Job) (g : MVarId) (x : Expr) (depth : Nat) (rem : List Want) : MetaM Unit := g.withContext do
+  let e := mkApp2 (mkConst ``BitVec.toNat) (mkNatLit 64) x
+  let P ← instantiateMVars (← g.getType)
+  let eq0 := mkApp3 (mkConst ``Eq [1]) (mkConst ``Nat) e (mkNatLit 0)
+  let g1 ← mkFreshExprSyntheticOpaqueMVar (mkForall `hv .default eq0 P)
+  let g2 ← mkFreshExprSyntheticOpaqueMVar (mkForall `hnz .default (mkApp (mkConst ``Not) eq0) P)
+  let (f, g1') ← g1.mvarId!.intro `hv
+  fixScalar J g1' x f depth rem
+  let (_, g2') ← g2.mvarId!.intro `hnz
+  solve J g2' (depth-1) rem
+  g.assign (mkApp5 (mkConst ``dite [0]) P eq0 (mkApp2 (mkConst ``instDecidableEqNat) e (mkNatLit 0)) (← instantiateMVars g1) (← instantiateMVars g2))
+
 /-- the length of region `l` matters: split on what determines it -/
 partial def needLen (J : Job) (g : MVarId) (V : View) (F : Facts) (l : FVarId) (cs : List Nat) (depth : Nat) (rem : List Want) (w : Want) : MetaM Unit := g.withContext do
   let len := mkApp2 (mkConst ``List.length [0]) b8T (.fvar l)
@@ -2483,17 +2512,7 @@ partial def needLen (J : Job) (g : MVarId) (V : View) (F : Facts) (l : FVarId) (
     for (x, j) in V.xs.zipIdx do
       if let .fvar fx := x then
         if cs.contains j && !rem.contains (.scalar j) && (F.get (.sc fx)).lo == 0 && (F.get (.sc fx)).hi != some 0 then
-          let e := mkApp2 (mkConst ``BitVec.toNat) (mkNatLit 64) x
-          let P ← instantiateMVars (← g.getType)
-          let eq0 := mkApp3 (mkConst ``Eq [1]) (mkConst ``Nat) e (mkNatLit 0)
-          let g1 ← mkFreshExprSyntheticOpaqueMVar (mkForall `hv .default eq0 P)
-          let g2 ← mkFreshExprSyntheticOpaqueMVar (mkForall `hnz .default (mkApp (mkConst ``Not) eq0) P)
-          let (f, g1') ← g1.mvarId!.intro `hv
-          fixScalar J g1' x f depth rem
-          let (_, g2') ← g2.mvarId!.intro `hnz
-          solve J g2' (depth-1) rem
-          g.assign (mkApp5 (mkConst ``dite [0]) P eq0 (mkApp2 (mkConst ``instDecidableEqNat) e (mkNatLit 0)) (← instantiateMVars g1) (← instantiateMVars g2))
-          return
+          return ← zeroSplit J g x depth rem
   -- a scalar with few values that bounds the length, directly or through another scalar
   let mut hs := #[]
   for d in ← getLCtx do

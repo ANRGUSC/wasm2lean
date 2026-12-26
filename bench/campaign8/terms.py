@@ -594,6 +594,8 @@ def binop(w, op, a, b):
                 return add(w, a, b)
             if n == 0 and op == 'and':
                 return cst(w, 0)
+            if w == 'w32' and op == 'or' and n == 1 and is_bool(a):
+                return b
             if w == 'w32' and op == 'xor' and n == 1 and is_bool(a):
                 return Not(a)
             if w == 'w32' and op == 'and' and n == 1 and a.h == ('bin', 'w32', 'xor') and is_bool(a.kids[0]) and \
@@ -741,7 +743,15 @@ def apart(a, o, n, b, p, m):
     x, y = num('w32', a), num('w32', b)
     if x is not None and y is not None:
         return x < 1 << 32 and y < 1 << 32 and (x + o + n <= y + p or y + p + m <= x + o)
-    return a is b and (o + n <= p or p + m <= o)
+    if a is b:
+        return o + n <= p or p + m <= o
+    c = num('w32', sub('w32', a, b))
+    if c is None:
+        return False
+    # a is b + c or b - d
+    c %= 1 << 32
+    d = (1 << 32) - c
+    return (p + m <= c + o or c + o + n <= p) and (o + n <= d + p or d + p + m <= o)
 
 
 def stored(op, sop, v):

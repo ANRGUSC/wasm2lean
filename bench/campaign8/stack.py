@@ -37,8 +37,12 @@ def nrm(F, m, a, off, sz):
 
 
 def less(a, off, b, n):
-    x, y = t.num(W, a), t.num(W, b)
-    return x + off < y + n if x is not None and y is not None else off < n
+    """an order of addresses: by their constants"""
+    def c(x):
+        while t.is_sum(W, x):
+            x = x.kids[1]
+        return t.num(W, x) or 0
+    return c(a) + off < c(b) + n
 
 
 def insert(op, off, a, v, m):
@@ -50,15 +54,6 @@ def insert(op, off, a, v, m):
         if t.apart(a, off, t.SSZ[op], b, m.n, t.SSZ[m.h[1]]) and less(a, off, b, m.n):
             return t.node(m.h, m.n, insert(op, off, a, v, f), b, u)
     return t.node(('sto', op), off, m, a, t.cut(op, v))
-
-
-def terms_of(o):
-    """the terms of an outcome"""
-    if o[0] == 'next':
-        return X.slots(o[1])
-    if o[0] == 'fork':
-        return [o[1]]
-    return [v for z in o[1:] for v in (z if isinstance(z, tuple) else (z,))] if o[0] in ('ok', 'trap') else []
 
 
 def listed(l):
@@ -304,7 +299,7 @@ class StackProver(FrameProver):
             raise Budget('budget')
         for z, b in F:
             e = X.solve(z, b, True) if b and z.h[0] == 'rel' and z.h[2] == 'eq' else None
-            if e and e[0].h[0] == 'var' and any(X.within(e[0], v) for s in (x, y) for v in terms_of(s)):
+            if e and e[0].h[0] == 'var' and any(X.within(e[0], v) for s in (x, y) for v in X.terms_of(s)):
                 memo = {}
                 G = [(t.repl(*e, u, memo), c) for u, c in F]
                 if any(u.h[0] == 'con' and (u.n != 0) != c for u, c in G):
@@ -375,7 +370,7 @@ class StackProver(FrameProver):
             r = self.choose(F, x, y, sa, sb, [v for v, d in zip(X.slots(x[1]) + X.slots(y[1]), dead) if not d and v.h[0] not in t.MEMS])
             if r:
                 return r
-            return self.arrive(F, x[1], y[1])
+            return self.wide and self.use(F, x, y, sa, sb) or self.arrive(F, x[1], y[1])
         if x[0] == 'next' or y[0] == 'next':
             if S.absurd(F):
                 return ('abs',)
@@ -392,7 +387,7 @@ class StackProver(FrameProver):
             r = self.choose(F, x, y, sa, sb, [v for p, q in zip(x[1], y[1]) if p is not q for v in (p, q)])
             if r:
                 return r
-            return self.stuck(F, 'result')
+            return self.use(F, x, y, sa, sb) or self.stuck(F, 'result')
         if x[k].h != ('os',) or y[k].h != ('os',) or x[k].kids[0] is not y[k].kids[0]:
             raise Fail('memory')
         if x[k + 2] is not y[k + 2]:

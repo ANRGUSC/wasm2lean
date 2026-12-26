@@ -333,9 +333,7 @@ def nrm (F : Facts) (m a : Tm) (off sz : Nat) : Tm × Nat :=
   else place a off
 
 def lessA (a : Tm) (off : Nat) (b : Tm) (n : Nat) : Bool :=
-  match num .w32 a, num .w32 b with
-  | some x, some y => Nat.blt (x + off) (y + n)
-  | _, _ => Nat.blt off n
+  Nat.blt ((cS .w32 a).getD 0 + off) ((cS .w32 b).getD 0 + n)
 
 /-- store, with stores that cannot meet in one order, and none twice to the same place -/
 def insS (op : StoreOp) (off : Nat) (a v : Tm) : Tm → Tm

@@ -366,12 +366,12 @@ def via_inb(u, b, x):
         k, j = t.num(u.h[1], u.kids[1]), t.num(u.h[1], x.kids[1])
         if k is not None and j is not None and max(k, j) < 1 << t.BITS[u.h[1]] and (k <= j if b else j <= k):
             return b
-    if not b and u.h[0] == 'rel' and u.h[2] == 'ltU' and x.h == ('rel', u.h[1], 'eq') and t.num(u.h[1], x.kids[1]) == 0:
+    if not b and u.h[0] == 'rel' and u.h[2] in ('ltU', 'ltS') and x.h == ('rel', u.h[1], 'eq') and t.num(u.h[1], x.kids[1]) == 0:
         w, k = u.h[1], t.num(u.h[1], u.kids[1])
         if k is not None:
             for d in (t.sub(w, u.kids[0], x.kids[0]), t.add(w, u.kids[0], x.kids[0])):
                 j = t.num(w, d)
-                if j is not None and j < k:
+                if j is not None and (j < k if u.h[2] == 'ltU' else t.signed(w, j) < t.signed(w, k)):
                     return False
     return None
 

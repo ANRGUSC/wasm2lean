@@ -283,8 +283,48 @@ def join(V1, V2, scaled=False, dead=(), F1=(), F2=()):
                 continue
             bases[w].insert(*rest, x)
         out[i] = x
+    def climb(i, w):
+        """a slot that moves by the same term D in every lap: start + laps * D"""
+        one, m = t.cst(w, 1), bases[w].m
+        laps = next(((v, th1[v]) for v in list(th1) if t.num(w, th1[v]) is not None and sort(th1[v]) == sort(V1[i]) and
+                     t.sub(w, th2[v], th1[v]) is one), None)
+        if laps is None:
+            return None
+
+        def still(x):
+            c, d = tolin(w, x)
+            r = t.cst(w, c)
+            for a, k in d.items():
+                y = lin(a, a, w)[0] or au(a, a)
+                if y is None or t.is_sum(w, y) and y.n != 1 and y.kids[0].h[0] not in t.VARS:
+                    return None
+                r = t.add(w, r, t.scale(w, k, y))
+            return r
+        d = t.sub(w, V2[i], V1[i])
+        if holds(d, 'ld'):          # a sum of what the laps read
+            return None
+        a, d = still(V1[i]), still(d)
+        v = t.leaf(('var', sort(V1[i])), laps[0])
+        return None if a is None or d is None else t.add(w, a, t.mul(w, t.sub(w, v, laps[1]), d))
+
+    def again(i):
+        """the old form of a slot, when it holds for the new values too"""
+        back = {}
+        for v, x in list(th1.items()):
+            if x.h[0] == 'var':
+                back.setdefault(x.n, t.leaf(x.h, v))
+        try:
+            x = t.inst(back, V1[i], {})
+            return x if t.inst(th2, x, {}) is V2[i] and t.inst(th1, x, {}) is V1[i] else None
+        except KeyError:
+            return None
+
     for i in late:
         w = INT[sort(V1[i])]
+        x = again(i) or lin(V1[i], V2[i], w)[0] or climb(i, w)
+        if x is not None:
+            out[i] = x
+            continue
         if scaled == 2:         # a relation with the slots before, such as `count = n - i`
             x, rest = lin(V1[i], V2[i], w)
             if x is None:
@@ -729,7 +769,7 @@ class Prover:
         if not self.wide and not self.eqs:
             return self.go(F, x, y, *a)
         e = solve(*F[0], True) or solve(*F[0])
-        if e and e[1].h[0] == 'con' and e[0].h[0] == 'bin' and e[0].h[2] == 'and' and self.wide != 2:
+        if e and e[1].h[0] == 'con' and (e[0].h[0] == 'ld' or e[0].h[0] == 'bin' and e[0].h[2] == 'and' and self.wide != 2):
             e = None            # as a fact it says more than the terms without it
         if e and (not self.eqs or e[0].h[0] == 'var' or (self.wide == 2 and e[0].h[0] == 'bin' and e[0].h[2] == 'and')):
             memo, u = {}, t.ubd(e[0].h[1], e[0]) if e[0].h[0] == 'bin' else None
@@ -819,7 +859,7 @@ class Prover:
         if y[0] == 'next' and sb[0] and pos(y[1]) == self.home.key[1]:
             return ('b', 1, self.explore(F, x, S.step(self.B, self.priv, y[1]), sa, (sb[0] - 1, 0)))
         if x[0] == 'next' and y[0] == 'next':
-            return self.arrive(F, x[1], y[1])
+            return self.wide and self.use(F, x, y, sa, sb) or self.arrive(F, x[1], y[1])
         if x[0] == 'next' or y[0] == 'next':
             if S.absurd(F):
                 return ('abs',)
@@ -839,7 +879,7 @@ class Prover:
                         e = b, t.cst('w32', int(k))
                         return ('eq', *e, self.explore(F, substitute(x, e, {}), substitute(y, e, {}), sa, sb))
         if x[0] == 'ok' and any(p is not q for p, q in zip(x[1], y[1])):
-            return self.stuck(F, 'result')
+            return self.use(F, x, y, sa, sb) or self.stuck(F, 'result')
         if x[k] is not y[k]:
             raise Fail('memory')
         if x[k + 2] is not y[k + 2]:
@@ -847,6 +887,19 @@ class Prover:
         if not self.same_globals(x[k + 1], y[k + 1]):
             raise Fail('globals')
         return ('fin',)
+
+    def use(self, F, x, y, sa, sb):
+        """go on with the value of a load that a fact gives, if one of the states still has the load"""
+        for z, b in F:
+            e = solve(z, b) if b and z.h[0] == 'rel' and z.h[2] == 'eq' else None
+            if e and e[0].h[0] == 'ld' and any(within(e[0], v) for v in terms_of(x) + terms_of(y)):
+                memo = {}
+                G = [(t.repl(*e, u, memo), c) for u, c in F]
+                if any(u.h[0] == 'con' and (u.n != 0) != c for u, c in G):
+                    return ('eq', *e, ('abs',))
+                G = tuple(f for u, c in G if u.h[0] != 'con' for f in S.assume(u, c, ()))
+                return ('eq', *e, self.explore(G, substitute(x, e, memo), substitute(y, e, memo), sa, sb))
+        return None
 
     def stuck(self, F, why):
         """the two ends differ: fine if nothing gets here"""
@@ -1061,6 +1114,19 @@ def substitute(s, e, memo):
     if s[0] == 'bad':
         return s
     return (s[0],) + tuple(tuple(map(f, z)) if isinstance(z, tuple) else f(z) for z in s[1:])
+
+
+def terms_of(o):
+    """the terms of an outcome"""
+    if o[0] == 'next':
+        return slots(o[1])
+    if o[0] == 'fork':
+        return [o[1]]
+    return [v for z in o[1:] for v in (z if isinstance(z, tuple) else (z,))] if o[0] in ('ok', 'trap') else []
+
+
+def holds(x, head):
+    return x.h[0] == head or any(holds(k, head) for k in x.kids)
 
 
 def within(a, x):

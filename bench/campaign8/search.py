@@ -152,8 +152,11 @@ def dead_slots(s):
     return out + [False] * (len(slots(s)) - len(out))
 
 
-def join(V1, V2, scaled=False, dead=()):
-    """the strongest pattern we can write that has both vectors as instances"""
+PAIRED = ('inb', 'sep', 'rel')
+
+
+def join(V1, V2, scaled=False, dead=(), F1=(), F2=()):
+    """the strongest pattern we can write that has both vectors as instances, and facts that may hold in both"""
     n = len(V1)
     out, th1, th2, same = [None] * n, {}, {}, {}
     bases = {'w32': Basis('w32'), 'w64': Basis('w64')}
@@ -251,7 +254,25 @@ def join(V1, V2, scaled=False, dead=()):
             x = au(a, b)
             same[a, b] = new(a, b) if x is None else x
         out[i] = t.add(w, same[a, b], t.cst(w, c1))
-    return out, th1, th2
+    sizes, more = {}, []
+    for (a, b), x in same.items():
+        if a.h[0] in t.MEMS:
+            sizes.setdefault((t.base(a), t.base(b)), x)
+
+    def pair(a, b):
+        if a.h == ('nil',) or b.h == ('nil',):
+            return a if a is b else None
+        if a.h[0] in t.MEMS:
+            return sizes.get((a, b))
+        return lin(a, b, INT[sort(a)])[0] if sort(a) == sort(b) and sort(a) in INT else None
+    if len(F1) * len(F2) <= 2500:
+        for x, v in F1:
+            for y, u in F2:
+                if u == v and x.h == y.h and x.n == y.n and x.h[0] in PAIRED:
+                    ch = [pair(a, b) for a, b in zip(x.kids, y.kids)]
+                    if None not in ch:
+                        more.append(t.mk(x.h, x.n, *ch))
+    return out, th1, th2, more
 
 
 def inverse(th, var, skip=()):
@@ -276,7 +297,12 @@ def inverse(th, var, skip=()):
                         inv.setdefault(a, y)
                     continue
         inv[x] = e
+        if x.h[0] in t.MEMS:
+            inv.setdefault(('size', t.base(x)), e)
     return inv
+
+
+SIZED = ('inb', 'inbn', 'msz', 'grok', 'sep')
 
 
 def mapback(x, inv, memo):
@@ -288,6 +314,8 @@ def mapback(x, inv, memo):
             r = None if x.h[0] in t.VARS else x
         elif x.h[0] not in ('call', 'rval', 'rmem', 'rglob', 'rworld'):
             ch = [mapback(k, inv, memo) for k in x.kids]
+            if x.h[0] in SIZED:
+                ch[0] = inv.get(('size', x.kids[0]))
             r = None if None in ch else t.mk(x.h, x.n, *ch)
     memo[x] = r
     return r
@@ -566,7 +594,7 @@ class Prover:
 
     def weaken(self, c, vec, F):
         old, oldf = c.vec, c.facts
-        c.vec, t1, t2 = join(old, vec, self.wide, c.dead)
+        c.vec, t1, t2, more = join(old, vec, self.wide, c.dead, oldf, F if self.eqs else ())
         var = leaves(c.vec)
         nf = []
         for ths, fs, oth, ofs in ((t1, oldf, t2, F), (t2, F, t1, oldf)):
@@ -578,7 +606,7 @@ class Prover:
         it = iter(c.vec)
         c.a, c.b = rebuild(c.a, it), rebuild(c.b, it)
         nf += self.always(c)
-        for x in self.tests(c):
+        for x in self.tests(c) + [x for x in more if x.h[0] != 'con']:
             m1, m2 = {}, {}
             v = S.known(oldf, t.inst(t1, x, m1))
             if v is not None and S.known(F, t.inst(t2, x, m2)) == v:
@@ -804,7 +832,7 @@ class Prover:
             c = self.cuts[key] = Cut()
             c.visits, c.key, c.stride, c.entries = 0, key, None if self.wide else (1, 1), []
             c.dead = dead_slots(a) + dead_slots(b)
-            c.vec, t1, _ = join(vec, vec, self.wide, c.dead)
+            c.vec, t1, *_ = join(vec, vec, self.wide, c.dead)
             var = leaves(c.vec)
             inv, memo = inverse(t1, var, c.loose()), {}
             facts = []

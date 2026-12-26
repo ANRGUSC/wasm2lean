@@ -27,6 +27,22 @@ def dist(a, off, s):
     return None if n is None or n < TOP - 4096 else TOP - n - off
 
 
+def covers(a, off, sz, b, n, m):
+    """does the range b+n (length m) lie inside a+off (length sz)?"""
+    if a is b:
+        return off <= n and n + m <= off + sz
+    x, y = t.num(W, a), t.num(W, b)
+    return x is not None and y is not None and x + off <= y + n and y + n + m <= x + off + sz
+
+
+def drop(a, off, sz, f):
+    """the memory without the stores that a store of `sz` bytes at a+off covers"""
+    if f.h[0] != 'sto':
+        return f
+    r = drop(a, off, sz, f.kids[0])
+    return r if covers(a, off, sz, f.kids[1], f.n, t.SSZ[f.h[1]]) else t.node(f.h, f.n, r, *f.kids[1:])
+
+
 def is_sep(x):
     return x.h == ('sep',)
 
@@ -64,7 +80,7 @@ class FrameProver(X.Prover):
 
     def begin(self, c):
         if c.a.mem.h != ('ov',):
-            raise Fail('frame memory lost')
+            raise Fail('store through a pointer that the second build did not use')
         self.cs = c.a.mem.kids[2]
         F, y = self.step_b(c.facts, c.b)
         return F, self.step_a(F, c.a), y
@@ -98,6 +114,8 @@ class FrameProver(X.Prover):
         return S.step(self.A, self.priv, s)
 
     def always(self, c):
+        if c.a.mem.h != ('ov',):
+            raise Fail('store through a pointer that the second build did not use')
         m, f, s = c.a.mem.kids
         return [(t.inb(m, s, 0), True), (t.inb(f, s, 0), True)]
 
@@ -126,8 +144,9 @@ class FrameProver(X.Prover):
             return None
         r = go(f)
         if r is None:
-            self.new.append((op, d))
-            return t.store(op, off, f, a, v)
+            if all(d - t.SSZ[op] >= e or e - t.SSZ[p] >= d for p, e in self.lay):
+                self.new.append((op, d))
+            return t.store(op, off, drop(a, off, t.SSZ[op], f), a, v)
         return r
 
     def step_b(self, F, s):
@@ -192,6 +211,11 @@ class FrameProver(X.Prover):
         if e:
             memo = {}
             return ('eq', *e, self.explore(F, X.substitute(x, e, memo), X.substitute(y, e, memo), sa, sb))
+        for z in (y, x):
+            if z[0] == 'fork':
+                r = self.choose(F, x, y, sa, sb, [z[1]])
+                if r:
+                    return r
         if y[0] == 'fork':
             return ('sb', self.way(S.assume(y[1], True, F), x, y[2], sa, sb),
                     self.way(S.assume(y[1], False, F), x, y[3], sa, sb))
@@ -213,6 +237,10 @@ class FrameProver(X.Prover):
             if e:
                 return ('tv', e[0], self.explore(F, X.substitute(x, e, {}), X.substitute(y, e, {}), sa, sb))
         if x[0] == 'next' and y[0] == 'next':
+            dead = X.dead_slots(x[1]) + X.dead_slots(y[1])
+            r = self.choose(F, x, y, sa, sb, [v for v, d in zip(X.slots(x[1]) + X.slots(y[1]), dead) if not d and v.h[0] not in t.MEMS])
+            if r:
+                return r
             return self.arrive(F, x[1], y[1])
         if x[0] == 'next' or y[0] == 'next':
             if (sa if x[0] == 'next' else sb)[1] > 8:
@@ -225,6 +253,9 @@ class FrameProver(X.Prover):
             raise Fail('one side traps')
         k = 1 if x[0] == 'trap' else 2
         if x[0] == 'ok' and any(p is not q for p, q in zip(x[1], y[1])):
+            r = self.choose(F, x, y, sa, sb, [v for p, q in zip(x[1], y[1]) if p is not q for v in (p, q)])
+            if r:
+                return r
             raise Fail('result')
         if x[k].h != ('ov',) or x[k].kids[0] is not y[k]:
             raise Fail('memory')
@@ -236,6 +267,17 @@ class FrameProver(X.Prover):
         if not self.same_globals(ga, y[k + 1]):
             raise Fail('globals')
         return ('fin',)
+
+    def choose(self, F, x, y, sa, sb, terms):
+        """decide a selection inside one of the terms, by the facts or by cases"""
+        for z in terms:
+            for c in t.choices(z):
+                k = S.known(F, c)
+                if k is not None:
+                    e = c, t.cst(W, int(k))
+                    return ('tv', c, self.explore(F, X.substitute(x, e, {}), X.substitute(y, e, {}), sa, sb))
+                return ('cs', c, self.go(S.assume(c, True, F), x, y, sa, sb), self.go(S.assume(c, False, F), x, y, sa, sb))
+        return None
 
     def settled(self, F, x, y):
         """a 0/1 term inside the two states that the facts decide"""
@@ -281,7 +323,7 @@ def prove_frame(A, B, f, g, seconds=4, wide=(0, 1), dbg=False):
                     if e.args[0] == 'depth':
                         K = max(K, (e.args[1] + 15) & ~15)
                     elif widen(lay, P.new) == lay:
-                        raise Fail('slots of different sizes')
+                        raise Fail('no layout')
                     lay = widen(lay, P.new)
             raise Fail('no layout')
         except Fail as e:

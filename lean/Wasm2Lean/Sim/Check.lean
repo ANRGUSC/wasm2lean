@@ -56,10 +56,27 @@ def viaLt (u : Tm) (b : Bool) (t : Tm) : Option Bool :=
     else none
   | _, _ => none
 
+/-- two tests for equality with zero whose sides differ by a constant, or add up to one -/
+def viaEq (u : Tm) (b : Bool) (t : Tm) : Option Bool :=
+  match u, t with
+  | .node (.rel w .eq) _ y k _, .node (.rel w' .eq) _ a c _ =>
+    bif decide (w' = w) && decide (num w k = some 0) && decide (num w c = some 0) then
+      match (match num w (mkSub w y a) with
+        | some d => some d
+        | none => num w (mkAdd w y a)) with
+      | some d =>
+        let z := Nat.beq (d % 2 ^ wb w) 0
+        bif b || z then some (b && z) else none
+      | none => none
+    else none
+  | _, _ => none
+
 def via (u : Tm) (b : Bool) (t : Tm) : Option Bool :=
   match viaInb u b t with
   | some r => some r
-  | none => viaLt u b t
+  | none => match viaEq u b t with
+    | some r => some r
+    | none => viaLt u b t
 
 def look (F : Facts) (t : Tm) : Option Bool :=
   match F with
@@ -290,6 +307,76 @@ theorem viaLt_sound {u t : Tm} {b r : Bool} (hu : (eval I ρ u).tb = b) (h : via
       · contradiction
   · contradiction
 
+theorem viaEq_sound {u t : Tm} {b r : Bool} (hu : (eval I ρ u).tb = b) (h : viaEq u b t = some r) :
+    (eval I ρ t).tb = r := by
+  unfold viaEq at h
+  split at h
+  · rename_i w n y k z w' n' a c z'
+    revert h
+    cases hb : (decide (w' = w) && decide (num w k = some 0) && decide (num w c = some 0)) with
+    | false => intro h; simp at h
+    | true =>
+      intro h
+      simp only [Bool.cond_true] at h
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hb
+      obtain ⟨⟨h1, h2⟩, h3⟩ := hb
+      subst h1
+      simp only [eval, evalNode, tb_b, relT_eq, num_sound I ρ h2, num_sound I ρ h3, D.bv_ofBv] at hu ⊢
+      split at h
+      · rename_i d hd
+        have key : ((eval I ρ a).bv w' == 0#_) = ((eval I ρ y).bv w' == BitVec.ofNat _ d) := by
+          split at hd
+          · rename_i d' hs
+            cases hd
+            have := congrArg (D.bv w') (num_sound I ρ hs)
+            rw [eval_mkSub, D.bv_ofBv, D.bv_ofBv] at this
+            rw [← this]
+            apply Bool.eq_iff_iff.mpr
+            simp only [beq_iff_eq]
+            constructor
+            · intro e; rw [e, BitVec.sub_zero]
+            · intro e
+              have := congrArg (· - (eval I ρ y).bv w') e
+              simp only [BitVec.sub_self, BitVec.sub_eq_add_neg] at this
+              rw [BitVec.add_assoc, BitVec.add_comm (-(eval I ρ a).bv w'), ← BitVec.add_assoc, BitVec.add_right_neg, BitVec.zero_add] at this
+              have := congrArg (- ·) this
+              simpa using this.symm
+          · have := congrArg (D.bv w') (num_sound I ρ hd)
+            rw [eval_mkAdd, D.bv_ofBv, D.bv_ofBv] at this
+            rw [← this]
+            apply Bool.eq_iff_iff.mpr
+            simp only [beq_iff_eq]
+            constructor
+            · intro e; rw [e, BitVec.add_zero]
+            · intro e
+              have := congrArg (· - (eval I ρ y).bv w') e
+              simp only [BitVec.sub_self, BitVec.add_comm ((eval I ρ y).bv w'), BitVec.add_sub_cancel] at this
+              exact this.symm
+        show ((eval I ρ a).bv w' == 0#_) = r
+        rw [key]
+        have hz : (BitVec.ofNat (wb w') d == 0#(wb w')) = Nat.beq (d % 2 ^ wb w') 0 := by
+          apply Bool.eq_iff_iff.mpr
+          rw [beq_iff_eq, Nat.beq_eq, ← BitVec.toNat_inj]
+          simp
+        cases b with
+        | true =>
+          simp only [Bool.true_or, Bool.true_and, Bool.cond_true, Option.some.injEq] at h
+          have e := eq_of_beq hu
+          rw [e, ← h, ← hz]
+          show ((0#(wb w')) == _) = _
+          exact Bool.eq_iff_iff.mpr (by simp only [beq_iff_eq]; exact eq_comm)
+        | false =>
+          simp only [Bool.false_or, Bool.false_and] at h
+          cases hd0 : Nat.beq (d % 2 ^ wb w') 0 with
+          | false => rw [hd0] at h; simp at h
+          | true =>
+            rw [hd0] at h hz
+            simp only [Bool.cond_true, Option.some.injEq] at h
+            subst h
+            rw [eq_of_beq hz]; exact hu
+      · contradiction
+  · contradiction
+
 theorem via_sound {u t : Tm} {b r : Bool} (hu : (eval I ρ u).tb = b) (h : via u b t = some r) :
     (eval I ρ t).tb = r := by
   unfold via at h
@@ -297,7 +384,11 @@ theorem via_sound {u t : Tm} {b r : Bool} (hu : (eval I ρ u).tb = b) (h : via u
   · rename_i r' hr
     cases h
     exact viaInb_sound I ρ hu hr
-  · exact viaLt_sound I ρ hu h
+  · split at h
+    · rename_i r' hr
+      cases h
+      exact viaEq_sound I ρ hu hr
+    · exact viaLt_sound I ρ hu h
 
 theorem look_sound : ∀ {F : Facts} {t : Tm} {r : Bool}, Holds I ρ F → look F t = some r → (eval I ρ t).tb = r
   | [], _, _, _, h => by simp [look] at h

@@ -202,10 +202,95 @@ theorem putAt_sound {op : StoreOp} {off : Nat} {a v : Tm} (hv : tyOf (eval I ρ 
           · contradiction
     · contradiction
 
+/-- does the range `b+n` (length `m`) lie inside `a+off` (length `sz`), whatever the variables are? -/
+def covers (a : Tm) (off sz : Nat) (b : Tm) (n m : Nat) : Bool :=
+  (Tm.beq a b && Nat.ble off n && Nat.ble (n + m) (off + sz)) ||
+  match num .w32 a, num .w32 b with
+  | some x, some y => Nat.blt x (2 ^ 32) && Nat.blt y (2 ^ 32) && Nat.ble (x + off) (y + n) && Nat.ble (y + n + m) (x + off + sz)
+  | _, _ => false
+
+theorem covers_sound {a b : Tm} {off sz n m : Nat} (h : covers a off sz b n m = true) :
+    adr I ρ a + off ≤ adr I ρ b + n ∧ adr I ρ b + n + m ≤ adr I ρ a + off + sz := by
+  simp only [covers, Bool.or_eq_true] at h
+  rcases h with h | h
+  · simp only [Bool.and_eq_true] at h
+    obtain ⟨⟨h1, h2⟩, h3⟩ := h
+    have h1 := Tm.eq_of_beq h1
+    have h2 := Nat.le_of_ble_eq_true h2
+    have h3 := Nat.le_of_ble_eq_true h3
+    subst h1; omega
+  · split at h
+    · rename_i x y hx hy
+      simp only [Bool.and_eq_true] at h
+      obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
+      have h1 : x < 2 ^ 32 := Nat.le_of_ble_eq_true h1
+      have h2 : y < 2 ^ 32 := Nat.le_of_ble_eq_true h2
+      have h3 := Nat.le_of_ble_eq_true h3
+      have h4 := Nat.le_of_ble_eq_true h4
+      have e1 : adr I ρ a = x := by
+        rw [adr, num_sound I ρ hx, D.bv_ofBv, BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt h1
+      have e2 : adr I ρ b = y := by
+        rw [adr, num_sound I ρ hy, D.bv_ofBv, BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt h2
+      omega
+    · contradiction
+
+/-- the memory without the stores that a store of `sz` bytes at `a + off` covers -/
+def dropC (a : Tm) (off sz : Nat) : Tm → Tm
+  | .node (.sto op) n f b u =>
+    bif covers a off sz b n (ssz op) then dropC a off sz f else .node (.sto op) n (dropC a off sz f) b u
+  | t => t
+
+theorem bytes_eq {m m' : Mem} (h : m.size = m'.size) (h' : m.maxPages = m'.maxPages) {ea n : Nat}
+    (hb : ∀ j, j < ea ∨ ea + n ≤ j → m.byte j = m'.byte j) {op : StoreOp} {v : Value} (hn : ssz op = n) (hv : tyOf v = sty op) :
+    wr op m ea v = wr op m' ea v := by
+  apply Mem.ext_of_bytes (by rw [size_wr, size_wr, h]) (by rw [maxPages_wr, maxPages_wr, h'])
+  intro j hj
+  rw [size_wr] at hj
+  rcases wr_form op v with ⟨x, hx⟩ | ⟨hn, _⟩
+  · rw [hx, hx, Mem.byte_writeN, Mem.byte_writeN]
+    by_cases hr : ea ≤ j ∧ j < ea + ssz op ∧ j < m.size
+    · rw [if_pos hr, if_pos (by omega)]
+    · rw [if_neg hr, if_neg (by omega)]
+      exact hb j (by omega)
+  · exact absurd hv hn
+
+theorem dropC_sound (a : Tm) (off sz : Nat) : ∀ f : Tm,
+    (eval I ρ (dropC a off sz f)).mem.size = (eval I ρ f).mem.size ∧
+    (eval I ρ (dropC a off sz f)).mem.maxPages = (eval I ρ f).mem.maxPages ∧
+    ∀ j, j < adr I ρ a + off ∨ adr I ρ a + off + sz ≤ j →
+      (eval I ρ (dropC a off sz f)).mem.byte j = (eval I ρ f).mem.byte j
+  | .leaf _ _ => ⟨rfl, rfl, fun _ _ => rfl⟩
+  | .node h n f b u => by
+    cases h
+    case sto op =>
+      obtain ⟨h1, h2, h3⟩ := dropC_sound a off sz f
+      have e : eval I ρ (.node (.sto op) n f b u) =
+          .m (wr op (eval I ρ f).mem (adr I ρ b + n) (eval I ρ u).val) := rfl
+      have e' : eval I ρ (.node (.sto op) n (dropC a off sz f) b u) =
+          .m (wr op (eval I ρ (dropC a off sz f)).mem (adr I ρ b + n) (eval I ρ u).val) := rfl
+      simp only [dropC]
+      cases hc : covers a off sz b n (ssz op) with
+      | true =>
+        obtain ⟨c1, c2⟩ := covers_sound I ρ hc
+        simp only [Bool.cond_true]
+        rw [e, mem_m, size_wr, maxPages_wr]
+        refine ⟨h1, h2, fun j hj => ?_⟩
+        rw [byte_wr _ _ _ _ _ (by omega)]
+        exact h3 j hj
+      | false =>
+        simp only [Bool.cond_false]
+        rw [e, e', mem_m, mem_m, size_wr, maxPages_wr, size_wr, maxPages_wr]
+        refine ⟨h1, h2, fun j hj => ?_⟩
+        rcases wr_form op (eval I ρ u).val with ⟨x, hx⟩ | ⟨_, hx⟩
+        · rw [hx, hx, Mem.byte_writeN, Mem.byte_writeN, h1, h3 j hj]
+        · rw [hx, hx]; exact h3 j hj
+    all_goals exact ⟨rfl, rfl, fun _ _ => rfl⟩
+
+/-- store into the frame; stores that are covered go -/
 def put (op : StoreOp) (off : Nat) (a v f : Tm) : Tm :=
   match putAt op (place a off).2 (place a off).1 v f with
   | some r => r
-  | none => mkSto op off f a v
+  | none => mkSto op off (dropC (place a off).1 (place a off).2 (ssz op) f) a v
 
 theorem put_sound {op : StoreOp} {off : Nat} {a v f : Tm} (hv : tyOf (eval I ρ v).val = sty op) :
     eval I ρ (put op off a v f) = .m (wr op (eval I ρ f).mem (adr I ρ a + off) (eval I ρ v).val) := by
@@ -214,7 +299,10 @@ theorem put_sound {op : StoreOp} {off : Nat} {a v f : Tm} (hv : tyOf (eval I ρ 
   · rename_i r hr
     rw [putAt_sound I ρ hv hr]
     simp only [adr, place_sound]
-  · rw [eval_mkSto]; rfl
+  · rw [eval_mkSto]
+    obtain ⟨h1, h2, h3⟩ := dropC_sound I ρ (place a off).1 (place a off).2 (ssz op) f
+    have hp := place_sound I ρ a off
+    exact congrArg D.m (bytes_eq h1 h2 (fun j hj => h3 j (by unfold adr; rw [hp]; exact hj)) rfl hv)
 
 /-- the frame at entry: each slot holds what the memory has there -/
 def layS (a : Tm) : List (StoreOp × Nat) → Tm

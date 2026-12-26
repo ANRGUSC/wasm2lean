@@ -260,7 +260,7 @@ def step(m, priv, s):
         wd, op, b, a = i[1], i[2], stk[0], stk[1]
         r = k((t.binop(wd, op, a, b),) + stk[2:])
         if op == 'divS':
-            r = ('fork', t.node(('ovf', wd), 0, a, b), trap, r)
+            r = ('fork', t.ovf(wd, a, b), trap, r)
         if op[:3] in ('div', 'rem'):
             r = ('fork', t.Not(t.eqz(wd, b)), r, trap)
         return r
@@ -294,6 +294,13 @@ def via_inb(u, b, x):
             c, c2 = t.num('w32', a), t.num('w32', a2)
             if c is not None and c2 is not None and b and c2 + k2 <= c + k:
                 return True
+    if u.h == x.h and u.h[0] == 'rel' and u.h[2] == 'eq' and u.kids[1] is x.kids[1] and t.num(u.h[1], u.kids[1]) == 0:
+        w = u.h[1]
+        d = t.num(w, t.sub(w, u.kids[0], x.kids[0]))
+        if d is None:
+            d = t.num(w, t.add(w, u.kids[0], x.kids[0]))
+        if d is not None and (b or d == 0):
+            return b and d == 0
     if not b and u.h[0] == 'rel' and u.h[2] == 'ltU' and x.h == ('rel', u.h[1], 'eq') and t.num(u.h[1], x.kids[1]) == 0:
         w, k = u.h[1], t.num(u.h[1], u.kids[1])
         if k is not None:

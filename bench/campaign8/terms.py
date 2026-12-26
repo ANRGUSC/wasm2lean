@@ -53,6 +53,7 @@ def reset():
     cmp.cache_clear()
     tops.cache_clear()
     truths.cache_clear()
+    choices.cache_clear()
 
 
 def _mk(h, n, kids):
@@ -285,7 +286,13 @@ def eqz(w, t):
     if t.h == ('bin', w, 'shrU'):
         k = num(w, t.kids[1])
         if k is not None and k < BITS[w]:
-            return lt(w, 'ltU', t.kids[0], cst(w, 1 << k))
+            return node(('rel', w, 'ltU'), 0, t.kids[0], cst(w, 1 << k))
+    if t.h == ('bin', w, 'divU'):
+        k = num(w, t.kids[1])
+        if k is not None and 0 < k < 1 << BITS[w]:
+            return node(('rel', w, 'ltU'), 0, t.kids[0], t.kids[1])
+    if t.h == ('sum', w):
+        return zero(w, plain_eq(w, t))
     return zero(w, t)
 
 
@@ -348,6 +355,12 @@ def signed(w, x):
 
 
 def lt(w, op, a, b):
+    if op == 'ltS':
+        u, v = ubd(w, a), ubd(w, b)
+        if u is not None and v is not None and u < 1 << (BITS[w] - 1) and v < 1 << (BITS[w] - 1):
+            op = 'ltU'
+            if num(w, b) == 0:
+                return cst('w32', 0)
     x, y = num(w, a), num(w, b)
     if x is not None and y is not None:
         return cst('w32', int(x < y if op == 'ltU' else signed(w, x) < signed(w, y)))
@@ -420,6 +433,43 @@ def fold(w, op, x, y):
     return x >> s | x << (n - s) if s else x
 
 
+def signed_of(w, x, k):
+    """is `x` a load of `k` bits that is extended to width `w`?"""
+    return x.h[0] == 'ld' and x.h[1][:3] == WTY[w] and x.h[1][-1] in 'su' and 8 * lsz(x.h[1]) == k
+
+
+def unsigned(x):
+    return node(('ld', x.h[1][:-1] + 'u'), x.n, *x.kids[:2])
+
+
+def plain_eq(w, t):
+    """`t` = 0 for a difference of loads with a sign: the same without the sign"""
+    if t.h != ('sum', w) or t.kids[0].h[0] != 'ld' or t.kids[0].h[1][-1] != 's' or t.kids[0].h[1][:3] != WTY[w]:
+        return t
+    x, r, M = t.kids[0], t.kids[1], 1 << BITS[w]
+    k = 8 * lsz(x.h[1])
+    if t.n not in (1, M - 1):
+        return t
+    c = num(w, r)
+    if c is not None:
+        v = (M - c) % M if t.n == 1 else c % M
+        y = v % (1 << k)
+        return node(t.h, 1, unsigned(x), cst(w, M - y)) if v == (y if y < 1 << (k - 1) else y + M - (1 << k)) else t
+    if r.h == ('sum', w) and r.n == (M - t.n) % M and num(w, r.kids[1]) == 0 and r.kids[0].h == x.h:
+        return node(t.h, t.n, unsigned(x), node(r.h, r.n, unsigned(r.kids[0]), r.kids[1]))
+    return t
+
+
+def ovf(w, a, b):
+    """does the signed division overflow? never by a constant other than -1"""
+    c = num(w, b)
+    return cst('w32', 0) if c is not None and c % (1 << BITS[w]) != (1 << BITS[w]) - 1 else node(('ovf', w), 0, a, b)
+
+
+def log2(n):
+    return n.bit_length() - 1 if n > 0 and n & (n - 1) == 0 else None
+
+
 def binop(w, op, a, b):
     if op == 'add':
         return add(w, a, b)
@@ -431,6 +481,8 @@ def binop(w, op, a, b):
             return cst(w, fold(w, op, x, y))
         if op in ('divU', 'remU') and 0 < y < 1 << BITS[w] and x < 1 << BITS[w]:
             return cst(w, x // y if op == 'divU' else x % y)
+        if op in ('divS', 'remS') and 0 < y < 1 << (BITS[w] - 1) and x < 1 << (BITS[w] - 1):
+            return cst(w, x // y if op == 'divS' else x % y)
         return node(('bin', w, op), 0, a, b)
     if op in ('and', 'or', 'xor', 'mul'):
         if x is not None or (y is None and cmp(a, b) == 2):
@@ -469,6 +521,14 @@ def binop(w, op, a, b):
         return guard(w, a)
     elif op == 'shl' and y is not None and y < BITS[w]:
         return scale(w, 1 << y, a)
+    elif op == 'shrS' and a.h == ('sum', w) and y and a.n == 1 << y and num(w, a.kids[1]) == 0 and \
+            signed_of(w, a.kids[0], BITS[w] - y):
+        x = a.kids[0]
+        return node(('ld', x.h[1][:-1] + 's'), x.n, *x.kids[:2])
+    elif op in ('divU', 'remU') and y is not None and y < 1 << BITS[w] and log2(y) is not None:
+        return binop(w, 'shrU', a, cst(w, log2(y))) if op == 'divU' else binop(w, 'and', a, cst(w, y - 1))
+    elif op in ('remU', 'remS') and y is not None and 0 < y < 1 << (BITS[w] - 1):
+        return sub(w, a, scale(w, y, binop(w, 'div' + op[-1], a, b)))
     elif w == 'w32' and op == 'shrU' and y == 31:
         return rel(w, 'ltS', a, cst(w, 0))
     return node(('bin', w, op), 0, a, b)
@@ -696,6 +756,8 @@ def mk(h, n, a, b, c):
         return msz(a)
     if k == 'grok':
         return grok(a, b)
+    if k == 'ovf':
+        return ovf(h[1], a, b)
     if k == 'sep':
         return sep(a, b, n, c)
     return node(h, n, a, b, c)
@@ -748,6 +810,15 @@ def tops(x):
     for k in x.kids:
         r += tops(k)
     return tuple(dict.fromkeys(r))
+
+
+@lru_cache(maxsize=None)
+def choices(x):
+    """the conditions of the selections inside `x`, inner ones first"""
+    r = ()
+    for k in x.kids:
+        r += choices(k)
+    return tuple(dict.fromkeys(r + ((x.kids[0],) if x.h == ('sel',) else ())))
 
 
 @lru_cache(maxsize=None)

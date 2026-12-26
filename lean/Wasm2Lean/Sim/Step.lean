@@ -288,7 +288,7 @@ def binS (x : Ctx) (wd : Width) (op : IBinOp) (a b : Tm) (stk ls : List Tm) (mem
   let r := x.k (mkBin wd op a b :: stk) ls mem gs w
   match op with
   | .divU | .remU | .remS => .fork (mkNot (mkEqz wd b)) r (.trap mem gs w)
-  | .divS => .fork (mkNot (mkEqz wd b)) (.fork (.node (.ovf wd) 0 a b .nil) (.trap mem gs w) r) (.trap mem gs w)
+  | .divS => .fork (mkNot (mkEqz wd b)) (.fork (mkOvf wd a b) (.trap mem gs w) r) (.trap mem gs w)
   | _ => r
 
 /-- one instruction that is neither structured nor a call -/
@@ -571,8 +571,8 @@ theorem binS_sound (x : Ctx) (wd : Width) (op : IBinOp) (a b : Tm) (stk ls : Lis
     simp only [vl, eval_mkBin]
   rw [hv] at key
   have hz := tb_not_eqz I ρ wd b
-  have ho : (eval I ρ (.node (.ovf wd) 0 a b .nil)).tb = ovfT wd ((eval I ρ a).bv wd) ((eval I ρ b).bv wd) := by
-    simp only [eval, evalNode, tb_b]
+  have ho : (eval I ρ (mkOvf wd a b)).tb = ovfT wd ((eval I ρ a).bv wd) ((eval I ρ b).bv wd) := by
+    rw [eval_mkOvf, tb_b]
   unfold binS
   cases wd <;> cases op <;> simp only [I32.binopK, I64.binopK] <;>
     simp only [binT, I32.binopK, I64.binopK, id, D.ofBv, D.val, ovfT] at key ho <;>

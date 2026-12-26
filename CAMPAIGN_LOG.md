@@ -1360,3 +1360,19 @@ and marks partial coverage explicitly.
   `switch_dense` pairs whose tables are at different addresses; one pair took 8.5 minutes,
   and errors inside the nested tactic blocks were turned into `sorry` rather than failures
   (caught by counting error messages). Dropped before a full run; those 16 pairs stay open.
+
+## Issue #6 and the WASI host (December 26)
+
+- **Second model instead of a changed one.** `WasiFull` adds the 12 missing functions,
+  links, times and access modes on top of `Wasi`. `Wasi.lean` is untouched because the `cat`
+  proof names it and takes hours to check. `WasiFull.invoke_base` proves that the second
+  model with `rich` off runs every program of the first identically, whatever the outcome.
+- **The mutation test of the trap regression was broken** and nobody saw it, since CI did not
+  run it: `Spec.lean` imports `SoundnessLink.lean`, whose proofs fail on 5 of the 13 wrong
+  semantics. The mutants are now built from a copy without those proofs, and CI runs them.
+- **What a random test found** that the official suite does not: the order of errors in
+  `path_link` and `path_rename` when a path ends with a slash. `bench/wasi_fuzz.py` counts
+  only calls on which both runtimes agree.
+- **Node 22 can hang.** `path_filestat_set_times` with a time asked to be both the argument
+  and now returns `EINVAL` with a lock held; the next call on that directory never returns.
+- Not done: see the end of `docs/WASI_SEMANTICS.md`.

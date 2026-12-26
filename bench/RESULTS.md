@@ -1400,7 +1400,8 @@ held-out entries and step coverage before combining the results.
   `fd_filestat_set_times`, `fd_renumber`, `path_filestat_set_times`,
   `path_link`, `path_readlink`, `path_symlink`, `poll_oneoff`, `proc_raise`
   and the four `sock_*` functions. There is one preopened directory. Symbolic
-  links, rights and timestamps are outside the model.
+  links, rights and timestamps are outside the model. (Added later, in a second model:
+  see [the WASI host](#the-wasi-host-in-one-place-issue-6).)
 - Four held-out `c_stat` cases disagree on directory size. The model assigns
   zero and the reference hosts expose their filesystem value. In the official
   WASI tests, 20 of 72 programs call an unmodeled function and 12 encounter
@@ -1451,3 +1452,54 @@ held-out entries and step coverage before combining the results.
 - No PyPI package or published Lean build cache is available. The CLI is
   the supported interface. Python internals can change. Routine CI runs the
   fast subset. The long benchmarks require an explicit run.
+
+## The WASI host in one place (issue #6)
+
+[docs/WASI_SEMANTICS.md](../docs/WASI_SEMANTICS.md) states what the host means and what
+is not modelled. `WasiFull.host` covers all 46 functions of preview 1 and is built on
+`Wasi.host`, which stays as it was. These runs compare programs with Node 22 and
+wasmtime 45. They are tests, not proofs.
+
+| Measure | `Wasi.host` | `WasiFull.host` |
+|---|---:|---:|
+| Official WASI suite, agrees with both runtimes (the runtimes agree with each other on 59) | 50 / 72 | 59 / 72 |
+| Official WASI suite, the test's own expectation (Node 59, wasmtime 71) | 51 / 72 | 71 / 72 |
+| WASI development set, programs run, not lifted again | 292 / 292 | 292 / 292 |
+| Rust WASI development set, the same (the missing case reaches the limit of 120 s) | 407 / 408 | 407 / 408 |
+| Linked programs, development set, agree with both runtimes | not run | 261 / 261 |
+| Random file-system programs: calls on which Node and wasmtime agree and the model does not | not run | 0 of 244,138 (9,000 programs, new seeds) |
+
+The official suite is not an unseen set: both models were improved against it. The
+held-out sets were not run for this change.
+
+On the linked programs, 258 of the 261 also have complete certificates. The other three are
+runs of `global_chain`, where one instance imports a global under two names. This is the known
+gap and has nothing to do with the host.
+
+**Official core suite** on the same revision: 54,198 of 65,529 commands pass in each
+interpreter, 59,668 on the linking semantics, 0 fail in all three. The issue asked for 27,177.
+Skipped commands, by reason:
+
+| Reason | Each interpreter | Linking semantics |
+|---|---:|---:|
+| depends on a module that was skipped | 5,487 | 189 |
+| module that imports from another instance | 161 | 0 |
+| memory64 | 1,996 | 1,996 |
+| text format only | 1,284 | 1,284 |
+| several memories | 891 | 891 |
+| garbage collection | 778 | 778 |
+| typed function references | 445 | 445 |
+| exceptions | 103 | 103 |
+| other features out of scope | 174 | 174 |
+| instruction without semantics | 11 | 0 |
+| refused by the decoder | 1 | 1 |
+| **Total** | **11,331** | **5,861** |
+
+**Trap regression.** `trap-store` has 28 cases and 165 steps. The WASI cases run on both models, except one that calls `poll_oneoff`. The mutation
+test had stopped working: 5 of its 13 wrong semantics no longer compiled, because the proofs
+about linking break on them, and it was not part of CI. It now has 16, all of them build, and
+the regression notices all 16. Both run on every push.
+
+Development runs: [tracks](https://github.com/ANRGUSC/wasm2lean/actions/runs/51873479969),
+[random programs](https://github.com/ANRGUSC/wasm2lean/actions/runs/51876793132),
+[the subset that CI repeats](https://github.com/ANRGUSC/wasm2lean/actions/runs/51875011595).

@@ -7,6 +7,7 @@
 -/
 import Wasm2Lean.Contract.Arith
 import Wasm2Lean.Contract.Fast
+import Wasm2Lean.Contract.Enum
 import Lean
 open Lean Meta Elab
 namespace Wasm2Lean.Contract
@@ -614,13 +615,18 @@ partial def evalN (fuel : Nat) (e : Expr) : MetaM Expr := do
   | (``HAnd.hAnd, #[t, u, v, i, a, b]) => return mkApp6 e.getAppFn t u v i (← go a) (← go b)
   | (``HXor.hXor, #[t, u, v, i, a, b]) => return mkApp6 e.getAppFn t u v i (← go a) (← go b)
   | (``BitVec.toNat, #[_, v]) => bvN (fuel-1) v
-  | (``ite, _) | (``HPow.hPow, _) => return e
+  | (``HPow.hPow, #[_, _, _, _, a, b]) =>
+    match lit? a, lit? b with
+    | some a, some b => if a.log2 * b ≤ 512 then return mkNatLit (a ^ b) else return e
+    | _, _ => return e
+  | (``ite, _) => return e
   | (n, args) =>
-    if n == Name.anonymous then return e
+    if n == Name.anonymous || n.getRoot == `Wasm2Lean || n.getRoot == `Int || n.getRoot == `BitVec then return e
     let args ← args.mapM fun a => do
-      if a.isApp && (a.getAppFn.isConst) then
+      if a.isApp && (a.getAppFn.isConst) && (lit? a).isNone then
         let t ← inferType a
         if t.isAppOf ``List || t.isConstOf ``Bs then return ← kwhnf a
+        if t.isConstOf ``Nat && a.hasFVar then return ← go a
       return a
     let e' := mkAppN e.getAppFn args
     match ← unfoldDefinition? e' with
@@ -639,7 +645,20 @@ partial def bvN (fuel : Nat) (v : Expr) : MetaM Expr := do
     | some a => return mkNatLit (a % 2 ^ n)
     | none => mkAppM ``HMod.hMod #[← evalN fuel a, mkNatLit (2 ^ n)]
   | (``OfNat.ofNat, #[_, a, _]) => return (lit? a).elim dflt mkNatLit
-  | _ => return dflt
+  | (``ite, _) => return mkApp2 (mkConst ``BitVec.toNat) wE (← bvE (fuel-1) v)
+  | (n, _) =>
+    if v.isHeadBetaTarget then return ← bvN (fuel-1) v.headBeta
+    if n == Name.anonymous || n.getRoot == `Wasm2Lean || n.getRoot == `BitVec then return dflt
+    match ← unfoldDefinition? v with
+    | some v' => if v'.isAppOf ``BitVec.ofNat || v'.isHeadBetaTarget || v'.isAppOf ``ite then bvN (fuel-1) v'.headBeta else return dflt
+    | none => return dflt
+/-- a word with the numbers in it computed -/
+partial def bvE (fuel : Nat) (v : Expr) : MetaM Expr := do
+  if fuel == 0 then return v
+  match v.getAppFnArgs with
+  | (``BitVec.ofNat, #[w, a]) => if (lit? a).isSome then return v else return mkApp2 (mkConst ``BitVec.ofNat) w (← evalN fuel a)
+  | (``ite, #[t, p, i, a, b]) => return mkAppN v.getAppFn #[t, p, i, ← bvE (fuel-1) a, ← bvE (fuel-1) b]
+  | _ => if v.isHeadBetaTarget then bvE (fuel-1) v.headBeta else return v
 end
 
 /-- the literal of a sum of literals -/
@@ -701,10 +720,48 @@ partial def arithG (J : Job) (g : MVarId) (depth : Nat) : MetaM Bool := g.withCo
   if t1 - t0 > 200 then J.log m!"slow {t1-t0} ms {r}: ⊢ {ty}"
   return r
 where
+  /-- a goal about a few bytes and nothing else: all values -/
+  enumGoal (J : Job) (g1 : MVarId) (n m : Nat) : MetaM Bool := do
+    let st ← saveState
+    try
+      let (fv, g) ← g1.withContext do
+        let ds := (← getLCtx).foldl (init := #[]) fun a d => if d.isImplementationDetail then a else a.push d.fvarId
+        g1.revert (ds.extract n (n + m))
+      let ys := fv.extract 0 0 ++ (← g.withContext do return (← getLCtx).foldl (init := #[]) fun a d => if d.isImplementationDetail then a else a.push d.fvarId)
+      let ok ← g.withContext do
+        for y in ys do unless (← inferType (.fvar y)) == b8T do return false
+        return ys.size ≤ 4 && ys.size > 0
+      unless ok do st.restore; return false
+      g.withContext do
+      ysRef.set (ys.map .fvar)
+      let mut s : SimpTheorems := {}
+      for n in normLemmas ++ #[``ite_toNat, ``BitVec.toNat_ofNat] do s ← s.addConst n
+      let c ← Simp.mkContext (config := { failIfUnchanged := false, maxSteps := 2000000 }) (simpTheorems := #[s]) (congrTheorems := ← getSimpCongrTheorems)
+      let (r, _) ← inSimp <| simpTarget g c #[← enumSimprocs]
+      let some g := r | J.log m!"enum: closed by simp"; return true
+      let P ← instantiateMVars (← g.getType)
+      if let some pf ← enumProp (ys.map .fvar) P (fun m => J.log m) then
+        let _ ← g.withContext <| J.log m!"enum {P}"
+        let aux ← mkAuxTheorem (← g.getType) pf (zetaDelta := true)
+        g.assign aux; return true
+      st.restore; return false
+    catch e => J.log m!"enum: {e.toMessageData}"; st.restore; return false
   /-- The goal with new names for the inputs in it, and with the hypotheses about these inputs alone.
       Such a goal comes back for other positions of the same bytes, so its proof is kept. -/
   general (J : Job) (g : MVarId) (ty : Expr) (depth : Nat) : MetaM (Option Bool) := g.withContext do
     unless ty.hasFVar do return none
+    -- words by their numbers
+    if let some (t, a, b) := ty.eq? then
+      if let (``BitVec, #[w]) := t.getAppFnArgs then
+        let st ← saveState
+        let p ← (do try some <$> mkEq (foldLits (← bvN 200 (foldLits a))) (foldLits (← bvN 200 (foldLits b))) catch e => J.log m!"numbers: {e.toMessageData}"; pure none)
+        let some p := p | return none
+        let m ← mkFreshExprSyntheticOpaqueMVar p
+        let q := mkApp3 (mkConst ``Eq [1]) (mkConst ``Nat) (mkApp2 (mkConst ``BitVec.toNat) w a) (mkApp2 (mkConst ``BitVec.toNat) w b)
+        if (← general J m.mvarId! p depth) == some true then
+          g.assign (mkApp4 (mkConst ``bv_eq) w a b (← mkExpectedTypeHint (← instantiateMVars m) q))
+          return some true
+        st.restore; return none
     let st ← saveState
     let ty' ← (do
       try match ty.eq? with
@@ -757,10 +814,12 @@ where
     let r ← (do try (do
       let (_, g1) ← m.mvarId!.introN (as.size + hs.size) ((as.map fun _ => `y).toList ++ (hs.map fun d => if d.userName.eraseMacroScopes == `hpc then `hpc else `h).toList)
       if ← tryTac g1 (← `(tactic| first | omega | bv_omega)) then return true
+      if ← enumGoal J g1 as.size hs.size then return true
       g1.withContext <| arithG' J g1 0)
       catch e => J.log m!"general: {e.toMessageData}"; return false)
     if r then
       let pf ← instantiateMVars m
+      if pf.hasMVar then J.log m!"general: open parts {pf}"
       unless pf.hasMVar do
         J.gen.modify fun c => c.insert S (some pf)
         g.assign (mkAppN (mkAppN pf as) (hs.map (·.toExpr)))

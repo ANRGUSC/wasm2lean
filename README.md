@@ -54,6 +54,8 @@ wasm2lean prove terminates --exports program.wasm -d bounds --report bounds.json
 | Can I compare two loops? | See the [frozen loop comparison results](bench/loop-frozen/README.md#automatic-proof-sweep). Compare the fuel assumptions, traps and final state in the exact theorem. |
 | Does a whole program implement its intended behavior? | This requires a separate theorem about the guest. The [Rust/WASI cat case study](docs/ADOPTION.md) proves this for one program: `cat` of uutils coreutils (Rust, one exact binary), run without arguments in the WASI model, writes exactly its input and returns normally, for every finite input and an explicit fuel bound. The Lean kernel and the independent checker Nanoda both accept [the whole proof](bench/evidence/campaign8-cat-whole-guest.json). |
 
+The [release notes](CHANGELOG.md) keep apart what is proved, proved under conditions and only tested, and the
+[evidence ledger](docs/EVIDENCE_0.3.md) names the theorem or run behind each claim and who checked it.
 See the [Campaign 3 ledger](bench/CAMPAIGN3.md) for repeated measurements
 and failures. For example, the WASI held-out replay reached 62/62 after
 the original 58/62 shown below. The [Campaign 7 ledger](bench/CAMPAIGN7.md)
@@ -118,7 +120,7 @@ the audit. A partial or skipped function in scope makes the command fail.
 
 Every push runs the fast subset in CI (`sh bench/ci.sh`, about 6 minutes with a warm build cache): library build,
 official spec suite in both interpreters, trap-state regression, negative controls and
-stress cases, and the tutorial.
+stress cases, the list of unsupported features, and the tutorial.
 
 To run the main benchmarks, install the compilers listed in [the log](CAMPAIGN_LOG.md) first.
 
@@ -362,6 +364,9 @@ every held-out run is appended to `bench/results/HELDOUT_TOUCHES.log`.
 
 ## Limits
 
+[docs/UNSUPPORTED.md](docs/UNSUPPORTED.md) is the complete list: every feature, WASI function and proof
+command with a limit, what the tool answers when it meets one, and for most of them the test that shows it. The main ones:
+
 - **Instructions.** i32/i64/f32/f64 with every numeric instruction and
   conversion, every fixed-width SIMD instruction, memory, control flow, calls, globals,
   `call_indirect`, `br_table`, multi-value, sign extension, saturating truncation,
@@ -372,9 +377,10 @@ every held-out run is appended to `bench/results/HELDOUT_TOUCHES.log`.
   `.unsupported`, and no automatic property is claimed for a function that contains one.
   Relaxed SIMD, threads and tail calls
   are decoded but have no semantics: a function that can reach one gets an
-  `.unsupported` leaf and is reported as partial. Exceptions and GC are not decoded.
+  `.unsupported` leaf and is reported as partial. Shared and 64-bit memories, instructions on a second memory,
+  exceptions, GC and typed function references are not decoded: the module is refused.
 - **Fuel.** Summaries are fuel-indexed. The prover derives bounds for eligible
-  loop-free functions. A termination argument for a loop still requires a
+  functions without loops or recursion. A termination argument for a loop still requires a
   separate proof (see `gcd_correct`).
 - **Host model.** Imports are an arbitrary `Host σ`, universally quantified in every
   lifting theorem. `Wasi.host`, which the command proofs name, covers 34 functions of WASI

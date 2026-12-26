@@ -7,6 +7,12 @@ on:
           Only check the export of this earlier run of this workflow with Nanoda
           (a run id). Its proof inputs must be byte-identical here. Empty: full replay.
         default: ''
+      release:
+        description: >-
+          Refuse to start unless the version and the reviewed statement are set for a
+          release, and end with the production preflight of tools/check_release.py
+        type: boolean
+        default: false
   push:
     # The proof receipt binds the exact commit, including CI-only fixes.
     branches: [campaign3/wasi-fidelity, campaign5/canonical-cat]
@@ -17,8 +23,28 @@ permissions:
   contents: read
   actions: read
 jobs:
+  release-ready:
+    # Four hours are too long to find out that a pin is missing.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        if: ${{ inputs.release }}
+        with:
+          persist-credentials: false
+      - name: The version and the reviewed statement are set
+        if: ${{ inputs.release }}
+        run: |
+          python3 - <<'PY'
+          from tools.check_release import prerequisites
+          from wasm2lean import __version__
+          missing = [x for x in prerequisites(__version__, None) if '--cat' not in x]
+          raise SystemExit('\n'.join(missing) or None)
+          PY
+
   build:
     if: ${{ !inputs.kernel_run }}
+    needs: release-ready
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -476,4 +502,49 @@ jobs:
             ${{ runner.temp }}/locale-candidate/candidate/CatCanonicalCat.lean
             ${{ runner.temp }}/locale-candidate/candidate/*.log
             ${{ runner.temp }}/locale-candidate/candidate/*.json
+          if-no-files-found: error
+
+  release-preflight:
+    # The production preflight of docs/RELEASE.md on the receipt that this run has just made.
+    if: ${{ !cancelled() && inputs.release && needs.locale-candidate.result == 'success' }}
+    needs: locale-candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: canonical-build
+          path: ${{ runner.temp }}/adoption-evidence
+      - uses: actions/download-artifact@v4
+        with:
+          name: locale-candidate-evidence
+          path: ${{ runner.temp }}/locale-candidate
+      - name: Check the package, a clean installation and the receipt
+        run: |
+          curl -fsSL --retry 5 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          python3 -m pip install -r tools/release-requirements.txt
+          python3 -m tools.check_release "$RUNNER_TEMP/production" \
+            --cat "$RUNNER_TEMP/adoption-evidence/rebuilt-exact-output.wasm" \
+            --cat-receipt "$RUNNER_TEMP/locale-candidate/candidate/final-receipt.json"
+          python3 - "$RUNNER_TEMP/production/checks.json" <<'PY'
+          import json, sys
+          checks = json.load(open(sys.argv[1]))
+          checks['guest']['nanoda'][0].pop('shards')
+          print('PREFLIGHT', json.dumps(checks))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: production-preflight
+          path: |
+            ${{ runner.temp }}/production/*.whl
+            ${{ runner.temp }}/production/*.tar.gz
+            ${{ runner.temp }}/production/*.json
           if-no-files-found: error

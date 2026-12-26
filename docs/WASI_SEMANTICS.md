@@ -31,7 +31,8 @@ and `w2llink` use `WasiFull.host`; `--base` selects `Wasi.host`.
 `WasiFull.host m nan strict rich` has two switches.
 
 - `strict`: a refused call (a pointer outside the memory, a value outside an enumeration)
-  traps, as in wasmtime. Otherwise it returns `EFAULT` or `EINVAL`, as in Node.
+  traps, as in wasmtime. Otherwise it returns `EFAULT` or `EINVAL`, as in Node. A pointer that
+  is not aligned is accepted under both settings; wasmtime traps on it.
 - `rich` (the default): there are symbolic and hard links, file times and access modes. Without it the 34 functions are those of `Wasi`, unchanged. This is a theorem:
   `WasiFull.hcall_base` for one call and `WasiFull.invoke_base` for a whole run, whatever its
   outcome. With it, the two models differ on programs that only use the 34 functions, in the
@@ -111,6 +112,10 @@ A call of a missing function has the outcome `unsupported`. It is never guessed.
 
 - Files live in memory. Growth beyond 16 MiB per file is `EFBIG`
   (`State.maxFileAllocationBytes`). There are no disk-full or permission errors.
+- File times are close to those of a real system, not equal: reading a file does not change its
+  access time, renaming does not change the change time of what is renamed, and a call that sets
+  times with `flags = 0` moves the change time (it does not under wasmtime). The random programs
+  below do not compare times.
 - One program runs at a time; no other process changes the files.
 - The snapshot follows symbolic links of the host, so a link in the directory given to
   `--dir` appears as what it points to.
@@ -147,6 +152,7 @@ column is `WasiFull.host`, and `Wasi.host` where it differs.
 | Case | Node 22 | wasmtime 45 | Here |
 |---|---|---|---|
 | Pointer outside the memory | `EFAULT` | trap | Node's; wasmtime's with `strict` |
+| Pointer that is not aligned to its type | accepted | trap | accepted, with `strict` too |
 | Clock id or `whence` outside the standard | `EINVAL` | trap | Node's; wasmtime's with `strict` |
 | `proc_exit` with a code of 126 or more | exits with it | an error of the runtime | exits with it |
 | Several buffers in one `fd_read` or `fd_write` | all of them | the first that is not empty | all of them |
@@ -160,10 +166,12 @@ column is `WasiFull.host`, and `Wasi.host` where it differs.
 | `path_rename` of `.` | `EINVAL` or `ENOENT` | `EBUSY` | wasmtime's |
 | Rights | enforced, can be given up | reported from the access mode; `fd_fdstat_set_rights` is `ENOTSUP` | wasmtime's |
 | Reading or writing a file not opened for it | `ENOTCAPABLE` | `EBADF` | wasmtime's; `Wasi`: allowed, like neither |
+| `path_open` with a sync flag (`DSYNC`, `RSYNC`, `SYNC`) | opens | `ENOTSUP` | Node's |
 | `fd_allocate` | allocates | `ENOTSUP` | Node's |
 | `proc_raise` | sends the signal (*source*) | `ENOTSUP` (*source*) | wasmtime's |
 | `sock_*` on something that is not a socket | `ENOTSUP` or `ENOTCAPABLE` | `ENOTSOCK` | wasmtime's |
 | `poll_oneoff` on a descriptor that is not open | one event | fails with `EBADF` | one event with the error `EBADF` |
+| `poll_oneoff` on a CPU-time clock | not checked | `EINVAL`, except for a single relative timer (*source*) | accepted, like the other clocks |
 | `poll_oneoff` on a file | fails with `EPERM` | ready, `nbytes` 1 | ready, `nbytes` is what is left |
 
 One call makes Node 22 hang: `path_filestat_set_times` with a time asked to be both the
@@ -214,7 +222,8 @@ the model has been improved against it since, so it is no longer an unseen set.
   functions of `Wasi`. A module that imports one of the 12 others is lifted and certified, but
   its frame contracts treat those calls as "anything". `WasiFull.Contract.hostOK` is the
   lemma that would lift this; `lift.py` does not use it yet.
-- `strict` follows wasmtime for refused calls, not for exit codes of 126 or more.
+- `strict` follows wasmtime for pointers out of bounds and values outside an enumeration, not for
+  unaligned pointers nor for exit codes of 126 or more.
 - The compiled reference definition (`--cps`) copies the memory at every store. The
   direct-style interpreter, proved equal to it, does not.
 

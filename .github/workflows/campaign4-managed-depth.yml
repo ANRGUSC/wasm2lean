@@ -32,10 +32,13 @@ jobs:
         with:
           python-version: '3.12'
       - name: Verify frozen cohort and registered planner
+        # CallDepth.lean is pinned as of campaign 6: the proof gained a case for vector and table
+        # instructions, and the check became stricter (table instructions are rejected). The planner,
+        # the cohort and the expected counts below are those registered in campaign 4.
         run: |
           echo "$COHORT_SHA256  bench/campaign3_frozen.json" | sha256sum --check
           echo "ca044430ccd0fdd5f8c08ea6d9103656824a562a0d6878ab787f57b34e1f8e98  wasm2lean/depth.py" | sha256sum --check
-          echo "23c429aed4d46bdcbbaf7107a7684bd4fb7ff7f31a1d1b61e8f4fba4f6ca8e65  lean/Wasm2Lean/CallDepth.lean" | sha256sum --check
+          echo "0058ec3a544409ca05deadad9da54b9b35c64d0abf54c483f43ff0c28b8117dd  lean/Wasm2Lean/CallDepth.lean" | sha256sum --check
           echo "621c93e6966779d272fe660b6fc45bde892193c467c8349aee6b7ec6b067dc4f  bench/campaign4_managed_depth.py" | sha256sum --check
       - name: Prepare pinned tools
         run: |

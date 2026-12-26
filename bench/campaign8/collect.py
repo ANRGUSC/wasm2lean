@@ -2,7 +2,7 @@
 """Recount a sweep.
 
     collect.py --logs LOG... --commit SHA --run URL --out bench/evidence/campaign8-dev.json
-    collect.py --check bench/evidence/campaign8-*.json
+    collect.py --check bench/evidence/campaign8-dev.json
 
 The first form reads the `W3ROW` lines of the job logs. Both forms take the denominators from the
 frozen reports, so a missing, repeated or unknown row is an error. The second form also compares

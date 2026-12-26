@@ -19,8 +19,10 @@ INPUTS = (
     'bench/nanoda.py',              # export_module writes the export
     'bench/ExportNamespaces.lean',
 )
-# Not an input: it hands the export over and checks what it receives, which every consumer
-# repeats with its own copy. The exporter it calls is listed above.
+# Not an input: it changes no proof. In the kernel job it starts the exporter (listed above)
+# and writes the manifest. The later jobs repeat the checks of that handoff with their own
+# copy, but not the export call. So equal digests do not show that this call is the same at
+# both revisions: compare the file itself. A release needs one revision for everything.
 EXCEPT = ('bench/adopt-cat/final_handoff.py',)
 
 

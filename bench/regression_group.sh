@@ -34,6 +34,13 @@ case "$group" in
   floats-ood)
     python3 -I bench/fetch_npm.py bench/tracks/floats/ood.json bench/build/ood-floats
     steps=floats-ood ;;
+  simd)
+    python3 bench/tracks/simd/build.py
+    steps=simd-ops,simd-dev,simd-heldout ;;
+  operations)     # tables, validation, the WASI suite: also in bench/ci.sh, here to complete the table
+    python3 bench/ci_build.py
+    python3 bench/spec.py fetch
+    steps=validate-fuzz,table-ops,wasi-suite,wasi-suite-base,wasi-fuzz ;;
   large-dev)
     python3 bench/tracks/large/build.py
     steps=large-dev ;;

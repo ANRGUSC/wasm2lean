@@ -16,7 +16,7 @@ STOREOPS = ['i32', 'i64', 'f32', 'f64', 'i32_8', 'i32_16', 'i64_8', 'i64_16', 'i
 RANK = {'nil': 0, 'con': 1, 'cf32': 2, 'cf64': 3, 'var': 4, 'vmem': 5, 'vworld': 6, 'sum': 7, 'not': 8, 'sel': 9,
         'f1': 10, 'f2': 11, 'fdom': 12, 'ovf': 13, 'inb': 14, 'inbn': 15, 'fill': 16, 'copy': 17, 'msz': 18,
         'grok': 19, 'grow': 20, 'cons': 21, 'pair': 22, 'call': 23, 'host': 24, 'rval': 25, 'rmem': 26,
-        'rglob': 27, 'rworld': 28, 'as': 29, 'asm': 30, 'ov': 31, 'sep': 32}
+        'rglob': 27, 'rworld': 28, 'as': 29, 'asm': 30, 'ov': 31, 'sep': 32, 'os': 33, 'top': 34}
 CVTTY = dict(zip(CVTOPS, ['i32', 'i64', 'i64', 'i32', 'i64', 'f32', 'f64']))
 
 
@@ -54,6 +54,8 @@ def reset():
     tops.cache_clear()
     truths.cache_clear()
     choices.cache_clear()
+    ubd.cache_clear()
+    cvt.cache_clear()
 
 
 def _mk(h, n, kids):
@@ -308,8 +310,31 @@ def odd(w, t):
     return c is not None and c % z != 0
 
 
+def low_atom(w, t):
+    """the first summand y & m with coefficient 1 or -1 and a mask of low bits"""
+    M = 1 << BITS[w]
+    while is_sum(w, t):
+        x = t.kids[0]
+        if t.n in (1, M - 1) and x.h == ('bin', w, 'and'):
+            m = num(w, x.kids[1])
+            if m is not None and m & (m + 1) == 0 and m + 1 < M:
+                return t.n, x, x.kids[0], m
+        t = t.kids[1]
+    return None
+
+
+def off(w, t):
+    """is `t` never 0 because y & (2^k - 1) and y differ by a multiple of 2^k?"""
+    r = low_atom(w, t)
+    if r is None:
+        return False
+    m = r[3]
+    c = num(w, strip(w, m + 1, t))
+    return c is not None and c % (m + 1) != 0
+
+
 def zero(w, t):
-    if odd(w, t):
+    if odd(w, t) or off(w, t):
         return cst('w32', 0)
     r = low(w, t)
     if r is not None:
@@ -317,9 +342,31 @@ def zero(w, t):
     return node(('rel', w, 'eq'), 0, t, leaf(('con', w), 0))
 
 
+def peel(w, z, x):
+    """y for y & (2^k - 1), the same modulo z"""
+    if x.h == ('bin', w, 'and'):
+        m = num(w, x.kids[1])
+        if m is not None and m & (m + 1) == 0 and m + 1 < 1 << BITS[w] and (m + 1) % z == 0:
+            return x.kids[0]
+    return x
+
+
+def unlow(w, z, t):
+    """the sum `t` modulo z, with y in place of y & (2^k - 1)"""
+    out, s = [], t
+    while is_sum(w, s):
+        out.append((s.n, s.kids[0], peel(w, z, s.kids[0])))
+        s = s.kids[1]
+    if all(x is y for _, x, y in out):
+        return t
+    for k, _, y in reversed(out):
+        s = add(w, scale(w, k, y), s)
+    return to_sum(w, s)
+
+
 def strip(w, z, t):
     """the sum `t` without its multiples of `z`"""
-    out, s = [], t
+    out, s = [], unlow(w, z, t)
     while is_sum(w, s):
         if s.n % z:
             out.append(s)
@@ -366,6 +413,14 @@ def lt(w, op, a, b):
         return cst('w32', int(x < y if op == 'ltU' else signed(w, x) < signed(w, y)))
     if op == 'ltU' and y == 1:
         return eqz(w, a)
+    if op == 'ltU' and y is not None and y < 1 << BITS[w]:
+        u = ubd(w, a)
+        if u is not None and u < y:
+            return cst('w32', 1)
+        if a.h == ('bin', w, 'divU'):
+            c = num(w, a.kids[1])
+            if c is not None and 0 < c * y < 1 << BITS[w]:
+                return node(('rel', w, op), 0, a.kids[0], cst(w, c * y))
     if x is not None and x != (1 << (BITS[w] - (op == 'ltS'))) - 1:
         # c < b is the negation of b < c + 1
         return Not(lt(w, op, b, cst(w, x + 1)))
@@ -387,6 +442,7 @@ def rel(w, op, a, b):
     return Not(lt(w, 'lt' + s, a, b))
 
 
+@lru_cache(maxsize=None)
 def ubd(w, t):
     if t.h == ('con', w):
         return t.n
@@ -398,11 +454,31 @@ def ubd(w, t):
         if ty(t) == WTY[w]:
             return 255 if '8u' in t.h[1] else 65535
         return None
-    if t.h == ('bin', w, 'and'):
-        return num(w, t.kids[1])
-    if t.h == ('bin', w, 'remU'):
-        n = num(w, t.kids[1])
-        return n - 1 if n is not None and 0 < n < 1 << BITS[w] else None
+    if t.h[0] == 'ld' and t.h[1] == 'i64_32u':
+        return (1 << 32) - 1 if w == 'w64' else None
+    if t.h == ('cvt', 'extendI32U'):
+        if w != 'w64':
+            return None
+        u = ubd('w32', t.kids[0])
+        return (1 << 32) - 1 if u is None else u
+    if t.h == ('sum', w):
+        a, b = ubd(w, t.kids[0]), ubd(w, t.kids[1])
+        return t.n * a + b if a is not None and b is not None and t.n * a + b < 1 << BITS[w] else None
+    if t.h[0] != 'bin' or t.h[1] != w:
+        return None
+    op, a, b = t.h[2], t.kids[0], num(w, t.kids[1])
+    if op == 'and':
+        return b
+    if op == 'remU':
+        return b - 1 if b is not None and 0 < b < 1 << BITS[w] else None
+    if op in ('shrU', 'divU'):
+        if b is None or not (0 < b < BITS[w] if op == 'shrU' else 0 < b < 1 << BITS[w]):
+            return None
+        u, b = ubd(w, a), 1 << b if op == 'shrU' else b
+        return ((1 << BITS[w]) - 1 if u is None else u) // b
+    if op in ('or', 'xor'):
+        u, v = ubd(w, a), ubd(w, t.kids[1])
+        return None if u is None or v is None else (2 << max(u, v, 1).bit_length() - 1) - 1
     return None
 
 
@@ -466,6 +542,16 @@ def ovf(w, a, b):
     return cst('w32', 0) if c is not None and c % (1 << BITS[w]) != (1 << BITS[w]) - 1 else node(('ovf', w), 0, a, b)
 
 
+def amount(w, b):
+    """a shift amount without a mask that the shift does itself"""
+    if b.h == ('bin', w, 'and') and num(w, b.kids[1]) == BITS[w] - 1 and ty(b.kids[0]) == WTY[w]:
+        return b.kids[0]
+    if w == 'w64' and b.h == ('cvt', 'extendI32U') and b.kids[0].h == ('bin', 'w32', 'and') and num('w32', b.kids[0].kids[1]) == 63 and \
+            ty(b.kids[0].kids[0]) == 'i32':
+        return node(('cvt', 'extendI32U'), 0, b.kids[0].kids[0])
+    return b
+
+
 def log2(n):
     return n.bit_length() - 1 if n > 0 and n & (n - 1) == 0 else None
 
@@ -475,6 +561,8 @@ def binop(w, op, a, b):
         return add(w, a, b)
     if op == 'sub':
         return sub(w, a, b)
+    if op in ('shl', 'shrS', 'shrU', 'rotl', 'rotr'):
+        b = amount(w, b)
     x, y = num(w, a), num(w, b)
     if x is not None and y is not None:
         if op[:3] not in ('div', 'rem'):
@@ -509,6 +597,8 @@ def binop(w, op, a, b):
                 return add(w, a, b)
             if n == 0 and op == 'and':
                 return cst(w, 0)
+            if w == 'w32' and op == 'or' and n == 1 and is_bool(a):
+                return b
             if w == 'w32' and op == 'xor' and n == 1 and is_bool(a):
                 return Not(a)
             if w == 'w32' and op == 'and' and n == 1 and a.h == ('bin', 'w32', 'xor') and is_bool(a.kids[0]) and \
@@ -550,6 +640,7 @@ WIDER = {'extendI32U': {'i32_8u': 'i64_8u', 'i32_16u': 'i64_16u', 'i32': 'i64_32
                      'i64_32s': 'i32'}}
 
 
+@lru_cache(maxsize=None)
 def cvt(op, a):
     if op == 'wrapI64' and a.h[:2] == ('bin', 'w64') and a.h[2] in ('and', 'or', 'xor', 'mul'):
         return binop('w32', a.h[2], cvt(op, a.kids[0]), cvt(op, a.kids[1]))
@@ -703,7 +794,7 @@ def load(op, off, a, m):
 
 
 def base(m):
-    while m.h[0] in ('sto', 'ov'):
+    while m.h[0] in ('sto', 'ov', 'os'):
         m = m.kids[0]
     return m
 
@@ -766,7 +857,7 @@ def mk(h, n, a, b, c):
 
 
 VARS = ('var', 'vmem', 'vworld')
-MEMS = ('vmem', 'sto', 'fill', 'copy', 'grow', 'rmem', 'asm', 'ov')
+MEMS = ('vmem', 'sto', 'fill', 'copy', 'grow', 'rmem', 'asm', 'ov', 'os')
 
 
 def inst(theta, t, memo):

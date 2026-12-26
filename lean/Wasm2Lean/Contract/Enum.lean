@@ -56,7 +56,12 @@ theorem or_div' (a b n k : Nat) (h : n = 2 ^ k) : (a ||| b) / n = a / n ||| b / 
 theorem or_mod' (a b n k : Nat) (h : n = 2 ^ k) : (a ||| b) % n = a % n ||| b % n := by subst h; exact Nat.or_mod_two_pow
 
 theorem ite_toNat (p : Prop) [Decidable p] {w : Nat} (a b : BitVec w) : (if p then a else b).toNat = if p then a.toNat else b.toNat := by split <;> rfl
-def blit? (e : Expr) : Option Nat := e.nat? <|> e.rawNatLit?
+def blit? (e : Expr) : Option Nat := e.nat? <|> e.rawNatLit? <|> match e.getAppFnArgs with
+  | (``HPow.hPow, #[_, _, _, _, a, b]) => do
+    let a ← a.nat?
+    let b ← b.nat?
+    if a.log2 * b ≤ 512 then some (a ^ b) else none
+  | _ => none
 def log2? (n : Nat) : Option Nat := if n > 0 && 2 ^ n.log2 == n then some n.log2 else none
 
 /-- the bytes in an expression -/
@@ -172,8 +177,12 @@ def fieldStep (ys : Array Expr) (e : Expr) : MetaM (Option (Expr × Expr)) := do
   let some pf ← (do
     let m ← mkFreshExprSyntheticOpaqueMVar p
     let (_, g) ← m.mvarId!.introN pfs.size
+    -- the goal has no hypotheses of its own but the bounds
+    let old ← scopeRef.get
     let ok ← g.withContext do
-      match ← byOmega (← g.getType) with
+      scopeRef.set none
+      let r ← try byOmega (← g.getType) finally scopeRef.set old
+      match r with
       | some q => g.assign q; return true
       | none => return false
     if ok then return some (← instantiateMVars m) else return none) | return none
@@ -222,7 +231,7 @@ def enumProp (ys : Array Expr) (P : Expr) (note : MessageData → MetaM Unit) : 
     for p in ps do
       let t ← whnfR (← inferType p)
       ts := ts.push t
-      let num ← if t.isConstOf ``Bool then mkAppM ``cond #[p, mkNatLit 1, mkNatLit 0] else if t.isConstOf ``Nat then pure p else mkAppM ``BitVec.toNat #[p]
+      let num ← if t.isConstOf ``Bool then mkAppM ``_root_.cond #[p, mkNatLit 1, mkNatLit 0] else if t.isConstOf ``Nat then pure p else mkAppM ``BitVec.toNat #[p]
       cols := cols.push (← valsOf (← mkLambdaFVars #[y] num))
     let rows := (List.range 256).map fun i => cols.toList.map fun c => c.getD i 0
     let rows := rows.eraseDups

@@ -599,6 +599,10 @@ def fewVals (g : MVarId) (lim : Nat) : MetaM (Option (Expr × Nat)) := g.withCon
     if (match best with | some (_, h') => decide (h < h') | none => true) then best := some (e, h)
   return best
 
+def dropMD (e : Expr) : MetaM Expr := do
+  if (e.find? (·.isMData)).isNone then return e
+  Core.transform e (pre := fun e => match e with | .mdata _ e => return .visit e | _ => return .continue)
+
 mutual
 /-- a number with the definitions of the contract computed away, equal by computation -/
 partial def evalN (fuel : Nat) (e : Expr) : MetaM Expr := do
@@ -744,22 +748,46 @@ where
         let _ ← g.withContext <| J.log m!"enum {P}"
         let aux ← mkAuxTheorem (← g.getType) pf (zetaDelta := true)
         g.assign aux; return true
+      J.log m!"no enum {P}"
       st.restore; return false
     catch e => J.log m!"enum: {e.toMessageData}"; st.restore; return false
   /-- The goal with new names for the inputs in it, and with the hypotheses about these inputs alone.
       Such a goal comes back for other positions of the same bytes, so its proof is kept. -/
   general (J : Job) (g : MVarId) (ty : Expr) (depth : Nat) : MetaM (Option Bool) := g.withContext do
     unless ty.hasFVar do return none
+    -- "for all bytes of the region", one by one
+    if (ty.find? fun e => e.isConstOf ``Membership.mem).isSome then
+      let st ← saveState
+      let ty1 ← expandF ty
+      let mut s : SimpTheorems := {}
+      for n in [``List.forall_mem_cons, ``List.not_mem_nil, ``false_implies, ``implies_true, ``and_true] do s ← s.addConst n
+      let c ← Simp.mkContext (config := { failIfUnchanged := false }) (simpTheorems := #[s]) (congrTheorems := ← getSimpCongrTheorems)
+      let (r, _) ← simpTarget (← g.replaceTargetDefEq ty1) c #[]
+      let some g' := r | return some true
+      if (← instantiateMVars (← g'.getType)) != ty1 then
+        if ← arithG J g' depth then return some true
+      st.restore; return none
     -- words by their numbers
     if let some (t, a, b) := ty.eq? then
       if let (``BitVec, #[w]) := t.getAppFnArgs then
         let st ← saveState
+        let a ← dropMD a
+        let b ← dropMD b
         let p ← (do try some <$> mkEq (foldLits (← bvN 200 (foldLits a))) (foldLits (← bvN 200 (foldLits b))) catch e => J.log m!"numbers: {e.toMessageData}"; pure none)
         let some p := p | return none
         let m ← mkFreshExprSyntheticOpaqueMVar p
         let q := mkApp3 (mkConst ``Eq [1]) (mkConst ``Nat) (mkApp2 (mkConst ``BitVec.toNat) w a) (mkApp2 (mkConst ``BitVec.toNat) w b)
         if (← general J m.mvarId! p depth) == some true then
-          g.assign (mkApp4 (mkConst ``bv_eq) w a b (← mkExpectedTypeHint (← instantiateMVars m) q))
+          -- `(ofNat w n).toNat = n % 2 ^ w` by its lemma: the kernel may take a wrong turn on large terms
+          let side (x : Expr) (n : Expr) : MetaM Expr := do
+            let xn := mkApp2 (mkConst ``BitVec.toNat) w x
+            let pf ← match x.getAppFnArgs with
+              | (``BitVec.ofNat, #[w, k]) => pure (mkApp2 (mkConst ``BitVec.toNat_ofNat) k w)
+              | _ => mkEqRefl xn
+            mkExpectedTypeHint pf (← mkEq xn n)
+          let some (_, na, nb) := p.eq? | return none
+          let h ← mkEqTrans (← side a na) (← mkEqTrans (← instantiateMVars m) (← mkEqSymm (← side b nb)))
+          g.assign (mkApp4 (mkConst ``bv_eq) w a b (← mkExpectedTypeHint h q))
           return some true
         st.restore; return none
     let st ← saveState
@@ -819,8 +847,10 @@ where
       catch e => J.log m!"general: {e.toMessageData}"; return false)
     if r then
       let pf ← instantiateMVars m
-      if pf.hasMVar then J.log m!"general: open parts {pf}"
       unless pf.hasMVar do
+        -- a closed theorem of its own
+        let i ← J.cnt.modifyGet fun n => (n, n+1)
+        let pf ← addThm (J.name ++ Name.mkSimple s!"arith_{i}") S pf
         J.gen.modify fun c => c.insert S (some pf)
         g.assign (mkAppN (mkAppN pf as) (hs.map (·.toExpr)))
         return some true

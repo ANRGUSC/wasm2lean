@@ -12,6 +12,8 @@
   wasm2lean prove no-trap|terminates|frame|all FUNC module.wasm
                                                     derive a property of a function, checked by Lean
                                                     (FUNC,FUNC,... or --exports: several, with a table)
+  wasm2lean prove contract module.wasm CONTRACT_DIR prove a contract that you wrote about an exported
+                                                    function, without help (docs/CONTRACTS.md)
   wasm2lean equiv a.wasm b.wasm [--func NAME]       prove two builds equivalent, function by function
   wasm2lean lean  MyTheorems.lean                   check a Lean file of your own against the lifted
                                                     modules and say which axioms each theorem uses
@@ -398,6 +400,9 @@ def cmd_wasi_run(argv):
 
 
 def cmd_prove(argv):
+    if argv[:1] == ['contract']:
+        from . import contract
+        return contract.main(argv[1:])
     from . import prove
     return prove.main_prove(argv)
 

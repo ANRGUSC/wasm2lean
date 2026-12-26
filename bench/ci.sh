@@ -46,6 +46,7 @@ python3 -m unittest bench.test_call_depth bench.test_depth_shards bench.test_was
 python3 bench/test_cli.py || fail=1
 python3 bench/test_wasi_metadata.py || fail=1
 python3 bench/test_unsupported.py || fail=1
+python3 bench/test_contract.py || fail=1     # builds the contract prover first
 sh bench/loop-bytes/run.sh || fail=1
 python3 bench/ci_build.py || fail=1          # the five corpus binaries the controls mutate
 python3 bench/spec.py fetch || fail=1

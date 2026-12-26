@@ -1,0 +1,659 @@
+{
+ "scorecard": 1,
+ "tool": "Wasm2Lean",
+ "profile": "Wasm core 1.0",
+ "side": "development",
+ "commit": "69f617baf270960caa9d7dabf2e6032a2b556238",
+ "limit_seconds": 300,
+ "command": "python3 bench/contracts/run.py; python3 bench/contracts/search.py",
+ "functions": {
+  "D01": {
+   "import": true,
+   "agree": 200,
+   "admitted": 0,
+   "label": "inconclusive",
+   "cause": "time limit",
+   "seconds": 300.1
+  },
+  "D02": {
+   "import": true,
+   "agree": 200,
+   "admitted": 0,
+   "label": "conditional",
+   "cause": "",
+   "seconds": 71.2,
+   "premises": [
+    "global 0 (the stack pointer) has its start value 66912; every function of the module puts it back before it returns, but a call that traps may not",
+    "the data segments are in memory as in the file, which an earlier call or the host can change"
+   ],
+   "written": [
+    [
+     1048,
+     1060
+    ],
+    [
+     1092,
+     1100
+    ],
+    [
+     1248,
+     1256
+    ],
+    [
+     1296,
+     1368
+    ],
+    [
+     66880,
+     66912
+    ]
+   ]
+  },
+  "D03": {
+   "import": true,
+   "agree": 200,
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 1.9,
+   "premises": [],
+   "written": []
+  },
+  "D04": {
+   "import": true,
+   "agree": 200,
+   "admitted": 0,
+   "label": "inconclusive",
+   "cause": "time limit",
+   "seconds": 283.2
+  },
+  "D05": {
+   "import": true,
+   "agree": 200,
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 2.5,
+   "premises": [],
+   "written": []
+  },
+  "D06": {
+   "import": true,
+   "agree": 200,
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 106.4,
+   "premises": [],
+   "written": []
+  },
+  "D07": {
+   "import": true,
+   "agree": 200,
+   "admitted": 0,
+   "label": "inconclusive",
+   "cause": "too many splits",
+   "seconds": 4.4
+  },
+  "D08": {
+   "import": true,
+   "agree": 200,
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 11.7,
+   "premises": [
+    "global 0 (the stack pointer) has its start value 67104; every function of the module puts it back before it returns, but a call that traps may not"
+   ],
+   "written": [
+    [
+     1032,
+     1044
+    ],
+    [
+     1048,
+     1568
+    ],
+    [
+     67096,
+     67104
+    ]
+   ]
+  },
+  "D09": {
+   "import": true,
+   "agree": 200,
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 2.8,
+   "premises": [],
+   "written": []
+  },
+  "D10": {
+   "import": true,
+   "agree": 200,
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 32.7,
+   "premises": [],
+   "written": [
+    [
+     1024,
+     1336
+    ]
+   ]
+  },
+  "D11": {
+   "import": true,
+   "agree": 200,
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 2.1,
+   "premises": [
+    "global 0 (the stack pointer) has its start value 66560; every function of the module puts it back before it returns, but a call that traps may not"
+   ],
+   "written": [
+    [
+     66480,
+     66500
+    ],
+    [
+     66508,
+     66560
+    ]
+   ]
+  },
+  "D12": {
+   "import": true,
+   "agree": 200,
+   "admitted": 0,
+   "label": "contradicted",
+   "cause": "the original code breaks its documentation on an intended input, confirmed in Node and in the model",
+   "seconds": 300.0
+  },
+  "D13": {
+   "import": true,
+   "agree": 200,
+   "admitted": 0,
+   "label": "contradicted",
+   "cause": "the original code breaks its documentation on an intended input, confirmed in Node and in the model",
+   "seconds": 300.1
+  },
+  "D14": {
+   "import": true,
+   "agree": 200,
+   "admitted": 0,
+   "label": "contradicted",
+   "cause": "the original code breaks its documentation on an intended input, confirmed in Node and in the model",
+   "seconds": 300.0
+  },
+  "D15": {
+   "import": true,
+   "agree": 200,
+   "admitted": 0,
+   "label": "contradicted",
+   "cause": "the original code breaks its documentation on an intended input, confirmed in Node and in the model",
+   "seconds": 34.4
+  },
+  "D16": {
+   "import": true,
+   "agree": 200,
+   "admitted": 0,
+   "label": "inconclusive",
+   "cause": "a case stays open",
+   "seconds": 12.1
+  },
+  "D17": {
+   "import": true,
+   "agree": 200,
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 78.9,
+   "premises": [],
+   "written": []
+  },
+  "D18": {
+   "import": true,
+   "agree": 200,
+   "admitted": 0,
+   "label": "inconclusive",
+   "cause": "too many splits",
+   "seconds": 13.4
+  },
+  "D19": {
+   "import": true,
+   "agree": 200,
+   "admitted": 0,
+   "label": "inconclusive",
+   "cause": "memory limit",
+   "seconds": 243.3
+  },
+  "D20": {
+   "import": true,
+   "agree": 200,
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 2.3,
+   "premises": [
+    "global 0 (the stack pointer) has its start value 66560; every function of the module puts it back before it returns, but a call that traps may not"
+   ],
+   "written": [
+    [
+     66480,
+     66508
+    ],
+    [
+     66512,
+     66532
+    ],
+    [
+     66536,
+     66560
+    ]
+   ]
+  },
+  "D21": {
+   "import": true,
+   "agree": 200,
+   "admitted": 0,
+   "label": "inconclusive",
+   "cause": "too many splits",
+   "seconds": 4.7
+  },
+  "D22": {
+   "import": true,
+   "agree": 200,
+   "admitted": 0,
+   "label": "inconclusive",
+   "cause": "time limit",
+   "seconds": 300.1
+  },
+  "D23": {
+   "import": true,
+   "agree": 200,
+   "admitted": 0,
+   "label": "conditional",
+   "cause": "",
+   "seconds": 7.7,
+   "premises": [
+    "the data segments are in memory as in the file, which an earlier call or the host can change"
+   ],
+   "written": []
+  },
+  "D24": {
+   "import": true,
+   "agree": 189,
+   "admitted": 0,
+   "label": "inconclusive",
+   "cause": "time limit",
+   "seconds": 300.1
+  },
+  "D25": {
+   "import": true,
+   "agree": 200,
+   "admitted": 0,
+   "label": "inconclusive",
+   "cause": "time limit",
+   "seconds": 284.0
+  },
+  "D26": {
+   "import": true,
+   "agree": 200,
+   "admitted": 0,
+   "label": "conditional",
+   "cause": "",
+   "seconds": 10.8,
+   "premises": [
+    "global 0 (the stack pointer) has its start value 67136; every function of the module puts it back before it returns, but a call that traps may not",
+    "the data segments are in memory as in the file, which an earlier call or the host can change"
+   ],
+   "written": [
+    [
+     1032,
+     1596
+    ],
+    [
+     67120,
+     67136
+    ]
+   ]
+  },
+  "D27": {
+   "import": true,
+   "agree": 200,
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 3.0,
+   "premises": [],
+   "written": [
+    [
+     1024,
+     1028
+    ],
+    [
+     1040,
+     1048
+    ],
+    [
+     1132,
+     1136
+    ]
+   ]
+  },
+  "D28": {
+   "import": true,
+   "agree": 200,
+   "admitted": 0,
+   "label": "inconclusive",
+   "cause": "too many splits",
+   "seconds": 15.5
+  },
+  "D29": {
+   "import": true,
+   "agree": 200,
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 3.5,
+   "premises": [
+    "global 0 (the stack pointer) has its start value 66576; every function of the module puts it back before it returns, but a call that traps may not"
+   ],
+   "written": [
+    [
+     1024,
+     1036
+    ],
+    [
+     66464,
+     66484
+    ],
+    [
+     66496,
+     66576
+    ]
+   ]
+  },
+  "D30": {
+   "import": true,
+   "agree": 200,
+   "admitted": 0,
+   "label": "inconclusive",
+   "cause": "time limit",
+   "seconds": 284.6
+  },
+  "D31": {
+   "import": true,
+   "agree": 200,
+   "admitted": 0,
+   "label": "inconclusive",
+   "cause": "time limit",
+   "seconds": 288.5
+  },
+  "D32": {
+   "import": true,
+   "agree": 200,
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 134.8,
+   "premises": [
+    "global 0 (the stack pointer) has its start value 66640; every function of the module puts it back before it returns, but a call that traps may not"
+   ],
+   "written": [
+    [
+     1024,
+     1028
+    ],
+    [
+     1036,
+     1040
+    ],
+    [
+     1080,
+     1092
+    ],
+    [
+     66620,
+     66632
+    ]
+   ]
+  },
+  "D33": {
+   "import": true,
+   "agree": 200,
+   "admitted": 0,
+   "label": "inconclusive",
+   "cause": "the proof fails",
+   "seconds": 295.3
+  },
+  "D34": {
+   "import": true,
+   "agree": 200,
+   "admitted": 0,
+   "label": "conditional",
+   "cause": "",
+   "seconds": 177.2,
+   "premises": [
+    "the data segments are in memory as in the file, which an earlier call or the host can change"
+   ],
+   "written": [
+    [
+     1056,
+     1148
+    ],
+    [
+     1152,
+     1156
+    ],
+    [
+     1168,
+     1236
+    ]
+   ]
+  },
+  "D35": {
+   "import": true,
+   "agree": 200,
+   "admitted": 0,
+   "label": "contradicted",
+   "cause": "the original code breaks its documentation on an intended input, confirmed in Node and in the model",
+   "seconds": 0.9
+  },
+  "D36": {
+   "import": true,
+   "agree": 200,
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 32.9,
+   "premises": [
+    "global 0 (the stack pointer) has its start value 66688; every function of the module puts it back before it returns, but a call that traps may not"
+   ],
+   "written": []
+  },
+  "D37": {
+   "import": true,
+   "agree": 200,
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 2.1,
+   "premises": [],
+   "written": []
+  },
+  "D38": {
+   "import": true,
+   "agree": 200,
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 10.4,
+   "premises": [],
+   "written": []
+  },
+  "D39": {
+   "import": true,
+   "agree": 200,
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 3.5,
+   "premises": [],
+   "written": []
+  },
+  "D40": {
+   "import": true,
+   "agree": 200,
+   "admitted": 0,
+   "label": "conditional",
+   "cause": "",
+   "seconds": 14.7,
+   "premises": [
+    "the data segments are in memory as in the file, which an earlier call or the host can change"
+   ],
+   "written": []
+  },
+  "D41": {
+   "import": true,
+   "agree": 200,
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 7.9,
+   "premises": [
+    "global 0 (the stack pointer) has its start value 66928; every function of the module puts it back before it returns, but a call that traps may not"
+   ],
+   "written": [
+    [
+     66864,
+     66928
+    ]
+   ]
+  },
+  "D42": {
+   "import": true,
+   "agree": 200,
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 23.9,
+   "premises": [
+    "global 0 (the stack pointer) has its start value 66928; every function of the module puts it back before it returns, but a call that traps may not"
+   ],
+   "written": [
+    [
+     66864,
+     66928
+    ]
+   ]
+  },
+  "D43": {
+   "import": true,
+   "agree": 200,
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 3.7,
+   "premises": [],
+   "written": []
+  },
+  "D44": {
+   "import": true,
+   "agree": 200,
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 1.9,
+   "premises": [],
+   "written": []
+  },
+  "D45": {
+   "import": true,
+   "agree": 200,
+   "admitted": 0,
+   "label": "inconclusive",
+   "cause": "time limit",
+   "seconds": 300.0
+  },
+  "D46": {
+   "import": true,
+   "agree": 200,
+   "admitted": 0,
+   "label": "conditional",
+   "cause": "",
+   "seconds": 5.4,
+   "premises": [
+    "the data segments are in memory as in the file, which an earlier call or the host can change"
+   ],
+   "written": []
+  },
+  "D47": {
+   "import": true,
+   "agree": 200,
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 7.8,
+   "premises": [
+    "global 0 (the stack pointer) has its start value 66560; every function of the module puts it back before it returns, but a call that traps may not"
+   ],
+   "written": [
+    [
+     66544,
+     66560
+    ]
+   ]
+  },
+  "D48": {
+   "import": true,
+   "agree": 200,
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 6.7,
+   "premises": [
+    "global 0 (the stack pointer) has its start value 66736; every function of the module puts it back before it returns, but a call that traps may not"
+   ],
+   "written": [
+    [
+     66728,
+     66736
+    ]
+   ]
+  },
+  "D49": {
+   "import": true,
+   "agree": 200,
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 3.6,
+   "premises": [
+    "global 0 (the stack pointer) has its start value 66704; every function of the module puts it back before it returns, but a call that traps may not"
+   ],
+   "written": [
+    [
+     66696,
+     66704
+    ]
+   ]
+  },
+  "D50": {
+   "import": true,
+   "agree": 200,
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 3.5,
+   "premises": [],
+   "written": []
+  }
+ },
+ "agree_commit": "7b068c6"
+}

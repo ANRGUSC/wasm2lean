@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Merge the rows of run.py and search.py to one scorecard row (format of the cohort's RESULTS.md).
+
+python3 bench/contracts/results.py COHORT_DIR OUT.json --proofs rows.json... --search rows.json... [--agree agree.json --agree-commit REV]
+
+All rows must come from one commit without local changes and from one time limit; a second row for a function is an error.  `agree` is from agree.py,
+or, with --agree-from OLD.json, copied from an older scorecard; `agree_commit` is the commit where it was measured."""
+import argparse, json, os, sys
+
+ap = argparse.ArgumentParser()
+ap.add_argument('cohort'); ap.add_argument('out'); ap.add_argument('--proofs', nargs='+'); ap.add_argument('--search', nargs='*', default=[])
+ap.add_argument('--agree'); ap.add_argument('--agree-from'); ap.add_argument('--agree-commit', required=True); ap.add_argument('--side', default='dev')
+a = ap.parse_args()
+old = json.load(open(a.agree_from)) if a.agree_from else {'functions': {}}
+agree = json.load(open(a.agree)) if a.agree else {i: r.get('agree') for i, r in old['functions'].items()}
+
+
+def load(paths):
+    rows = {}
+    for p in paths:
+        for r in json.load(open(p)):
+            if r['id'] in rows:
+                sys.exit('two rows for ' + r['id'])
+            rows[r['id']] = r
+    return rows
+
+
+proofs, search = load(a.proofs), load(a.search)
+revs = {(r['commit'], r['limit']) for r in [*proofs.values(), *search.values()]}
+if len(revs) != 1 or '+' in list(revs)[0][0]:
+    sys.exit('the rows are not from one clean commit with one limit: %s' % revs)
+f = {}
+for i in sorted(os.listdir(os.path.join(a.cohort, 'contracts', a.side))):
+    r = proofs.get(i, {'label': 'inconclusive', 'cause': 'no proof attempt'})
+    good = r['label'] in ('unconditional', 'conditional')
+    f[i] = {'import': r['label'] != 'unsupported', 'agree': agree.get(i), 'admitted': 200 if r['label'] == 'unconditional' else 0, 'label': r['label'],
+            'cause': '' if good else r['cause'], 'seconds': r.get('seconds')}
+    if good:
+        f[i].update(premises=r['premises'], written=r['written'])
+    if search.get(i, {}).get('label') == 'contradicted':
+        if good:
+            sys.exit('proved and contradicted: ' + i)
+        f[i].update(label='contradicted', admitted=0, cause='the original code breaks its documentation on an intended input, confirmed in Node and in the model')
+n = {}
+for r in f.values():
+    n[r['label']] = n.get(r['label'], 0) + 1
+row = {'scorecard': 1, 'tool': 'Wasm2Lean', 'profile': 'Wasm core 1.0', 'side': 'development' if a.side == 'dev' else a.side, 'commit': list(revs)[0][0],
+       'limit_seconds': list(revs)[0][1], 'command': 'python3 bench/contracts/run.py; python3 bench/contracts/search.py', 'functions': f}
+row['agree_commit'] = a.agree_commit
+json.dump(row, open(a.out, 'w'), indent=1)
+print(n)

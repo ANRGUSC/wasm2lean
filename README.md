@@ -108,6 +108,7 @@ pip install -e .                             # optional: the `wasm2lean` command
 wasm2lean check foo.wasm                     # lift, let the Lean kernel check every certificate
 wasm2lean prove all --exports foo.wasm       # trap-freedom, frame, termination per export, as a table
 wasm2lean equiv foo-O0.wasm foo-O2.wasm      # prove two builds equivalent, function by function
+wasm2lean prove contract foo.wasm my-contract  # prove a contract that you wrote, see docs/CONTRACTS.md
 wasm2lean lean MyTheorems.lean               # check your own theorems, report the axioms each uses
 wasm2lean wasi-run prog.wasm -- arg1 arg2    # run a WASI preview 1 program on the model
 wasm2lean link A=a.wasm B=b.wasm             # several modules as one certified program

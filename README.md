@@ -52,7 +52,7 @@ wasm2lean prove terminates --exports program.wasm -d bounds --report bounds.json
 | Can this export run out of fuel? | For eligible acyclic code, `prove terminates` certifies a call-depth bound over the decoded module. Traps and unsupported results still count as completing within the budget. |
 | Which Rust functions have an unconditional fuel bound? | The [Rust coverage report](docs/RUST_COVERAGE.md) records 3,377 of 4,071 frozen functions. It separates those proofs from conditional bounds for host-managed tables and from trap freedom. |
 | Can I compare two loops? | See the [frozen loop comparison results](bench/loop-frozen/README.md#automatic-proof-sweep). Compare the fuel assumptions, traps and final state in the exact theorem. |
-| Does a whole program implement its intended behavior? | This requires a separate theorem about the guest. The [Rust/WASI cat case study](docs/ADOPTION.md) proves copying and shutdown under explicit startup and memory assumptions. The unconditional command proof remains open. |
+| Does a whole program implement its intended behavior? | This requires a separate theorem about the guest. The [Rust/WASI cat case study](docs/ADOPTION.md) proves this for one program: `cat` of uutils coreutils (Rust, one exact binary), run without arguments in the WASI model, writes exactly its input and returns normally, for every finite input and an explicit fuel bound. The Lean kernel and the independent checker Nanoda both accept [the whole proof](bench/evidence/campaign8-cat-whole-guest.json). |
 
 See the [Campaign 3 ledger](bench/CAMPAIGN3.md) for repeated measurements
 and failures. For example, the WASI held-out replay reached 62/62 after

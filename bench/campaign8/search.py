@@ -791,15 +791,19 @@ class Prover:
                 return self.split(F, x, y, *a, cs=[t.eq(w, z.kids[0], t.cst(w, j)) for j in range(k)])
         return self.go(F, x, y, *a)
 
-    def split(self, F, x, y, *a, cs):
+    def split(self, F, x, y, *a, cs, every=None):
+        every = every or cs
         cs = [c for c in cs if S.known(F, c) is not False]
-        if not cs:
-            return self.stuck(F, 'no case left')
+        if not cs:              # nothing gets here
+            p = ('abs',)
+            for c in reversed(every):
+                p = ('cs', c, ('abs',), p)
+            return p
         c = cs[0]
         p = self.way(S.assume(c, True, F), x, y, *a)
         if S.known(F, c):
             return ('cs', c, p, ('abs',))
-        return ('cs', c, p, self.split(S.assume(c, False, F), x, y, *a, cs=cs[1:]))
+        return ('cs', c, p, self.split(S.assume(c, False, F), x, y, *a, cs=cs[1:], every=every))
 
     def go(self, *a):
         if self.hits is None:

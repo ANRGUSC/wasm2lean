@@ -54,7 +54,7 @@ ran alone; the other open ones ran two at a time.
 | Restricted, conditional, unsupported | none | 0 |
 
 - Slowest proofs: D34 165 s, D32 112 s, D06 74 s, D17 73 s, D02 64 s. No proof is within 100 s of the limit.
-- D13 is refuted by the sweep that puts every number near a power of two at every place of the shortest samples (@D13@).
+- D13 is refuted by the sweep that puts every number near a power of two at every place of the shortest samples (276 of 300 s).
   The contract's own notes name this input, and the author of the sweep had read them; the sweep itself knows nothing of CBOR.
 - For the five contradicted ones only the search ran at this commit, not the proof attempt.
 - Model and Node were compared at an earlier version, 7b068c6, and not again: they agree on 9,989 of the 10,000 samples. On the other 11
@@ -65,7 +65,7 @@ ran alone; the other open ones ran two at a time.
 |---|---|
 | D22 | Little. The driver finishes all 130 cases, but the kernel needs 2 to 3 s for each and is not done after 5 minutes. A cheaper kernel run, or one proof for all lengths |
 | D01 | A loop that waits for a counter, 256 exits. Branch `contracts/prove-chain` runs it once, with one exit per round, and proves all exits; the other splits of D01 still take more than the 5 minutes |
-| D04 D16 D19 | Two lengths that vary independently: about 5,700 cases (D04) and 4,200 (D19). They need regions of symbolic length, see below |
+| D04 D16 D19 | Two lengths that vary independently: about 5,700 cases (D04) and 4,200 (D19). D16 has eight lengths with a sum of at most 128, which no number of cases covers, and stops earlier at a leaf that compares 256 bytes. They need regions of symbolic length, see below |
 | D07 D18 D21 D24 D28 D33 | They free, parse or search linked data (JSON values and text, the lists of a CAN node, trees). The contracts do bound the structures (8 nodes, 16 elements), but the number of shapes within the bound is combinatorial, so unrolling does not reach it. They need an invariant on the shape of the heap |
 | D25 D31 | Table read at a symbolic index (Unicode tables). `T.rd` exists as a term, the executor does not make it yet |
 | D30 | CRC table at a symbolic index, 2^24 inputs. As D25, and then `Enum` on the 16-bit state by its linear structure |

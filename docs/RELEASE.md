@@ -113,8 +113,9 @@ python -m tools.check_release --cat "$module" "$work/production"
 ```
 
 This repeats the replay. With `--cat-receipt final-receipt.json` it takes the receipt of a hosted
-run instead, and applies the same checks to it. A receipt is a file that anyone can write, so use
-only one that you downloaded from a run of the workflow above. `checks.json` records
+run instead, and applies the same checks to it. A receipt is a file that anyone can write, and these checks
+cannot tell a careful forgery from the real one, nor notice every missing shard: the job that writes the receipt compares the shards
+with the export. So use only one that you downloaded from a green run of the workflow above, at this commit. `checks.json` records
 which of the two it was (`guest_replayed_here`) and the digest of the receipt.
 
 The chosen new production work directory should be on a disk with substantial
@@ -123,7 +124,7 @@ and the final independent replay temporarily writes the transitive
 dependency export there (rather than to a possibly memory-backed
 `/tmp`). The export is about 1.6 GB. Nanoda checks it in shards of at most
 2.7 GB of memory each, four at a time ([how and why](ADOPTION.md#checking-the-export-in-shards)).
-Python needs about 2 GB more to verify them. The release gate accepts the
+Python needs about 2 GB more to verify them. The replay writes the
 receipt only if every declaration of the export was checked in an accepted
 shard under the same three standard axioms. Insufficient disk, memory, or time
 fails the replay and cannot produce a successful final receipt.

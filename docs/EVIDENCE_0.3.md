@@ -34,7 +34,7 @@ lean-certify: 696 theorems at `2a7dfc8`, [run 51878144312](https://github.com/AN
 |---|---|---|---|---|
 | uutils `cat` without arguments copies every finite input to standard output and returns normally | Kernel; model of WASI, one binary | `CatCanonicalCat.io`, [statement](../bench/adopt-cat/final-cat.lean.in), [assumptions](ADOPTION.md) | kernel `b503ff8`, [run 51868850288](https://github.com/ANRGUSC/wasm2lean/actions/runs/51868850288), job `locale-kernel`; shards `e9f106b`, [run 51891523726](https://github.com/ANRGUSC/wasm2lean/actions/runs/51891523726) ↻ | Lean; Nanoda, 332,336 declarations in 787 shards; AI-reviewed in [#23](https://github.com/ANRGUSC/wasm2lean/pull/23) |
 | The compiled `gcd` computes the greatest common divisor | Kernel | `gcd_correct` in [Gcd.lean](../lean/Showcase/Gcd.lean) | builds with the showcase | Lean |
-| clang's vectorised sum computes the sum, for every length | Kernel | `sum_correct` in [VectorSum.lean](../lean/Showcase/VectorSum.lean) | `lake build Showcase.VectorSum` | Lean |
+| clang's vectorised sum computes the sum, for every length, of an array inside the memory | Kernel | `sum_correct` in [VectorSum.lean](../lean/Showcase/VectorSum.lean) | `lake build Showcase.VectorSum` | Lean |
 | `sat_add` saturates; `midpoint` lies between its arguments | Kernel, and the second also Native | [Properties.lean](tutorial/Properties.lean) | every push, `docs/tutorial/run.sh` | Lean; Nanoda on the module, [run 50579155360](https://github.com/ANRGUSC/wasm2lean/actions/runs/50579155360) ↻ |
 | The bundled example returns 42 from a clean installation | Kernel | `Answer.returns42` | every push that touches the package, workflow *Distribution and installed proof* ↻ | Lean |
 | Fuel bounds for 3,377 of 4,071 frozen Rust functions | Kernel | `fN.depth` | `1684768`, [run 50831351134](https://github.com/ANRGUSC/wasm2lean/actions/runs/50831351134) ↻ | Lean |
@@ -48,7 +48,8 @@ An item passes when it is lifted completely, its certificates are accepted with 
 with the reference runtimes on its test cases. The first two parts are kernel results, the third is a test. *First touch* is the first
 evaluation of a set that was frozen before. ↻ applies to all rows but the last two.
 The development numbers of SIMD, WASI, linked programs, Rust and Rust with WASI are from
-[run 51901224467](https://github.com/ANRGUSC/wasm2lean/actions/runs/51901224467) at `6c6ec04`, a rehearsal of the release run.
+[run 51901224467](https://github.com/ANRGUSC/wasm2lean/actions/runs/51901224467) at `6c6ec04`, a rehearsal of the release run. That run
+ended red on `fuzz-link` alone, whose expected count was still the old 3,942; the other 38 of 39 steps passed.
 
 | Set | Development | Held-out, first touch | Held-out, latest | Step of `bench/regress.py` |
 |---|---:|---:|---:|---|

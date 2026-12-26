@@ -27,7 +27,7 @@ the next two tables, through the lifter, the kernel and the interpreter. CI runs
 | Garbage collection: struct, array and recursive types | refused | `gc-types` |
 | Typed function references: `call_ref` and the rest | refused | `call-ref` |
 | 64-bit memories and tables | refused | `memory64`, `table64` |
-| Several memories: an instruction on another memory than the first | refused | `second-memory-load`, `second-memory-size` |
+| Several memories: a load or store that names a memory by index (even memory 0 in the long form), any other instruction on a second memory | refused | `second-memory-load`, `second-memory-size` |
 | Several memories: declared, but never used by the code | certified, for the first memory; `--valid` says `unknown`, and `link` refuses the module | the answer of `link` is `LinkError.shape` in [Link.lean](../lean/Wasm2Lean/Link.lean) |
 | Custom page sizes | refused | `custom-page-size` |
 | Wide arithmetic | refused | `wide-arithmetic` |

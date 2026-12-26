@@ -22,13 +22,14 @@ Checked by Lean's kernel with its three standard axioms only.
   returns normally with exactly its input on standard output, for every fuel budget above a stated bound.
   A second, independent checker accepted the whole proof. [What it assumes](docs/ADOPTION.md).
 - **Valid modules do not go wrong (new).** A module that passes the validator never reaches the outcome
-  `invalid`, alone, linked, or on the WASI model. `check --valid` and `link --valid` prove it for a file.
+  `invalid`: alone or linked, if the host answers its imports with values of the declared types; on the WASI model,
+  if it imports the functions with their standard types. `check --valid` and `link --valid` prove it for a file.
 - **Two interpreters are one.** The interpreter that runs programs equals the reference definition.
 - **Frame contracts.** What a function may change: proved for every host, and for WASI modules for every host that
   keeps the interface contract. They hold for traps and exits too.
 - **Fuel bounds for Rust (new).** 3,377 of 4,071 functions of the frozen cohort cannot run out of fuel above a
   stated budget. This allows traps.
-- **Vectorised code (new).** clang's four-lane sum loop computes the sum of its array, for every length.
+- **Vectorised code (new).** clang's four-lane sum loop computes the sum of its array, for every length, if the array lies inside the memory.
 
 ### Proved under stated conditions
 

@@ -365,7 +365,7 @@ every held-out run is appended to `bench/results/HELDOUT_TOUCHES.log`.
 ## Limits
 
 [docs/UNSUPPORTED.md](docs/UNSUPPORTED.md) is the complete list: every feature, WASI function and proof
-command with a limit, what the tool answers when it meets one, and the test that shows it. The main ones:
+command with a limit, what the tool answers when it meets one, and for most of them the test that shows it. The main ones:
 
 - **Instructions.** i32/i64/f32/f64 with every numeric instruction and
   conversion, every fixed-width SIMD instruction, memory, control flow, calls, globals,

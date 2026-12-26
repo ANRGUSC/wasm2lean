@@ -600,6 +600,18 @@ def fewVals (g : MVarId) (lim : Nat) : MetaM (Option (Expr × Nat)) := g.withCon
     if (match best with | some (_, h') => decide (h < h') | none => true) then best := some (e, h)
   return best
 
+/-- the literal of a sum of literals -/
+partial def natVal? (e : Expr) : Option Nat :=
+  match lit? e with
+  | some n => some n
+  | none => match e.getAppFnArgs with
+    | (``Nat.add, #[a, b]) => do return (← natVal? a) + (← natVal? b)
+    | (``HAdd.hAdd, #[_, _, _, _, a, b]) => do return (← natVal? a) + (← natVal? b)
+    | (``Nat.succ, #[a]) => do return (← natVal? a) + 1
+    | _ => none
+def foldLits (e : Expr) : Expr := e.replace fun t =>
+  if t.isApp && !t.hasFVar && !t.hasLooseBVars && (lit? t).isNone then (natVal? t).map mkNatLit else none
+
 def dropMD (e : Expr) : MetaM Expr := do
   if (e.find? (·.isMData)).isNone then return e
   Core.transform e (pre := fun e => match e with | .mdata _ e => return .visit e | _ => return .continue)
@@ -624,6 +636,8 @@ partial def evalN (fuel : Nat) (e : Expr) : MetaM Expr := do
     match lit? a, lit? b with
     | some a, some b => if a.log2 * b ≤ 512 then return mkNatLit (a ^ b) else return e
     | _, _ => return e
+  | (``ite, #[t, p, i, a, b]) =>
+    if p.hasFVar then return mkAppN e.getAppFn #[t, ← evalD (fuel-1) p, ← evalD (fuel-1) i, ← go a, ← go b] else return e
   | (``ite, _) => return e
   | (n, args) =>
     if n == Name.anonymous || n.getRoot == `Wasm2Lean || n.getRoot == `Int || n.getRoot == `BitVec then return e
@@ -657,6 +671,12 @@ partial def bvN (fuel : Nat) (v : Expr) : MetaM Expr := do
     match ← unfoldDefinition? v with
     | some v' => if v'.isAppOf ``BitVec.ofNat || v'.isHeadBetaTarget || v'.isAppOf ``ite then bvN (fuel-1) v'.headBeta else return dflt
     | none => return dflt
+/-- a proposition (or its decision) with the numbers in it computed -/
+partial def evalD (fuel : Nat) (e : Expr) : MetaM Expr :=
+  Meta.transform e (pre := fun e => do
+    if e.isApp && !e.hasLooseBVars && e.hasFVar && !e.isLambda then
+      if (← whnfR (← inferType e)).isConstOf ``Nat then return .done (foldLits (← evalN fuel (foldLits e)))
+    return .continue)
 /-- a word with the numbers in it computed -/
 partial def bvE (fuel : Nat) (v : Expr) : MetaM Expr := do
   if fuel == 0 then return v
@@ -666,17 +686,7 @@ partial def bvE (fuel : Nat) (v : Expr) : MetaM Expr := do
   | _ => if v.isHeadBetaTarget then bvE (fuel-1) v.headBeta else return v
 end
 
-/-- the literal of a sum of literals -/
-partial def natVal? (e : Expr) : Option Nat :=
-  match lit? e with
-  | some n => some n
-  | none => match e.getAppFnArgs with
-    | (``Nat.add, #[a, b]) => do return (← natVal? a) + (← natVal? b)
-    | (``HAdd.hAdd, #[_, _, _, _, a, b]) => do return (← natVal? a) + (← natVal? b)
-    | (``Nat.succ, #[a]) => do return (← natVal? a) + 1
-    | _ => none
-def foldLits (e : Expr) : Expr := e.replace fun t =>
-  if t.isApp && !t.hasFVar && !t.hasLooseBVars && (lit? t).isNone then (natVal? t).map mkNatLit else none
+
 
 mutual
 partial def arithG (J : Job) (g : MVarId) (depth : Nat) : MetaM Bool := g.withContext do
@@ -735,7 +745,7 @@ where
       let ys := fv.extract 0 0 ++ (← g.withContext do return (← getLCtx).foldl (init := #[]) fun a d => if d.isImplementationDetail then a else a.push d.fvarId)
       let ok ← g.withContext do
         for y in ys do unless (← inferType (.fvar y)) == b8T do return false
-        return ys.size ≤ 4 && ys.size > 0
+        return ys.size > 0
       unless ok do st.restore; return false
       g.withContext do
       ysRef.set (ys.map .fvar)
@@ -842,7 +852,8 @@ where
     let m ← mkFreshExprMVarAt {} {} S .syntheticOpaque
     let r ← (do try (do
       let (_, g1) ← m.mvarId!.introN (as.size + hs.size) ((as.map fun _ => `y).toList ++ (hs.map fun d => if d.userName.eraseMacroScopes == `hpc then `hpc else `h).toList)
-      if ← tryTac g1 (← `(tactic| first | omega | bv_omega)) then return true
+      let raw := (S.find? fun | .const n _ => n == ``bin32 || n == ``bin64 || n == ``I32.unop || n == ``I64.unop || n == ``BitVec.signExtend | _ => false).isSome
+      if !raw then if ← tryTac g1 (← `(tactic| first | omega | bv_omega)) then return true
       if ← enumGoal J g1 as.size hs.size then return true
       g1.withContext <| arithG' J g1 0)
       catch e => J.log m!"general: {e.toMessageData}"; return false)

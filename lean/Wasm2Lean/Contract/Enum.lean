@@ -56,6 +56,10 @@ theorem or_div' (a b n k : Nat) (h : n = 2 ^ k) : (a ||| b) / n = a / n ||| b / 
 theorem or_mod' (a b n k : Nat) (h : n = 2 ^ k) : (a ||| b) % n = a % n ||| b % n := by subst h; exact Nat.or_mod_two_pow
 
 theorem ite_toNat (p : Prop) [Decidable p] {w : Nat} (a b : BitVec w) : (if p then a else b).toNat = if p then a.toNat else b.toNat := by split <;> rfl
+theorem xor_div' (a b n k : Nat) (h : n = 2 ^ k) : (a ^^^ b) / n = a / n ^^^ b / n := by subst h; exact Nat.xor_div_two_pow
+theorem xor_mod' (a b n k : Nat) (h : n = 2 ^ k) : (a ^^^ b) % n = a % n ^^^ b % n := by subst h; exact Nat.xor_mod_two_pow
+theorem and_div' (a b n k : Nat) (h : n = 2 ^ k) : (a &&& b) / n = a / n &&& b / n := by subst h; exact Nat.and_div_two_pow
+theorem and_mod' (a b n k : Nat) (h : n = 2 ^ k) : (a &&& b) % n = a % n &&& b % n := by subst h; exact Nat.and_mod_two_pow
 def blit? (e : Expr) : Option Nat := e.nat? <|> e.rawNatLit? <|> match e.getAppFnArgs with
   | (``HPow.hPow, #[_, _, _, _, a, b]) => do
     let a ← a.nat?
@@ -152,11 +156,13 @@ def fieldStep (ys : Array Expr) (e : Expr) : MetaM (Option (Expr × Expr)) := do
   if e.hasLooseBVars then return none
   -- over `|||` in any case
   if let (op, #[_, _, _, _, a, b]) := e.getAppFnArgs then
-    if a.isAppOf ``HOr.hOr then
+    if a.isAppOf ``HOr.hOr || a.isAppOf ``HXor.hXor || a.isAppOf ``HAnd.hAnd then
       let some n := blit? b | return none
       let some k := log2? n | return none
       let #[_, _, _, _, x, y] := a.getAppArgs | return none
-      let pf := mkAppN (mkConst (if op == ``HDiv.hDiv then ``or_div' else ``or_mod')) #[x, y, b, mkNatLit k, ← mkDecideProof (← mkEq b (← mkAppM ``HPow.hPow #[mkNatLit 2, mkNatLit k]))]
+      let pf := mkAppN (mkConst (match a.getAppFn.constName!, op == ``HDiv.hDiv with
+        | ``HOr.hOr, true => ``or_div' | ``HOr.hOr, false => ``or_mod' | ``HXor.hXor, true => ``xor_div' | ``HXor.hXor, false => ``xor_mod'
+        | _, true => ``and_div' | _, false => ``and_mod')) #[x, y, b, mkNatLit k, ← mkDecideProof (← mkEq b (← mkAppM ``HPow.hPow #[mkNatLit 2, mkNatLit k]))]
       let some (_, _, r) := (← inferType pf).eq? | return none
       return some (r, pf)
   let some fs ← fields ys e | return none

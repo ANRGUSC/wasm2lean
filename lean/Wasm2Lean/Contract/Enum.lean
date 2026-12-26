@@ -79,6 +79,10 @@ unsafe def valsOfU (f : Expr) : MetaM (List Nat) := do
   evalExpr (List Nat) (mkApp (mkConst ``List [0]) nat) e
 @[implemented_by valsOfU] opaque valsOf (f : Expr) : MetaM (List Nat)
 
+unsafe def isTrueU (b : Expr) : MetaM Bool := evalExpr Bool (mkConst ``Bool) b
+/-- compiled evaluation of a closed truth value -/
+@[implemented_by isTrueU] opaque isTrue? (b : Expr) : MetaM Bool
+
 structure Fld where
   e : Expr
   y : Expr
@@ -281,6 +285,15 @@ def enumProp (ys : Array Expr) (P : Expr) (note : MessageData → MetaM Unit) : 
   for (f, D) in fs.zip Ds do args := args ++ #[some f, some D]
   for _ in ys do args := args.push (some eqT)
   args := args.push (some eqT)
+  -- true at all?  (the kernel checks it again, but later)
+  let all ← (do
+    let rec nest (i : Nat) (ds : Array Expr) : MetaM Expr := do
+      if i < ys.size then
+        withLocalDeclD `d tys[i]! fun d => do
+          mkAppM ``List.all #[Ds[i]!, ← mkLambdaFVars #[d] (← nest (i+1) (ds.push d))]
+      else return mkApp2 (mkConst ``Decidable.decide) (G.beta ds) (decI.beta ds)
+    nest 0 #[])
+  unless ← isTrue? all do note m!"enum: false"; return none
   for y in ys do args := args.push (some y)
   return some (mkAppN (mkConst (ens[ys.size - 1]!)) (args.filterMap id))
 

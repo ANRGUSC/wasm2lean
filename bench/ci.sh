@@ -14,7 +14,7 @@
 #   3  the in-place memory test, the trap-state tests of issue #6 (stores survive traps and
 #      exits; direct style, continuation-passing style, Node, wasmtime) and proof that they
 #      see a store that is lost (16 wrong semantics, each has to be caught), the official WASI
-#      test suite against Node and wasmtime, the official core test suite in both interpreters
+#      test suite and random file-system programs against Node and wasmtime, the official core test suite in both interpreters
 #      and on linked instances, and all negative controls and stress cases
 #   4  the tutorial, replayed: docs/TUTORIAL.md is checked against what the tools print
 #

@@ -426,7 +426,7 @@ def linkAt (m : Mem) (s : State) (ofd flags opath on nfd npath nn : Nat) : Excep
     | .ok q =>
       match look s p.path, look s q.path with
       | .none, _ => .error ENOENT
-      | _, .file .. | _, .link .. | _, .dir _ => .error EEXIST
+      | _, .file .. | _, .link .. | _, .dir => .error EEXIST
       | x, .none =>
         if q.slash then .error ENOENT else
         match x with

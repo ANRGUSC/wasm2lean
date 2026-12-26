@@ -27,6 +27,33 @@ def dist(a, off, s):
     return None if n is None or n < TOP - 4096 else TOP - n - off
 
 
+def reaches(a, off, sz, s, K):
+    """does an access of `sz` bytes at a+off touch the `K` bytes below `s`? None if the distance is not a constant"""
+    n = t.num(W, t.sub(W, a, s))
+    if n is None:
+        return None
+    lo = t.signed(W, n) + off
+    return lo < 0 and lo + sz > -K
+
+
+def of_stack(a, s, K):
+    """is the address `a` built from the stack pointer `s`, or from a constant in the `K` bytes below it?
+    A loaded value counts as one of the program"""
+    names = {x.n for x in X.leaves([s]).values()} | {1190, 1191}
+    c = t.num(W, s)
+    seen, todo = {a}, [a]
+    while todo:
+        x = todo.pop()
+        if x.h[0] == 'var' and x.n in names or c is not None and x.h == ('con', W) and c - K <= x.n < c:
+            return True
+        if x.h[0] not in t.MEMS and x.h[0] not in ('ld', 'rval', 'rglob'):
+            for k in x.kids:
+                if k not in seen:
+                    seen.add(k)
+                    todo.append(k)
+    return False
+
+
 def covers(a, off, sz, b, n, m):
     """does the range b+n (length m) lie inside a+off (length sz)?"""
     if a is b:
@@ -160,8 +187,7 @@ class FrameProver(X.Prover):
             i, stk = code[pc], s.fr.stack
             op, off, store = i[1], i[3], i[0] == 'store'
             a, sz = stk[1] if store else stk[0], t.SSZ[op] if store else t.lsz(op)
-            d = dist(a, off, self.cs)
-            if d is not None and 0 < d <= self.K:
+            if reaches(a, off, sz, self.cs, self.K):
                 raise Fail('the second build has a frame')
             b, o = t.place(a, off)
             q = t.sep(s.mem, b, o, t.cst(W, sz))

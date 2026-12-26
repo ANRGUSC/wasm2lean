@@ -54,6 +54,8 @@ def reset():
     tops.cache_clear()
     truths.cache_clear()
     choices.cache_clear()
+    ubd.cache_clear()
+    cvt.cache_clear()
 
 
 def _mk(h, n, kids):
@@ -440,6 +442,7 @@ def rel(w, op, a, b):
     return Not(lt(w, 'lt' + s, a, b))
 
 
+@lru_cache(maxsize=None)
 def ubd(w, t):
     if t.h == ('con', w):
         return t.n
@@ -637,6 +640,7 @@ WIDER = {'extendI32U': {'i32_8u': 'i64_8u', 'i32_16u': 'i64_16u', 'i32': 'i64_32
                      'i64_32s': 'i32'}}
 
 
+@lru_cache(maxsize=None)
 def cvt(op, a):
     if op == 'wrapI64' and a.h[:2] == ('bin', 'w64') and a.h[2] in ('and', 'or', 'xor', 'mul'):
         return binop('w32', a.h[2], cvt(op, a.kids[0]), cvt(op, a.kids[1]))

@@ -12,9 +12,11 @@ import collections
 from hashlib import sha256
 import json
 import multiprocessing
+import multiprocessing.connection
 import os
 from pathlib import Path
 import re
+import resource
 import signal
 import sys
 import tempfile
@@ -23,7 +25,7 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.setrecursionlimit(20000)
-from bench.campaign8 import cohort, emit, frames, search, stack, step  # noqa: E402
+from bench.campaign8 import cohort, emit, frames, premise, search, stack, step  # noqa: E402
 from wasm2lean import check  # noqa: E402
 from wasm2lean.lift import ModuleLifter  # noqa: E402
 from wasm2lean.wasmparse import parse  # noqa: E402
@@ -41,19 +43,44 @@ def namespace(key):
     return 'M_' + re.sub(r'\W', '_', key.replace('/', '__'))
 
 
-def ring(*_):
-    raise search.Budget('time')
+ROW = 45                # seconds for one row, over all classes and modes
+GRACE = 30              # after these seconds more, the process of the search is killed
+MEMORY = 4 << 30        # bytes for that process
+CLOCK = search.Clock
 
 
-def limited(seconds, run):
-    signal.signal(signal.SIGALRM, ring)
-    signal.setitimer(signal.ITIMER_REAL, 3 * seconds)
+def limited(run):
     try:
         return run()
     except search.Fail as e:
         return None, None, None, {'any': str(e)}
     finally:
-        signal.setitimer(signal.ITIMER_REAL, 0)
+        CLOCK.mode = float('inf')
+
+
+def written(run):
+    """the Lean text, or the reason why there is none"""
+    try:
+        text = run()
+        return text, None if text else 'initial globals are not constants'
+    except search.Fail as e:
+        return None, str(e)
+
+
+def premises(P, mods, own, calls=False):
+    """a few concrete runs: do any of them meet the premises about the stack?"""
+    if not P.K and not calls:
+        return None
+    A, B = mods
+    return dict(zip(('runs', 'met', 'laps'), premise.meets(A, B, *P.root, P.K, own, calls, getattr(P, 'rb', False), P.mode == 'any')))
+
+
+EMPTY = 'no run meets the premises'
+
+
+def empty(runs):
+    """runs finished, and none met the premises: the theorem may say nothing, so the row does not count"""
+    return bool(runs) and runs['runs'] > 0 and runs['met'] == 0
 
 
 def rank(key):
@@ -68,33 +95,42 @@ def certificate(a, b, mods, label, name, seconds):
     S2: both results are equal. S3: equal outside the stack frame of the less optimised build.
     S4: the same, unless the build with overflow checks does not return."""
     why = {}
-    P, order, cuts, w = limited(seconds, lambda: search.prove_pair(mods[a], mods[b], *(exported(mods[k].m, label) for k in (a, b)), seconds))
+    CLOCK.row = time.time() + ROW
+
+    def found():
+        CLOCK.row = time.time() + 15        # to write the certificate down and to test its premises
+    P, order, cuts, w = limited(lambda: search.prove_pair(mods[a], mods[b], *(exported(mods[k].m, label) for k in (a, b)), seconds))
     if P is not None:
-        text = emit.theorem(P, order, cuts, namespace(a), namespace(b), name, label)
-        if text is not None:
+        found()
+        text, no = written(lambda: emit.theorem(P, order, cuts, namespace(a), namespace(b), name, label))
+        if no is None:
             return dict(cls='S2', mode=P.mode, own_table=P.priv, cuts=len(cuts), pairs=len(order)), text
-        w = {P.mode: 'initial globals are not constants'}
+        w = {P.mode: no}
     why['S2'] = w
     x, y = sorted((a, b), key=rank)
     debug = x.startswith('rust/') and rank(x) < 2
     f, g = (exported(mods[k].m, label) for k in (x, y))
     for dbg in (False, True)[:1 + debug]:
         cls = 'S4' if dbg else 'S3'
-        P, order, cuts, w = limited(seconds, lambda: frames.prove_frame(mods[x], mods[y], f, g, seconds, dbg=dbg))
+        P, order, cuts, w = limited(lambda: frames.prove_frame(mods[x], mods[y], f, g, seconds, dbg=dbg))
         if P is not None:
-            text = emit.frame_theorem(P, cuts, namespace(x), namespace(y), name, label)
-            if text is not None:
+            found()
+            text, no = written(lambda: emit.frame_theorem(P, cuts, namespace(x), namespace(y), name, label))
+            runs = None if no else premises(P, (mods[x], mods[y]), (None, ()))
+            if no is None and not empty(runs):
                 cls = cls if dbg or P.K or P.mode != 'any' else 'S2'
-                return dict(cls=cls, mode=P.mode, own_table=P.priv, cuts=len(cuts), pairs=len(order), frame=P.K, framed=x), text
-            w = {P.mode: 'initial globals are not constants'}
+                return dict(cls=cls, mode=P.mode, own_table=P.priv, cuts=len(cuts), pairs=len(order), frame=P.K, framed=x, premises=runs), text
+            w = {P.mode: no or EMPTY}
         why[cls] = w
-        P, order, cuts, w = limited(seconds, lambda: stack.prove_stack(mods[x], mods[y], f, g, seconds, dbg=dbg))
+        P, order, cuts, w = limited(lambda: stack.prove_stack(mods[x], mods[y], f, g, seconds, dbg=dbg))
         if P is not None:
-            text = emit.stack_theorem(P, order, cuts, namespace(x), namespace(y), name, label)
-            if text is not None:
+            found()
+            text, no = written(lambda: emit.stack_theorem(P, order, cuts, namespace(x), namespace(y), name, label))
+            runs = None if no else premises(P, (mods[x], mods[y]), P.own, len(order) > 1)
+            if no is None and not empty(runs):
                 return dict(cls=cls, mode=P.mode, own_table=P.priv, cuts=len(cuts), pairs=len(order), frame=P.K, framed='both',
-                            slots=[len(l) for l in P.lay], calls=len(order) - 1, stack_room=1 + P.rb if len(order) > 1 else 0), text
-            w = {P.mode: 'initial globals are not constants'}
+                            slots=[len(l) for l in P.lay], calls=len(order) - 1, stack_room=1 + P.rb if len(order) > 1 else 0, premises=runs), text
+            w = {P.mode: no or EMPTY}
         why[cls + ' both'] = w
     return dict(reason=why), None
 
@@ -112,32 +148,81 @@ def audit(output):
     return {n: {a.strip() for a in ax.split(',') if a.strip()} for n, ax in AXIOMS.findall(output)}
 
 
-def group(source, prog, rows, paths, pins, seconds, timeout, keep):
+def search_rows(pipe, rows, mods, seconds, first):
+    """in a process of its own: search the rows from number `first` on, and send each result"""
+    signal.signal(signal.SIGALRM, CLOCK.ring)
+    resource.setrlimit(resource.RLIMIT_AS, (MEMORY, MEMORY))
+    for n, (a, b, label, *_) in list(enumerate(rows))[first:]:
+        t0, text = time.time(), None
+        # the timer repeats, so an alarm that lands where nothing can stop is not the last one
+        signal.setitimer(signal.ITIMER_REAL, 0.5, 0.5)
+        try:
+            row, text = certificate(a, b, mods, label, 'P%04d' % n, seconds)
+        except search.Stop:
+            row = {'reason': {'row': 'time'}}
+        except search.Fail as e:
+            row = {'reason': {'row': str(e)}}
+        except MemoryError:
+            row = {'reason': {'row': 'memory'}}
+        except (KeyError, IndexError, ValueError, TypeError, AttributeError, RecursionError) as e:
+            row = {'reason': {'error': '%s %s' % (type(e).__name__, str(e)[:120])}}
+        finally:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+        search.restart()
+        pipe.send((n, dict(row, search_s=round(time.time() - t0, 2)), text))
+    pipe.close()
+
+
+def searched(rows, mods, seconds, target=search_rows, limit=ROW + GRACE):
+    """the results of `search_rows`. A process that is silent for too long is killed; its row is
+    reported as `time`, and a new process goes on with the next one"""
+    out = {}
+    while len(out) < len(rows):
+        here, there = multiprocessing.Pipe(duplex=False)
+        p = multiprocessing.Process(target=target, args=(there, rows, mods, seconds, len(out)), daemon=True)
+        p.start()
+        there.close()
+        why = None
+        while len(out) < len(rows) and why is None:
+            try:
+                if here.poll(limit):
+                    n, row, text = here.recv()
+                    out[n] = row, text
+                else:
+                    why = 'time'
+            except EOFError:
+                why = 'the search stopped'
+        p.kill()
+        p.join()
+        here.close()
+        if why:
+            print('KILLED', *rows[len(out)][:3], why, flush=True)
+            out[len(out)] = {'reason': {'row': why}, 'search_s': limit}, None
+    return out
+
+
+def group(source, prog, rows, paths, seconds, timeout, keep):
     data, mods, results, texts = {}, {}, [], {}
     for a, b, *_ in rows:
         for k in (a, b):
             if k not in data:
                 data[k] = paths[k].read_bytes()
-                if k in pins and sha256(data[k]).hexdigest() != pins[k]:
-                    raise SystemExit('digest mismatch: ' + k)
                 mods[k] = step.Mod(parse(data[k]), k)
+    got = searched(rows, mods, seconds)
     for n, (a, b, label, kind, before) in enumerate(rows):
-        r = dict(source=source, a=a, b=b, label=label, kind=kind, before=before, status='open')
+        row, text = got[n]
+        r = dict(source=source, a=a, b=b, label=label, kind=kind, before=before, status='open', **row)
         results.append(r)
-        t0 = time.time()
-        try:
-            name = 'P%04d' % n
-            row, text = certificate(a, b, mods, label, name, seconds)
-            r.update(row)
-            if text is not None:
-                r.update(chars=len(text), name=name)
-                texts[name] = text
-        except (KeyError, IndexError, ValueError, TypeError, RecursionError) as e:
-            r['reason'] = {'error': '%s %s' % (type(e).__name__, str(e)[:120])}
-        r['search_s'] = round(time.time() - t0, 2)
+        if text is not None:
+            r.update(chars=len(text), name='P%04d' % n)
+            texts[r['name']] = text
     for k, x in sorted(data.items()):
         print('MODULE', k, sha256(x).hexdigest(), flush=True)
     named = {r['name']: r for r in results if 'name' in r}
+    if not timeout:
+        for r in named.values():
+            r['status'] = 'found'
+        return results
     # a file counts only if Lean accepts all of it; the certificates that it refuses are taken out once
     for _ in range(2):
         if not texts:
@@ -181,8 +266,35 @@ def accept(source, prog, texts, modules, timeout, keep):
     return None if res['rc'] == 0 and not res['timed_out'] and len(good) == len(texts) else good, text
 
 
-def work(job):
-    return group(*job)
+def work(pipe, job):
+    pipe.send(group(*job))
+    pipe.close()
+
+
+def programs(jobs, workers):
+    """the rows of each program, as they come; a program whose process dies still reports its rows, as open"""
+    jobs, running = list(jobs), {}
+    while jobs or running:
+        while jobs and len(running) < workers:
+            job = jobs.pop(0)
+            here, there = multiprocessing.Pipe(duplex=False)
+            p = multiprocessing.Process(target=work, args=(there, job))
+            p.start()
+            there.close()
+            running[here] = p, job
+        for here in multiprocessing.connection.wait(list(running)):
+            p, (source, prog, rows, paths, *_) = running.pop(here)
+            try:
+                out = here.recv()
+            except EOFError:
+                print('LOST', source, prog, flush=True)
+                for k in sorted({k for r in rows for k in r[:2]}):
+                    print('MODULE', k, sha256(paths[k].read_bytes()).hexdigest(), flush=True)
+                out = [dict(source=source, a=a, b=b, label=l, kind=k, before=z, status='open', reason={'row': 'the program stopped'})
+                       for a, b, l, k, z in rows]
+            here.close()
+            p.join()
+            yield out
 
 
 def main():
@@ -193,6 +305,7 @@ def main():
     ap.add_argument('--kinds', default='looping')
     ap.add_argument('--shard', default='0/1')
     ap.add_argument('--programs', default='')
+    ap.add_argument('--search-only', action='store_true', help='do not ask Lean: for a look at the search')
     ap.add_argument('--seconds', type=float, default=6)
     ap.add_argument('--timeout', type=float, default=1500)
     ap.add_argument('--pins', help='another pin file in place of the one of holdout8, for a test')
@@ -219,13 +332,17 @@ def main():
     mine = keys[k::n]
     print('SWEEP', json.dumps(dict(cohort=o.cohort, kinds=o.kinds, shard=o.shard, groups=len(keys),
                                    rows=sum(len(groups[x]) for x in keys), mine=sum(len(groups[x]) for x in mine))), flush=True)
+    for source, prog in mine:
+        paths, pins = info[source]
+        for k in sorted({k for r in groups[source, prog] for k in r[:2]}):
+            if k in pins and sha256(paths[k].read_bytes()).hexdigest() != pins[k]:
+                raise SystemExit('digest mismatch: ' + k)
     c = collections.Counter()
-    jobs = [(*x, groups[x], *info[x[0]], o.seconds, o.timeout, o.keep) for x in mine]
-    with multiprocessing.Pool(o.workers, maxtasksperchild=4) as pool:
-        for rows in pool.imap_unordered(work, jobs):
-            for r in rows:
-                print('W3ROW ' + json.dumps(r, sort_keys=True), flush=True)
-                c[r['source'], r['status'], r.get('cls', ''), r.get('mode', '')] += 1
+    jobs = [(*x, groups[x], info[x[0]][0], o.seconds, 0 if o.search_only else o.timeout, o.keep) for x in mine]
+    for rows in programs(jobs, o.workers):
+        for r in rows:
+            print('W3ROW ' + json.dumps(r, sort_keys=True), flush=True)
+            c[r['source'], r['status'], r.get('cls', ''), r.get('mode', '')] += 1
     for key, v in sorted(c.items()):
         print('COUNT', *key, v)
 

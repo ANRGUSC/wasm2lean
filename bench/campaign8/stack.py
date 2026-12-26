@@ -8,7 +8,7 @@ stack; the accesses of the first kind are listed by their place in the code. Unt
 from . import terms as t
 from . import step as S
 from . import search as X
-from .frames import FrameProver, Relayout, W, widen
+from .frames import FrameProver, Relayout, W, of_stack, reaches, widen
 from .search import Fail, Budget
 
 BB = 1 << 20
@@ -176,6 +176,10 @@ class StackProver(FrameProver):
             if store:
                 return F, go(stk[2:], m, self.fill(side, op, d, f, fp, stk[0]))
             return F, go((t.load(op, self.K - d, fp, f),) + stk[1:], m, f)
+        # the theorem assumes that this place stays out of the stack: refuse what no run can meet
+        r, calls = reaches(a, off, sz, sp, self.K), len(self.pairs) > 1
+        if r or r is None and (self.K or calls) and of_stack(a, sp, self.K + 4096 * calls):
+            raise Fail('the program uses an address in the frame')
         b, o = nrm(F, m, a, off, sz)
         r = go(stk[2:], insert(op, o, b, stk[0], m), f) if store else go((t.load(op, o, b, m),) + stk[1:], m, f)
         self.others[side].add(site)
@@ -263,6 +267,8 @@ class StackProver(FrameProver):
             return None
         if self.min and not S.known(F, t.inb(m, z, self.min)):
             return None
+        if any(of_stack(x, s, self.K + 4096) for x in as_ if t.ty(x) == 'i32'):
+            return None         # the callee would use the frame as memory of the program
         sp, tp = a.gs[0], b.gs[self.spj] if self.spj < len(b.gs) else s2
         d, d2 = t.num(W, t.sub(W, s, sp)), t.num(W, t.sub(W, s2, tp))
         if d is None or d2 is None or d > 8192 or d2 > 8192:

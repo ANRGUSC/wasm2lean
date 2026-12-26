@@ -23,6 +23,8 @@ def head(h):
 def tm(x):
     if x.h == ('nil',):
         return '.nil'
+    if x.size > 200000:
+        raise S.Fail('a term is too large to write down')
     if not x.kids:
         return '(.leaf %s %d)' % (head(x.h), x.n)
     return '(.node %s %d %s)' % (head(x.h), x.n, ' '.join(tm(k) for k in x.kids))

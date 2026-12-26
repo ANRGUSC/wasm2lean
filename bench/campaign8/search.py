@@ -19,6 +19,25 @@ class Budget(Fail):
     pass
 
 
+class Stop(Exception):
+    """the time of the whole row is over; not a `Fail`, so that no class or mode goes on after it"""
+
+
+class Clock:
+    """two limits by the wall clock, looked at by a repeating timer: a mode ends soon after its own deadline
+    even inside one long step, and nothing goes on after the end of the row"""
+    row = mode = float('inf')
+
+    @classmethod
+    def ring(cls, *_):
+        now = time.time()
+        if now > cls.row:
+            raise Stop('time')
+        if now > cls.mode:
+            cls.mode = float('inf')
+            raise Budget('time')
+
+
 _fresh = itertools.count(2000)
 VS = {'mem': 'vmem', 'world': 'vworld'}
 
@@ -500,6 +519,7 @@ class Prover:
     def __init__(self, A, B, mode='any', seconds=4, steps=60000):
         self.A, self.B, self.mode, self.priv = A, B, mode, False
         self.deadline, self.left = time.time() + seconds, steps
+        Clock.mode = self.deadline + 1
         self.recA, self.recB = recursive(A), recursive(B)
         self.wide, self.eqs, self.hits = False, False, None
         self.min = 0
@@ -1039,9 +1059,7 @@ def leaves(l):
 
 
 def free(x, th):
-    if x.h[0] in t.VARS:
-        return x.n not in th
-    return any(free(k, th) for k in x.kids)
+    return any(y.h[0] in t.VARS and y.n not in th for y in parts(x))
 
 
 def reads(terms):
@@ -1117,13 +1135,25 @@ def terms_of(o):
     return [v for z in o[1:] for v in (z if isinstance(z, tuple) else (z,))] if o[0] in ('ok', 'trap') else []
 
 
+def parts(x):
+    """the different subterms of `x`; terms share structure, so a walk without a memory can take exponential time"""
+    seen, todo = {x}, [x]
+    while todo:
+        y = todo.pop()
+        yield y
+        for k in y.kids:
+            if k not in seen:
+                seen.add(k)
+                todo.append(k)
+
+
 def holds(x, head):
-    return x.h[0] == head or any(holds(k, head) for k in x.kids)
+    return any(y.h[0] == head for y in parts(x))
 
 
 def within(a, x):
     """does the term `a` occur in `x`?"""
-    return x is a or any(within(a, k) for k in x.kids)
+    return a.size <= x.size and any(y is a for y in parts(x))
 
 
 def solve(x, v, only=False):

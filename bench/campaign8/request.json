@@ -1,1 +1,1 @@
-{"cohort": "dev", "kinds": "looping,loop-free", "note": "development rows, with products of sums and sign extensions"}
+{"cohort": "dev", "kinds": "looping,loop-free", "note": "development rows, with stack frames as registers (S3) and overflow checks (S4)"}

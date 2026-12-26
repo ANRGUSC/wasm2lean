@@ -11,6 +11,7 @@ import argparse
 import collections
 from hashlib import sha256
 import json
+import multiprocessing
 import os
 from pathlib import Path
 import re
@@ -22,7 +23,7 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.setrecursionlimit(20000)
-from bench.campaign8 import emit, search, step  # noqa: E402
+from bench.campaign8 import emit, frames, search, step  # noqa: E402
 from wasm2lean import check  # noqa: E402
 from wasm2lean.lift import ModuleLifter  # noqa: E402
 from wasm2lean.wasmparse import parse  # noqa: E402
@@ -58,15 +59,49 @@ def ring(*_):
     raise search.Budget('time')
 
 
-def certificate(MA, MB, f, g, seconds):
+def limited(seconds, run):
     signal.signal(signal.SIGALRM, ring)
     signal.setitimer(signal.ITIMER_REAL, 4 * seconds)
     try:
-        return search.prove_pair(MA, MB, f, g, seconds)
+        return run()
     except search.Fail as e:
         return None, None, None, {'any': str(e)}
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0)
+
+
+def rank(key):
+    """0 for a build at -O0, 1 for Binaryen's version of one, 2 for the other builds"""
+    c = key.rsplit('/', 1)[-1]
+    return 0 if c.endswith('-O0') else 1 if c == 'wopt-O3' else 2
+
+
+def certificate(a, b, mods, label, name, seconds):
+    """the strongest class that the search finds: (fields of the row, Lean text)
+
+    S2: both results are equal. S3: equal outside the stack frame of the less optimised build.
+    S4: the same, unless the build with overflow checks does not return."""
+    why = {}
+    P, order, cuts, w = limited(seconds, lambda: search.prove_pair(mods[a], mods[b], *(exported(mods[k].m, label) for k in (a, b)), seconds))
+    if P is not None:
+        text = emit.theorem(P, order, cuts, namespace(a), namespace(b), name, label)
+        if text is not None:
+            return dict(cls='S2', mode=P.mode, own_table=P.priv, cuts=len(cuts), pairs=len(order)), text
+        w = {P.mode: 'initial globals are not constants'}
+    why['S2'] = w
+    x, y = sorted((a, b), key=rank)
+    debug = x.startswith('rust/') and rank(x) < 2
+    for dbg in (False, True)[:1 + debug]:
+        P, order, cuts, w = limited(seconds, lambda: frames.prove_frame(
+            mods[x], mods[y], *(exported(mods[k].m, label) for k in (x, y)), seconds, dbg=dbg))
+        if P is not None:
+            text = emit.frame_theorem(P, cuts, namespace(x), namespace(y), name, label)
+            if text is not None:
+                cls = 'S4' if dbg else 'S3' if P.K or P.mode != 'any' else 'S2'
+                return dict(cls=cls, mode=P.mode, own_table=P.priv, cuts=len(cuts), pairs=len(order), frame=P.K, framed=x), text
+            w = {P.mode: 'initial globals are not constants'}
+        why['S4' if dbg else 'S3'] = w
+    return dict(reason=why), None
 
 
 def lean_file(modules, theorems):
@@ -95,20 +130,14 @@ def group(source, prog, rows, paths, pins, seconds, timeout, keep):
         r = dict(source=source, a=a, b=b, label=label, kind=kind, before=before, status='open')
         results.append(r)
         t0 = time.time()
-        f, g = exported(mods[a].m, label), exported(mods[b].m, label)
         try:
-            P, order, cuts, why = certificate(mods[a], mods[b], f, g, seconds)
-            if P is None:
-                r['reason'] = why
-            else:
-                name = 'P%04d' % n
-                text = emit.theorem(P, order, cuts, namespace(a), namespace(b), name, label)
-                if text is None:
-                    r['reason'] = {P.mode: 'initial globals are not constants'}
-                else:
-                    r.update(mode=P.mode, own_table=P.priv, cuts=len(cuts), pairs=len(order), chars=len(text), name=name)
-                    texts[name] = text
-                    used |= {a, b}
+            name = 'P%04d' % n
+            row, text = certificate(a, b, mods, label, name, seconds)
+            r.update(row)
+            if text is not None:
+                r.update(chars=len(text), name=name)
+                texts[name] = text
+                used |= {a, b}
         except (KeyError, IndexError, ValueError, TypeError, RecursionError) as e:
             r['reason'] = {'error': '%s %s' % (type(e).__name__, str(e)[:120])}
         r['search_s'] = round(time.time() - t0, 2)
@@ -137,9 +166,11 @@ def group(source, prog, rows, paths, pins, seconds, timeout, keep):
             r.update(status='proved' if ok else 'rejected', file=digest)
             if not ok and errors:
                 r['reason'] = {'lean': 'errors in this file'}
-    for r in results:
-        print('W3ROW ' + json.dumps(r, sort_keys=True), flush=True)
     return results
+
+
+def work(job):
+    return group(*job)
 
 
 def main():
@@ -153,6 +184,7 @@ def main():
     ap.add_argument('--seconds', type=float, default=6)
     ap.add_argument('--timeout', type=float, default=1500)
     ap.add_argument('--keep', default='')
+    ap.add_argument('--workers', type=int, default=1, help='programs to work on at a time')
     ap.add_argument('--stride', type=int, default=1, help='take every n-th program, for a quick look')
     o = ap.parse_args()
     if o.request:
@@ -176,10 +208,12 @@ def main():
     print('SWEEP', json.dumps(dict(cohort=o.cohort, kinds=o.kinds, shard=o.shard, groups=len(keys),
                                    rows=sum(len(groups[x]) for x in keys), mine=sum(len(groups[x]) for x in mine))), flush=True)
     c = collections.Counter()
-    for x in mine:
-        paths, pins = info[x[0]]
-        for r in group(*x, groups[x], paths, pins, o.seconds, o.timeout, o.keep):
-            c[r['source'], r['status'], r.get('mode', '')] += 1
+    jobs = [(*x, groups[x], *info[x[0]], o.seconds, o.timeout, o.keep) for x in mine]
+    with multiprocessing.Pool(o.workers, maxtasksperchild=4) as pool:
+        for rows in pool.imap_unordered(work, jobs):
+            for r in rows:
+                print('W3ROW ' + json.dumps(r, sort_keys=True), flush=True)
+                c[r['source'], r['status'], r.get('cls', ''), r.get('mode', '')] += 1
     for key, v in sorted(c.items()):
         print('COUNT', *key, v)
 

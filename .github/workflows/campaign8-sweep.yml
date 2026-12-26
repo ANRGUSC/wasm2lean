@@ -42,7 +42,7 @@ jobs:
           restore-keys: |
             lake-${{ runner.os }}-
       - name: Library
-        run: cd lean && lake build Wasm2Lean Wasm2Lean.Sim.Check > /tmp/lib.log 2>&1 || { tail -50 /tmp/lib.log; exit 1; }
+        run: cd lean && lake build Wasm2Lean Wasm2Lean.Sim.Frames > /tmp/lib.log 2>&1 || { tail -50 /tmp/lib.log; exit 1; }
       - name: Binaries
         run: |
           (cd tools && npm ci)
@@ -58,4 +58,4 @@ jobs:
           git diff --stat
       - name: Sweep
         run: |
-          python3 -m bench.campaign8.sweep --request bench/campaign8/request.json --sources ${{ matrix.source }} --shard ${{ matrix.shard }}/4
+          python3 -m bench.campaign8.sweep --request bench/campaign8/request.json --sources ${{ matrix.source }} --shard ${{ matrix.shard }}/4 --workers 3 --seconds 3

@@ -117,6 +117,8 @@ def frame_theorem(P, cuts, A, B, name, label):
     if None in ea + eb:
         return None
     sp = P.sp if any_ or P.sp.h[0] == 'con' else ia[P.spi]
+    if any_ and not P.K and P.sp.h[0] != 'con':
+        return None
     split = [([x for x in c.facts if x[0].h != ('sep',)], [q for q, _ in c.facts if q.h == ('sep',)]) for c in cuts]
     out = ['namespace ' + name, 'def cert : FCert where',
            '  base := { A := %s.module, B := %s.module, priv := %s, ga := %s, gb := %s, min := %d, pairs := [], cuts := [] }' %
@@ -151,8 +153,9 @@ def frame_theorem(P, cuts, A, B, name, label):
     (typed : args.map tyOf = %s) (globals : st.globals.map tyOf = %s)
     %s :
     %s%s = %s :=
-  FCert.unless_trap cert host %s ok %s rfl rfl rfl rfl rfl rfl (by decide) (ft := %s) krfl%% args typed st globals l r left right""" %
-                   (own, types(ps), types(P.A.gts), runs % ('st', 'st'), trap % 'st', left % 'st', right % 'st', types(P.A.gts), hp, ty))
+  %s (FCert.unless_trap cert host %s ok %s rfl rfl rfl rfl rfl rfl (by decide) (ft := %s) krfl%% args typed st globals l r left right)""" %
+                   (own, types(ps), types(P.A.gts), runs % ('st', 'st'), trap and trap % 'st', left % 'st', right % 'st',
+                    'FCert.or_fails cert host' if P.dbg else 'FCert.sure cert host rfl', types(P.A.gts), hp, ty))
     else:
         sa, sb = ('⟨mem, [%s], w⟩' % ', '.join(map(value, x)) for x in (ia, ib))
         hi = sp.n

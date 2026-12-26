@@ -51,11 +51,14 @@ class FrameProver(X.Prover):
     def __init__(self, A, B, mode, seconds, lay, K, dbg=False, sp=None):
         super().__init__(A, B, mode, seconds)
         self.lay, self.K, self.dbg = lay, K, dbg
-        if sp is None:
+        self.spi = 0
+        if sp is not None:
+            self.spi = max(len(self.ga), len(self.gb))
+        else:
             if not self.ga or t.ty(self.ga[0]) != 'i32':
                 raise Fail('no stack pointer')
             sp = self.ea[0]
-        self.sp, self.eqs, self.spi = sp, True, 0
+        self.sp, self.eqs = sp, True
 
     def entry_facts(self):
         m, z = t.leaf(('vmem',), 1000), t.cst(W, 0)
@@ -262,7 +265,7 @@ class FrameProver(X.Prover):
         if x[k + 2] is not y[k + 2]:
             raise Fail('world')
         ga = x[k + 1]
-        if x[0] == 'trap' and self.ga[self.spi].h[0] == 'var':
+        if x[0] == 'trap' and self.spi < len(self.ga) and self.ga[self.spi].h[0] == 'var':
             ga = ga[:self.spi] + (x[k].kids[2],) + ga[self.spi + 1:]
         if not self.same_globals(ga, y[k + 1]):
             raise Fail('globals')
@@ -304,28 +307,42 @@ def widen(lay, new):
     return sorted(out, key=lambda x: -x[1])
 
 
+def one_mode(A, B, f, g, mode, seconds, wide, dbg, frame=True):
+    """search with a layout that grows until every slot is known; without `frame` there is none"""
+    lay, K = [], 0
+    for _ in range(24):
+        t.reset()
+        P = FrameProver(A, B, mode, seconds, lay, K, dbg, None if frame else t.cst(W, 0))
+        P.priv, P.wide, P.new = X.reaches_indirect(A, f) or X.reaches_indirect(B, g), wide, []
+        try:
+            pairs, cuts = P.prove(f, g)
+            if P.new:
+                raise Relayout('slot')
+            return P, pairs, cuts
+        except Relayout as e:
+            if not frame:
+                raise Fail('needs a frame')
+            if e.args[0] == 'depth':
+                K = max(K, (e.args[1] + 15) & ~15)
+            elif widen(lay, P.new) == lay:
+                raise Fail('no layout')
+            lay = widen(lay, P.new)
+    raise Fail('no layout')
+
+
 def prove_frame(A, B, f, g, seconds=4, wide=(0, 1), dbg=False):
     why = {}
-    priv = X.reaches_indirect(A, f) or X.reaches_indirect(B, g)
     for z, mode in itertools.product(wide, X.MODES):
-        lay, K = [], 0
         try:
-            for _ in range(24):
-                t.reset()
-                P = FrameProver(A, B, mode, seconds, lay, K, dbg)
-                P.priv, P.wide, P.new = priv, z, []
-                try:
-                    pairs, cuts = P.prove(f, g)
-                    if P.new:
-                        raise Relayout('slot')
-                    return P, pairs, cuts, why
-                except Relayout as e:
-                    if e.args[0] == 'depth':
-                        K = max(K, (e.args[1] + 15) & ~15)
-                    elif widen(lay, P.new) == lay:
-                        raise Fail('no layout')
-                    lay = widen(lay, P.new)
-            raise Fail('no layout')
+            try:
+                r = one_mode(A, B, f, g, mode, seconds, z, dbg)
+            except Fail as e:
+                if str(e) != 'no stack pointer':
+                    raise
+                r = None
+            if r is None or (r[0].K == 0 and mode == 'any'):
+                r = one_mode(A, B, f, g, mode, seconds, z, dbg, frame=False)
+            return (*r, why)
         except Fail as e:
             why[mode + ('', ' wide')[z]] = str(e)
         except RecursionError:

@@ -52,7 +52,7 @@ jobs:
             lake-${{ runner.os }}-
       - name: The checker, one right pair and five wrong ones
         run: |
-          (cd lean && lake build Wasm2Lean Wasm2Lean.Sim.Check)
+          (cd lean && lake build Wasm2Lean Wasm2Lean.Sim.Frames)
           python3 bench/campaign8/regress.py
   holdout-pins:
     runs-on: ubuntu-24.04

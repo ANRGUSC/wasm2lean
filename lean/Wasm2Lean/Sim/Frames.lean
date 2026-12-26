@@ -1280,7 +1280,7 @@ theorem FCert.checked (C : FCert) (host : Host σ) (gts : List ValType) (hC : C.
   · exact Or.inl h
   · exact Or.inr (h.same h3)
 
-/-- **Class S4 without a frame**: the debug build does not return, or both results are equal. -/
+/-- Without a frame: both results are equal, or (class S4 only) the debug build does not return. -/
 theorem FCert.unless_trap (C : FCert) (host : Host σ) (gts : List ValType) (hC : C.ok = true)
     (hp : C.base.priv = true → host.indirect = none) (h1 : C.ea = argsS gts 1100) (h2 : C.eb = argsS gts 1100)
     (h3 : C.base.ga = C.base.gb) (h4 : C.sp = .leaf (.con .w32) 0) (h5 : C.base.min = 0) (h6 : C.K = 0)
@@ -1288,12 +1288,12 @@ theorem FCert.unless_trap (C : FCert) (host : Host σ) (gts : List ValType) (hC 
     {ft : FuncType} (hft : C.base.A.funcType C.f = some ft) (args : List Value) (hty : args.map tyOf = ft.params)
     (st : Store σ) (hg : st.globals.map tyOf = gts) (l r : Nat)
     (ha : invoke host l C.base.A C.f args st ≠ .oof) (hb : invoke host r C.base.B C.g args st ≠ .oof) :
-    Fails (invoke host l C.base.A C.f args st) ∨
+    (C.dbg = true ∧ Fails (invoke host l C.base.A C.f args st)) ∨
       invoke host l C.base.A C.f args st = invoke host r C.base.B C.g args st := by
   have e := globρ_vls (itp C.base host) gts st.globals hg
   have hS : adr (itp C.base host) (globρ st.globals) C.sp = 0 := by rw [h4]; rfl
   rcases FCert.finished C host 0 hC hp hft args hty st st rfl rfl _ (by rw [h1]; exact e) (by rw [h2]; exact e)
-    (by rw [h5]; exact Nat.zero_le _) hS (by omega) (Nat.zero_le _) (Apart.empty _ _ _ _ _ (Nat.zero_le _)) l r ha hb with ⟨_, h⟩ | h
+    (by rw [h5]; exact Nat.zero_le _) hS (by omega) (Nat.zero_le _) (Apart.empty _ _ _ _ _ (Nat.zero_le _)) l r ha hb with h | h
   · exact Or.inl h
   · right
     rw [h6] at h

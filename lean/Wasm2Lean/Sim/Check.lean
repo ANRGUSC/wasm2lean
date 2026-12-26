@@ -451,7 +451,11 @@ theorem via_sound {u t : Tm} {b r : Bool} (hu : (eval I ρ u).tb = b) (h : via u
     · rename_i r' hr
       cases h
       exact viaEq_sound I ρ hu hr
-    · exact viaLt_sound I ρ hu h
+    · split at h
+      · rename_i r' hr
+        cases h
+        exact viaB_sound I ρ hu hr
+      · exact viaLt_sound I ρ hu h
 
 theorem look_sound : ∀ {F : Facts} {t : Tm} {r : Bool}, Holds I ρ F → look F t = some r → (eval I ρ t).tb = r
   | [], _, _, _, h => by simp [look] at h

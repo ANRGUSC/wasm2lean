@@ -43,39 +43,41 @@ Lean accepts the file and the axioms are among propext, Classical.choice, Quot.s
    in Lean, then a fresh Node instance and the Lean model on the same input. All three must agree.
 
 ## State
-Measured on 26 December 2026 at 7b068c6, one function at a time, 5 minutes and 6 GB each, one attempt. Row: `wasm-dev.json`.
+Measured on 26 December 2026, all at 30f481b, 5 minutes and 6 GB each, one attempt. Row: `wasm-dev.json`. The proved ones and D22
+ran alone; the other open ones ran two at a time.
 
 | Label | Functions | Count |
 |---|---|---|
-| Unconditional | D02 D03 D05 D06 D08 D09 D10 D11 D17 D20 D23 D26 D27 D29 D32 D34 D37 D38 D39 D40 D41 D42 D43 D44 D46 D48 D49 D50 | 28 |
+| Unconditional | D02 D03 D05 D06 D08 D09 D10 D11 D17 D20 D23 D26 D27 D29 D32 D34 D36 D37 D38 D39 D40 D41 D42 D43 D44 D46 D47 D48 D49 D50 | 30 |
 | Contradicted, confirmed by Node and the Lean model | D12 D13 D14 D15 D35 | 5 |
-| Inconclusive | D01 D04 D07 D16 D18 D19 D21 D22 D24 D25 D28 D30 D31 D33 D36 D45 D47 | 17 |
+| Inconclusive | D01 D04 D07 D16 D18 D19 D21 D22 D24 D25 D28 D30 D31 D33 D45 | 15 |
 | Restricted, conditional, unsupported | none | 0 |
 
-- D01 D04 D07 D16 D19 D33 had their 5 minutes with an earlier version of the same day, not with 7b068c6.
-- Slowest proofs: D34 181 s, D32 117 s, D06 84 s, D17 78 s, D02 68 s. The times of D32 varied between 105 s and 117 s; no proof is within 100 s of the limit.
-- D13 is refuted by the sweep that puts every number near a power of two at every place of the shortest samples. It took 293 of 300 s.
+- Slowest proofs: D34 165 s, D32 112 s, D06 74 s, D17 73 s, D02 64 s. No proof is within 100 s of the limit.
+- D13 is refuted by the sweep that puts every number near a power of two at every place of the shortest samples (@D13@).
   The contract's own notes name this input, and the author of the sweep had read them; the sweep itself knows nothing of CBOR.
-- Model and Node agree on 9,989 of the 10,000 samples. On the other 11 (all D24) the model gave no answer, because the
-  interpreter ran out of memory. No sample differs.
+- For the five contradicted ones only the search ran at this commit, not the proof attempt.
+- Model and Node were compared at an earlier version, 7b068c6, and not again: they agree on 9,989 of the 10,000 samples. On the other 11
+  (all D24) the model gave no answer, because the interpreter ran out of memory. No sample differs.
 
 ## What stops the others
 | Functions | What is missing |
 |---|---|
-| D01 D04 D19 D22 | Loops whose length comes from the input, up to 65 × 65 shapes and more. Each shape is easy. They need one induction for `memcpy`, `memset`, `strlen` and "wait until the counter is n" instead of a case for each length |
-| D16 | The same, with a sum of lengths as bound |
-| D07 D18 D21 D24 D28 D33 | Not loops over byte regions: they free, parse or search linked data (JSON values and text, the lists of a CAN node, trees). A loop invariant over bytes does not help. They need an invariant on the shape of the heap, or a bound on shapes far below the contract's |
+| D22 | Little. The driver finishes all 130 cases, but the kernel needs 2 to 3 s for each and is not done after 5 minutes. A cheaper kernel run, or one proof for all lengths |
+| D01 | A loop that waits for a counter, 256 exits. Branch `contracts/prove-chain` runs it once, with one exit per round, and proves all exits; the other splits of D01 still take more than the 5 minutes |
+| D04 D16 D19 | Two lengths that vary independently: about 5,700 cases (D04) and 4,200 (D19). They need regions of symbolic length, see below |
+| D07 D18 D21 D24 D28 D33 | They free, parse or search linked data (JSON values and text, the lists of a CAN node, trees). The contracts do bound the structures (8 nodes, 16 elements), but the number of shapes within the bound is combinatorial, so unrolling does not reach it. They need an invariant on the shape of the heap |
 | D25 D31 | Table read at a symbolic index (Unicode tables). `T.rd` exists as a term, the executor does not make it yet |
 | D30 | CRC table at a symbolic index, 2^24 inputs. As D25, and then `Enum` on the 16-bit state by its linear structure |
-| D36 | Division by a variable: needs uniqueness of the quotient (`b * q ≤ a < b * q + b`) with products as unknowns |
-| D45 D47 | 64 × 64-bit multiplication from 32-bit halves. Branch `contracts/prove-wide` proves the low 64 bits of D47 (equal remainders replaced by one unknown). The high half needs the two 32-bit words as unknowns before `omega` sees the three carries |
+| D45 | The search does not finish: terms of repeated 64-bit products grow without sharing. They need names in the executor, as `nameAll` gives them to the leaves |
 
 ## Next steps, by yield
-1. **Loop induction in the executor (D01 D04 D19 D22, and time for D34 D06).** Run the body once with a symbolic round number `i`,
-   compare the state before and after, and guess for every local and byte `a + s * i` (or "copied up to i"); check by one more symbolic
-   run that the guess is kept. Needs a variable for `i` in `rho`, regions with a symbolic split point, and a rule for `loopS` in `Sound3`.
-2. **D47, D45:** see above. **D36:** facts for quotients as in `mulFacts`.
-3. **Symbolic table reads (D25 D30 D31).**
+1. **Regions of symbolic length, then loop induction (D04 D16 D19 D22, and time for D34 D06).** Not started. In `Mem` a region is a list of known
+   length, so a loop cut at its header cannot say "copied up to i". It needs a region with a symbolic split point, a variable for the
+   round in `rho`, a guess for every local (`a + s * i`) checked by one more symbolic run, and a rule for `loopS` in `Sound3`. State
+   merging at joins needs the same memory model, and was not tried for that reason.
+2. **D01:** finish `contracts/prove-chain`. The log shows the splits that still go one value at a time ("values at the upper end").
+3. **Symbolic table reads (D25 D30 D31).** Not started.
 
 ## Traps on the way
 - `omega` can blow up on operations without a normal form (`general` and `fastByte` skip those); proofs made inside `simp`

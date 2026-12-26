@@ -57,11 +57,12 @@ The exit status is 0 only for `unconditional`.
 
 ## What it can and can't do
 It runs the function on unknown inputs and splits them into cases until no loop count and no address is unknown. That works
-for functions whose lengths have a small bound (up to a few hundred bytes), and for arithmetic with shifts, masks, carries,
+for functions whose lengths have a small bound (at most 256 bytes in what is proved so far, mostly under 100), and for arithmetic with shifts, masks, carries,
 products by constants and divisions, including a division by an unknown.
 
 It usually fails on these:
 - two or more lengths that vary independently, where the number of cases is the product
+- one length with many values, when every case is slow
 - lists, trees and other linked data
 - tables read at a place that depends on the input
 - loops with nonlinear arithmetic in every round

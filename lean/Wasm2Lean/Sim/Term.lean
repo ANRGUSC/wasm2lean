@@ -728,7 +728,7 @@ def mkNot (t : Tm) : Tm :=
   match t with
   | .leaf (.con .w32) n => bif Nat.beq (n % 2 ^ 32) 0 then cst .w32 1 else cst .w32 0
   | .node .not _ a _ _ => bif isBool a then a else .node .not 0 t .nil .nil
-  | t => .node .not 0 t .nil .nil
+  | t => bif isBool t then .node .not 0 t .nil .nil else .node (.rel .w32 .eq) 0 t (.leaf (.con .w32) 0) .nil
 
 theorem b_true : (D.b true : D σ) = D.ofBv .w32 (BitVec.ofNat 32 1) := rfl
 theorem b_false : (D.b false : D σ) = D.ofBv .w32 (BitVec.ofNat 32 0) := rfl
@@ -766,7 +766,11 @@ theorem eval_mkNot (I : Interp σ) (ρ : Nat → D σ) (t : Tm) :
       simp only [Bool.cond_true, not_node, tb_b, Bool.not_not]
       exact isBool_sound I ρ h
     | false => exact not_node I ρ _ _ _ _
-  · exact not_node I ρ _ _ _ _
+  · cases isBool _ with
+    | true => exact not_node I ρ _ _ _ _
+    | false =>
+      simp only [Bool.cond_false, eval, evalNode, evalLeaf, D.bv_ofBv, D.tb, Bool.not_not]
+      rfl
 
 /-- a 0/1 term that is true where `t` is not zero -/
 def mkNz (t : Tm) : Tm := bif isBool t then t else mkNot (mkNot t)

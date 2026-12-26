@@ -635,7 +635,7 @@ def reaches_indirect(M, f):
     return False
 
 
-def prove_pair(A, B, f, g, seconds=4, weak=(False, True)):
+def prove_pair(A, B, f, g, seconds=4, weak=(False,)):
     """a certificate, or the reason why there is none, over the three descriptions of the globals"""
     why = {}
     priv = reaches_indirect(A, f) or reaches_indirect(B, g)

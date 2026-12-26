@@ -233,7 +233,7 @@ def Not(t):
         return cst('w32', 1 if t.n % (1 << 32) == 0 else 0)
     if t.h == ('not',) and is_bool(t.kids[0]):
         return t.kids[0]
-    return node(('not',), 0, t)
+    return node(('not',), 0, t) if is_bool(t) else node(('rel', 'w32', 'eq'), 0, t, leaf(('con', 'w32'), 0))
 
 
 def nz(t):

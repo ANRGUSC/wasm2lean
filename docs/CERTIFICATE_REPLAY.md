@@ -1,8 +1,29 @@
 # Replay a specific lifting certificate
 
-After installing the wheel and running `wasm2lean setup`, check a Wasm
-module and keep the JSON report. This example uses a WASI entry point.
-Use the same namespace, function options and file layout on every replay.
+You can run this page from top to bottom in an empty directory. CI does so
+on every push with `python3 bench/test_docs.py docs/CERTIFICATE_REPLAY.md`.
+It needs an installed `wasm2lean` ([how](../README.md#try-the-03-development-branch))
+with `wasm2lean setup` done, and `clang` with `wasm-ld` for the example. For a
+program of your own, leave out the first step and use its entry point.
+
+The example is a WASI program that prints one line.
+
+```sh
+cat > program.c <<'EOF'
+__attribute__((import_module("wasi_snapshot_preview1"), import_name("fd_write")))
+int fd_write(int fd, const void *buffers, int count, int *written);
+
+void _start(void) {
+    struct { const char *bytes; int length; } line = {"hi\n", 3};
+    int written;
+    fd_write(1, &line, 1, &written);
+}
+EOF
+clang --target=wasm32 -O2 -nostdlib -Wl,--export=_start -o program.wasm program.c
+```
+
+Check the module and keep the JSON report. Use the same namespace, function
+options and file layout on every replay.
 
 ```sh
 set -eu
@@ -56,13 +77,27 @@ previous report substitutes for the kernel check.
 
 ## Require a specific application theorem
 
-For a reviewed Lean file importing the freshly checked `Program`, save the
-file's SHA-256 with the reviewed baseline. Supply that value as `SOURCE_PIN` on
-subsequent runs.
+Write the theorem in a Lean file that imports the freshly checked `Program`.
+The one below says that with no fuel the entry point does nothing but run out
+of it. A theorem worth pinning says what the program does.
 
 ```sh
+cat > MyProof.lean <<'EOF'
+import Program
+open Wasm2Lean
+
+theorem MyProof.no_fuel {σ : Type} (host : Host σ) (mem : Mem) (w : World σ) (sp : BitVec 32) :
+    Program.f1 host 0 mem w sp = .oof := Program.f1.eq_zero host mem w sp
+EOF
+```
+
+After review, save the file's SHA-256 with the reviewed baseline, and supply
+it on every later run.
+
+```sh
+SOURCE_PIN=$(sha256sum MyProof.lean | cut -d ' ' -f 1)
 wasm2lean lean MyProof.lean -d replay --expect-source-sha256 "$SOURCE_PIN" \
-  --require-kernel MyProof.copy_correct
+  --require-kernel MyProof.no_fuel
 ```
 
 Lean checks a snapshot of the pinned source. Repeat `--require-kernel` for

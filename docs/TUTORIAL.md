@@ -160,8 +160,16 @@ does not try (here: a loop in a function that uses the memory) and never guesses
 
 ## 5. Two builds of the same source
 
-Compile the file again without optimisation (`-O0`, output `tut-O0.wasm`) and ask
-whether the two binaries behave the same:
+Compile the file again without optimisation:
+
+```sh
+clang --target=wasm32 -O0 -nostdlib -fno-builtin -Wl,--no-entry \
+  -Wl,--export=sat_add -Wl,--export=midpoint -Wl,--export=safe_div \
+  -Wl,--export=plain_div -Wl,--export=gcd -Wl,--export=fill \
+  -o docs/tutorial/tut-O0.wasm docs/tutorial/tut.c
+```
+
+Do the two binaries behave the same?
 
 ```console
 $ wasm2lean equiv docs/tutorial/tut-O0.wasm docs/tutorial/tut.wasm
@@ -284,10 +292,12 @@ compiler is not: these are facts about its output.
 - A property of a loop that the tool does not attempt (termination of `gcd`, the bytes
   `fill` writes) is proved from the loop equations `Tut.f4.n*.eq_succ` by an induction
   of your own; `lean/Wasm2Lean/MemLemmas.lean` has the lemmas about loads and stores.
-- A WASI program: `wasm2lean wasi-run prog.wasm -- ARGS` runs it on the model, and its
+- A WASI program: `wasm2lean wasi-run prog.wasm -- ARGS` runs it on the model (build the runner once with
+  `cd lean && lake build w2lwasi`), and its
   theorems are stated against `lean/Wasm2Lean/Wasi.lean`.
 - Several modules: `wasm2lean link NAME=a.wasm NAME=b.wasm` lifts each once and checks
   the link certificate.
+- [What has no semantics](UNSUPPORTED.md), and what the tool answers then.
 - `wasm2lean --help` lists the commands. The proof commands return 0 when the
   requested goals hold, 1 for incomplete proofs and 2 for argument parsing
   errors. `wasi-run` returns the program's status.

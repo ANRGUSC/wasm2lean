@@ -362,6 +362,9 @@ every held-out run is appended to `bench/results/HELDOUT_TOUCHES.log`.
 
 ## Limits
 
+[docs/UNSUPPORTED.md](docs/UNSUPPORTED.md) is the complete list: every feature, WASI function and proof
+command with a limit, what the tool answers when it meets one, and the test that shows it. The main ones:
+
 - **Instructions.** i32/i64/f32/f64 with every numeric instruction and
   conversion, every fixed-width SIMD instruction, memory, control flow, calls, globals,
   `call_indirect`, `br_table`, multi-value, sign extension, saturating truncation,
@@ -372,9 +375,10 @@ every held-out run is appended to `bench/results/HELDOUT_TOUCHES.log`.
   `.unsupported`, and no automatic property is claimed for a function that contains one.
   Relaxed SIMD, threads and tail calls
   are decoded but have no semantics: a function that can reach one gets an
-  `.unsupported` leaf and is reported as partial. Exceptions and GC are not decoded.
+  `.unsupported` leaf and is reported as partial. Shared and 64-bit memories, a second memory,
+  exceptions, GC and typed function references are not decoded: the module is refused.
 - **Fuel.** Summaries are fuel-indexed. The prover derives bounds for eligible
-  loop-free functions. A termination argument for a loop still requires a
+  functions without loops or recursion. A termination argument for a loop still requires a
   separate proof (see `gcd_correct`).
 - **Host model.** Imports are an arbitrary `Host σ`, universally quantified in every
   lifting theorem. `Wasi.host`, which the command proofs name, covers 34 functions of WASI

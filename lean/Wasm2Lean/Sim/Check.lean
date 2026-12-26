@@ -71,6 +71,21 @@ def viaEq (u : Tm) (b : Bool) (t : Tm) : Option Bool :=
     else none
   | _, _ => none
 
+/-- `y` is at least `k` as a signed number, so `y` is not `j < k` -/
+def viaS (u : Tm) (b : Bool) (t : Tm) : Option Bool :=
+  match u, t with
+  | .node (.rel w .ltS) _ y k _, .node (.rel w' .eq) _ a c _ =>
+    bif !b && decide (w' = w) && decide (num w c = some 0) then
+      match num w k with
+      | some k =>
+        let less := fun d => match num w d with
+          | some j => relT w .ltS (BitVec.ofNat _ j) (BitVec.ofNat _ k)
+          | none => false
+        bif less (mkSub w y a) || less (mkAdd w y a) then some false else none
+      | none => none
+    else none
+  | _, _ => none
+
 /-- two bounds of one number -/
 def viaB (u : Tm) (b : Bool) (t : Tm) : Option Bool :=
   match u, t with
@@ -90,7 +105,9 @@ def via (u : Tm) (b : Bool) (t : Tm) : Option Bool :=
     | some r => some r
     | none => match viaB u b t with
       | some r => some r
-      | none => viaLt u b t
+      | none => match viaS u b t with
+        | some r => some r
+        | none => viaLt u b t
 
 def look (F : Facts) (t : Tm) : Option Bool :=
   match F with
@@ -440,6 +457,57 @@ theorem viaB_sound {u t : Tm} {b r : Bool} (hu : (eval I ρ u).tb = b) (h : viaB
       · contradiction
   · contradiction
 
+theorem viaS_sound {u t : Tm} {b r : Bool} (hu : (eval I ρ u).tb = b) (h : viaS u b t = some r) :
+    (eval I ρ t).tb = r := by
+  unfold viaS at h
+  split at h
+  · rename_i w n y k z w' n' a c z'
+    revert h
+    cases hb : (!b && decide (w' = w) && decide (num w c = some 0)) with
+    | false => intro h; simp at h
+    | true =>
+      intro h
+      simp only [Bool.cond_true] at h
+      simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at hb
+      obtain ⟨⟨h1, h2⟩, h3⟩ := hb
+      subst h1; subst h2
+      simp only [eval, evalNode, tb_b] at hu
+      split at h
+      · rename_i kk hk
+        revert h
+        generalize hc : ((match num w' (mkSub w' y a) with
+          | some j => relT w' .ltS (BitVec.ofNat _ j) (BitVec.ofNat _ kk)
+          | none => false) || (match num w' (mkAdd w' y a) with
+          | some j => relT w' .ltS (BitVec.ofNat _ j) (BitVec.ofNat _ kk)
+          | none => false)) = q
+        cases q with
+        | false => intro h; simp at h
+        | true =>
+          intro h
+          simp only [Bool.cond_true, Option.some.injEq] at h
+          subst h
+          simp only [eval, evalNode, tb_b, relT_eq]
+          rw [num_sound I ρ h3, D.bv_ofBv]
+          apply beq_eq_false_iff_ne.mpr
+          intro e
+          have e : (eval I ρ a).bv w' = 0#(wb w') := e
+          rw [num_sound I ρ hk, D.bv_ofBv] at hu
+          rcases Bool.or_eq_true_iff.mp hc with hc | hc <;> split at hc
+          · rename_i j hj
+            have := congrArg (D.bv w') (num_sound I ρ hj)
+            rw [eval_mkSub, D.bv_ofBv, D.bv_ofBv, e, BitVec.sub_zero] at this
+            rw [this, hc] at hu
+            exact absurd hu (by decide)
+          · contradiction
+          · rename_i j hj
+            have := congrArg (D.bv w') (num_sound I ρ hj)
+            rw [eval_mkAdd, D.bv_ofBv, D.bv_ofBv, e, BitVec.add_zero] at this
+            rw [this, hc] at hu
+            exact absurd hu (by decide)
+          · contradiction
+      · contradiction
+  · contradiction
+
 theorem via_sound {u t : Tm} {b r : Bool} (hu : (eval I ρ u).tb = b) (h : via u b t = some r) :
     (eval I ρ t).tb = r := by
   unfold via at h
@@ -455,7 +523,11 @@ theorem via_sound {u t : Tm} {b r : Bool} (hu : (eval I ρ u).tb = b) (h : via u
       · rename_i r' hr
         cases h
         exact viaB_sound I ρ hu hr
-      · exact viaLt_sound I ρ hu h
+      · split at h
+        · rename_i r' hr
+          cases h
+          exact viaS_sound I ρ hu hr
+        · exact viaLt_sound I ρ hu h
 
 theorem look_sound : ∀ {F : Facts} {t : Tm} {r : Bool}, Holds I ρ F → look F t = some r → (eval I ρ t).tb = r
   | [], _, _, _, h => by simp [look] at h

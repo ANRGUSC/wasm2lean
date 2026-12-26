@@ -6,6 +6,7 @@
   postcondition at every leaf.  All choices are search; the kernel checks every step.
 -/
 import Wasm2Lean.Contract.Arith
+import Wasm2Lean.Contract.Fast
 import Lean
 open Lean Meta Elab
 namespace Wasm2Lean.Contract
@@ -981,9 +982,11 @@ def finish (J : Job) (g : MVarId) (L : Lay) (tree : Tree Out) : MetaM Unit := g.
   let cfg := mkApp4 (mkConst ``Cfg.mk) J.mE LE (toExpr J.sel) (mkConst ``noFeas)
   let d := tree.dec
   let treeC ← addDefn (nm "tree") (mkApp (mkConst ``Tree) (mkConst ``Out)) (treeE tree)
-  let runE := mkAppN (mkConst ``runC) #[cfg, toExpr J.pk, toExpr J.fuel, toExpr J.f, toExpr d]
+  let runArgs := #[cfg, toExpr J.pk, toExpr J.fuel, toExpr J.f, toExpr d]
+  let runE := mkAppN (mkConst ``runF) runArgs
   let runT ← J.timed "kernel run" <| addThm (nm "run") (mkBTrue (mkApp2 (mkConst ``Tree.same) runE treeC)) eqReflB
-  let hrun := mkApp3 (mkConst ``Tree.same_eq) runE treeC runT
+  let hrun := mkApp6 (mkConst ``Eq.trans [1]) (mkApp (mkConst ``Tree) (mkConst ``Out)) (mkAppN (mkConst ``runC) runArgs) runE treeC
+    (mkAppN (mkConst ``runC_eq) runArgs) (mkApp3 (mkConst ``Tree.same_eq) runE treeC runT)
   -- typing of the scalars
   let mut hty := mkConst ``True.intro
   let ws := J.pk.filterMap fun | .sc w _ => some w | _ => none

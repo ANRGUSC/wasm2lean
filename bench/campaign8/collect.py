@@ -58,6 +58,8 @@ def count(rows, proved):
                 add('%s:to %s' % (name, c), '' < cls <= c)
         for name in (kind, '%s:%s' % (kind, source)):
             add('%s:no assumption' % name, cls == 'S2' and plain)
+            add('%s:stack' % name, 'slots' in r)
+            add('%s:calls' % name, bool(r.get('calls')))
     return out
 
 
@@ -112,6 +114,8 @@ def main():
     if o.check:
         ev = {}
         for p in o.check:
+            if 'schema' in json.loads(Path(p).read_text()):
+                continue                    # another kind of evidence with a name like ours
             e = check(p)
             ev[e['cohort']] = e['counts']
         n = 0

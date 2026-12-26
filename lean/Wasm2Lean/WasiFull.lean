@@ -408,30 +408,33 @@ def renameAt (m : Mem) (s : State) (ofd opath on nfd npath nn : Nat) : Except Na
     | .dir => if onFile s q then .error ENOTDIR else rename s p.path q.path
     | _ =>
       -- only a directory can have or take a name that ends with a slash
-      if p.slash || q.slash then .error ENOTDIR
-      else if below q.path p.path then .error ENOTEMPTY
+      if below q.path p.path then .error ENOTEMPTY
+      else if p.slash || q.slash then .error ENOTDIR
       else rename s p.path q.path
 
 /-- `path_link`: a further name for a file or a symbolic link.  A link in the last place is
     followed only when a slash comes after it; the flag that asks for more is refused. -/
 def linkAt (m : Mem) (s : State) (ofd flags opath on nfd npath nn : Nat) : Except Nat State :=
   if flags.testBit 0 then .error EINVAL else
-  match locate m s ofd opath on (fun _ => false), locate m s nfd npath nn (fun _ => false), locate m s ofd opath on id with
-  | .error e, _, _ => .error e
-  | _, .error e, _ => .error e
-  | _, _, .error e => .error e
-  | _, .ok q, .ok p =>
+  match locate m s ofd opath on id with
+  | .error e => .error e
+  | .ok p =>
     if onFile s p then .error ENOTDIR else
-    match look s p.path, look s q.path with
-    | .none, _ => .error ENOENT
-    | .dir, .none => .error (if q.slash then ENOENT else EPERM)
-    | .link i _, .none =>
-      if q.slash then .error ENOENT
-      else .ok (touchParent (setTimes { s with links := (q.path, i) :: s.links } (.link i) { timesOf s (.link i) with c := now s }) q.path)
-    | .file i _, .none =>
-      if q.slash then .error ENOENT
-      else .ok (touchParent (setTimes { s with names := (q.path, i) :: s.names } (.file i) { timesOf s (.file i) with c := now s }) q.path)
-    | _, _ => .error EEXIST
+    if p.slash && (look s p.path matches .none) then .error ENOENT else
+    match locate m s nfd npath nn (fun _ => false) with
+    | .error e => .error e
+    | .ok q =>
+      match look s p.path, look s q.path with
+      | .none, _ => .error ENOENT
+      | _, .file .. | _, .link .. | _, .dir _ => .error EEXIST
+      | x, .none =>
+        if q.slash then .error ENOENT else
+        match x with
+        | .link i _ =>
+          .ok (touchParent (setTimes { s with links := (q.path, i) :: s.links } (.link i) { timesOf s (.link i) with c := now s }) q.path)
+        | .file i _ =>
+          .ok (touchParent (setTimes { s with names := (q.path, i) :: s.names } (.file i) { timesOf s (.file i) with c := now s }) q.path)
+        | _ => .error EPERM
 
 /-- `path_symlink`: the target is any relative path; it need not exist -/
 def symlinkAt (m : Mem) (s : State) (target tn dirfd path n : Nat) : Except Nat State :=

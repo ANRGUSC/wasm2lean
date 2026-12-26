@@ -14,7 +14,7 @@ References: Node 22 (`uvwasi`) and wasmtime 45, the versions that CI runs.
 | The model of 34 functions, `Wasi.host` | `lean/Wasm2Lean/Wasi.lean` | for theorems that name it |
 | All 46 functions, `WasiFull.host`, built on the state and the code of the first | `lean/Wasm2Lean/WasiFull.lean` | for theorems that name it |
 | Host of a linked program: the rest of the program, and outside it a WASI host | `lean/Wasm2Lean/Link.lean` | for theorems about linked programs |
-| Interface contract for *any* host, `Wasi.Contract` | `lean/Wasm2Lean/WasiContract.lean` | no, proved |
+| Interface contract for *any* host: `Wasi.Contract`, `WasiFull.Contract` | `WasiContract.lean`, `WasiFullContract.lean` | no, proved |
 | Valid program never reaches `invalid` | `SoundnessWasi.lean`, `SoundnessWasiFull.lean` | no, proved |
 | The large model runs a program of the small one identically | `HostMap.lean`, `WasiFull.invoke_base` | no, proved |
 | Reading a directory before a run, writing it after | `lean/Wasm2Lean/WasiSnapshot.lean` | no, runners only |
@@ -32,11 +32,10 @@ and `w2llink` use `WasiFull.host`; `--base` selects `Wasi.host`.
 
 - `strict`: a refused call (a pointer outside the memory, a value outside an enumeration)
   traps, as in wasmtime. Otherwise it returns `EFAULT` or `EINVAL`, as in Node.
-- `rich` (the runners' default): there are symbolic and hard links, file times and access
-  modes. Without it the 34 functions are those of `Wasi`, unchanged. This is a theorem:
+- `rich` (the default): there are symbolic and hard links, file times and access modes. Without it the 34 functions are those of `Wasi`, unchanged. This is a theorem:
   `WasiFull.hcall_base` for one call and `WasiFull.invoke_base` for a whole run, whatever its
   outcome. With it, the two models differ on programs that only use the 34 functions, in the
-  ways that the column "Changed by `rich`" lists.
+  ways that the column `WasiFull` below lists.
 
 ## After a trap, and after an exit
 
@@ -82,7 +81,7 @@ missing. *Stub*: always answers with an error, for the reason given.
 | `fd_fdstat_get` | partial: every right is reported | the access mode, the flags and the rights that wasmtime reports | rights are reported, not enforced |
 | `fd_fdstat_set_flags` | partial: append only | all flags are kept; only append has an effect | |
 | `fd_fdstat_set_rights` | missing | stub: `ENOTSUP` | as wasmtime |
-| `fd_filestat_get`, `path_filestat_get` | partial: times are 0, one link, links unknown | times, number of names, links | device 0; the inode is the number of the file, 0 for directories |
+| `fd_filestat_get`, `path_filestat_get` | partial: times are 0, one link, links unknown | times, number of names, links | device 0; the inode is the number of the file, 0 for every directory |
 | `fd_filestat_set_size` | modelled | refuses a file not opened for writing | |
 | `fd_filestat_set_times`, `path_filestat_set_times` | missing | modelled | |
 | `fd_prestat_get`, `fd_prestat_dir_name` | partial | same | one preopened directory, descriptor 3 |
@@ -93,7 +92,7 @@ missing. *Stub*: always answers with an error, for the reason given.
 | `path_create_directory`, `path_remove_directory` | modelled | paths are walked | |
 | `path_open` | partial: rights and `lookupflags` are ignored | follows links or refuses them; access mode from the rights; a directory cannot be opened for writing | `O_NONBLOCK` and the sync flags are kept and have no effect |
 | `path_rename`, `path_unlink_file` | modelled | also for links and further names | |
-| `path_link` | missing | modelled | a hard link to a symbolic link is a copy of it |
+| `path_link` | missing | modelled | |
 | `path_symlink`, `path_readlink` | missing | modelled | an absolute target is refused (`EPERM`) |
 | `poll_oneoff` | missing | modelled | nothing blocks: descriptors are ready at once, otherwise the clock moves on to the first time that is due |
 | `sock_accept`, `sock_recv`, `sock_send`, `sock_shutdown` | missing | stub: `ENOTSOCK`, or `EBADF` | a socket can only come from the embedder, and this one gives none |
@@ -105,7 +104,8 @@ A call of a missing function has the outcome `unsupported`. It is never guessed.
 - `Wasi` resolves a path by its text: `a/../b` is `b` even when `a` does not exist.
 - `WasiFull` walks it: everything on the way has to be a directory or a link to one, `..`
   goes to the parent of where the walk is, and leaving the directory of the descriptor is
-  `ENOTCAPABLE`. (`Wasi` only stops at the preopened directory.) A path that starts with `/`, is empty or contains a zero byte is refused.
+  `EPERM`. (`Wasi` only stops at the preopened directory, with `ENOTCAPABLE`.) A path that
+  starts with `/`, is empty or contains a zero byte is refused.
 
 ### Limits of both models
 
@@ -122,7 +122,7 @@ A call of a missing function has the outcome `unsupported`. It is never guessed.
 |---|---|
 | Lifted equations `fN.eq`, `invoke_eq`, `Frame.sound`, linking equations | nothing: any host |
 | `wasi.frame` (frame contracts of a WASI module) | the host satisfies `Wasi.Contract` |
-| `Wasi.host_contract` | nothing: `Wasi.host` satisfies the contract |
+| `Wasi.host_contract`, `WasiFull.host_base_contract` | nothing: both models satisfy that contract, so `wasi.frame` holds under both |
 | `X.sound` of `wasm2lean check` on a module whose imports are all WASI, `Wasi.wasi_sound` | the host is `Wasi.host`, in any state, lenient or strict |
 | `WasiFull.wasi_sound` | the host is `WasiFull.host`, in any state, with any switches |
 | Command proofs in `bench/adopt-cat` | the host is `Wasi.host`, lenient or strict, from the stated initial states |
@@ -141,27 +141,52 @@ Assumptions that no theorem removes:
 
 ## Where Node and wasmtime disagree
 
+Seen in runs unless marked *source*, which means read in the code of the runtime. The last
+column is `WasiFull.host`, and `Wasi.host` where it differs.
+
 | Case | Node 22 | wasmtime 45 | Here |
 |---|---|---|---|
 | Pointer outside the memory | `EFAULT` | trap | Node's; wasmtime's with `strict` |
 | Clock id or `whence` outside the standard | `EINVAL` | trap | Node's; wasmtime's with `strict` |
-| `proc_exit` with a code of 126 or more | exits with the low 8 bits | an error of the runtime | exits with the code |
+| `proc_exit` with a code of 126 or more | exits with it | an error of the runtime | exits with it |
 | Several buffers in one `fd_read` or `fd_write` | all of them | the first that is not empty | all of them |
-| `fd_readdir` | no `.` and `..` | begins with `.` and `..` | wasmtime's (`Wasi`: Node's) |
-| Path that starts with `/` | taken as relative | `EPERM` | wasmtime's (`Wasi`: Node's) |
+| `fd_readdir` | no `.` and `..` | begins with `.` and `..` | wasmtime's; `Wasi`: Node's |
+| `missing/../a` | is `a` | `ENOENT` | wasmtime's; `Wasi`: Node's |
+| Path that starts with `/` | `ENOTCAPABLE` | `EPERM` | wasmtime's; `Wasi`: taken as relative, like neither |
+| Empty path | `EINVAL` | `ENOENT` | wasmtime's; `Wasi`: the directory itself, like neither |
+| `..` above the directory of the descriptor | depends on the call | `EPERM` | wasmtime's; `Wasi`: `ENOTCAPABLE` |
+| Path that ends with a slash and names a file or a link | mostly drops the slash | depends on the call | Linux's: `ENOTDIR`, or `EEXIST` when creating |
+| `path_remove_directory` of `d/` | removes it | `EINVAL` | Node's |
+| `path_rename` of `.` | `EINVAL` or `ENOENT` | `EBUSY` | wasmtime's |
 | Rights | enforced, can be given up | reported from the access mode; `fd_fdstat_set_rights` is `ENOTSUP` | wasmtime's |
+| Reading or writing a file not opened for it | `ENOTCAPABLE` | `EBADF` | wasmtime's; `Wasi`: allowed, like neither |
 | `fd_allocate` | allocates | `ENOTSUP` | Node's |
-| `proc_raise` | sends the signal | `ENOTSUP` | wasmtime's |
-| `sock_*` on something that is not a socket | `ENOTCAPABLE` or `EBADF` | `ENOTSOCK` | wasmtime's |
-| `poll_oneoff` on a bad descriptor | an event with the error | the call fails with `EBADF` | Node's |
-| Access to a file that was not opened for it | `ENOTCAPABLE` | `EBADF` | wasmtime's |
+| `proc_raise` | sends the signal (*source*) | `ENOTSUP` (*source*) | wasmtime's |
+| `sock_*` on something that is not a socket | `ENOTSUP` or `ENOTCAPABLE` | `ENOTSOCK` | wasmtime's |
+| `poll_oneoff` on a descriptor that is not open | one event | fails with `EBADF` | one event with the error `EBADF` |
+| `poll_oneoff` on a file | fails with `EPERM` | ready, `nbytes` 1 | ready, `nbytes` is what is left |
 
-Where neither the standard nor both runtimes decide, the model follows what the official test
-suite asks for. Rows two to four and `fd_allocate`, `proc_raise` and `poll_oneoff` were read
-in the source of the runtimes; the others show in the test suites.
+One call makes Node 22 hang: `path_filestat_set_times` with a time asked to be both the
+argument and now. `uvwasi` returns `EINVAL` without giving its lock back, and the next call on
+the same directory waits for ever.
+
+Where neither the standard nor both runtimes decide, `WasiFull` follows what the official test
+suite asks for. `Wasi` keeps the rows marked "like neither" because command proofs rest on
+that file; see the proposal below.
 
 ## Evidence
 
+All of it compares outputs, errors, exit status and the files left behind, on programs that
+run under the model, Node and wasmtime. It is testing, not proof. CI repeats the rows marked
+*push* on every push.
+
 @@EVIDENCE@@
 
-`bench/trap_store.py` runs its WASI cases on both models.
+The official suite was first run on this project when the model had 32 functions (40 of 72);
+the model has been improved against it since, so it is no longer an unseen set.
+
+## Proposed for `Wasi.lean`
+
+Not done here: it changes a trusted definition that the `cat` proof names, and checking that
+proof again takes hours. When that proof is next replayed anyway, fold `WasiFull` into
+`Wasi`, which removes the second model and the three "like neither" rows.

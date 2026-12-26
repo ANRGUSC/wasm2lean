@@ -77,7 +77,9 @@ def program(rng, ncalls):
             call = 'path_open', [c(3), c(fl), s(n), c(of), q(r), q(RIGHTS | WRITE_RIGHTS | DIR_RIGHTS | 2), c(int(app)), c(SLOT + 4 * rng.randrange(SLOTS))]
             what = 'open %s follow=%d oflags=%d read=%d write=%d append=%d' % (n, fl, of, rd, wr, app)
         elif op == 'close':
-            call, what = ('fd_close', [slot()]), 'close'
+            k = SLOT + 4 * rng.randrange(SLOTS)       # a closed number is not used again: which free number the next open gives differs
+            call, what = ('fd_close', ['(i32.load (i32.const %d))' % k]), 'close'
+            after = ['(i32.store (i32.const %d) (i32.const 99))' % k]
         elif op in ('read', 'write'):
             ln = rng.randrange(1, 9)
             body.append('(i32.store (i32.const %d) (i32.const %d)) (i32.store (i32.const %d) (i32.const %d))' % (

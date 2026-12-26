@@ -24,6 +24,10 @@ import Wasm2Lean.Summary
 import Wasm2Lean.Props
 import Wasm2Lean.Wasi
 import Wasm2Lean.WasiContract
+import Wasm2Lean.WasiFull
+import Wasm2Lean.HostMap
+import Wasm2Lean.SoundnessWasiFull
+import Wasm2Lean.WasiFullContract
 import Wasm2Lean.Link
 import Wasm2Lean.LinkRun
 import Wasm2Lean.SimdLemmas

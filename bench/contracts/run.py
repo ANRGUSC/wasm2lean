@@ -17,7 +17,7 @@ kit = os.path.abspath(os.path.join(a.cohort, 'kit', 'lean', 'CC2Lean.lean'))
 
 def one(i):
     try:
-        r = contract.prove(os.path.join(a.wasm, i + '.wasm'), os.path.abspath(os.path.join(a.cohort, 'contracts', 'dev', i)), kit,
+        os.environ.setdefault('W2L_TMAX', str(a.t - 20)); r = contract.prove(os.path.join(a.wasm, i + '.wasm'), os.path.abspath(os.path.join(a.cohort, 'contracts', 'dev', i)), kit,
                            os.path.abspath(os.path.join(a.out, i)), a.t, verbose=True)
     except Exception as e:
         r = {'id': i, 'label': 'inconclusive', 'cause': 'error: %r' % e}

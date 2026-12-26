@@ -8,6 +8,7 @@ import Lean
 open Lean Meta Elab
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
+universe u
 namespace Wasm2Lean.Contract
 
 theorem mod_lt' {a n : Nat} (h : a < n) : a % n = a := Nat.mod_eq_of_lt h
@@ -82,6 +83,60 @@ theorem b64_remS (a b : Nat) (h : a % 18446744073709551616 < 9223372036854775808
   have m1 : (BitVec.ofNat 64 a).msb = false := by rw [BitVec.msb_eq_decide, BitVec.toNat_ofNat]; simp only [decide_eq_false_iff_not]; omega
   have m2 : (BitVec.ofNat 64 b).msb = false := by rw [BitVec.msb_eq_decide, BitVec.toNat_ofNat]; simp only [decide_eq_false_iff_not]; omega
   simp only [bin64, BitVec.srem_eq, m1, m2, BitVec.umod_eq, BitVec.toNat_umod, BitVec.toNat_ofNat]
+/-- signed division by a positive number -/
+theorem b32_divS' (a b : Nat) (h : ¬ a % 4294967296 < 2147483648) (h' : b % 4294967296 < 2147483648) :
+    (bin32 .divS (.ofNat 32 a) (.ofNat 32 b)).toNat = (4294967296 - (4294967296 - a % 4294967296) / (b % 4294967296)) % 4294967296 := by
+  have m1 : (BitVec.ofNat 32 a).msb = true := by rw [BitVec.msb_eq_decide, BitVec.toNat_ofNat]; simp only [decide_eq_true_eq]; omega
+  have m2 : (BitVec.ofNat 32 b).msb = false := by rw [BitVec.msb_eq_decide, BitVec.toNat_ofNat]; simp only [decide_eq_false_iff_not]; omega
+  have e : (4294967296 - a % 4294967296) % 4294967296 = 4294967296 - a % 4294967296 := by omega
+  simp only [bin32, BitVec.sdiv_eq, m1, m2, BitVec.udiv_eq, BitVec.toNat_udiv, BitVec.toNat_neg, BitVec.toNat_ofNat]
+  show (4294967296 - (4294967296 - a % 4294967296) % 4294967296 / (b % 4294967296)) % 4294967296 = _
+  rw [e]
+theorem b64_divS' (a b : Nat) (h : ¬ a % 18446744073709551616 < 9223372036854775808) (h' : b % 18446744073709551616 < 9223372036854775808) :
+    (bin64 .divS (.ofNat 64 a) (.ofNat 64 b)).toNat = (18446744073709551616 - (18446744073709551616 - a % 18446744073709551616) / (b % 18446744073709551616)) % 18446744073709551616 := by
+  have m1 : (BitVec.ofNat 64 a).msb = true := by rw [BitVec.msb_eq_decide, BitVec.toNat_ofNat]; simp only [decide_eq_true_eq]; omega
+  have m2 : (BitVec.ofNat 64 b).msb = false := by rw [BitVec.msb_eq_decide, BitVec.toNat_ofNat]; simp only [decide_eq_false_iff_not]; omega
+  have e : (18446744073709551616 - a % 18446744073709551616) % 18446744073709551616 = 18446744073709551616 - a % 18446744073709551616 := by omega
+  simp only [bin64, BitVec.sdiv_eq, m1, m2, BitVec.udiv_eq, BitVec.toNat_udiv, BitVec.toNat_neg, BitVec.toNat_ofNat]
+  show (18446744073709551616 - (18446744073709551616 - a % 18446744073709551616) % 18446744073709551616 / (b % 18446744073709551616)) % 18446744073709551616 = _
+  rw [e]
+theorem b32_remS' (a b : Nat) (h : ¬ a % 4294967296 < 2147483648) (h' : b % 4294967296 < 2147483648) :
+    (bin32 .remS (.ofNat 32 a) (.ofNat 32 b)).toNat = (4294967296 - (4294967296 - a % 4294967296) % (b % 4294967296)) % 4294967296 := by
+  have m1 : (BitVec.ofNat 32 a).msb = true := by rw [BitVec.msb_eq_decide, BitVec.toNat_ofNat]; simp only [decide_eq_true_eq]; omega
+  have m2 : (BitVec.ofNat 32 b).msb = false := by rw [BitVec.msb_eq_decide, BitVec.toNat_ofNat]; simp only [decide_eq_false_iff_not]; omega
+  have e : (4294967296 - a % 4294967296) % 4294967296 = 4294967296 - a % 4294967296 := by omega
+  simp only [bin32, BitVec.srem_eq, m1, m2, BitVec.toNat_umod, BitVec.toNat_neg, BitVec.toNat_ofNat]
+  show (4294967296 - (4294967296 - a % 4294967296) % 4294967296 % (b % 4294967296)) % 4294967296 = _
+  rw [e]
+theorem b64_remS' (a b : Nat) (h : ¬ a % 18446744073709551616 < 9223372036854775808) (h' : b % 18446744073709551616 < 9223372036854775808) :
+    (bin64 .remS (.ofNat 64 a) (.ofNat 64 b)).toNat = (18446744073709551616 - (18446744073709551616 - a % 18446744073709551616) % (b % 18446744073709551616)) % 18446744073709551616 := by
+  have m1 : (BitVec.ofNat 64 a).msb = true := by rw [BitVec.msb_eq_decide, BitVec.toNat_ofNat]; simp only [decide_eq_true_eq]; omega
+  have m2 : (BitVec.ofNat 64 b).msb = false := by rw [BitVec.msb_eq_decide, BitVec.toNat_ofNat]; simp only [decide_eq_false_iff_not]; omega
+  have e : (18446744073709551616 - a % 18446744073709551616) % 18446744073709551616 = 18446744073709551616 - a % 18446744073709551616 := by omega
+  simp only [bin64, BitVec.srem_eq, m1, m2, BitVec.toNat_umod, BitVec.toNat_neg, BitVec.toNat_ofNat]
+  show (18446744073709551616 - (18446744073709551616 - a % 18446744073709551616) % 18446744073709551616 % (b % 18446744073709551616)) % 18446744073709551616 = _
+  rw [e]
+/-- both signs, to split on -/
+theorem b32_divS2 (a b : Nat) (h' : b % 4294967296 < 2147483648) : (bin32 .divS (.ofNat 32 a) (.ofNat 32 b)).toNat =
+    if a % 4294967296 < 2147483648 then a % 4294967296 / (b % 4294967296) else (4294967296 - (4294967296 - a % 4294967296) / (b % 4294967296)) % 4294967296 := by
+  split
+  · next h => exact b32_divS a b h h'
+  · next h => exact b32_divS' a b h h'
+theorem b64_divS2 (a b : Nat) (h' : b % 18446744073709551616 < 9223372036854775808) : (bin64 .divS (.ofNat 64 a) (.ofNat 64 b)).toNat =
+    if a % 18446744073709551616 < 9223372036854775808 then a % 18446744073709551616 / (b % 18446744073709551616) else (18446744073709551616 - (18446744073709551616 - a % 18446744073709551616) / (b % 18446744073709551616)) % 18446744073709551616 := by
+  split
+  · next h => exact b64_divS a b h h'
+  · next h => exact b64_divS' a b h h'
+theorem b32_remS2 (a b : Nat) (h' : b % 4294967296 < 2147483648) : (bin32 .remS (.ofNat 32 a) (.ofNat 32 b)).toNat =
+    if a % 4294967296 < 2147483648 then a % 4294967296 % (b % 4294967296) else (4294967296 - (4294967296 - a % 4294967296) % (b % 4294967296)) % 4294967296 := by
+  split
+  · next h => exact b32_remS a b h h'
+  · next h => exact b32_remS' a b h h'
+theorem b64_remS2 (a b : Nat) (h' : b % 18446744073709551616 < 9223372036854775808) : (bin64 .remS (.ofNat 64 a) (.ofNat 64 b)).toNat =
+    if a % 18446744073709551616 < 9223372036854775808 then a % 18446744073709551616 % (b % 18446744073709551616) else (18446744073709551616 - (18446744073709551616 - a % 18446744073709551616) % (b % 18446744073709551616)) % 18446744073709551616 := by
+  split
+  · next h => exact b64_remS a b h h'
+  · next h => exact b64_remS' a b h h'
 theorem toNat_of_toInt32 (x : BitVec 32) : x.toNat = (x.toInt % 4294967296).toNat := by
   rw [BitVec.toInt_eq_toNat_cond]; have := x.isLt; split <;> omega
 theorem toNat_of_toInt64 (x : BitVec 64) : x.toNat = (x.toInt % 18446744073709551616).toNat := by
@@ -117,6 +172,48 @@ theorem enumBv {w : Nat} (P : BitVec w → Prop) (x : BitVec w) : ∀ h, x.toNat
     by_cases e : x.toNat = n+1
     · have := H.1 e; rwa [← e, BitVec.ofNat_toNat, BitVec.setWidth_eq] at this
     · exact enumBv P x n (by omega) H.2
+
+theorem add_of_disj (n a b : Nat) (ha : a < 2 ^ n) (hb : b < 2 ^ n) (h : a &&& b = 0) : a + b = a ||| b := by
+  have e : 2 ^ (n + 1) = 2 * 2 ^ n := by rw [Nat.pow_succ, Nat.mul_comm]
+  have ea : a % 2 ^ (n + 1) = a := Nat.mod_eq_of_lt (by omega)
+  have eb : b % 2 ^ (n + 1) = b := Nat.mod_eq_of_lt (by omega)
+  have := congrArg BitVec.toNat (BitVec.add_eq_or_of_and_eq_zero (BitVec.ofNat (n + 1) a) (BitVec.ofNat (n + 1) b)
+    (by apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_and, BitVec.toNat_ofNat, BitVec.toNat_ofNat, ea, eb, h]; simp))
+  rw [BitVec.toNat_add, BitVec.toNat_or, BitVec.toNat_ofNat, BitVec.toNat_ofNat, ea, eb, Nat.mod_eq_of_lt (by omega)] at this
+  exact this
+theorem xor_lo_disj (x m c n : Nat) (e : m = c ^^^ (2 ^ n - 1)) (hx : x < 2 ^ n) : (x &&& m) + (x &&& c) = x := by
+  rw [add_of_disj n _ _ (Nat.lt_of_le_of_lt Nat.and_le_left hx) (Nat.lt_of_le_of_lt Nat.and_le_left hx)]
+  · apply Nat.eq_of_testBit_eq; intro i
+    simp only [e, Nat.testBit_or, Nat.testBit_and, Nat.testBit_xor, Nat.testBit_two_pow_sub_one]
+    by_cases hi : i < n
+    · simp only [hi]; cases x.testBit i <;> cases c.testBit i <;> rfl
+    · have : x.testBit i = false := Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hx (Nat.pow_le_pow_right (by decide) (Nat.le_of_not_lt hi)))
+      simp [this]
+  · apply Nat.eq_of_testBit_eq; intro i
+    simp only [e, Nat.testBit_and, Nat.testBit_xor, Nat.testBit_two_pow_sub_one, Nat.zero_testBit]
+    by_cases hi : i < n
+    · simp only [hi]; cases x.testBit i <;> cases c.testBit i <;> rfl
+    · have : x.testBit i = false := Nat.testBit_lt_two_pow (Nat.lt_of_lt_of_le hx (Nat.pow_le_pow_right (by decide) (Nat.le_of_not_lt hi)))
+      simp [this]
+theorem ite_eq_left_of {α : Sort u} {p : Prop} [inst : Decidable p] {a b : α} (h : p) : (if p then a else b) = a := by simp [h]
+theorem ite_eq_right_of {α : Sort u} {p : Prop} [inst : Decidable p] {a b : α} (h : ¬ p) : (if p then a else b) = b := by simp [h]
+theorem mul_bound {a b A B N : Nat} (h : a ≤ A) (h' : b ≤ B) (e : A * B = N) : a * b ≤ N := e ▸ Nat.mul_le_mul h h'
+theorem mod_ltI {a n : Int} (h : 0 ≤ a ∧ a < n) : a % n = a := Int.emod_eq_of_lt h.1 h.2
+theorem ite_mod (p : Prop) [Decidable p] (a b n : Nat) : (if p then a else b) % n = if p then a % n else b % n := by split <;> rfl
+theorem ite_div (p : Prop) [Decidable p] (a b n : Nat) : (if p then a else b) / n = if p then a / n else b / n := by split <;> rfl
+theorem bit_and (p q : Prop) [Decidable p] [Decidable q] : (if p then 1 else 0) &&& (if q then 1 else 0) = if p ∧ q then 1 else 0 := by
+  by_cases p <;> by_cases q <;> simp_all
+theorem bit_or (p q : Prop) [Decidable p] [Decidable q] : (if p then 1 else 0) ||| (if q then 1 else 0) = if p ∨ q then 1 else 0 := by
+  by_cases p <;> by_cases q <;> simp_all
+theorem bmod32 (a : Int) : a.bmod 4294967296 = if a % 4294967296 < 2147483648 then a % 4294967296 else a % 4294967296 - 4294967296 := by
+  rw [Int.bmod_def]; split <;> split <;> omega
+theorem bmod64 (a : Int) : a.bmod 18446744073709551616 = if a % 18446744073709551616 < 9223372036854775808 then a % 18446744073709551616 else a % 18446744073709551616 - 18446744073709551616 := by
+  rw [Int.bmod_def]; split <;> split <;> omega
+/-- a mask with a gap -/
+theorem and_gap {x m : Nat} (n c : Nat) (hm : m + c = 2 ^ n - 1) (hc : c < 2 ^ n) (hx : x < 2 ^ n) : x &&& m = x - (x &&& c) := by
+  have e : m = c ^^^ (2 ^ n - 1) := by rw [xor_all n rfl hc]; omega
+  have h := xor_lo_disj x m c n e hx
+  omega
 
 /-! ### the rewriting -/
 
@@ -172,6 +269,12 @@ def res (r : Option (Expr × Expr)) : Simp.Step := match r with
   | some (e, p) => .visit { expr := e, proof? := some p }
   | none => .continue
 
+/-- the sign known, or both cases -/
+def cond3 (n n' n2 : Name) (a b : Expr) : MetaM (Option (Expr × Expr)) := do
+  if let some r ← cond n #[some a, some b] then return some r
+  if let some r ← cond n' #[some a, some b] then return some r
+  cond n2 #[some a, some b]
+
 simproc_decl modLt ((_ : Nat) % _) := fun e => do
   let_expr HMod.hMod _ _ _ _ a b := e | return .continue
   let some n := nlit? b | return .continue
@@ -180,6 +283,11 @@ simproc_decl modLt ((_ : Nat) % _) := fun e => do
     if let some n' := nlit? b' then if n' % n == 0 && n > 0 then
       return res (← cond ``mod_mod_mul' #[some x, some b, some b'])
   return res (← cond ``mod_lt' #[some a, some b])
+
+simproc_decl modLtI ((_ : Int) % _) := fun e => do
+  let_expr HMod.hMod _ _ _ _ a b := e | return .continue
+  if (b.int?).isNone || (a.int?).isSome then return .continue
+  return res (← cond ``mod_ltI #[some a, some b])
 
 /-- a mask `2^j * (2^k - 1)` -/
 def mask? (m : Nat) : Option (Nat × Nat) :=
@@ -193,6 +301,10 @@ simproc_decl andMask ((_ : Nat) &&& _) := fun e => do
   let_expr HAnd.hAnd _ _ _ _ a b := e | return .continue
   if let some m := nlit? b then
     if let some (j, k) := mask? m then return res (← cond ``and_mid' #[some a, some b, some (mkNatLit j), some (mkNatLit k)])
+    for n in [32, 64, 8, 16] do
+      if m < 2 ^ n then
+        if (mask? (2 ^ n - 1 - m)).isSome then
+          if let some r ← cond ``and_gap #[some a, some b, some (mkNatLit n), some (mkNatLit (2 ^ n - 1 - m))] then return res (some r)
   if let some m := nlit? a then
     if let some (j, k) := mask? m then return res (← cond ``and_mid2 #[some b, some a, some (mkNatLit j), some (mkNatLit k)])
   return .continue
@@ -232,23 +344,33 @@ simproc_decl signed (BitVec.toNat _) := fun e => do
   | (``bin32, #[op, a, b]) =>
     let some a := num a | return .continue
     let some b := num b | return .continue
-    if op.isConstOf ``IBinOp.divS then return res (← cond ``b32_divS #[some a, some b])
-    if op.isConstOf ``IBinOp.remS then return res (← cond ``b32_remS #[some a, some b])
+    if op.isConstOf ``IBinOp.divS then return res (← cond3 ``b32_divS ``b32_divS' ``b32_divS2 a b)
+    if op.isConstOf ``IBinOp.remS then return res (← cond3 ``b32_remS ``b32_remS' ``b32_remS2 a b)
     return .continue
   | (``bin64, #[op, a, b]) =>
     let some a := num a | return .continue
     let some b := num b | return .continue
-    if op.isConstOf ``IBinOp.divS then return res (← cond ``b64_divS #[some a, some b])
-    if op.isConstOf ``IBinOp.remS then return res (← cond ``b64_remS #[some a, some b])
+    if op.isConstOf ``IBinOp.divS then return res (← cond3 ``b64_divS ``b64_divS' ``b64_divS2 a b)
+    if op.isConstOf ``IBinOp.remS then return res (← cond3 ``b64_remS ``b64_remS' ``b64_remS2 a b)
     return .continue
   | (``BitVec.signExtend, #[f, t, a]) =>
     let some a := num a | return .continue
     return res (← cond ``sx_toNat #[some f, some t, some a])
   | _ => return .continue
 
+/-- decide a condition by the hypotheses -/
+simproc_decl iteBy (ite _ _ _) := fun e => do
+  let_expr f@ite ty p inst a b := e | return .continue
+  if (← isProp p) && p.hasFVar then
+    if let some h ← byOmega p then
+      return .visit { expr := a, proof? := some (mkAppN (mkConst ``ite_eq_left_of f.constLevels!) #[ty, p, inst, a, b, h]) }
+    if let some h ← byOmega (mkApp (mkConst ``Not) p) then
+      return .visit { expr := b, proof? := some (mkAppN (mkConst ``ite_eq_right_of f.constLevels!) #[ty, p, inst, a, b, h]) }
+  return .continue
+
 def arithProcs (s : Simprocs) : CoreM Simprocs := do
   let mut s := s
-  for n in [``modLt, ``andMask, ``orAdd, ``xorAdd, ``signed] do s ← s.add n true
+  for n in [``modLt, ``modLtI, ``andMask, ``orAdd, ``xorAdd, ``signed, ``iteBy] do s ← s.add n true
   return s
 
 end Wasm2Lean.Contract

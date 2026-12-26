@@ -188,6 +188,7 @@ theorem sameN_eq : ∀ {a b : List Nat}, sameN a b = true → a = b
 def Tree.same : Tree Out → Tree Out → Bool
   | .done a, .done b => svSame a.res b.res && samess a.regs b.regs && svSame a.glo b.glo && sameN a.wr b.wr
   | .dead, .dead => true
+  | .bad n t, .bad n' t' => Nat.beq n n' && T.same t t'
   | .br t l r, .br t' l' r' => T.same t t' && l.same l' && r.same r'
   | _, _ => false
 theorem Tree.same_eq : ∀ {a b : Tree Out}, Tree.same a b = true → a = b
@@ -200,12 +201,15 @@ theorem Tree.same_eq : ∀ {a b : Tree Out}, Tree.same a b = true → a = b
 
     rw [h1, h2, h3, h4]
   | .dead, .dead, _ => rfl
+  | .bad _ _, .bad _ _, h => by
+    simp only [Tree.same, Bool.and_eq_true] at h
+    rw [Nat.eq_of_beq_eq_true h.1, T.same_eq h.2]
   | .br _ _ _, .br _ _ _, h => by
     simp only [Tree.same, Bool.and_eq_true] at h
     rw [T.same_eq h.1.1, Tree.same_eq h.1.2, Tree.same_eq h.2]
   | .done _, .dead, h | .done _, .br _ _ _, h | .done _, .bad _ _, h | .dead, .done _, h | .dead, .br _ _ _, h | .dead, .bad _ _, h
   | .br _ _ _, .done _, h | .br _ _ _, .dead, h | .br _ _ _, .bad _ _, h | .bad _ _, .done _, h | .bad _ _, .dead, h
-  | .bad _ _, .br _ _ _, h | .bad _ _, .bad _ _, h => by simp [Tree.same] at h
+  | .bad _ _, .br _ _ _, h => by simp [Tree.same] at h
 
 /-- kernel runs decide no branch by themselves -/
 def noFeas : Nat → List (T × Bool) → T → Nat := fun _ _ _ => 3

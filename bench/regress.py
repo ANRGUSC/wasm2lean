@@ -110,7 +110,7 @@ ITEMS = {
 
 
 # (agree with both runtimes, meet the expectation the test states)
-WASI_SUITE = {'wasi-suite': (59, 70), 'wasi-suite-base': (50, 51)}
+WASI_SUITE = {'wasi-suite': (59, 71), 'wasi-suite-base': (50, 51)}
 
 
 def verdict(step, rc, text):

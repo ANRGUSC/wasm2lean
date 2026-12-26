@@ -1,6 +1,7 @@
 """Regression gates must catch missing, shortened and contradictory reports."""
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -9,7 +10,7 @@ from unittest.mock import patch
 from xml.etree import ElementTree
 import campaign_totals as totals
 from collect_regression import collect
-from regress import STEPS, verdict
+from regress import LINK, STEPS, verdict
 from scaling import svg
 
 RESULTS = Path(__file__).resolve().parent / 'results'
@@ -107,11 +108,19 @@ class RegressionGates(unittest.TestCase):
         text = ('items (module x case): 72\n  agree with both runtimes    %d  81.94%%\n'
                 '    the two runtimes agree with each other on 59; the model agrees with Node on 59, with wasmtime on 70\n'
                 '  the expectation the test states for itself (exit code, output) is met by: model %d, node 59, wasmtime 71  of 72\n')
-        self.assertTrue(verdict('wasi-suite', 0, text % (59, 70)))
+        self.assertTrue(verdict('wasi-suite', 0, text % (59, 71)))
         self.assertTrue(verdict('wasi-suite-base', 0, text % (50, 51)))
         self.assertFalse(verdict('wasi-suite', 0, text % (58, 71)))
-        self.assertFalse(verdict('wasi-suite', 0, text % (59, 69)))
-        self.assertFalse(verdict('wasi-suite', 0, (text % (59, 70)).replace(': 72', ': 71')))
+        self.assertFalse(verdict('wasi-suite', 0, text % (59, 70)))
+        self.assertFalse(verdict('wasi-suite', 0, (text % (59, 71)).replace(': 72', ': 71')))
+
+    def test_every_step_is_in_the_full_regression(self):
+        script = (Path(__file__).parent / 'regression_group.sh').read_text()
+        groups = set(re.findall(r'steps=([a-z][a-z,-]*)', script)) - {'props-dev', 'props-heldout'}
+        run = {s for g in groups for s in g.split(',')} | {'props-dev', 'props-heldout', 'wasi-heldout',
+                                                          'rustwasi-dev', 'rustwasi-heldout'}
+        run = (run - {'link'}) | set(LINK)
+        self.assertEqual(set(STEPS) - run, set())
 
     def test_full_counts_and_known_miss(self):
         for step, run in [('dev', 'c2-E3-dev'), ('heldout', 'c2-E3-heldout'),

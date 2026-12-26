@@ -30,6 +30,13 @@ outside the project.**
 | The same outside the stack frames (S3), or unless the debug build does not return (S4) | Conditional: premises about which accesses touch the frames | `FCert.finished` in [Sim/Frames.lean](../lean/Wasm2Lean/Sim/Frames.lean), `TCert.finished` in [Sim/Stack.lean](../lean/Wasm2Lean/Sim/Stack.lean) | Lean; AI-reviewed in [#26](https://github.com/ANRGUSC/wasm2lean/pull/26) and [#29](https://github.com/ANRGUSC/wasm2lean/pull/29) |
 | Above a certified call depth, fuel cannot run out | Kernel; with `--managed-table` Conditional | `CallDepth.Bound.sufficient`, `CallDepth.ManagedBound.sufficient` in [CallDepth.lean](../lean/Wasm2Lean/CallDepth.lean) | Lean |
 
+**The definitions behind the `cat` theorem.** A second AI agent, which wrote none of them, read the definitions of decoding, instruction
+execution, memory, integer and float arithmetic, constant expressions and the initial state line by line against the WebAssembly core specification, at
+`6f4854b`; vectors, which this `cat` binary does not use, only in part. It found no instruction with a wrong result, trap condition or operand order.
+The reference definition `invoke`, compiled, agreed with V8 on 29,077 of 29,077 edge-case calls. It found gaps in how a module
+is started and in the treatment of invalid modules. None affects this binary, and they are [listed](UNSUPPORTED.md#execution).
+Not read: the proofs, and `Validate.lean` and `Direct.lean`, which this theorem does not refer to. This is a reading with tests, not a proof of equivalence with the specification.
+
 lean-certify: 696 theorems at `020ef67`, [run 51942128059](https://github.com/ANRGUSC/wasm2lean/actions/runs/51942128059). ↻ It does not cover the files under `Sim/`.
 
 ## Theorems about particular files

@@ -34,5 +34,7 @@ jobs:
           working-directory: lean
           checkers: doppio,con-leche,leap
           modules: >-
+            Wasm2Lean.Direct Wasm2Lean.Wasi Wasm2Lean.WasiContract Wasm2Lean.SoundnessWasi
+            Wasm2Lean.WasiFull Wasm2Lean.HostMap Wasm2Lean.SoundnessWasiFull Wasm2Lean.WasiFullContract
             Wasm2Lean.Soundness Wasm2Lean.SoundnessLink Wasm2Lean.MemLemmas Wasm2Lean.Frame
           mode: advisory

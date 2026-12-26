@@ -12,6 +12,125 @@ namespace Wasm2Lean.Contract
 open T
 variable {α : Type}
 
+/-! ### the memory trie, by its recursor
+
+The kernel spends most of a run in the memory.  These versions of `Tr.get` and `Tr.set` use the
+recursor directly and shift the key from level to level. -/
+
+def getR (t : Tr) : Nat → Nat → Option Ch :=
+  @Tr.rec (fun _ => Nat → Nat → Option Ch) (fun _ _ => none)
+    (fun k' x _ k => @Bool.rec (fun _ => Option Ch) none (some x) (Nat.beq k k'))
+    (fun _ _ hl hr q k => @Nat.rec (fun _ => Option Ch) (hl (Nat.shiftRight q 1) k) (fun _ _ => hr (Nat.shiftRight q 1) k) (Nat.land q 1))
+    (fun _ _ ha hb q k => @Option.rec Ch (fun _ => Option Ch) (hb q k) (fun x => some x) (ha q k)) t
+theorem land1 (q : Nat) : Nat.land q 1 = 0 ∨ Nat.land q 1 = 1 := by
+  have : Nat.land q 1 = q % 2 := Nat.and_two_pow_sub_one_eq_mod q 1
+  omega
+theorem shift1 (k d : Nat) : Nat.shiftRight (Nat.shiftRight k d) 1 = Nat.shiftRight k (Nat.add d 1) := by
+  show (k >>> d) >>> 1 = k >>> (d + 1); rw [Nat.shiftRight_add]
+theorem getR_eq : ∀ (t : Tr) (d k : Nat), getR t (Nat.shiftRight k d) k = t.get d k
+  | .nil, _, _ => rfl
+  | .leaf k' x, d, k => by simp only [getR, Tr.get]; cases Nat.beq k k' <;> rfl
+  | .node l r, d, k => by
+    have hl := getR_eq l (Nat.add d 1) k
+    have hr := getR_eq r (Nat.add d 1) k
+    simp only [getR] at hl hr
+    simp only [getR, Tr.get, Tr.bit, shift1]
+    rcases land1 (Nat.shiftRight k d) with h | h <;> rw [h]
+    · exact hl
+    · exact hr
+  | .both a b, d, k => by
+    have ha := getR_eq a d k
+    have hb := getR_eq b d k
+    simp only [getR] at ha hb
+    simp only [getR, Tr.get, ha, hb]
+    cases a.get d k <;> rfl
+
+def setR (t : Tr) : Nat → Nat → Nat → Ch → Tr :=
+  @Tr.rec (fun _ => Nat → Nat → Nat → Ch → Tr) (fun _ _ k x => .leaf k x)
+    (fun k' x' d _ k x => @Bool.rec (fun _ => Tr) (Tr.join 24 d k' x' k x) (.leaf k x) (Nat.beq k k'))
+    (fun l r hl hr d q k x => @Nat.rec (fun _ => Tr) (.node (hl (Nat.add d 1) (Nat.shiftRight q 1) k x) r)
+      (fun _ _ => .node l (hr (Nat.add d 1) (Nat.shiftRight q 1) k x)) (Nat.land q 1))
+    (fun _ b ha _ d q k x => .both (ha d q k x) b) t
+theorem setR_eq : ∀ (t : Tr) (d k : Nat) (x : Ch), setR t d (Nat.shiftRight k d) k x = t.set d k x
+  | .nil, _, _, _ => rfl
+  | .leaf k' x', d, k, x => by simp only [setR, Tr.set]; cases Nat.beq k k' <;> rfl
+  | .node l r, d, k, x => by
+    have hl := setR_eq l (Nat.add d 1) k x
+    have hr := setR_eq r (Nat.add d 1) k x
+    simp only [setR] at hl hr
+    simp only [setR, Tr.set, Tr.bit, shift1]
+    rcases land1 (Nat.shiftRight k d) with h | h <;> rw [h]
+    · exact congrArg (fun y => Tr.node y r) hl
+    · exact congrArg (fun y => Tr.node l y) hr
+  | .both a b, d, k, x => by
+    have ha := setR_eq a d k x
+    simp only [setR] at ha
+    simp only [setR, Tr.set, ha]
+
+def getChF (L : Lay) (t : Tr) (sp w : Nat) : Ch :=
+  @Option.rec Ch (fun _ => Ch) ⟨L.dflt sp (Nat.mul w 4), L.dflt sp (Nat.add (Nat.mul w 4) 1), L.dflt sp (Nat.add (Nat.mul w 4) 2), L.dflt sp (Nat.add (Nat.mul w 4) 3)⟩
+    (fun x => x) (getR t (Nat.add (Nat.mul w 8) sp) (Nat.add (Nat.mul w 8) sp))
+theorem getChF_eq : getChF = Lay.getCh := by
+  funext L t sp w
+  simp only [getChF, Lay.getCh]
+  rw [show getR t (Nat.add (Nat.mul w 8) sp) (Nat.add (Nat.mul w 8) sp) = _ from getR_eq t 0 _]
+  cases t.get 0 (Nat.add (Nat.mul w 8) sp) <;> rfl
+def byteAtF (L : Lay) (t : Tr) (sp off : Nat) : T := (getChF L t sp (Nat.div off 4)).nth (Nat.mod off 4)
+def rdGF (L : Lay) (t : Tr) (sp : Nat) (n : Nat) : Nat → List T :=
+  @Nat.rec (fun _ => Nat → List T) (fun _ => []) (fun _ ih off => byteAtF L t sp off :: ih (Nat.add off 1)) n
+theorem rdGF_eq (L t sp) : ∀ n off, rdGF L t sp n off = L.rdG t sp n off
+  | 0, _ => rfl
+  | n+1, off => by
+    show byteAtF L t sp off :: rdGF L t sp n (Nat.add off 1) = L.byteAt t sp off :: L.rdG t sp n (Nat.add off 1)
+    rw [rdGF_eq L t sp n, byteAtF, Lay.byteAt, getChF_eq]
+def rdNF (L : Lay) (t : Tr) (sp n off : Nat) : List T :=
+  match n with
+  | 1 => [byteAtF L t sp off]
+  | n => bif Nat.beq (Nat.mod off 4) 0 then
+    match n with
+    | 4 => match getChF L t sp (Nat.div off 4) with | ⟨a, b, e, d⟩ => [a, b, e, d]
+    | 8 => match getChF L t sp (Nat.div off 4), getChF L t sp (Nat.add (Nat.div off 4) 1) with
+      | ⟨a, b, e, d⟩, ⟨a', b', e', d'⟩ => [a, b, e, d, a', b', e', d']
+    | n => rdGF L t sp n off
+    else rdGF L t sp n off
+theorem rdNF_eq : rdNF = Lay.rdN := by
+  funext L t sp n off
+  unfold rdNF Lay.rdN
+  split
+  · cases Nat.beq (Nat.mod off 4) 0 <;> simp only [Bool.cond_true, Bool.cond_false, Lay.rdG, byteAtF, Lay.byteAt, getChF_eq]
+  · simp only [getChF_eq, funext fun n => funext fun off => rdGF_eq L t sp n off]
+    cases Nat.beq (Nat.mod off 4) 0
+    · rfl
+    · simp only [Bool.cond_true]; split <;> first | rfl | (split <;> first | rfl | (exfalso; rename_i h _ _ _ _; exact h _ _ _ _ rfl) | (exfalso; rename_i h _ _ _ _ _ _ _ _; exact h _ _ _ _ _ _ _ _ rfl) | (rename_i h; exact (h _ _ _ _ rfl).elim) | (rename_i h; exact (h _ _ _ _ _ _ _ _ rfl).elim) | simp_all)
+def setF (t : Tr) (k : Nat) (x : Ch) : Tr := setR t 0 k k x
+theorem setF_eq (t k x) : setF t k x = t.set 0 k x := setR_eq t 0 k x
+def setBF (L : Lay) (t : Tr) (sp off : Nat) (b : T) : Tr :=
+  setF t (Nat.add (Nat.mul (Nat.div off 4) 8) sp) ((getChF L t sp (Nat.div off 4)).upd (Nat.mod off 4) b)
+theorem setBF_eq : setBF = Lay.setB := by funext L t sp off b; simp only [setBF, Lay.setB, setF_eq, getChF_eq]
+def wrGF (L : Lay) (sp : Nat) (l : List T) : Tr → Nat → Tr :=
+  @List.rec T (fun _ => Tr → Nat → Tr) (fun t _ => t) (fun b _ ih t off => ih (setBF L t sp off b) (Nat.add off 1)) l
+theorem wrGF_eq (L sp) : ∀ l t off, wrGF L sp l t off = L.wrG t sp l off
+  | [], _, _ => rfl
+  | b :: r, t, off => by
+    show wrGF L sp r (setBF L t sp off b) (Nat.add off 1) = L.wrG (L.setB t sp off b) sp r (Nat.add off 1)
+    rw [wrGF_eq L sp r, setBF_eq]
+def wrNF (L : Lay) (t : Tr) (sp : Nat) (l : List T) (off : Nat) : Tr :=
+  match l with
+  | [b] => setBF L t sp off b
+  | l => bif Nat.beq (Nat.mod off 4) 0 then
+    match l with
+    | [a, b, e, d] => setF t (Nat.add (Nat.mul (Nat.div off 4) 8) sp) ⟨a, b, e, d⟩
+    | [a, b, e, d, a', b', e', d'] =>
+      setF (setF t (Nat.add (Nat.mul (Nat.div off 4) 8) sp) ⟨a, b, e, d⟩) (Nat.add (Nat.mul (Nat.add (Nat.div off 4) 1) 8) sp) ⟨a', b', e', d'⟩
+    | l => wrGF L sp l t off
+    else wrGF L sp l t off
+theorem wrNF_eq : wrNF = Lay.wrN := by
+  funext L t sp l off
+  unfold wrNF Lay.wrN
+  simp only [setF_eq, wrGF_eq, setBF_eq]
+  cases Nat.beq (Nat.mod off 4) 0 <;>
+    rcases l with _ | ⟨x1, _ | ⟨x2, _ | ⟨x3, _ | ⟨x4, _ | ⟨x5, _ | ⟨x6, _ | ⟨x7, _ | ⟨x8, _ | ⟨x9, r⟩⟩⟩⟩⟩⟩⟩⟩⟩ <;> rfl
+
 abbrev KO (α : Type) := List SV → List SV → List SV → Tr → Dec → Tree α
 /-- compiled code: state, what to do at the end, what to do at a jump or return -/
 structure Clo (α : Type) where
@@ -102,21 +221,21 @@ def ldC (L : Lay) (n off : Nat) (f : T → SV) : Clo α := ⟨fun stk loc glo me
   match stk with
   | .i32 a :: stk =>
     match resolve L a off n with
-    | some (sp, o) => k (f (fuse (L.rdN mem sp n o)) :: stk) loc glo mem dec
+    | some (sp, o) => k (f (fuse (rdNF L mem sp n o)) :: stk) loc glo mem dec
     | none => .bad 2 a
   | _ => .bad 5 (c 0)⟩
 def st32C (L : Lay) (n off : Nat) : Clo α := ⟨fun stk loc glo mem dec k _ =>
   match stk with
   | .i32 x :: .i32 a :: stk =>
     match resolve L a off n with
-    | some (sp, o) => k stk loc glo (L.wrN mem sp (bys n x) o) dec
+    | some (sp, o) => k stk loc glo (wrNF L mem sp (bys n x) o) dec
     | none => .bad 2 a
   | _ => .bad 5 (c 0)⟩
 def st64C (L : Lay) (n off : Nat) : Clo α := ⟨fun stk loc glo mem dec k _ =>
   match stk with
   | .i64 x :: .i32 a :: stk =>
     match resolve L a off n with
-    | some (sp, o) => k stk loc glo (L.wrN mem sp (bys n x) o) dec
+    | some (sp, o) => k stk loc glo (wrNF L mem sp (bys n x) o) dec
     | none => .bad 2 a
   | _ => .bad 5 (c 0)⟩
 
@@ -205,7 +324,7 @@ theorem plC_eq (i : Instr) (C : Cfg) (call : Cal α) (stk loc glo mem dec) (k : 
       | rfl
       | (rcases stk with _ | ⟨(a | a | a | a), stk⟩ <;> first
           | rfl
-          | (simp only [plC, splain, ldC, ldSize, ldVal]
+          | (simp only [plC, splain, ldC, ldSize, ldVal, rdNF_eq]
              generalize resolve C.L a off _ = r
              cases r <;> rfl))
   | store op al off =>
@@ -213,7 +332,7 @@ theorem plC_eq (i : Instr) (C : Cfg) (call : Cal α) (stk loc glo mem dec) (k : 
       | rfl
       | (rcases stk with _ | ⟨(b | b | b | b), _ | ⟨(a | a | a | a), stk⟩⟩ <;> first
           | rfl
-          | (simp only [plC, splain, st32C, st64C, stBytes, length_bys]
+          | (simp only [plC, splain, st32C, st64C, stBytes, length_bys, wrNF_eq]
              generalize resolve C.L a off _ = r
              cases r <;> rfl))
   | _ => rfl

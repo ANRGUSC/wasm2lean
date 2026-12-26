@@ -1179,6 +1179,25 @@ Terms with multiplications of two unknowns, divisions by an unknown, or long car
 large for the normal form: each intermediate value occurs many times in them.  Here every
 operation gets a name for its result, and `omega` sees the names with one equation each. -/
 
+/-- a theorem of its own for a part of a proof, so that the kernel sees it alone -/
+def ownThm (J : Job) (what : String) (pf : Expr) : MetaM Expr := do
+  let pf ← instantiateMVars pf
+  let ty ← instantiateMVars (← inferType pf)
+  let l ← getLCtx
+  let mut need : FVarIdSet := {}
+  let mut todo := (collectFVars (collectFVars {} pf) ty).fvarIds.toList
+  while true do
+    let f :: r := todo | break
+    todo := r
+    unless need.contains f do
+      need := need.insert f
+      todo := (collectFVars {} (← instantiateMVars (l.get! f).type)).fvarIds.toList ++ todo
+  let xs := l.foldl (init := #[]) fun a d => if need.contains d.fvarId then a.push d.toExpr else a
+  let i ← J.cnt.modifyGet fun n => (n, n+1)
+  if (← IO.getEnv "W2L_SYNC").isSome then J.log m!"{what}: {ty}"
+  let c ← J.timed s!"kernel {what}" <| addThm (J.name ++ Name.mkSimple s!"part_{i}") (← mkForallFVars xs ty) (← mkLambdaFVars xs pf)
+  return mkAppN c xs
+
 /-- names for the expressions `es` in the target and in the facts, by their form alone -/
 def nameAll (g : MVarId) (es : Array (Expr × Name)) (facts : Array (Name × Expr × Expr)) : MetaM MVarId := g.withContext do
   let t ← instantiateMVars (← g.getType)
@@ -1188,7 +1207,8 @@ def nameAll (g : MVarId) (es : Array (Expr × Name)) (facts : Array (Name × Exp
     let b := facts.foldr (fun (n, ty, _) b => mkForall n .default (sub ty) b) (sub t)
     mkForallFVars xs b
   let m ← mkFreshExprSyntheticOpaqueMVar T
-  g.assign (mkAppN m (es.map (·.1) ++ facts.map (·.2.2)))
+  -- `id` keeps the names in the proof: `instantiateMVars` would put the expressions back
+  g.assign (mkAppN (mkApp2 (mkConst ``id [0]) T m) (es.map (·.1) ++ facts.map (·.2.2)))
   return (← m.mvarId!.introN (es.size + facts.size) ((es.map (·.2)).toList ++ (facts.map (·.1)).toList)).2
 /-- replace `l` by `r` in the target, by its form alone -/
 def rwSyn (g : MVarId) (l r h : Expr) : MetaM MVarId := g.withContext do
@@ -1268,8 +1288,14 @@ def opValue (J : Job) (e : Expr) : MetaM Simp.Result := do
 def asNats (x y : Expr) : MetaM (Expr × Expr) := do
   return (foldLits (← bvN 200 (foldLits (← dropMD x))), foldLits (← bvN 200 (foldLits (← dropMD y))))
 
+mutual
 /-- a name for every operation, with its value; divisions by unknowns split on the sign -/
-partial def flatten (J : Job) (g : MVarId) (n : Nat) (k : MVarId → MetaM Bool) : MetaM Bool := g.withContext do
+partial def flatten (J : Job) (g : MVarId) (n : Nat) (k : MVarId → MetaM Bool) : MetaM Bool := do
+  unless ← flatten' J g n k do return false
+  if (← IO.getEnv "W2L_SYNC").isSome then
+    g.withContext do let _ ← ownThm J s!"flatten {n}" (mkMVar g)
+  return true
+partial def flatten' (J : Job) (g : MVarId) (n : Nat) (k : MVarId → MetaM Bool) : MetaM Bool := g.withContext do
   let n0 := n
   if n == 0 then return false
   let t ← instantiateMVars (← g.getType)
@@ -1294,6 +1320,8 @@ partial def flatten (J : Job) (g : MVarId) (n : Nat) (k : MVarId → MetaM Bool)
       let pf := mkApp2 (mkConst ``BitVec.isLt) (mkNatLit w) e.appArg!
       let ty ← mkAppM ``LT.lt #[e, mkNatLit (2 ^ w)]
       facts := facts.push (ty, ← mkExpectedTypeHint pf ty)
+    if (← IO.getEnv "W2L_SYNC").isSome then
+      for (ty, pf) in facts do let _ ← ownThm J "fact" (← mkExpectedTypeHint pf ty)
     let g ← nameAll g (#[(e, `z)] ++ more.map fun q => (q, `q)) (facts.map fun (ty, pf) => (`h, ty, pf))
     flatten J g (n-1) k
   match e.getAppFnArgs with
@@ -1426,6 +1454,8 @@ where
     let dec ← mkAppM ``Nat.decLt #[a', H]
     g.assign (mkApp5 (mkConst ``dite [0]) P c dec (← instantiateMVars g1) (← instantiateMVars g2))
     return true
+
+end
 
 /-! ### words of input bytes -/
 
@@ -1657,6 +1687,17 @@ def carries (g : MVarId) : MetaM MVarId := g.withContext do
     if let some g' := r then g := g'
   return g
 
+/-- `x = y` from an equation `na = nb` of their numbers (`asNats`).  `(ofNat w n).toNat = n % 2 ^ w` goes
+    by its lemma: the kernel may take a wrong turn on large terms. -/
+def bvOfNats (w x y na nb h : Expr) : MetaM Expr := do
+  let side (x n : Expr) : MetaM Expr := do
+    let xn := mkApp2 (mkConst ``BitVec.toNat) w x
+    let pf ← match x.getAppFnArgs with
+      | (``BitVec.ofNat, #[w, k]) => pure (mkApp2 (mkConst ``BitVec.toNat_ofNat) k w)
+      | _ => mkEqRefl xn
+    mkExpectedTypeHint pf (← mkEq xn n)
+  return mkApp4 (mkConst ``bv_eq) w x y (← mkEqTrans (← side x na) (← mkEqTrans h (← mkEqSymm (← side y nb))))
+
 /-- The postcondition after `flatten`: element by element, by `omega` with all equations. -/
 partial def flatGoal (J : Job) (g : MVarId) (n : Nat) : MetaM Bool := g.withContext do
   let t ← instantiateMVars (← g.getType)
@@ -1696,8 +1737,7 @@ partial def flatGoal (J : Job) (g : MVarId) (n : Nat) : MetaM Bool := g.withCont
       if (← IO.getEnv "W2L_GOALS").isSome then J.log m!"flat element {na}\n = {nb}"
       let m ← mkFreshExprSyntheticOpaqueMVar (← mkEq na nb)
       unless ← J.timed "flat element" <| atom m.mvarId! do return false
-      let q ← mkEq (mkApp2 (mkConst ``BitVec.toNat) w a) (mkApp2 (mkConst ``BitVec.toNat) w b)
-      g.assign (mkApp4 (mkConst ``bv_eq) w a b (← mkExpectedTypeHint (← instantiateMVars m) q))
+      g.assign (← ownThm J "element" (← bvOfNats w a b na nb (← ownThm J "element eq" m)))
       return true
   J.timed "flat atom" <| atom g
 where
@@ -1771,8 +1811,8 @@ where
         let h? ← J.timed "word" <| safe do
           let m ← mkFreshExprSyntheticOpaqueMVar (← mkEq E F)
           let g ← carries (← wideProducts (← nameWords m.mvarId!))
-          if ← tryTac g (← `(tactic| omega)) then return some (← instantiateMVars m)
-          if ← cases g 6 then return some (← instantiateMVars m)
+          if ← tryTac g (← `(tactic| omega)) then return some (← ownThm J "word" m)
+          if ← cases g 6 then return some (← ownThm J "word" m)
           return none
         words.modify (·.push (E, F, h?))
         pure h?
@@ -1788,8 +1828,7 @@ where
     let p1 ← mkExpectedTypeHint (← mkCongrArg fa h) (← mkEq na (fa.beta #[F]))
     let p2 ← mkExpectedTypeHint (mkApp (← instantiateMVars m) F) (← mkEq (fa.beta #[F]) nb)
     let w8 := mkNatLit 8
-    let q ← mkEq (mkApp2 (mkConst ``BitVec.toNat) w8 x) (mkApp2 (mkConst ``BitVec.toNat) w8 y)
-    return some (mkApp4 (mkConst ``bv_eq) w8 x y (← mkExpectedTypeHint (← mkEqTrans p1 p2) q))
+    return some (← ownThm J "digit" (← bvOfNats w8 x y na nb (← ownThm J "digit eq" (← mkEqTrans p1 p2))))
   /-- `omega` after a split of the conditions, first in the target, then in the hypotheses -/
   cases (g : MVarId) (n : Nat) : MetaM Bool := do
     if n == 0 then g.withContext <| J.log m!"flat case 0: {g}"; return false
@@ -1818,9 +1857,10 @@ def flatLeaf (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
   let c ← Simp.mkContext (config := { failIfUnchanged := false }) (simpTheorems := #[s]) (congrTheorems := ← getSimpCongrTheorems)
   let ids ← g.withContext do return (← getLCtx).foldl (init := #[]) fun a d => if !d.isImplementationDetail && (d.type.find? fun e => e.isConstOf ``Int.bmod).isSome then a.push d.fvarId else a
   let (some (_, g), _) ← simpGoal g c #[← Simp.getSimprocs] (simplifyTarget := false) (fvarIdsToSimp := ids) | return true
+  let g0 := g
   let g ← nameRaw g
-  J.log "named"
-  flatten J g 80 fun g => do
+  let g1 := g
+  let ok ← flatten J g 80 (fun g => do
     let (_, g) ← g.introN hs'.size (hs'.toList.map fun _ => `hpc)
     let some g ← normalize g false (fun d => d.userName.eraseMacroScopes == `hpc) | return true
     let (c, ps) ← simpCtx J (#[``Bool.and_eq_true, ``beq_iff_eq]) (J.unf.filter fun n => n.getString! == "contract" || n.getString! == "post")
@@ -1828,7 +1868,12 @@ def flatLeaf (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
     let some g := r | return true
     if ← tryTac g (← `(tactic| (exfalso; omega))) then return true
     if (← IO.getEnv "W2L_GOALS").isSome then g.withContext <| J.log m!"flat: {g}"
-    flatGoal J g 4
+    flatGoal J g 4)
+  unless ok do return false
+  if (← IO.getEnv "W2L_SYNC").isSome then
+    g1.withContext do let _ ← ownThm J "flatten" (mkMVar g1)
+    g0.withContext do let _ ← ownThm J "raw" (mkMVar g0)
+  return true
 
 /-- does the leaf need `flatLeaf`: a division by an unknown, a product of two, or a long multiplication -/
 def wantsFlat (t : Expr) : Bool :=

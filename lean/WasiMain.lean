@@ -15,6 +15,9 @@
                         the outcomes are the list "then" of the report (`ok v ...`, `trap`, ...).
                         A trap does not roll anything back, and this is how one looks.
       --fuel N          bound on calls and loop iterations (default 10^11)
+      --base            the model of 34 functions (`Wasi.host`) that the theorems of
+                        Wasm2Lean.WasiContract and SoundnessWasi and the command proofs name,
+                        instead of the one with all 46 (`WasiFull.host`)
       --strict          a call with a pointer out of bounds, or a value outside an enumeration,
                         traps (as wasmtime does) instead of returning an error number (as Node does)
       --indexed         use the proved equivalent indexed direct runner for profiling
@@ -48,6 +51,7 @@ structure Opts where
   cps : Bool := false
   indexed : Bool := false
   strict : Bool := false
+  base : Bool := false
   nan : NanChoice := nanX86
   rest : List String := []
 
@@ -62,6 +66,7 @@ partial def parseOpts (o : Opts) : List String → Except String Opts
   | "--then" :: e :: r => parseOpts { o with thens := o.thens ++ [e] } r
   | "--cps" :: r => parseOpts { o with cps := true } r
   | "--indexed" :: r => parseOpts { o with indexed := true } r
+  | "--base" :: r => parseOpts { o with base := true } r
   | "--strict" :: r => parseOpts { o with strict := true } r
   | "--fuel" :: n :: r =>
     match n.toNat? with
@@ -98,8 +103,68 @@ def countCalls (m : Module) (trace : List Event) : List (String × Nat) :=
     let c : Nat := counts.getD f 0
     if c > 0 then some (importName m f, c) else none
 
-def pathStr (root : System.FilePath) (p : Wasi.Path) : System.FilePath :=
-  p.foldl (fun acc c => acc / String.fromUTF8! (ByteArray.mk c.toArray)) root
+/-- Run the program under `host` from the state `hs`.  `known`: the import has a semantics;
+    `full` shows the state as one of the larger model. -/
+def execute {σ : Type} (o : Opts) (m : Module) (host : Host σ) (hs : σ) (known : Nat → Bool) (full : σ → WasiFull.State) : IO UInt32 := do
+  let st0 : Store σ := m.initStore hs
+  let unknown := (List.range m.nImportedFuncs).filter (fun f => !known f) |>.map (importName m)
+  -- the start function, then `_start`
+  let run : Nat → List Value → Store σ → FRes σ :=
+    if o.cps then invoke host o.fuel m
+    else if o.indexed then invokeIndexed host m (InvokeIndex.build m) o.fuel
+    else invokeD host o.fuel m
+  let r0 : FRes σ := match m.start with
+    | none => .ok [] st0
+    | some f => run f [] st0
+  let r : FRes σ := match r0 with
+    | .ok _ st =>
+      match m.exports.find? (fun e => e.kind = 0 ∧ e.name = Wasi.strBytes "_start") with
+      | some e => run e.idx [] st
+      | none => .invalid
+    | r => r
+  let (status, code, left) : String × UInt32 × Option (Store σ) := match r with
+    | .ok _ st => ("exit", 0, some st)
+    | .exit c st => ("exit", c.toNat.toUInt32, some st)
+    | .trap st => ("trap", 134, some st)
+    | .oof => ("out of fuel", 2, none)
+    | .invalid => ("invalid", 2, none)
+    | .unsupported => ("unsupported", 2, none)
+  -- the readers: each runs on the store the previous outcome left
+  let mut left := left
+  let mut thens : List String := []
+  for e in o.thens do
+    match left, m.exports.find? (fun x => x.kind = 0 ∧ x.name = Wasi.strBytes e) with
+    | some st, some x =>
+      match run x.idx [] st with
+      | .ok vs st' => thens := thens ++ ["ok" ++ String.join (vs.map fun v => " " ++ v.show)]; left := some st'
+      | .trap st' => thens := thens ++ ["trap"]; left := some st'
+      | .exit c st' => thens := thens ++ [s!"exit {c.toNat}"]; left := some st'
+      | .oof => thens := thens ++ ["out of fuel"]; left := none
+      | .invalid => thens := thens ++ ["invalid"]; left := none
+      | .unsupported => thens := thens ++ ["unsupported"]; left := none
+    | none, _ => thens := thens ++ ["no store"]
+    | _, none => thens := thens ++ ["no such export"]
+  let world : Option (World σ) := left.map (·.world)
+  match world with
+  | some w =>
+    Wasi.emit o.outDir (full w.hs)
+  | none => pure ()
+  if status == "trap" then IO.eprintln "w2lwasi: wasm trap"
+  if status != "exit" && status != "trap" then
+    IO.eprintln s!"w2lwasi: {status}"
+    unless unknown.isEmpty do IO.eprintln s!"w2lwasi: imports without a model: {unknown}"
+  if let some rf := o.report then
+    let calls := match world with | some w => countCalls m w.trace | none => []
+    let nf := match world with | some w => (full w.hs).base.faults | none => 0
+    let ncalls := match world with | some w => w.trace.length | none => 0
+    let js := "{" ++ ", ".intercalate
+      [s!"\"status\": {jsonStr status}", s!"\"code\": {code}", s!"\"host_calls\": {ncalls}",
+       s!"\"faults\": {nf}",
+       "\"calls\": {" ++ ", ".intercalate (calls.map fun (n, c) => s!"{jsonStr n}: {c}") ++ "}",
+       "\"then\": [" ++ ", ".intercalate (thens.map jsonStr) ++ "]",
+       "\"imports_without_model\": [" ++ ", ".intercalate (unknown.map jsonStr) ++ "]"] ++ "}\n"
+    IO.FS.writeFile rf js
+  return code
 
 def main (argv : List String) : IO UInt32 := do
   match parseOpts {} argv with
@@ -124,75 +189,7 @@ def main (argv : List String) : IO UInt32 := do
       let argv0 := o.argv0.getD ((System.FilePath.mk wasm).fileName.getD wasm)
       let hs := Wasi.State.init ((argv0 :: args).map bytesOf) (o.env.map bytesOf) stdin snap.files snap.dirs (bytesOf o.preopen)
         (directorySizes := snap.directorySizes)
-      let host := Wasi.host m o.nan o.strict
-      let st0 : Store Wasi.State := m.initStore hs
-      let unknown := (List.range m.nImportedFuncs).filter (fun f => (Wasi.fnOf m f).isNone) |>.map (importName m)
-      -- the start function, then `_start`
-      let run : Nat → List Value → Store Wasi.State → FRes Wasi.State :=
-        if o.cps then invoke host o.fuel m
-        else if o.indexed then invokeIndexed host m (InvokeIndex.build m) o.fuel
-        else invokeD host o.fuel m
-      let r0 : FRes Wasi.State := match m.start with
-        | none => .ok [] st0
-        | some f => run f [] st0
-      let r : FRes Wasi.State := match r0 with
-        | .ok _ st =>
-          match m.exports.find? (fun e => e.kind = 0 ∧ e.name = Wasi.strBytes "_start") with
-          | some e => run e.idx [] st
-          | none => .invalid
-        | r => r
-      let (status, code, left) : String × UInt32 × Option (Store Wasi.State) := match r with
-        | .ok _ st => ("exit", 0, some st)
-        | .exit c st => ("exit", c.toNat.toUInt32, some st)
-        | .trap st => ("trap", 134, some st)
-        | .oof => ("out of fuel", 2, none)
-        | .invalid => ("invalid", 2, none)
-        | .unsupported => ("unsupported", 2, none)
-      -- the readers: each runs on the store the previous outcome left
-      let mut left := left
-      let mut thens : List String := []
-      for e in o.thens do
-        match left, m.exports.find? (fun x => x.kind = 0 ∧ x.name = Wasi.strBytes e) with
-        | some st, some x =>
-          match run x.idx [] st with
-          | .ok vs st' => thens := thens ++ ["ok" ++ String.join (vs.map fun v => " " ++ v.show)]; left := some st'
-          | .trap st' => thens := thens ++ ["trap"]; left := some st'
-          | .exit c st' => thens := thens ++ [s!"exit {c.toNat}"]; left := some st'
-          | .oof => thens := thens ++ ["out of fuel"]; left := none
-          | .invalid => thens := thens ++ ["invalid"]; left := none
-          | .unsupported => thens := thens ++ ["unsupported"]; left := none
-        | none, _ => thens := thens ++ ["no store"]
-        | _, none => thens := thens ++ ["no such export"]
-      let world : Option (World Wasi.State) := left.map (·.world)
-      match world with
-      | some w =>
-        let out ← IO.getStdout
-        out.write (ByteArray.mk w.hs.stdout.toArray)
-        out.flush
-        let err ← IO.getStderr
-        err.write (ByteArray.mk w.hs.stderr.toArray)
-        err.flush
-        if let some d := o.outDir then
-          IO.FS.createDirAll d
-          for p in w.hs.dirs do
-            IO.FS.createDirAll (pathStr d p)
-          for f in w.hs.files do
-            if f.live then
-              IO.FS.writeBinFile (pathStr d f.path) (ByteArray.mk f.data.toArray)
-      | none => pure ()
-      if status == "trap" then IO.eprintln "w2lwasi: wasm trap"
-      if status != "exit" && status != "trap" then
-        IO.eprintln s!"w2lwasi: {status}"
-        unless unknown.isEmpty do IO.eprintln s!"w2lwasi: imports without a model: {unknown}"
-      if let some rf := o.report then
-        let calls := match world with | some w => countCalls m w.trace | none => []
-        let nf := match world with | some w => w.hs.faults | none => 0
-        let ncalls := match world with | some w => w.trace.length | none => 0
-        let js := "{" ++ ", ".intercalate
-          [s!"\"status\": {jsonStr status}", s!"\"code\": {code}", s!"\"host_calls\": {ncalls}",
-           s!"\"faults\": {nf}",
-           "\"calls\": {" ++ ", ".intercalate (calls.map fun (n, c) => s!"{jsonStr n}: {c}") ++ "}",
-           "\"then\": [" ++ ", ".intercalate (thens.map jsonStr) ++ "]",
-           "\"imports_without_model\": [" ++ ", ".intercalate (unknown.map jsonStr) ++ "]"] ++ "}\n"
-        IO.FS.writeFile rf js
-      return code
+      if o.base then
+        execute o m (Wasi.host m o.nan o.strict) hs (fun f => (Wasi.fnOf m f).isSome) WasiFull.State.init
+      else
+        execute o m (WasiFull.host m o.nan o.strict) (WasiFull.State.init hs) (fun f => (WasiFull.fnOf m f).isSome) id

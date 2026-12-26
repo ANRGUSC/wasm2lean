@@ -19,7 +19,8 @@ sees the difference.  The cases cover
   * imported functions: one that returns between the writes and the trap, one that
     traps itself,
   * WASI: output written, memory written by the host (`fd_write`, `args_sizes_get`),
-    then a trap or `proc_exit`, directly and in a callee; readers after the exit.
+    then a trap or `proc_exit`, directly and in a callee; readers after the exit;
+    on both WASI models (`WasiFull.host` and, with `--base`, `Wasi.host`).
 
 Each script runs on the reference semantics in both interpreters (direct style and
 continuation-passing) and, unless `--no-refs`, under Node and under wasmtime; all four
@@ -572,6 +573,27 @@ WASI_CASES.append(('wasi-readers-that-trap', WASI_HEAD + '''
      'then': ['trap', 'ok i32:1 i32:10 i32:1 i32:7', 'trap', 'ok i32:1 i32:20 i32:2 i32:7']}))
 
 
+# `poll_oneoff` has no semantics in the model of 34 functions: this case runs on the full one only
+FULL_ONLY = {'wasi-poll-then-callee-trap'}
+WASI_CASES.append(('wasi-poll-then-callee-trap', '''(module
+  (import "wasi_snapshot_preview1" "poll_oneoff" (func $poll (param i32 i32 i32 i32) (result i32)))
+  (memory (export "memory") 1)
+  (global $g (mut i32) (i32.const 0))
+  (func $wait
+    (i64.store (i32.const 0) (i64.const 77))            ;; what the event gives back
+    (i32.store8 (i32.const 8) (i32.const 0))            ;; a clock
+    (i32.store (i32.const 16) (i32.const 1))            ;; the monotonic one
+    (i64.store (i32.const 24) (i64.const 1000000))      ;; in a millisecond
+    (global.set $g (call $poll (i32.const 0) (i32.const 64) (i32.const 1) (i32.const 128)))
+    (i32.store (i32.const 132) (i32.const 5))
+    unreachable)
+  (func (export "_start") (call $wait) (global.set $g (i32.const 42)))
+  (func (export "read") (result i32 i32 i32 i32 i32)
+    (i32.load (i32.const 64)) (i32.load16_u (i32.const 72)) (i32.load (i32.const 128)) (i32.load (i32.const 132))
+    (global.get $g)))''', [], ['read'],
+    {'status': 'trap', 'stdout': '', 'then': ['ok i32:77 i32:0 i32:1 i32:5 i32:0']}))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--name', default=None)
@@ -628,12 +650,13 @@ def main():
             files = [(n, live.wat2wasm(wat, os.path.join(work, n + '.wasm'))) for n, wat in mods]
             got = {'link': live.wasi_link_model(files, args, thens, work),
                    'link-cps': live.wasi_link_model(files, args, thens, work, cps=True),
+                   'link-base': live.wasi_link_model(files, args, thens, work, base=True),
                    'link-strict': live.wasi_link_model(files, args, thens, work, strict=True)}
             for r in refs:
                 got[r] = live.wasi_link_ref(r, files, args, thens, work)
             if strict_expect:
                 # the two reference runtimes differ here: lenient model = Node, strict model = wasmtime
-                ok = all(got[k] == expect for k in ('link', 'link-cps', 'node') if k in got) and \
+                ok = all(got[k] == expect for k in ('link', 'link-cps', 'link-base', 'node') if k in got) and \
                     all(got[k] == strict_expect[0] for k in ('link-strict', 'wasmtime') if k in got)
             else:
                 ok = all(v == got['link'] for v in got.values()) and (expect is None or got['link'] == expect)
@@ -654,6 +677,8 @@ def main():
             wasm = live.wat2wasm(wat, os.path.join(work, 'p.wasm'))
             got = {'direct': live.wasi_model(wasm, args, thens, work), 'cps': live.wasi_model(wasm, args, thens, work, cps=True),
                    'direct-strict': live.wasi_model(wasm, args, thens, work, strict=True)}
+            if name not in FULL_ONLY:           # the model that the theorems about commands name
+                got['base'] = live.wasi_model(wasm, args, thens, work, base=True)
             for r in refs:
                 got[r] = live.wasi_ref(r, wasm, args, thens, work)
             ok = all(v == got['direct'] for v in got.values()) and (expect is None or got['direct'] == expect)

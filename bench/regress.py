@@ -55,6 +55,12 @@ STEPS = {
     'wasi-heldout':      ('python3 -u bench/wasi.py eval --split heldout --name {n} -j 2 --lean-jobs 1 --resume', 'WASI track, held-out split'),
     'wasi-ood':          ('python3 -u bench/wasi.py eval --dir bench/build/ood-wasi --name {n} -j 2 --lean-jobs 1 --resume', 'WASI, the official wasi-testsuite (out of distribution)'),
     'wasi-divergent':    ('python3 -u bench/wasi.py divergent --name {n}', 'WASI programs on which the reference runtimes disagree'),
+    'wasi-suite':        ('python3 -I bench/wasi_fetch.py && python3 -u bench/wasi.py eval --dir bench/build/ood-wasi --no-lift --name {n} -j 4',
+                          'the official wasi-testsuite, runs only: all 46 functions against Node and wasmtime'),
+    'wasi-suite-base':   ('python3 -I bench/wasi_fetch.py && python3 -u bench/wasi.py eval --dir bench/build/ood-wasi --no-lift --base --name {n} -j 4',
+                          'the same on the model of 34 functions that theorems about commands name'),
+    'wasi-fuzz':         ('python3 -u bench/wasi_fuzz.py --programs 300 --calls 40 --name {n}',
+                          'random programs of file-system calls, against Node and wasmtime'),
     'trap-mutants':      ('python3 bench/trap_mutants.py --name {n}', 'wrong semantics of traps, each to be caught by the trap regression'),
     'spec-link':         ('python3 bench/spec.py run --link --name {n}', 'official core suite on the linking semantics, direct-style interpreter'),
     'spec-link-cps':     ('python3 bench/spec.py run --link --cps --name {n}', 'official core suite on the linking semantics, CPS'),
@@ -103,6 +109,10 @@ ITEMS = {
 }
 
 
+# (agree with both runtimes, meet the expectation the test states)
+WASI_SUITE = {'wasi-suite': (59, 70), 'wasi-suite-base': (50, 51)}
+
+
 def verdict(step, rc, text):
     """Reject absent totals, smaller runs and regressions against recorded results."""
     if rc != 0 or not text.strip():
@@ -112,10 +122,10 @@ def verdict(step, rc, text):
                 and len(re.findall(r'^ok +stress ', text, re.M)) >= 4
                 and 'controls and stress cases: all as expected' in text)
     if step == 'trap-store':
-        return bool(re.search(r'^27 cases .*163 steps: all of direct, cps, link, link-cps, node, wasmtime '
+        return bool(re.search(r'^28 cases .*165 steps: all of direct, cps, link, link-cps, node, wasmtime '
                               r'agree and every stated expectation holds', text, re.M))
     if step == 'trap-mutants':
-        return '13 mutants, 13 killed by bench/trap_store.py' in text and 'the unmodified copy passes' in text
+        return '16 mutants, 16 killed by bench/trap_store.py' in text and 'the unmodified copy passes' in text
     if step == 'inplace':
         return 'in-place writes on a memory of 257 pages, growth by 4096 pages: all as expected' in text
     if step == 'validate-fuzz':
@@ -129,6 +139,15 @@ def verdict(step, rc, text):
         return bool(re.search(r'^instructions 235 +exports 372 +vectors [1-9]\d* +disagreements 0 ', text, re.M))
     if step == 'wasi-divergent':
         return '3 programs, 0 disagreements with the runtime of the same kind' in text
+    if step == 'wasi-fuzz':
+        return bool(re.search(r'^programs 300  calls 12000  common calls [1-9]\d{3,}  missed by the model 0  programs that agree with '
+                              r'wasmtime throughout [1-9]\d+, differ at a final slash \d+, elsewhere 0 ', text, re.M))
+    if step in WASI_SUITE:
+        # 72 tests; Node and wasmtime agree with each other on 59 of them
+        floors = WASI_SUITE[step]
+        got = [re.search(p, text, re.M) for p in (r'^items \([^\n]+\): (72)$', r'^ +the two runtimes agree with each other on (59);',
+                                                  r'^ +agree with both runtimes +(\d+) ', r'is met by: model (\d+), node 59, wasmtime 71  of 72$')]
+        return all(got) and all(int(m[1]) >= f for m, f in zip(got[2:], floors))
     if step.startswith('spec'):
         # The linked subset is printed last. Its zero failures cannot excuse
         # failures in the full set of scripts.

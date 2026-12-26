@@ -99,28 +99,28 @@
    "agree": 200,
    "admitted": 0,
    "label": "contradicted",
-   "cause": "documented input breaks the contract: scalars [8, 0, 130] regions ['a1616183000000c6', '610000000000000000000000000000', '8c20348a710b5532c9d952c8dbf4e1a074e0ab1c']"
+   "cause": "the original code breaks its documentation on an intended input, confirmed in Node and in the model"
   },
   "D13": {
    "import": true,
    "agree": 200,
    "admitted": 0,
    "label": "contradicted",
-   "cause": "documented input breaks the contract: scalars [7, 1, 0] regions ['9a0000fffe6161', '537089fe546ea5f05100e1e3d1c67166']"
+   "cause": "the original code breaks its documentation on an intended input, confirmed in Node and in the model"
   },
   "D14": {
    "import": true,
    "agree": 200,
    "admitted": 0,
    "label": "contradicted",
-   "cause": "documented input breaks the contract: scalars [58, 1, 24, 1] regions ['a41903e842449418182021a33b00000000000000fb403b00000000000000ff81f639013d371b7fffffffffffffffc482213b838383833d0b84a0', '6443d50000010113d0aba955']"
+   "cause": "the original code breaks its documentation on an intended input, confirmed in Node and in the model"
   },
   "D15": {
    "import": true,
    "agree": 200,
    "admitted": 0,
    "label": "contradicted",
-   "cause": "documented input breaks the contract: scalars [0, 0, 48629, 2894997266, 0, 254, 12, 113, 2, 2, 0, 9] regions ['00ff00000003a08405', 'c38a5b7b58930ac06db80000000000010001058d7097da8827ce3504f9db39ce340e1b8672703aacb339fd26a65a9585a3741e8d2ad87fe559951fd9ef9a965f17a98eb5fb5d1c344ff6baba78a71255dda6c305f00115f29db12e3d11060f4cf74c5010785997ba40471f67ce983b93df69d6d5d46f4b0411a36f22e8bc01f00314ac78e84f53faf489f40f688efec3fce6132d1580ee8669bffb53390ec41eb6650536c9ef928d442ebc3e9f229e0458e2944558d12e854db20c4fa211e793183a972f15e97a02425e65e2385e0000000000007ffe76573ad1d253304179d488c8abc1cb2296e67678ae0440f9270cf198a2724a53b131c91d', '8ac39bc2d2f1b5af6e82c30c9cce2f78f5697104e4794d']"
+   "cause": "the original code breaks its documentation on an intended input, confirmed in Node and in the model"
   },
   "D16": {
    "import": true,
@@ -279,7 +279,7 @@
    "agree": 200,
    "admitted": 0,
    "label": "contradicted",
-   "cause": "documented input breaks the contract: scalars [129, 4294967295] regions ['000000002100000000000000000000000000000000000000']"
+   "cause": "the original code breaks its documentation on an intended input, confirmed in Node and in the model"
   },
   "D36": {
    "import": true,

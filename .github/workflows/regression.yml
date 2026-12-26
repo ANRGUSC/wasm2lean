@@ -70,7 +70,7 @@ jobs:
         if: always()
         run: |
           git diff HEAD -- 'bench/*manifest.json' 'bench/tracks/*/manifest.json' > manifest.diff
-          git diff HEAD -- bench/results/HELDOUT_TOUCHES.log | sed -n 's/^+\([0-9].*\)/\1/p' > touch.log
+          git diff HEAD -- bench/results/HELDOUT_TOUCHES.log | sed -n 's/^+\([0-9].*\)/\1/p' | tee touch.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

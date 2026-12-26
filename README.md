@@ -54,6 +54,8 @@ wasm2lean prove terminates --exports program.wasm -d bounds --report bounds.json
 | Can I compare two loops? | See the [frozen loop comparison results](bench/loop-frozen/README.md#automatic-proof-sweep). Compare the fuel assumptions, traps and final state in the exact theorem. |
 | Does a whole program implement its intended behavior? | This requires a separate theorem about the guest. The [Rust/WASI cat case study](docs/ADOPTION.md) proves this for one program: `cat` of uutils coreutils (Rust, one exact binary), run without arguments in the WASI model, writes exactly its input and returns normally, for every finite input and an explicit fuel bound. The Lean kernel and the independent checker Nanoda both accept [the whole proof](bench/evidence/campaign8-cat-whole-guest.json). |
 
+The [release notes](CHANGELOG.md) keep apart what is proved, proved under conditions and only tested, and the
+[evidence ledger](docs/EVIDENCE_0.3.md) names the theorem or run behind each claim and who checked it.
 See the [Campaign 3 ledger](bench/CAMPAIGN3.md) for repeated measurements
 and failures. For example, the WASI held-out replay reached 62/62 after
 the original 58/62 shown below. The [Campaign 7 ledger](bench/CAMPAIGN7.md)
@@ -118,7 +120,7 @@ the audit. A partial or skipped function in scope makes the command fail.
 
 Every push runs the fast subset in CI (`sh bench/ci.sh`, about 6 minutes with a warm build cache): library build,
 official spec suite in both interpreters, trap-state regression, negative controls and
-stress cases, and the tutorial.
+stress cases, the list of unsupported features, and the tutorial.
 
 To run the main benchmarks, install the compilers listed in [the log](CAMPAIGN_LOG.md) first.
 

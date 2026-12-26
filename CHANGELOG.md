@@ -94,6 +94,8 @@ premises, the results by kind of build and the reasons why rows are open.
 - Tail calls, atomics and relaxed SIMD end in an `unsupported` leaf. Exceptions, GC, 64-bit memories and the Component
   Model are refused.
 - Termination of loops, and properties of loops that use memory, are not proved automatically.
+- The simple start state `Run.initStore` does not refuse segments that do not fit, and puts the data of a second memory into the
+  first. Invalid modules are not refused unless `check --valid` is used. The `cat` binary is not affected.
 - The `cat` theorem covers one binary and one way of calling it: no options, file arguments, environment or I/O errors.
 - No person outside the project has reviewed the definitions or the statements. Reviews so far were made by separate AI
   agents and are labelled so.

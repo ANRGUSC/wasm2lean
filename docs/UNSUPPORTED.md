@@ -1,8 +1,8 @@
 # What has no semantics here, and what the tool does then
 
 wasm2lean covers WebAssembly 2.0 on one 32-bit memory. This page lists what lies outside, or is
-modelled only in part. The rule everywhere: **a gap is reported, never guessed.** There are five ways
-of reporting one.
+modelled only in part. The rule: **a gap is reported, never guessed.** The exceptions we know of are in the row on several memories and
+under [Execution](#execution). There are five ways of reporting a gap.
 
 | Answer | What you see | What is still true |
 |---|---|---|
@@ -28,7 +28,7 @@ the next two tables, through the lifter, the kernel and the interpreter. CI runs
 | Typed function references: `call_ref` and the rest | refused | `call-ref` |
 | 64-bit memories and tables | refused | `memory64`, `table64` |
 | Several memories: a load or store that names a memory by index (even memory 0 in the long form), any other instruction on a second memory | refused | `second-memory-load`, `second-memory-size` |
-| Several memories: declared, but never used by the code | certified, for the first memory; `--valid` says `unknown`, and `link` refuses the module | the answer of `link` is `LinkError.shape` in [Link.lean](../lean/Wasm2Lean/Link.lean) |
+| Several memories: declared, but never used by the code | certified, for the first memory; `--valid` says `unknown`, and `link` refuses the module. **Known fault:** the simple start state `Run.initStore`, which `w2lrun` and `wasi-run` use, writes the data segments of a second memory into the first | the answer of `link` is `LinkError.shape` in [Link.lean](../lean/Wasm2Lean/Link.lean) |
 | Custom page sizes | refused | `custom-page-size` |
 | Wide arithmetic | refused | `wide-arithmetic` |
 | A table with an initial value for its entries | refused | `table-initializer` |
@@ -69,7 +69,18 @@ instance 54,198 pass, and the tests that need a second module are skipped too.
   for every choice.
 - **Instantiation.** Lifted equations are about invoking a function in a given state, for every state. That
   the module *starts* in a certain state (data segments, start function) is stated by the linking semantics
-  (`Link.instantiate`) and by the runners, not by `check`.
+  (`Link.instantiate`) and by the runners, not by `check`. The `cat` theorem, and `NAMESPACE.sound` from `check --valid`
+  when the module imports no function or only WASI ones, name the simpler `initStore` of [Run.lean](../lean/Wasm2Lean/Run.lean).
+  It does not run the start function.
+- **Limits of `initStore`.** Here a gap is *not* reported. A data segment that does not fit in memory loses the bytes
+  outside, where WebAssembly refuses to start the module. An imported
+  global starts at zero, and a constant expression that cannot be evaluated counts as zero. The `cat` binary has none
+  of these: one memory, no imported global, no start section, and segments that fit.
+- **Element segments.** With a private table (`host.indirect = none`), `call_indirect` does not check that the element
+  segments fit. Functions past the end of the table stay callable, where WebAssembly refuses to start the module. This is in
+  the semantics, so it also affects lifted equations.
+- **Invalid modules.** Neither decoding nor running validates a module, so an invalid one can return an ordinary value.
+  `check --valid` proves validity. For the `cat` binary, it rests on V8 accepting the file.
 - **Fidelity.** That the Lean definitions are WebAssembly is tested against the official suite, V8 and wasmtime.
   There is no proof of equivalence with the official specification.
 

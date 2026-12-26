@@ -318,7 +318,7 @@ theorem only_sound {F : Facts} {w : Width} {t : Tm} (hF : Holds I ρ F) : ∀ {G
   | [], _, _, h => by simp [only] at h
   | (u, b) :: G, r, hG, h => by
     have hu : (eval I ρ u).tb = b := hG (u, b) List.mem_cons_self
-    have ih := fun h => only_sound (r := r) hF (fun p hp => hG p (List.mem_cons_of_mem _ hp)) h
+    have ih := fun (h : only F w t G = some r) => only_sound hF (fun p hp => hG p (List.mem_cons_of_mem _ hp)) h
     unfold only at h
     split at h
     · contradiction
@@ -371,10 +371,11 @@ theorem extra_sound {F : Facts} {t : Tm} {r : Bool} (hF : Holds I ρ F) (h : ext
         rw [num_sound I ρ hk, D.bv_ofBv, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (small_lt _ h4)]
         exact decide_eq_false (below (noneOf_sound I ρ hF hc.2))
     · contradiction
-  · revert h
-    split
-    · intro h; exact only_sound I ρ hF hF h
-    · intro h; contradiction
+  · rename_i w n a k z
+    revert h
+    cases decide (num w k = some 0) with
+    | true => intro h; exact only_sound I ρ hF hF h
+    | false => intro h; simp at h
   · contradiction
 
 theorem look2_sound {F : Facts} {t : Tm} {r : Bool} (hF : Holds I ρ F) (h : look2 F t = some r) :
@@ -446,13 +447,13 @@ theorem nonneg {w : Width} {a c : BitVec (wb w)} (h : relT w .ltS a c = false) (
     have hc : c.toNat < 2 ^ 31 := hc
     show a.toNat < 2 ^ 31
     simp only [BitVec.slt, decide_eq_false_iff_not, BitVec.toInt_eq_toNat_cond, wb] at h
-    have := a.isLt
+    have : a.toNat < 2 ^ 32 := a.isLt
     split at h <;> split at h <;> omega
   · have h : a.slt c = false := h
     have hc : c.toNat < 2 ^ 63 := hc
     show a.toNat < 2 ^ 63
     simp only [BitVec.slt, decide_eq_false_iff_not, BitVec.toInt_eq_toNat_cond, wb] at h
-    have := a.isLt
+    have : a.toNat < 2 ^ 64 := a.isLt
     split at h <;> split at h <;> omega
 
 theorem same_sound {F : Facts} {x y : Tm} (hF : Holds I ρ F) (h : same F x y = true) : eval I ρ x = eval I ρ y := by

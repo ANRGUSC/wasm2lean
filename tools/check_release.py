@@ -21,8 +21,9 @@ from wasm2lean.runtime import _fingerprint
 EXAMPLE = 'ccf59f0f7a7625ee380ed228905aadfa11072ac14cea1c53d1e7f3953d4d48c6'
 CAT = '316191156f08cebc9c0f3e1046a5e1163a316a17fc9810c0db82f19ee7f95fa0'
 THEOREM = 'CatCanonicalCat.io'
-# Fill this only after reviewing the exact theorem statement and its host assumptions.
-REVIEWED_CAT_SOURCE = None
+# Set only after a review of the exact theorem statement and its host assumptions. Reviewed by a
+# separate AI agent (ANRGUSC/wasm2lean#23), not yet by a person outside the project.
+REVIEWED_CAT_SOURCE = '6003c77a64ab84825e5fc579720c11e5cd774e82717e2f1ed9e95f77b6e4eae6'
 # The digest above covers the statement, not the definitions it names. These files hold every
 # definition of this project that `CatExport.command` unfolds to, except `Coreutils.bytes`,
 # which is generated from the file with digest CAT. (Transitive closure of the constants in the
@@ -35,8 +36,23 @@ DEFINITION_FILES = (
     'lean/Wasm2Lean/Const.lean', 'lean/Wasm2Lean/Memory.lean', 'lean/Wasm2Lean/MemLemmas.lean',
     'lean/Wasm2Lean/Numeric.lean', 'lean/Wasm2Lean/Float.lean', 'lean/Wasm2Lean/Simd.lean',
 )
-# Their git blobs {path: object id} at the reviewed commit. Fill this together with the source pin.
-REVIEWED_DEFINITIONS = None
+# Their git blobs {path: object id} at the reviewed commit. Set together with the source pin.
+REVIEWED_DEFINITIONS = {
+    'bench/adopt-cat/CatExport.lean': 'f6664745beacbc67c33b982ea25aef12ce3fccd9',
+    'lean/Showcase/WasiCatArguments.lean': 'a73b3ee41eb0b50aeeaa7f0e05dc9f632b72e864',
+    'lean/Wasm2Lean/Basic.lean': '0b725c3ff58050575dd543b307f54bafb3036a36',
+    'lean/Wasm2Lean/Const.lean': 'a0b7db4b4ec7800f17adc083bf384f7a4e58afbd',
+    'lean/Wasm2Lean/Decode.lean': '24c6a07d153631c3a1eaebd246f38f64f3f11ca1',
+    'lean/Wasm2Lean/Float.lean': '45943dd7b88e1fdfa0f3c459b9af980cf8d65c59',
+    'lean/Wasm2Lean/Link.lean': '45112dc731d886293289ddec5954a6d1acf1ab34',
+    'lean/Wasm2Lean/MemLemmas.lean': '74d815d249ab9a41fa32fa72a0b8927f9031a2ca',
+    'lean/Wasm2Lean/Memory.lean': '1796ee8435080aac06ec8e3156258a4f886a72f9',
+    'lean/Wasm2Lean/Numeric.lean': 'e30bbe03f7f6d99e53f8ea889fd12476fcacca90',
+    'lean/Wasm2Lean/Run.lean': 'f45a5cb86bb016ac8f4fa284d0256e89196de51f',
+    'lean/Wasm2Lean/Semantics.lean': '5b589c38039bf6303f7cc34d06ae5a58aed22227',
+    'lean/Wasm2Lean/Simd.lean': '761e7c5736617c632c8d2fc5dbe5d071a98d7e9c',
+    'lean/Wasm2Lean/Wasi.lean': '21795c83fe4a2ee67d3c89ce9daebaef84ec64a9',
+}
 
 
 def digest(file):

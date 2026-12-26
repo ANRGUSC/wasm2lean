@@ -16,7 +16,7 @@ STOREOPS = ['i32', 'i64', 'f32', 'f64', 'i32_8', 'i32_16', 'i64_8', 'i64_16', 'i
 RANK = {'nil': 0, 'con': 1, 'cf32': 2, 'cf64': 3, 'var': 4, 'vmem': 5, 'vworld': 6, 'sum': 7, 'not': 8, 'sel': 9,
         'f1': 10, 'f2': 11, 'fdom': 12, 'ovf': 13, 'inb': 14, 'inbn': 15, 'fill': 16, 'copy': 17, 'msz': 18,
         'grok': 19, 'grow': 20, 'cons': 21, 'pair': 22, 'call': 23, 'host': 24, 'rval': 25, 'rmem': 26,
-        'rglob': 27, 'rworld': 28, 'as': 29, 'asm': 30, 'ov': 31, 'sep': 32}
+        'rglob': 27, 'rworld': 28, 'as': 29, 'asm': 30, 'ov': 31, 'sep': 32, 'os': 33, 'top': 34}
 CVTTY = dict(zip(CVTOPS, ['i32', 'i64', 'i64', 'i32', 'i64', 'f32', 'f64']))
 
 
@@ -703,7 +703,7 @@ def load(op, off, a, m):
 
 
 def base(m):
-    while m.h[0] in ('sto', 'ov'):
+    while m.h[0] in ('sto', 'ov', 'os'):
         m = m.kids[0]
     return m
 
@@ -766,7 +766,7 @@ def mk(h, n, a, b, c):
 
 
 VARS = ('var', 'vmem', 'vworld')
-MEMS = ('vmem', 'sto', 'fill', 'copy', 'grow', 'rmem', 'asm', 'ov')
+MEMS = ('vmem', 'sto', 'fill', 'copy', 'grow', 'rmem', 'asm', 'ov', 'os')
 
 
 def inst(theta, t, memo):

@@ -346,9 +346,12 @@ def slots(s):
     return v + [*mem_slots(s.mem), *s.gs, s.w]
 
 
+SPLIT = (('ov',), ('os',))
+
+
 def mem_slots(m):
     """a memory split in two is its parts: the program's memory, the frame slots, the rest, the stack pointer"""
-    if m.h != ('ov',):
+    if m.h not in SPLIT:
         return [m]
     out, f = [m.kids[2], m.kids[0]], m.kids[1]
     while f.h[0] == 'sto':
@@ -359,7 +362,7 @@ def mem_slots(m):
 
 def mem_pos(m):
     out = [m.n]
-    if m.h == ('ov',):
+    if m.h in SPLIT:
         f = m.kids[1]
         while f.h[0] == 'sto':
             out.append((f.h[1], f.n if f.kids[1].h[0] != 'con' else f.kids[1].n))
@@ -368,7 +371,7 @@ def mem_pos(m):
 
 
 def rebuild_mem(m, it):
-    if m.h != ('ov',):
+    if m.h not in SPLIT:
         return next(it)
     s, p, st, f = next(it), next(it), [], m.kids[1]
     while f.h[0] == 'sto':
@@ -379,7 +382,7 @@ def rebuild_mem(m, it):
     for x, v in reversed(st):
         c = t.num('w32', x.kids[1])
         f = t.store(x.h[1], x.n if c is None else c - s.n + m.n, f, a, v)
-    return t.node(('ov',), m.n, p, f, s)
+    return t.node(m.h, m.n, p, f, s)
 
 
 def rebuild(s, it):
@@ -401,7 +404,7 @@ def fr_pos(f):
 
 
 def pos(s):
-    return tuple(fr_pos(f) for f in (s.fr,) + s.up) + ((mem_pos(s.mem),) if s.mem.h == ('ov',) else ())
+    return tuple(fr_pos(f) for f in (s.fr,) + s.up) + ((mem_pos(s.mem),) if s.mem.h in SPLIT else ())
 
 
 def at_loop(s):

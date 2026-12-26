@@ -1,1 +1,1 @@
-{"cohort": "dev", "kinds": "looping,loop-free", "note": "development rows: S2, then stack frames as registers (S3), then overflow checks and panics (S4)"}
+{"cohort": "dev", "kinds": "looping,loop-free", "note": "development rows: S2, S3, S4, with relations between unrolled loops"}

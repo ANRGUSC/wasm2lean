@@ -248,6 +248,15 @@ def join(V1, V2, scaled=False, dead=(), F1=(), F2=()):
         out[i] = x
     for i in late:
         w = INT[sort(V1[i])]
+        if scaled == 2:         # a relation with the slots before, such as `count = n - i`
+            x, rest = lin(V1[i], V2[i], w)
+            if x is None:
+                x = au(V1[i], V2[i])
+                if x is None or x.h[0] not in ('con', 'sum'):
+                    x = x or new(V1[i], V2[i])
+                    bases[w].insert(*rest, x)
+            out[i] = x
+            continue
         (c1, _), (c2, _) = tolin(w, V1[i]), tolin(w, V2[i])
         a, b = (t.sub(w, x, t.cst(w, c1)) for x in (V1[i], V2[i]))
         if (a, b) not in same:
@@ -558,7 +567,7 @@ class Prover:
         if c.stride is None:
             c.stride = (1, 1)
             for v, _ in self.probe(c):
-                r = ratio(c.vec, v, len(slots(c.a)))
+                r = ratio(c.vec, v, len(slots(c.a)), c.dead if self.eqs else None)
                 if r != (1, 1):
                     c.stride = r
                     break
@@ -611,6 +620,14 @@ class Prover:
             v = S.known(oldf, t.inst(t1, x, m1))
             if v is not None and S.known(F, t.inst(t2, x, m2)) == v:
                 nf += S.assume(x, v, ())
+        if self.eqs and self.wide:
+            for v in var.values():
+                if v.h == ('var', 'i32') and v.n not in c.loose():
+                    for n in (2, 4, 8, 16, 32):
+                        x = t.rel('w32', 'ltU', v, t.cst('w32', n))
+                        if S.known(oldf, t.inst(t1, x, {})) and S.known(F, t.inst(t2, x, {})):
+                            nf.append((x, True))
+                            break
         c.facts = tuple(dict.fromkeys(nf))
         return t2
 
@@ -660,7 +677,7 @@ class Prover:
         if not self.wide and not self.eqs:
             return self.go(F, x, y, *a)
         e = solve(*F[0])
-        if e and (not self.eqs or e[0].h[0] == 'var'):
+        if e and (not self.eqs or e[0].h[0] == 'var' or (e[0].h[0] == 'bin' and e[0].h[2] == 'and')):
             memo, u = {}, t.ubd(e[0].h[1], e[0]) if e[0].h[0] == 'bin' else None
             G = [f for f in F[1:]]
             if u is not None and u < 16:
@@ -920,7 +937,28 @@ def free(x, th):
     return any(free(k, th) for k in x.kids)
 
 
-def ratio(old, new, k):
+def reads(terms):
+    """how many different loads and stores the terms hold"""
+    out, seen, todo = set(), set(), list(terms)
+    while todo:
+        x = todo.pop()
+        if x in seen:
+            continue
+        seen.add(x)
+        if x.h[0] == 'ld':
+            out.add((x.h, x.n, x.kids[1]))
+            todo.append(x.kids[1])
+            continue
+        if x.h[0] == 'ov':
+            todo.append(x.kids[0])
+            continue
+        if x.h[0] == 'sto':
+            out.add((x.h, x.n, x.kids[1]))
+        todo += x.kids
+    return len(out)
+
+
+def ratio(old, new, k, dead=None):
     """how many laps of each side make one common lap, from the constant steps of equal slots"""
     votes = {}
     d = []
@@ -942,6 +980,11 @@ def ratio(old, new, k):
                 votes[r] = votes.get(r, 0) + (1000 if same else 1)
     if votes.get((1, 1), 0) >= 1000:
         return 1, 1
+    if dead:
+        p, q = (reads([x for x, d in zip(new[u:v], dead[u:v]) if not d]) for u, v in ((0, k), (k, len(old))))
+        if p and q and max(p, q) % min(p, q) == 0 and max(p, q) // min(p, q) <= 16:
+            r = (q // p, 1) if q >= p else (1, p // q)
+            votes[r] = votes.get(r, 0) + 100
     return max(votes, key=votes.get, default=(1, 1))
 
 

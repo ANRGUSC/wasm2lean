@@ -343,7 +343,7 @@ def one_mode(A, B, f, g, mode, seconds, wide, dbg, frame=True):
     raise Fail('no layout')
 
 
-def prove_frame(A, B, f, g, seconds=4, wide=(0, 1), dbg=False):
+def prove_frame(A, B, f, g, seconds=4, wide=(0, 2, 1), dbg=False):
     why = {}
     for z, mode in itertools.product(wide, X.MODES):
         try:
@@ -357,7 +357,7 @@ def prove_frame(A, B, f, g, seconds=4, wide=(0, 1), dbg=False):
                 r = one_mode(A, B, f, g, mode, seconds, z, dbg, frame=False)
             return (*r, why)
         except Fail as e:
-            why[mode + ('', ' wide')[z]] = str(e)
+            why[mode + ('', ' wide', ' laps')[z]] = str(e)
         except RecursionError:
-            why[mode + ('', ' wide')[z]] = 'recursion limit'
+            why[mode + ('', ' wide', ' laps')[z]] = 'recursion limit'
     return None, None, None, why

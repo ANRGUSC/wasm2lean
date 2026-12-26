@@ -489,7 +489,7 @@ checkpoint is not an unconditional proof or a 0.3 release.
 ### Checking the export in shards
 
 The export of `CatCanonicalCat` and everything it depends on is one 1.6 GB
-file with 331,435 declaration records (331,435 at `a00ae62`). Nanoda never
+file with 331,435 declaration records (at `a00ae62`). Nanoda never
 finished it in one piece on a 16 GB runner. It is now checked in shards.
 
 **What a shard is.** [split_export.py](../bench/split_export.py) cuts the list
@@ -541,6 +541,17 @@ parameters, a definition or a new statement passed off as an axiom, a changed
 value, type or reducibility hint, a missing theorem, a circular original, a false
 proof and ambiguous JSON records. Each must be refused for the stated reason. CI
 runs them against the real Nanoda before every part.
+
+**What had exhausted the memory.** Not the size of the export. Two theorems
+of 331,435 records did, `step890s0._proof_1` and `step1110s0._proof_1` of the
+locale proof. Both describe the same step of the guest, the choice of a new
+hash table size. Simplification had used `(bif true then x else y) = x` without
+leaving a trace, because it holds by computation. Nanoda looked for it by
+comparing the branches of a larger conditional first. A trace of an instrumented
+build shows it inside the comparison of two unequal 32-bit numbers, one of them
+a shift by a count of leading zeros, when the memory ran out.
+The generator now writes this rule out for these steps. The statements did not
+change, and each check went from over 14 GB to a fraction of a second.
 
 A shard over its limit (3.3 GB or 25 minutes, four at a time) is cut
 into smaller ones, and a single declaration that still does not fit gets the

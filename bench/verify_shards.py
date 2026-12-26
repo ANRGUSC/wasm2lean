@@ -8,7 +8,8 @@ this repository. docs/ADOPTION.md ("Checking the export in shards") gives the ar
 
 `Index(original)` reads the full export and gives every declaration a SHA-256 hash of its
 whole content: names, universe levels and expressions are hashed as trees, so numbering
-does not matter. It also requires that a declaration refers only to earlier declarations,
+does not matter. The names of bound variables and their brackets are left out: they mean
+nothing, and the exporter writes only one of two terms that differ in nothing else. It also requires that a declaration refers only to earlier declarations,
 that every axiom is one of Lean's three standard ones, and that these and everything their
 types mention are the declarations of Lean's own library, by hash and not only by name.
 `check(index, shard)` accepts a shard only if
@@ -35,19 +36,19 @@ STANDARD = ('propext', 'Classical.choice', 'Quot.sound')
 #   leanexport Init -- propext Classical.choice Quot.sound > axioms.export
 #   python3 bench/verify_shards.py --hashes axioms.export
 PINNED = {
-    'propext': 'ab08ded6bdc3ae74179ba8751ebe7adc9163c54eca9b0c9622ff094c1497fc78',
+    'propext': '42d21cd039d862193061efa9c99d8020fb814c22635507c57b2bdd3150a4aaba',
     'Classical.choice':
-        '4a978f2f3eeda334f3f5ccd042b16af5d8d2e7513748d07ad80e3443d9bbcecc',
+        '3d9333928b74cc52a6b8d48695052be3b11792fe88ac4d55214dacbd9b393d39',
     'Quot.sound':
-        '384cd44d7198f759d2605fee07e5bcf98b0e33f0b206c3425b127b0843302c15',
-    'Eq': '9a0c80ecaefe65d933cb59e6f231ab58a204422bbdbeef5fea010e50c37d9794',
-    'Iff': '3a78ef491f722ba9f96bac7277a1f93b4cbeb97a936fcb827d3c90695a444eb2',
-    'Nonempty': 'fd23e9f0806fe3c34a4b28f9be1807f975d5af19128e0e6f4f2f4127bb1758a3',
-    'Quot': '7bb935e1fd703ed2bec5e9da49c4bbba28b29d11741b35e63b6fb80228ab1ee7',
-    'Quot.mk': '091a26c9099c59ac17d4089aaa8ffa89115eefeb43d35d8e896444161518d52f',
+        '4f965c08aea27d20f870d1f6278756e4c618d1a82812f6b88e53624d130aa4c5',
+    'Eq': 'c1f3362d04225ac22fb4a72e89c3a1b840c1cdb1956b88cd84970551e46cd33c',
+    'Iff': '8db04fac017e4ba99223fdbac729e0b5761a5b8ae4f95ea37bce96540dd12f97',
+    'Nonempty': '939b59a55a2de987abefc78e7bccacc6643869247d2248b66b81048682505be9',
+    'Quot': 'cc64db8f18c38ef17b57a768bd54c995e870794bd08b21c363b4d1c1d9b3b06e',
+    'Quot.mk': '66b1dd1ef34944a919856f45d7f2642e005c3cd6fb9c07823f34e4ea9e609fc7',
     'Quot.lift':
-        '07da355578423cbd200708080c1fe897cccd401faedc9a7c9ff2be37ab63802b',
-    'Quot.ind': '9ecd890b54b80cd64106187878068db9bbb7ff15ae36b9675ff7088cfd11e847',
+        'b9d672d2847a3e47bef5ae5d834ed4e0e6eea7fec7310ea7939ca1994dc0a236',
+    'Quot.ind': 'f65d29f8d2ca4bf4ac25177324e6823f8ac28e562fa283f0917951fdc7c6d836',
 }
 TEXT, INT, BOOL, IDS = 'text', 'int', 'bool', 'ids'
 NAME, LEVEL, EXPR, NAMES, LEVELS = 'name', 'level', 'expr', 'names', 'levels'
@@ -77,6 +78,10 @@ CTOR = {**SIGNATURE, 'induct': NAME, 'cidx': INT, 'numParams': INT, 'numFields':
 REC = {**SIGNATURE, 'all': NAMES, 'numParams': INT, 'numIndices': INT, 'numMotives': INT,
        'numMinors': INT, 'rules': 'rules', 'k': BOOL, 'isUnsafe': BOOL}
 RULE = {'ctor': NAME, 'nfields': INT, 'rhs': EXPR}
+# What a binder carries for the reader only. Lean's `Expr` equality ignores it, and the exporter
+# merges equal terms, so `Iff : (a b : Prop) → Prop` becomes `(a a : Prop) → Prop` after `Not`.
+DECORATION = {'name', 'binderInfo'}
+BRACKETS = ('default', 'implicit', 'strictImplicit', 'instImplicit')
 APP = re.compile(rb'\{"app":\{"arg":(0|[1-9][0-9]*),"fn":(0|[1-9][0-9]*)\},"ie":(0|[1-9][0-9]*)\}\n')
 UNKNOWN = 0x7fffffff
 
@@ -208,7 +213,9 @@ class Reader:
             self.fields(val, form)
             self.application(val['arg'], val['fn'], i)
             return
-        content, last = self.fields(val, form) if type(form) is dict else self.field(val, form)
+        skip = DECORATION if kind in ('lam', 'forallE', 'letE') else ()
+        content, last = self.fields(val, form, skip) if type(form) is dict else self.field(val, form)
+        refuse('binderInfo' in form and val['binderInfo'] not in BRACKETS, 'unknown kind of binder')
         if kind == 'const':
             last = self.place(val['name'])
         elif kind == 'proj':
@@ -264,12 +271,13 @@ class Reader:
         done = [self.fields(r, RULE) for r in val]
         return b'%d:' % len(val) + b''.join(c for c, _ in done), max([-1, *(m for _, m in done)])
 
-    def fields(self, rec, form):
+    def fields(self, rec, form, skip=()):
         refuse(type(rec) is not dict or rec.keys() != form.keys(), 'missing or unexpected fields')
         content, last = b'', -1
         for key in form:
             part, seen = self.field(rec[key], form[key])
-            content += part
+            if key not in skip:
+                content += part
             if seen > last:
                 last = seen
         return content, last

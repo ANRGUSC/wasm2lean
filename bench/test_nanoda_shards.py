@@ -278,6 +278,22 @@ class ShardTests(Base):
         with self.assertRaisesRegex(verify_shards.Refused, 'Iff is not the declaration of that name'):
             verify_shards.Index(self.save('false', w.lines))
 
+    def test_names_of_bound_variables_mean_nothing(self):
+        """A shard may name them differently. Everything else in a binder counts."""
+        def change(**new):
+            lines = self.read(self.shard(1, 2))
+            at = next(i for i, t in enumerate(lines) if '"forallE"' in t)
+            rec = json.loads(lines[at])
+            old = dict(rec['forallE'])
+            rec['forallE'].update({k: v(old[k]) for k, v in new.items()})
+            self.assertNotEqual(rec['forallE'], old)
+            return lines[:at] + [line(rec)] + lines[at + 1:]
+        renamed = verify_shards.check(self.index, self.save('renamed', change(name=lambda n: 0, binderInfo=lambda b: 'implicit')))
+        self.assertEqual(renamed['checked'], verify_shards.check(self.index, self.shard(1, 2))['checked'])
+        self.refused(change(binderInfo=lambda b: 'other'), 'unknown kind of binder')
+        self.refused(change(name=lambda n: 10 ** 6), 'refers forwards')
+        self.refused(change(type=lambda t: 0 if t else 1), 'differs|forwards')
+
     def test_records_nanoda_could_read_differently(self):
         lines = self.read(self.shard(1, 2))
         thm = next(t for t in lines if t.startswith('{"thm"'))
@@ -402,6 +418,27 @@ class RealChecker(Base):
         read = verify_shards.Reader(path, verify_shards.scan_order(path))
         self.assertEqual({d['text']: d['hash'].hex() for d in read.decls}, verify_shards.PINNED)
         self.assertEqual({d['text'] for d in read.decls if d['kind'] == 'axiom'}, set(verify_shards.STANDARD))
+
+    def test_pins_do_not_depend_on_what_was_exported_before(self):
+        """After `Not`, the exporter writes `Iff : (a b : Prop) → Prop` as `(a a : Prop) → Prop`."""
+        def binders(lines):
+            names, exprs, found = {0: ''}, {}, []
+            for rec in map(json.loads, lines):
+                if 'in' in rec:
+                    names[rec['in']] = (rec.get('str') or {}).get('str')
+                elif 'ie' in rec:
+                    exprs[rec['ie']] = rec
+                elif 'inductive' in rec and names[rec['inductive']['types'][0]['name']] == 'Iff':
+                    e = exprs[rec['inductive']['types'][0]['type']]
+                    while 'forallE' in e:
+                        found.append(names[e['forallE']['name']])
+                        e = exprs[e['forallE']['body']]
+            return found
+        plain, after = self.library(*verify_shards.STANDARD), self.library('Not', *verify_shards.STANDARD)
+        self.assertEqual((binders(plain), binders(after)), (['a', 'b'], ['a', 'a']))
+        index = verify_shards.Index(self.save('after', after))
+        hashes = {d['text']: d['hash'].hex() for d in index.decls}
+        self.assertEqual({k: hashes[k] for k in verify_shards.PINNED}, verify_shards.PINNED)
 
     def test_real_axioms_pass_and_a_false_one_does_not(self):
         lines = self.library('Classical.em')        # uses all three

@@ -91,7 +91,7 @@ To run the production checks, first complete the following review.
 
 ```sh
 gh api repos/ANRGUSC/wasm2lean/actions/workflows/campaign3-canonical-cat.yml/dispatches \
-  -f ref=BRANCH -F 'inputs[release]=true'
+  -f ref=BRANCH -f 'inputs[release]=true'
 ```
 
    The job `release-ready` stops the run at once if the version or the reviewed

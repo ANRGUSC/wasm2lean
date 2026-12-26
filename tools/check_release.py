@@ -147,7 +147,8 @@ def install(out, report):
                     lean_version=setup['lean_version'], runners=setup['runners'])
 
 
-def check(out, package_only, wasm):
+def check(out, package_only, wasm, hosted=None):
+    """`hosted`: the receipt of a replay that GitHub ran for this very commit, in place of one here."""
     if not package_only:
         failures = prerequisites(__version__, wasm)
         if failures:
@@ -157,11 +158,14 @@ def check(out, package_only, wasm):
     require(report['version'] == __version__, 'checkout and wheel versions differ')
     result = dict(build=report, install=install(out, report), mode='package-only')
     if not package_only:
-        replay = ROOT / 'bench/adopt-cat/check-locale660-hosted.sh'
-        subprocess.run(['sh', str(replay), str(wasm), str(out / 'cat')], cwd=ROOT, check=True)
-        receipt = json.loads((out / 'cat/candidate/final-receipt.json').read_text())
+        if hosted is None:
+            replay = ROOT / 'bench/adopt-cat/check-locale660-hosted.sh'
+            subprocess.run(['sh', str(replay), str(wasm), str(out / 'cat')], cwd=ROOT, check=True)
+        source = hosted or out / 'cat/candidate/final-receipt.json'
+        receipt = json.loads(source.read_text())
         check_guest(receipt, report['revision'], proof_inputs.digest(report['revision']))
-        result.update(mode='production-preflight', guest=receipt)
+        result.update(mode='production-preflight', guest=receipt, guest_receipt_sha256=digest(source),
+                      guest_replayed_here=hosted is None)
     require(git('rev-parse', 'HEAD').decode().strip() == report['revision']
             and not git('status', '--porcelain', '--untracked-files=no'), 'checkout changed while checking')
     (out / 'checks.json').write_text(json.dumps(result, sort_keys=True, indent=2) + '\n')
@@ -174,8 +178,14 @@ if __name__ == '__main__':
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--package-only', action='store_true', help='test packaging only, skipping production gates')
     mode.add_argument('--cat', type=Path, help='exact canonical binary to replay for production')
+    parser.add_argument('--cat-receipt', type=Path, metavar='FINAL_RECEIPT',
+                        help='with --cat: check this final-receipt.json of the hosted replay of the same commit '
+                             'instead of repeating the replay. It is only as good as the place it comes from')
     args = parser.parse_args()
+    if args.cat_receipt and not args.cat:
+        parser.error('--cat-receipt needs --cat')
     try:
-        check(args.output.resolve(), args.package_only, args.cat.resolve() if args.cat else None)
+        check(args.output.resolve(), args.package_only, args.cat.resolve() if args.cat else None,
+              args.cat_receipt.resolve() if args.cat_receipt else None)
     except (OSError, TypeError, KeyError, ValueError, subprocess.CalledProcessError) as exc:
         parser.exit(1, f'check failed: {exc}\n')

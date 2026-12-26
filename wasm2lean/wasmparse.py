@@ -110,6 +110,12 @@ def blocktype(r):
     return ('idx', v)
 
 
+def memarg(r):
+    a = r.u()
+    if a >= 64: raise ParseError('memory access with an index of a memory')     # as `Decode.memarg`
+    return a, r.u()
+
+
 def plain(op, r):
     if op == 0x00: return ('unreachable',)
     if op == 0x01: return ('nop',)
@@ -141,10 +147,10 @@ def plain(op, r):
     if op == 0x24: return ('global.set', r.u())
     if op in (0x25, 0x26): return ('other', op, 0, [r.u()])
     if 0x28 <= op <= 0x35:
-        a = r.u(); o = r.u()
+        a, o = memarg(r)
         return ('load', LOADOPS[op - 0x28], a, o)
     if 0x36 <= op <= 0x3E:
-        a = r.u(); o = r.u()
+        a, o = memarg(r)
         return ('store', STOREOPS[op - 0x36], a, o)
     if op == 0x3F:
         if r.byte() != 0: raise ParseError('memory.size memidx')
@@ -198,21 +204,21 @@ def plain(op, r):
             a = r.u(); b = r.u()
             return ('other', 0xFC, sub, [a, b])
         if sub in (13, 15, 16, 17): return ('other', 0xFC, sub, [r.u()])
-    if op == 0xFD:      # SIMD: decoded, no semantics
+    if op == 0xFD:      # SIMD: semantics in simd.py; the relaxed instructions (sub >= 256) have none
         sub = r.u()
         if sub < 12 or sub in (92, 93):
-            a = r.u(); o = r.u()
+            a, o = memarg(r)
             return ('other', 0xFD, sub, [a, o])
         if sub in (12, 13): return ('other', 0xFD, sub, list(r.take(16)))
         if 21 <= sub <= 34: return ('other', 0xFD, sub, [r.byte()])
         if 84 <= sub <= 91:
-            a = r.u(); o = r.u(); l = r.byte()
+            a, o = memarg(r); l = r.byte()
             return ('other', 0xFD, sub, [a, o, l])
         return ('other', 0xFD, sub, [])
     if op == 0xFE:      # threads: decoded, no semantics
         sub = r.u()
         if sub == 3: return ('other', 0xFE, 3, [r.byte()])
-        a = r.u(); o = r.u()
+        a, o = memarg(r)
         return ('other', 0xFE, sub, [a, o])
     raise ParseError('unsupported opcode %#x' % op)
 

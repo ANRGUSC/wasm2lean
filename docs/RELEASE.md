@@ -86,19 +86,25 @@ To run the production checks, first complete the following review.
    Confirm the [core checks](../.github/workflows/ci.yml), the [campaign
    evidence](../bench/CAMPAIGN3.md) and coverage limits for that revision.
    Preserve any failures or conditional results in the release notes.
-   Replay the whole proof at that commit on GitHub's runners, about four
+4. Run everything at that commit on GitHub's runners, in about four and a half
    hours, with one command:
 
 ```sh
-gh api repos/ANRGUSC/wasm2lean/actions/workflows/campaign3-canonical-cat.yml/dispatches -f ref=BRANCH
+gh api repos/ANRGUSC/wasm2lean/actions/workflows/campaign3-canonical-cat.yml/dispatches \
+  -f ref=BRANCH -f 'inputs[release]=true'
 ```
 
-   The proof itself passed [this replay](../bench/evidence/campaign8-cat-whole-guest.json)
-   with the kernel at `b503ff8` and the shards at `e9f106b`. That does not
-   replace the replay of the released commit.
-4. Build the [canonical upstream binary](ADOPTION.md#replay-the-default-guest)
-   and set `module` to its absolute path. Use the pinned Lean toolchain with
-   `leanexport` and `nanoda_bin` available. In the builder shell run
+   The job `release-ready` stops the run at once if the version or the reviewed
+   digest is not set. The last job, `release-preflight`, runs the production
+   preflight on the receipt that the same run has made, and keeps the wheel,
+   the source distribution and `checks.json` as the artifact `production-preflight`.
+   Without `release`, the same workflow replays the proof only. That passed
+   [before](../bench/evidence/campaign8-cat-whole-guest.json), with the kernel at
+   `b503ff8` and the shards at `e9f106b`, which does not replace the replay of the released commit.
+
+To do the same on one machine, build the [canonical upstream
+binary](ADOPTION.md#replay-the-default-guest) and set `module` to its absolute path. Use the
+pinned Lean toolchain with `leanexport` and `nanoda_bin` available. In the builder shell run
 
 ```sh
 (cd lean && lake --version)
@@ -106,13 +112,19 @@ export LEAN_BIN="$(cd lean && dirname "$(elan which lean)")"
 python -m tools.check_release --cat "$module" "$work/production"
 ```
 
+This repeats the replay. With `--cat-receipt final-receipt.json` it takes the receipt of a hosted
+run instead, and applies the same checks to it. A receipt is a file that anyone can write, and these checks
+cannot tell a careful forgery from the real one, nor notice every missing shard: the job that writes the receipt compares the shards
+with the export. So use only one that you downloaded from a green run of the workflow above, at this commit. `checks.json` records
+which of the two it was (`guest_replayed_here`) and the digest of the receipt.
+
 The chosen new production work directory should be on a disk with substantial
 free space: the proof generation and compiled Lean modules are retained,
 and the final independent replay temporarily writes the transitive
 dependency export there (rather than to a possibly memory-backed
 `/tmp`). The export is about 1.6 GB. Nanoda checks it in shards of at most
 2.7 GB of memory each, four at a time ([how and why](ADOPTION.md#checking-the-export-in-shards)).
-Python needs about 2 GB more to verify them. The release gate accepts the
+Python needs about 2 GB more to verify them. The replay writes the
 receipt only if every declaration of the export was checked in an accepted
 shard under the same three standard axioms. Insufficient disk, memory, or time
 fails the replay and cannot produce a successful final receipt.
@@ -120,7 +132,7 @@ fails the replay and cannot produce a successful final receipt.
 The preflight refuses an unreviewed source, a development version or
 different raw Wasm bytes before building. It repeats the package checks and
 runs a fresh complete canonical replay, including the final locale certificate
-and independent checker. It requires the same
+and independent checker, unless it is given the receipt of one. It requires the same
 revision for the kernel and the independent checker, the digest of the proof
 inputs in that revision's git tree, raw input digest, reviewed proof source digest, named theorem,
 positive whole-guest verdict and matching Lean and Nanoda theorem counts.

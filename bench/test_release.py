@@ -116,3 +116,32 @@ class ProductionGateTests(unittest.TestCase):
                 changed['nanoda'][0]['shards'][1][key] = value
                 with self.subTest(shard=key), self.assertRaises(ValueError):
                     check.check_guest(changed, revision, '6' * 64)
+
+    def test_hosted_receipt_replaces_only_the_replay(self):
+        from unittest.mock import patch
+        from tools import check_release as check
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            receipt = work / 'final-receipt.json'
+            receipt.write_text('{"revision": "other"}')
+            revision = builder.git('rev-parse', 'HEAD').decode().strip()
+
+            def build(out):
+                out.mkdir()
+                (out / 'build.json').write_text(json.dumps(dict(version='0.3.0', revision=revision)))
+            seen = []
+            with patch.object(check, '__version__', '0.3.0'), patch.object(check, 'build', build), \
+                    patch.object(check, 'install', lambda *a: {}), patch.object(check, 'prerequisites', lambda *a: []), \
+                    patch.object(check, 'subprocess') as replay, \
+                    patch.object(check, 'git', lambda *a: revision.encode() if a[0] == 'rev-parse' else b''):
+                # The receipt has to pass the same check as one made here.
+                with self.assertRaises(ValueError):
+                    check.check(work / 'bad', False, work / 'cat.wasm', receipt)
+                self.assertFalse((work / 'bad/checks.json').exists())
+                with patch.object(check, 'check_guest', lambda *a: seen.append(a)):
+                    check.check(work / 'good', False, work / 'cat.wasm', receipt)
+                replay.run.assert_not_called()
+            self.assertEqual(seen, [({'revision': 'other'}, revision, check.proof_inputs.digest(revision))])
+            report = json.loads((work / 'good/checks.json').read_text())
+            self.assertEqual((report['mode'], report['guest_replayed_here'], report['guest_receipt_sha256']),
+                             ('production-preflight', False, check.digest(receipt)))

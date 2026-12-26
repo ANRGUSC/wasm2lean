@@ -10,8 +10,9 @@ jobs:
     timeout-minutes: 355
     strategy:
       fail-fast: false
+      max-parallel: 8     # the runners are shared with other repositories; longest groups first
       matrix:
-        group: [props-dev, large-dev, rustwasi-dev, wasi-ood, wasi-dev, rust, link, summaries, rustwasi-heldout, wasi-heldout, floats-ood, props-heldout, corpus, floats, generated, wild, core]
+        group: [props-dev, large-dev, rustwasi-dev, wasi-ood, wasi-dev, rust, simd, link, summaries, rustwasi-heldout, wasi-heldout, floats-ood, props-heldout, corpus, floats, generated, wild, core, operations]
     env:
       GROUP: ${{ matrix.group }}
       RUSTUP_TOOLCHAIN: 1.97.0
@@ -39,7 +40,7 @@ jobs:
         run: |
           (cd tools && npm ci)
           case "$GROUP" in
-            core|link|corpus|summaries|props-*|large-dev|floats)
+            core|link|corpus|summaries|props-*|large-dev|floats|simd|operations)
               sudo apt-get update -q
               sudo apt-get install -y -q clang-18 lld-18
               echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH" ;;
@@ -48,7 +49,7 @@ jobs:
             wasi-*|rust*|link) rustup toolchain install 1.97.0 --profile minimal --target wasm32-unknown-unknown,wasm32-wasip1 ;;
           esac
           case "$GROUP" in
-            wasi-*|rustwasi-*|link|core)
+            wasi-*|rustwasi-*|link|core|simd|operations)
               sh tools/fetch_ci_tools.sh
               curl -fsSL --retry 5 https://github.com/WebAssembly/wabt/releases/download/1.0.37/wabt-1.0.37-ubuntu-20.04.tar.gz -o "$RUNNER_TEMP/wabt.tgz"
               mkdir -p "$RUNNER_TEMP/wabt"
@@ -56,17 +57,20 @@ jobs:
               echo "$RUNNER_TEMP/wabt/bin" >> "$GITHUB_PATH" ;;
           esac
           case "$GROUP" in
-            corpus|summaries|props-*|floats|wasi-dev|wasi-heldout) python3 -m pip install ziglang==0.14.1 ;;
+            corpus|summaries|props-*|floats|simd|wasi-dev|wasi-heldout) python3 -m pip install ziglang==0.14.1 ;;
           esac
       - name: Check regression
         run: |
           python3 bench/test_regress.py
           bash bench/regression_group.sh "$GROUP" "$RUN"
+      - name: Show the results and the end of every failed log
+        if: always()
+        run: python3 bench/regression_verdict.py --show "bench/results/$RUN-regression"
       - name: Record generated manifests and new held-out events
         if: always()
         run: |
           git diff HEAD -- 'bench/*manifest.json' 'bench/tracks/*/manifest.json' > manifest.diff
-          git diff HEAD -- bench/results/HELDOUT_TOUCHES.log | sed -n 's/^+\([0-9].*\)/\1/p' > touch.log
+          git diff HEAD -- bench/results/HELDOUT_TOUCHES.log | sed -n 's/^+\([0-9].*\)/\1/p' | tee touch.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -78,4 +82,27 @@ jobs:
             bench/results/full-${{ github.run_id }}-regression/work/*.log
             touch.log
             manifest.diff
+          if-no-files-found: error
+  verdict:
+    if: always()
+    needs: [regression]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: regression-*
+          path: regression-evidence
+      - name: Every step present, green and from this revision
+        if: always()
+        env:
+          MATRIX_RESULT: ${{ needs.regression.result }}
+        run: python3 bench/regression_verdict.py regression-evidence --commit "$GITHUB_SHA" --matrix "$MATRIX_RESULT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-regression-verdict
+          path: full-regression-verdict.json
           if-no-files-found: error

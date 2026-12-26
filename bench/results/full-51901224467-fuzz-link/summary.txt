@@ -1,0 +1,18 @@
+== multi fuzz-link, run full-51901224467-fuzz-link, commit 6c6ec04 ==
+builds: 292   programs: 292   modules: 876   programs whose every run agrees with Node and wasmtime: 290
+items (build x case): 4029
+  every module lifted completely                    4029  100.00%
+  modules and link certificate kernel-certified     4029  100.00%
+  agree with both runtimes                          4027  99.95%
+    the two runtimes agree with each other on 4027; the model agrees with Node on 4029, with wasmtime on 4027
+  ALL THREE                                         4027  99.95%
+  fuzz  ttf    4027/4029
+link certificates accepted by the kernel: 292 of 292 builds   (link theorems: 3824)
+modules certified: 876 of 876   functions: 4597   equations checked: 23467
+function imports: 2730, of which 2730 are bound to another instance (one link equation each) and 0 go outside
+instances that keep a table of their own (frame contracts apply inside the program): 802 of 876
+time: lean 1463s (link files 210s)   differential runs 98s
+outcomes on the model: ok 3007, trap 1022
+  FAIL fuzzlink/fuzz0235/ttf [func#1] model {"kind": "ok", "vals": ["i64:18444492273895866368"]}, node {"kind": "ok", "vals": ["i64:18444492273895866368"]}, wasmtime {"kind": "ok", "vals": ["i64:9221120237041090560"]}
+  FAIL fuzzlink/fuzz0271/ttf [func#0] model {"kind": "ok", "vals": ["i64:18444492273895866368"]}, node {"kind": "ok", "vals": ["i64:18444492273895866368"]}, wasmtime {"kind": "ok", "vals": ["i64:18446744073172680704"]}
+wall time: 781s

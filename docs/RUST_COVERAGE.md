@@ -100,21 +100,21 @@ The budgets may differ. None says whether the builds finish, so each is weaker t
 at every common fuel value. The checker is verified in Lean and the search for certificates is not trusted.
 
 - **S2**: if both invocations finish, their results, memory, globals and world are equal.
-- **S3**: the same, but the memory is compared outside the stack frame of the less optimised build. It
-  assumes that no memory access of the other build touches that frame.
+- **S3**: the same, but the memory is compared outside the stack frames. It assumes that only the
+  instructions that the theorem lists for each build touch those frames, and, for matched calls, that the stack has room.
 - **S4**: S2 or S3, unless the debug build does not return. A panic of the debug build says nothing
   about the release build, so this is not an equivalence.
 
 | Development pairs of the frozen Rust cohort | S2 | S3 | S4 |
 |---|---:|---:|---:|
-| Loop-free exports | <!-- c8:dev:loop-free:rust -->212 / 536 | <!-- c8:dev:loop-free:rust:S3 -->39 / 536 | <!-- c8:dev:loop-free:rust:S4 -->42 / 536 |
-| Looping exports | <!-- c8:dev:looping:rust -->79 / 1,454 | <!-- c8:dev:looping:rust:S3 -->5 / 1,454 | <!-- c8:dev:looping:rust:S4 -->20 / 1,454 |
+| Loop-free exports | <!-- c8:dev:loop-free:rust -->220 / 536 | <!-- c8:dev:loop-free:rust:S3 -->61 / 536 | <!-- c8:dev:loop-free:rust:S4 -->60 / 536 |
+| Looping exports | <!-- c8:dev:looping:rust -->89 / 1,454 | <!-- c8:dev:looping:rust:S3 -->13 / 1,454 | <!-- c8:dev:looping:rust:S4 -->44 / 1,454 |
 
-No row counts twice. Of the S2 rows, <!-- c8:dev:loop-free:rust:no assumption -->208 / 536 loop-free and <!-- c8:dev:looping:rust:no assumption -->78 / 1,454
+No row counts twice. Of the S2 rows, <!-- c8:dev:loop-free:rust:no assumption -->215 / 536 loop-free and <!-- c8:dev:looping:rust:no assumption -->88 / 1,454
 looping pairs need no assumption. The others assume that the memory has at least its declared size, that the globals start at
 their initial values, or that the module uses its own table. The marks, set after an untrusted prototype had run on development rows but before the Lean checker existed, and which of them
-were missed, are on the Campaign 8 page. The held-out splits have not been run with it. Most open pairs have
-an array on the stack in both builds, or reach the formatting code of the standard library.
+were missed, are on the Campaign 8 page. The held-out splits have not been run with it. Most open pairs
+reach the allocator or the formatting code of the standard library, or have loops that the search cannot match.
 
 ## Reproduce the checks
 

@@ -107,16 +107,17 @@ theorem holds_of_res {m f hb own pk ret pre post} (ho : own.all (fun r => Nat.bl
     Holds m f hb own pk ret pre post :=
   ⟨fun r hr => Nat.le_of_ble_eq_true (List.all_eq_true.mp ho r hr), h⟩
 
-/-- a region given by its first `n` bytes and the rest -/
+/-- a region given by its first `n` bytes and perhaps a rest -/
 structure Rg where
   b : Nat → BitVec 8
   n : Nat
-  tl : Bs
+  rest : Option Bs
+def Rg.tl (g : Rg) : Bs := match g.rest with | none => [] | some t => t
 /-- `b j`, `b (j+1)`, … -/
 def ofF (b : Nat → BitVec 8) : Nat → Nat → Bs
   | 0, _ => []
   | n+1, j => b j :: ofF b n (Nat.add j 1)
-def Rg.l (g : Rg) : Bs := match g.tl with | [] => ofF g.b g.n 0 | _ => ofF g.b g.n 0 ++ g.tl
+def Rg.l (g : Rg) : Bs := match g.rest with | none => ofF g.b g.n 0 | some t => ofF g.b g.n 0 ++ t
 
 theorem length_ofF (b) : ∀ n j, (ofF b n j).length = n
   | 0, _ => rfl
@@ -128,9 +129,9 @@ theorem getElem_ofF (b) : ∀ n j i, i < n → (ofF b n j)[i]? = some (b (j + i)
     show (ofF b n (j+1))[i]? = _
     rw [getElem_ofF b n (j+1) i (by omega)]; congr 2; omega
 theorem Rg.l_eq (g : Rg) : g.l = ofF g.b g.n 0 ++ g.tl := by
-  unfold Rg.l; split
-  · rename_i h; rw [h, List.append_nil]
-  · rfl
+  unfold Rg.l Rg.tl; cases g.rest with
+  | none => simp only [List.append_nil]
+  | some t => rfl
 theorem Rg.length (g : Rg) : g.l.length = g.n + g.tl.length := by rw [g.l_eq, List.length_append, length_ofF]
 theorem Rg.get (g : Rg) {i : Nat} (h : i < g.n) : g.l.getD i 0 = g.b i := by
   rw [g.l_eq, List.getD_eq_getElem?_getD, List.getElem?_append_left (by rw [length_ofF]; exact h), getElem_ofF _ _ _ _ h, Nat.zero_add]; rfl
@@ -146,6 +147,12 @@ theorem rg_exact (l : Bs) (n : Nat) (h : l.length = n) : ∃ b, l = ofF b n 0 :=
 theorem rg_prefix (l : Bs) (n : Nat) (h : n ≤ l.length) : ∃ b t, l = ofF b n 0 ++ t := by
   obtain ⟨b, hb⟩ := rg_exact (l.take n) n (by rw [List.length_take]; omega)
   exact ⟨b, l.drop n, by rw [← hb, List.take_append_drop]⟩
+
+/-- element of an explicit list of bytes -/
+def nth8 : Bs → Nat → BitVec 8
+  | [], _ => 0
+  | b :: _, 0 => b
+  | _ :: r, i+1 => nth8 r i
 
 /-- the byte functions of the regions -/
 def bfun (gs : List Rg) (k : Nat) : Nat → BitVec 8 :=
@@ -212,7 +219,7 @@ theorem tb_ok (xs gs ps m0) (t : T) : tb (rho xs gs ps m0) gs t = .ofNat 8 (T.ev
 
 /-- the regions afterwards -/
 def outRs (ρ : Nat → Nat) (gs : List Rg) : List Rg → List (List T) → List Bs
-  | g :: r, ts :: q => (match g.tl with | [] => ts.map (tb ρ gs) | tl => ts.map (tb ρ gs) ++ tl) :: outRs ρ gs r q
+  | g :: r, ts :: q => (match g.rest with | none => ts.map (tb ρ gs) | some tl => ts.map (tb ρ gs) ++ tl) :: outRs ρ gs r q
   | _, _ => []
 
 /-- the result -/

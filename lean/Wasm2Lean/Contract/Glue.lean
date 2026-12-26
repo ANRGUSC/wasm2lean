@@ -309,9 +309,10 @@ theorem outRs_get (ρ : Nat → Nat) (gs : List Rg) : ∀ (a : List Rg) (q : Lis
   | _ :: _, [], _, h => by simp at h
   | g :: a, ts :: q, 0, _ => by
     simp only [outRs, List.getElem?_cons_zero]
-    split
-    · rename_i h; rw [h, List.append_nil]
-    · rfl
+    unfold Rg.tl
+    cases g.rest with
+    | none => simp only [List.append_nil]
+    | some t => rfl
   | g :: a, ts :: q, j+1, h => by
     simp only [outRs, List.getElem?_cons_succ]; exact outRs_get ρ gs a q j (by simpa using h)
 theorem outRs_len (ρ : Nat → Nat) (gs : List Rg) : ∀ (a : List Rg) (q : List (List T)), a.length = q.length → (outRs ρ gs a q).length = a.length

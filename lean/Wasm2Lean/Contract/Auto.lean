@@ -1,0 +1,947 @@
+/-
+  Wasm2Lean.Contract.Auto — the automatic proof of a contract.
+
+  `prove_contract` splits the inputs into cases until the symbolic executor runs without a
+  symbolic address or loop count, has the kernel repeat each run, and proves the contract's
+  postcondition at every leaf.  All choices are search; the kernel checks every step.
+-/
+import Wasm2Lean.Contract.Norm
+import Lean
+open Lean Meta Elab
+namespace Wasm2Lean.Contract
+
+deriving instance ToExpr for IBinOp
+deriving instance ToExpr for IRelOp
+deriving instance ToExpr for IUnOp
+deriving instance ToExpr for T
+deriving instance ToExpr for SV
+deriving instance ToExpr for Dec
+deriving instance ToExpr for PK
+deriving instance ToExpr for Out
+
+partial def treeE : Tree Out → Expr
+  | .done a => mkApp2 (mkConst ``Tree.done) (mkConst ``Out) (toExpr a)
+  | .br t l r => mkApp4 (mkConst ``Tree.br) (mkConst ``Out) (toExpr t) (treeE l) (treeE r)
+  | _ => mkApp (mkConst ``Tree.dead) (mkConst ``Out)
+
+def natL (n : Nat) : Expr := mkRawNatLit n
+def nPairs (l : List (Nat × Nat)) : Expr := toExpr l
+def eqReflB : Expr := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true)
+def mkBTrue (e : Expr) : Expr := mkApp3 (mkConst ``Eq [1]) (mkConst ``Bool) e (mkConst ``Bool.true)
+
+/-- what the driver knows about one contract -/
+structure Job where
+  name : Name
+  mE : Expr
+  romE : Expr
+  romP : Expr     -- : rom = romOf m
+  datP : Expr
+  m : Module
+  f : Nat
+  hb : Nat
+  pk : List PK
+  ret : Option Nat
+  post : Expr
+  sel : Bool := false
+  fuel : Nat := 4000
+  maxBr : Nat := 40
+  unf : Array Name      -- definitions of the contract, for simp
+  cnt : IO.Ref Nat
+  own : IO.Ref (List (Nat × Nat))
+  tmax : Nat
+  verbose : Bool := false
+  notes : IO.Ref (Array String)
+
+def Job.log (J : Job) (m : MessageData) : MetaM Unit := do
+  if J.verbose then
+    if (← J.notes.get).size < 40 then
+      let s ← (← addMessageContextFull m).toString
+      J.notes.modify (·.push s)
+
+/-! ### reading the hypotheses -/
+
+/-- a number: a scalar argument, a byte of a region, a length -/
+inductive Key
+  | sc (f : FVarId)
+  | byte (b : FVarId) (i : Nat)
+  | len (l : FVarId)
+  deriving BEq, Inhabited
+
+def keyOf? (e : Expr) : Option Key :=
+  match e.getAppFnArgs with
+  | (``BitVec.toNat, #[_, x]) =>
+    match x with
+    | .fvar f => some (.sc f)
+    | .app (.fvar b) i => match i.nat? <|> i.rawNatLit? with | some n => some (.byte b n) | none => none
+    | _ => none
+  | (``List.length, #[_, .fvar l]) => some (.len l)
+  | _ => none
+def lit? (e : Expr) : Option Nat := e.nat? <|> e.rawNatLit?
+
+structure Bnd where
+  lo : Nat := 0
+  hi : Option Nat := none
+
+abbrev Facts := Array (Key × Bnd)
+def Facts.get (F : Facts) (k : Key) : Bnd := ((F.find? (·.1 == k)).map (·.2)).getD {}
+def Facts.upd (F : Facts) (k : Key) (lo : Nat) (hi : Option Nat) : Facts :=
+  let b := F.get k
+  let b' : Bnd := ⟨max b.lo lo, match b.hi, hi with | some a, some b => some (min a b) | a, b => a <|> b⟩
+  match F.findIdx? (·.1 == k) with
+  | some i => F.set! i (k, b')
+  | none => F.push (k, b')
+
+partial def factOf (F : Facts) (t : Expr) : Facts :=
+  match t.getAppFnArgs with
+  | (``LE.le, #[_, _, a, b]) =>
+    match keyOf? a, lit? b, lit? a, keyOf? b with
+    | some k, some n, _, _ => F.upd k 0 (some n)
+    | _, _, some n, some k => F.upd k n none
+    | _, _, _, _ => F
+  | (``LT.lt, #[_, _, a, b]) =>
+    match keyOf? a, lit? b, lit? a, keyOf? b with
+    | some k, some n, _, _ => F.upd k 0 (some (n-1))
+    | _, _, some n, some k => F.upd k (n+1) none
+    | _, _, _, _ => F
+  | (``Eq, #[_, a, b]) =>
+    match keyOf? a, lit? b with
+    | some k, some n => F.upd k n (some n)
+    | _, _ => match lit? a, keyOf? b with
+      | some n, some k => F.upd k n (some n)
+      | _, _ => F
+  | (``And, #[a, b]) => factOf (factOf F a) b
+  | _ => F
+
+def facts : MetaM Facts := do
+  let mut F : Facts := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    if ← isProp d.type then F := factOf F (← instantiateMVars d.type)
+  return F
+
+/-! ### simplification of the hypotheses -/
+
+def simpCtx (_ : Job) (extra : Array Name) (unf : Array Name) : MetaM (Simp.Context × Simp.SimprocsArray) := do
+  let mut s ← getSimpTheorems
+  for n in extra do s ← s.addConst n
+  for n in unf do s ← s.addDeclToUnfold n
+  let c ← Simp.mkContext (config := { failIfUnchanged := false, maxSteps := 2000000 }) (simpTheorems := #[s]) (congrTheorems := ← getSimpCongrTheorems)
+  return (c, #[← Simp.getSimprocs])
+
+/-- split conjunctions and drop trivial facts -/
+partial def splitAnds (g : MVarId) : MetaM MVarId := g.withContext do
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let t ← instantiateMVars d.type
+    if t.isAppOf ``And then
+      let #[s] ← g.cases d.fvarId | return g
+      return ← splitAnds s.mvarId
+  return g
+
+def simpHyps (J : Job) (g : MVarId) (which : LocalDecl → Expr → MetaM Bool) (extra unf : Array Name) : MetaM (Option MVarId) := g.withContext do
+  let mut ids := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let t ← instantiateMVars d.type
+    if (← isProp t) && (← which d t) then ids := ids.push d.fvarId
+  if ids.isEmpty then return some g
+  let (c, ps) ← simpCtx J extra unf
+  let (r, _) ← simpGoal g c ps (simplifyTarget := false) (fvarIdsToSimp := ids)
+  match r with
+  | none => return none
+  | some (_, g) => return some (← splitAnds g)
+
+/-- substitute variables by equations `x = e` or `e = x` among the hypotheses where possible -/
+partial def substAll (g : MVarId) : MetaM MVarId := g.withContext do
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let t ← instantiateMVars d.type
+    match t.eq? with
+    | some (_, a, b) =>
+      if (a.isFVar && !(b.containsFVar a.fvarId!)) || (b.isFVar && !(a.containsFVar b.fvarId!)) then
+        if let some g' ← observing? (subst g d.fvarId) then return ← substAll g'
+    | none => pure ()
+  return g
+
+/-! ### goals of the form `Res …` -/
+
+structure View where
+  xs : Array Expr
+  rs : Array Expr
+  own : Expr
+partial def listElems (e : Expr) : MetaM (Option (Array Expr)) := do
+  match (← instantiateMVars e).getAppFnArgs with
+  | (``List.nil, _) => return some #[]
+  | (``List.cons, #[_, a, r]) => match ← listElems r with | some l => return some (#[a] ++ l) | none => return none
+  | _ => return none
+def view (g : MVarId) : MetaM View := do
+  let t := (← instantiateMVars (← g.getType)).consumeMData
+  let a := t.getAppArgs
+  unless t.isAppOfArity ``Res 9 do throwError "unexpected goal {g}"
+  let some xs ← listElems a[7]! | throwError "scalars are not explicit"
+  let some rs ← listElems a[8]! | throwError "regions are not explicit"
+  return ⟨xs, rs, a[3]!⟩
+
+/-- a region: a list variable, or its known first bytes with the rest -/
+inductive RV
+  | list (l : FVarId)
+  | expl (es : Array Expr)
+  | fn (b : FVarId) (n : Nat) (tl : Option Expr)
+def rview (e : Expr) : MetaM RV := do
+  if let .fvar l := e then return .list l
+  match e.getAppFnArgs with
+  | (``ofF, #[.fvar b, n, _]) => return .fn b ((lit? n).getD 0) none
+  | (``HAppend.hAppend, #[_, _, _, _, a, tl]) =>
+    match a.getAppFnArgs with
+    | (``ofF, #[.fvar b, n, _]) => return .fn b ((lit? n).getD 0) (some tl)
+    | _ => throwError "unexpected region {e}"
+  | _ => match ← listElems e with
+    | some es => return .expl es
+    | none => throwError "unexpected region {e}"
+
+def bvLit? (e : Expr) : Option Nat :=
+  match e.getAppFnArgs with
+  | (``BitVec.ofNat, #[_, n]) => lit? n
+  | (``OfNat.ofNat, #[_, n, _]) => lit? n
+  | _ => none
+
+/-- known values of region bytes: hypotheses `b i = v` -/
+def byteVals : MetaM (Array (FVarId × Nat × Nat × Expr)) := do
+  let mut r := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    if let some (_, .app (.fvar b) i, v) := (← instantiateMVars d.type).eq? then
+      if let some i := lit? i then if let some n := bvLit? v then r := r.push (b, i, n, d.toExpr)
+  return r
+
+/-- merge written words to ranges -/
+def ranges (l : List Nat) : List (Nat × Nat) :=
+  let a := l.toArray.qsort (· < ·)
+  let r := a.foldl (fun (r : List (Nat × Nat)) k => match r with
+    | (lo, hi) :: t => if k * 4 ≤ hi then (lo, max hi (k * 4 + 4)) :: t else (k * 4, k * 4 + 4) :: r
+    | [] => [(k * 4, k * 4 + 4)]) []
+  r.reverse
+def unionR (a b : List (Nat × Nat)) : List (Nat × Nat) :=
+  ranges ((a ++ b).flatMap fun (lo, hi) => (List.range ((hi - lo) / 4)).map (· + lo / 4))
+partial def treeWr : Tree Out → List Nat
+  | .done o => o.wr
+  | .br _ l r => treeWr l ++ treeWr r
+  | _ => []
+
+/-! ### terms as expressions -/
+
+/-- `T.ev ρ t` with the inputs in place of the variables (equal to it by computation) -/
+partial def evE (xs : Array Expr) (bs : Nat → Nat → Expr) (ps m0 : Expr) (t : T) : Expr :=
+  let r := evE xs bs ps m0
+  let bv (w : Nat) (e : Expr) := mkApp2 (mkConst ``BitVec.ofNat) (mkNatLit w) e
+  let tn (w : Nat) (e : Expr) := mkApp2 (mkConst ``BitVec.toNat) (mkNatLit w) e
+  let hb (f : Name) (c : Name) (a b : Expr) :=
+    mkApp6 (mkConst f [0,0,0]) (mkConst ``Nat) (mkConst ``Nat) (mkConst ``Nat) (mkApp2 (mkConst (if c == ``Nat.pow then ``instHPow else (match f with | ``HMod.hMod => ``instHMod | ``HDiv.hDiv => ``instHDiv | ``HMul.hMul => ``instHMul | _ => ``instHAdd)) (if c == ``Nat.pow then [0,0] else [0])) (mkConst ``Nat) (mkConst (match f with | ``HMod.hMod => ``Nat.instMod | ``HDiv.hDiv => ``Nat.instDiv | ``HMul.hMul => ``instMulNat | _ => ``instAddNat))) a b
+  let md a b := hb ``HMod.hMod ``Nat.mod a (mkNatLit b)
+  let dv a b := hb ``HDiv.hDiv ``Nat.div a (mkNatLit b)
+  match t with
+  | .c n => mkNatLit n
+  | .v w i =>
+    let e := match i % 4 with
+      | 0 => match i / 4 % 8 with
+        | 0 => mkApp m0 (mkNatLit (i / 4 / 8))
+        | k+1 => tn 8 (bs k (i / 4 / 8))
+      | 1 => tn 64 (xs.getD (i / 4) (mkConst ``Nat.zero))
+      | _ => tn 32 (mkAppN (mkConst ``List.getD [0]) #[mkApp (mkConst ``BitVec) (mkNatLit 32), ps, mkNatLit (i / 4), mkApp2 (mkConst ``BitVec.ofNat) (mkNatLit 32) (mkNatLit 0)])
+    md e (2 ^ w)
+  | .o32 op a b => tn 32 (mkApp3 (mkConst ``bin32) (toExpr op) (bv 32 (r a)) (bv 32 (r b)))
+  | .o64 op a b => tn 64 (mkApp3 (mkConst ``bin64) (toExpr op) (bv 64 (r a)) (bv 64 (r b)))
+  | .r32 op a b => mkApp (mkConst ``b2n) (mkApp3 (mkConst ``I32.rel) (toExpr op) (bv 32 (r a)) (bv 32 (r b)))
+  | .r64 op a b => mkApp (mkConst ``b2n) (mkApp3 (mkConst ``I64.rel) (toExpr op) (bv 64 (r a)) (bv 64 (r b)))
+  | .u32 op a => tn 32 (mkApp2 (mkConst ``I32.unop) (toExpr op) (bv 32 (r a)))
+  | .u64 op a => tn 64 (mkApp2 (mkConst ``I64.unop) (toExpr op) (bv 64 (r a)))
+  | T.sx f t a => tn t (mkApp3 (mkConst ``BitVec.signExtend) (mkNatLit f) (mkNatLit t) (bv f (r a)))
+  | .by8 j a => md (dv (r a) (256 ^ j)) 256
+  | .tr a => md (r a) (2 ^ 32)
+  | .cat a q => hb ``HAdd.hAdd ``Nat.add (md (r a) 256) (hb ``HMul.hMul ``Nat.mul (mkNatLit 256) (r q))
+  | T.ite q a b =>
+    let p := mkApp3 (mkConst ``Eq [1]) (mkConst ``Nat) (r q) (mkNatLit 0)
+    mkApp5 (mkConst ``_root_.ite [1]) (mkConst ``Nat) p (mkApp2 (mkConst ``instDecidableEqNat) (r q) (mkNatLit 0)) (r b) (r a)
+  | .rd a off => md (mkApp m0 (hb ``HAdd.hAdd ``Nat.add (r a) (mkNatLit off))) 256
+
+def b8 (n : Nat) : Expr := mkApp2 (mkConst ``BitVec.ofNat) (mkNatLit 8) (mkNatLit n)
+def tbE (xs : Array Expr) (bs : Nat → Nat → Expr) (ps m0 : Expr) (t : T) : Expr :=
+  let gen := mkApp2 (mkConst ``BitVec.ofNat) (mkNatLit 8) (evE xs bs ps m0 t)
+  match t with
+  | .c n => b8 n
+  | .v 8 i => match i % 4, i / 4 % 8 with
+    | 0, k+1 => bs k (i / 4 / 8)
+    | _, _ => gen
+  | _ => gen
+
+def b8T : Expr := mkApp (mkConst ``BitVec) (mkNatLit 8)
+def listE (ty : Expr) (l : List Expr) : Expr := l.foldr (fun a r => mkApp3 (mkConst ``List.cons [0]) ty a r) (mkApp (mkConst ``List.nil [0]) ty)
+
+/-! ### the driver -/
+
+/-- add a closed theorem `stmt` with a proof that only the kernel checks -/
+def addThm (n : Name) (stmt val : Expr) : MetaM Expr := do
+  let stmt ← instantiateMVars stmt
+  let val ← instantiateMVars val
+  addDecl (.thmDecl { name := n, levelParams := [], type := stmt, value := val })
+  return mkConst n
+def addDefn (n : Name) (ty val : Expr) : MetaM Expr := do
+  addDecl (.defnDecl { name := n, levelParams := [], type := ty, value := val, hints := .abbrev, safety := .safe })
+  return mkConst n
+
+
+/-! ### leaves -/
+
+def normLemmas : Array Name := #[``b2n_ne, ``b2n_ne', ``b2n_eq, ``b2n_ite, ``b2n_not_ite, ``r32_eq, ``r32_ne, ``r32_ltU, ``r32_gtU, ``r32_leU, ``r32_geU,
+  ``r32_ltS, ``r32_gtS, ``r32_leS, ``r32_geS, ``r64_eq, ``r64_ne, ``r64_ltU, ``r64_gtU, ``r64_leU, ``r64_geU, ``r64_ltS, ``r64_gtS,
+  ``r64_leS, ``r64_geS, ``b32_add, ``b64_add, ``b32_sub, ``b64_sub, ``b32_mul, ``b64_mul, ``b32_divU, ``b64_divU, ``b32_remU, ``b64_remU,
+  ``b32_shl, ``b64_shl, ``b32_shrU, ``b64_shrU, ``b32_and, ``b64_and, ``b32_or, ``b64_or, ``b32_xor, ``b64_xor] ++ ((List.range 32).toArray.map fun k => `Wasm2Lean.Contract ++ Name.mkSimple s!"msk{k+1}")
+
+/-- are the two sides equal by computation, for the kernel? -/
+def kdefeq (a b : Expr) : MetaM Bool := do
+  let a ← instantiateMVars a
+  let b ← instantiateMVars b
+  try
+    let r := Kernel.isDefEq (← getEnv) (← getLCtx) a b
+    match r with
+    | .ok b => return b
+    | .error _ => return false
+  catch _ => return false
+
+def runT (g : MVarId) (s : TSyntax `tactic) : MetaM (List MVarId) :=
+  (Term.withoutErrToSorry <| Tactic.run g (Tactic.withoutRecover (Tactic.evalTactic s))).run'
+
+/-- `simp only` with the arithmetic lemmas and literal arithmetic, on the target and the path conditions -/
+def normalize (g : MVarId) (target : Bool) (hyps : LocalDecl → Bool) : MetaM (Option MVarId) := g.withContext do
+  let mut s : SimpTheorems := {}
+  for n in normLemmas do s ← s.addConst n
+  let c ← Simp.mkContext (config := { failIfUnchanged := false, maxSteps := 2000000 }) (simpTheorems := #[s]) (congrTheorems := ← getSimpCongrTheorems)
+  let ids := (← getLCtx).foldl (init := #[]) fun a d => if d.isImplementationDetail || !hyps d then a else a.push d.fvarId
+  let (r, _) ← simpGoal g c #[← Simp.getSimprocs] (simplifyTarget := target) (fvarIdsToSimp := ids)
+  return r.map (·.2)
+
+def tryTac (g : MVarId) (s : TSyntax `tactic) : MetaM Bool := do
+  let st ← saveState
+  try
+    let r ← runT g s
+    if r.isEmpty then return true
+    st.restore; return false
+  catch _ => st.restore; return false
+
+/-- the goal is false because the hypotheses are -/
+def absurdT (J : Job) (g : MVarId) : MetaM Bool := do
+  let st ← saveState
+  let some g ← normalize g false (fun d => d.userName.eraseMacroScopes == `hpc) | return true
+  match ← simpHyps J g (fun _ _ => return true) normLemmas #[] with
+  | none => return true
+  | some g =>
+    if ← tryTac g (← `(tactic| (exfalso; bv_omega))) then return true
+    st.restore; return false
+
+/-- are the two sides the same byte, without looking into arithmetic? -/
+def quickEq (x y : Expr) : MetaM Bool := do
+  if x == y then return true
+  let ar (e : Expr) := (e.find? fun | .const n _ => n == ``HMod.hMod || n == ``HDiv.hDiv || n == ``bin32 || n == ``bin64 || n == ``HMul.hMul || n == ``HPow.hPow || n == ``HSub.hSub | _ => false).isSome
+  let x ← instantiateMVars x
+  let y ← instantiateMVars y
+  if ar x || ar y then return false
+  kdefeq x y
+
+def kwhnf (e : Expr) : MetaM Expr := do
+  match Kernel.whnf (← getEnv) (← getLCtx) (← instantiateMVars e) with
+  | .ok e => return e
+  | .error _ => whnf e
+
+partial def closeAtom (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
+  let t ← instantiateMVars (← g.getType)
+  if t.isConstOf ``True then g.assign (mkConst ``True.intro); return true
+  if let some (ty, a, b) := t.eq? then
+    if ty.isAppOf ``List || ty.isConstOf ``Bs then
+      -- element by element
+      let e := match ty.getAppFnArgs with | (``List, #[e]) => e | _ => b8T
+      let mut a := a
+      let mut b := b
+      let mut pfs : Array (Expr × Expr × Expr × Expr × Expr) := #[]
+      let nilT := mkApp (mkConst ``List.nil [0]) e
+      while true do
+        a ← kwhnf a
+        b ← kwhnf b
+        match a.getAppFnArgs, b.getAppFnArgs with
+        | (``List.cons, #[_, x, r]), (``List.cons, #[_, y, q]) =>
+          if ← quickEq x y then
+            pfs := pfs.push (x, y, r, q, mkApp2 (mkConst ``Eq.refl [1]) e x)
+          else
+            let g1 ← mkFreshExprSyntheticOpaqueMVar (mkApp3 (mkConst ``Eq [1]) e x y)
+            unless ← arith g1.mvarId! do return false
+            pfs := pfs.push (x, y, r, q, ← instantiateMVars g1)
+          a := r
+          b := q
+        | (``List.nil, _), (``List.nil, _) => break
+        | _, _ =>
+          if ← kdefeq a b then break
+          J.log m!"lists differ: {a}\nand {b}"
+          return false
+      let mut pf := mkApp2 (mkConst ``Eq.refl [1]) (mkApp (mkConst ``List [0]) e) a
+      for (x, y, r, q, h) in pfs.reverse do
+        pf := mkAppN (mkConst ``cons_eq) #[e, x, y, r, q, h, pf]
+      let _ := nilT
+      g.assign pf
+      return true
+    else arith g
+  else arith g
+where
+  arith (g : MVarId) : MetaM Bool := do
+    if ← tryTac g (← `(tactic| bv_omega)) then return true
+    let st ← saveState
+    let (c, ps) ← simpCtx J normLemmas J.unf
+    let ids := (← g.withContext getLCtx).foldl (init := #[]) fun a d => if d.isImplementationDetail then a else a.push d.fvarId
+    let ids ← g.withContext <| ids.filterM fun i => do isProp (← i.getType)
+    let (r, _) ← simpGoal g c ps (fvarIdsToSimp := ids)
+    match r with
+    | none => return true
+    | some (_, g) =>
+      if ← tryTac g (← `(tactic| bv_omega)) then return true
+      if ← tryTac g (← `(tactic| (simp only [← BitVec.toNat_inj, BitVec.toNat_ofNat] at *; omega))) then return true
+      g.withContext <| J.log m!"open:{g}"
+      st.restore; return false
+
+partial def splitGoal (J : Job) (g : MVarId) (n : Nat) : MetaM Bool := g.withContext do
+  let t ← instantiateMVars (← g.getType)
+  match t.getAppFnArgs with
+  | (``And, #[a, b]) =>
+    let g1 ← mkFreshExprSyntheticOpaqueMVar a
+    let g2 ← mkFreshExprSyntheticOpaqueMVar b
+    g.assign (mkApp4 (mkConst ``And.intro) a b g1 g2)
+    if ← splitGoal J g1.mvarId! n then splitGoal J g2.mvarId! n else return false
+  | _ =>
+    if let some (ty, _, _) := t.eq? then
+      if ty.isAppOf ``List || ty.isConstOf ``Bs then
+        let st ← saveState
+        if ← closeAtom J g then return true
+        st.restore
+    if n > 0 then
+      if let some gs ← (try splitTarget? g catch _ => pure none) then
+        for g' in gs do
+          let some g' ← (do try simpT g' catch _ => pure (some g')) | continue
+          if ← tryTac g' (← `(tactic| (exfalso; bv_omega))) then continue
+          unless ← splitGoal J g' (n-1) do return false
+        return true
+    closeAtom J g
+where
+  simpT (g : MVarId) : MetaM (Option MVarId) := do
+    let (c, ps) ← simpCtx J #[``Bool.and_eq_true, ``beq_iff_eq] #[]
+    let (r, _) ← simpTarget g c ps
+    return r
+
+def leaf (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
+  -- conditions of the path as arithmetic
+  let some g ← normalize g true (fun d => d.userName.eraseMacroScopes == `hpc) | return true
+  let some g ← simpHyps J g (fun d _ => return d.userName.eraseMacroScopes == `hpc) normLemmas #[] | return true
+  let (c, ps) ← simpCtx J (#[``Bool.and_eq_true, ``beq_iff_eq]) (J.unf.filter fun n => n.getString! == "contract" || n.getString! == "post")
+  let (r, _) ← simpTarget g c ps
+  let some g := r | return true
+  let st ← saveState
+  if ← splitGoal J g 12 then return true
+  st.restore
+  if ← absurdT J g then return true
+  return false
+
+/-! ### one case: run, kernel check, leaves -/
+
+structure Case where
+  L : Lay
+  tree : Tree Out
+  gs : Expr
+  xs : Array Expr
+  bs : Array (Nat → Expr)
+
+partial def proveLeaves (J : Job) (rhoE Q : Expr) (ev : T → Expr) (tb : T → Expr) (xsE rsE : Expr) (tails : Array (Option Expr)) :
+    Tree Out → MetaM (Expr × Expr)
+  | .br t l r => do
+    let E := ev t
+    let eq0 := mkApp3 (mkConst ``Eq [1]) (mkConst ``Nat) E (mkNatLit 0)
+    let ne0 := mkApp (mkConst ``Not) eq0
+    let (l', p1) ← withLocalDeclD `hpc ne0 fun h => do
+      let (e, p) ← proveLeaves J rhoE Q ev tb xsE rsE tails l
+      return (e, ← mkLambdaFVars #[h] (← instantiateMVars p))
+    let (r', p2) ← withLocalDeclD `hpc eq0 fun h => do
+      let (e, p) ← proveLeaves J rhoE Q ev tb xsE rsE tails r
+      return (e, ← mkLambdaFVars #[h] (← instantiateMVars p))
+    let ob (e : Expr) := mkApp4 (mkConst ``Obl) (mkConst ``Out) rhoE Q e
+    let a := mkForall `h .default ne0 (ob l')
+    let b := mkForall `h .default eq0 (ob r')
+    return (mkApp4 (mkConst ``Tree.br) (mkConst ``Out) (toExpr t) l' r', mkApp4 (mkConst ``And.intro) a b p1 p2)
+  | .done o => do
+    let bv64 := mkApp (mkConst ``BitVec) (mkNatLit 64)
+    let rE ← match J.ret, o.res with
+      | none, [] => pure (mkApp2 (mkConst ``BitVec.ofNat) (mkNatLit 64) (mkNatLit 0))
+      | some 64, [.i64 t] => pure (mkApp2 (mkConst ``BitVec.ofNat) (mkNatLit 64) (ev t))
+      | some w, [.i32 t] => do
+        let e := ev t
+        let m ← mkAppM ``HMod.hMod #[e, mkNatLit (2 ^ w)]
+        pure (mkApp2 (mkConst ``BitVec.ofNat) (mkNatLit 64) m)
+      | _, _ => throwError "result shape"
+    let outs := (o.regs.toArray.zipIdx).map fun (ts, k) =>
+      let l := listE b8T (ts.map tb)
+      match tails.getD k none with
+      | none => l
+      | some t => mkApp6 (mkConst ``HAppend.hAppend [0,0,0]) (mkConst ``Bs) (mkConst ``Bs) (mkConst ``Bs)
+          (mkApp2 (mkConst ``instHAppendOfAppend [0]) (mkConst ``Bs) (mkApp (mkConst ``List.instAppend [0]) b8T)) l t
+    let outE := listE (mkConst ``Bs) outs.toList
+    let G := mkBTrue ((mkApp4 J.post xsE rsE rE outE).headBeta)
+    let g ← mkFreshExprSyntheticOpaqueMVar G
+    unless ← leaf J g.mvarId! do throwError "leaf open: {(← instantiateMVars (← g.mvarId!.getType))}"
+    let pf ← instantiateMVars g
+    let oE := mkApp2 (mkConst ``Tree.done) (mkConst ``Out) (toExpr o)
+    let pred := Q.beta #[toExpr o]
+    let .app (.app (.const ``Exists _) _) p := pred | throwError "Q"
+    let body := p.beta #[rE]
+    let #[a, b] := body.getAppArgs | throwError "Q2"
+    let h1 := mkApp2 (mkConst ``Eq.refl [1]) (mkApp (mkConst ``Option [0]) bv64) (mkApp2 (mkConst ``Option.some [0]) bv64 rE)
+    return (oE, mkApp4 (mkConst ``Exists.intro [1]) bv64 p rE (mkApp4 (mkConst ``And.intro) a b h1 pf))
+  | .bad n t => do
+    let g ← mkFreshExprSyntheticOpaqueMVar (mkConst ``False)
+    unless ← absurdT J g.mvarId! do throwError "path not excluded (code {n}, {repr t}): {g.mvarId!}"
+    return (mkApp (mkConst ``Tree.dead) (mkConst ``Out), ← instantiateMVars g)
+  | .dead => do
+    let g ← mkFreshExprSyntheticOpaqueMVar (mkConst ``False)
+    unless ← absurdT J g.mvarId! do throwError "path not excluded: {g.mvarId!}"
+    return (mkApp (mkConst ``Tree.dead) (mkConst ``Out), ← instantiateMVars g)
+
+/-- prove `Res` for a goal whose scalars are variables or literals and whose regions are known -/
+def finish (J : Job) (g : MVarId) (L : Lay) (tree : Tree Out) : MetaM Unit := g.withContext do
+  let V ← view g
+  let own := ranges (treeWr tree)
+  J.own.modify (unionR · own)
+  let i ← J.cnt.modifyGet fun n => (n, n+1)
+  let nm (s : String) := J.name ++ Name.mkSimple s!"{s}_{i}"
+  let bvals ← byteVals
+  let mut gsL := #[]
+  let mut bs : Array (Nat → Expr) := #[]
+  let mut tails := #[]
+  for r in V.rs do
+    match ← rview r with
+    | .fn b n tl =>
+      let rest := match tl with
+        | none => mkApp (mkConst ``Option.none [0]) (mkConst ``Bs)
+        | some t => mkApp2 (mkConst ``Option.some [0]) (mkConst ``Bs) t
+      gsL := gsL.push (mkApp3 (mkConst ``Rg.mk) (.fvar b) (mkNatLit n) rest)
+      bs := bs.push fun i => mkApp (.fvar b) (mkNatLit i)
+      tails := tails.push tl
+    | .expl es =>
+      let l := listE b8T es.toList
+      gsL := gsL.push (mkApp3 (mkConst ``Rg.mk) (mkApp (mkConst ``nth8) l) (mkNatLit es.size) (mkApp (mkConst ``Option.none [0]) (mkConst ``Bs)))
+      bs := bs.push fun i => es.getD i (b8 0)
+      tails := tails.push none
+    | .list _ => throwError "region not committed"
+  let bv64 := mkApp (mkConst ``BitVec) (mkNatLit 64)
+  let xsE := listE bv64 V.xs.toList
+  let gsE := listE (mkConst ``Rg) gsL.toList
+  let rsE := listE (mkConst ``Bs) V.rs.toList
+  let LE := mkApp4 (mkConst ``Lay.mk) (toExpr L.hb) (toExpr L.lens) J.romE (toExpr L.fix)
+  let cfg := mkApp4 (mkConst ``Cfg.mk) J.mE LE (toExpr J.sel) (mkConst ``noFeas)
+  let d := tree.dec
+  let treeC ← addDefn (nm "tree") (mkApp (mkConst ``Tree) (mkConst ``Out)) (treeE tree)
+  let runE := mkAppN (mkConst ``runC) #[cfg, toExpr J.pk, toExpr J.fuel, toExpr J.f, toExpr d]
+  let runT ← addThm (nm "run") (mkBTrue (mkApp2 (mkConst ``Tree.same) runE treeC)) eqReflB
+  let hrun := mkApp3 (mkConst ``Tree.same_eq) runE treeC runT
+  -- typing of the scalars
+  let mut hty := mkConst ``True.intro
+  let ws := J.pk.filterMap fun | .sc w _ => some w | _ => none
+  let mut j := V.xs.size
+  let mut rest := mkConst ``True
+  for w in ws.reverse do
+    j := j - 1
+    let x := V.xs[j]!
+    let p ← mkAppM ``LT.lt #[mkApp2 (mkConst ``BitVec.toNat) (mkNatLit 64) x, mkNatLit (2 ^ w)]
+    let gw ← mkFreshExprSyntheticOpaqueMVar p
+    unless ← tryTac gw.mvarId! (← `(tactic| first | assumption | decide | omega)) do throwError "typing"
+    hty := mkApp4 (mkConst ``And.intro) p rest (← instantiateMVars gw) hty
+    rest := mkApp2 (mkConst ``And) p rest
+  -- fixed values
+  let mut hfix := mkApp2 (mkConst ``fix_nil) xsE gsE
+  let mut fixE := toExpr ([] : List (Nat × Nat))
+  let pT := mkApp2 (mkConst ``Prod [0,0]) (mkConst ``Nat) (mkConst ``Nat)
+  for (i, x) in L.fix.reverse do
+    let ob8 := mkApp (mkConst ``Option [0]) (mkConst ``Nat)
+    let sx := mkApp2 (mkConst ``Option.some [0]) (mkConst ``Nat) (mkNatLit x)
+    let mut h := mkApp2 (mkConst ``Eq.refl [1]) ob8 sx
+    if i % 4 == 0 then
+      let k := i / 4 % 8 - 1
+      let off := i / 4 / 8
+      if let .app (.fvar b) _ := bs[k]! off then
+        if let some (_, _, _, e) := bvals.find? fun (b', o, _, _) => b' == b && o == off then
+          let f := mkLambda `z .default b8T (mkApp2 (mkConst ``Option.some [0]) (mkConst ``Nat) (mkApp2 (mkConst ``BitVec.toNat) (mkNatLit 8) (.bvar 0)))
+          h := mkApp6 (mkConst ``congrArg [1,1]) b8T ob8 (bs[k]! off) (b8 x) f e
+    hfix := mkAppN (mkConst ``fix_cons) #[xsE, gsE, mkNatLit i, mkNatLit x, fixE, h, hfix]
+    fixE := mkApp3 (mkConst ``List.cons [0]) pT (toExpr (i, x)) fixE
+  -- obligations
+  let psT := mkApp (mkConst ``List [0]) (mkApp (mkConst ``BitVec) (mkNatLit 32))
+  let m0T := mkForall `a .default (mkConst ``Nat) (mkConst ``Nat)
+  let hob ← withLocalDeclD `ps psT fun ps => withLocalDeclD `m0 m0T fun m0 => do
+    let hpT ← withLocalDeclD `k (mkConst ``Nat) fun k => do
+      let lt ← mkAppM ``LT.lt #[k, mkApp2 (mkConst ``List.length [0]) (mkConst ``Rg) gsE]
+      let pk := mkApp2 (mkConst ``BitVec.toNat) (mkNatLit 32) (mkAppN (mkConst ``List.getD [0]) #[mkApp (mkConst ``BitVec) (mkNatLit 32), ps, k, mkApp2 (mkConst ``BitVec.ofNat) (mkNatLit 32) (mkNatLit 0)])
+      let le ← mkAppM ``LE.le #[toExpr L.hb, pk]
+      mkForallFVars #[k] (← mkArrow lt le)
+    withLocalDeclD `hp hpT fun hp => do
+      let rhoE := mkAppN (mkConst ``rho) #[xsE, gsE, ps, m0]
+      let bv := mkApp (mkConst ``BitVec) (mkNatLit 64)
+      let Q ← withLocalDeclD `o (mkConst ``Out) fun o => do
+        let body ← withLocalDeclD `r bv fun r => do
+          let a ← mkEq (mkApp3 (mkConst ``outRet) rhoE (toExpr J.ret) (mkApp (mkConst ``Out.res) o)) (← mkAppM ``Option.some #[r])
+          let b := mkBTrue (mkApp4 J.post xsE (mkApp4 (mkConst ``List.map [0,0]) (mkConst ``Rg) (mkConst ``Bs) (mkConst ``Rg.l) gsE) r
+            (mkApp4 (mkConst ``outRs) rhoE gsE gsE (mkApp (mkConst ``Out.regs) o)))
+          mkLambdaFVars #[r] (mkApp2 (mkConst ``And) a b)
+        mkLambdaFVars #[o] (mkApp2 (mkConst ``Exists [1]) bv body)
+      let ev := evE V.xs (fun k i => (bs.getD k fun _ => b8 0) i) ps m0
+      let (_, pf) ← proveLeaves J rhoE Q ev (tbE V.xs (fun k i => (bs.getD k fun _ => b8 0) i) ps m0) xsE rsE tails tree
+      mkLambdaFVars #[ps, m0, hp] (← instantiateMVars pf)
+  let gloE := mkApp (mkConst ``gloOf) J.mE
+  let natT := mkConst ``Nat
+  let pf := mkAppN (mkConst ``res_of_run) #[J.mE, toExpr J.f, toExpr J.hb, toExpr own, toExpr J.pk, toExpr J.ret, J.post, xsE, gsE, LE,
+    toExpr J.sel, mkConst ``noFeas, toExpr J.fuel, toExpr d, treeC, hrun, eqReflB, eqReflB,
+    mkApp2 (mkConst ``Eq.refl [1]) natT (toExpr J.hb), J.romP, J.datP,
+    mkApp2 (mkConst ``Eq.refl [1]) (mkApp (mkConst ``List [0]) natT) (toExpr L.lens), hty, hfix, hob]
+  let stmt := mkAppN (mkConst ``Res) #[J.mE, toExpr J.f, toExpr J.hb, toExpr own, toExpr J.pk, toExpr J.ret, J.post, xsE, rsE]
+  -- a theorem of its own for the kernel
+  let pf ← instantiateMVars pf
+  let fvs := (collectFVars (collectFVars {} pf) stmt).fvarIds
+  let lctx ← getLCtx
+  let mut need : FVarIdSet := {}
+  let mut todo := fvs.toList
+  while true do
+    match todo with
+    | [] => break
+    | f :: r =>
+      todo := r
+      unless need.contains f do
+        need := need.insert f
+        todo := (collectFVars {} (lctx.get! f).type).fvarIds.toList ++ todo
+  let ord := (lctx.foldl (init := #[]) fun a d => if need.contains d.fvarId then a.push d.toExpr else a)
+  let T' ← mkForallFVars ord stmt
+  let P' ← mkLambdaFVars ord pf
+  let c ← addThm (nm "case") T' P'
+  g.assign (mkAppN (mkConst ``Res.mono) #[J.mE, toExpr J.f, toExpr J.hb, toExpr own, V.own, toExpr J.pk, toExpr J.ret, J.post, xsE, rsE, eqReflB, mkAppN c ord])
+
+/-! ### splitting into cases -/
+
+inductive Want
+  | scalar (j : Nat)
+  | byte (k off : Nat)
+  | region (k : Nat)
+  deriving Repr, BEq
+
+/-- which input made the executor stop -/
+def wants (fixed : Nat → Bool) (n : Nat) (t : T) : List Want :=
+  let vs := (vars t).map (·.2)
+  let r := vs.filterMap fun i => if fixed i then none else match i % 4 with
+    | 1 => some (.scalar (i / 4))
+    | 0 => if i / 4 % 8 == 0 then none else some (.byte (i / 4 % 8 - 1) (i / 4 / 8))
+    | _ => none
+  if r.isEmpty && n == 2 then vs.filterMap fun i => if i % 4 == 2 then some (.region (i / 4)) else none else r
+
+/-- a bound that `omega` can prove -/
+def boundOf (e : Expr) (hint : Option Nat) : MetaM (Option (Nat × Expr)) := do
+  let try1 (n : Nat) : MetaM (Option (Nat × Expr)) := do
+    let p ← mkAppM ``LE.le #[e, mkNatLit n]
+    let g ← mkFreshExprSyntheticOpaqueMVar p
+    if ← tryTac g.mvarId! (← `(tactic| omega)) then return some (n, ← instantiateMVars g) else return none
+  if let some n := hint then if n ≤ 400 then if let some r ← try1 n then return some r
+  for n in [0, 1, 3, 7, 8, 15, 16, 31, 35, 36, 48, 63, 64, 100, 112, 128, 200, 255, 256, 300] do
+    if let some r ← try1 n then return some r
+  return none
+
+mutual
+/-- cases `e = n`, …, `e = 0`; `k` proves the goal in each -/
+partial def casesDown (J : Job) (g : MVarId) (e : Expr) (n : Nat) (h : Expr) (k : MVarId → FVarId → Nat → MetaM Unit) : MetaM Unit := g.withContext do
+  let P ← instantiateMVars (← g.getType)
+  let eqn (v : Nat) := mkApp3 (mkConst ``Eq [1]) (mkConst ``Nat) e (mkNatLit v)
+  let one (v : Nat) : MetaM Expr := do
+    let m ← mkFreshExprSyntheticOpaqueMVar (mkForall `hv .default (eqn v) P)
+    let (f, g') ← m.mvarId!.intro `hv
+    k g' f v
+    instantiateMVars m
+  match n with
+  | 0 => g.assign (mkApp4 (mkConst ``le_zero) P e h (← one 0))
+  | n+1 =>
+    let h1 ← one (n+1)
+    let leT ← mkAppM ``LE.le #[e, mkNatLit n]
+    let m ← mkFreshExprSyntheticOpaqueMVar (mkForall `hle .default leT P)
+    let (f, g') ← m.mvarId!.intro `hle
+    casesDown J g' e n (.fvar f) k
+    g.assign (mkApp6 (mkConst ``le_step) P e (mkNatLit n) h h1 (← instantiateMVars m))
+
+partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM Unit := g.withContext do
+  if (← IO.monoMsNow) > J.tmax then throwError "time limit"
+  Core.checkSystem "contract"
+  let V ← view g
+  let F ← facts
+  -- commit regions of known length
+  for r in V.rs do
+    if let .fvar l := r then
+      let b := F.get (.len l)
+      if b.hi == some b.lo then
+        return ← commit J g l b.lo true depth rem
+  let bvals ← byteVals
+  let mut lens := #[]
+  let mut fix := []
+  let mut rng := []
+  for (x, j) in V.xs.zipIdx do
+    if let some n := bvLit? x then fix := (svar j, n) :: fix
+    if let .fvar f := x then
+      let b := F.get (.sc f)
+      rng := (svar j, b.lo, b.hi.getD (2^64)) :: rng
+  for (r, k) in V.rs.zipIdx do
+    match ← rview r with
+    | .list l => lens := lens.push (F.get (.len l)).lo
+    | .expl es =>
+      lens := lens.push es.size
+      for (y, i) in es.zipIdx do
+        if let some n := bvLit? y then fix := (bvar (k+1) i, n) :: fix
+        if let .fvar f := y then
+          let b := F.get (.sc f)
+          rng := (bvar (k+1) i, b.lo, b.hi.getD 255) :: rng
+    | .fn b n _ =>
+      lens := lens.push n
+      for (b', i, x, _) in bvals do if b' == b then fix := (bvar (k+1) i, x) :: fix
+      for (key, bd) in F do
+        if let .byte b' i := key then if b' == b then rng := (bvar (k+1) i, bd.lo, bd.hi.getD 255) :: rng
+  let L : Lay := ⟨J.hb, lens.toList, romOf J.m, fix⟩
+  let C : Cfg := ⟨J.m, L, J.sel, feas { rng := rng, maxBr := J.maxBr }⟩
+  let tree := runC C J.pk J.fuel J.f (.auto 0 [])
+  let bads := tree.bads.filter fun (n, _) => !(n == 4 || n == 11)
+  let isFix i := (look fix i).isSome
+  let ws := (bads.flatMap fun (n, t) => wants isFix n t).filter fun w => !rem.contains w
+  match ws with
+  | [] =>
+    -- no input to split on: whatever is bad must be impossible
+    for r in V.rs do
+      if let .fvar l := r then return ← commit J g l (F.get (.len l)).lo false depth rem
+    finish J g L tree
+  | w :: _ =>
+    if depth == 0 then throwError "too many splits"
+    J.log m!"split {repr ws.eraseDups} (bad {bads.length}, leaves {tree.leaves})"
+    match w with
+    | .scalar j => splitVar J g V.xs[j]! 64 F depth rem w
+    | .byte k off =>
+      match ← rview V.rs[k]! with
+      | .expl es => splitVar J g (es.getD off (b8 0)) 8 F depth rem w
+      | .fn b _ _ => splitVar J g (.app (.fvar b) (mkNatLit off)) 8 F depth rem w
+      | .list l => needLen J g V F l depth rem w
+    | .region k => match V.rs[k]! with
+      | .fvar l => needLen J g V F l depth rem w
+      | _ => throwError "region {k} is too short"
+
+/-- the length of region `l` matters: split on what determines it -/
+partial def needLen (J : Job) (g : MVarId) (V : View) (F : Facts) (l : FVarId) (depth : Nat) (rem : List Want) (w : Want) : MetaM Unit := g.withContext do
+  let len := mkApp2 (mkConst ``List.length [0]) b8T (.fvar l)
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    if let some (_, a, b) := (← instantiateMVars d.type).eq? then
+      if a == len || b == len then
+        let e := if a == len then b else a
+        for (x, j) in V.xs.zipIdx do
+          if x.isFVar && e.containsFVar x.fvarId! && !rem.contains (.scalar j) then
+            return ← splitVar J g x 64 F depth rem (.scalar j)
+  let some (n, h) ← boundOf len (F.get (.len l)).hi | throwError "no bound for the length of a region"
+  casesDown J g len n h fun g f v => do
+    let some g ← simpHyps J g (fun d t => return d.fvarId != f && t.containsFVar l) #[] J.unf | return
+    if ← tryTac g (← `(tactic| (exfalso; omega))) then return
+    solve J g (depth-1) rem
+
+partial def splitVar (J : Job) (g : MVarId) (x : Expr) (w : Nat) (F : Facts) (depth : Nat) (rem : List Want) (wt : Want) : MetaM Unit := g.withContext do
+  let e := mkApp2 (mkConst ``BitVec.toNat) (mkNatLit w) x
+  let hint := match x with
+    | .fvar f => (F.get (.sc f)).hi
+    | .app (.fvar b) i => ((lit? i).bind fun i => (F.get (.byte b i)).hi)
+    | _ => none
+  let hint := if w == 8 then some ((hint.getD 255)) else hint
+  let step (g : MVarId) (f : FVarId) (_ : Nat) : MetaM Unit := g.withContext do
+    let h ← mkAppM ``bv_of_nat #[.fvar f]
+    if x.isFVar then
+      let g ← g.assert `hx (← inferType h) h
+      let (f', g) ← g.intro1
+      let g ← g.clear f
+      let deps ← g.withContext do
+        return (← getLCtx).foldl (init := #[]) fun a d => if d.isImplementationDetail || d.fvarId == f' then a else if d.type.containsFVar x.fvarId! then a.push d.userName else a
+      let g ← subst g f'
+      let some g ← simpHyps J g (fun d _ => return deps.contains d.userName) #[] J.unf | return
+      if ← tryTac g (← `(tactic| (exfalso; omega))) then return
+      solve J g (depth-1) rem
+    else
+      let g ← g.assert `hb (← inferType h) h
+      let (f', g) ← g.intro1
+      let g ← g.clear f
+      -- use the value in the other hypotheses
+      let ids ← g.withContext do
+        return (← getLCtx).foldl (init := #[]) fun a d => if d.isImplementationDetail || d.fvarId == f' then a else if (d.type.find? (· == x)).isSome then a.push d.fvarId else a
+      let g' ← g.withContext do
+        let (c, ps) ← simpCtx J #[] #[]
+        let thms ← c.simpTheorems.addTheorem (.fvar f') (.fvar f')
+        let (r, _) ← simpGoal g (c.setSimpTheorems thms) ps (simplifyTarget := false) (fvarIdsToSimp := ids)
+        return r.map (·.2)
+      let some g := g' | return
+      let g ← splitAnds g
+      if ← tryTac g (← `(tactic| (exfalso; omega))) then return
+      solve J g (depth-1) rem
+  match ← boundOf e hint with
+  | some (n, h) => casesDown J g e n h step
+  | none =>
+    -- small values one by one, the rest stays symbolic
+    let B := F.foldl (init := 16) fun m (k, b) => match k, b.hi with | .len _, some h => if h ≤ 300 then max m h else m | _, _ => m
+    let P ← instantiateMVars (← g.getType)
+    let le ← mkAppM ``LE.le #[e, mkNatLit B]
+    let g1 ← mkFreshExprSyntheticOpaqueMVar (mkForall `hle .default le P)
+    let g2 ← mkFreshExprSyntheticOpaqueMVar (mkForall `hgt .default (mkApp (mkConst ``Not) le) P)
+    let (f, g1') ← g1.mvarId!.intro `hle
+    casesDown J g1' e B (.fvar f) step
+    let (_, g2') ← g2.mvarId!.intro `hgt
+    solve J g2' (depth-1) (wt :: rem)
+    let dec ← mkAppM ``Nat.decLe #[e, mkNatLit B]
+    g.assign (mkApp5 (mkConst ``dite [0]) P le dec (← instantiateMVars g1) (← instantiateMVars g2))
+
+/-- replace a list variable by its first `n` bytes (and the rest) -/
+partial def commit (J : Job) (g : MVarId) (l : FVarId) (n : Nat) (exact : Bool) (depth : Nat) (rem : List Want) : MetaM Unit := g.withContext do
+  let len := mkApp2 (mkConst ``List.length [0]) b8T (.fvar l)
+  let p ← if exact then mkEq len (mkNatLit n) else mkAppM ``LE.le #[mkNatLit n, len]
+  let h ← mkFreshExprSyntheticOpaqueMVar p
+  unless ← tryTac h.mvarId! (← `(tactic| first | assumption | omega)) do throwError "length"
+  let pf := mkApp3 (mkConst (if exact then ``rg_exact else ``rg_prefix)) (.fvar l) (mkNatLit n) (← instantiateMVars h)
+  let g ← g.assert `hc (← inferType pf) pf
+  let (f, g) ← g.intro1
+  let #[s] ← g.cases f | throwError "cases"
+  let mut g := s.mvarId
+  let mut f := s.fields[1]!.fvarId!
+  unless exact do
+    let #[s'] ← g.cases f | throwError "cases"
+    g := s'.mvarId
+    f := s'.fields[1]!.fvarId!
+  let deps ← g.withContext do
+    return (← getLCtx).foldl (init := #[]) fun a d => if d.isImplementationDetail || d.fvarId == f then a else if d.type.containsFVar l then a.push d.userName else a
+  g ← subst g f
+  let some g' ← simpHyps J g (fun d _ => return deps.contains d.userName) #[``length_ofF] (J.unf.push ``ofF) | return
+  if ← tryTac g' (← `(tactic| (exfalso; omega))) then return
+  solve J g' depth rem
+end
+
+/-! ### the command -/
+
+/-- split `match`es on input lists that are left in the hypotheses -/
+partial def splitMatches (J : Job) (g : MVarId) (k : MVarId → MetaM Unit) : MetaM Unit := g.withContext do
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let t ← instantiateMVars d.type
+    unless ← isProp t do continue
+    let env ← getEnv
+    let hasM := (t.find? fun e => match e with | .const n _ => isMatcherCore env n | _ => false).isSome
+    if hasM then
+      if let some gs ← (try splitLocalDecl? g d.fvarId catch _ => pure none) then
+        for g' in gs do
+          let g' ← substAll g'
+          let some g' ← simpHyps J g' (fun _ _ => return true) #[] J.unf | continue
+          splitMatches J g' k
+        return
+  k g
+
+/-- the definitions of the contract -/
+def defsOf (ns : Name) : MetaM (Array Name) := do
+  let env ← getEnv
+  let step (r : Array Name) (n : Name) (i : ConstantInfo) : Array Name :=
+    if ns.isPrefixOf n && !n.isInternal && !(isMatcherCore env n) then
+      match i with
+      | .defnInfo _ => r.push n
+      | _ => r
+    else r
+  let r := env.constants.map₁.fold step #[]
+  return env.constants.map₂.foldl step r
+
+/-- `prove_contract T M f hb [params] ret C`: the function with index `f` of the lifted module `M`
+    fulfils the contract `C.contract`; `hb` is the end of the module's own memory. -/
+syntax (name := proveContract) "prove_contract " ident ident str num num term:max term:max ident (" +verbose")? (" +select")? : command
+
+def parseTac (s : String) : MetaM (TSyntax `tactic) := do
+  match Parser.runParserCategory (← getEnv) `tactic s with
+  | .ok t => return ⟨t⟩
+  | .error e => throwError "{e}\n{s}"
+
+unsafe def runJob (T M C : Name) (file : String) (f hb : Nat) (pkS retS : Syntax) (verbose sel : Bool) : TermElabM Unit := do
+  let t0 ← IO.monoMsNow
+  let pk ← Term.evalTerm (List PK) (toTypeExpr (List PK)) pkS
+  let ret ← Term.evalTerm (Option Nat) (toTypeExpr (Option Nat)) retS
+  let some m := decode ((← IO.FS.readBinFile file).toList.map (·.toNat)) | throwError "the file does not decode"
+  let mE := mkConst (M ++ `module)
+  let bs := mkConst ``Bs
+  let lbs := mkApp (mkConst ``List [0]) bs
+  let bv64 := mkApp (mkConst ``BitVec) (mkNatLit 64)
+  let lx := mkApp (mkConst ``List [0]) bv64
+  let cE := mkConst (C ++ `contract)
+  let inE := mkApp2 (mkConst `CC2Lean.In.mk) (.bvar 1) (.bvar 0)
+  let pre := mkLambda `xs .default lx <| mkLambda `rs .default lbs <| mkApp2 (mkConst `CC2Lean.Contract.pre) cE inE
+  let post := mkLambda `xs .default lx <| mkLambda `rs .default lbs <| mkLambda `r .default bv64 <| mkLambda `rs' .default lbs <|
+    mkApp3 (mkConst `CC2Lean.Contract.post) cE (mkApp2 (mkConst `CC2Lean.In.mk) (.bvar 3) (.bvar 2)) (mkApp2 (mkConst `CC2Lean.Out.mk) (.bvar 1) (.bvar 0))
+  let rom := romOf m
+  let romT := toTypeExpr (List (Nat × Nat × Nat))
+  let romE ← addDefn (T ++ `rom) romT (toExpr rom)
+  let romP ← addThm (T ++ `rom_eq) (mkApp3 (mkConst ``Eq [1]) romT romE (mkApp (mkConst ``romOf) mE)) (mkApp2 (mkConst ``Eq.refl [1]) romT romE)
+  let datStmt ← Term.elabTerm (← `(($(mkIdent (M ++ `module)).datas.all fun d => d.bytes.all fun x => Nat.blt x 256) = true)) none
+  let datP ← addThm (T ++ `data_bytes) (← instantiateMVars datStmt) eqReflB
+  let unf ← defsOf C
+  let cnt ← IO.mkRef 0
+  let notes ← IO.mkRef #[]
+  let own ← IO.mkRef []
+  let J : Job := { name := T, mE := mE, romE := romE, romP := romP, datP := datP, m := m, f := f, hb := hb, pk := pk, ret := ret, post := post, sel := sel, unf := unf, cnt := cnt, own := own, tmax := t0 + 280000, verbose := verbose, notes := notes }
+  let pT := mkApp2 (mkConst ``Prod [0,0]) (mkConst ``Nat) (mkConst ``Nat)
+  let ownM ← mkFreshExprMVar (mkApp (mkConst ``List [0]) pT)
+  let resOf (xs rs : Expr) := mkAppN (mkConst ``Res) #[mE, toExpr f, toExpr hb, ownM, toExpr pk, toExpr ret, post, xs, rs]
+  let mainT ← withLocalDeclD `xs lx fun xs => withLocalDeclD `rs lbs fun rs => do
+    let ty := mkApp2 (mkConst ``Typed) (toExpr pk) xs
+    let hp := mkBTrue ((mkApp2 pre xs rs).headBeta)
+    withLocalDeclD `Ht ty fun Ht => withLocalDeclD `H hp fun H => do mkForallFVars #[xs, rs, Ht, H] (resOf xs rs)
+  let main ← mkFreshExprSyntheticOpaqueMVar mainT
+  -- explicit scalars and regions
+  let mut scr := "(intro xs rs Ht H\n"
+  let mut i := 0
+  let mut k := 0
+  for p in pk do
+    match p with
+    | .sc _ _ =>
+      scr := scr ++ s!" obtain ⟨x{i}, xs, rfl, ht{i}, Ht⟩ := Wasm2Lean.Contract.typed_cons Ht\n"
+      i := i + 1
+    | .reg => scr := scr ++ " replace Ht := Wasm2Lean.Contract.typed_reg Ht\n"
+  scr := scr ++ " obtain rfl := Wasm2Lean.Contract.typed_nil Ht\n clear Ht\n"
+  for p in pk do
+    if p matches .reg then
+      scr := scr ++ s!" rcases rs with _ | ⟨l{k}, rs⟩\n · exact Bool.noConfusion H\n"
+      k := k + 1
+  scr := scr ++ " rcases rs with _ | ⟨l', rs⟩\n rotate_left\n · exact Bool.noConfusion H)"
+  let gs ← runT main.mvarId! (← parseTac scr)
+  let [g] := gs | throwError "start"
+  let g ← g.withContext do
+    let ids := (← getLCtx).foldl (init := #[]) fun a d => if d.type.isAppOf ``Typed then a.push d.fvarId else a
+    ids.foldlM (init := g) fun g f => g.clear f
+  let some g ← simpHyps J g (fun _ _ => return true) #[``Bool.and_eq_true, ``beq_iff_eq, ``decide_eq_true_eq] J.unf | throwError "the precondition is impossible"
+  try
+    splitMatches J g fun g => do
+      if ← tryTac g (← `(tactic| (exfalso; omega))) then return
+      solve J g 12 []
+  catch e =>
+    if verbose then for n in ← notes.get do IO.println s!"note {n}"
+    throw e
+  if verbose then for n in ← notes.get do IO.println s!"note {n}"
+  let own ← J.own.get
+  ownM.mvarId!.assign (toExpr own)
+  let stmt := mkAppN (mkConst ``Holds) #[mE, toExpr f, toExpr hb, toExpr own, toExpr pk, toExpr ret, pre, post]
+  let pf := mkAppN (mkConst ``holds_of_res) #[mE, toExpr f, toExpr hb, toExpr own, toExpr pk, toExpr ret, pre, post, eqReflB, main]
+  let pf ← instantiateMVars pf
+  if pf.hasMVar then throwError "open parts are left"
+  discard <| addThm T stmt pf
+  logInfo m!"proved {T}: {← J.cnt.get} cases, {(← IO.monoMsNow) - t0} ms before the kernel is done"
+
+@[command_elab proveContract] unsafe def elabProveContract : Command.CommandElab := fun stx => do
+  match stx with
+  | `(prove_contract $T $M $file $f $hb $pk $ret $C $[+verbose%$v]? $[+select%$s]?) =>
+    Command.liftTermElabM <| runJob T.getId M.getId C.getId file.getString f.getNat hb.getNat pk ret v.isSome s.isSome
+  | _ => throwUnsupportedSyntax
+
+end Wasm2Lean.Contract

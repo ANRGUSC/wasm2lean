@@ -1,0 +1,148 @@
+"""`wasm2lean prove contract`: prove a contract about an exported function without help.
+
+The contract is a Lean file in the format of the CC2Lean kit (`pre` and `post` as Boolean
+functions on scalars and byte regions) with a `contract.json` that lists the parameters.  This
+module writes the Lean text: the decoded module with its decode certificate, and the command
+`prove_contract`, which does the search and the proof inside Lean (`Wasm2Lean.Contract.Auto`).
+Nothing here is trusted: the theorem that Lean accepts says everything."""
+import hashlib, json, os, re, shutil, subprocess, sys, time
+from . import lift as _lift
+from .check import run_lean, LIB, LEAN_DIR, STD_AXIOMS
+
+WIDTH = {'u8': 8, 'u16': 16, 'u32': 32, 'u64': 64, 'i8': 8, 'i16': 16, 'i32': 32, 'i64': 64}
+
+
+def module_text(data, name):
+    """the decoded module and the theorem that these are the bytes of the file"""
+    ml = _lift.ModuleLifter(data, name)
+    ml.build([])
+    p = ml.parts
+    out = list(p['banner']) + ml.OPTIONS + ['namespace %s\n' % name] + list(p['blob']) + [ml.NONCOMP]
+    for k in range(len(ml.batches)):
+        out.extend(ml.batch_code(k))
+    out.extend(p['module'])
+    out += ['end', 'end %s' % name]
+    return ml, '\n'.join(out) + '\n'
+
+
+def leb(b, i):
+    r = s = 0
+    while True:
+        x = b[i]
+        i += 1
+        r |= (x & 127) << s
+        s += 7
+        if x < 128:
+            return r, i
+
+
+def exports(data):
+    """name -> (kind, index), and the constants of the globals"""
+    i, ex, gl = 8, {}, []
+    while i < len(data):
+        sid = data[i]
+        n, i = leb(data, i + 1)
+        e = i + n
+        if sid == 7:
+            c, j = leb(data, i)
+            for _ in range(c):
+                k, j = leb(data, j)
+                nm = data[j:j + k].decode()
+                j += k
+                kind = data[j]
+                idx, j = leb(data, j + 1)
+                ex[nm] = (kind, idx)
+        if sid == 6:
+            c, j = leb(data, i)
+            for _ in range(c):
+                j += 2
+                op = data[j]
+                v, j = leb(data, j + 1) if op == 0x41 else (None, data.index(0x0b, j))
+                gl.append(v)
+                j += 1
+        i = e
+    return ex, gl
+
+
+def prove(wasm, cdir, kit_lean, out, timeout=300, verbose=False, options=''):
+    """Returns the result row of one contract."""
+    data = open(wasm, 'rb').read()
+    c = json.load(open(os.path.join(cdir, 'contract.json')))
+    i = c['id']
+    row = {'id': i, 'sha256': hashlib.sha256(data).hexdigest(), 'label': 'inconclusive', 'cause': ''}
+    ex, gl = exports(data)
+    fn = 'cc2lean_' + i
+    if fn not in ex:
+        return dict(row, label='unsupported', cause='the function is not exported')
+    hb = gl[ex['__heap_base'][1]]
+    pk = '[' + ', '.join('.reg' if p['kind'] == 'region' else '.sc %d %s' % (WIDTH[p['kind']], 'true' if p['kind'][0] == 'i' else 'false')
+                         for p in c['params']) + ']'
+    ret = 'none' if c['returns'] == 'void' else '(some %d)' % WIDTH[c['returns']]
+    os.makedirs(out, exist_ok=True)
+    path = LIB + ':' + out
+    for src, o in ((kit_lean, 'CC2Lean'), (os.path.join(cdir, 'Contract.lean'), 'Contract')):
+        r = run_lean(['-R', os.path.dirname(src), '-o', os.path.join(out, o + '.olean'), src], out, path, 120)
+        if r['rc']:
+            return dict(row, cause='the contract does not compile: ' + r['out'][-300:])
+    try:
+        ml, text = module_text(data, 'M_' + i)
+    except Exception as e:
+        return dict(row, label='unsupported', cause='import: %s' % e)
+    f = ex[fn][1]
+    body = re.sub(r'^import .*$', '', text, flags=re.M)
+    src = f'''import Wasm2Lean
+import Wasm2Lean.Contract.Auto
+import Contract
+{body}
+open Wasm2Lean Wasm2Lean.Contract
+prove_contract P_{i} M_{i} "{os.path.abspath(wasm)}" {f} {hb} {pk} {ret} {i}{' +verbose' if verbose else ''}{options}
+/-- The file with SHA-256 {row['sha256']} meets the contract {i}. -/
+theorem {i}.fulfilled : decode M_{i}.bytes = some M_{i}.module ∧
+    (∃ e ∈ M_{i}.module.exports, e.name = {list(fn.encode())} ∧ e.kind = 0 ∧ e.idx = {f}) ∧
+    (∃ x, {i}.contract.pre x = true) ∧ type_of% P_{i} :=
+  ⟨M_{i}.decode_eq, by decide, {i}.witness, P_{i}⟩
+#print axioms {i}.fulfilled
+'''
+    lf = os.path.join(out, 'Proof.lean')
+    open(lf, 'w').write(src)
+    r = run_lean(['-M', '5500', '-j', '2', lf], out, path, timeout)
+    row['seconds'] = round(r['wall'], 1)
+    row['cpu'] = round(r.get('cpu') or 0, 1)
+    row['rss_mb'] = r.get('rss_mb')
+    open(os.path.join(out, 'lean.log'), 'w').write(r['out'])
+    ax = re.search(r"fulfilled' depends on axioms: \[(.*?)\]", r['out'], re.S)
+    errs = re.findall(r'error[^:]*: (.*?)(?=\n\S*Proof.lean|\Z)', r['out'], re.S)
+    if r.get('timed_out'):
+        row['cause'] = 'time limit'
+    elif r['rc'] == 0 and ax and {a.strip() for a in ax[1].split(',')} <= STD_AXIOMS:
+        row['label'] = 'unconditional'
+    else:
+        row['cause'] = ' '.join((errs[0] if errs else r['out'][-300:]).split())[:300]
+    return row
+
+
+def main(argv):
+    import argparse
+    ap = argparse.ArgumentParser(prog='wasm2lean prove contract', description=__doc__)
+    ap.add_argument('wasm')
+    ap.add_argument('contract', help='directory with contract.json and Contract.lean')
+    ap.add_argument('--kit', help='CC2Lean.lean of the contract kit (default: kit/lean next to the cohort)')
+    ap.add_argument('-d', '--dir', help='where to write the Lean files')
+    ap.add_argument('--timeout', type=int, default=300)
+    ap.add_argument('--report')
+    ap.add_argument('-v', '--verbose', action='store_true')
+    a = ap.parse_args(argv)
+    cdir = os.path.abspath(a.contract)
+    kit = a.kit or os.path.join(cdir, '..', '..', '..', 'kit', 'lean', 'CC2Lean.lean')
+    out = os.path.abspath(a.dir or 'proof-' + os.path.basename(cdir))
+    row = prove(a.wasm, cdir, os.path.abspath(kit), out, a.timeout, a.verbose)
+    print(json.dumps(row, indent=1))
+    if a.report:
+        json.dump(row, open(a.report, 'w'), indent=1)
+    if a.verbose:
+        print(open(os.path.join(out, 'lean.log')).read()[:20000])
+    return 0 if row['label'] == 'unconditional' else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

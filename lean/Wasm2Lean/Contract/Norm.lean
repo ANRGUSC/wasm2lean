@@ -255,4 +255,38 @@ theorem le_zero {P : Prop} {v : Nat} (h : v ≤ 0) (h1 : v = 0 → P) : P := h1 
 theorem bv_of_nat {w : Nat} {x : BitVec w} {n : Nat} (h : x.toNat = n) : x = BitVec.ofNat w n := by
   rw [← h]; exact (ofNat_self x).symm
 
+/-! facts about every byte of a region -/
+theorem mem_ofF (b : Nat → BitVec 8) : ∀ n j i, i < n → b (j + i) ∈ ofF b n j
+  | n+1, j, 0, _ => List.mem_cons_self ..
+  | n+1, j, i+1, h => List.mem_cons_of_mem _ (by
+      have := mem_ofF b n (Nat.add j 1) i (by omega)
+      rwa [show Nat.add j 1 + i = j + (i+1) by show j + 1 + i = _; omega] at this)
+theorem all_ofF {b : Nat → BitVec 8} {n : Nat} {P : BitVec 8 → Prop} (h : ∀ x, x ∈ ofF b n 0 → P x) : ∀ i, i < n → P (b i) :=
+  fun i hi => h _ (by have := mem_ofF b n 0 i hi; rwa [Nat.zero_add] at this)
+theorem all_ofF' {b : Nat → BitVec 8} {n : Nat} {t : Bs} {P : BitVec 8 → Prop} (h : ∀ x, x ∈ ofF b n 0 ++ t → P x) : ∀ i, i < n → P (b i) :=
+  all_ofF fun x hx => h x (List.mem_append_left _ hx)
+/-- the first zero of a region of known length -/
+theorem idx_ofF {b : Nat → BitVec 8} {a : BitVec 8} : ∀ {n j k : Nat}, List.idxOf a (ofF b n j) = k → ∀ i, i < k → b (j + i) ≠ a
+  | 0, j, k, h, i, hi => by simp [ofF] at h; omega
+  | n+1, j, k, h, i, hi => by
+    simp only [ofF, List.idxOf_cons] at h
+    by_cases e : b j = a
+    · simp [e] at h; omega
+    · have e' : (b j == a) = false := by simpa using e
+      simp only [e', Bool.false_eq_true, if_false] at h
+      cases i with
+      | zero => simpa using e
+      | succ i =>
+        have := idx_ofF (j := Nat.add j 1) (k := k - 1) (by rw [← h]; rfl) i (by omega)
+        rwa [show Nat.add j 1 + i = j + (i+1) by show j + 1 + i = _; omega] at this
+theorem idx_ofF0 {b : Nat → BitVec 8} {a : BitVec 8} {n k : Nat} (h : List.idxOf a (ofF b n 0) = k) : ∀ i, i < k → b i ≠ a := fun i hi => by
+  have := idx_ofF h i hi; rwa [Nat.zero_add] at this
+theorem idx_ofF1 {b : Nat → BitVec 8} {a : BitVec 8} {n k : Nat} (h : List.idxOf a (ofF b n 0) = k) (hk : k < n) : b k = a := by
+  subst h
+  have hl : List.idxOf a (ofF b n 0) < (ofF b n 0).length := by rw [length_ofF]; exact hk
+  have h1 := List.getElem_idxOf hl
+  have h2 := getElem_ofF b n 0 _ hk
+  rw [List.getElem?_eq_getElem hl, h1, Nat.zero_add] at h2
+  exact (Option.some.inj h2).symm
+
 end Wasm2Lean.Contract

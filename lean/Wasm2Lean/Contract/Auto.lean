@@ -54,6 +54,8 @@ structure Job where
   verbose : Bool := false
   notes : IO.Ref (Array String)
   cache : IO.Ref (Std.HashMap Expr (Array (Array Expr × Expr)))
+  gen : IO.Ref (Std.HashMap Expr (Option Expr))
+  tms : IO.Ref (Std.HashMap String (Nat × Nat))      -- where the time goes
 
 def Job.log (J : Job) (m : MessageData) : MetaM Unit := do
   if J.verbose then
@@ -114,13 +116,78 @@ partial def factOf (F : Facts) (t : Expr) : Facts :=
       | some n, some k => F.upd k n (some n)
       | _, _ => F
   | (``And, #[a, b]) => factOf (factOf F a) b
+  | (``Not, #[p]) =>
+    -- `x ≠ n` where `n` is the lower or the upper bound
+    match p.getAppFnArgs with
+    | (``Eq, #[ty, a, b]) =>
+      let key (e : Expr) : Option Key := match keyOf? e with
+        | some k => some k
+        | none => if ty.isAppOf ``BitVec then keyOf? (mkApp2 (mkConst ``BitVec.toNat) (mkNatLit 0) e) else none
+      match key a, (lit? b <|> bvNat? b) with
+      | some k, some n =>
+        let c := F.get k
+        if c.lo == n then F.upd k (n+1) none else if c.hi == some n && n > 0 then F.upd k 0 (some (n-1)) else F
+      | _, _ => F
+    | (``LE.le, #[_, _, a, b]) =>
+      match keyOf? a, lit? b, lit? a, keyOf? b with
+      | some k, some n, _, _ => F.upd k (n+1) none
+      | _, _, some n, some k => if n > 0 then F.upd k 0 (some (n-1)) else F
+      | _, _, _, _ => F
+    | (``LT.lt, #[_, _, a, b]) =>
+      match keyOf? a, lit? b, lit? a, keyOf? b with
+      | some k, some n, _, _ => F.upd k n none
+      | _, _, some n, some k => F.upd k 0 (some n)
+      | _, _, _, _ => F
+    | _ => F
   | _ => F
+where bvNat? (e : Expr) : Option Nat :=
+  match e.getAppFnArgs with
+  | (``BitVec.ofNat, #[_, n]) => lit? n
+  | (``OfNat.ofNat, #[_, n, _]) => lit? n
+  | _ => none
+
+/-- `∀ i, i < n → P i` about the bytes of a region -/
+def allOf? (t : Expr) : Option (Nat × (Expr → Expr)) :=
+  match t with
+  | .forallE _ (.const ``Nat _) (.forallE _ lt P _) _ =>
+    match lt.getAppFnArgs with
+    | (``LT.lt, #[_, _, .bvar 0, n]) => (lit? n).map fun n => (n, fun i => (P.lowerLooseBVars 1 1).instantiate1 i |>.headBeta)
+    | _ => none
+  | _ => none
+
+/-- facts about the bytes in the target and in the conditions of the path, from those about all bytes -/
+def instAll (g : MVarId) : MetaM MVarId := g.withContext do
+  let mut alls := #[]
+  let mut ts := #[← instantiateMVars (← g.getType)]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let t ← instantiateMVars d.type
+    if d.userName.eraseMacroScopes == `hpc then ts := ts.push t
+    if let some (n, P) := allOf? t then alls := alls.push (d.toExpr, n, P)
+  if alls.isEmpty then return g
+  let mut g := g
+  for (h, n, P) in alls do
+    for i in List.range n do
+      let p := P (mkNatLit i)
+      let some a := p.find? (fun e => match e with | .app (.fvar _) i' => lit? i' == some i | _ => false) | continue
+      let b := a.appFn!
+      let used := ts.any fun t => (t.find? fun e => e == a || (e.isAppOfArity ``ofF 3 && e.getArg! 0 == b)).isSome
+      if used then
+        let pf := mkApp2 h (mkNatLit i) (← mkDecideProof (← mkAppM ``LT.lt #[mkNatLit i, mkNatLit n]))
+        let (_, g') ← (← g.assert `h p pf).intro1P
+        g := g'
+  return g
 
 def facts : MetaM Facts := do
   let mut F : Facts := #[]
-  for d in ← getLCtx do
-    if d.isImplementationDetail then continue
-    if ← isProp d.type then F := factOf F (← instantiateMVars d.type)
+  for _ in [0:2] do
+    for d in ← getLCtx do
+      if d.isImplementationDetail then continue
+      if ← isProp d.type then
+        let t ← instantiateMVars d.type
+        match allOf? t with
+        | some (n, P) => for i in List.range n do F := factOf F (P (mkNatLit i))
+        | none => F := factOf F t
   return F
 
 /-! ### simplification of the hypotheses -/
@@ -137,7 +204,8 @@ def Job.timed {α} (J : Job) (what : String) (x : MetaM α) : MetaM α := do
   let t0 ← IO.monoMsNow
   let r ← x
   let t1 ← IO.monoMsNow
-  if t1 - t0 > 200 then J.log m!"time {what} {t1-t0} ms"
+  J.tms.modify fun m => m.insert what (((m.getD what (0, 0)).1 + 1), (m.getD what (0, 0)).2 + (t1 - t0))
+  if t1 - t0 > (if J.verbose then 40 else 200) then J.log m!"time {what} {t1-t0} ms"
   return r
 
 /-- `none` and the old state if `x` fails -/
@@ -157,7 +225,7 @@ partial def splitAnds (g : MVarId) : MetaM MVarId := g.withContext do
       return ← splitAnds s.mvarId
   return g
 
-def simpHyps (J : Job) (g : MVarId) (which : LocalDecl → Expr → MetaM Bool) (extra unf : Array Name) : MetaM (Option MVarId) := g.withContext do
+def simpHyps (J : Job) (g : MVarId) (which : LocalDecl → Expr → MetaM Bool) (extra unf : Array Name) : MetaM (Option MVarId) := J.timed "hyps" <| g.withContext do
   let mut ids := #[]
   for d in ← getLCtx do
     if d.isImplementationDetail then continue
@@ -329,12 +397,17 @@ def tryTac (g : MVarId) (s : TSyntax `tactic) : MetaM Bool := do
     st.restore; return false
   catch _ => st.restore; return false
 
+/-- the environment before the first case.  To compute in the current one would wait for the kernel
+    to finish the proofs that it checks in the background. -/
+initialize env0Ref : IO.Ref (Option Environment) ← IO.mkRef none
+def compEnv : MetaM Environment := do return (← env0Ref.get).getD (← getEnv)
+
 /-- are the two sides equal by computation, for the kernel? -/
 def kdefeq (a b : Expr) : MetaM Bool := do
   let a ← instantiateMVars a
   let b ← instantiateMVars b
   try
-    let r := Kernel.isDefEq (← getEnv) (← getLCtx) a b
+    let r := Kernel.isDefEq (← compEnv) (← getLCtx) a b
     match r with
     | .ok b => return b
     | .error _ => return false
@@ -359,7 +432,7 @@ def quickEq (x y : Expr) : MetaM Bool := do
   kdefeq x y
 
 def kwhnf (e : Expr) : MetaM Expr := do
-  match Kernel.whnf (← getEnv) (← getLCtx) (← instantiateMVars e) with
+  match Kernel.whnf (← compEnv) (← getLCtx) (← instantiateMVars e) with
   | .ok e => return e
   | .error _ => whnf e
 
@@ -495,7 +568,7 @@ def condNorm (J : Job) (g : MVarId) : MetaM (Option MVarId) := g.withContext do
   for n in [``BitVec.toNat_eq, ``BitVec.toNat_ofNat, ``BitVec.toInt_setWidth, ``bmod32, ``bmod64, ``beq_iff_eq, ``bne_iff_ne, ``Bool.and_eq_true, ``Bool.or_eq_true] do s ← s.addConst n
   for n in J.unf do unless n.getString! == "contract" || n.getString! == "post" do s ← s.addDeclToUnfold n
   let c ← Simp.mkContext (config := { failIfUnchanged := false, maxSteps := 2000000 }) (simpTheorems := #[s]) (congrTheorems := ← getSimpCongrTheorems)
-  let ps ← ({} : Simprocs).add ``iteBy true
+  let ps ← (← ({} : Simprocs).add ``iteBy true).add ``minBy true
   let st ← saveState
   try
     let (r, _) ← inSimp <| simpTarget g c #[ps, ← Simp.getSimprocs]
@@ -526,6 +599,62 @@ def fewVals (g : MVarId) (lim : Nat) : MetaM (Option (Expr × Nat)) := g.withCon
   return best
 
 mutual
+/-- a number with the definitions of the contract computed away, equal by computation -/
+partial def evalN (fuel : Nat) (e : Expr) : MetaM Expr := do
+  if fuel == 0 then return e
+  if (lit? e).isSome then return e
+  let go := evalN (fuel-1)
+  match e.getAppFnArgs with
+  | (``HAdd.hAdd, #[t, u, v, i, a, b]) => return mkApp6 e.getAppFn t u v i (← go a) (← go b)
+  | (``HMul.hMul, #[t, u, v, i, a, b]) => return mkApp6 e.getAppFn t u v i (← go a) (← go b)
+  | (``HSub.hSub, #[t, u, v, i, a, b]) => return mkApp6 e.getAppFn t u v i (← go a) (← go b)
+  | (``HDiv.hDiv, #[t, u, v, i, a, b]) => return mkApp6 e.getAppFn t u v i (← go a) (← go b)
+  | (``HMod.hMod, #[t, u, v, i, a, b]) => return mkApp6 e.getAppFn t u v i (← go a) (← go b)
+  | (``HOr.hOr, #[t, u, v, i, a, b]) => return mkApp6 e.getAppFn t u v i (← go a) (← go b)
+  | (``HAnd.hAnd, #[t, u, v, i, a, b]) => return mkApp6 e.getAppFn t u v i (← go a) (← go b)
+  | (``HXor.hXor, #[t, u, v, i, a, b]) => return mkApp6 e.getAppFn t u v i (← go a) (← go b)
+  | (``BitVec.toNat, #[_, v]) => bvN (fuel-1) v
+  | (``ite, _) | (``HPow.hPow, _) => return e
+  | (n, args) =>
+    if n == Name.anonymous then return e
+    let args ← args.mapM fun a => do
+      if a.isApp && (a.getAppFn.isConst) then
+        let t ← inferType a
+        if t.isAppOf ``List || t.isConstOf ``Bs then return ← kwhnf a
+      return a
+    let e' := mkAppN e.getAppFn args
+    match ← unfoldDefinition? e' with
+    | some e'' => go e''.headBeta
+    | none => return e
+/-- the number of a bit vector -/
+partial def bvN (fuel : Nat) (v : Expr) : MetaM Expr := do
+  let w ← inferType v
+  let wE := w.getAppArgs.getD 0 (mkNatLit 8)
+  let dflt := mkApp2 (mkConst ``BitVec.toNat) wE v
+  if fuel == 0 then return dflt
+  match v.getAppFnArgs with
+  | (``BitVec.ofNat, #[w, a]) =>
+    let some n := lit? w | return dflt
+    match lit? a with
+    | some a => return mkNatLit (a % 2 ^ n)
+    | none => mkAppM ``HMod.hMod #[← evalN fuel a, mkNatLit (2 ^ n)]
+  | (``OfNat.ofNat, #[_, a, _]) => return (lit? a).elim dflt mkNatLit
+  | _ => return dflt
+end
+
+/-- the literal of a sum of literals -/
+partial def natVal? (e : Expr) : Option Nat :=
+  match lit? e with
+  | some n => some n
+  | none => match e.getAppFnArgs with
+    | (``Nat.add, #[a, b]) => do return (← natVal? a) + (← natVal? b)
+    | (``HAdd.hAdd, #[_, _, _, _, a, b]) => do return (← natVal? a) + (← natVal? b)
+    | (``Nat.succ, #[a]) => do return (← natVal? a) + 1
+    | _ => none
+def foldLits (e : Expr) : Expr := e.replace fun t =>
+  if t.isApp && !t.hasFVar && !t.hasLooseBVars && (lit? t).isNone then (natVal? t).map mkNatLit else none
+
+mutual
 partial def arithG (J : Job) (g : MVarId) (depth : Nat) : MetaM Bool := g.withContext do
   let t0 ← IO.monoMsNow
   let ty ← instantiateMVars (← g.getType)
@@ -538,6 +667,10 @@ partial def arithG (J : Job) (g : MVarId) (depth : Nat) : MetaM Bool := g.withCo
         return none
       if args.all (·.isSome) then
         g.assign (mkAppN pf (args.filterMap id)).headBeta; return true
+  match ← general J g ty depth with
+  | some true => return true
+  | some false => throwError "a false statement"
+  | none => pure ()
   let r ← (do
     let st ← saveState
     let (g', cut) ← trim g ty
@@ -568,6 +701,74 @@ partial def arithG (J : Job) (g : MVarId) (depth : Nat) : MetaM Bool := g.withCo
   if t1 - t0 > 200 then J.log m!"slow {t1-t0} ms {r}: ⊢ {ty}"
   return r
 where
+  /-- The goal with new names for the inputs in it, and with the hypotheses about these inputs alone.
+      Such a goal comes back for other positions of the same bytes, so its proof is kept. -/
+  general (J : Job) (g : MVarId) (ty : Expr) (depth : Nat) : MetaM (Option Bool) := g.withContext do
+    unless ty.hasFVar do return none
+    let st ← saveState
+    let ty' ← (do
+      try match ty.eq? with
+        | some (t, a, b) =>
+          if t.isConstOf ``Nat then return mkApp3 (mkConst ``Eq [1]) t (foldLits (← evalN 200 (foldLits a))) (foldLits (← evalN 200 (foldLits b)))
+          else return ty
+        | none => return ty
+      catch _ => return ty)
+    let isAtom (e : Expr) : Bool := match e with
+      | .app (.fvar _) i => (lit? i).isSome
+      | .fvar _ => true
+      | _ => false
+    let rec atoms (e : Expr) (r : Array Expr) : Array Expr :=
+      if !e.hasFVar then r else
+      if isAtom e then (if r.contains e then r else r.push e) else
+      match e with
+      | .app f x => atoms x (atoms f r)
+      | .lam _ t b _ | .forallE _ t b _ => atoms b (atoms t r)
+      | .mdata _ e | .proj _ _ e => atoms e r
+      | .letE _ t v b _ => atoms b (atoms v (atoms t r))
+      | _ => r
+    let as := atoms ty' #[]
+    if as.size > 40 then return none
+    if (← IO.getEnv "W2L_LOG").isSome then J.log m!"general: {as} {ty'}"
+    -- every input is a number or a byte
+    for a in as do
+      let t ← whnfR (← inferType a)
+      unless t.isAppOf ``BitVec || t.isConstOf ``Nat do return none
+    let mut hs : Array LocalDecl := #[]
+    for d in ← getLCtx do
+      if d.isImplementationDetail then continue
+      if ← isProp d.type then
+        let t ← instantiateMVars d.type
+        if t.isForall && !t.isArrow then continue
+        let bs := atoms t #[]
+        if !bs.isEmpty && bs.all as.contains then hs := hs.push d
+    let ts ← hs.mapM fun d => instantiateMVars d.type
+    let body := (hs.zip ts).foldr (fun (d, t) b => .forallE (if d.userName.eraseMacroScopes == `hpc then `hpc else `h) t b .default) ty'
+    let mut S := body
+    for a in as.reverse do
+      let t ← inferType a
+      S := .forallE `y t ((S.abstract #[]).replace fun e => if e == a then some (.fvar ⟨`_y⟩) else none) .default
+      S := match S with | .forallE n t b i => .forallE n t (b.abstract #[.fvar ⟨`_y⟩]) i | e => e
+    if S.hasFVar || S.hasLooseBVars then return none
+    if let some pf := (← J.gen.get)[S]? then
+      match pf with
+      | some pf => g.assign (mkAppN (mkAppN pf as) (hs.map (·.toExpr))); return some true
+      | none => return none
+    let m ← mkFreshExprMVarAt {} {} S .syntheticOpaque
+    let r ← (do try (do
+      let (_, g1) ← m.mvarId!.introN (as.size + hs.size) ((as.map fun _ => `y).toList ++ (hs.map fun d => if d.userName.eraseMacroScopes == `hpc then `hpc else `h).toList)
+      if ← tryTac g1 (← `(tactic| first | omega | bv_omega)) then return true
+      g1.withContext <| arithG' J g1 0)
+      catch e => J.log m!"general: {e.toMessageData}"; return false)
+    if r then
+      let pf ← instantiateMVars m
+      unless pf.hasMVar do
+        J.gen.modify fun c => c.insert S (some pf)
+        g.assign (mkAppN (mkAppN pf as) (hs.map (·.toExpr)))
+        return some true
+    J.log m!"general open: {S}"
+    st.restore
+    J.gen.modify fun c => c.insert S none
+    return none
   /-- only the hypotheses that speak about the variables of the target -/
   trim (g : MVarId) (ty : Expr) : MetaM (MVarId × Bool) := do
     let fs := (collectFVars {} ty).fvarSet
@@ -681,59 +882,6 @@ where
     arithG J g (depth-1)
 end
 
-mutual
-/-- a number with the definitions of the contract computed away, equal by computation -/
-partial def evalN (fuel : Nat) (e : Expr) : MetaM Expr := do
-  if fuel == 0 then return e
-  if (lit? e).isSome then return e
-  let go := evalN (fuel-1)
-  match e.getAppFnArgs with
-  | (``HAdd.hAdd, #[t, u, v, i, a, b]) => return mkApp6 e.getAppFn t u v i (← go a) (← go b)
-  | (``HMul.hMul, #[t, u, v, i, a, b]) => return mkApp6 e.getAppFn t u v i (← go a) (← go b)
-  | (``HSub.hSub, #[t, u, v, i, a, b]) => return mkApp6 e.getAppFn t u v i (← go a) (← go b)
-  | (``HDiv.hDiv, #[t, u, v, i, a, b]) => return mkApp6 e.getAppFn t u v i (← go a) (← go b)
-  | (``HMod.hMod, #[t, u, v, i, a, b]) => return mkApp6 e.getAppFn t u v i (← go a) (← go b)
-  | (``BitVec.toNat, #[_, v]) => bvN (fuel-1) v
-  | (``ite, _) | (``HPow.hPow, _) => return e
-  | (n, args) =>
-    if n == Name.anonymous then return e
-    let args ← args.mapM fun a => do
-      if a.isApp && (a.getAppFn.isConst) then
-        let t ← inferType a
-        if t.isAppOf ``List || t.isConstOf ``Bs then return ← kwhnf a
-      return a
-    let e' := mkAppN e.getAppFn args
-    match ← unfoldDefinition? e' with
-    | some e'' => go e''.headBeta
-    | none => return e
-/-- the number of a bit vector -/
-partial def bvN (fuel : Nat) (v : Expr) : MetaM Expr := do
-  let w ← inferType v
-  let wE := w.getAppArgs.getD 0 (mkNatLit 8)
-  let dflt := mkApp2 (mkConst ``BitVec.toNat) wE v
-  if fuel == 0 then return dflt
-  match v.getAppFnArgs with
-  | (``BitVec.ofNat, #[w, a]) =>
-    let some n := lit? w | return dflt
-    match lit? a with
-    | some a => return mkNatLit (a % 2 ^ n)
-    | none => mkAppM ``HMod.hMod #[← evalN fuel a, mkNatLit (2 ^ n)]
-  | (``OfNat.ofNat, #[_, a, _]) => return (lit? a).elim dflt mkNatLit
-  | _ => return dflt
-end
-
-/-- the literal of a sum of literals -/
-partial def natVal? (e : Expr) : Option Nat :=
-  match lit? e with
-  | some n => some n
-  | none => match e.getAppFnArgs with
-    | (``Nat.add, #[a, b]) => do return (← natVal? a) + (← natVal? b)
-    | (``HAdd.hAdd, #[_, _, _, _, a, b]) => do return (← natVal? a) + (← natVal? b)
-    | (``Nat.succ, #[a]) => do return (← natVal? a) + 1
-    | _ => none
-def foldLits (e : Expr) : Expr := e.replace fun t =>
-  if t.isApp && !t.hasFVar && !t.hasLooseBVars && (lit? t).isNone then (natVal? t).map mkNatLit else none
-
 /-- two bytes, by `omega` on their numbers with the hypotheses about the same inputs -/
 def fastByte (J : Job) (x y : Expr) : MetaM (Option Expr) := do
   let st ← saveState
@@ -777,9 +925,12 @@ partial def closeAtom (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
         match ← listElems r with
         | some es => return some (listE e es.toList.reverse)
         | none => return none
+      let ts0 ← IO.monoMsNow
       if let some a' ← spine a then if let some b' ← spine b then
         a := foldLits a'
         b := foldLits b'
+      let ts1 ← IO.monoMsNow
+      if ts1 - ts0 > 100 then J.log m!"time spine {ts1 - ts0} ms"
       let mut tw : Nat := 0
       let mut tf : Nat := 0
       let mut nf : Nat := 0
@@ -840,6 +991,7 @@ partial def splitGoal (J : Job) (g : MVarId) (n : Nat) : MetaM Bool := g.withCon
         for g' in gs do
           let some g' ← (do let st ← saveState; try simpT g' catch _ => st.restore; pure (some g')) | continue
           if ← tryTac g' (← `(tactic| (exfalso; first | omega | bv_omega))) then continue
+          g'.withContext <| J.log m!"branch: {g'}"
           unless ← splitGoal J g' (n-1) do return false
         return true
     closeAtom J g
@@ -851,6 +1003,8 @@ where
 
 /-- the goal is false because the hypotheses are -/
 def absurdT (J : Job) (g : MVarId) : MetaM Bool := do
+  let g ← instAll g
+  g.withContext do
   let g0 := g
   let st ← saveState
   let some g ← normalize g false (fun d => d.userName.eraseMacroScopes == `hpc) | return true
@@ -867,15 +1021,20 @@ def absurdT (J : Job) (g : MVarId) : MetaM Bool := do
       g.withContext <| J.log m!"not excluded: {g}"
       st.restore; return false
 
-def leaf (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
+def leaf (J : Job) (g : MVarId) : MetaM Bool := J.timed "leaf" <| g.withContext do
   -- conditions of the path as arithmetic
   let some g ← J.timed "normalize" <| normalize g true (fun d => d.userName.eraseMacroScopes == `hpc) | return true
   let some g ← J.timed "simpHyps" <| simpHyps J g (fun d _ => return d.userName.eraseMacroScopes == `hpc) normLemmas #[] | return true
   let (c, ps) ← simpCtx J (#[``Bool.and_eq_true, ``beq_iff_eq]) (J.unf.filter fun n => n.getString! == "contract" || n.getString! == "post")
   let (r, _) ← J.timed "simpTarget" <| simpTarget g c ps
   let some g := r | return true
+  -- a path that cannot be taken
+  if ← J.timed "exfalso" <| tryTac g (← `(tactic| (exfalso; bv_omega))) then return true
   let some g ← J.timed "condNorm" <| condNorm J g | return true
+  let g ← instAll g
+  g.withContext do
   let st ← saveState
+  if (← IO.getEnv "W2L_LOG").isSome then g.withContext <| J.log m!"leaf: {g}"
   if ← J.timed "splitGoal" <| splitGoal J g 12 then return true
   st.restore
   if ← absurdT J g then return true
@@ -944,7 +1103,7 @@ partial def proveLeaves (J : Job) (rhoE Q : Expr) (ev : T → Expr) (tb : T → 
     return (mkApp (mkConst ``Tree.dead) (mkConst ``Out), ← instantiateMVars g)
 
 /-- prove `Res` for a goal whose scalars are variables or literals and whose regions are known -/
-def finish (J : Job) (g : MVarId) (L : Lay) (tree : Tree Out) : MetaM Unit := g.withContext do
+def finish (J : Job) (g : MVarId) (L : Lay) (tree : Tree Out) : MetaM Unit := J.timed "finish" <| g.withContext do
   let V ← view g
   let own := ranges (treeWr tree)
   J.own.modify (unionR · own)
@@ -1084,6 +1243,12 @@ def wants (fixed : Nat → Bool) (n : Nat) (t : T) : List Want :=
     | _ => none
   if r.isEmpty && n == 2 then vs.filterMap fun i => if i % 4 == 2 then some (.region (i / 4)) else none else r
 
+/-- the scalars on which the code branches -/
+def condScalars (t : Tree Out) : List Nat := (go t []).eraseDups
+where go : Tree Out → List Nat → List Nat
+  | .br q l r, a => go l (go r ((vars q).filterMap (fun (_, i) => if i % 4 == 1 then some (i / 4) else none) ++ a))
+  | _, a => a
+
 /-- a bound that `omega` can prove -/
 def boundOf (e : Expr) (hint : Option Nat) : MetaM (Option (Nat × Expr)) := do
   let try1 (n : Nat) : MetaM (Option (Nat × Expr)) := do
@@ -1112,6 +1277,24 @@ def litsOf : MetaM (List Nat) := do
             if n ≤ 512 && n > 0 && !r.contains n then r := r.push n
           else if let .app f x := e then todo := f :: x :: todo
   return (r.qsort (· > ·)).toList
+
+/-- `omega`, and `bv_omega` if a disjunction may hide an equation between words -/
+def byOmegaB (p : Expr) : MetaM (Option Expr) := do
+  if let some r ← byOmega p then return some r
+  for d in ← getLCtx do
+    if !d.isImplementationDetail then
+      if (← isProp d.type) && !d.type.isForall && ((← instantiateMVars d.type).find? fun e => e.isConstOf ``Or).isSome then
+        let m ← mkFreshExprSyntheticOpaqueMVar p
+        if ← tryTac m.mvarId! (← `(tactic| bv_omega)) then return some (← instantiateMVars m) else return none
+  return none
+/-- do the hypotheses contradict each other? -/
+def absurdQ (J : Job) (g : MVarId) : MetaM Bool := J.timed "absurdQ" <| g.withContext do
+  if ← tryTac g (← `(tactic| (exfalso; omega))) then return true
+  for d in ← getLCtx do
+    if !d.isImplementationDetail then
+      if (← isProp d.type) && !d.type.isForall && ((← instantiateMVars d.type).find? fun e => e.isConstOf ``Or).isSome then
+        return ← tryTac g (← `(tactic| (exfalso; bv_omega)))
+  return false
 
 mutual
 /-- cases `e = n`, …, `e = 0`; `k` proves the goal in each -/
@@ -1143,7 +1326,29 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
       if a.isFVar && b.isAppOf ``List.nil then
         if let some g' ← safe (some <$> subst g d.fvarId) then return ← solve J g' depth rem
   let V ← view g
-  let mut F ← facts
+  let mut F ← J.timed "facts" facts
+  let ta ← IO.monoMsNow
+  -- a scalar whose value follows from several hypotheses
+  for (x, j) in V.xs.zipIdx do
+    if let .fvar f := x then
+      let b := F.get (.sc f)
+      let mut one := b.hi == some b.lo
+      if !one then
+        let mut dis := false
+        for d in ← getLCtx do
+          if !d.isImplementationDetail && d.type.containsFVar f then
+            if (d.type.find? fun e => e.isConstOf ``Or).isSome || d.type.isArrow then dis := true
+        if dis then
+          let e := mkApp2 (mkConst ``BitVec.toNat) (mkNatLit 64) x
+          let g0 ← mkFreshExprSyntheticOpaqueMVar (← mkAppM ``LE.le #[e, mkNatLit b.lo])
+          let st ← saveState
+          if ← tryTac g0.mvarId! (← `(tactic| first | omega | bv_omega)) then
+            let g' ← g.assert `hz (← mkAppM ``LE.le #[e, mkNatLit b.lo]) (← instantiateMVars g0)
+            let (_, g') ← g'.intro1
+            return ← solve J g' depth rem
+          st.restore
+      if one then
+        return ← splitVar J g x 64 F depth rem (.scalar j)
   -- lower bounds of lengths that follow from several hypotheses
   let lits ← litsOf
   for r in V.rs do
@@ -1152,9 +1357,16 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
       let len := mkApp2 (mkConst ``List.length [0]) b8T (.fvar l)
       for n in lits do
         if n ≤ lo then break
-        if (← byOmega (← mkAppM ``LE.le #[mkNatLit n, len])).isSome then
+        if (← byOmegaB (← mkAppM ``LE.le #[mkNatLit n, len])).isSome then
           F := F.upd (.len l) n none
           break
+      -- and what lies above the literals
+      let hi := ((F.get (.len l)).hi).getD 512
+      let mut step := 8
+      while step > 0 do
+        let n := (F.get (.len l)).lo + step
+        if n ≤ hi && (← byOmegaB (← mkAppM ``LE.le #[mkNatLit n, len])).isSome then F := F.upd (.len l) n none
+        else step := step / 2
   -- commit regions of known length
   for r in V.rs do
     if let .fvar l := r then
@@ -1162,6 +1374,8 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
       if b.hi == some b.lo then
         return ← commit J g l b.lo true depth rem
   let bvals ← byteVals
+  let tb ← IO.monoMsNow
+  J.tms.modify fun m => m.insert "bounds" (((m.getD "bounds" (0, 0)).1 + 1), (m.getD "bounds" (0, 0)).2 + (tb - ta))
   let mut lens := #[]
   let mut fix := []
   let mut rng := []
@@ -1208,13 +1422,19 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
       match ← rview V.rs[k]! with
       | .expl es => splitVar J g (es.getD off (b8 0)) 8 F depth rem w
       | .fn b _ _ => splitVar J g (.app (.fvar b) (mkNatLit off)) 8 F depth rem w
-      | .list l => needLen J g V F l depth rem w
+      | .list l => needLen J g V F l (condScalars tree) depth rem w
     | .region k => match V.rs[k]! with
-      | .fvar l => needLen J g V F l depth rem w
-      | _ => throwError "region {k} is too short"
+      | .fvar l => needLen J g V F l (condScalars tree) depth rem w
+      | _ =>
+        -- the region has a known length: a scalar on which the code branches is left
+        for j in condScalars tree do
+          if let some x := V.xs[j]? then
+            if x.isFVar && !rem.contains (.scalar j) then
+              return ← splitVar J g x 64 F depth rem (.scalar j)
+        throwError "region {k} is too short: {repr bads}, {lens}, ranges {rng}, fixed {fix}"
 
 /-- the length of region `l` matters: split on what determines it -/
-partial def needLen (J : Job) (g : MVarId) (V : View) (F : Facts) (l : FVarId) (depth : Nat) (rem : List Want) (w : Want) : MetaM Unit := g.withContext do
+partial def needLen (J : Job) (g : MVarId) (V : View) (F : Facts) (l : FVarId) (cs : List Nat) (depth : Nat) (rem : List Want) (w : Want) : MetaM Unit := g.withContext do
   let len := mkApp2 (mkConst ``List.length [0]) b8T (.fvar l)
   -- a scalar with few values that bounds the length, directly or through another scalar
   let mut hs := #[]
@@ -1224,9 +1444,14 @@ partial def needLen (J : Job) (g : MVarId) (V : View) (F : Facts) (l : FVarId) (
       if (← isProp t) && !t.isForall then hs := hs.push t
   let mut link : Array Expr := #[len]
   for _ in [0:2] do
+    let old := link
     for t in hs do
-      if link.any fun x => (t.find? (· == x)).isSome then
+      if old.any fun x => (t.find? (· == x)).isSome then
         for x in V.xs do if x.isFVar && (t.containsFVar x.fvarId!) && !link.contains x then link := link.push x
+    -- one on which the code branches
+    for (x, j) in V.xs.zipIdx do
+      if x.isFVar && link.contains x && cs.contains j && !rem.contains (.scalar j) then
+        return ← splitVar J g x 64 F depth rem (.scalar j)
   let mut best : Option (Nat × Expr × Nat) := none
   for (x, j) in V.xs.zipIdx do
     if x.isFVar && link.contains x && !rem.contains (.scalar j) then
@@ -1245,7 +1470,7 @@ partial def needLen (J : Job) (g : MVarId) (V : View) (F : Facts) (l : FVarId) (
   let some (n, h) ← boundOf len (F.get (.len l)).hi | throwError "no bound for the length of a region: {g}"
   casesDown J g len n h fun g f v => do
     let some g ← simpHyps J g (fun d t => return d.fvarId != f && t.containsFVar l) #[] J.unf | return
-    if ← tryTac g (← `(tactic| (exfalso; omega))) then return
+    if ← absurdQ J g then return
     solve J g (depth-1) rem
 
 partial def splitVar (J : Job) (g : MVarId) (x : Expr) (w : Nat) (F : Facts) (depth : Nat) (rem : List Want) (wt : Want) : MetaM Unit := g.withContext do
@@ -1265,7 +1490,7 @@ partial def splitVar (J : Job) (g : MVarId) (x : Expr) (w : Nat) (F : Facts) (de
         return (← getLCtx).foldl (init := #[]) fun a d => if d.isImplementationDetail || d.fvarId == f' then a else if d.type.containsFVar x.fvarId! then a.push d.userName else a
       let g ← subst g f'
       let some g ← simpHyps J g (fun d _ => return deps.contains d.userName) #[] J.unf | return
-      if ← tryTac g (← `(tactic| (exfalso; omega))) then return
+      if ← absurdQ J g then return
       solve J g (depth-1) rem
     else
       let g ← g.assert `hb (← inferType h) h
@@ -1281,13 +1506,28 @@ partial def splitVar (J : Job) (g : MVarId) (x : Expr) (w : Nat) (F : Facts) (de
         return r.map (·.2)
       let some g := g' | return
       let g ← splitAnds g
-      if ← tryTac g (← `(tactic| (exfalso; omega))) then return
+      if ← absurdQ J g then return
       solve J g (depth-1) rem
   match ← boundOf e hint with
   | some (n, h) => casesDown J g e n h step
   | none =>
     -- small values one by one, the rest stays symbolic
-    let B := F.foldl (init := 16) fun m (k, b) => match k, b.hi with | .len _, some h => if h ≤ 300 then max m h else m | _, _ => m
+    let mut B := 16
+    for r in (← view g).rs do
+      if let .fvar l := r then
+        let b := F.get (.len l)
+        let h ← (do
+          if b.hi.isSome then return b.hi
+          return (← boundOf (mkApp2 (mkConst ``List.length [0]) b8T (.fvar l)) none).map (·.1))
+        if let some h := h then if h ≤ 300 then B := max B h
+    -- `min x n` does not change above `n`
+    for d in ← getLCtx do
+      if d.isImplementationDetail then continue
+      for q in [e, x] do
+        if let some m := d.type.find? fun t => match t.getAppFnArgs with
+            | (``Min.min, #[_, _, a, b]) => a == q && (lit? b).isSome
+            | _ => false then
+          if let some n := lit? m.appArg! then if n ≤ 300 then B := n
     let P ← instantiateMVars (← g.getType)
     let le ← mkAppM ``LE.le #[e, mkNatLit B]
     let g1 ← mkFreshExprSyntheticOpaqueMVar (mkForall `hle .default le P)
@@ -1296,14 +1536,15 @@ partial def splitVar (J : Job) (g : MVarId) (x : Expr) (w : Nat) (F : Facts) (de
     casesDown J g1' e B (.fvar f) step
     let (_, g2') ← g2.mvarId!.intro `hgt
     let st ← saveState
-    try solve J g2' (depth-1) (wt :: rem)
-    catch err =>
-      -- the values at the upper end (small negative numbers)
-      let top := match wt with | .scalar j => (J.pk.filterMap fun | .sc w _ => some w | _ => none).getD j 0 | _ => 0
-      if top < 32 then throw err
-      st.restore
-      J.log m!"values at the upper end of {e}"
-      tops g2' e ((List.range 16).map fun i => 2 ^ top - 1 - i) step
+    unless ← absurdQ J g2' do
+      try solve J g2' (depth-1) (wt :: rem)
+      catch err =>
+        -- the values at the upper end (small negative numbers)
+        let top := match wt with | .scalar j => (J.pk.filterMap fun | .sc w _ => some w | _ => none).getD j 0 | _ => 0
+        if top < 32 then throw err
+        st.restore
+        J.log m!"values at the upper end of {e}"
+        tops g2' e ((List.range 16).map fun i => 2 ^ top - 1 - i) step
     let dec ← mkAppM ``Nat.decLe #[e, mkNatLit B]
     g.assign (mkApp5 (mkConst ``dite [0]) P le dec (← instantiateMVars g1) (← instantiateMVars g2))
 where
@@ -1323,10 +1564,11 @@ where
 
 /-- replace a list variable by its first `n` bytes (and the rest) -/
 partial def commit (J : Job) (g : MVarId) (l : FVarId) (n : Nat) (exact : Bool) (depth : Nat) (rem : List Want) : MetaM Unit := g.withContext do
+  let tc ← IO.monoMsNow
   let len := mkApp2 (mkConst ``List.length [0]) b8T (.fvar l)
   let p ← if exact then mkEq len (mkNatLit n) else mkAppM ``LE.le #[mkNatLit n, len]
   let h ← mkFreshExprSyntheticOpaqueMVar p
-  unless ← tryTac h.mvarId! (← `(tactic| first | assumption | omega)) do throwError "length"
+  unless ← tryTac h.mvarId! (← `(tactic| first | assumption | omega | bv_omega)) do throwError "length"
   let pf := mkApp3 (mkConst (if exact then ``rg_exact else ``rg_prefix)) (.fvar l) (mkNatLit n) (← instantiateMVars h)
   let g ← g.assert `hc (← inferType pf) pf
   let (f, g) ← g.intro1
@@ -1340,8 +1582,34 @@ partial def commit (J : Job) (g : MVarId) (l : FVarId) (n : Nat) (exact : Bool) 
   let deps ← g.withContext do
     return (← getLCtx).foldl (init := #[]) fun a d => if d.isImplementationDetail || d.fvarId == f then a else if d.type.containsFVar l then a.push d.userName else a
   g ← subst g f
-  let some g' ← simpHyps J g (fun d _ => return deps.contains d.userName) #[``length_ofF] (J.unf.push ``ofF) | return
-  if ← tryTac g' (← `(tactic| (exfalso; omega))) then return
+  -- facts about all bytes, about the first zero
+  let mut done : Array Name := #[]
+  let decls ← g.withContext do return (← getLCtx).foldl (init := #[]) fun a d => if d.isImplementationDetail then a else a.push d
+  for d in decls do
+    if deps.contains d.userName then
+      let r ← g.withContext <| safe (do
+        let h := d.toExpr
+        for n in [``all_ofF, ``all_ofF'] do
+          if let some r ← safe (some <$> mkAppM n #[h]) then return some #[r]
+        if let some (_, a, _) := (← instantiateMVars d.type).eq? then
+          if a.isAppOf ``List.idxOf then
+            let h1 ← mkAppM ``idx_ofF0 #[h]
+            let t := (← instantiateMVars d.type).eq?.get!.2.2
+            let hk ← mkDecideProof (← mkAppM ``LT.lt #[t, mkNatLit n])
+            return some #[h1, ← mkAppM ``idx_ofF1 #[h, hk]]
+        return none)
+      if let some rs := r then
+        for r in rs do
+          let t ← g.withContext do instantiateMVars (← inferType r)
+          let t ← g.withContext <| Core.betaReduce t
+          let (_, g') ← (← g.assert `hall t r).intro1P
+          g := g'
+        g ← g.tryClear d.fvarId
+        done := done.push d.userName
+  let some g' ← simpHyps J g (fun d _ => return deps.contains d.userName && !done.contains d.userName) #[``length_ofF] (J.unf.push ``ofF) | return
+  let td ← IO.monoMsNow
+  J.tms.modify fun m => m.insert "commit" (((m.getD "commit" (0, 0)).1 + 1), (m.getD "commit" (0, 0)).2 + (td - tc))
+  if ← absurdQ J g' then return
   solve J g' depth rem
 end
 
@@ -1408,11 +1676,14 @@ unsafe def runJob (T M C : Name) (file : String) (f hb : Nat) (pkS retS : Syntax
   let datStmt ← Term.elabTerm (← `(($(mkIdent (M ++ `module)).datas.all fun d => d.bytes.all fun x => Nat.blt x 256) = true)) none
   let datP ← addThm (T ++ `data_bytes) (← instantiateMVars datStmt) eqReflB
   let unf ← defsOf C
+  env0Ref.set (← getEnv)
   let cnt ← IO.mkRef 0
   let notes ← IO.mkRef #[]
   let own ← IO.mkRef []
   let cache ← IO.mkRef {}
-  let J : Job := { name := T, mE := mE, romE := romE, romP := romP, datP := datP, m := m, f := f, hb := hb, pk := pk, ret := ret, post := post, sel := sel, unf := unf, cnt := cnt, own := own, tmax := t0 + (match (← IO.getEnv "W2L_TMAX") with | some s => s.toNat! | none => 280) * 1000, verbose := verbose, notes := notes, cache := cache }
+  let gen ← IO.mkRef {}
+  let tms ← IO.mkRef {}
+  let J : Job := { name := T, mE := mE, romE := romE, romP := romP, datP := datP, m := m, f := f, hb := hb, pk := pk, ret := ret, post := post, sel := sel, unf := unf, cnt := cnt, own := own, tmax := t0 + (match (← IO.getEnv "W2L_TMAX") with | some s => s.toNat! | none => 280) * 1000, verbose := verbose, notes := notes, cache := cache, gen := gen, tms := tms }
   let pT := mkApp2 (mkConst ``Prod [0,0]) (mkConst ``Nat) (mkConst ``Nat)
   let ownM ← mkFreshExprMVar (mkApp (mkConst ``List [0]) pT)
   let resOf (xs rs : Expr) := mkAppN (mkConst ``Res) #[mE, toExpr f, toExpr hb, ownM, toExpr pk, toExpr ret, post, xs, rs]
@@ -1450,8 +1721,10 @@ unsafe def runJob (T M C : Name) (file : String) (f hb : Nat) (pkS retS : Syntax
       if ← tryTac g (← `(tactic| (exfalso; omega))) then return
       solve J g 12 []
   catch e =>
+    IO.println s!"steps {(← tms.get).toList}"
     if verbose then for n in ← notes.get do IO.println s!"note {n}"
     throw e
+  IO.println s!"steps {(← tms.get).toList}"
   if verbose then for n in ← notes.get do IO.println s!"note {n}"
   let own ← J.own.get
   ownM.mvarId!.assign (toExpr own)

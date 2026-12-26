@@ -418,9 +418,17 @@ simproc_decl iteBy (ite _ _ _) := fun e => do
       return .visit { expr := b, proof? := some (mkAppN (mkConst ``ite_eq_right_of f.constLevels!) #[ty, p, inst, a, b, h]) }
   return .continue
 
+theorem min_l {a b : Nat} (h : a ≤ b) : min a b = a := Nat.min_eq_left h
+theorem min_r {a b : Nat} (h : b ≤ a) : min a b = b := Nat.min_eq_right h
+simproc_decl minBy (min (_ : Nat) _) := fun e => do
+  let_expr Min.min _ _ a b := e | return .continue
+  if let some r ← cond ``min_l #[some a, some b] then return res (some r)
+  if let some r ← cond ``min_r #[some a, some b] then return res (some r)
+  return .continue
+
 def arithProcs (s : Simprocs) : CoreM Simprocs := do
   let mut s := s
-  for n in [``modLt, ``modLtI, ``andMask, ``orAdd, ``xorAdd, ``signed, ``iteBy] do s ← s.add n true
+  for n in [``modLt, ``modLtI, ``andMask, ``orAdd, ``xorAdd, ``signed, ``iteBy, ``minBy] do s ← s.add n true
   return s
 
 end Wasm2Lean.Contract

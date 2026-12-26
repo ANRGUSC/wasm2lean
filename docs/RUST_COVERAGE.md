@@ -95,23 +95,26 @@ still permit traps.
 
 ## Two builds that both finish
 
-[Campaign 8](../bench/CAMPAIGN8.md) compares two builds of a function and proves this: *if both
-invocations finish, their results, memory, globals and world are equal*. The budgets may differ. It
-says nothing about whether they finish, so it is weaker than equality at every common fuel value.
-The checker is verified in Lean and the search for certificates is not trusted.
+[Campaign 8](../bench/CAMPAIGN8.md) compares two builds of a function and proves one of three statements.
+The budgets may differ. None says whether the builds finish, so each is weaker than equality
+at every common fuel value. The checker is verified in Lean and the search for certificates is not trusted.
 
-| Development pairs of the frozen Rust cohort | Proved |
-|---|---:|
-| Loop-free exports | <!-- c8:dev:loop-free:rust -->210 / 536 |
-| of these without any assumption | <!-- c8:dev:loop-free:rust:no assumption -->206 / 536 |
-| Looping exports | <!-- c8:dev:looping:rust -->73 / 1,454 |
-| of these without any assumption | <!-- c8:dev:looping:rust:no assumption -->72 / 1,454 |
+- **S2**: if both invocations finish, their results, memory, globals and world are equal.
+- **S3**: the same, but the memory is compared outside the stack frame of the less optimised build. It
+  assumes that no memory access of the other build touches that frame.
+- **S4**: S2 or S3, unless the debug build does not return. A panic of the debug build says nothing
+  about the release build, so this is not an equivalence.
 
-The other proofs assume that the memory has at least its declared size, that the globals start at
-their initial values, or that the module uses its own table. Of the marks set beforehand, 200 loop-free pairs
-without assumption was met and 650 looping pairs over both corpora **was missed**. The held-out splits have not been run with it. Most open loop-free
-pairs compare an unoptimised build with an optimised one. Their dead stack bytes differ, or one of
-them calls panic code with other addresses.
+| Development pairs of the frozen Rust cohort | S2 | S3 | S4 |
+|---|---:|---:|---:|
+| Loop-free exports | <!-- c8:dev:loop-free:rust -->212 / 536 | <!-- c8:dev:loop-free:rust:S3 -->39 / 536 | <!-- c8:dev:loop-free:rust:S4 -->42 / 536 |
+| Looping exports | <!-- c8:dev:looping:rust -->79 / 1,454 | <!-- c8:dev:looping:rust:S3 -->5 / 1,454 | <!-- c8:dev:looping:rust:S4 -->20 / 1,454 |
+
+No row counts twice. Of the S2 rows, <!-- c8:dev:loop-free:rust:no assumption -->208 / 536 loop-free and <!-- c8:dev:looping:rust:no assumption -->78 / 1,454
+looping pairs need no assumption. The others assume that the memory has at least its declared size, that the globals start at
+their initial values, or that the module uses its own table. The marks set beforehand, and which of them
+were missed, are on the Campaign 8 page. The held-out splits have not been run with it. Most open pairs have
+an array on the stack in both builds, or reach the formatting code of the standard library.
 
 ## Reproduce the checks
 

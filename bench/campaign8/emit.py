@@ -74,8 +74,12 @@ def script(p, cuts, pairs):
         return '(.%s %d %s)' % (k, p[1], script(p[2], cuts, pairs))
     if k in ('sa', 'sb'):
         return '(.%s %s %s)' % (k, script(p[1], cuts, pairs), script(p[2], cuts, pairs))
-    if k == 'fin':
-        return '.fin'
+    if k in ('fin', 'abs'):
+        return '.' + k
+    if k == 'eq':
+        return '(.eq %s %s %s)' % (tm(p[1]), tm(p[2]), script(p[3], cuts, pairs))
+    if k == 'cs':
+        return '(.cs %s %s %s)' % (tm(p[1]), script(p[2], cuts, pairs), script(p[3], cuts, pairs))
     if k == 'call':
         return '(.call %d %s)' % (pairs[p[1]], script(p[2], cuts, pairs))
     c = cuts[p[1]]

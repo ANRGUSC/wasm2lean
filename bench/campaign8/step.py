@@ -294,6 +294,13 @@ def via_inb(u, b, x):
             c, c2 = t.num('w32', a), t.num('w32', a2)
             if c is not None and c2 is not None and b and c2 + k2 <= c + k:
                 return True
+    if not b and u.h[0] == 'rel' and u.h[2] == 'ltU' and x.h == ('rel', u.h[1], 'eq') and t.num(u.h[1], x.kids[1]) == 0:
+        w, k = u.h[1], t.num(u.h[1], u.kids[1])
+        if k is not None:
+            for d in (t.sub(w, u.kids[0], x.kids[0]), t.add(w, u.kids[0], x.kids[0])):
+                j = t.num(w, d)
+                if j is not None and j < k:
+                    return False
     return None
 
 
@@ -308,6 +315,36 @@ def known(F, x):
 
 
 def look(F, x):
+    r = look1(F, x)
+    if r is None and x.h[0] == 'rel' and x.h[2] == 'ltU':
+        # below a small constant: compare with each value
+        w, k = x.h[1], t.num(x.h[1], x.kids[1])
+        if k is not None and 1 < k <= 16:
+            for j in range(k):
+                q = t.eq(w, x.kids[0], t.cst(w, j))
+                if q.h[0] == 'con' or look1(F, q) is not False:
+                    return None
+            return False
+    if r is None and x.h[0] == 'rel' and x.h[2] == 'eq' and t.num(x.h[1], x.kids[1]) == 0:
+        return only(F, x)
+    return r
+
+
+def only(F, x):
+    """is `x` (y = j) the one case left of y < k?"""
+    w = x.h[1]
+    for u, b in F:
+        if b and u.h == ('rel', w, 'ltU'):
+            k = t.num(w, u.kids[1])
+            if k is None or not 0 < k <= 16:
+                continue
+            cs = [t.eq(w, u.kids[0], t.cst(w, j)) for j in range(k)]
+            if x in cs and all(c is x or look1(F, c) is False for c in cs):
+                return True
+    return None
+
+
+def look1(F, x):
     for u, b in F:
         if u is x:
             return b

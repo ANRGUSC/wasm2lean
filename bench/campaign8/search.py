@@ -94,7 +94,7 @@ class Basis:
 INT = {'i32': 'w32', 'i64': 'w64'}
 
 
-def join(V1, V2):
+def join(V1, V2, scaled=False):
     """the strongest pattern we can write that has both vectors as instances"""
     n = len(V1)
     out, th1, th2, same = [None] * n, {}, {}, {}
@@ -151,9 +151,29 @@ def join(V1, V2):
         r, _ = row(V1[i], V2[i], w)
         M = bases[w].m + 1
         return w, len(r) > 0, max([min(x, M - x) for a, x in r.items() if a != 'k'], default=0), len(r), i
-    for i in sorted(ints, key=cost):
+    late = []
+    if scaled:
+        # only slots that move by a constant take part in linear relations
+        late = [i for i in ints if t.num(INT[sort(V1[i])], t.sub(INT[sort(V1[i])], V2[i], V1[i])) is None]
+        ints = [i for i in ints if i not in late]
+    for i in sorted(ints, key=lambda i: cost(i)[:2] + (V1[i].size, *cost(i)[2:4], i) if scaled else cost(i)):
         w = INT[sort(V1[i])]
         x, rest = lin(V1[i], V2[i], w)
+        if x is None and rest[0] and scaled:
+            r, comb, c = rest
+            z = min(k & -k for k in r.values())
+            if z > 1:
+                v = fresh(sort(V1[i]))
+                M = bases[w].m
+
+                def part(k):
+                    k &= M
+                    return (k if k <= M // 2 else k - M - 1) // z
+                th1[v.n] = fromlin(w, 0, {a[1]: part(k) for a, k in r.items() if a != 'k' and a[0] == 1})
+                th2[v.n] = fromlin(w, part(-r.get('k', 0)), {a[1]: part(-k) for a, k in r.items() if a != 'k' and a[0] == 2})
+                bases[w].insert({a: part(k) & M for a, k in r.items()}, {}, 0, v)
+                out[i] = t.add(w, fromlin(w, c, comb), t.scale(w, z, v))
+                continue
         if x is None:
             x = au(V1[i], V2[i])
             if x is None:
@@ -163,6 +183,14 @@ def join(V1, V2):
                 continue
             bases[w].insert(*rest, x)
         out[i] = x
+    for i in late:
+        w = INT[sort(V1[i])]
+        (c1, _), (c2, _) = tolin(w, V1[i]), tolin(w, V2[i])
+        a, b = (t.sub(w, x, t.cst(w, c1)) for x in (V1[i], V2[i]))
+        if (a, b) not in same:
+            x = au(a, b)
+            same[a, b] = new(a, b) if x is None else x
+        out[i] = t.add(w, same[a, b], t.cst(w, c1))
     return out, th1, th2
 
 
@@ -179,7 +207,12 @@ def inverse(th, var):
                 (a, k), = d.items()
                 if k in (1, (1 << t.BITS[w]) - 1):
                     y = t.sub(w, e, t.cst(w, c))
-                    inv.setdefault(a, y if k == 1 else t.scale(w, k, y))
+                    y = y if k == 1 else t.scale(w, k, y)
+                    if a is e:
+                        inv[a] = y
+                    else:
+                        inv.setdefault(a, y)
+                    continue
         inv[x] = e
     return inv
 
@@ -247,7 +280,7 @@ def callee(s):
 
 
 class Cut:
-    __slots__ = ('key', 'a', 'b', 'vec', 'facts', 'visits', 'script', 'index')
+    __slots__ = ('key', 'a', 'b', 'vec', 'facts', 'visits', 'script', 'index', 'stride', 'entries')
 
 
 MODES = ('any', 'mixed', 'init')
@@ -260,7 +293,7 @@ class Prover:
         self.A, self.B, self.mode, self.priv = A, B, mode, False
         self.deadline, self.left = time.time() + seconds, steps
         self.recA, self.recB = recursive(A), recursive(B)
-        self.weak, self.deadA, self.deadB = False, noreturn(A), noreturn(B)
+        self.wide, self.hits = False, None
         self.min = 0
         if mode != 'any' and A.m.mems and B.m.mems:
             self.min = min(A.m.mems[0][0], B.m.mems[0][0]) * 65536
@@ -358,11 +391,88 @@ class Prover:
             raise Fail('types')
         ea, eb = (self.ea, self.eb) if p == self.root else (self.ga, self.gb)
         a, b = self.start(self.A, f, ea), self.start(self.B, g, eb)
-        return self.explore(self.entry_facts(), ('next', a), ('next', b), 0, 0)
+        self.home = None
+        return self.explore(self.entry_facts(), ('next', a), ('next', b), (0, 0), (0, 0))
 
     def run_cut(self, c):
         x, y = S.step(self.A, self.priv, c.a), S.step(self.B, self.priv, c.b)
-        return ('a', 1, ('b', 1, self.explore(c.facts, x, y, 0, 0)))
+        if self.wide:
+            self.refine(c)
+            x, y = S.step(self.A, self.priv, c.a), S.step(self.B, self.priv, c.b)
+        self.home, p, q = c, *c.stride
+        try:
+            return ('a', 1, ('b', 1, self.explore(c.facts, x, y, (p - 1, 0), (q - 1, 0))))
+        finally:
+            self.home = None
+
+    def probe(self, c):
+        """the visits of cut point `c` that come straight from itself; ways that fail are ignored"""
+        p, q = c.stride or (1, 1)
+        self.home, self.hits = c, []
+        try:
+            self.explore(c.facts, S.step(self.A, self.priv, c.a), S.step(self.B, self.priv, c.b), (p - 1, 0), (q - 1, 0))
+        except Budget:
+            raise
+        except Fail:
+            pass
+        finally:
+            hits, self.hits, self.home = self.hits, None, None
+        return hits
+
+    def refine(self, c):
+        """choose the laps, then weaken the relation and collect facts until one lap keeps both"""
+        if c.stride is None:
+            c.stride = (1, 1)
+            for v, _ in self.probe(c):
+                r = ratio(c.vec, v, len(slots(c.a)))
+                if r != (1, 1):
+                    c.stride = r
+                    break
+        for _ in range(40):
+            hits = self.probe(c)
+            change = False
+            for v, F in hits:
+                if fit(c.vec, v) is None:
+                    self.weaken(c, v, F)
+                    change = True
+                    break
+            if not change:
+                seen, new = [(v, F, fit(c.vec, v)) for v, F in c.entries + hits], []
+                var = leaves(c.vec)
+                if any(th is None for *_, th in seen):
+                    return
+                keep = tuple(f for f in c.facts if all(S.known(F, t.inst(th, f[0], {})) == f[1] for _, F, th in seen))
+                for v, F in hits:
+                    inv, memo = inverse(fit(c.vec, v), var), {}
+                    for x, b in F:
+                        if (x, b) in c.facts:
+                            continue
+                        r = mapback(x, inv, memo)
+                        if r is not None and r.h[0] != 'con':
+                            for f in S.assume(r, b, ()):
+                                if S.known(keep, f[0]) is None and f not in new and \
+                                        all(S.known(G, t.inst(th, f[0], {})) == f[1] for _, G, th in seen):
+                                    new.append(f)
+                change = bool(new) or keep != c.facts
+                c.facts = keep + tuple(new)
+            if not change:
+                return
+
+    def weaken(self, c, vec, F):
+        old, oldf = c.vec, c.facts
+        c.vec, t1, t2 = join(old, vec, self.wide)
+        var = leaves(c.vec)
+        nf = []
+        for ths, fs, oth, ofs in ((t1, oldf, t2, F), (t2, F, t1, oldf)):
+            inv, m1, m2 = inverse(ths, var), {}, {}
+            for x, v in fs:
+                r = mapback(x, inv, m1)
+                if r is not None and r.h[0] != 'con' and S.known(ofs, t.inst(oth, r, m2)) == v:
+                    nf += S.assume(r, v, ())
+        c.facts = tuple(dict.fromkeys(nf))
+        it = iter(c.vec)
+        c.a, c.b = rebuild(c.a, it), rebuild(c.b, it)
+        return t2
 
     def settle(self, M, F, x):
         """run one side to its next event: number of steps, and the outcome there"""
@@ -382,25 +492,82 @@ class Prover:
             if self.left < 0 or (n % 64 == 0 and time.time() > self.deadline):
                 raise Budget('budget')
 
+    def way(self, F, x, y, *a):
+        """go on with the new fact F[0]: use an equation, split a small range"""
+        if not self.wide:
+            return self.go(F, x, y, *a)
+        e = solve(*F[0])
+        if e:
+            memo, u = {}, t.ubd(e[0].h[1], e[0]) if e[0].h[0] == 'bin' else None
+            G = [f for f in F[1:]]
+            if u is not None and u < 16:
+                G.insert(0, (t.node(('rel', e[0].h[1], 'ltU'), 0, e[0], t.cst(e[0].h[1], u + 1)), True))
+            G = [(t.repl(*e, z, memo), b) for z, b in G]
+            if any(z.h[0] == 'con' and (z.n != 0) != b for z, b in G):
+                return ('eq', *e, ('abs',))
+            G = sum((S.assume(z, b, ()) for z, b in G if z.h[0] != 'con'), ())
+            G = G or ((t.cst('w32', 1), True),)
+            return ('eq', *e, self.way(G, substitute(x, e, memo), substitute(y, e, memo), *a))
+        z, b = F[0]
+        if b and z.h[0] == 'rel' and z.h[2] == 'ltU':
+            w, k = z.h[1], t.num(z.h[1], z.kids[1])
+            if k is not None and k <= 8:
+                return self.split(F, x, y, *a, cs=[t.eq(w, z.kids[0], t.cst(w, j)) for j in range(k)])
+        return self.go(F, x, y, *a)
+
+    def split(self, F, x, y, *a, cs):
+        cs = [c for c in cs if S.known(F, c) is not False]
+        if not cs:
+            raise Fail('no case left')
+        c = cs[0]
+        p = self.way(S.assume(c, True, F), x, y, *a)
+        if S.known(F, c):
+            return ('cs', c, p, ('abs',))
+        return ('cs', c, p, self.split(S.assume(c, False, F), x, y, *a, cs=cs[1:]))
+
+    def go(self, *a):
+        if self.hits is None:
+            return self.explore(*a)
+        try:
+            return self.explore(*a)
+        except Budget:
+            raise
+        except Fail:
+            return None
+
+    def high(self, F, x, y):
+        """a term y & (2^(w-1) - 2^k) that the facts simplify"""
+        for s in (x, y):
+            for v in slots(s[1]) if s[0] == 'next' else (s[1],) if s[0] == 'fork' else ():
+                for z in t.tops(v):
+                    w, a = z.h[1], z.kids[0]
+                    if any(not b and u.h == ('rel', w, 'ltS') and u.kids[0] is a and
+                           (t.num(w, u.kids[1]) or 0) < 1 << (t.BITS[w] - 1) and t.num(w, u.kids[1]) is not None for u, b in F):
+                        k = (1 << (t.BITS[w] - 1)) - t.num(w, z.kids[1])
+                        return z, t.sub(w, a, t.binop(w, 'and', a, t.cst(w, k - 1)))
+        return None
+
     def explore(self, F, x, y, sa, sb):
         if time.time() > self.deadline:
             raise Budget('budget')
         n, x = self.settle(self.A, F, x)
         if n:
             return ('a', n, self.explore(F, x, y, sa, sb))
+        e = self.wide and self.high(F, x, y)
+        if e:
+            memo = {}
+            return ('eq', *e, self.explore(F, substitute(x, e, memo), substitute(y, e, memo), sa, sb))
         if x[0] == 'fork':
-            return ('sa', self.explore(S.assume(x[1], True, F), x[2], y, sa, sb),
-                    self.explore(S.assume(x[1], False, F), x[3], y, sa, sb))
+            return ('sa', self.way(S.assume(x[1], True, F), x[2], y, sa, sb),
+                    self.way(S.assume(x[1], False, F), x[3], y, sa, sb))
         n, y = self.settle(self.B, F, y)
         if n:
             return ('b', n, self.explore(F, x, y, sa, sb))
         if y[0] == 'fork':
-            return ('sb', self.explore(S.assume(y[1], True, F), x, y[2], sa, sb),
-                    self.explore(S.assume(y[1], False, F), x, y[3], sa, sb))
+            return ('sb', self.way(S.assume(y[1], True, F), x, y[2], sa, sb),
+                    self.way(S.assume(y[1], False, F), x, y[3], sa, sb))
         f = callee(x[1]) if x[0] == 'next' else None
         g = callee(y[1]) if y[0] == 'next' else None
-        if self.weak and (f in self.deadA or x[0] == 'trap') and (g in self.deadB or y[0] == 'trap'):
-            return ('dead',)
         if f is not None and g is not None:
             r = self.match(F, x[1], y[1], f, g, sa, sb)
             if r is not None:
@@ -413,14 +580,18 @@ class Prover:
             if g < self.B.nimp or len(y[1].up) > 12 or (g in self.recB and active(self.B, y[1], g)):
                 raise Fail('recursive call without a partner')
             return ('b', 1, self.explore(F, x, S.step(self.B, self.priv, y[1]), sa, sb))
+        if x[0] == 'next' and sa[0] and pos(x[1]) == self.home.key[0]:
+            return ('a', 1, self.explore(F, S.step(self.A, self.priv, x[1]), y, (sa[0] - 1, 0), sb))
+        if y[0] == 'next' and sb[0] and pos(y[1]) == self.home.key[1]:
+            return ('b', 1, self.explore(F, x, S.step(self.B, self.priv, y[1]), sa, (sb[0] - 1, 0)))
         if x[0] == 'next' and y[0] == 'next':
             return self.arrive(F, x[1], y[1])
         if x[0] == 'next' or y[0] == 'next':
-            if (sa if x[0] == 'next' else sb) > 8:
+            if (sa if x[0] == 'next' else sb)[1] > 8:
                 raise Fail('one side loops alone')
             if x[0] == 'next':
-                return ('a', 1, self.explore(F, S.step(self.A, self.priv, x[1]), y, sa + 1, sb))
-            return ('b', 1, self.explore(F, x, S.step(self.B, self.priv, y[1]), sa, sb + 1))
+                return ('a', 1, self.explore(F, S.step(self.A, self.priv, x[1]), y, (sa[0], sa[1] + 1), sb))
+            return ('b', 1, self.explore(F, x, S.step(self.B, self.priv, y[1]), sa, (sb[0], sb[1] + 1)))
         if x[0] != y[0]:
             raise Fail('one side traps')
         k = 1 if x[0] == 'trap' else 2
@@ -481,13 +652,17 @@ class Prover:
     def arrive(self, F, a, b):
         key = (pos(a), pos(b))
         vec = slots(a) + slots(b)
+        if self.hits is not None:
+            if key == self.home.key:
+                self.hits.append((vec, F))
+            return None
         c = self.cuts.get(key)
         stable = c is not None
         if c is None:
             c = self.cuts[key] = Cut()
-            c.visits, c.key = 0, key
-            c.vec, t1, _ = join(vec, vec)
-            var = {v.n: v for v in c.vec if v.h[0] in t.VARS}
+            c.visits, c.key, c.stride, c.entries = 0, key, None if self.wide else (1, 1), []
+            c.vec, t1, _ = join(vec, vec, self.wide)
+            var = leaves(c.vec)
             inv, memo = inverse(t1, var), {}
             facts = []
             for x, v in F:
@@ -495,26 +670,20 @@ class Prover:
                 if r is not None and r.h[0] != 'con':
                     facts += S.assume(r, v, ())
             c.facts = tuple(dict.fromkeys(facts))
-        th = {p.n: x for p, x in zip(c.vec, vec) if p.h[0] in t.VARS}
+        if self.home is not c:
+            c.entries.append((vec, F))
+        th = fit(c.vec, vec)
         memo = {}
-        if all(t.inst(th, p, memo) is x for p, x in zip(c.vec, vec)):
+        if th is not None:
             keep = tuple((f, v) for f, v in c.facts if S.known(F, t.inst(th, f, memo)) == v)
             if len(keep) != len(c.facts):
                 c.facts, stable = keep, False
         else:
             stable = False
-            old, oldf = c.vec, c.facts
-            c.vec, t1, t2 = join(old, vec)
-            var = {v.n: v for v in c.vec if v.h[0] in t.VARS}
-            nf = []
-            for ths, fs, oth, ofs in ((t1, oldf, t2, F), (t2, F, t1, oldf)):
-                inv, m1, m2 = inverse(ths, var), {}, {}
-                for x, v in fs:
-                    r = mapback(x, inv, m1)
-                    if r is not None and r.h[0] != 'con' and S.known(ofs, t.inst(oth, r, m2)) == v:
-                        nf += S.assume(r, v, ())
-            c.facts = tuple(dict.fromkeys(nf))
-            th = t2
+            if not c.visits and c.vec and not hasattr(c, 'a'):
+                it = iter(c.vec)
+                c.a, c.b = rebuild(a, it), rebuild(b, it)
+            th = self.weaken(c, vec, F)
         if not stable:
             it = iter(c.vec)
             c.a = rebuild(a, it)
@@ -529,55 +698,114 @@ def active(M, s, f):
     return any(M.path[id(x.code[0])][0] == f - M.nimp for x in (s.fr,) + s.up)
 
 
+def fit(pat, vec):
+    """values of the pattern's variables that give `vec`, or None"""
+    th = {p.n: x for p, x in zip(pat, vec) if p.h[0] in t.VARS}
+    rest = [(p, x) for p, x in zip(pat, vec) if p.h[0] == 'sum']
+    more = True
+    while more:
+        more = False
+        for p, x in rest:
+            w = p.h[1]
+            c, d = tolin(w, p)
+            un = [a for a in d if a.h[0] == 'var' and a.n not in th]
+            if len(un) != 1 or any(free(a, th) for a in d if a is not un[0]):
+                continue
+            a, M = un[0], 1 << t.BITS[w]
+            c1, d1 = tolin(w, t.sub(w, x, t.inst(th, fromlin(w, c, {b: k for b, k in d.items() if b is not a}), {})))
+            k, z = d[a], d[a] & -d[a]
+            inv = pow(k // z, -1, M)
+            if any(e % z for e in (c1, *d1.values())):
+                return None
+
+            def part(e):
+                e = e * inv % M
+                return (e if e < M // 2 else e - M) // z % M
+            th[a.n] = fromlin(w, part(c1), {b: part(e) for b, e in d1.items()})
+            more = True
+    memo = {}
+    return th if all(t.inst(th, p, memo) is x for p, x in zip(pat, vec)) else None
+
+
+def leaves(l):
+    """the variables of some terms, by number"""
+    out, todo, seen = {}, list(l), set()
+    while todo:
+        x = todo.pop()
+        if x in seen:
+            continue
+        seen.add(x)
+        if x.h[0] in t.VARS:
+            out[x.n] = x
+        todo += x.kids
+    return out
+
+
+def free(x, th):
+    if x.h[0] in t.VARS:
+        return x.n not in th
+    return any(free(k, th) for k in x.kids)
+
+
+def ratio(old, new, k):
+    """how many laps of each side make one common lap, from the constant steps of equal slots"""
+    votes = {}
+    d = []
+    for x, y in zip(old, new):
+        w = INT.get(sort(x))
+        z = t.num(w, t.sub(w, y, x)) if w and sort(y) == sort(x) else None
+        d.append(None if not z else (w, z - (1 << t.BITS[w]) if z >> (t.BITS[w] - 1) else z))
+    for i in range(k):
+        for j in range(k, len(old)):
+            if d[i] and d[j]:
+                same = d[i][0] == d[j][0] and t.num(d[i][0], t.sub(d[i][0], old[i], old[j])) is not None
+                p, q = (d[i][1], d[j][1]) if same else (abs(d[i][1]), abs(d[j][1]))
+                if q % p == 0 and 1 <= q // p <= 16:
+                    r = (q // p, 1)
+                elif p % q == 0 and 1 <= p // q <= 16:
+                    r = (1, p // q)
+                else:
+                    continue
+                votes[r] = votes.get(r, 0) + (1000 if same else 1)
+    if votes.get((1, 1), 0) >= 1000:
+        return 1, 1
+    return max(votes, key=votes.get, default=(1, 1))
+
+
+def substitute(s, e, memo):
+    """an outcome with one term put for another"""
+    def f(v):
+        return t.repl(*e, v, memo)
+    if s[0] == 'fork':
+        return ('fork', f(s[1]), substitute(s[2], e, memo), substitute(s[3], e, memo))
+    if s[0] == 'next':
+        return ('next', rebuild(s[1], iter([f(v) for v in slots(s[1])])))
+    if s[0] == 'bad':
+        return s
+    return (s[0],) + tuple(tuple(map(f, z)) if isinstance(z, tuple) else f(z) for z in s[1:])
+
+
+def solve(x, v):
+    """the fact `x` = `v` as an equation atom = term, when it is one"""
+    if x.h[0] != 'rel' or x.h[2] != 'eq' or not v:
+        return None
+    w, s = x.h[1], x.kids[0]
+    m, best = (1 << t.BITS[w]) - 1, None
+    c, d = tolin(w, s)
+    for a, k in d.items():
+        if k in (1, m) and (best is None or (a.size, a.n) > (best[0].size, best[0].n)):
+            best = a, k
+    if best is None or t.ty(best[0]) != t.WTY[w]:
+        return None
+    a, k = best
+    rest = t.sub(w, s, t.scale(w, k, a)) if len(d) > 1 or c else t.cst(w, 0)
+    return a, t.scale(w, m, rest) if k == 1 else rest
+
+
 def constant(T, init):
     if len(init) == 1 and init[0][0] in ('i32.const', 'i64.const'):
         return t.cst('w32' if T == 'i32' else 'w64', init[0][1])
     return None
-
-
-def noreturn(M):
-    """functions that never return: every way through their body ends in a trap, in a loop, or in
-    a call of another such function"""
-    N = set(range(M.nimp, M.nimp + len(M.m.funcs)))
-
-    def seq(code, out):
-        """may the end be reached? `out` collects the labels that may be reached, seen from here"""
-        for i in code:
-            o = i[0]
-            if o in ('unreachable',):
-                return False
-            if o == 'return':
-                out.add(None)
-                return False
-            if o == 'br':
-                out.add(i[1])
-                return False
-            if o == 'br_if':
-                out.add(i[1])
-            elif o == 'br_table':
-                out.update(i[1])
-                out.add(i[2])
-                return False
-            elif o == 'call':
-                if i[1] in N:
-                    return False
-            elif o in ('block', 'loop', 'if'):
-                sub, fall = set(), False
-                for c in i[2:]:
-                    fall = seq(c, sub) or fall
-                out.update(None if x is None else x - 1 for x in sub if x is None or x > 0)
-                if not fall and not (o != 'loop' and 0 in sub):
-                    return False
-        return True
-    while True:
-        bad = set()
-        for f in N:
-            out = set()
-            if seq(M.m.funcs[f - M.nimp][2], out) or out:
-                bad.add(f)
-        if not bad:
-            return N
-        N -= bad
 
 
 def recursive(M):
@@ -635,19 +863,19 @@ def reaches_indirect(M, f):
     return False
 
 
-def prove_pair(A, B, f, g, seconds=4, weak=(False,)):
+def prove_pair(A, B, f, g, seconds=4, wide=(False, True)):
     """a certificate, or the reason why there is none, over the three descriptions of the globals"""
     why = {}
     priv = reaches_indirect(A, f) or reaches_indirect(B, g)
-    for w, mode in itertools.product(weak, MODES):
+    for z, mode in itertools.product(wide, MODES):
         t.reset()
         try:
             P = Prover(A, B, mode, seconds)
-            P.priv, P.weak = priv, w
+            P.priv, P.wide = priv, z
             pairs, cuts = P.prove(f, g)
             return P, pairs, cuts, why
         except Fail as e:
-            why[mode + ' weak' * w] = str(e)
+            why[mode + ' wide' * z] = str(e)
         except RecursionError:
-            why[mode + ' weak' * w] = 'recursion limit'
+            why[mode + ' wide' * z] = 'recursion limit'
     return None, None, None, why

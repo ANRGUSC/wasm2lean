@@ -51,6 +51,7 @@ _table = {}
 def reset():
     _table.clear()
     cmp.cache_clear()
+    tops.cache_clear()
 
 
 def _mk(h, n, kids):
@@ -233,7 +234,7 @@ def Not(t):
         return cst('w32', 1 if t.n % (1 << 32) == 0 else 0)
     if t.h == ('not',) and is_bool(t.kids[0]):
         return t.kids[0]
-    return node(('not',), 0, t) if is_bool(t) else node(('rel', 'w32', 'eq'), 0, t, leaf(('con', 'w32'), 0))
+    return node(('not',), 0, t) if is_bool(t) else zero('w32', t)
 
 
 def nz(t):
@@ -246,7 +247,55 @@ def eqz(w, t):
         return cst('w32', 1 if n % (1 << BITS[w]) == 0 else 0)
     if is_bool(t) and w == 'w32':
         return Not(t)
+    return zero(w, t)
+
+
+def odd(w, t):
+    """is `t` a sum of multiples of 2^k and a constant that is not one?"""
+    z = 1 << BITS[w]
+    if not is_sum(w, t):
+        return False
+    while is_sum(w, t):
+        z = min(z, t.n & -t.n)
+        t = t.kids[1]
+    c = num(w, t)
+    return c is not None and c % z != 0
+
+
+def zero(w, t):
+    if odd(w, t):
+        return cst('w32', 0)
+    r = low(w, t)
+    if r is not None:
+        return node(('rel', w, 'ltU'), 0, r[0], cst(w, r[1]))
     return node(('rel', w, 'eq'), 0, t, leaf(('con', w), 0))
+
+
+def strip(w, z, t):
+    """the sum `t` without its multiples of `z`"""
+    out, s = [], t
+    while is_sum(w, s):
+        if s.n % z:
+            out.append(s)
+        s = s.kids[1]
+    r = cst(w, s.n % z)
+    for x in reversed(out):
+        r = node(('sum', w), x.n, x.kids[0], r)
+    return close(w, r)
+
+
+def low(w, t):
+    """(s, 2^k) if `t` is s - (s & (2^k - 1)) or its negation"""
+    u, M = t, 1 << BITS[w]
+    while is_sum(w, u):
+        x = u.kids[0]
+        if u.n in (1, M - 1) and x.h == ('bin', w, 'and'):
+            m = num(w, x.kids[1])
+            if m is not None and m & (m + 1) == 0 and m + 1 < M:
+                s = add(w, t, x) if u.n == M - 1 else sub(w, x, t)
+                return (s, m + 1) if binop(w, 'and', s, x.kids[1]) is x else None
+        u = u.kids[1]
+    return None
 
 
 def eq(w, a, b):
@@ -352,6 +401,14 @@ def binop(w, op, a, b):
         if n is not None:
             if op == 'mul':
                 return scale(w, n, a)
+            if op == 'and' and n & (n + 1) == 0 and is_sum(w, a):
+                r = strip(w, n + 1, a)
+                if r is not a:
+                    return binop(w, 'and', r, b)
+            if op == 'and':
+                k = (1 << BITS[w]) - n
+                if 1 < k < 1 << (BITS[w] - 1) and k & (k - 1) == 0:
+                    return sub(w, a, binop(w, 'and', a, cst(w, k - 1)))
             if n == 0 and op in ('or', 'xor'):
                 return guard(w, a)
             if n == 0 and op == 'and':
@@ -544,6 +601,32 @@ def inst(theta, t, memo):
             r = t
         memo[t] = r
     return r
+
+
+def repl(x, y, t, memo):
+    """put `y` for the term `x`"""
+    if t is x:
+        return y
+    r = memo.get(t)
+    if r is None:
+        r = memo[t] = mk(t.h, t.n, *(repl(x, y, k, memo) for k in t.kids)) if t.kids else t
+    return r
+
+
+@lru_cache(maxsize=None)
+def tops(x):
+    """the subterms y & (2^(w-1) - 2^k), which are y - (y & (2^k - 1)) when y is not negative"""
+    r = ()
+    if x.h[0] == 'bin' and x.h[2] == 'and':
+        w = x.h[1]
+        n = num(w, x.kids[1])
+        if n is not None:
+            k = (1 << (BITS[w] - 1)) - n
+            if 1 < k < 1 << 20 and k & (k - 1) == 0:
+                r = (x,)
+    for k in x.kids:
+        r += tops(k)
+    return tuple(dict.fromkeys(r))
 
 
 def show(t, d=0):

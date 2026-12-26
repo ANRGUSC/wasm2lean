@@ -125,12 +125,15 @@ inductive PK
   | reg
   deriving Repr, Inhabited, DecidableEq
 
+/-- scalar argument `i` of `w` bits; `fix` may give it a value -/
+def scT (fix : List (Nat × Nat)) (w i : Nat) : T :=
+  match look fix (svar i) with | some n => c n | none => v w (svar i)
+
 /-- the arguments of the call; `fix` gives scalars a value -/
 def argsOf (fix : List (Nat × Nat)) : List PK → Nat → Nat → List SV
   | [], _, _ => []
   | .sc w sg :: r, i, k =>
-    let x : T := match look fix (svar i) with | some n => c n | none => v w (svar i)
-    (bif Nat.ble w 32 then .i32 (bif sg && Nat.blt w 32 then mkSx w 32 x else x) else .i64 x) :: argsOf fix r (i+1) k
+    (bif Nat.ble w 32 then .i32 (bif sg && Nat.blt w 32 then mkSx w 32 (scT fix w i) else scT fix w i) else .i64 (scT fix w i)) :: argsOf fix r (i+1) k
   | .reg :: r, i, k => .i32 (v 32 (pvar k)) :: argsOf fix r i (k+1)
 
 /-- what is kept of a final state: results, first bytes of the regions, words of the module's

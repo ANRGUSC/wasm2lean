@@ -32,6 +32,21 @@ GIVE_UP_HOST_CALL_INST = ('Wasm2Lean/Link.lean', '''      back jt it (invoke (ho
   simp only [host, hostWith, hi, hf, hj]''', '''      back jt it (invoke (host insts ext n j) n jt.mod g args (enter it jt mem globals ps)) := by
   sorry''')
 
+# The runner needs from SoundnessLink only the check of the layout (`Link.typed`).  The theorems
+# after it are about the unmodified semantics, and the proofs break on five of the mutants
+# below; the copy leaves them out, or those mutants would not be run at all.
+PROOFS_FROM = 'Wasm2Lean/SoundnessLink.lean', '/-- globals of the program have their types, and the state of the outside'
+
+
+def without_proofs(lean):
+    rel, marker = PROOFS_FROM
+    path = os.path.join(lean, rel)
+    text = open(path).read()
+    if text.count(marker) != 1:
+        sys.exit('trap_mutants: %s no longer has the place where its proofs begin' % rel)
+    open(path, 'w').write(text[:text.index(marker)] + 'end Link\nend Wasm2Lean\n')
+
+
 # (id, what is wrong, file, exact text, replacement[, more edits (file, text, replacement)])
 MUTANTS = [
     ('none', 'the semantics as it is', None, None, None),
@@ -144,8 +159,23 @@ MUTANTS = [
     ('wasi-reader-after-trap-on-initial-store',
      'the WASI runner calls the readers on the store of the program start instead of the one the trap left',
      'WasiMain.lean',
-     '''        | .trap st => ("trap", 134, some st)''',
-     '''        | .trap st => ("trap", 134, some { st0 with world := st.world })'''),
+     '''    | .trap st => ("trap", 134, some st)''',
+     '''    | .trap st => ("trap", 134, some { st0 with world := st.world })'''),
+    ('wasi-reader-after-exit-on-initial-store',
+     'the same after `proc_exit`',
+     'WasiMain.lean',
+     '''    | .exit c st => ("exit", c.toNat.toUInt32, some st)''',
+     '''    | .exit c st => ("exit", c.toNat.toUInt32, some { st0 with world := st.world })'''),
+    ('wasi-trap-drops-output',
+     'what the program wrote to its standard output before it trapped is lost',
+     'WasiMain.lean',
+     '''    | .trap st => ("trap", 134, some st)''',
+     '''    | .trap st => ("trap", 134, some { st with world := st0.world })'''),
+    ('wasi-exit-drops-output',
+     'what the program wrote to its standard output before it exited is lost',
+     'WasiMain.lean',
+     '''    | .exit c st => ("exit", c.toNat.toUInt32, some st)''',
+     '''    | .exit c st => ("exit", c.toNat.toUInt32, some { st with world := st0.world })'''),
 ]
 
 
@@ -164,6 +194,7 @@ def main():
     shutil.copytree(os.path.join(TOP, 'lean'), lean, symlinks=True,
                     ignore=shutil.ignore_patterns('Generated', 'scratch'))
     os.makedirs(os.path.join(lean, 'Generated'), exist_ok=True)
+    without_proofs(lean)
     rows, wrong = [], 0
     t00 = time.time()
     for mid, what, rel, old, new, *more in MUTANTS:

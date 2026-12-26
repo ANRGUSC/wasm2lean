@@ -103,6 +103,16 @@ class RegressionGates(unittest.TestCase):
         self.assertFalse(verdict('spec-link', 0, all_rows.replace('fail 0', 'fail 1') + subset))
         self.assertFalse(verdict('spec-link', 0, subset))
 
+    def test_wasi_suite_needs_both_floors(self):
+        text = ('items (module x case): 72\n  agree with both runtimes    %d  81.94%%\n'
+                '    the two runtimes agree with each other on 59; the model agrees with Node on 59, with wasmtime on 70\n'
+                '  the expectation the test states for itself (exit code, output) is met by: model %d, node 59, wasmtime 71  of 72\n')
+        self.assertTrue(verdict('wasi-suite', 0, text % (59, 70)))
+        self.assertTrue(verdict('wasi-suite-base', 0, text % (50, 51)))
+        self.assertFalse(verdict('wasi-suite', 0, text % (58, 71)))
+        self.assertFalse(verdict('wasi-suite', 0, text % (59, 69)))
+        self.assertFalse(verdict('wasi-suite', 0, (text % (59, 70)).replace(': 72', ': 71')))
+
     def test_full_counts_and_known_miss(self):
         for step, run in [('dev', 'c2-E3-dev'), ('heldout', 'c2-E3-heldout'),
                           ('floats-heldout', 'c2-B-floats-heldout'), ('multi-dev', 'c2-G3-multi-dev'),

@@ -149,6 +149,14 @@ def supplemental(raw,functions,out,calls):
         (out/(ns+".lean")).write_text(source)
 
 
+def explicit_step_simp(header):
+    """The same tactic with written-out conditionals, for the steps that need it."""
+    macro,=re.findall(r"^local macro \"step_simp \".*?\]\)$",header,re.M|re.S)
+    assert macro.count("Bool.cond_true, Bool.cond_false")==1
+    return macro.replace('"step_simp "','"step_simp_explicit "').replace(
+        "Bool.cond_true, Bool.cond_false","condTrue, condFalse")+"\n"
+
+
 def emit(g,root,directory,make_lifts):
     directory.mkdir(exist_ok=True,parents=True)
     all_functions=sorted(g.lifted)
@@ -201,6 +209,18 @@ local macro "step_simp " "[" hs:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
     BitVec.reduceHShiftLeft, BitVec.reduceHShiftLeft', BitVec.reduceHShiftRight,
     BitVec.reduceHShiftRight', BitVec.reduceShiftLeft, *, $hs,*])
 
+/-! `Bool.cond_true` holds by computation, so `simp` leaves no trace of it in the
+proof: a checker has to find `(bif true then x else y) = x` again by comparing
+terms. When `x` is itself a `bif`, Nanoda first compares the two branches with
+each other. For the table size in f645 (a shift by a count of leading zeros)
+that comparison of two unequal numbers ran out of memory at 60 GB. These two
+lemmas say the same, but are not proved by `rfl`, so each use is written out. -/
+theorem condTrue {α : Type} (x y : α) : (bif true then x else y) = x := Eq.trans rfl rfl
+theorem condFalse {α : Type} (x y : α) : (bif false then x else y) = y := Eq.trans rfl rfl
+
+"""
+    src+=explicit_step_simp(src)
+    src+="""
 attribute [local irreducible] Coreutils.module Mem.writeN Mem.copy
   Mem.write8 Mem.write16 Mem.write32 Mem.write64 Mem.store8 Mem.store16 Mem.store32 Mem.store64
   Mem.load8 Mem.load16 Mem.load32 Mem.load64
@@ -291,6 +311,8 @@ theorem slot_{slot} (hi : host.indirect = none) (fuel : Nat)
     have cond2 : I32.isZero (I32.ofBool ({l3}#32 == 0#32)) = {inner} := by rw [I32.isZero_eq]; kernel_rfl
     rewrite [cond2]"""
                 simplify+="\n    first | rfl | exact True.intro"
+            if c.function==645 and any(op=="clz" for _,op,_,_ in s.numerics):
+                simplify="step_simp_explicit []"
             if c.function==437 and s.before.node.name=="f437.n2":
                 # br_table with ten nested conditions and large unvisited
                 # continuations: reduce only the concrete branch selector.

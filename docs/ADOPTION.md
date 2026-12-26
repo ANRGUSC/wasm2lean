@@ -20,9 +20,10 @@ Three points of the model are easy to miss:
 
 - *The directory.* Descriptor 3 is a preopened directory `/` with no files or
   subdirectories in it ([`catInitial`](../lean/Showcase/WasiCatArguments.lean)).
-- *Memory.* The guest starts with 25 pages of 64 KiB and grows its memory once, by one page,
-  while it sets up its locale. The model grants every growth within the page limit, here
-  65,536 pages. A real runtime may refuse it, and the theorem does not cover that run.
+- *Memory.* The guest starts with 25 pages of 64 KiB. Setting up its locale takes it to 26
+  ([the proof](../bench/adopt-cat/CatLocaleExecutionBridge.lean) fixes both sizes, and all six
+  runs compared with V8 ended with 26). The model grants every growth within the page limit,
+  here 65,536 pages. A real runtime may refuse it, and the theorem does not cover that run.
 - *Data segments.* The model's initialisation (`initStore` in [Run.lean](../lean/Wasm2Lean/Run.lean))
   does not check that they fit in memory. It would drop bytes outside, where WebAssembly refuses
   to start the module. This file is not affected: its two segments end at bytes 1,623,402 and

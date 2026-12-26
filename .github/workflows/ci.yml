@@ -46,6 +46,10 @@ jobs:
           sudo apt-get install -y -q clang lld
           (cd tools && npm ci)
           sh tools/fetch_ci_tools.sh
+      - name: Controls of the canonical cat replay and its sharded independent check
+        run: |
+          export LEAN_BIN="$(cd lean && dirname "$(elan which lean)")"
+          python3 -m unittest bench.test_nanoda bench.test_nanoda_shards bench.test_cat_replay
       - name: Fast regression subset and tutorial
         run: sh bench/ci.sh
       - name: Results

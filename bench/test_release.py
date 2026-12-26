@@ -60,31 +60,59 @@ class ProductionGateTests(unittest.TestCase):
         self.assertTrue(any('final version' in item for item in failures))
         self.assertTrue(any('canonical Wasm' in item for item in failures))
 
+    def test_rendered_proof_digest_binds_contract(self):
+        from tools import check_release as check
+        self.assertRegex(check.cat_source_digest(), r'^[0-9a-f]{64}$')
+        self.assertNotEqual(check.cat_source_digest(), check.digest(check.ROOT / 'bench/adopt-cat/final-cat.lean.in'))
+
     def test_guest_evidence(self):
         from copy import deepcopy
         from unittest.mock import patch
         from tools import check_release as check
         revision = 'a' * 40
         source = 'b' * 64
-        receipt = dict(revision=revision, raw_sha256=check.CAT, whole_guest_proved=True,
-                       checked_names=[check.THEOREM], source_sha256={'CatCanonical.lean': source},
-                       lift_audit={'theorems': 200}, namespaces={'CatCanonical': {'theorems': 3}},
-                       nanoda=[dict(module='CatReplay', ok=True, rc=0, declarations=1000,
-                                    namespace_theorems={'CatCanonical': 3, 'Coreutils': 200})])
+        receipt = dict(revision=revision, checker_revision=revision, proof_inputs_sha256='6' * 64, raw_sha256=check.CAT, whole_guest_proved=True,
+                       kernel_whole_guest_proved=True, theorem=check.THEOREM,
+                       source_sha256=source, candidate_sources={'CatCanonicalCat.lean': source},
+                       lift_claim_sha256='f' * 64, prefix_receipt_sha256='1' * 64,
+                       kernel={'theorems': 3, 'axioms': ['propext', 'Classical.choice', 'Quot.sound']},
+                       export_sha256='2' * 64, export_manifest_sha256='3' * 64,
+                       nanoda=[dict(module='CatCanonicalCat', ok=True, rc=0, declarations=1000,
+                                    namespace_theorems={'CatCanonicalCat': 3}, sharded=True,
+                                    export_sha256='2' * 64, records={'def': 300, 'inductive': 20, 'thm': 600},
+                                    shards=[dict(ok=True, rc=0, shard_sha256='4' * 64, declarations=900, stubs=n)
+                                            for n in (300, 400)])])
         # A claimed verdict alone can never override an unreviewed proof.
         with patch.object(check, 'REVIEWED_CAT_SOURCE', None), self.assertRaises(ValueError):
-            check.check_guest(receipt, revision)
+            check.check_guest(receipt, revision, '6' * 64)
         with patch.object(check, 'REVIEWED_CAT_SOURCE', source):
-            check.check_guest(receipt, revision)
-            for key, value in [('revision', 'c' * 40), ('raw_sha256', 'd' * 64),
-                               ('whole_guest_proved', False), ('checked_names', ['CatDefaultFlow.conditional_copy']),
-                               ('source_sha256', {'CatCanonical.lean': 'e' * 64}), ('nanoda', []),
-                               ('namespaces', {}), ('nanoda', receipt['nanoda'] * 2)]:
+            check.check_guest(receipt, revision, '6' * 64)
+            for key, value in [('revision', 'c' * 40), ('checker_revision', 'c' * 40), ('checker_revision', None),
+                               ('proof_inputs_sha256', '7' * 64), ('proof_inputs_sha256', None), ('raw_sha256', 'd' * 64),
+                               ('whole_guest_proved', False), ('kernel_whole_guest_proved', False),
+                               ('theorem', 'CatDefaultFlow.conditional_copy'),
+                               ('source_sha256', 'e' * 64), ('nanoda', []),
+                               ('candidate_sources', {}), ('lift_claim_sha256', 'not a digest'),
+                               ('prefix_receipt_sha256', None),
+                               ('kernel', {}), ('kernel', {'theorems': 3, 'axioms': ['sorryAx']}),
+                               ('nanoda', receipt['nanoda'] * 2),
+                               ('export_sha256', '5' * 64), ('export_sha256', None),
+                               ('export_manifest_sha256', None)]:
                 with self.subTest(field=key), self.assertRaises(ValueError):
-                    check.check_guest({**receipt, key: value}, revision)
-            for key, value in [('ok', False), ('rc', False), ('declarations', 202),
-                               ('module', 'Coreutils'), ('namespace_theorems', {'Coreutils': 200})]:
+                    check.check_guest({**receipt, key: value}, revision, '6' * 64)
+            for key, value in [('ok', False), ('rc', False), ('declarations', 2),
+                               ('module', 'Coreutils'), ('namespace_theorems', {'Coreutils': 200}),
+                               ('sharded', None), ('export_sha256', None), ('export_sha256', '5' * 64),
+                               ('records', None), ('records', {'thm': 2}), ('records', {'thm': 1001}),
+                               ('records', {'thm': 3, 'def': -1}), ('shards', None), ('shards', []),
+                               ('shards', receipt['nanoda'][0]['shards'][:1])]:
                 changed = deepcopy(receipt)
                 changed['nanoda'][0][key] = value
                 with self.subTest(field=key), self.assertRaises(ValueError):
-                    check.check_guest(changed, revision)
+                    check.check_guest(changed, revision, '6' * 64)
+            for key, value in [('ok', False), ('ok', 1), ('rc', 1), ('rc', None), ('shard_sha256', 'x'),
+                               ('declarations', None), ('stubs', 900), ('stubs', None), ('stubs', -1)]:
+                changed = deepcopy(receipt)
+                changed['nanoda'][0]['shards'][1][key] = value
+                with self.subTest(shard=key), self.assertRaises(ValueError):
+                    check.check_guest(changed, revision, '6' * 64)

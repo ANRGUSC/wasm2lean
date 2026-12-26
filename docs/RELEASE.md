@@ -69,21 +69,33 @@ corresponding `hosted.build.sha256` map.
 A package report with `mode = "package-only"` covers the steps above.
 To run the production checks, first complete the following review.
 
-1. Review `CatCanonical.copies_stdin` against the [default no-options
+1. Review `CatCanonicalCat.io` against the [default no-options
    specification](ADOPTION.md). Require a statement starting from guest
    entry through normal completion, with exact stdout and exit status.
    Check every assumption. In particular, internal allocation, branch and
    cleanup facts must be derived. Runtime observations or a selected
    descriptor loop cannot discharge them.
-2. After review, pin the SHA-256 of `bench/adopt-cat/CatCanonical.lean`
+2. After review, pin the SHA-256 of the rendered final theorem and independent type
+   assertion (reported by `tools.check_release.cat_source_digest()`)
    in `REVIEWED_CAT_SOURCE` in [check_release.py](../tools/check_release.py).
-   Add the theorem to the canonical replay's required declarations. Only
-   set `whole_guest_proved` after the combined proof passes. Review the
+   The exact final theorem's namespace and transitive dependencies must be
+   accepted by Lean and independently by Nanoda. The ordinary sectional
+   receipt deliberately stays false; review `final-receipt.json` and the
    imported definitions and proof dependencies as well.
 3. Prepare a clean, reviewed commit with Python package version `0.3.0`.
    Confirm the [core checks](../.github/workflows/ci.yml), the [campaign
    evidence](../bench/CAMPAIGN3.md) and coverage limits for that revision.
    Preserve any failures or conditional results in the release notes.
+   Replay the whole proof at that commit on GitHub's runners, about four
+   hours, with one command:
+
+```sh
+gh api repos/ANRGUSC/wasm2lean/actions/workflows/campaign3-canonical-cat.yml/dispatches -f ref=BRANCH
+```
+
+   The proof itself passed [this replay](../bench/evidence/campaign8-cat-whole-guest.json)
+   with the kernel at `b503ff8` and the shards at `e9f106b`. That does not
+   replace the replay of the released commit.
 4. Build the [canonical upstream binary](ADOPTION.md#replay-the-default-guest)
    and set `module` to its absolute path. Use the pinned Lean toolchain with
    `leanexport` and `nanoda_bin` available. In the builder shell run
@@ -94,10 +106,23 @@ export LEAN_BIN="$(cd lean && dirname "$(elan which lean)")"
 python -m tools.check_release --cat "$module" "$work/production"
 ```
 
+The chosen new production work directory should be on a disk with substantial
+free space: the proof generation and compiled Lean modules are retained,
+and the final independent replay temporarily writes the transitive
+dependency export there (rather than to a possibly memory-backed
+`/tmp`). The export is about 1.6 GB. Nanoda checks it in shards of at most
+2.7 GB of memory each, four at a time ([how and why](ADOPTION.md#checking-the-export-in-shards)).
+Python needs about 2 GB more to verify them. The release gate accepts the
+receipt only if every declaration of the export was checked in an accepted
+shard under the same three standard axioms. Insufficient disk, memory, or time
+fails the replay and cannot produce a successful final receipt.
+
 The preflight refuses an unreviewed source, a development version or
 different raw Wasm bytes before building. It repeats the package checks and
-runs a fresh canonical replay with `--independent`. It requires the same
-revision, raw input digest, reviewed proof source digest, named theorem,
+runs a fresh complete canonical replay, including the final locale certificate
+and independent checker. It requires the same
+revision for the kernel and the independent checker, the digest of the proof
+inputs in that revision's git tree, raw input digest, reviewed proof source digest, named theorem,
 positive whole-guest verdict and matching Lean and Nanoda theorem counts.
 Success writes `mode = "production-preflight"` and the guest evidence in
 `checks.json`. Review the evidence and the theorem statement before any

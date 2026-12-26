@@ -951,7 +951,7 @@ theorem varsG_var {t : ValType} {v : Nat} : ∀ {l : List Tm} {w : List (Nat × 
     (Tm.leaf (.var t) v) ∈ l → (v, t) ∈ w
   | [], _, _, hm => by simp at hm
   | a :: l, w, h, hm => by
-    rcases List.mem_cons.mp hm with e | hm
+    rcases List.mem_cons.mp hm with e | hm2
     · subst e
       simp only [varsG] at h
       cases hl : varsG l with
@@ -972,10 +972,10 @@ theorem varsG_var {t : ValType} {v : Nat} : ∀ {l : List Tm} {w : List (Nat × 
           rw [hl] at h
           simp only [Option.map_some, Option.some.injEq] at h
           subst h
-          exact List.mem_cons_of_mem _ (varsG_var hl hm)
+          exact List.mem_cons_of_mem _ (varsG_var hl hm2)
       all_goals first
         | contradiction
-        | (rename_i e; cases e; exact varsG_var h hm)
+        | (rename_i e; cases e; exact varsG_var h hm2)
 
 theorem globs_after (hG : C.okG = true) {ρ ρ1 : Nat → D σ} {c : Tm} {vs : List Value} {st : Store σ}
     (hc : eval J ρ c = .r (.ok vs st)) (h1 : st.globals = vls J ρ1 C.ga) :
@@ -1035,6 +1035,7 @@ theorem globs_after (hG : C.okG = true) {ρ ρ1 : Nat → D σ} {c : Tm} {vs : L
           simp only [vls, List.getElem?_map, hj, Option.map_some, Option.getD_some, vl, eval, evalLeaf, D.val]
         rw [hgj]
         rw [coerce_of t _ (tyOf_coerce _ _), coerce_of t _ (tyOf_coerce _ _)]
+        rfl
     constructor
     · intro t ht
       rcases varsG_mem (σ := σ) hva t ht with ⟨T, v, e, hm⟩ | h
@@ -1327,7 +1328,7 @@ theorem check_sound (hG : C.okG = true) (hp : C.priv = true → host.indirect = 
             have nd : decodeTuple ft.results vs = none := by
               cases hd : decodeTuple ft.results vs with
               | none => rfl
-              | some z => exact absurd (by rw [← encodeTuple_decodeTuple _ _ _ hd]; exact map_tyOf_enc _ _) hvs
+              | some z => exact absurd (by rw [← encodeTuple_dec _ _ _ hd]; exact map_tyOf_enc _ _) hvs
             have e1 : resume C.A.globalTypes (.ok vs st1) ft.results (ca :: ua) = .done .invalid := by
               simp only [resume, nd]
             have e2 : resume C.B.globalTypes (.ok vs st1') ft.results (cb :: ub) = .done .invalid := by
@@ -1474,7 +1475,7 @@ theorem entry_ok (hG : C.okG = true) (hp : C.priv = true → host.indirect = non
         simp only [minF, eval_mkInb, tb_b]
         apply decide_eq_true
         rw [dA.1, eval_cst]
-        simp only [D.bv_ofBv, BitVec.toNat_ofNat, D.mem]
+        simp only [D.bv_ofBv, BitVec.toNat_ofNat, D.mem, Nat.zero_mod]
         omega
     exact check_sound C host hG hp n ih p C.entryF _ _ false hchk _ hF _ _
       ⟨_, rfl, start_sound C.A f ga s fn ft st J _ args hargs hs hfn hft dA⟩

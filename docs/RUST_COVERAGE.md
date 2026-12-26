@@ -93,6 +93,26 @@ already included above. In the unoptimized build, function 89 requires a
 guest budget of at least five under the dispatch premise. These checks
 still permit traps.
 
+## Two builds that both finish
+
+[Campaign 8](../bench/CAMPAIGN8.md) compares two builds of a function and proves this: *if both
+invocations finish, their results, memory, globals and world are equal*. The budgets may differ. It
+says nothing about whether they finish, so it is weaker than equality at every common fuel value.
+The checker is verified in Lean and the search for certificates is not trusted.
+
+| Development pairs of the frozen Rust cohort | Proved |
+|---|---:|
+| Loop-free exports | <!-- c8:dev:loop-free:rust -->191 / 536 |
+| of these without any assumption | <!-- c8:dev:loop-free:rust:no assumption -->187 / 536 |
+| Looping exports | <!-- c8:dev:looping:rust -->71 / 1,454 |
+| of these without any assumption | <!-- c8:dev:looping:rust:no assumption -->70 / 1,454 |
+
+The other proofs assume that the memory has at least its declared size, that the globals start at
+their initial values, or that the module uses its own table. **The marks set beforehand for this
+mechanism were missed.** The held-out splits have not been run with it. Most open loop-free
+pairs compare an unoptimised build with an optimised one. Their dead stack bytes differ, or one of
+them calls panic code with other addresses.
+
 ## Reproduce the checks
 
 From the checkout, use the pinned Lean toolchain, Rust 1.97.0 and Node

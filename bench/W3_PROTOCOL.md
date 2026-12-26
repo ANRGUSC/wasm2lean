@@ -119,4 +119,6 @@ Development first, as often as needed. Then the old held-out split. Then the new
 
 ## Changes
 
-None.
+- Before the new held-out set was pinned, its build script passed a linker flag that zig does not
+  support. The flag is now left out for zig. Sources, configurations and denominators did not change, and no
+  prover had seen a binary of the set.

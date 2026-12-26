@@ -85,7 +85,7 @@ def change(rng, case, kinds, pool):
             if not x:
                 continue
             y = rng.choice(pool)[1][k]
-            op = rng.randrange(6)
+            op = rng.randrange(8)
             i = rng.randrange(len(x))
             if op == 0:
                 x[i] = rng.choice([0, 1, 127, 128, 255, x[i] ^ 1 << rng.randrange(8), rng.randrange(256)])
@@ -98,9 +98,36 @@ def change(rng, case, kinds, pool):
             elif op == 4:                # take out or put in one byte, same length
                 if rng.random() < .5: x[i:] = x[i + 1:] + bytes([rng.randrange(256)])
                 else: x[i:] = bytes([rng.randrange(256)]) + x[i:-1]
+            elif op >= 6:                # a number of 2, 4 or 8 bytes near a power of two, in either byte order, over or between the bytes
+                n = rng.choice([2, 4, 8])
+                v = (2 ** rng.choice([0, 7, 8, 15, 16, 31, 32, 63, 64]) + rng.randrange(-4, 5)) % 256 ** n
+                y = v.to_bytes(n, rng.choice(['big', 'little'])); m = len(x)
+                x[i:i + (n if op == 6 else 0)] = y
+                del x[m:]
             else:
                 n = rng.randrange(1, 9); x[i:i + n] = bytes([rng.choice([0, 255, rng.randrange(256)])]) * min(n, len(x) - i)
     return s, [bytes(x) for x in r]
+
+
+def sweep(pool):
+    """the shortest samples first, each with every number near a power of two at every place"""
+    seen = set()
+    for s, r in sorted(pool, key=lambda x: sum(map(len, x[1]))):
+        for k, x in enumerate(r):
+            key = (tuple(s), k, x)
+            if key in seen or len(x) > 32:
+                continue
+            seen.add(key)
+            for i in range(len(x)):
+                for n in (2, 4, 8):
+                    if i + n > len(x):
+                        break
+                    for e in (7, 8, 15, 16, 31, 32, 63, 64):
+                        for d in (-3, -2, -1, 0, 1, 2):
+                            v = 2 ** e + d
+                            if v < 256 ** n and (n == 2 or v >= 256 ** (n // 2) - 4):
+                                for o in ('big', 'little'):
+                                    yield s, r[:k] + [x[:i] + v.to_bytes(n, o) + x[i + n:]] + r[k + 1:]
 
 
 def find(wasm, cdir, kit_lean, out, seconds=300, count=20000, seed=1, rounds=100):
@@ -134,9 +161,10 @@ def find(wasm, cdir, kit_lean, out, seconds=300, count=20000, seed=1, rounds=100
     open(os.path.join(out, 'Eval.lean'), 'w').write(EVAL % {'ns': len(widths), 'nr': nr, 'c': ident})
     tested = intended = 0
     seen = {}
+    near = sweep(list(pool))
     for rd in range(rounds):
         rng = random.Random('%s:%d:%d' % (ident, seed, rd))
-        cases = list(pool) if rd == 0 else []
+        cases = list(pool) if rd == 0 else [x for _, x in zip(range(count // 2), near)]
         while len(cases) < count:
             x = rng.choice(pool)
             for _ in range(rng.choice([1, 1, 2])):

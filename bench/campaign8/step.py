@@ -323,11 +323,57 @@ def look(F, x):
             for j in range(k):
                 q = t.eq(w, x.kids[0], t.cst(w, j))
                 if q.h[0] == 'con' or look1(F, q) is not False:
-                    return None
-            return False
+                    break
+            else:
+                return False
     if r is None and x.h[0] == 'rel' and x.h[2] == 'eq' and t.num(x.h[1], x.kids[1]) == 0:
-        return only(F, x)
+        r = only(F, x)
+    if r is None and x.h[0] == 'rel' and x.h[2] in ('ltU', 'ltS'):
+        r = chain(F, x)
     return r
+
+
+def known1(F, x):
+    n = t.num('w32', x)
+    if n is not None:
+        return n != 0
+    if x.h == ('not',):
+        r = look1(F, x.kids[0])
+        return None if r is None else not r
+    return look1(F, x)
+
+
+def eq1(F, w, a, b):
+    r = known1(F, t.eqz(w, t.sub(w, a, b)))
+    return known1(F, t.eqz(w, t.sub(w, b, a))) if r is None else r
+
+
+CHAIN = 16
+
+
+def chain(F, x):
+    """a < b by a - k < b and b not among a, a - 1, …; and the same for its negation"""
+    (_, w, op), (a, b, _) = x.h, x.kids
+    e = eq1(F, w, a, b)
+    if e:
+        return False
+    one = t.cst(w, 1)
+    if e is False:
+        y = a
+        for _ in range(CHAIN):
+            y = t.sub(w, y, one)
+            if known1(F, t.rel(w, op, y, b)):
+                return True
+            if eq1(F, w, y, b) is not False:
+                break
+    y = b
+    for _ in range(CHAIN):
+        y = t.sub(w, y, one)
+        if eq1(F, w, a, y) is not False:
+            break
+        if known1(F, t.rel(w, op, a, y)) is False:
+            return False
+    return None
 
 
 def only(F, x):

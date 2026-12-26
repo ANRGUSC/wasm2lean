@@ -70,7 +70,7 @@ def certificate(MA, MB, f, g, seconds):
 
 
 def lean_file(modules, theorems):
-    out = ['import Wasm2Lean', 'import Wasm2Lean.Sim.Check', 'set_option linter.all false']
+    out = ['import Wasm2Lean', 'import Wasm2Lean.Sim.Frames', 'set_option linter.all false']
     for key, data in sorted(modules.items()):
         out.append(ModuleLifter(data, namespace(key)).lift(only=set()).replace('import Wasm2Lean\n', '', 1))
     out += ['open Wasm2Lean Wasm2Lean.Sim', 'set_option maxRecDepth 1000000', 'set_option maxHeartbeats 5000000']

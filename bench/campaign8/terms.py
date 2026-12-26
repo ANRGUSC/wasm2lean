@@ -16,7 +16,7 @@ STOREOPS = ['i32', 'i64', 'f32', 'f64', 'i32_8', 'i32_16', 'i64_8', 'i64_16', 'i
 RANK = {'nil': 0, 'con': 1, 'cf32': 2, 'cf64': 3, 'var': 4, 'vmem': 5, 'vworld': 6, 'sum': 7, 'not': 8, 'sel': 9,
         'f1': 10, 'f2': 11, 'fdom': 12, 'ovf': 13, 'inb': 14, 'inbn': 15, 'fill': 16, 'copy': 17, 'msz': 18,
         'grok': 19, 'grow': 20, 'cons': 21, 'pair': 22, 'call': 23, 'host': 24, 'rval': 25, 'rmem': 26,
-        'rglob': 27, 'rworld': 28, 'as': 29, 'asm': 30}
+        'rglob': 27, 'rworld': 28, 'as': 29, 'asm': 30, 'ov': 31, 'sep': 32}
 CVTTY = dict(zip(CVTOPS, ['i32', 'i64', 'i64', 'i32', 'i64', 'f32', 'f64']))
 
 
@@ -278,6 +278,14 @@ def eqz(w, t):
         return cst('w32', 1 if n % (1 << BITS[w]) == 0 else 0)
     if is_bool(t) and w == 'w32':
         return Not(t)
+    if w == 'w64' and t.h in (('cvt', 'extendI32U'), ('cvt', 'extendI32S')):
+        return eqz('w32', t.kids[0])
+    if t.h[0] == 'ld' and t.h[1][-1] == 's' and t.h[1][:3] == WTY[w]:
+        return zero(w, node(('ld', t.h[1][:-1] + 'u'), t.n, *t.kids[:2]))
+    if t.h == ('bin', w, 'shrU'):
+        k = num(w, t.kids[1])
+        if k is not None and k < BITS[w]:
+            return lt(w, 'ltU', t.kids[0], cst(w, 1 << k))
     return zero(w, t)
 
 
@@ -433,6 +441,8 @@ def binop(w, op, a, b):
         if n is not None:
             if op == 'mul':
                 return scale(w, n, a)
+            if op == 'and' and a.h[0] == 'ld' and a.h[1][-1] == 's' and a.h[1][:3] == WTY[w] and n == (1 << int(a.h[1][4:-1])) - 1:
+                return node(('ld', a.h[1][:-1] + 'u'), a.n, *a.kids[:2])
             if op == 'and' and n & (n + 1) == 0 and is_sum(w, a):
                 r = strip(w, n + 1, a)
                 if r is not a:
@@ -459,6 +469,8 @@ def binop(w, op, a, b):
         return guard(w, a)
     elif op == 'shl' and y is not None and y < BITS[w]:
         return scale(w, 1 << y, a)
+    elif w == 'w32' and op == 'shrU' and y == 31:
+        return rel(w, 'ltS', a, cst(w, 0))
     return node(('bin', w, op), 0, a, b)
 
 
@@ -472,7 +484,17 @@ def apart_bits(w, n, t):
     return c is not None and c % z == 0 and n < z
 
 
+WIDER = {'extendI32U': {'i32_8u': 'i64_8u', 'i32_16u': 'i64_16u', 'i32': 'i64_32u'},
+         'extendI32S': {'i32_8s': 'i64_8s', 'i32_16s': 'i64_16s', 'i32': 'i64_32s', 'i32_8u': 'i64_8u', 'i32_16u': 'i64_16u'},
+         'wrapI64': {'i64_8u': 'i32_8u', 'i64_16u': 'i32_16u', 'i64_8s': 'i32_8s', 'i64_16s': 'i32_16s', 'i64_32u': 'i32',
+                     'i64_32s': 'i32'}}
+
+
 def cvt(op, a):
+    if a.h[0] == 'ld' and a.h[1] in WIDER.get(op, ()):
+        return node(('ld', WIDER[op][a.h[1]]), a.n, *a.kids[:2])
+    if op == 'wrapI64' and a.h in (('cvt', 'extendI32U'), ('cvt', 'extendI32S')) and ty(a.kids[0]) == 'i32':
+        return a.kids[0]
     if op == 'wrapI64' and a.h == ('con', 'w64'):
         return cst('w32', a.n)
     if op == 'extendI32U' and a.h == ('con', 'w32'):
@@ -519,14 +541,35 @@ def place(a, off):
     return a, off
 
 
+def cut(op, v):
+    """what a narrow store keeps of a value: drop a mask or a sign extension that it does not see"""
+    if '_' not in op or ty(v) != op[:3]:
+        return v
+    w, k = 'w32' if op[:3] == 'i32' else 'w64', 8 * SSZ[op]
+    if v.h == ('bin', w, 'and'):
+        m = num(w, v.kids[1])
+        if m is not None and m % (1 << k) == (1 << k) - 1 and ty(v.kids[0]) == op[:3]:
+            return v.kids[0]
+    if v.h == ('bin', w, 'shrS'):
+        j, x = num(w, v.kids[1]), v.kids[0]
+        if j == BITS[w] - k and x.h == ('sum', w) and x.n == 1 << j and num(w, x.kids[1]) == 0 and ty(x.kids[0]) == op[:3]:
+            return x.kids[0]
+    if v.h == ('ld', op + 's'):
+        return node(('ld', op + 'u'), v.n, *v.kids[:2])
+    return v
+
+
 def store(op, off, m, a, v):
     a, off = place(a, off)
+    v = cut(op, v)
     return node(('sto', op), off, m, a, v)
 
 
 def unop(w, op, a):
     n = num(w, a)
     if n is None:
+        if a.h[0] == 'ld' and op[:3] == 'ext' and a.h[1][:3] == WTY[w] and a.h[1][4:-1] == op[3:-1]:
+            return node(('ld', a.h[1][:-1] + 's'), a.n, *a.kids[:2])
         if op[:3] == 'ext' and int(op[3:-1]) < BITS[w]:
             k = BITS[w] - int(op[3:-1])
             return binop(w, 'shrS', scale(w, 1 << k, a), cst(w, k))
@@ -566,6 +609,11 @@ def stored(op, sop, v):
         return cvt('extendI32U', v)
     if op == 'i64' and sop == 'f64' and ty(v) == 'f64':
         return cvt('i64ReinterpretF64', v)
+    if op[:-1] == sop and op[-1] in 'su' and ty(v) == sop[:3]:
+        w, n = 'w32' if sop[:3] == 'i32' else 'w64', 8 * lsz(op)
+        return unop(w, 'ext%ds' % n, v) if op[-1] == 's' else binop(w, 'and', v, cst(w, (1 << n) - 1))
+    if op == 'i64_32s' and sop == 'i32' and ty(v) == 'i32':
+        return cvt('extendI32S', v)
     return None
 
 
@@ -593,13 +641,18 @@ def load(op, off, a, m):
 
 
 def base(m):
-    while m.h[0] == 'sto':
+    while m.h[0] in ('sto', 'ov'):
         m = m.kids[0]
     return m
 
 
 def inb(m, a, k):
     return node(('inb',), k, base(m), a)
+
+
+def sep(m, a, off, sz):
+    """not a value: a note that the second build made an access of `sz` bytes at `a + off`"""
+    return node(('sep',), off, base(m), a, sz)
 
 
 def inbn(m, a, n):
@@ -643,11 +696,13 @@ def mk(h, n, a, b, c):
         return msz(a)
     if k == 'grok':
         return grok(a, b)
+    if k == 'sep':
+        return sep(a, b, n, c)
     return node(h, n, a, b, c)
 
 
 VARS = ('var', 'vmem', 'vworld')
-MEMS = ('vmem', 'sto', 'fill', 'copy', 'grow', 'rmem', 'asm')
+MEMS = ('vmem', 'sto', 'fill', 'copy', 'grow', 'rmem', 'asm', 'ov')
 
 
 def inst(theta, t, memo):

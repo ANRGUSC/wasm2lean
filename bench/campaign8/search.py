@@ -94,7 +94,65 @@ class Basis:
 INT = {'i32': 'w32', 'i64': 'w64'}
 
 
-def join(V1, V2, scaled=False):
+def live_in(code, pc, labels, after):
+    """the locals that the code from a position on reads before it writes them"""
+    live = after
+    for i in reversed(code[pc:]):
+        o = i[0]
+        if o == 'local.get':
+            live = live | {i[1]}
+        elif o in ('local.set', 'local.tee'):
+            live = live - {i[1]}
+        elif o == 'block':
+            live = live_in(i[2], 0, [live] + labels, live)
+        elif o == 'if':
+            live = live_in(i[2], 0, [live] + labels, live) | live_in(i[3], 0, [live] + labels, live)
+        elif o == 'loop':
+            live = live_loop(i[2], labels, live)
+        elif o == 'br':
+            live = target(labels, i[1])
+        elif o == 'br_if':
+            live = live | target(labels, i[1])
+        elif o == 'br_table':
+            live = target(labels, i[2]).union(*(target(labels, l) for l in i[1]))
+        elif o in ('return', 'unreachable'):
+            live = frozenset()
+    return live
+
+
+def target(labels, l):
+    return labels[l] if l < len(labels) else frozenset()
+
+
+def live_loop(body, labels, after):
+    head = frozenset()
+    while True:
+        new = live_in(body, 0, [head] + labels, after)
+        if new <= head:
+            return head
+        head = head | new
+
+
+def live_frame(f):
+    """the locals of a frame that matter from its position on"""
+    labels, after = [], frozenset()
+    for c in reversed(f.ctls):
+        rest = c[3] if c[0] == 'blk' else c[5]
+        after = live_in(*rest, labels, after)
+        labels = [after if c[0] == 'blk' else live_loop(c[4][0], labels, after)] + labels
+    return live_in(*f.code, labels, after)
+
+
+def dead_slots(s):
+    """for each slot of a state: is it a local that nobody reads again?"""
+    out = []
+    for f in (s.fr,) + s.up:
+        n, live = len(fr_slots(f)) - len(f.locals), live_frame(f)
+        out += [False] * n + [i not in live for i in range(len(f.locals))]
+    return out + [False] * (len(slots(s)) - len(out))
+
+
+def join(V1, V2, scaled=False, dead=()):
     """the strongest pattern we can write that has both vectors as instances"""
     n = len(V1)
     out, th1, th2, same = [None] * n, {}, {}, {}
@@ -137,7 +195,9 @@ def join(V1, V2, scaled=False):
         return None if None in ch else t.mk(a.h, a.n, *ch)
     ints = []
     for i, (a, b) in enumerate(zip(V1, V2)):
-        if sort(a) in INT:
+        if dead and dead[i] and sort(a) not in VS:
+            out[i] = new(a, b)
+        elif sort(a) in INT:
             ints.append(i)
         elif a is b and a.h[0] in ('cf32', 'cf64'):
             out[i] = a
@@ -194,9 +254,11 @@ def join(V1, V2, scaled=False):
     return out, th1, th2
 
 
-def inverse(th, var):
+def inverse(th, var, skip=()):
     inv = {}
     for v, x in th.items():
+        if v in skip:
+            continue
         if x.h[0] in ('con', 'cf32', 'cf64'):
             continue
         e = var[v]
@@ -244,7 +306,43 @@ def slots(s):
     v = fr_slots(s.fr)
     for f in s.up:
         v += fr_slots(f)
-    return v + [s.mem, *s.gs, s.w]
+    return v + [*mem_slots(s.mem), *s.gs, s.w]
+
+
+def mem_slots(m):
+    """a memory split in two is its parts: the program's memory, the frame slots, the rest, the stack pointer"""
+    if m.h != ('ov',):
+        return [m]
+    out, f = [m.kids[2], m.kids[0]], m.kids[1]
+    while f.h[0] == 'sto':
+        out.append(f.kids[2])
+        f = f.kids[0]
+    return out + [f]
+
+
+def mem_pos(m):
+    out = [m.n]
+    if m.h == ('ov',):
+        f = m.kids[1]
+        while f.h[0] == 'sto':
+            out.append((f.h[1], f.n if f.kids[1].h[0] != 'con' else f.kids[1].n))
+            f = f.kids[0]
+    return tuple(out)
+
+
+def rebuild_mem(m, it):
+    if m.h != ('ov',):
+        return next(it)
+    s, p, st, f = next(it), next(it), [], m.kids[1]
+    while f.h[0] == 'sto':
+        st.append((f, next(it)))
+        f = f.kids[0]
+    f = next(it)
+    a = t.sub('w32', s, t.cst('w32', m.n))
+    for x, v in reversed(st):
+        c = t.num('w32', x.kids[1])
+        f = t.store(x.h[1], x.n if c is None else c - s.n + m.n, f, a, v)
+    return t.node(('ov',), m.n, p, f, s)
 
 
 def rebuild(s, it):
@@ -258,7 +356,7 @@ def rebuild(s, it):
         return S.Fr(f.code, st, cs, tk(len(f.locals)), f.rts)
     f = fr(s.fr)
     up = tuple(fr(u) for u in s.up)
-    return S.St(f, up, next(it), tk(len(s.gs)), next(it))
+    return S.St(f, up, rebuild_mem(s.mem, it), tk(len(s.gs)), next(it))
 
 
 def fr_pos(f):
@@ -266,7 +364,7 @@ def fr_pos(f):
 
 
 def pos(s):
-    return tuple(fr_pos(f) for f in (s.fr,) + s.up)
+    return tuple(fr_pos(f) for f in (s.fr,) + s.up) + ((mem_pos(s.mem),) if s.mem.h == ('ov',) else ())
 
 
 def at_loop(s):
@@ -280,7 +378,11 @@ def callee(s):
 
 
 class Cut:
-    __slots__ = ('key', 'a', 'b', 'vec', 'facts', 'visits', 'script', 'index', 'stride', 'entries')
+    def loose(self):
+        """variables of locals that nobody reads again: no fact is stated about them"""
+        return {x.n for x, d in zip(self.vec, self.dead) if d}
+
+    __slots__ = ('key', 'a', 'b', 'vec', 'facts', 'visits', 'script', 'index', 'stride', 'entries', 'dead')
 
 
 MODES = ('any', 'mixed', 'init')
@@ -293,7 +395,7 @@ class Prover:
         self.A, self.B, self.mode, self.priv = A, B, mode, False
         self.deadline, self.left = time.time() + seconds, steps
         self.recA, self.recB = recursive(A), recursive(B)
-        self.wide, self.hits = False, None
+        self.wide, self.eqs, self.hits = False, False, None
         self.min = 0
         if mode != 'any' and A.m.mems and B.m.mems:
             self.min = min(A.m.mems[0][0], B.m.mems[0][0]) * 65536
@@ -405,12 +507,16 @@ class Prover:
         finally:
             self.home = None
 
+    def begin(self, c):
+        """facts and outcomes after the first step from a cut point"""
+        return c.facts, S.step(self.A, self.priv, c.a), S.step(self.B, self.priv, c.b)
+
     def probe(self, c):
         """the visits of cut point `c` that come straight from itself; ways that fail are ignored"""
         p, q = c.stride or (1, 1)
         self.home, self.hits = c, []
         try:
-            self.explore(c.facts, S.step(self.A, self.priv, c.a), S.step(self.B, self.priv, c.b), (p - 1, 0), (q - 1, 0))
+            self.explore(*self.begin(c), (p - 1, 0), (q - 1, 0))
         except Budget:
             raise
         except Fail:
@@ -443,7 +549,7 @@ class Prover:
                     return
                 keep = tuple(f for f in c.facts if all(S.known(F, t.inst(th, f[0], {})) == f[1] for _, F, th in seen))
                 for v, F in hits:
-                    inv, memo = inverse(fit(c.vec, v), var), {}
+                    inv, memo = inverse(fit(c.vec, v), var, c.loose()), {}
                     for x, b in F:
                         if (x, b) in c.facts:
                             continue
@@ -460,19 +566,48 @@ class Prover:
 
     def weaken(self, c, vec, F):
         old, oldf = c.vec, c.facts
-        c.vec, t1, t2 = join(old, vec, self.wide)
+        c.vec, t1, t2 = join(old, vec, self.wide, c.dead)
         var = leaves(c.vec)
         nf = []
         for ths, fs, oth, ofs in ((t1, oldf, t2, F), (t2, F, t1, oldf)):
-            inv, m1, m2 = inverse(ths, var), {}, {}
+            inv, m1, m2 = inverse(ths, var, c.loose()), {}, {}
             for x, v in fs:
                 r = mapback(x, inv, m1)
                 if r is not None and r.h[0] != 'con' and S.known(ofs, t.inst(oth, r, m2)) == v:
                     nf += S.assume(r, v, ())
-        c.facts = tuple(dict.fromkeys(nf))
         it = iter(c.vec)
         c.a, c.b = rebuild(c.a, it), rebuild(c.b, it)
+        nf += self.always(c)
+        for x in self.tests(c):
+            m1, m2 = {}, {}
+            v = S.known(oldf, t.inst(t1, x, m1))
+            if v is not None and S.known(F, t.inst(t2, x, m2)) == v:
+                nf += S.assume(x, v, ())
+        c.facts = tuple(dict.fromkeys(nf))
         return t2
+
+    def always(self, c):
+        """facts that every visit of a cut point has"""
+        return []
+
+    def tests(self, c):
+        """what each side tests first after a cut point: candidates for facts there"""
+        out = []
+        for s, st in ((c.a, self.head_a), (c.b, self.head_b)):
+            x = ('next', s)
+            for _ in range(24):
+                if x[0] != 'next' or callee(x[1]) is not None:
+                    break
+                x = st((), x[1])
+            if x[0] == 'fork' and x[1].h[0] != 'con':
+                out.append(x[1])
+        return out
+
+    def head_a(self, F, s):
+        return S.step(self.A, self.priv, s)
+
+    def head_b(self, F, s):
+        return S.step(self.B, self.priv, s)
 
     def settle(self, M, F, x):
         """run one side to its next event: number of steps, and the outcome there"""
@@ -494,10 +629,10 @@ class Prover:
 
     def way(self, F, x, y, *a):
         """go on with the new fact F[0]: use an equation, split a small range"""
-        if not self.wide:
+        if not self.wide and not self.eqs:
             return self.go(F, x, y, *a)
         e = solve(*F[0])
-        if e:
+        if e and (not self.eqs or e[0].h[0] == 'var'):
             memo, u = {}, t.ubd(e[0].h[1], e[0]) if e[0].h[0] == 'bin' else None
             G = [f for f in F[1:]]
             if u is not None and u < 16:
@@ -668,15 +803,18 @@ class Prover:
         if c is None:
             c = self.cuts[key] = Cut()
             c.visits, c.key, c.stride, c.entries = 0, key, None if self.wide else (1, 1), []
-            c.vec, t1, _ = join(vec, vec, self.wide)
+            c.dead = dead_slots(a) + dead_slots(b)
+            c.vec, t1, _ = join(vec, vec, self.wide, c.dead)
             var = leaves(c.vec)
-            inv, memo = inverse(t1, var), {}
+            inv, memo = inverse(t1, var, c.loose()), {}
             facts = []
             for x, v in F:
                 r = mapback(x, inv, memo)
                 if r is not None and r.h[0] != 'con':
                     facts += S.assume(r, v, ())
-            c.facts = tuple(dict.fromkeys(facts))
+            it = iter(c.vec)
+            c.a, c.b = rebuild(a, it), rebuild(b, it)
+            c.facts = tuple(dict.fromkeys(facts + self.always(c)))
         if self.home is not c:
             c.entries.append((vec, F))
         th = fit(c.vec, vec)
@@ -687,7 +825,7 @@ class Prover:
                 c.facts, stable = keep, False
         else:
             stable = False
-            if not c.visits and c.vec and not hasattr(c, 'a'):
+            if not hasattr(c, 'a'):
                 it = iter(c.vec)
                 c.a, c.b = rebuild(a, it), rebuild(b, it)
             th = self.weaken(c, vec, F)

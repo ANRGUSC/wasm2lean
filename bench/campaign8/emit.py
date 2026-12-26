@@ -60,8 +60,9 @@ class Code:
 
 
 def alone(s):
-    """the variables that Lean finds by itself: those that are a slot of the state"""
-    return [x.n for x in S.slots(s) if x.h[0] in t.VARS]
+    """the variables that Lean finds by itself: those that are a slot of the state, but not a frame slot"""
+    v = S.slots(s if s.mem.h != ('ov',) else s._replace(mem=s.w))
+    return [x.n for x in v if x.h[0] in t.VARS]
 
 
 def facts(F):
@@ -74,10 +75,12 @@ def script(p, cuts, pairs):
         return '(.%s %d %s)' % (k, p[1], script(p[2], cuts, pairs))
     if k in ('sa', 'sb'):
         return '(.%s %s %s)' % (k, script(p[1], cuts, pairs), script(p[2], cuts, pairs))
-    if k in ('fin', 'abs'):
+    if k in ('fin', 'abs', 'tr', 'nr'):
         return '.' + k
     if k == 'eq':
         return '(.eq %s %s %s)' % (tm(p[1]), tm(p[2]), script(p[3], cuts, pairs))
+    if k == 'tv':
+        return '(.tv %s %s)' % (tm(p[1]), script(p[2], cuts, pairs))
     if k == 'cs':
         return '(.cs %s %s %s)' % (tm(p[1]), script(p[2], cuts, pairs), script(p[3], cuts, pairs))
     if k == 'call':
@@ -95,6 +98,91 @@ def value(x):
 
 def symbol(label):
     return '[%s]' % ', '.join(map(str, label.encode()))
+
+
+def access(q):
+    return '⟨%s, %s, %d, %d⟩' % (tm(q.kids[0]), tm(q.kids[1]), q.n, q.kids[2].n)
+
+
+def frame_theorem(P, cuts, A, B, name, label):
+    """Lean text for a pair of class S3 or S4; `A` is the build with the frame"""
+    f, g = P.root
+    ca, cb = Code(P.A, A + '.module'), Code(P.B, B + '.module')
+    ps, rs = P.A.ftype(f)
+    any_ = P.mode == 'any'
+    if any_ is False and None in P.ea + P.eb and P.mode == 'init':
+        return None
+    ia, ib = (tuple(S.constant(T, i) for T, _, i in M.m.globals) for M in (P.A, P.B))
+    ea, eb = (P.ga, P.gb) if any_ else (ia, ib)
+    if None in ea + eb:
+        return None
+    sp = P.sp if any_ or P.sp.h[0] == 'con' else ia[P.spi]
+    split = [([x for x in c.facts if x[0].h != ('sep',)], [q for q, _ in c.facts if q.h == ('sep',)]) for c in cuts]
+    out = ['namespace ' + name, 'def cert : FCert where',
+           '  base := { A := %s.module, B := %s.module, priv := %s, ga := %s, gb := %s, min := %d, pairs := [], cuts := [] }' %
+           (A, B, str(P.priv).lower(), tms(P.ga), tms(P.gb), P.min),
+           '  ea := ' + tms(ea), '  eb := ' + tms(eb), '  sp := ' + tm(sp), '  spi := %d' % P.spi, '  K := %d' % P.K,
+           '  lay := [%s]' % ', '.join('(.%s, %d)' % (o, P.K - d) for o, d in P.lay), '  dbg := %s' % str(P.dbg).lower(),
+           '  f := %d' % f, '  g := %d' % g, '  script := ' + script(P.pairs[f, g], P.cuts, {}),
+           '  cuts := [%s]' % ',\n    '.join('(⟨%s,\n     %s,\n     %s,\n     [%s]⟩,\n     %s)' % (
+               ca.state(c.a), cb.state(c.b), facts(F), ', '.join(map(access, Q)), script(c.script, P.cuts, {}))
+               for c, (F, Q) in zip(cuts, split)),
+           'theorem ok : cert.ok = true := krfl%']
+    out.append(decoded(A, B, f, g, label))
+    own = ' (own : host.indirect = none)' if P.priv else ''
+    hp = '(fun _ => own)' if P.priv else '(fun h => absurd h (by decide))'
+    ty = '⟨%s, %s⟩' % (types(ps), types(rs))
+    left, right = ('invoke host %s %s.module %d args %%s' % x for x in (('l', A, f), ('r', B, g)))
+    runs = '(left : %s ≠ .oof) (right : %s ≠ .oof)' % (left, right)
+    trap = '(∀ vs st, %s ≠ .ok vs st) ∨\n      ' % left if P.dbg else ''
+    if any_ and P.K:
+        a = ('st',) * 2
+        out.append("""theorem agree {σ : Type} (host : Host σ) (l r : Nat) (args : List Value) (st : Store σ)%s
+    (typed : args.map tyOf = %s) (globals : st.globals.map tyOf = %s)
+    (sp : BitVec 32) (pointer : st.globals[%d]? = some (.i32 sp)) (room : %d ≤ sp.toNat) (inside : sp.toNat ≤ st.mem.size)
+    (separate : Apart %s.module host %d args st (sp.toNat - %d) sp.toNat)
+    %s :
+    %sSameOutside %d (sp.toNat - %d) sp.toNat (%s) (%s) :=
+  FCert.%s cert host %s ok %s%s rfl rfl rfl rfl rfl (ft := %s) krfl%% args typed st globals sp pointer room inside separate l r left right""" %
+                   (own, types(ps), types(P.A.gts), P.spi, P.K, B, g, P.K, runs % a, trap and trap % 'st', P.spi, P.K, left % 'st', right % 'st',
+                    'checked' if P.dbg else 'outside', types(P.A.gts), '' if P.dbg else 'rfl ', hp, ty))
+    elif any_:
+        out.append("""theorem agree {σ : Type} (host : Host σ) (l r : Nat) (args : List Value) (st : Store σ)%s
+    (typed : args.map tyOf = %s) (globals : st.globals.map tyOf = %s)
+    %s :
+    %s%s = %s :=
+  FCert.unless_trap cert host %s ok %s rfl rfl rfl rfl rfl rfl (by decide) (ft := %s) krfl%% args typed st globals l r left right""" %
+                   (own, types(ps), types(P.A.gts), runs % ('st', 'st'), trap % 'st', left % 'st', right % 'st', types(P.A.gts), hp, ty))
+    else:
+        sa, sb = ('⟨mem, [%s], w⟩' % ', '.join(map(value, x)) for x in (ia, ib))
+        hi = sp.n
+        frame = '\n    (separate : Apart %s.module host %d args %s %d %d)' % (B, g, sb, hi - P.K, hi) if P.K else ''
+        rho = {}
+        for tmpl, c in ((P.ga, ia), (P.gb, ib)):
+            for v, x in zip(tmpl, c):
+                if v.h[0] == 'var':
+                    rho[v.n] = x
+        out.append("""theorem agree {σ : Type} (host : Host σ) (l r : Nat) (args : List Value) (mem : Mem) (w : World σ)%s
+    (typed : args.map tyOf = %s) (size : %d ≤ mem.size)%s
+    %s :
+    %sFRel cert.base (itp cert.base host) %d %d %d (%s) (%s) :=
+  %s (FCert.finished cert host %d ok %s (ft := %s) krfl%% args typed %s %s rfl rfl (fun _ => .l []) rfl rfl
+    size rfl (by decide) (Nat.le_trans (by decide) size) %s l r left right)""" %
+                   (own, types(ps), max(P.min, hi), frame, runs % (sa, sb), trap and trap % sa, P.spi, hi - P.K, hi, left % sa, right % sb,
+                    'FCert.or_fails cert host' if P.dbg else 'FCert.sure cert host rfl', hi, hp, ty, sa, sb,
+                    'separate' if P.K else '(Apart.empty _ _ _ _ _ (Nat.le_refl _))'))
+        if P.min < hi:
+            return None
+    out.append('#print axioms agree\n#print axioms decoded\nend ' + name)
+    return '\n'.join(out)
+
+
+def decoded(A, B, f, g, label):
+    e = symbol(label)
+    dec = ('decode {a}.bytes = some {a}.module ∧ decode {b}.bytes = some {b}.module ∧\n'
+           '    {a}.module.exports.filter (fun e => e.name == {e}) = [⟨{e}, 0, {f}⟩] ∧\n'
+           '    {b}.module.exports.filter (fun e => e.name == {e}) = [⟨{e}, 0, {g}⟩]').format(a=A, b=B, e=e, f=f, g=g)
+    return 'theorem decoded : %s :=\n  ⟨%s⟩' % (dec, '%s.decode_eq, %s.decode_eq, krfl%%, krfl%%' % (A, B))
 
 
 def theorem(P, order, cuts, A, B, name, label):
@@ -115,12 +203,7 @@ def theorem(P, order, cuts, A, B, name, label):
            '  cuts := [%s]' % ',\n    '.join('(⟨%s,\n     %s,\n     %s⟩,\n     %s)' % (ca.state(c.a), cb.state(c.b), facts(c.facts),
                                                                                script(c.script, cutd, ix)) for c in cuts),
            'theorem ok : cert.ok = true := krfl%']
-    e = symbol(label)
-    dec = ('decode {a}.bytes = some {a}.module ∧ decode {b}.bytes = some {b}.module ∧\n'
-           '    {a}.module.exports.filter (fun e => e.name == {e}) = [⟨{e}, 0, {f}⟩] ∧\n'
-           '    {b}.module.exports.filter (fun e => e.name == {e}) = [⟨{e}, 0, {g}⟩]').format(a=A, b=B, e=e, f=f, g=g)
-    dpf = '%s.decode_eq, %s.decode_eq, krfl%%, krfl%%' % (A, B)
-    out.append('theorem decoded : %s :=\n  ⟨%s⟩' % (dec, dpf))
+    out.append(decoded(A, B, f, g, label))
     priv = ' (own : host.indirect = none)' if P.priv else ''
     hp = '(fun _ => own)' if P.priv else '(fun h => absurd h (by decide))'
     ty = '⟨%s, %s⟩' % (types(ps), types(rs))

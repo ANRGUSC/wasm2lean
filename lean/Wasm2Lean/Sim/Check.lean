@@ -91,8 +91,43 @@ def only (F : Facts) (w : Width) (t : Tm) : Facts → Option Bool
     | none => only F w t G
   | _ :: G => only F w t G
 
+/-- what the facts say about a 0/1 term, without the rules below -/
+def known1 (F : Facts) (t : Tm) : Option Bool :=
+  match num .w32 t with
+  | some n => some (!Nat.beq (n % 2 ^ 32) 0)
+  | none => match t with
+    | .node .not _ a _ _ => (look F a).map (!·)
+    | t => look F t
+
+/-- `a = b`, tested as a difference in either direction -/
+def eqK (F : Facts) (w : Width) (a b : Tm) : Option Bool :=
+  match known1 F (mkEqz w (mkSub w a b)) with
+  | some r => some r
+  | none => known1 F (mkEqz w (mkSub w b a))
+
+/-- `y ≠ b` is known: is `y < b`, because `y - k < b` and none of the values between is `b`? -/
+def upTo (F : Facts) (w : Width) (op : IRelOp) (b : Tm) : Nat → Tm → Bool
+  | 0, _ => false
+  | n+1, y =>
+    let y' := mkSub w y (cst w 1)
+    decide (known1 F (mkLt w op y' b) = some true) || (decide (eqK F w y' b = some false) && upTo F w op b n y')
+
+/-- is `a < y` false, because `a < y - k` is false and none of the values between is `a`? -/
+def downTo (F : Facts) (w : Width) (op : IRelOp) (a : Tm) : Nat → Tm → Bool
+  | 0, _ => false
+  | n+1, y =>
+    let y' := mkSub w y (cst w 1)
+    decide (eqK F w a y' = some false) && (decide (known1 F (mkLt w op a y') = some false) || downTo F w op a n y')
+
+/-- an order test from tests for equality along a counter -/
+def chain (F : Facts) (w : Width) (op : IRelOp) (a b : Tm) : Option Bool :=
+  match eqK F w a b with
+  | some true => some false
+  | r => bif decide (r = some false) && upTo F w op b 16 a then some true
+    else bif downTo F w op a 16 b then some false else none
+
 /-- comparisons with small constants, by cases -/
-def extra (F : Facts) (t : Tm) : Option Bool :=
+def extra0 (F : Facts) (t : Tm) : Option Bool :=
   match t with
   | .node (.rel w .ltU) _ a k _ =>
     match num w k with
@@ -100,6 +135,14 @@ def extra (F : Facts) (t : Tm) : Option Bool :=
     | none => none
   | .node (.rel w .eq) _ _ c _ => bif decide (num w c = some 0) then only F w t F else none
   | _ => none
+
+def extra (F : Facts) (t : Tm) : Option Bool :=
+  match extra0 F t with
+  | some r => some r
+  | none => match t with
+    | .node (.rel w .ltU) _ a b _ => chain F w .ltU a b
+    | .node (.rel w .ltS) _ a b _ => chain F w .ltS a b
+    | _ => none
 
 def look2 (F : Facts) (t : Tm) : Option Bool :=
   match look F t with
@@ -351,9 +394,129 @@ theorem only_sound {F : Facts} {w : Width} {t : Tm} (hF : Holds I ρ F) : ∀ {G
       cases e
       exact ih h
 
-theorem extra_sound {F : Facts} {t : Tm} {r : Bool} (hF : Holds I ρ F) (h : extra F t = some r) :
+theorem known1_sound {F : Facts} {t : Tm} {r : Bool} (hF : Holds I ρ F) (h : known1 F t = some r) :
     (eval I ρ t).tb = r := by
-  unfold extra at h
+  unfold known1 at h
+  split at h
+  · rename_i n hn
+    cases h
+    rw [num_sound I ρ hn]
+    show (!(BitVec.ofNat 32 n == 0#32)) = _
+    rfl
+  · split at h
+    · rename_i a _ _ _
+      cases hl : look F a with
+      | none => rw [hl] at h; simp at h
+      | some b =>
+        rw [hl] at h
+        simp only [Option.map_some, Option.some.injEq] at h
+        rw [not_node, tb_b, look_sound I ρ hF hl, h]
+    · exact look_sound I ρ hF h
+
+theorem eqK_sound {F : Facts} {w : Width} {a b : Tm} {r : Bool} (hF : Holds I ρ F) (h : eqK F w a b = some r) :
+    ((eval I ρ a).bv w == (eval I ρ b).bv w) = r := by
+  unfold eqK at h
+  split at h
+  · rename_i r' hr
+    cases h
+    have := known1_sound I ρ hF hr
+    rw [eval_mkEqz, tb_b, eval_mkSub, D.bv_ofBv, sub_eq_zero'] at this
+    exact this
+  · have := known1_sound I ρ hF h
+    rw [eval_mkEqz, tb_b, eval_mkSub, D.bv_ofBv, sub_eq_zero'] at this
+    rw [← this]
+    apply Bool.eq_iff_iff.mpr
+    simp only [beq_iff_eq]
+    exact eq_comm
+
+/-- the two strict orders -/
+def strict (op : IRelOp) : Prop := op = .ltU ∨ op = .ltS
+
+theorem lt_step {w : Width} {op : IRelOp} (ho : strict op) {x b : BitVec (wb w)}
+    (h : relT w op (x - BitVec.ofNat _ 1) b = true) (hn : x ≠ b) : relT w op x b = true := by
+  have hn : x.toNat ≠ b.toNat := fun e => hn (BitVec.eq_of_toNat_eq e)
+  have h1 := x.isLt
+  have h2 := b.isLt
+  rcases ho with ho | ho <;> subst ho <;> cases w <;>
+    simp only [relT, I32.rel, I64.rel, BitVec.ult, BitVec.slt, BitVec.toInt_eq_toNat_cond, BitVec.toNat_sub, wb,
+      BitVec.toNat_ofNat, decide_eq_true_eq] at h h1 h2 ⊢ <;>
+    first
+      | omega
+      | (split at h <;> split at h <;> split <;> split <;> omega)
+
+theorem ge_step {w : Width} {op : IRelOp} (ho : strict op) {a y : BitVec (wb w)}
+    (h : relT w op a (y - BitVec.ofNat _ 1) = false) (hn : a ≠ y - BitVec.ofNat _ 1) : relT w op a y = false := by
+  have hn : a.toNat ≠ (y - BitVec.ofNat _ 1).toNat := fun e => hn (BitVec.eq_of_toNat_eq e)
+  have h1 := a.isLt
+  have h2 := y.isLt
+  rcases ho with ho | ho <;> subst ho <;> cases w <;>
+    simp only [relT, I32.rel, I64.rel, BitVec.ult, BitVec.slt, BitVec.toInt_eq_toNat_cond, BitVec.toNat_sub, wb,
+      BitVec.toNat_ofNat, decide_eq_false_iff_not] at h h1 h2 hn ⊢ <;>
+    first
+      | omega
+      | (split at h <;> split at h <;> split <;> split <;> omega)
+
+theorem upTo_sound {F : Facts} {w : Width} {op : IRelOp} {b : Tm} (hF : Holds I ρ F) (ho : strict op) :
+    ∀ {n : Nat} {y : Tm}, upTo F w op b n y = true → (eval I ρ y).bv w ≠ (eval I ρ b).bv w →
+      relT w op ((eval I ρ y).bv w) ((eval I ρ b).bv w) = true
+  | 0, _, h, _ => by simp [upTo] at h
+  | n+1, y, h, hn => by
+    have e : (eval I ρ (mkSub w y (cst w 1))).bv w = (eval I ρ y).bv w - BitVec.ofNat _ 1 := by
+      rw [eval_mkSub, D.bv_ofBv, eval_cst, D.bv_ofBv]
+    simp only [upTo, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
+    apply lt_step ho _ hn
+    rw [← e]
+    rcases h with h | ⟨h1, h2⟩
+    · have := known1_sound I ρ hF h
+      rw [eval_mkLt, tb_b] at this; exact this
+    · exact upTo_sound hF ho h2 (beq_eq_false_iff_ne.mp (eqK_sound I ρ hF h1))
+
+theorem downTo_sound {F : Facts} {w : Width} {op : IRelOp} {a : Tm} (hF : Holds I ρ F) (ho : strict op) :
+    ∀ {n : Nat} {y : Tm}, downTo F w op a n y = true → relT w op ((eval I ρ a).bv w) ((eval I ρ y).bv w) = false
+  | 0, _, h => by simp [downTo] at h
+  | n+1, y, h => by
+    have e : (eval I ρ (mkSub w y (cst w 1))).bv w = (eval I ρ y).bv w - BitVec.ofNat _ 1 := by
+      rw [eval_mkSub, D.bv_ofBv, eval_cst, D.bv_ofBv]
+    simp only [downTo, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
+    have h1 := beq_eq_false_iff_ne.mp (eqK_sound I ρ hF h.1)
+    rw [e] at h1
+    apply ge_step ho _ h1
+    rw [← e]
+    rcases h.2 with h | h
+    · have := known1_sound I ρ hF h
+      rw [eval_mkLt, tb_b] at this; exact this
+    · exact downTo_sound hF ho h
+
+theorem chain_sound {F : Facts} {w : Width} {op : IRelOp} {a b : Tm} {r : Bool} (hF : Holds I ρ F) (ho : strict op)
+    (h : chain F w op a b = some r) : relT w op ((eval I ρ a).bv w) ((eval I ρ b).bv w) = r := by
+  unfold chain at h
+  split at h
+  · rename_i he
+    cases h
+    have := eq_of_beq (eqK_sound I ρ hF he)
+    rw [this]
+    rcases ho with ho | ho <;> subst ho <;> cases w <;> simp [relT, I32.rel, I64.rel, BitVec.ult, BitVec.slt]
+  · revert h
+    cases h1 : (decide (eqK F w a b = some false) && upTo F w op b 16 a) with
+    | true =>
+      intro h
+      simp only [Bool.cond_true, Option.some.injEq] at h
+      subst h
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at h1
+      exact upTo_sound I ρ hF ho h1.2 (beq_eq_false_iff_ne.mp (eqK_sound I ρ hF h1.1))
+    | false =>
+      simp only [Bool.cond_false]
+      cases h2 : downTo F w op a 16 b with
+      | false => intro h; simp at h
+      | true =>
+        intro h
+        simp only [Bool.cond_true, Option.some.injEq] at h
+        subst h
+        exact downTo_sound I ρ hF ho h2
+
+theorem extra0_sound {F : Facts} {t : Tm} {r : Bool} (hF : Holds I ρ F) (h : extra0 F t = some r) :
+    (eval I ρ t).tb = r := by
+  unfold extra0 at h
   split at h
   · rename_i w n a k z
     split at h
@@ -377,6 +540,20 @@ theorem extra_sound {F : Facts} {t : Tm} {r : Bool} (hF : Holds I ρ F) (h : ext
     | true => intro h; exact only_sound I ρ hF hF h
     | false => intro h; simp at h
   · contradiction
+
+theorem extra_sound {F : Facts} {t : Tm} {r : Bool} (hF : Holds I ρ F) (h : extra F t = some r) :
+    (eval I ρ t).tb = r := by
+  unfold extra at h
+  split at h
+  · rename_i r' hr
+    cases h
+    exact extra0_sound I ρ hF hr
+  · split at h
+    · simp only [eval, evalNode, tb_b]
+      exact chain_sound I ρ hF (Or.inl rfl) h
+    · simp only [eval, evalNode, tb_b]
+      exact chain_sound I ρ hF (Or.inr rfl) h
+    · contradiction
 
 theorem look2_sound {F : Facts} {t : Tm} {r : Bool} (hF : Holds I ρ F) (h : look2 F t = some r) :
     (eval I ρ t).tb = r := by
@@ -424,7 +601,7 @@ theorem asm_sound {F : Facts} {t : Tm} {b : Bool} (hF : Holds I ρ F) (h : (eval
 
 /-- are these two values the same, by the facts? -/
 def same (F : Facts) (x y : Tm) : Bool :=
-  let go := fun w => decide (known F (mkEq w x y) = some true) ||
+  let go := fun w => decide (known F (mkEq w x y) = some true) || decide (eqK F w x y = some true) ||
     match hiPos w x y with
     | some a => F.any fun p => match p with
       | (.node (.rel w' .ltS) _ a' c _, false) =>
@@ -458,7 +635,7 @@ theorem nonneg {w : Width} {a c : BitVec (wb w)} (h : relT w .ltS a c = false) (
 
 theorem same_sound {F : Facts} {x y : Tm} (hF : Holds I ρ F) (h : same F x y = true) : eval I ρ x = eval I ρ y := by
   have key : ∀ w : Width, ty x = some (wty w) → ty y = some (wty w) →
-      (decide (known F (mkEq w x y) = some true) ||
+      (decide (known F (mkEq w x y) = some true) || decide (eqK F w x y = some true) ||
         match hiPos w x y with
         | some a => F.any fun p => match p with
           | (.node (.rel w' .ltS) _ a' c _, false) =>
@@ -471,10 +648,11 @@ theorem same_sound {F : Facts} {x y : Tm} (hF : Holds I ρ F) (h : same F x y = 
     rw [eval_int I ρ w x hx, eval_int I ρ w y hy]
     congr 1
     simp only [Bool.or_eq_true, decide_eq_true_eq] at h
-    rcases h with h | h
+    rcases h with (h | h) | h
     · have := known_sound I ρ hF h
       rw [eval_mkEq, tb_b] at this
       exact eq_of_beq this
+    · exact eq_of_beq (eqK_sound I ρ hF h)
     · split at h
       · rename_i a ha
         obtain ⟨p, hp, h⟩ := List.any_eq_true.mp h

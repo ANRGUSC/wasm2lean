@@ -14,9 +14,11 @@ on which they differ their files may differ as well, so the programs are read li
 
   common     the calls before the first one on which Node and wasmtime differ: here the
              model has to give the answer they both give
-  wasmtime   programs on which the model agrees with wasmtime on every call and every file
+  wasmtime   the calls before the first one on which the model and wasmtime differ; they may
+             only differ at a path that ends with a slash, where wasmtime does not do what
+             Linux does (it removes no directory `d/`, but finds a file under `a/`)
 
-The exit status is 1 when the model misses one common call.
+The exit status is 1 when the model misses a common call, or differs from wasmtime elsewhere.
 """
 import argparse, json, os, random, subprocess, sys, tempfile, time
 from collections import Counter
@@ -208,7 +210,9 @@ def main():
     verb = lambda x: ' '.join(x['what'].split()[:1])
     for r in misses[:a.show]:
         print('MISS seed %d call %d: %s\n     %s\n     before: %s' % (r['seed'], r['miss']['call'], r['miss']['what'], r['miss']['answers'], r['miss'].get('before')))
-    for r in [x for x in others if x not in misses][:a.show]:
+    slash = lambda r: any(w.endswith('/') for w in r['other']['what'].split())
+    elsewhere = [r for r in others if not slash(r)]
+    for r in elsewhere[:a.show]:
         print('differs from wasmtime: seed %d call %d: %s\n     wasmtime %s   model %s\n     before: %s' % (
             r['seed'], r['other']['call'], r['other']['what'], r['other']['wasmtime'], r['other']['model'], r['other']['before']))
     print('first call on which Node and wasmtime differ, by kind: ' + ', '.join(
@@ -220,15 +224,16 @@ def main():
     print('first call on which the model differs from wasmtime:')
     for (what, w, m), k in Counter((r['other']['what'], str(r['other']['wasmtime'])[:40], str(r['other']['model'])[:40]) for r in others).most_common(40):
         print('  %4d  %-44s wasmtime %s, model %s' % (k, what, w, m))
-    print('programs %d  calls %d  common calls %d  missed by the model %d  programs that agree with wasmtime throughout %d   (%.0fs)' % (
-        len(rows), len(rows) * a.calls, sum(r['common'] for r in rows), len(misses), len(rows) - len(others), time.time() - t0))
+    print('programs %d  calls %d  common calls %d  missed by the model %d  programs that agree with wasmtime throughout %d, differ at a final slash %d, elsewhere %d   (%.0fs)' % (
+        len(rows), len(rows) * a.calls, sum(r['common'] for r in rows), len(misses), len(rows) - len(others),
+        len(others) - len(elsewhere), len(elsewhere), time.time() - t0))
     if a.name:
         out = os.path.join(ROOT, 'results', a.name)
         os.makedirs(out, exist_ok=True)
         rev = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=os.path.dirname(ROOT), capture_output=True, text=True).stdout.strip()
         json.dump({'run': a.name, 'commit': rev, 'programs': len(rows), 'calls': a.calls, 'seed': a.seed, 'rows': rows},
                   open(os.path.join(out, 'wasi_fuzz.json'), 'w'), indent=1)
-    sys.exit(1 if misses else 0)
+    sys.exit(1 if misses or elsewhere else 0)
 
 
 if __name__ == '__main__':

@@ -140,7 +140,8 @@ def verdict(step, rc, text):
     if step == 'wasi-divergent':
         return '3 programs, 0 disagreements with the runtime of the same kind' in text
     if step == 'wasi-fuzz':
-        return bool(re.search(r'^programs 300  calls 12000  common calls [1-9]\d{3,}  missed by the model 0 ', text, re.M))
+        return bool(re.search(r'^programs 300  calls 12000  common calls [1-9]\d{3,}  missed by the model 0  programs that agree with '
+                              r'wasmtime throughout [1-9]\d+, differ at a final slash \d+, elsewhere 0 ', text, re.M))
     if step in WASI_SUITE:
         # 72 tests; Node and wasmtime agree with each other on 59 of them
         floors = WASI_SUITE[step]

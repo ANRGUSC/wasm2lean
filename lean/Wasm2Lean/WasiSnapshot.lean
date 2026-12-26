@@ -53,7 +53,8 @@ def emit (outDir : Option String) (hs : WasiFull.State) : IO Unit := do
     for (p, i) in hs.names do
       if let some f := hs.base.files[i]? then
         IO.FS.writeBinFile (pathStr d p) (ByteArray.mk f.data.toArray)
-    for (p, t) in hs.links do
+    for (p, i) in hs.links do
+      let t := hs.targets.getD i []
       let r ← IO.Process.output { cmd := "ln", args := #["-s", "--", String.fromUTF8! (ByteArray.mk t.toArray), (pathStr d p).toString] }
       if r.exitCode != 0 then IO.eprintln s!"cannot write the symbolic link {pathStr d p}: {r.stderr}"
 

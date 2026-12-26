@@ -50,10 +50,11 @@ structure Times where
   c : Nat
   deriving DecidableEq, Repr
 
-/-- what carries times: a file by its index, a directory or a symbolic link by its name -/
+/-- what carries times: a file or a symbolic link by its index, a directory by its name -/
 inductive Node
   | file (i : Nat)
-  | path (p : Path)
+  | link (i : Nat)
+  | dir (p : Path)
   deriving DecidableEq, Repr
 
 /-- how a descriptor was opened -/
@@ -66,8 +67,10 @@ structure Mode where
 
 structure State where
   base : Wasi.State
-  /-- symbolic links: name and target -/
-  links : List (Path × List UInt8) := []
+  /-- the targets of the symbolic links made so far -/
+  targets : List (List UInt8) := []
+  /-- the names of symbolic links: name and index in `targets` -/
+  links : List (Path × Nat) := []
   /-- further names of files (hard links): name and index in `Wasi.State.files` -/
   names : List (Path × Nat) := []
   /-- the times that differ from `t0` -/
@@ -116,11 +119,11 @@ inductive At
   | dir
   /-- file `i`; `further`: the name is one of `State.names` -/
   | file (i : Nat) (further : Bool)
-  | link (target : List UInt8)
+  | link (i : Nat) (target : List UInt8)
 
 def look (s : State) (p : Path) : At :=
   match s.links.find? (fun e => e.1 == p) with
-  | some e => .link e.2
+  | some e => .link e.2 (s.targets.getD e.2 [])
   | none =>
     match s.names.find? (fun e => e.1 == p) with
     | some e => .file e.2 true
@@ -140,7 +143,7 @@ def walk (s : State) (root : Path) (follow : Bool) : Nat → Path → Path → E
     if c = [46, 46] then (if base = root then .error EPERM else walk s root follow n base.dropLast r)
     else
       match look s (base ++ [c]) with
-      | .link t =>
+      | .link _ t =>
         if r = [] ∧ follow = false then .ok (base ++ [c])
         else if t.head? = some 47 then .error EPERM
         else walk s root follow n base (splitPath t ++ r)
@@ -154,9 +157,9 @@ structure Loc where
   slash : Bool
 
 /-- The place that the `n` bytes at `path` name, in the directory of descriptor `dirfd`.
-    `follow`: a link in the last place is followed; `slashFollow`: it is when a slash
-    comes after it.  What a slash after a file means is for the caller to say (`onFile`). -/
-def locate (m : Mem) (s : State) (dirfd path n : Nat) (follow slashFollow : Bool) : Except Nat Loc :=
+    `follow` says whether a link in the last place is followed, given whether the path ends
+    with a slash.  What a slash after a file means is for the caller to say (`onFile`). -/
+def locate (m : Mem) (s : State) (dirfd path n : Nat) (follow : Bool → Bool) : Except Nat Loc :=
   match getFd s.base dirfd with
   | none => .error EBADF
   | some d =>
@@ -168,14 +171,14 @@ def locate (m : Mem) (s : State) (dirfd path n : Nat) (follow slashFollow : Bool
       else if bs.head? = some 47 then .error EPERM
       else if bs.contains 0 then .error EINVAL
       else
-        match walk s base (follow || (slash && slashFollow)) (n + 256) base (splitPath bs) with
+        match walk s base (follow slash) (n + 256) base (splitPath bs) with
         | .error e => .error e
         | .ok p => .ok ⟨p, slash⟩
     | _ => .error ENOTDIR
 
 /-- the path ends with a slash and names something that is not a directory -/
 def onFile (s : State) (l : Loc) : Bool :=
-  l.slash && match look s l.path with | .file _ _ | .link _ => true | _ => false
+  l.slash && match look s l.path with | .file _ _ | .link _ _ => true | _ => false
 
 /-- directory `d` has an entry -/
 def filled (s : State) (d : Path) : Bool :=
@@ -183,7 +186,7 @@ def filled (s : State) (d : Path) : Bool :=
 
 /-- the directory that holds the name `p` has changed -/
 def touchParent (s : State) (p : Path) : State :=
-  touch { s with base := forgetDirSizes s.base [p.dropLast] } (.path p.dropLast)
+  touch { s with base := forgetDirSizes s.base [p.dropLast] } (.dir p.dropLast)
 
 /-- Take the name `p` of file `i` away.  The file goes on under another name if it has one;
     the last name gone, only open descriptors still reach it. -/
@@ -196,8 +199,13 @@ def dropName (s : State) (p : Path) (i : Nat) (further : Bool) : State :=
     | some e => { s with base := set (fun f => { f with path := e.1 }), names := s.names.filter fun x => !(x.1 == e.1) }
     | none => { s with base := set (fun f => { f with live := false }) }
 
-def dropLink (s : State) (p : Path) : State :=
-  dropTimes { s with links := s.links.filter fun e => !(e.1 == p) } (.path p)
+def dropLink (s : State) (p : Path) : State := { s with links := s.links.filter fun e => !(e.1 == p) }
+
+/-- take away the name `p` of whatever `x` says it stands for, unless that is a directory -/
+def dropAt (s : State) (p : Path) : At → State
+  | .file i further => dropName s p i further
+  | .link _ _ => dropLink s p
+  | _ => s
 
 /-! ### file status -/
 
@@ -216,7 +224,10 @@ def statFile (s : State) (i : Nat) : Stat :=
   let f := s.base.files.getD i ⟨[], [], false⟩
   ⟨4, fileInode i, (if f.live then 1 else 0) + (s.names.filter fun e => e.2 == i).length, f.data.length, timesOf s (.file i)⟩
 
-def statDir (s : State) (p : Path) : Stat := ⟨3, 0, 1, dirSize s.base p, timesOf s (.path p)⟩
+def statDir (s : State) (p : Path) : Stat := ⟨3, 0, 1, dirSize s.base p, timesOf s (.dir p)⟩
+
+/-- the inode of a symbolic link; files count from 1 (`Wasi.fileInode`) -/
+def linkInode (i : Nat) : Nat := 2 ^ 32 + i
 
 def fdStat (s : State) (fd : Nat) : Except Nat (Stat × State) :=
   match getFd s.base fd with
@@ -229,7 +240,7 @@ def fdStat (s : State) (fd : Nat) : Except Nat (Stat × State) :=
 
 /-- `path_filestat_get`; bit 0 of `flags`: follow a link in the last place -/
 def pathStat (m : Mem) (s : State) (dirfd flags path n : Nat) : Except Nat (Stat × State) :=
-  match locate m s dirfd path n (flags.testBit 0) true with
+  match locate m s dirfd path n (flags.testBit 0 || ·) with
   | .error e => .error e
   | .ok l =>
     if onFile s l then .error ENOTDIR else
@@ -237,7 +248,7 @@ def pathStat (m : Mem) (s : State) (dirfd flags path n : Nat) : Except Nat (Stat
     | .none => .error ENOENT
     | .dir => .ok (statDir s l.path, s)
     | .file i _ => .ok (statFile s i, s)
-    | .link t => .ok (⟨7, 0, 1, t.length, timesOf s (.path l.path)⟩, s)
+    | .link i t => .ok (⟨7, linkInode i, (s.links.filter fun e => e.2 == i).length, t.length, timesOf s (.link i)⟩, s)
 
 /-- the sum of the bits `bs` -/
 def bits (bs : List Nat) : Nat := (bs.map fun b => 2 ^ b).sum
@@ -289,13 +300,13 @@ def openAt (m : Mem) (s : State) (dirfd flags path n oflags rights fdflags : Nat
     let r := allocFd s.base d
     .ok (r.1, setMode { s with base := r.2 } r.1 md)
   if wantDir && (creat || excl || trunc) then .error EINVAL else
-  match locate m s dirfd path n (flags.testBit 0 && !(creat && excl)) true with
+  match locate m s dirfd path n (fun slash => !(creat && (slash || excl)) && (flags.testBit 0 || slash)) with
   | .error e => .error e
   | .ok l =>
     if creat && l.slash then .error EISDIR
     else if onFile s l then .error ENOTDIR else
     match look s l.path with
-    | .link _ => .error (if creat && excl then EEXIST else if wantDir then ENOTDIR else ELOOP)
+    | .link _ _ => .error (if creat && excl then EEXIST else ELOOP)
     | .dir =>
       if creat && excl then .error EEXIST
       else if md.write then .error EISDIR
@@ -316,17 +327,17 @@ def openAt (m : Mem) (s : State) (dirfd flags path n oflags rights fdflags : Nat
         enter (touchParent s1 l.path) ⟨.file i, 0, app, false⟩
 
 def mkdirAt (m : Mem) (s : State) (dirfd path n : Nat) : Except Nat State :=
-  match locate m s dirfd path n false false with
+  match locate m s dirfd path n (fun _ => false) with
   | .error e => .error e
   | .ok l =>
     match look s l.path with
     | .none =>
       let b := forgetDirSizes { s.base with dirs := s.base.dirs ++ [l.path] } [l.path]
-      .ok (touchParent (born { s with base := b } (.path l.path)) l.path)
+      .ok (touchParent (born { s with base := b } (.dir l.path)) l.path)
     | _ => .error EEXIST
 
 def rmdirAt (m : Mem) (s : State) (dirfd path n : Nat) : Except Nat State :=
-  match locate m s dirfd path n false false with
+  match locate m s dirfd path n (fun _ => false) with
   | .error e => .error e
   | .ok l =>
     match look s l.path with
@@ -336,26 +347,25 @@ def rmdirAt (m : Mem) (s : State) (dirfd path n : Nat) : Except Nat State :=
       else if filled s l.path then .error ENOTEMPTY
       else
         let b := forgetDirSizes { s.base with dirs := s.base.dirs.filter fun d => !(d == l.path) } [l.path]
-        .ok (touchParent (dropTimes { s with base := b } (.path l.path)) l.path)
+        .ok (touchParent (dropTimes { s with base := b } (.dir l.path)) l.path)
     | _ => .error ENOTDIR
 
 def unlinkAt (m : Mem) (s : State) (dirfd path n : Nat) : Except Nat State :=
-  match locate m s dirfd path n false false with
+  match locate m s dirfd path n (fun _ => false) with
   | .error e => .error e
   | .ok l =>
     if onFile s l then .error ENOTDIR else
     match look s l.path with
     | .none => .error ENOENT
     | .dir => .error EISDIR
-    | .link _ => .ok (touchParent (dropLink s l.path) l.path)
-    | .file i further => .ok (touchParent (dropName s l.path i further) l.path)
+    | x => .ok (touchParent (dropAt s l.path x) l.path)
 
 /-- everything named below `old` is named below `new` -/
 def moveDir (s : State) (old new : Path) : State :=
   { s with base := moveTree s.base old new
            links := s.links.map fun e => (rebase old new e.1, e.2)
            names := s.names.map fun e => (rebase old new e.1, e.2)
-           times := s.times.map fun e => (match e.1 with | .path p => .path (rebase old new p) | n => n, e.2) }
+           times := s.times.map fun e => (match e.1 with | .dir p => .dir (rebase old new p) | n => n, e.2) }
 
 /-- `path_rename` of the place `p` to the place `q` -/
 def rename (s : State) (p q : Path) : Except Nat State :=
@@ -370,31 +380,25 @@ def rename (s : State) (p q : Path) : Except Nat State :=
       | .none => done (moveDir s p q)
       | .dir =>
         if filled s q then .error ENOTEMPTY
-        else done (moveDir (dropTimes { s with base := { s.base with dirs := s.base.dirs.filter fun d => !(d == q) } } (.path q)) p q)
+        else done (moveDir (dropTimes { s with base := { s.base with dirs := s.base.dirs.filter fun d => !(d == q) } } (.dir q)) p q)
       | _ => .error ENOTDIR
   | _, .dir => .error EISDIR
-  | .link t, x =>
-    if p = q then .ok s
+  | .link i _, x =>
+    let same := match x with | .link j _ => i == j | _ => false
+    if p = q ∨ same = true then .ok s
     else
-      let s1 := match x with
-        | .file j further => dropName s q j further
-        | .link _ => dropLink s q
-        | _ => s
-      done { s1 with links := (q, t) :: s1.links.filter fun e => !(e.1 == p)
-                     times := s1.times.map fun e => (if e.1 == .path p then .path q else e.1, e.2) }
+      let s1 := dropAt s q x
+      done { s1 with links := (q, i) :: s1.links.filter fun e => !(e.1 == p) }
   | .file i further, x =>
     let same := match x with | .file j _ => i == j | _ => false
     if p = q ∨ same = true then .ok s
     else
-      let s1 := match x with
-        | .file j f => dropName s q j f
-        | .link _ => dropLink s q
-        | _ => s
+      let s1 := dropAt s q x
       if further then done { s1 with names := (q, i) :: s1.names.filter fun e => !(e.1 == p) }
       else done { s1 with base := { s1.base with files := s1.base.files.set i { (s1.base.files.getD i ⟨[], [], false⟩) with path := q } } }
 
 def renameAt (m : Mem) (s : State) (ofd opath on nfd npath nn : Nat) : Except Nat State :=
-  match locate m s ofd opath on false false, locate m s nfd npath nn false false with
+  match locate m s ofd opath on (fun _ => false), locate m s nfd npath nn (fun _ => false) with
   | .error e, _ => .error e
   | _, .error e => .error e
   | .ok p, .ok q =>
@@ -408,11 +412,11 @@ def renameAt (m : Mem) (s : State) (ofd opath on nfd npath nn : Nat) : Except Na
       else if below q.path p.path then .error ENOTEMPTY
       else rename s p.path q.path
 
-/-- `path_link`: a further name for a file, or a copy of a symbolic link.  A link in the
-    last place is never followed; the flag that asks for it is refused. -/
+/-- `path_link`: a further name for a file or a symbolic link.  A link in the last place is
+    followed only when a slash comes after it; the flag that asks for more is refused. -/
 def linkAt (m : Mem) (s : State) (ofd flags opath on nfd npath nn : Nat) : Except Nat State :=
   if flags.testBit 0 then .error EINVAL else
-  match locate m s ofd opath on false false, locate m s nfd npath nn false false with
+  match locate m s ofd opath on id, locate m s nfd npath nn (fun _ => false) with
   | .error e, _ => .error e
   | _, .error e => .error e
   | .ok p, .ok q =>
@@ -420,9 +424,9 @@ def linkAt (m : Mem) (s : State) (ofd flags opath on nfd npath nn : Nat) : Excep
     match look s p.path, look s q.path with
     | .none, _ => .error ENOENT
     | .dir, .none => .error (if q.slash then ENOENT else EPERM)
-    | .link t, .none =>
+    | .link i _, .none =>
       if q.slash then .error ENOENT
-      else .ok (touchParent (setTimes { s with links := (q.path, t) :: s.links } (.path q.path) (timesOf s (.path p.path))) q.path)
+      else .ok (touchParent (setTimes { s with links := (q.path, i) :: s.links } (.link i) { timesOf s (.link i) with c := now s }) q.path)
     | .file i _, .none =>
       if q.slash then .error ENOENT
       else .ok (touchParent (setTimes { s with names := (q.path, i) :: s.names } (.file i) { timesOf s (.file i) with c := now s }) q.path)
@@ -435,23 +439,25 @@ def symlinkAt (m : Mem) (s : State) (target tn dirfd path n : Nat) : Except Nat 
   else if t.head? = some 47 then .error EPERM
   else if t.contains 0 then .error EINVAL
   else
-    match locate m s dirfd path n false false with
+    match locate m s dirfd path n (fun _ => false) with
     | .error e => .error e
     | .ok l =>
       match look s l.path with
       | .none =>
         if l.slash then .error ENOENT
-        else .ok (touchParent (born { s with links := (l.path, t) :: s.links } (.path l.path)) l.path)
+        else
+          let i := s.targets.length
+          .ok (touchParent (born { s with links := (l.path, i) :: s.links, targets := s.targets ++ [t] } (.link i)) l.path)
       | _ => .error EEXIST
 
 def readlinkAt (m : Mem) (s : State) (dirfd path n : Nat) : Except Nat (List UInt8 × State) :=
-  match locate m s dirfd path n false true with
+  match locate m s dirfd path n id with
   | .error e => .error e
   | .ok l =>
     if onFile s l then .error ENOTDIR else
     match look s l.path with
     | .none => .error ENOENT
-    | .link t => .ok (t, s)
+    | .link _ t => .ok (t, s)
     | _ => .error EINVAL
 
 /-! ### times -/
@@ -474,20 +480,21 @@ def fdSetTimes (s : State) (fd a m flags : Nat) : Except Nat State :=
   | some d =>
     match d.kind with
     | .file i => newTimes s (.file i) a m flags
-    | .dir p => newTimes s (.path p) a m flags
+    | .dir p => newTimes s (.dir p) a m flags
     | _ => .error EBADF
   | none => .error EBADF
 
 def pathSetTimes (mem : Mem) (s : State) (dirfd flags path n a m fst : Nat) : Except Nat State :=
   if bothTimes fst then .error EINVAL else
-  match locate mem s dirfd path n (flags.testBit 0) true with
+  match locate mem s dirfd path n (flags.testBit 0 || ·) with
   | .error e => .error e
   | .ok l =>
     if onFile s l then .error ENOTDIR else
     match look s l.path with
     | .none => .error ENOENT
     | .file i _ => newTimes s (.file i) a m fst
-    | _ => newTimes s (.path l.path) a m fst
+    | .link i _ => newTimes s (.link i) a m fst
+    | .dir => newTimes s (.dir l.path) a m fst
 
 /-! ### directories -/
 
@@ -496,7 +503,7 @@ def pathSetTimes (mem : Mem) (s : State) (dirfd flags path n a m fst : Nat) : Ex
 def dirList (s : State) (d : Path) : List (List UInt8 × Nat × Nat) :=
   [([46], 3, 0), ([46, 46], 3, 0)] ++ entries s.base d ++
   ((s.names.filter fun e => e.1.dropLast == d).map fun e => (e.1.getLastD [], 4, fileInode e.2)) ++
-  ((s.links.filter fun e => e.1.dropLast == d).map fun e => (e.1.getLastD [], 7, 0))
+  ((s.links.filter fun e => e.1.dropLast == d).map fun e => (e.1.getLastD [], 7, linkInode e.2))
 
 def readdir (s : State) (fd cookie : Nat) : Except Nat (List UInt8 × State) :=
   match getFd s.base fd with

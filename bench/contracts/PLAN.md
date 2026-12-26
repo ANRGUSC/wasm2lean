@@ -5,12 +5,19 @@ without help: proof first, then the search for a counterexample. The guide for u
 the test is `bench/test_contract.py`.
 
 ## What a result says
-`Dxx.fulfilled` in the generated `Proof.lean`: the bytes of the file decode to the module; the export has that function index;
-`Meetable` (`Contract/Witness.lean`): the premises can be met together, by the contract's own witness input, with an instance that
-is ready for the call and has the regions in its memory; and `Holds` (`Contract/Statement.lean`): for every intended input, host,
-ready instance and placement of the regions above `__heap_base`, the call returns from some fuel on, `post` holds, and all bytes
-outside the regions and outside the listed parts of the module's own memory are unchanged. The row is `unconditional` only if
-Lean accepts the file and the axioms are among propext, Classical.choice, Quot.sound.
+`Dxx.fulfilled` in the generated `Proof.lean` is `Fulfilled` (`Contract/Witness.lean`): the bytes of the file decode to the module, which has
+no start function; the export has that function index; `Meetable`: the premises can be met together, by the contract's own witness input,
+with an instance that is ready for the call and has the regions in its memory; and `Holds` (`Contract/Statement.lean`): for every intended input, host with
+`indirect = none`, ready instance and placement of the regions above `__heap_base`, the call returns from some fuel on, `post` holds, and all bytes
+outside the regions and outside the listed parts of the module's own memory are unchanged.
+
+`Ready` has a parameter `Assume`: the mutable globals and whether the data segments have to hold their start values. Everything not named there is an
+unknown of the run. The driver starts with nothing assumed. When the symbolic run meets an unknown start value, it adds that one and starts again (`needOf`,
+`checkNeed` in `Auto`). A needed data segment makes the row `conditional`; so does a global, unless it is a stack pointer that
+every function puts back (`restores` in `Contract/Check.lean`). The row lists the premises.
+
+The label comes from `lean/CheckContract.lean` (`Contract/Check.lean`), a second process that loads nothing of the contract's syntax. It decodes the file
+itself, compares the exact type of the theorem with the file and `contract.json`, has the kernel check every constant, and collects the axioms.
 
 `ready_exists` is stronger than the witness needs: such an instance exists for regions of any contents that fit below 2^32.
 `Ready` says nothing about a declared maximum of the memory, so the instance has as many pages as the regions need.
@@ -18,7 +25,8 @@ Lean accepts the file and the axioms are among propext, Classical.choice, Quot.s
 ## Design
 1. `build.py` compiles the shims with the flags of the cohort's kit; `run.py` measures (5 min, 6 GB, no retries; one `lean` uses up
    to two cores, so `-j 1` on a shared machine); `search.py` looks for counterexamples; `agree.py` compares model and Node on the
-   frozen samples; `results.py` writes the scorecard row.
+   frozen samples; `results.py` writes the scorecard row. Rows hold ids and kinds of failure only. What the prover said and any input that
+   breaks a contract stay in the output folder: keep that outside the repository.
 2. `Contract/Term, Ops`: terms that denote numbers, simplifying constructors with proofs. `Mem`: the module's own memory plus
    regions at unknown addresses. `Exec`: symbolic executor that mirrors `execK`. `Sound*`: `sinv_ok`, its tree describes every
    run of `invoke`.
@@ -43,21 +51,22 @@ Lean accepts the file and the axioms are among propext, Classical.choice, Quot.s
    in Lean, then a fresh Node instance and the Lean model on the same input. All three must agree.
 
 ## State
-Measured on 26 December 2026, all at 30f481b, 5 minutes and 6 GB each, one attempt. Row: `wasm-dev.json`. The proved ones and D22
-ran alone; the other open ones ran two at a time.
+Measured on 26 December 2026, all 50 at 69f617b, 5 minutes and 6 GB each, two at a time, one attempt. The time includes the separate check. Row: `wasm-dev.json`.
 
 | Label | Functions | Count |
 |---|---|---|
-| Unconditional | D02 D03 D05 D06 D08 D09 D10 D11 D17 D20 D23 D26 D27 D29 D32 D34 D36 D37 D38 D39 D40 D41 D42 D43 D44 D46 D47 D48 D49 D50 | 30 |
+| Unconditional | D03 D05 D06 D08 D09 D10 D11 D17 D20 D27 D29 D32 D36 D37 D38 D39 D41 D42 D43 D44 D47 D48 D49 D50 | 24 |
+| Conditional: the data segments must hold their start values | D02 D23 D26 D34 D40 D46 | 6 |
 | Contradicted, confirmed by Node and the Lean model | D12 D13 D14 D15 D35 | 5 |
 | Inconclusive | D01 D04 D07 D16 D18 D19 D21 D22 D24 D25 D28 D30 D31 D33 D45 | 15 |
-| Restricted, conditional, unsupported | none | 0 |
+| Restricted, unsupported | none | 0 |
 
-- Slowest proofs: D34 165 s, D32 112 s, D06 74 s, D17 73 s, D02 64 s. No proof is within 100 s of the limit.
-- D13 is refuted by the sweep that puts every number near a power of two at every place of the shortest samples (276 of 300 s).
-  The contract's own notes name this input, and the author of the sweep had read them; the sweep itself knows nothing of CBOR.
-- For the five contradicted ones only the search ran at this commit, not the proof attempt.
-- Model and Node were compared at an earlier version, 7b068c6, and not again: they agree on 9,989 of the 10,000 samples. On the other 11
+- 11 of the 24 unconditional ones have one premise, that the stack pointer has its start value: D08 D11 D20 D29 D32 D36 D41 D42 D47 D48 D49. The others have none.
+- At 30f481b, before the review of PR #31, the row said 30 unconditional. The label didn't say that some of these theorems held only for the start
+  values of the data segments. Six of the 30 are conditional now: D02 D23 D26 D34 D40 D46. Each reads its data segments. The other 24 are proved again, now for any start values except the stack pointer's.
+- Slowest proofs: D34 177 s, D32 135 s, D06 106 s, D17 79 s, D02 71 s.
+- For the 15 inconclusive ones only the proof attempt ran at this commit, not the search for a counterexample. For the five contradicted ones both ran, and no proof attempt succeeded.
+- Model and Node were compared at an earlier version, 7b068c6, and not again; the semantics have not changed since: they agree on 9,989 of the 10,000 samples. On the other 11
   (all D24) the model gave no answer, because the interpreter ran out of memory. No sample differs.
 
 ## What stops the others
@@ -86,7 +95,8 @@ ran alone; the other open ones ran two at a time.
 - The kernel may take a wrong turn on `(BitVec.ofNat 8 t).toNat = t % 256` for large `t`; use the lemma `toNat_ofNat`.
 - `simp` leaves metadata in terms, which hides `ite` from `getAppFnArgs`: `dropMD`.
 - Many cases fill the memory: `finish` puts the metavariable context back after each case. The kernel checks in the background, one
-  theorem after the other, and may lag minutes behind the driver: a run can time out with all cases done (`W2L_SYNC=1` shows its times).
+  theorem after the other, and may lag minutes behind the driver (`W2L_SYNC=1` shows its times). `prove contract` therefore sets `W2L_LATER`, which leaves
+  this to the separate check, on two threads. Don't set it for `decide +kernel`, whose failure steers the search.
 - `instantiateMVars` reduces `(?m := fun x => p) e` and puts `e` back everywhere. `nameAll` keeps its names behind `id`.
 - A `match` on some constructors costs the kernel three times as much as the recursor (`pop32`, `getR` in `Fast`).
 - `g.rewrite` and `g.generalize` compare up to computation and can hang on sums of bytes: `rwSyn`, `nameAll` compare the form only.

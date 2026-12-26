@@ -1,6 +1,7 @@
 # Preparing a Wasm2Lean 0.3 distribution
 
-The CLI is a development build. A successful package test establishes that a
+This tree has the version number 0.3.0. It is a release only at the commit that the tag
+`v0.3.0` names, and a candidate before. A successful package test establishes that a
 clean installation can check its first proof. Production approval also
 requires the reviewed end-to-end guest theorem and its independent replay.
 None of the commands below creates a tag, uploads a package or edits the version.

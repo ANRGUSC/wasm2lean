@@ -110,10 +110,19 @@ at every common fuel value. The checker is verified in Lean and the search for c
 | Loop-free exports | <!-- c8:dev:loop-free:rust -->220 / 536 | <!-- c8:dev:loop-free:rust:S3 -->61 / 536 | <!-- c8:dev:loop-free:rust:S4 -->60 / 536 |
 | Looping exports | <!-- c8:dev:looping:rust -->89 / 1,454 | <!-- c8:dev:looping:rust:S3 -->13 / 1,454 | <!-- c8:dev:looping:rust:S4 -->44 / 1,454 |
 
-No row counts twice. Of the S2 rows, <!-- c8:dev:loop-free:rust:no assumption -->215 / 536 loop-free and <!-- c8:dev:looping:rust:no assumption -->88 / 1,454
+| Old held-out split, a repeated measurement | S2 | S3 | S4 |
+|---|---:|---:|---:|
+| Loop-free exports | <!-- c8:heldout:loop-free:rust -->44 / 141 | <!-- c8:heldout:loop-free:rust:S3 -->19 / 141 | <!-- c8:heldout:loop-free:rust:S4 -->12 / 141 |
+| Looping exports | <!-- c8:heldout:looping:rust -->27 / 319 | <!-- c8:heldout:looping:rust:S3 -->15 / 319 | <!-- c8:heldout:looping:rust:S4 -->28 / 319 |
+
+| New held-out crates, seen for the first time | S2 | S3 | S4 |
+|---|---:|---:|---:|
+| Looping exports | <!-- c8:holdout8:looping:rust -->17 / 380 | <!-- c8:holdout8:looping:rust:S3 -->6 / 380 | <!-- c8:holdout8:looping:rust:S4 -->13 / 380 |
+
+No row counts twice. Of the S2 development rows, <!-- c8:dev:loop-free:rust:no assumption -->215 / 536 loop-free and <!-- c8:dev:looping:rust:no assumption -->88 / 1,454
 looping pairs need no assumption. The others assume that the memory has at least its declared size, that the globals start at
 their initial values, or that the module uses its own table. The marks, set after an untrusted prototype had run on development rows but before the Lean checker existed, and which of them
-were missed, are on the Campaign 8 page. The held-out splits have not been run with it. Most open pairs
+were missed, are on the Campaign 8 page. The marks were set for all languages together. Most open pairs
 reach the allocator or the formatting code of the standard library, or have loops that the search cannot match.
 
 ## Reproduce the checks

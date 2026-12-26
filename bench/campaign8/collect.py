@@ -2,7 +2,7 @@
 """Recount a sweep.
 
     collect.py --logs LOG... --commit SHA --run URL --out bench/evidence/campaign8-dev.json
-    collect.py --check bench/evidence/campaign8-dev.json
+    collect.py --check bench/evidence/campaign8-dev.json bench/evidence/campaign8-heldout.json bench/evidence/campaign8-holdout8.json
 
 The first form reads the `W3ROW` lines of the job logs. Both forms take the denominators from the
 frozen reports, so a missing, repeated or unknown row is an error. The second form also compares
@@ -19,7 +19,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from bench.campaign8 import cohort  # noqa: E402
 BENCH = ROOT / 'bench'
-DOCS = [ROOT / 'docs' / 'RUST_COVERAGE.md', BENCH / 'loop-frozen' / 'README.md', BENCH / 'CAMPAIGN8.md']
+DOCS = [ROOT / 'docs' / 'RUST_COVERAGE.md', BENCH / 'loop-frozen' / 'README.md', BENCH / 'CAMPAIGN8.md',
+        ROOT / 'CHANGELOG.md', ROOT / 'README.md', ROOT / 'docs' / 'EVIDENCE_0.3.md', ROOT / 'docs' / 'UNSUPPORTED.md']
 
 
 def frozen(name, kinds):
@@ -123,12 +124,16 @@ def main():
             if 'schema' in json.loads(Path(p).read_text()):
                 continue                    # another kind of evidence with a name like ours
             e = check(p)
+            if e['cohort'] in ev:
+                raise SystemExit('%s: a second file for the cohort %s' % (p, e['cohort']))
             ev[e['cohort']] = e['counts']
         n = 0
         for doc in DOCS:
             if doc.exists():
                 for cohort, name, a, b in re.findall(r'<!-- c8:(\w+):(.+?) -->([\d,]+) / ([\d,]+)', doc.read_text()):
                     n += 1
+                    if cohort not in ev:
+                        raise SystemExit('%s: no evidence was given for the cohort %s' % (doc.name, cohort))
                     if ev[cohort][name] != [int(a.replace(',', '')), int(b.replace(',', ''))]:
                         raise SystemExit('%s: %s %s is %s' % (doc.name, cohort, name, ev[cohort][name]))
         print('evidence recounted; %d numbers in the documents agree' % n)

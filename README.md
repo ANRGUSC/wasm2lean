@@ -10,7 +10,7 @@ Start with the [six-function tutorial](docs/TUTORIAL.md). It proves that a
 guarded division never traps, gives the exact trap condition for ordinary
 division, and compares two optimization levels.
 
-## Try the 0.3 development branch
+## Try version 0.3
 
 On Linux or WSL, install Python 3.9+ and [elan](https://github.com/leanprover/elan).
 Run these commands from the checkout. The first setup builds the bundled
@@ -51,8 +51,8 @@ wasm2lean prove terminates --exports program.wasm -d bounds --report bounds.json
 | Can I replay a reviewed claim? | [Pin the input, generated sources, and theorem](docs/CERTIFICATE_REPLAY.md). |
 | Can this export run out of fuel? | For eligible acyclic code, `prove terminates` certifies a call-depth bound over the decoded module. Traps and unsupported results still count as completing within the budget. |
 | Which Rust functions have an unconditional fuel bound? | The [Rust coverage report](docs/RUST_COVERAGE.md) records 3,377 of 4,071 frozen functions. It separates those proofs from conditional bounds for host-managed tables and from trap freedom. |
-| Can I compare two loops? | See the [frozen loop comparison results](bench/loop-frozen/README.md#automatic-proof-sweep). Compare the fuel assumptions, traps and final state in the exact theorem. |
-| Does a whole program implement its intended behavior? | This requires a separate theorem about the guest. The [Rust/WASI cat case study](docs/ADOPTION.md) proves this for one program: `cat` of uutils coreutils (Rust, one exact binary), run without arguments in the WASI model, writes exactly its input and returns normally, for every finite input and an explicit fuel bound. The Lean kernel and the independent checker Nanoda both accept [the whole proof](bench/evidence/campaign8-cat-whole-guest.json). |
+| Can I compare two builds with loops? | Not with `equiv`. A separate [checker, verified in Lean](bench/CAMPAIGN8.md), proves that the two builds agree **if both runs finish**. On programs it had never seen it proves equal results and memory for <!-- c8:holdout8:looping -->109 / 1,085 (10.0%) of the pairs, and <!-- c8:holdout8:looping:S3 -->26 / 1,085 more outside the stack frames, under a premise about the stack. Another <!-- c8:holdout8:looping:S4 -->13 / 1,085 leave out the runs in which the debug build does not return. Proofs that also bound the fuel exist for [a few pairs](bench/loop-frozen/README.md#automatic-proof-sweep). |
+| Does a whole program implement its intended behavior? | This requires a separate theorem about the guest. The [Rust/WASI cat case study](docs/ADOPTION.md) proves this for one program: `cat` of uutils coreutils (Rust, one exact binary), run without arguments in the WASI model, writes exactly its input and returns normally, for every finite input and an explicit fuel bound. The Lean kernel and the independent checker Nanoda both accept [the whole proof](bench/evidence/campaign8-cat-whole-guest.json). That a real runtime behaves like the WASI model is tested, not proved. No other program has such a proof. |
 
 The [release notes](CHANGELOG.md) keep apart what is proved, proved under conditions and only tested, and the
 [evidence ledger](docs/EVIDENCE_0.3.md) names the theorem or run behind each claim and who checked it.
@@ -62,7 +62,8 @@ the original 58/62 shown below. The [Campaign 7 ledger](bench/CAMPAIGN7.md)
 covers the soundness of validation, and the [Campaign 6 ledger](bench/CAMPAIGN6.md)
 covers what was added since: vector instructions, validation,
 and mutable tables. The [release checks](docs/RELEASE.md)
-separate installation evidence from the whole-guest proof required for 0.3.
+separate installation evidence from the whole-guest proof required for 0.3. The [Campaign 8 page](bench/CAMPAIGN8.md)
+has the comparison of loops.
 
 ## Campaign 2 results
 

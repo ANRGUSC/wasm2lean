@@ -567,7 +567,7 @@ class Prover:
         if c.stride is None:
             c.stride = (1, 1)
             for v, _ in self.probe(c):
-                r = ratio(c.vec, v, len(slots(c.a)), c.dead if self.eqs else None)
+                r = ratio(c.vec, v, len(slots(c.a)), c.dead if self.eqs or self.wide == 2 else None)
                 if r != (1, 1):
                     c.stride = r
                     break
@@ -620,7 +620,7 @@ class Prover:
             v = S.known(oldf, t.inst(t1, x, m1))
             if v is not None and S.known(F, t.inst(t2, x, m2)) == v:
                 nf += S.assume(x, v, ())
-        if self.eqs and self.wide:
+        if self.wide == 2 or (self.eqs and self.wide):
             for v in var.values():
                 if v.h == ('var', 'i32') and v.n not in c.loose():
                     for n in (2, 4, 8, 16, 32):
@@ -1079,7 +1079,7 @@ def reaches_indirect(M, f):
     return False
 
 
-def prove_pair(A, B, f, g, seconds=4, wide=(0, 1)):
+def prove_pair(A, B, f, g, seconds=4, wide=(0, 1, 2)):
     """a certificate, or the reason why there is none, over the three descriptions of the globals"""
     why = {}
     priv = reaches_indirect(A, f) or reaches_indirect(B, g)
@@ -1091,7 +1091,7 @@ def prove_pair(A, B, f, g, seconds=4, wide=(0, 1)):
             pairs, cuts = P.prove(f, g)
             return P, pairs, cuts, why
         except Fail as e:
-            why[mode + ('', ' wide')[z]] = str(e)
+            why[mode + ('', ' wide', ' laps')[z]] = str(e)
         except RecursionError:
-            why[mode + ('', ' wide')[z]] = 'recursion limit'
+            why[mode + ('', ' wide', ' laps')[z]] = 'recursion limit'
     return None, None, None, why

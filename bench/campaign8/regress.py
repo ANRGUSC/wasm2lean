@@ -1,11 +1,19 @@
 #!/usr/bin/env python3
 """A fast regression for the loop certificates, with negative controls.
 
-Two builds of one small loop (test at the top, test at the bottom) must be proved equal by Lean.
+Class S2: two builds of one small loop (test at the top, test at the bottom) must be proved equal by Lean.
 Five wrong builds (another value stored, operands swapped, a trap dropped, another constant, another
 loop bound) must be refused twice:
 the search must find nothing, and Lean must reject the certificate of the right build when it is
 put on the wrong one.
+
+Class S3: the same loop with its three locals in a stack frame. Refused must be: a frame address
+that escapes into the program's memory, a load through a pointer that the other build does not use,
+a slot that overlaps another one, a missing store, and the right certificate with a wrong slot map
+or a frame that is too small.
+
+Class S4: the loop with a check that calls a function which never returns. Without the class, or
+when that function does return, the pair must be refused.
 """
 import json
 from pathlib import Path
@@ -14,7 +22,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from bench.campaign8 import emit, search, step, sweep  # noqa: E402
+from bench.campaign8 import emit, frames, search, step, sweep  # noqa: E402
 from wasm2lean import check  # noqa: E402
 from wasm2lean.wasmparse import parse  # noqa: E402
 
@@ -46,11 +54,16 @@ def section(i, items):
     return bytes([i]) + leb(len(body)) + body
 
 
-def module(code):
-    """one exported function (pointer, count) -> i32 with one more local, and one page of memory"""
-    body = bytes([1, 1, I32]) + bytes(code) + b'\x0b'
-    return b'\0asm\1\0\0\0' + section(1, [bytes([0x60, 2, I32, I32, 1, I32])]) + section(3, [b'\0']) + \
-        section(5, [b'\0\1']) + section(7, [b'\1f\0\0']) + section(10, [leb(len(body)) + body])
+def module(code, other=None):
+    """one exported function (pointer, count) -> i32 with one more local, one page of memory, and a
+    stack pointer at its end; `other` is the code of a second function without arguments"""
+    def body(n, c):
+        x = (bytes([1, 1, I32]) if n else b'\0') + bytes(c) + b'\x0b'
+        return leb(len(x)) + x
+    fs = [body(1, code)] + ([] if other is None else [body(0, other)])
+    return b'\0asm\1\0\0\0' + section(1, [bytes([0x60, 2, I32, I32, 1, I32]), bytes([0x60, 0, 0])]) + \
+        section(3, [bytes([min(i, 1)]) for i in range(len(fs))]) + section(5, [b'\0\1']) + \
+        section(6, [bytes([I32, 1, *const(65536), 0x0B])]) + section(7, [b'\1f\0\0']) + section(10, fs)
 
 
 def const(n):
@@ -80,8 +93,82 @@ WRONG = {'stored value': dict(stored=1), 'swapped operands': dict(swapped=True),
          'other constant': dict(seven=8), 'other loop bound': dict(step=2)}
 
 
+def framed(escape=False, stray=False, total=4, keep=True):
+    """`top` as an unoptimised build: the pointer, the count and the sum live in the 16 bytes below
+    the stack pointer (at 12, 8 and `total`)"""
+    def at(k, *v):
+        return [GET, 2, *v, 0x36, 2, k]
+
+    def get(k):
+        return [GET, 2, 0x28, 2, k]
+    value = [GET, 2, *const(total), 0x6A] if escape else [*get(12), 0x28, 2, 0, *get(8), 0x6B]
+    return module([0x23, 0, *const(16), 0x6B, SET, 2, *at(12, GET, 0), *at(8, GET, 1), *at(total, *const(0)),
+                   0x02, VOID, 0x03, VOID, *get(8), 0x45, 0x0D, 1,
+                   *get(12), 0x28, 2, 0, *const(7), 0x46, 0x04, VOID, 0x00, 0x0B,
+                   *([*get(8), 0x28, 2, 0, 0x1A] if stray else []),
+                   *at(total, *get(total), *get(12), 0x28, 2, 0, 0x6A),
+                   *([*get(12), *value, 0x36, 2, 0] if keep else []),
+                   *at(12, *get(12), *const(4), 0x6A), *at(8, *get(8), *const(-1), 0x6A), 0x0C, 0, 0x0B, 0x0B, *get(total)])
+
+
+def checked(returns=False):
+    """`bottom` with a check: when the count is 9, call the second function, and then change the sum"""
+    return module([GET, 1, 0x04, VOID, 0x03, VOID, GET, 1, *const(9), 0x46, 0x04, VOID, 0x10, 1,
+                   GET, 2, *const(1), 0x6A, SET, 2, 0x0B, *work(),
+                   GET, 1, *const(1), 0x6B, TEE, 1, 0x0D, 0, 0x0B, 0x0B, GET, 2], [] if returns else [0x00])
+
+
+FRAMES = {'escaping address': dict(escape=True), 'load through a stray pointer': dict(stray=True),
+          'overlapping slots': dict(total=6), 'missing store': dict(keep=False)}
+
+
+def refuse(name, cert, wrong=None):
+    """Lean text: the certificate, with the modules `wrong` for others, is refused"""
+    for a, b in (wrong or {}).items():
+        if a not in cert:
+            raise SystemExit('the certificate has no ' + a)
+        cert = cert.replace(a, b)
+    return 'namespace %s\n%sexample : cert.ok = false := krfl%%\nend %s' % (name, cert, name)
+
+
+def frame_cases(mods):
+    """the right theorems of the classes S3 and S4, and the refused certificates"""
+    def cert(text):
+        return text[text.index('def cert'):text.index('theorem ok')]
+    texts, refused = [], []
+    P, _, cuts, why = frames.prove_frame(mods['framed'], mods['bottom'], 0, 0, 10)
+    if P is None or P.K != 16:
+        raise SystemExit('the build with a frame was not proved: %s' % why)
+    texts.append(emit.frame_theorem(P, cuts, 'M_framed', 'M_bottom', 'Frame', 'f'))
+    good = cert(texts[0])
+    for i, name in enumerate(FRAMES):
+        if frames.prove_frame(mods['framed%d' % i], mods['bottom'], 0, 0, 10)[0] is not None:
+            raise SystemExit('the search accepted: ' + name)
+        texts.append(refuse('Framed%d' % i, good, {'M_framed.': 'M_framed%d.' % i}))
+        refused.append(name)
+    lay = good[good.index('lay := ['):good.index(']', good.index('lay := [')) + 1]
+    for name, a, b in (('wrong slot map', lay, lay.replace(', 8)', ', 0)')), ('missing slot', lay, lay.replace('(.i32, 8), ', '')),
+                       ('frame too small', 'K := 16', 'K := 8')):
+        texts.append(refuse('Map%d' % len(refused), good, {a: b}))
+        refused.append(name)
+    P, _, cuts, why = frames.prove_frame(mods['checked'], mods['bottom'], 0, 0, 10, dbg=True)
+    if P is None or P.K:
+        raise SystemExit('the build with a check was not proved: %s' % why)
+    texts.append(emit.frame_theorem(P, cuts, 'M_checked', 'M_bottom', 'Checked', 'f'))
+    good = cert(texts[-1])
+    for name, a, b, dbg in (('check without class S4', 'dbg := true', 'dbg := false', False),
+                            ('panic function that returns', 'M_checked.', 'M_returns.', True)):
+        if frames.prove_frame(mods['returns' if dbg else 'checked'], mods['bottom'], 0, 0, 10, dbg=dbg)[0] is not None:
+            raise SystemExit('the search accepted: ' + name)
+        texts.append(refuse('Check%d' % len(refused), good, {a: b}))
+        refused.append(name)
+    return texts, refused
+
+
 def main():
     data = {'top': top(), 'bottom': bottom(), **{'wrong%d' % i: bottom(**kw) for i, kw in enumerate(WRONG.values())}}
+    data.update(framed=framed(), checked=checked(), returns=checked(True),
+                **{'framed%d' % i: framed(**kw) for i, kw in enumerate(FRAMES.values())})
     mods = {k: step.Mod(parse(v), k) for k, v in data.items()}
     P, order, cuts, why = search.prove_pair(mods['top'], mods['bottom'], 0, 0, 10)
     if P is None:
@@ -92,17 +179,18 @@ def main():
         r = search.prove_pair(mods['top'], mods['wrong%d' % i], 0, 0, 10)
         if r[0] is not None:
             raise SystemExit('the search accepted: ' + name)
-        cert = good[good.index('def cert'):good.index('theorem ok')].replace('M_bottom', 'M_wrong%d' % i)
-        texts.append('namespace Wrong%d\n%sexample : cert.ok = false := krfl%%\nend Wrong%d' % (i, cert, i))
+        texts.append(refuse('Wrong%d' % i, good[good.index('def cert'):good.index('theorem ok')], {'M_bottom': 'M_wrong%d' % i}))
+    more, refused = frame_cases(mods)
+    texts += more
     text = sweep.lean_file(data, texts)
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / 'Regress.lean'
         path.write_text(text)
         r = check.run_lean([path.name], tmp, check.LIB, timeout=600)
     axioms = sweep.audit(r['out'])
-    print(json.dumps(dict(rc=r['rc'], wall=round(r['wall'], 1), rejected=list(WRONG),
+    print(json.dumps(dict(rc=r['rc'], wall=round(r['wall'], 1), rejected=list(WRONG) + refused,
                           axioms={k: sorted(v) for k, v in axioms.items()})))
-    if r['rc'] or r['timed_out'] or set(axioms) != {'Good.agree', 'Good.decoded'} or \
+    if r['rc'] or r['timed_out'] or set(axioms) != {n + x for n in ('Good', 'Frame', 'Checked') for x in ('.agree', '.decoded')} or \
             any(not v <= check.STD_AXIOMS for v in axioms.values()):
         print(r['out'][:4000])
         raise SystemExit(1)

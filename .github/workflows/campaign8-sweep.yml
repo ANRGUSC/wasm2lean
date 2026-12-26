@@ -1,5 +1,6 @@
 # Campaign 8: look for a certificate on every pair of a cohort and have Lean check each one.
-# The cohort is named in bench/campaign8/request.json; a change of that file starts a sweep.
+# The cohort is named in bench/campaign8/request.json (dev, heldout or holdout8); a change of that
+# file starts a sweep.
 name: Campaign 8 sweep
 on:
   workflow_dispatch:
@@ -46,7 +47,13 @@ jobs:
       - name: Binaries
         run: |
           (cd tools && npm ci)
-          if [ "${{ matrix.source }}" = orig ]; then
+          if grep -q '"cohort": *"holdout8"' bench/campaign8/request.json; then
+            sudo apt-get update -q; sudo apt-get install -y -q clang-18 lld-18
+            export PATH=/usr/lib/llvm-18/bin:$PATH
+            python3 -m pip install -q ziglang==0.14.1
+            rustup toolchain install 1.97.0 --profile minimal --target wasm32-unknown-unknown
+            python3 bench/holdout8/build.py --check
+          elif [ "${{ matrix.source }}" = orig ]; then
             sudo apt-get update -q; sudo apt-get install -y -q clang-18 lld-18
             export PATH=/usr/lib/llvm-18/bin:$PATH
             python3 -m pip install -q ziglang==0.14.1

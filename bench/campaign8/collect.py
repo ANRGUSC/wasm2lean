@@ -13,26 +13,18 @@ from collections import Counter
 import json
 from pathlib import Path
 import re
+import sys
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from bench.campaign8 import cohort  # noqa: E402
 BENCH = ROOT / 'bench'
-REPORTS = {'orig': 'full-50593723134-props-%s', 'rust': 'c2-H-rust-props-%s'}
 DOCS = [ROOT / 'docs' / 'RUST_COVERAGE.md', BENCH / 'loop-frozen' / 'README.md', BENCH / 'CAMPAIGN8.md']
 
 
-def frozen(cohort, kinds):
+def frozen(name, kinds):
     """identities of the rows that a sweep must cover"""
-    out = {}
-    for source, name in REPORTS.items():
-        report = json.loads((BENCH / 'results' / (name % cohort) / 'results.json').read_text())
-        for t in report['pairs']:
-            for p in t['pairs']:
-                if p['kind'] in kinds and (source == 'rust' or p['kind'] == 'looping'):
-                    key = source, t['a'], t['b'], p['label']
-                    if key in out:
-                        raise SystemExit('repeated row in the report: %s' % (key,))
-                    out[key] = p['kind']
-    return out
+    return {(source, *r[:3]): r[3] for source in ('orig', 'rust') for r in cohort.load(source, name)[0] if r[3] in kinds}
 
 
 def build(key):
@@ -45,7 +37,10 @@ def pair_class(a, b):
 
 
 def count(rows, proved):
-    """numbers for the documents: name -> (proved, all)"""
+    """numbers for the documents: name -> (proved, all)
+
+    A plain name counts class S2 alone (in S2, `no assumption` are the rows for every starting state).
+    `S3` and `S4` count that class alone, `to S3` and `to S4` everything up to it."""
     out = {}
 
     def add(name, ok):
@@ -54,13 +49,15 @@ def count(rows, proved):
         n[1] += 1
     for key, kind in rows.items():
         source, a, b, _ = key
-        ok = key in proved
-        mode = proved.get(key, {}).get('mode', '')
-        add('%s' % kind, ok)
-        add('%s:%s' % (kind, source), ok)
-        add('%s:%s:%s' % (kind, source, pair_class(a, b)), ok)
-        add('%s:no assumption' % kind, ok and mode == 'any' and not proved[key].get('own_table'))
-        add('%s:%s:no assumption' % (kind, source), ok and mode == 'any' and not proved[key].get('own_table'))
+        r = proved.get(key, {})
+        cls, plain = r.get('cls', 'S2') if r else '', r.get('mode') == 'any' and not r.get('own_table')
+        for name in (kind, '%s:%s' % (kind, source), '%s:%s:%s' % (kind, source, pair_class(a, b))):
+            add(name, cls == 'S2')
+            for c in ('S3', 'S4'):
+                add('%s:%s' % (name, c), cls == c)
+                add('%s:to %s' % (name, c), '' < cls <= c)
+        for name in (kind, '%s:%s' % (kind, source)):
+            add('%s:no assumption' % name, cls == 'S2' and plain)
     return out
 
 
@@ -125,12 +122,12 @@ def main():
     why = Counter()
     for k, r in got.items():
         if r['status'] == 'open':
-            w = r['reason']
-            why[re.sub(r'\d+', 'N', next(iter(w.values())))] += 1
+            w = list(r['reason'].values())[-1]      # what stopped the search for the weakest class
+            why[re.sub(r'\d+', 'N', next(iter(w.values())) if isinstance(w, dict) else str(w))] += 1
     e = dict(cohort=o.cohort, kinds=kinds, commit=o.commit, runs=o.run,
              counts={k: list(v) for k, v in count(rows, proved).items()},
              rejected=sum(r['status'] == 'rejected' for r in got.values()), open=dict(why.most_common()),
-             proved=[dict(row=list(k), mode=r['mode'], own_table=r['own_table'], cuts=r['cuts'], file=r['file'])
+             proved=[dict(row=list(k), cls=r['cls'], mode=r['mode'], own_table=r['own_table'], cuts=r['cuts'], frame=r.get('frame', 0), file=r['file'])
                      for k, r in sorted(proved.items())])
     text = json.dumps(e, indent=0, ensure_ascii=False)
     Path(o.out).write_text(re.sub(r'\n(?=["\d\]}])(?!"(cohort|kinds|commit|runs|counts|rejected|open|proved)")', '', text) + '\n')

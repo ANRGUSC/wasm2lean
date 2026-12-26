@@ -23,14 +23,12 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.setrecursionlimit(20000)
-from bench.campaign8 import emit, frames, search, step  # noqa: E402
+from bench.campaign8 import cohort, emit, frames, search, step  # noqa: E402
 from wasm2lean import check  # noqa: E402
 from wasm2lean.lift import ModuleLifter  # noqa: E402
 from wasm2lean.wasmparse import parse  # noqa: E402
 
 BENCH = ROOT / 'bench'
-REPORTS = {'orig': 'full-50593723134-props-%s', 'rust': 'c2-H-rust-props-%s'}
-MANIFESTS = {'orig': 'manifest.json', 'rust': 'tracks/rust/manifest.json'}
 AXIOMS = re.compile(r"'([\w.]+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)")
 
 
@@ -41,18 +39,6 @@ def exported(m, label):
 
 def namespace(key):
     return 'M_' + re.sub(r'\W', '_', key.replace('/', '__'))
-
-
-def load(source, split):
-    report = json.loads((BENCH / 'results' / (REPORTS[source] % split) / 'results.json').read_text())
-    pins = {k: v for s in report.get('shards', []) if isinstance(s, dict) for k, v in s.get('sha256', {}).items()}
-    paths = {x['id']: BENCH / x['wasm'] for x in json.loads((BENCH / MANIFESTS[source]).read_text())['modules']
-             if x['split'] == split}
-    return report, pins, paths
-
-
-class Alarm(Exception):
-    pass
 
 
 def ring(*_):
@@ -175,7 +161,7 @@ def work(job):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--cohort', default='dev', choices=['dev', 'heldout'])
+    ap.add_argument('--cohort', default='dev', choices=cohort.COHORTS)
     ap.add_argument('--request', default='', help='a JSON file that names the cohort and the kinds of rows')
     ap.add_argument('--sources', default='orig,rust')
     ap.add_argument('--kinds', default='looping')
@@ -183,6 +169,8 @@ def main():
     ap.add_argument('--programs', default='')
     ap.add_argument('--seconds', type=float, default=6)
     ap.add_argument('--timeout', type=float, default=1500)
+    ap.add_argument('--pins', help='another pin file in place of the one of holdout8, for a test')
+    ap.add_argument('--builds', help='the binaries that go with --pins')
     ap.add_argument('--keep', default='')
     ap.add_argument('--workers', type=int, default=1, help='programs to work on at a time')
     ap.add_argument('--stride', type=int, default=1, help='take every n-th program, for a quick look')
@@ -194,13 +182,11 @@ def main():
     k, n = map(int, o.shard.split('/'))
     groups, info = collections.OrderedDict(), {}
     for source in o.sources.split(','):
-        report, pins, paths = load(source, o.cohort)
+        rows, pins, paths = cohort.load(source, o.cohort, o.pins, o.builds)
         info[source] = paths, pins
-        for t in report['pairs']:
-            for p in t['pairs']:
-                if p['kind'] in o.kinds.split(',') and (source == 'rust' or p['kind'] == 'looping'):
-                    prog = t['a'].rsplit('/', 1)[0]
-                    groups.setdefault((source, prog), []).append((t['a'], t['b'], p['label'], p['kind'], p.get('status')))
+        for r in rows:
+            if r[3] in o.kinds.split(','):
+                groups.setdefault((source, r[0].rsplit('/', 1)[0]), []).append(r)
     keys = sorted(groups, key=lambda x: (-len(groups[x]), x))[::o.stride]
     if o.programs:
         keys = [x for x in keys if x[1].split('/')[-1] in o.programs.split(',')]

@@ -63,7 +63,7 @@ theorem bigLE_get : ∀ (l : List Nat) (j b : Nat), l[j]? = some b → (∀ x �
     rw [shift_byte _ _ _ (hb x (List.mem_cons_self ..))]
     exact bigLE_get r j b (by simpa using h) fun y hy => hb y (List.mem_cons_of_mem _ hy)
 
-theorem romB_ok {σ : Type} {m : Module} {hb : Nat} {st : Store σ} (R : Ready m hb st) :
+theorem romB_ok {σ : Type} {m : Module} {hb : Nat} {A : Assume} {st : Store σ} (hA : A.dat = true) (R : Ready m hb A st) :
     ∀ (ds : List Data), (∀ d ∈ ds, d ∈ m.datas) → (ds.all fun d => d.bytes.all fun x => Nat.blt x 256) = true → ∀ a b,
       romB (ds.filterMap fun d => match d.mode with
         | .active _ (.cons (.i32Const o) .nil) => some (o.toNat, d.bytes.length, bigLE d.bytes)
@@ -71,7 +71,7 @@ theorem romB_ok {σ : Type} {m : Module} {hb : Nat} {st : Store σ} (R : Ready m
   | [], _, _, a, b, h => by simp [romB] at h
   | d :: ds, hm, hv, a, b, h => by
     simp only [List.all_cons, Bool.and_eq_true] at hv
-    have ih := romB_ok R ds (fun d hd => hm d (List.mem_cons_of_mem _ hd)) hv.2 a b
+    have ih := romB_ok hA R ds (fun d hd => hm d (List.mem_cons_of_mem _ hd)) hv.2 a b
     simp only [List.filterMap_cons] at h
     split at h
     · exact ih h
@@ -89,7 +89,7 @@ theorem romB_ok {σ : Type} {m : Module} {hb : Nat} {st : Store σ} (R : Ready m
           have h3 : a - o.toNat < d.bytes.length := by omega
           have hx : ∀ x ∈ d.bytes, x < 256 := fun x hx => Nat.le_of_ble_eq_true (List.all_eq_true.mp hv.1 x hx)
           have g := List.getElem?_eq_getElem h3
-          have := R.data d (hm d (List.mem_cons_self ..)) i o hmode _ _ g
+          have := R.data hA d (hm d (List.mem_cons_self ..)) i o hmode _ _ g
           rw [show o.toNat + (a - o.toNat) = a by omega] at this
           rw [this]
           have h : bigLE d.bytes >>> (8 * (a - o.toNat)) % 256 = b := Option.some.inj h
@@ -98,7 +98,7 @@ theorem romB_ok {σ : Type} {m : Module} {hb : Nat} {st : Store σ} (R : Ready m
       · cases hq
 
 section
-variable {σ : Type} {m : Module} {hb : Nat} {pk : List PK} {xs : List (BitVec 64)} {gs : List Rg} {L : Lay} {st : Store σ}
+variable {σ : Type} {m : Module} {hb : Nat} {pk : List PK} {xs : List (BitVec 64)} {gs : List Rg} {L : Lay} {A : Assume} {st : Store σ}
   {ps : List (BitVec 32)}
 
 theorem getN_map (gs : List Rg) (k : Nat) : getN (gs.map Rg.n) k = ((gs[k]?).map Rg.n).getD 0 := by
@@ -116,16 +116,21 @@ theorem bfun_get (gs : List Rg) (k : Nat) (g : Rg) (h : gs[k]? = some g) : bfun 
 theorem getD_l (gs : List Rg) (k : Nat) (g : Rg) (h : gs[k]? = some g) : (gs.map Rg.l).getD k [] = g.l := by
   rw [List.getD_eq_getElem?_getD, List.getElem?_map, h]; rfl
 
+/-- the number that a global holds -/
+def gnat (vs : List Value) (i : Nat) : Nat := match vs[i]? with | some (.i32 x) => x.toNat | some (.i64 x) => x.toNat | _ => 0
+/-- the unknowns of the module's own part: bytes of memory, then globals -/
+def m0of (st : Store σ) (a : Nat) : Nat := if a < 8589934592 then (st.mem.byte a).toNat else gnat st.globals (a - 8589934592)
+theorem m0of_byte {a : Nat} (h : a < 8589934592) : m0of st a = (st.mem.byte a).toNat := by unfold m0of; rw [if_pos h]
 /-- the assignment for one run -/
 def rhoOf (xs : List (BitVec 64)) (gs : List Rg) (ps : List (BitVec 32)) (st : Store σ) : Nat → Nat :=
-  rho xs gs ps fun a => (st.mem.byte a).toNat
+  rho xs gs ps (m0of st)
 
-theorem place_ok (hL : L.hb = hb) (hrom : L.rom = romOf m) (hdat : (m.datas.all fun d => d.bytes.all fun x => Nat.blt x 256) = true)
+theorem place_ok (hL : L.hb = hb) (hrom : L.rom = romA A m) (hdat : (m.datas.all fun d => d.bytes.all fun x => Nat.blt x 256) = true)
     (hlens : L.lens = gs.map Rg.n) (h8 : gs.length < 8)
-    (hfix : ∀ p ∈ L.fix, rhoF xs gs p.1 = some p.2) (R : Ready m hb st) (P : Placed hb st.mem ps (gs.map Rg.l)) :
+    (hfix : ∀ p ∈ L.fix, rhoF xs gs p.1 = some p.2) (R : Ready m hb A st) (P : Placed hb st.mem ps (gs.map Rg.l)) :
     Place (rhoOf xs gs ps st) L st.mem := by
   have len : L.lens.length = gs.length := by rw [hlens, List.length_map]
-  have bs : ∀ k, bas (rhoOf xs gs ps st) (k+1) = (ps.getD k 0).toNat := fun k => rho_p xs gs ps (fun a => (st.mem.byte a).toNat) k
+  have bs : ∀ k, bas (rhoOf xs gs ps st) (k+1) = (ps.getD k 0).toNat := fun k => rho_p xs gs ps (m0of st) k
   have gk : ∀ k, k < gs.length → ∃ g, gs[k]? = some g ∧ L.len (k+1) = g.n ∧ (gs.map Rg.l).getD k [] = g.l := fun k hk => by
     refine ⟨gs[k], List.getElem?_eq_getElem hk, ?_, getD_l _ _ _ (List.getElem?_eq_getElem hk)⟩
     show getN L.lens k = _
@@ -179,11 +184,20 @@ theorem place_ok (hL : L.hb = hb) (hrom : L.rom = romOf m) (hdat : (m.datas.all 
       cases hr : romB L.rom off with
       | some b =>
         rw [hrom] at hr
-        exact (romB_ok R m.datas (fun d h => h) hdat off b hr).symm
+        have hA : A.dat = true := by
+          cases h : A.dat with
+          | true => rfl
+          | false => simp [romA, h, romB] at hr
+        simp only [romA, hA, Bool.cond_true] at hr
+        exact (romB_ok hA R m.datas (fun d h => h) hdat off b hr).symm
       | none =>
         simp only [T.ev]
         show rho _ _ _ _ (bvar 0 off) % 2 ^ 8 = _
         rw [rho_b _ _ _ _ _ _ (by decide)]
+        have h2 : off < L.hb := h2
+        have := R.low; have := R.size
+        simp only []
+        rw [m0of_byte (by omega)]
         exact Nat.mod_eq_of_lt (UInt8.toNat_lt _)
     | succ k =>
       obtain ⟨g, g1, g2, g3⟩ := gk k (by omega)
@@ -198,7 +212,7 @@ theorem place_ok (hL : L.hb = hb) (hrom : L.rom = romOf m) (hdat : (m.datas.all 
       simp only [Lay.dflt]
       cases hf : look L.fix (bvar (k+1) off) with
       | some x =>
-        have := rhoF_ok (hfix _ (look_mem hf)) ps (fun a => (st.mem.byte a).toNat)
+        have := rhoF_ok (hfix _ (look_mem hf)) ps (m0of st)
         simp only [T.ev]; rw [← key]; exact this.symm
       | none =>
         simp only [T.ev]; rw [key]; exact Nat.mod_eq_of_lt (BitVec.isLt _)
@@ -275,25 +289,61 @@ theorem args_ok (hfix : ∀ p ∈ L.fix, rhoF xs gs p.1 = some p.2) (m0 : Nat �
           rw [if_pos h32, if_pos ⟨hs.1, Nat.le_of_ble_eq_true hs.2⟩, sxw x hw0 ht.1]
           exact congrArg _ h1
 
-theorem glo_ok (h : gloChk m = true) (ρ : Nat → Nat) : con ρ (gloOf m) = globals0 m ∧ Ok ρ (gloOf m) := by
-  unfold gloChk at h; unfold gloOf globals0
-  generalize m.globals = l at h
-  induction l with
-  | nil => exact ⟨rfl, .nil⟩
-  | cons g r ih =>
+theorem gloL_ok (keep : List Nat) (ρ : Nat → Nat) : ∀ (l : List Global) (i : Nat) (vs : List Value),
+    (l.all fun g => match g.init with
+      | .cons (.i32Const _) .nil => true
+      | .cons (.i64Const _) .nil => true
+      | _ => false) = true →
+    GloOk keep i l vs → (∀ j, ρ (gvar (i + j)) = gnat vs j) → con ρ (gloL keep i l) = vs ∧ Ok ρ (gloL keep i l)
+  | [], _, [], _, _, _ => ⟨rfl, .nil⟩
+  | [], _, _ :: _, _, G, _ => G.elim
+  | _ :: _, _, [], _, G, _ => G.elim
+  | g :: r, i, w :: vs, h, G, hv => by
     simp only [List.all_cons, Bool.and_eq_true] at h
-    obtain ⟨h1, h2⟩ := ih h.2
+    obtain ⟨h1, h2⟩ := gloL_ok keep ρ r (i+1) vs h.2 G.2 fun j => by
+      rw [show i + 1 + j = i + (j + 1) by omega, hv (j+1)]; simp only [gnat, List.getElem?_cons_succ]
+    have h0 := hv 0
+    simp only [Nat.add_zero, gnat, List.getElem?_cons_zero] at h0
+    have g1 := G.1
     have hg := h.1
     split at hg
     · rename_i x hx
-      simp only [List.map_cons, hx, constExpr]
-      refine ⟨?_, .cons (by simp only [SV.ok, T.ev]; exact BitVec.isLt _) h2⟩
-      simp only [con, List.map_cons, SV.con, T.ev, ofNat_self]; exact congrArg _ h1
+      simp only [hx, constExpr] at g1
+      simp only [gloL, hx]
+      cases hf : freeG keep i g
+      · rw [hf, if_neg (by decide)] at g1
+        subst g1
+        refine ⟨?_, .cons (by simp only [SV.ok, Bool.cond_false, T.ev]; exact BitVec.isLt _) h2⟩
+        simp only [con, List.map_cons, SV.con, Bool.cond_false, T.ev, ofNat_self]; exact congrArg _ h1
+      · rw [hf, if_pos rfl] at g1
+        cases w <;> simp only [sameKind, reduceCtorEq] at g1
+        rename_i y
+        have e : T.ev ρ (.v 32 (gvar i)) = y.toNat := by simp only [T.ev, h0]; exact Nat.mod_eq_of_lt (BitVec.isLt _)
+        refine ⟨?_, .cons (by simp only [SV.ok, Bool.cond_true, e]; exact BitVec.isLt _) h2⟩
+        simp only [con, List.map_cons, SV.con, Bool.cond_true, e, ofNat_self]; exact congrArg _ h1
     · rename_i x hx
-      simp only [List.map_cons, hx, constExpr]
-      refine ⟨?_, .cons (by simp only [SV.ok, T.ev]; exact BitVec.isLt _) h2⟩
-      simp only [con, List.map_cons, SV.con, T.ev, ofNat_self]; exact congrArg _ h1
+      simp only [hx, constExpr] at g1
+      simp only [gloL, hx]
+      cases hf : freeG keep i g
+      · rw [hf, if_neg (by decide)] at g1
+        subst g1
+        refine ⟨?_, .cons (by simp only [SV.ok, Bool.cond_false, T.ev]; exact BitVec.isLt _) h2⟩
+        simp only [con, List.map_cons, SV.con, Bool.cond_false, T.ev, ofNat_self]; exact congrArg _ h1
+      · rw [hf, if_pos rfl] at g1
+        cases w <;> simp only [sameKind, reduceCtorEq] at g1
+        rename_i y
+        have e : T.ev ρ (.v 64 (gvar i)) = y.toNat := by simp only [T.ev, h0]; exact Nat.mod_eq_of_lt (BitVec.isLt _)
+        refine ⟨?_, .cons (by simp only [SV.ok, Bool.cond_true, e]; exact BitVec.isLt _) h2⟩
+        simp only [con, List.map_cons, SV.con, Bool.cond_true, e, ofNat_self]; exact congrArg _ h1
     · cases hg
+theorem glo_ok (h : gloChk m = true) (R : Ready m hb A st) :
+    con (rhoOf xs gs ps st) (gloOf A.glo m) = st.globals ∧ Ok (rhoOf xs gs ps st) (gloOf A.glo m) := by
+  refine gloL_ok A.glo _ m.globals 0 st.globals h R.globals fun j => ?_
+  unfold rhoOf gvar
+  rw [rho_b _ _ _ _ _ _ (by decide)]
+  have e : Nat.add 8589934592 (0 + j) = 8589934592 + j := by rw [Nat.zero_add]; rfl
+  simp only [m0of, e]
+  rw [if_neg (by omega), Nat.add_sub_cancel_left]
 end
 
 theorem regsOf_get (L : Lay) (t : Tr) : ∀ (l : List Nat) (k j : Nat), (regsOf L t k l)[j]? = (l[j]?).map fun n => L.rdG t (k + j + 1) n 0
@@ -355,18 +405,18 @@ theorem retVal_ok {ρ : Nat → Nat} {ret : Option Nat} {rs : List SV} {r : BitV
   · exact h
   · cases h
 
-theorem res_of_run {m : Module} {f hb : Nat} {own : List (Nat × Nat)} {pk : List PK} {ret : Option Nat}
+theorem res_of_run {m : Module} {f hb : Nat} {A : Assume} {own : List (Nat × Nat)} {pk : List PK} {ret : Option Nat}
     {post : List (BitVec 64) → List Bs → BitVec 64 → List Bs → Bool}
     (xs : List (BitVec 64)) (gs : List Rg) (L : Lay) (sel : Bool) (fe : Nat → List (T × Bool) → T → Nat) (F : Nat) (d : Dec) (tree : Tree Out)
     (hrun : runC ⟨m, L, sel, fe⟩ pk F f d = tree)
-    (hchk : tree.chk own (gloOf m) = true)
-    (hlay : layChk m hb pk L.lens = true) (hL : L.hb = hb) (hrom : L.rom = romOf m)
+    (hchk : tree.chk own (gloOf A.glo m) = true)
+    (hlay : layChk m hb pk L.lens = true) (hL : L.hb = hb) (hglA : L.glo = A.glo) (hrom : L.rom = romA A m)
     (hdat : (m.datas.all fun d => d.bytes.all fun x => Nat.blt x 256) = true)
     (hlens : L.lens = gs.map Rg.n) (hty : Typed pk xs) (hfix : ∀ p ∈ L.fix, rhoF xs gs p.1 = some p.2)
     (hob : ∀ (ps : List (BitVec 32)) (m0 : Nat → Nat), (∀ k, k < gs.length → hb ≤ (ps.getD k 0).toNat) →
       Obl (rho xs gs ps m0) (fun o => ∃ r, outRet (rho xs gs ps m0) ret o.res = some r ∧
         post xs (gs.map Rg.l) r (outRs (rho xs gs ps m0) gs gs o.regs) = true) tree) :
-    Res m f hb own pk ret post xs (gs.map Rg.l) := by
+    Res m f hb A own pk ret post xs (gs.map Rg.l) := by
   intro σ host st ps hi R P
   simp only [layChk, Bool.and_eq_true] at hlay
   obtain ⟨⟨⟨hglo, hreg⟩, h8⟩, hpk⟩ := hlay
@@ -375,25 +425,26 @@ theorem res_of_run {m : Module} {f hb : Nat} {own : List (Nat × Nat)} {pk : Lis
   have hreg : nReg pk = gs.length := by rw [← len]; exact Nat.eq_of_beq_eq_true hreg
   have hps : ps.length = gs.length := by rw [P.len, List.length_map]
   have PL := place_ok (xs := xs) hL hrom hdat hlens h8 hfix R P
-  obtain ⟨ha, hao⟩ := args_ok (L := L) (ps := ps) hfix (fun a => (st.mem.byte a).toNat) pk xs ps 0 0 hpk (fun j => by rw [Nat.zero_add]) (fun j => by rw [Nat.zero_add]) hty (by rw [hps, hreg])
-  obtain ⟨hg, hgo⟩ := glo_ok hglo (rhoOf xs gs ps st)
+  obtain ⟨ha, hao⟩ := args_ok (L := L) (ps := ps) hfix (m0of st) pk xs ps 0 0 hpk (fun j => by rw [Nat.zero_add]) (fun j => by rw [Nat.zero_add]) hty (by rw [hps, hreg])
+  obtain ⟨hg, hgo⟩ := glo_ok (xs := xs) (gs := gs) (ps := ps) hglo R
   let ρ := rhoOf xs gs ps st
   let Φ : FRes σ → Out → Prop := fun r o => ∃ t m', r = .ok (con ρ o.res) ⟨m', con ρ o.glo, st.world⟩ ∧ MRel ρ L st.mem t m' ∧
     Ok ρ o.res ∧ o.regs = regsOf L t 0 L.lens ∧ o.wr = ownW (t.keys [])
-  have S := sinv_ok (α := Out) (C := ⟨m, L, sel, fe⟩) (w := st.world) PL hi F f (argsOf L.fix pk 0 0) (gloOf m) .nil d st.mem Φ
+  have S := sinv_ok (α := Out) (C := ⟨m, L, sel, fe⟩) (w := st.world) PL hi F f (argsOf L.fix pk 0 0) (gloOf A.glo m) .nil d st.mem Φ
     (fun rs glo mem _ => .done ⟨rs, regsOf L mem 0 L.lens, glo, ownW (mem.keys [])⟩) hao hgo (MRel.nil PL)
     (fun rs glo' mem' dec' m' o1 o2 M => ⟨mem', m', rfl, M, o1, rfl, rfl⟩)
-  have S : Sat ρ tree (Φ (invoke host F m f (con ρ (argsOf L.fix pk 0 0)) ⟨st.mem, con ρ (gloOf m), st.world⟩)) := by
-    rw [← hrun]; exact S
+  have S : Sat ρ tree (Φ (invoke host F m f (con ρ (argsOf L.fix pk 0 0)) ⟨st.mem, con ρ (gloOf A.glo m), st.world⟩)) := by
+    rw [← hrun]; unfold runC; rw [hglA]; exact S
   have S := chk_sat hchk S
-  have O := hob ps (fun a => (st.mem.byte a).toNat) (fun k hk => P.low k (by simpa using hk))
+  have O := hob ps (m0of st) (fun k hk => P.low k (by simpa using hk))
   obtain ⟨o, ⟨⟨t, m', e, M, oo, er, ew⟩, c1, c2⟩, r, q1, q2⟩ := obl_sat S O
-  have eg : con ρ o.glo = st.globals := by rw [svSame_eq c1, hg, R.globals]
+  have eg0 : con ρ (gloOf A.glo m) = st.globals := hg
+  have eg : con ρ o.glo = st.globals := by rw [svSame_eq c1]; exact hg
   have ea : con ρ (argsOf L.fix pk 0 0) = callArgs pk xs ps := ha
   have ei : invoke host F m f (callArgs pk xs ps) st = .ok (con ρ o.res) ⟨m', st.globals, st.world⟩ := by
-    rw [← eg, ← e, ea, hg, ← R.globals]
+    rw [← eg, ← e, ea, eg0]
   -- facts about regions
-  have bs : ∀ k, bas ρ (k+1) = (ps.getD k 0).toNat := fun k => rho_p xs gs ps (fun a => (st.mem.byte a).toNat) k
+  have bs : ∀ k, bas ρ (k+1) = (ps.getD k 0).toNat := fun k => rho_p xs gs ps (m0of st) k
   have gk : ∀ k, k < gs.length → ∃ g, gs[k]? = some g ∧ L.len (k+1) = g.n ∧ (gs.map Rg.l).getD k [] = g.l := fun k hk => by
     refine ⟨gs[k], List.getElem?_eq_getElem hk, ?_, getD_l _ _ _ (List.getElem?_eq_getElem hk)⟩
     show getN L.lens k = _

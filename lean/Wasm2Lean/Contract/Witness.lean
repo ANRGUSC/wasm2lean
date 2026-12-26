@@ -88,17 +88,26 @@ theorem byte_memOf {n f a} (h : a < n) : (memOf n f).byte a = f a := by
   show (Array.ofFn (n := n) fun i => f i.val)[a]! = f a
   rw [getElem!_pos _ a (by rw [Array.size_ofFn]; exact h), Array.getElem_ofFn]
 
+theorem sameKind_refl (v : Value) : sameKind v v := by cases v <;> simp only [sameKind]
+theorem gloOk0 (keep : List Nat) : ∀ (l : List Global) (i : Nat), GloOk keep i l (l.map fun g => constExpr [] g.init)
+  | [], _ => trivial
+  | g :: r, i => by
+    refine ⟨?_, gloOk0 keep r (i+1)⟩
+    split
+    · exact sameKind_refl _
+    · rfl
+
 /-- **An instance ready for the call with these regions exists**, with a memory of whole pages. -/
-theorem ready_exists (m : Module) (hb : Nat) (hc : datChk m hb = true) (rs : List Bs) (h : hb + total rs < 2 ^ 32) :
-    ∃ (st : Store Unit) (ps : List (BitVec 32)), Ready m hb st ∧ Placed hb st.mem ps rs ∧ st.mem.size % 65536 = 0 := by
+theorem ready_exists (m : Module) (hb : Nat) (A : Assume) (hc : datChk m hb = true) (rs : List Bs) (h : hb + total rs < 2 ^ 32) :
+    ∃ (st : Store Unit) (ps : List (BitVec 32)), Ready m hb A st ∧ Placed hb st.mem ps rs ∧ st.mem.size % 65536 = 0 := by
   let N := 65536 * ((hb + total rs + 65535) / 65536)
   have hN : hb + total rs ≤ N ∧ N ≤ 2 ^ 32 ∧ N % 65536 = 0 := by
     refine ⟨?_, ?_, ?_⟩ <;> simp only [N] <;> omega
   let f : Nat → UInt8 := fun a => if a < hb then UInt8.ofNat ((romB (romOf m) a).getD 0) else UInt8.ofBitVec (rs.flatten.getD (a - hb) 0)
-  refine ⟨⟨memOf N f, globals0 m, ⟨(), []⟩⟩, addrs hb rs, ⟨rfl, ?_, ?_, ?_⟩, ⟨addrs_len rs hb, ?_, ?_, ?_, ?_⟩, ?_⟩
+  refine ⟨⟨memOf N f, globals0 m, ⟨(), []⟩⟩, addrs hb rs, ⟨gloOk0 _ _ _, ?_, ?_, ?_⟩, ⟨addrs_len rs hb, ?_, ?_, ?_, ?_⟩, ?_⟩
   · show hb ≤ (memOf N f).size; rw [size_memOf]; omega
   · show (memOf N f).size ≤ _; rw [size_memOf]; exact hN.2.1
-  · intro d hd i o hm j b hb'
+  · intro _ d hd i o hm j b hb'
     have := List.all_eq_true.mp hc d hd
     simp only [hm] at this
     obtain ⟨h1, h2⟩ := datB_ok this hb'
@@ -143,12 +152,25 @@ theorem typedB_ok : ∀ {pk xs}, typedB pk xs = true → Typed pk xs
 
 /-- **The premises of `Holds` can be met together**: an intended input whose scalars fit, a ready
     instance, and its regions in memory. -/
-def Meetable (m : Module) (hb : Nat) (pk : List PK) (pre : List (BitVec 64) → List Bs → Bool) : Prop :=
+def Meetable (m : Module) (hb : Nat) (A : Assume) (pk : List PK) (pre : List (BitVec 64) → List Bs → Bool) : Prop :=
   ∃ (xs : List (BitVec 64)) (rs : List Bs) (st : Store Unit) (ps : List (BitVec 32)),
-    Typed pk xs ∧ pre xs rs = true ∧ Ready m hb st ∧ Placed hb st.mem ps rs ∧ st.mem.size % 65536 = 0
-theorem meetable {m hb pk pre} (hc : datChk m hb = true) (xs : List (BitVec 64)) (rs : List Bs)
-    (h : (pre xs rs && typedB pk xs && Nat.blt (Nat.add hb (total rs)) 4294967296) = true) : Meetable m hb pk pre := by
+    Typed pk xs ∧ pre xs rs = true ∧ Ready m hb A st ∧ Placed hb st.mem ps rs ∧ st.mem.size % 65536 = 0
+theorem meetable {m hb A pk pre} (hc : datChk m hb = true) (xs : List (BitVec 64)) (rs : List Bs)
+    (h : (pre xs rs && typedB pk xs && Nat.blt (Nat.add hb (total rs)) 4294967296) = true) : Meetable m hb A pk pre := by
   simp only [Bool.and_eq_true] at h
-  obtain ⟨st, ps, h1, h2, h3⟩ := ready_exists m hb hc rs (Nat.le_of_ble_eq_true h.2)
+  obtain ⟨st, ps, h1, h2, h3⟩ := ready_exists m hb A hc rs (Nat.le_of_ble_eq_true h.2)
   exact ⟨xs, rs, st, ps, typedB_ok h.1.2, h.1.1, h1, h2, h3⟩
+
+/-- **What `wasm2lean prove contract` proves**: the bytes decode to `m`, function `f` is exported as
+    `name`, the premises can be met, and the function meets the contract. -/
+def Fulfilled (bytes : List Nat) (m : Module) (name : List Nat) (f hb : Nat) (A : Assume) (own : List (Nat × Nat)) (pk : List PK)
+    (ret : Option Nat) (pre : List (BitVec 64) → List Bs → Bool) (post : List (BitVec 64) → List Bs → BitVec 64 → List Bs → Bool) : Prop :=
+  decode bytes = some m ∧ m.start = none ∧ (∃ e ∈ m.exports, e.name = name ∧ e.kind = 0 ∧ e.idx = f) ∧
+  Meetable m hb A pk pre ∧ Holds m f hb A own pk ret pre post
+theorem fulfilled {bytes m name f hb A own pk ret pre post} (h1 : decode bytes = some m) (h2 : m.start = none)
+    (h3 : (m.exports.any fun e => decide (e.name = name ∧ e.kind = 0 ∧ e.idx = f)) = true)
+    (h4 : Meetable m hb A pk pre) (h5 : Holds m f hb A own pk ret pre post) : Fulfilled bytes m name f hb A own pk ret pre post := by
+  refine ⟨h1, h2, ?_, h4, h5⟩
+  obtain ⟨e, he, h⟩ := List.any_eq_true.mp h3
+  exact ⟨e, he, of_decide_eq_true h⟩
 end Wasm2Lean.Contract

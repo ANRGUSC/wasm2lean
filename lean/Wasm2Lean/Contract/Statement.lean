@@ -54,29 +54,52 @@ structure Placed (hb : Nat) (m : Mem) (ps : List (BitVec 32)) (rs : List Bs) : P
 /-- the initial values of the globals -/
 def globals0 (m : Module) : List Value := m.globals.map fun g => constExpr [] g.init
 
-/-- The instance is ready for a call: globals as instantiated, data segments in memory.  The rest of
-    the memory (stack, zero-initialized variables, everything above `hb`) is arbitrary. -/
-structure Ready {σ : Type} (m : Module) (hb : Nat) (st : Store σ) : Prop where
-  globals : st.globals = globals0 m
+/-- What a theorem assumes about values that an earlier call can have changed. -/
+structure Assume where
+  /-- the mutable globals that must hold their start value (in practice the stack pointer) -/
+  glo : List Nat
+  /-- do the data segments have to be in memory as in the file? -/
+  dat : Bool
+  deriving Repr, DecidableEq, Inhabited
+
+def sameKind : Value → Value → Prop
+  | .i32 _, .i32 _ => True
+  | .i64 _, .i64 _ => True
+  | a, b => a = b
+
+/-- Constant globals and those in `keep` hold their start value; any other global holds any value of
+    its type. -/
+def GloOk (keep : List Nat) : Nat → List Global → List Value → Prop
+  | _, [], [] => True
+  | i, g :: gs, v :: vs =>
+    (if freeG keep i g = true then sameKind (constExpr [] g.init) v else v = constExpr [] g.init) ∧ GloOk keep (i+1) gs vs
+  | _, _, _ => False
+
+/-- The instance is ready for a call.  Everything that `A` does not name is arbitrary: other mutable
+    globals, the data segments unless `A.dat`, the stack, zero-initialized variables and everything
+    above `hb`.  So with `A.dat = false` the theorem holds whatever earlier calls left there. -/
+structure Ready {σ : Type} (m : Module) (hb : Nat) (A : Assume) (st : Store σ) : Prop where
+  globals : GloOk A.glo 0 m.globals st.globals
   low : hb ≤ st.mem.size
   size : st.mem.size ≤ 2 ^ 32
-  data : ∀ d ∈ m.datas, ∀ i o, d.mode = .active i (.cons (.i32Const o) .nil) →
+  data : A.dat = true → ∀ d ∈ m.datas, ∀ i o, d.mode = .active i (.cons (.i32Const o) .nil) →
     ∀ j b, d.bytes[j]? = some b → (st.mem.byte (o.toNat + j)).toNat = b % 256
 
 /-- Function `f` of module `m` meets the contract `pre`/`post`.
 
-    For every intended input, every host, and every ready instance with the regions placed anywhere:
+    For every intended input, every host, and every ready instance with the regions placed anywhere
+    (`host.indirect = none`: the function table is the module's own, the host has not changed it):
     the call returns with all fuel from some bound on (it terminates without a trap); the result and
     the bytes of the regions afterwards satisfy `post`; the regions keep their places and lengths;
     globals, memory size and the outside world are unchanged; and so is every byte outside the
     regions, except in the parts `own` of the module's own memory below `hb` (dead stack frames and
     static variables). -/
-def Holds (m : Module) (f hb : Nat) (own : List (Nat × Nat)) (pk : List PK) (ret : Option Nat)
+def Holds (m : Module) (f hb : Nat) (A : Assume) (own : List (Nat × Nat)) (pk : List PK) (ret : Option Nat)
     (pre : List (BitVec 64) → List Bs → Bool) (post : List (BitVec 64) → List Bs → BitVec 64 → List Bs → Bool) : Prop :=
   (∀ r ∈ own, r.2 ≤ hb) ∧
   ∀ (xs : List (BitVec 64)) (rs : List Bs), Typed pk xs → pre xs rs = true →
   ∀ (σ : Type) (host : Host σ) (st : Store σ) (ps : List (BitVec 32)),
-    host.indirect = none → Ready m hb st → Placed hb st.mem ps rs →
+    host.indirect = none → Ready m hb A st → Placed hb st.mem ps rs →
   ∃ (F : Nat) (vs : List Value) (st' : Store σ) (r : BitVec 64) (rs' : List Bs),
     (∀ fuel, F ≤ fuel → invoke host fuel m f (callArgs pk xs ps) st = .ok vs st') ∧
     retVal ret vs = some r ∧ post xs rs r rs' = true ∧
@@ -89,10 +112,10 @@ def Holds (m : Module) (f hb : Nat) (own : List (Nat × Nat)) (pk : List PK) (re
 /-! ### from the symbolic run to the statement -/
 
 /-- the conclusion of `Holds` for one input -/
-def Res (m : Module) (f hb : Nat) (own : List (Nat × Nat)) (pk : List PK) (ret : Option Nat)
+def Res (m : Module) (f hb : Nat) (A : Assume) (own : List (Nat × Nat)) (pk : List PK) (ret : Option Nat)
     (post : List (BitVec 64) → List Bs → BitVec 64 → List Bs → Bool) (xs : List (BitVec 64)) (rs : List Bs) : Prop :=
   ∀ (σ : Type) (host : Host σ) (st : Store σ) (ps : List (BitVec 32)),
-    host.indirect = none → Ready m hb st → Placed hb st.mem ps rs →
+    host.indirect = none → Ready m hb A st → Placed hb st.mem ps rs →
   ∃ (F : Nat) (vs : List Value) (st' : Store σ) (r : BitVec 64) (rs' : List Bs),
     (∀ fuel, F ≤ fuel → invoke host fuel m f (callArgs pk xs ps) st = .ok vs st') ∧
     retVal ret vs = some r ∧ post xs rs r rs' = true ∧
@@ -102,10 +125,13 @@ def Res (m : Module) (f hb : Nat) (own : List (Nat × Nat)) (pk : List PK) (ret 
     (∀ a, (∀ k, k < rs.length → a < (ps.getD k 0).toNat ∨ (ps.getD k 0).toNat + (rs.getD k []).length ≤ a) →
       (∀ r ∈ own, a < r.1 ∨ r.2 ≤ a) → st'.mem.byte a = st.mem.byte a)
 
-theorem holds_of_res {m f hb own pk ret pre post} (ho : own.all (fun r => Nat.ble r.2 hb) = true)
-    (h : ∀ xs rs, Typed pk xs → pre xs rs = true → Res m f hb own pk ret post xs rs) :
-    Holds m f hb own pk ret pre post :=
+theorem holds_of_res {m f hb A own pk ret pre post} (ho : own.all (fun r => Nat.ble r.2 hb) = true)
+    (h : ∀ xs rs, Typed pk xs → pre xs rs = true → Res m f hb A own pk ret post xs rs) :
+    Holds m f hb A own pk ret pre post :=
   ⟨fun r hr => Nat.le_of_ble_eq_true (List.all_eq_true.mp ho r hr), h⟩
+
+/-- the data segments that the executor may use -/
+def romA (A : Assume) (m : Module) : List (Nat × Nat × Nat) := bif A.dat then romOf m else []
 
 /-- a region given by its first `n` bytes and perhaps a rest -/
 structure Rg where

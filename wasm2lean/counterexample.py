@@ -244,7 +244,7 @@ def run_node(wasm, ident, ret, kinds, cases, out, tag='out', limit=300):
 
 def run_model(wasm, ident, ret, kinds, case, out, path):
     """the same call in the Lean semantics, on the module decoded from the file"""
-    ex, gl = exports(open(wasm, 'rb').read())
+    ex, gl, _ = exports(open(wasm, 'rb').read())
     hb = gl[ex['__heap_base'][1]]
     p = (hb + 15) & ~15
     at = []

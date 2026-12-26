@@ -1,0 +1,26 @@
+/-
+  Wasm2Lean.Contract.Claim — the proved statement as an expression, for the prover and for the separate check.
+-/
+import Wasm2Lean.Contract.Witness
+import Lean.ToExpr
+open Lean
+namespace Wasm2Lean.Contract
+
+deriving instance ToExpr for PK
+deriving instance ToExpr for Assume
+
+/-- the statement for `M`, `C.contract` and the exported function with these name bytes; the command
+    `meet_contract` proves it, and `Check.lean` compares the proved type with it -/
+def fulfilledE (M C : Name) (name : List Nat) (f hb : Nat) (A : Assume) (own : List (Nat × Nat)) (pk : List PK) (ret : Option Nat) : Expr :=
+  let bs := mkConst ``Bs
+  let lbs := mkApp (mkConst ``List [0]) bs
+  let bv64 := mkApp (mkConst ``BitVec) (mkNatLit 64)
+  let lx := mkApp (mkConst ``List [0]) bv64
+  let cE := mkConst (C ++ `contract)
+  let inE := mkApp2 (mkConst `CC2Lean.In.mk) (.bvar 1) (.bvar 0)
+  let pre := mkLambda `xs .default lx <| mkLambda `rs .default lbs <| mkApp2 (mkConst `CC2Lean.Contract.pre) cE inE
+  let post := mkLambda `xs .default lx <| mkLambda `rs .default lbs <| mkLambda `r .default bv64 <| mkLambda `rs' .default lbs <|
+    mkApp3 (mkConst `CC2Lean.Contract.post) cE (mkApp2 (mkConst `CC2Lean.In.mk) (.bvar 3) (.bvar 2)) (mkApp2 (mkConst `CC2Lean.Out.mk) (.bvar 1) (.bvar 0))
+  mkAppN (mkConst ``Fulfilled) #[mkConst (M ++ `bytes), mkConst (M ++ `module), toExpr name, toExpr f, toExpr hb, toExpr A, toExpr own, toExpr pk, toExpr ret, pre, post]
+
+end Wasm2Lean.Contract

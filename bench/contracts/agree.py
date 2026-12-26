@@ -73,7 +73,7 @@ def one(coh, wasm, out, i):
     cs = samples(os.path.join(coh, 'samples', i + '.bin'), widths, nr)
     open(os.path.join(out, 'run.js'), 'w').write(cx.NODE)
     ref = cx.run_node(wasm, i, c['returns'], kinds, cs, out)
-    ex, gl = exports(open(wasm, 'rb').read())
+    ex, gl, _ = exports(open(wasm, 'rb').read())
     hb = gl[ex['__heap_base'][1]]
     text = cx.MODEL + BATCH % {
         'wasm': os.path.abspath(wasm), 'nr': nr, 'ns': len(widths), 'p': (hb + 15) & ~15, 'pages': cx.pages(wasm), 'f': ex['cc2lean_' + i][1],

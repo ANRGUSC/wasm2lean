@@ -482,7 +482,7 @@ theorem sinvF_eq (C : Cfg) : ∀ F, (sinvF C F : Cal α) = sinv C F
         cases r <;> rfl
 
 def runF (C : Cfg) (ps : List PK) (F f : Nat) (d : Dec) : Tree Out :=
-  sinvF C F f (argsOf C.L.fix ps 0 0) (gloOf C.m) .nil d fun rs glo mem _ =>
+  sinvF C F f (argsOf C.L.fix ps 0 0) (gloOf C.L.glo C.m) .nil d fun rs glo mem _ =>
     .done ⟨rs, regsOf C.L mem 0 C.L.lens, glo, ownW (mem.keys [])⟩
 theorem runF_eq (C : Cfg) (ps : List PK) (F f : Nat) (d : Dec) : runF C ps F f d = runC C ps F f d := by
   unfold runF runC; rw [sinvF_eq]

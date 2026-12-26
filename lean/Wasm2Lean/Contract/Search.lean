@@ -113,11 +113,17 @@ def heapBase (m : Module) : Nat :=
     | some ⟨_, _, .cons (.i32Const x) .nil⟩ => x.toNat
     | _ => 0
   | none => 0
-def gloOf (m : Module) : List SV :=
-  m.globals.map fun g => match g.init with
-    | .cons (.i32Const x) .nil => .i32 (c x.toNat)
-    | .cons (.i64Const x) .nil => .i64 (c x.toNat)
-    | _ => .i32 (c 0)
+/-- can global `i` differ from its start value?  Only if it is mutable and not in `keep`. -/
+def freeG (keep : List Nat) (i : Nat) (g : Global) : Bool := g.mutable && !(keep.any (Nat.beq i))
+/-- the unknown value of global `i`: numbered after all addresses of the module's own memory -/
+def gvar (i : Nat) : Nat := bvar 0 (Nat.add 8589934592 i)
+def gloL (keep : List Nat) : Nat → List Global → List SV
+  | _, [] => []
+  | i, g :: r => (match g.init with
+    | .cons (.i32Const x) .nil => .i32 (bif freeG keep i g then v 32 (gvar i) else c x.toNat)
+    | .cons (.i64Const x) .nil => .i64 (bif freeG keep i g then v 64 (gvar i) else c x.toNat)
+    | _ => .i32 (c 0)) :: gloL keep (Nat.add i 1) r
+def gloOf (keep : List Nat) (m : Module) : List SV := gloL keep 0 m.globals
 
 /-- parameter kinds: a scalar with its width and sign, or a region -/
 inductive PK
@@ -153,7 +159,7 @@ def ownW : List Nat → List Nat
   | k :: r => bif Nat.beq (Nat.mod k 8) 0 then Nat.div k 8 :: ownW r else ownW r
 
 def runC (C : Cfg) (ps : List PK) (F f : Nat) (d : Dec) : Tree Out :=
-  sinv C F f (argsOf C.L.fix ps 0 0) (gloOf C.m) .nil d fun rs glo mem _ =>
+  sinv C F f (argsOf C.L.fix ps 0 0) (gloOf C.L.glo C.m) .nil d fun rs glo mem _ =>
     .done ⟨rs, regsOf C.L mem 0 C.L.lens, glo, ownW (mem.keys [])⟩
 
 partial def vars : T → List (Nat × Nat)

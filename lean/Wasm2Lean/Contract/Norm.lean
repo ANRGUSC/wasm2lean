@@ -223,8 +223,8 @@ theorem Tree.same_eq : ∀ {a b : Tree Out}, Tree.same a b = true → a = b
 def noFeas : Nat → List (T × Bool) → T → Nat := fun _ _ _ => 3
 
 def sub1 (own : List (Nat × Nat)) (r : Nat × Nat) : Bool := own.any fun q => Nat.ble q.1 r.1 && Nat.ble r.2 q.2
-theorem Res.mono {m f hb own own' pk ret post xs rs} (h : own.all (sub1 own') = true) (H : Res m f hb own pk ret post xs rs) :
-    Res m f hb own' pk ret post xs rs := by
+theorem Res.mono {m f hb A own own' pk ret post xs rs} (h : own.all (sub1 own') = true) (H : Res m f hb A own pk ret post xs rs) :
+    Res m f hb A own' pk ret post xs rs := by
   intro σ host st ps h1 h2 h3
   obtain ⟨F, vs, st', r, rs', a1, a2, a3, a4, a5, a6, a7, a8, a9, a10⟩ := H σ host st ps h1 h2 h3
   refine ⟨F, vs, st', r, rs', a1, a2, a3, a4, a5, a6, a7, a8, a9, fun a g1 g2 => a10 a g1 fun q hq => ?_⟩

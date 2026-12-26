@@ -180,6 +180,8 @@ structure Lay where
   lens : List Nat
   rom : List (Nat × Nat × Nat)
   fix : List (Nat × Nat)
+  /-- the mutable globals whose start value is assumed; the others are unknowns -/
+  glo : List Nat := []
 
 def look : List (Nat × Nat) → Nat → Option Nat
   | [], _ => none

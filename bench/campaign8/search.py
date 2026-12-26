@@ -595,6 +595,13 @@ class Prover:
         if x[0] != y[0]:
             raise Fail('one side traps')
         k = 1 if x[0] == 'trap' else 2
+        if self.wide and x[0] == 'ok' and any(p is not q for p, q in zip(x[1], y[1])):
+            for z in x[1] + y[1]:
+                for b in t.truths(z):
+                    k = S.known(F, b)
+                    if k is not None:
+                        e = b, t.cst('w32', int(k))
+                        return ('eq', *e, self.explore(F, substitute(x, e, {}), substitute(y, e, {}), sa, sb))
         if x[0] == 'ok' and any(p is not q for p, q in zip(x[1], y[1])):
             raise Fail('result')
         if x[k] is not y[k]:
@@ -863,7 +870,7 @@ def reaches_indirect(M, f):
     return False
 
 
-def prove_pair(A, B, f, g, seconds=4, wide=(False, True)):
+def prove_pair(A, B, f, g, seconds=4, wide=(0, 1)):
     """a certificate, or the reason why there is none, over the three descriptions of the globals"""
     why = {}
     priv = reaches_indirect(A, f) or reaches_indirect(B, g)
@@ -875,7 +882,7 @@ def prove_pair(A, B, f, g, seconds=4, wide=(False, True)):
             pairs, cuts = P.prove(f, g)
             return P, pairs, cuts, why
         except Fail as e:
-            why[mode + ' wide' * z] = str(e)
+            why[mode + ('', ' wide')[z]] = str(e)
         except RecursionError:
-            why[mode + ' wide' * z] = 'recursion limit'
+            why[mode + ('', ' wide')[z]] = 'recursion limit'
     return None, None, None, why

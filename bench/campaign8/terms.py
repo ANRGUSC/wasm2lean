@@ -52,6 +52,7 @@ def reset():
     _table.clear()
     cmp.cache_clear()
     tops.cache_clear()
+    truths.cache_clear()
 
 
 def _mk(h, n, kids):
@@ -314,8 +315,9 @@ def lt(w, op, a, b):
         return cst('w32', int(x < y if op == 'ltU' else signed(w, x) < signed(w, y)))
     if op == 'ltU' and y == 1:
         return eqz(w, a)
-    if op == 'ltU' and x == 0:
-        return Not(eqz(w, b))
+    if x is not None and x != (1 << (BITS[w] - (op == 'ltS'))) - 1:
+        # c < b is the negation of b < c + 1
+        return Not(lt(w, op, b, cst(w, x + 1)))
     return node(('rel', w, op), 0, a, b)
 
 
@@ -411,6 +413,8 @@ def binop(w, op, a, b):
                     return sub(w, a, binop(w, 'and', a, cst(w, k - 1)))
             if n == 0 and op in ('or', 'xor'):
                 return guard(w, a)
+            if op == 'or' and is_sum(w, a) and a.n and apart_bits(w, n, a):
+                return add(w, a, b)
             if n == 0 and op == 'and':
                 return cst(w, 0)
             if w == 'w32' and op == 'xor' and n == 1 and is_bool(a):
@@ -423,6 +427,16 @@ def binop(w, op, a, b):
     elif op == 'shl' and y is not None and y < BITS[w]:
         return scale(w, 1 << y, a)
     return node(('bin', w, op), 0, a, b)
+
+
+def apart_bits(w, n, t):
+    """is the sum `t` a multiple of a power of two above `n`?"""
+    z = 1 << BITS[w]
+    while is_sum(w, t):
+        z = min(z, t.n & -t.n)
+        t = t.kids[1]
+    c = num(w, t)
+    return c is not None and c % z == 0 and n < z
 
 
 def cvt(op, a):
@@ -626,6 +640,15 @@ def tops(x):
                 r = (x,)
     for k in x.kids:
         r += tops(k)
+    return tuple(dict.fromkeys(r))
+
+
+@lru_cache(maxsize=None)
+def truths(x):
+    """the 0/1 terms inside `x`"""
+    r = (x,) if x.kids and is_bool(x) else ()
+    for k in x.kids:
+        r += truths(k)
     return tuple(dict.fromkeys(r))
 
 

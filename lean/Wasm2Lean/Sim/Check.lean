@@ -433,7 +433,9 @@ def same (F : Facts) (x y : Tm) : Bool :=
       | _ => false
     | none => false
   match ty x, ty y with
-  | some .i32, some .i32 => go .w32
+  | some .i32, some .i32 => go .w32 || (isBool x && (match num .w32 y with
+      | some n => Nat.ble n 1 && decide (known F x = some (Nat.beq n 1))
+      | none => false))
   | some .i64, some .i64 => go .w64
   | _, _ => false
 
@@ -496,7 +498,19 @@ theorem same_sound {F : Facts} {x y : Tm} (hF : Holds I ρ F) (h : same F x y = 
       · contradiction
   unfold same at h
   split at h
-  · rename_i hx hy; exact key .w32 hx hy h
+  · rename_i hx hy
+    rcases Bool.or_eq_true _ _ ▸ h with h | h
+    · exact key .w32 hx hy h
+    · simp only [Bool.and_eq_true] at h
+      obtain ⟨h1, h⟩ := h
+      split at h
+      · rename_i n hn
+        simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+        have h2 := Nat.le_of_ble_eq_true h.1
+        rw [isBool_sound I ρ h1, known_sound I ρ hF h.2, num_sound I ρ hn]
+        have : n = 0 ∨ n = 1 := by omega
+        rcases this with e | e <;> subst e <;> rfl
+      · contradiction
   · rename_i hx hy; exact key .w64 hx hy h
   · contradiction
 

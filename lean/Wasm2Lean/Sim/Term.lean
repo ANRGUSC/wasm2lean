@@ -1154,13 +1154,25 @@ theorem eval_mkEq (I : Interp σ) (ρ : Nat → D σ) (w : Width) (a b : Tm) :
     | false => simp only [Bool.cond_false, eval_mkEqz, eval_mkSub, D.bv_ofBv, sub_eq_zero']
   exact key _
 
-/-- a strict order test, folded on constants -/
+/-- `a < b`, where `b` may be the constant 1 -/
+def ltC (w : Width) (op : IRelOp) (a b : Tm) : Tm :=
+  bif decide (op = .ltU) && decide (num w b = some 1) then mkEqz w a else .node (.rel w op) 0 a b .nil
+
+/-- the largest constant of width `w` in the order `op` -/
+def isMax (w : Width) (op : IRelOp) (x : Nat) : Bool :=
+  match op with
+  | .ltU => Nat.beq x (2 ^ wb w - 1)
+  | .ltS => Nat.beq x (2 ^ (wb w - 1) - 1)
+  | _ => true
+
+/-- a strict order test, folded on constants; `c < b` is the negation of `b < c + 1` -/
 def mkLt (w : Width) (op : IRelOp) (a b : Tm) : Tm :=
   match num w a, num w b with
   | some x, some y => bif relT w op (BitVec.ofNat _ x) (BitVec.ofNat _ y) then cst .w32 1 else cst .w32 0
-  | some x, none => bif decide (op = .ltU) && Nat.beq x 0 then mkNot (mkEqz w b) else .node (.rel w op) 0 a b .nil
-  | none, some y => bif decide (op = .ltU) && Nat.beq y 1 then mkEqz w a else .node (.rel w op) 0 a b .nil
-  | none, none => .node (.rel w op) 0 a b .nil
+  | some x, none =>
+    bif Nat.blt x (2 ^ wb w) && !isMax w op x then mkNot (ltC w op b (cst w (x + 1)))
+    else .node (.rel w op) 0 a b .nil
+  | _, _ => ltC w op a b
 
 theorem beq_zero_nat {n : Nat} (a : BitVec n) : (a == 0#n) = decide (a.toNat = 0) := by
   apply Bool.eq_iff_iff.mpr
@@ -1168,6 +1180,49 @@ theorem beq_zero_nat {n : Nat} (a : BitVec n) : (a == 0#n) = decide (a.toNat = 0
   constructor
   · intro h; rw [h]; simp
   · intro h; apply BitVec.eq_of_toNat_eq; rw [h]; simp
+
+theorem eval_ltC (I : Interp σ) (ρ : Nat → D σ) (w : Width) (op : IRelOp) (a b : Tm) :
+    eval I ρ (ltC w op a b) = D.b (relT w op ((eval I ρ a).bv w) ((eval I ρ b).bv w)) := by
+  unfold ltC
+  cases h : (decide (op = .ltU) && decide (num w b = some 1)) with
+  | false => rfl
+  | true =>
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+    obtain ⟨h1, h2⟩ := h
+    subst h1
+    simp only [Bool.cond_true, eval_mkEqz, relT_ltU, beq_zero_nat]
+    rw [num_sound I ρ h2, D.bv_ofBv]
+    congr 1
+    apply decide_eq_decide.mpr
+    have : (BitVec.ofNat (wb w) 1).toNat = 1 := by cases w <;> rfl
+    rw [this]
+    omega
+
+theorem lt_succ_const (w : Width) (op : IRelOp) (x : Nat) (hx : x < 2 ^ wb w) (h : isMax w op x = false)
+    (b : BitVec (wb w)) : relT w op (BitVec.ofNat _ x) b = !relT w op b (BitVec.ofNat _ (x + 1)) := by
+  cases op <;> simp only [isMax, Bool.true_eq_false] at h
+  · -- signed
+    have h : x ≠ 2 ^ (wb w - 1) - 1 := by intro e; subst e; simp at h
+    cases w
+    · have hx : x < 2 ^ 32 := hx
+      have h : x ≠ 2 ^ 31 - 1 := h
+      have hb : b.toNat < 2 ^ 32 := b.isLt
+      show (BitVec.ofNat 32 x).slt b = !(BitVec.slt b (BitVec.ofNat 32 (x + 1)))
+      simp only [BitVec.slt, BitVec.toInt_eq_toNat_cond, BitVec.toNat_ofNat, ← decide_not]
+      apply decide_eq_decide.mpr
+      split <;> split <;> split <;> omega
+    · have hx : x < 2 ^ 64 := hx
+      have h : x ≠ 2 ^ 63 - 1 := h
+      have hb : b.toNat < 2 ^ 64 := b.isLt
+      show (BitVec.ofNat 64 x).slt b = !(BitVec.slt b (BitVec.ofNat 64 (x + 1)))
+      simp only [BitVec.slt, BitVec.toInt_eq_toNat_cond, BitVec.toNat_ofNat, ← decide_not]
+      apply decide_eq_decide.mpr
+      split <;> split <;> split <;> omega
+  · have h : x ≠ 2 ^ wb w - 1 := by intro e; subst e; simp at h
+    rw [relT_ltU, relT_ltU, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hx,
+      Nat.mod_eq_of_lt (by omega), ← decide_not]
+    apply decide_eq_decide.mpr
+    omega
 
 theorem eval_mkLt (I : Interp σ) (ρ : Nat → D σ) (w : Width) (op : IRelOp) (a b : Tm) :
     eval I ρ (mkLt w op a b) = D.b (relT w op ((eval I ρ a).bv w) ((eval I ρ b).bv w)) := by
@@ -1177,35 +1232,13 @@ theorem eval_mkLt (I : Interp σ) (ρ : Nat → D σ) (w : Width) (op : IRelOp) 
     rw [num_sound I ρ hx, num_sound I ρ hy, D.bv_ofBv, D.bv_ofBv]
     cases relT w op (BitVec.ofNat _ x) (BitVec.ofNat _ y) <;> simp only [Bool.cond_true, Bool.cond_false, eval_cst] <;> rfl
   · rename_i x hx _
-    cases h : (decide (op = .ltU) && Nat.beq x 0) with
+    cases h : (Nat.blt x (2 ^ wb w) && !isMax w op x) with
     | false => rfl
     | true =>
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-      obtain ⟨h1, h2⟩ := h
-      have h2 := Nat.eq_of_beq_eq_true h2
-      subst h1; subst h2
-      simp only [Bool.cond_true, eval_mkNot, eval_mkEqz, tb_b, relT_ltU, beq_zero_nat]
-      rw [num_sound I ρ hx, D.bv_ofBv, ← decide_not]
-      congr 1
-      apply decide_eq_decide.mpr
-      simp only [BitVec.toNat_ofNat, Nat.zero_mod]
-      omega
-  · rename_i y _ hy
-    cases h : (decide (op = .ltU) && Nat.beq y 1) with
-    | false => rfl
-    | true =>
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-      obtain ⟨h1, h2⟩ := h
-      have h2 := Nat.eq_of_beq_eq_true h2
-      subst h1; subst h2
-      simp only [Bool.cond_true, eval_mkEqz, relT_ltU, beq_zero_nat]
-      rw [num_sound I ρ hy, D.bv_ofBv]
-      congr 1
-      apply decide_eq_decide.mpr
-      have : (BitVec.ofNat (wb w) 1).toNat = 1 := by cases w <;> rfl
-      rw [this]
-      omega
-  · rfl
+      simp only [Bool.and_eq_true, Bool.not_eq_true'] at h
+      simp only [Bool.cond_true, eval_mkNot, eval_ltC, tb_b, eval_cst, D.bv_ofBv]
+      rw [num_sound I ρ hx, D.bv_ofBv, lt_succ_const w op x (Nat.le_of_ble_eq_true h.1) h.2]
+  · exact eval_ltC I ρ w op a b
 
 def mkRel (w : Width) (op : IRelOp) (a b : Tm) : Tm :=
   match op with
@@ -1419,6 +1452,40 @@ def andOne (l r : Tm) : Tm :=
     else .node (.bin .w32 .and) 0 (.node (.bin .w32 .xor) n a k z) r .nil
   | l => .node (.bin .w32 .and) 0 l r .nil
 
+/-- `t` is a multiple of a power of two above `n` -/
+def disj (w : Width) (t : Tm) (n : Nat) : Bool :=
+  isSum w t && match cS w t with
+    | some c => Nat.beq (c % gcdS w t) 0 && Nat.blt n (gcdS w t) && Nat.beq (gcdS w t) (2 ^ Nat.log2 (gcdS w t))
+    | none => false
+
+theorem disj_sound (I : Interp σ) (ρ : Nat → D σ) {w : Width} {t : Tm} {n : Nat} (h : disj w t n = true) :
+    (eval I ρ t).bv w ||| BitVec.ofNat _ n = (eval I ρ t).bv w + BitVec.ofNat _ n := by
+  simp only [disj, Bool.and_eq_true] at h
+  obtain ⟨_, h⟩ := h
+  split at h
+  · rename_i c hc
+    simp only [Bool.and_eq_true] at h
+    obtain ⟨⟨h1, h2⟩, h3⟩ := h
+    have h1 := Nat.eq_of_beq_eq_true h1
+    have h2 : n < gcdS w t := Nat.le_of_ble_eq_true h2
+    have h3 := Nat.eq_of_beq_eq_true h3
+    have hd := gcdS_dvd w t
+    have hm := cS_mod I ρ w _ hd t c hc (Nat.dvd_refl _)
+    rw [h1] at hm
+    generalize gcdS w t = z at *
+    generalize (eval I ρ t).bv w = x at *
+    have hzM : z ≤ 2 ^ wb w := Nat.le_of_dvd (Nat.pos_of_ne_zero (by cases w <;> decide)) hd
+    have hn : n < 2 ^ wb w := Nat.lt_of_lt_of_le h2 hzM
+    have hx : x.toNat = 2 ^ Nat.log2 z * (x.toNat / z) := by
+      rw [← h3]; exact (Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero hm)).symm
+    have ho : x.toNat ||| n = x.toNat + n := by
+      rw [hx]; exact (Nat.two_pow_add_eq_or_of_lt (by rw [← h3]; exact h2) _).symm
+    apply BitVec.eq_of_toNat_eq
+    have hl := (x ||| BitVec.ofNat (wb w) n).isLt
+    rw [BitVec.toNat_or, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn, ho] at hl
+    rw [BitVec.toNat_or, BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn, ho, Nat.mod_eq_of_lt hl]
+  · contradiction
+
 def andBase (w : Width) (l r : Tm) (n : Nat) : Tm :=
   bif Nat.beq n 0 then cst w 0
   else bif Nat.beq n 1 && decide (w = .w32) then andOne l r
@@ -1539,7 +1606,7 @@ def mkComm (w : Width) (op : IBinOp) (l r : Tm) : Tm :=
   | some n =>
     match op with
     | .and => mkAnd w l r n
-    | .or => bif Nat.beq n 0 then guard w l else .node (.bin w .or) 0 l r .nil
+    | .or => bif Nat.beq n 0 then guard w l else bif disj w l n then mkAdd w l r else .node (.bin w .or) 0 l r .nil
     | .xor =>
       bif Nat.beq n 0 then guard w l
       else bif Nat.beq n 1 && decide (w = .w32) && isBool l then mkNot l
@@ -1622,7 +1689,13 @@ theorem eval_mkComm (I : Interp σ) (ρ : Nat → D σ) (w : Width) (op : IBinOp
         simp only [Bool.cond_true, eval_guard]
         rw [hr, D.bv_ofBv, binT_or]
         congr 1; simp
-      | false => rfl
+      | false =>
+        simp only [Bool.cond_false]
+        cases hd : disj w l n with
+        | false => rfl
+        | true =>
+          simp only [Bool.cond_true, eval_mkAdd]
+          rw [hr, D.bv_ofBv, binT_or, disj_sound I ρ hd]
     · cases h0 : Nat.beq n 0 with
       | true =>
         have h0 := Nat.eq_of_beq_eq_true h0

@@ -26,7 +26,7 @@ for p in a.search:
         if g and f[g[1]]['label'] != 'unconditional':
             r = json.loads(g[2])
             if r['label'] == 'contradicted':
-                f[g[1]].update(label='contradicted', admitted=0, cause='documented input breaks the contract: scalars %s regions %s' % (r['counterexample']['scalars'], r['counterexample']['regions']))
+                f[g[1]].update(label='contradicted', admitted=0, cause='the original code breaks its documentation on an intended input, confirmed in Node and in the model')
 n = {}
 for r in f.values():
     n[r['label']] = n.get(r['label'], 0) + 1

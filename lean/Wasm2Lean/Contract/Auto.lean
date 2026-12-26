@@ -916,6 +916,7 @@ partial def arithG' (J : Job) (g : MVarId) (depth : Nat) : MetaM Bool := g.withC
   | none => return true
   | some g2 =>
     if ← ites g2 6 then return true
+    if ← congrMod g2 then return true
     -- one value at a time
     if depth > 0 then
       if let some (e, h) ← fewVals g2 260 then
@@ -923,6 +924,31 @@ partial def arithG' (J : Job) (g : MVarId) (depth : Nat) : MetaM Bool := g.withC
     g2.withContext <| J.log m!"open:{g2}"
     st.restore; return false
 where
+  /-- `U % n` on one side and `V % n` on the other for the same large `n`: often they are equal, and
+      the rest of the two sides is the same function of them -/
+  congrMod (g : MVarId) : MetaM Bool := g.withContext do
+    let some (_, a, b) := (← instantiateMVars (← g.getType)).eq? | return false
+    let mods (e : Expr) : Option Expr := e.find? fun t => match t.getAppFnArgs with
+      | (``HMod.hMod, #[_, _, _, _, u, n]) => u.hasFVar && !t.hasLooseBVars && (match lit? n with | some n => n ≥ 4294967296 | _ => false)
+      | _ => false
+    let some u := mods a | return false
+    let some v := mods b | return false
+    if u == v then return false
+    let st ← saveState
+    -- an outer remainder is found first
+    let some h ← byOmega (← mkEq u v) | J.log m!"congrMod: {u} = {v}"; return false
+    let (_, g) ← (← g.assert `hm (← mkEq u v) h).intro1P
+    let r ← g.withContext do
+      let hm := (← getLCtx).lastDecl.get!.toExpr
+      let r ← g.rewrite (← g.getType) hm
+      if !r.mvarIds.isEmpty then return none
+      return some (← g.replaceTargetEq r.eNew r.eqProof)
+    let some g := r | st.restore; return false
+    -- the common value is one unknown now
+    let (_, g) ← g.withContext <| g.generalize #[{ expr := v, xName? := some `z }]
+    if ← g.withContext <| tryTac g (← `(tactic| omega)) then return true
+    if ← ites g 6 then return true
+    st.restore; return false
   ites (g : MVarId) (n : Nat) : MetaM Bool := do
     let st ← saveState
     if ← ites' g n then return true

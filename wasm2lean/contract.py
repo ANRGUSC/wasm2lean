@@ -96,11 +96,12 @@ import Contract
 {body}
 open Wasm2Lean Wasm2Lean.Contract
 prove_contract P_{i} M_{i} "{os.path.abspath(wasm)}" {f} {hb} {pk} {ret} {i}{' +verbose' if verbose else ''}{options}
+meet_contract Meet_{i} M_{i} {hb} {pk} {i}
 /-- The file with SHA-256 {row['sha256']} meets the contract {i}. -/
 theorem {i}.fulfilled : decode M_{i}.bytes = some M_{i}.module ∧
     (∃ e ∈ M_{i}.module.exports, e.name = {list(fn.encode())} ∧ e.kind = 0 ∧ e.idx = {f}) ∧
-    (∃ x, {i}.contract.pre x = true) ∧ type_of% P_{i} :=
-  ⟨M_{i}.decode_eq, by decide, {i}.witness, P_{i}⟩
+    type_of% Meet_{i} ∧ type_of% P_{i} :=
+  ⟨M_{i}.decode_eq, by decide, Meet_{i}, P_{i}⟩
 #print axioms {i}.fulfilled
 '''
     lf = os.path.join(out, 'Proof.lean')

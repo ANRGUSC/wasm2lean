@@ -8,6 +8,7 @@
 import Wasm2Lean.Contract.Arith
 import Wasm2Lean.Contract.Fast
 import Wasm2Lean.Contract.Enum
+import Wasm2Lean.Contract.Witness
 import Lean
 open Lean Meta Elab
 namespace Wasm2Lean.Contract
@@ -1865,6 +1866,41 @@ unsafe def runJob (T M C : Name) (file : String) (f hb : Nat) (pkS retS : Syntax
   if pf.hasMVar then throwError "open parts are left"
   discard <| addThm T stmt pf
   logInfo m!"proved {T}: {← J.cnt.get} cases, {(← IO.monoMsNow) - t0} ms before the kernel is done"
+
+/-- `meet_contract T M hb [params] C`: the premises of the contract theorem can be met, by the input
+    that the contract's own `witness` names. -/
+syntax (name := meetContract) "meet_contract " ident ident num term:max ident : command
+unsafe def runMeet (T M C : Name) (hb : Nat) (pkS : Syntax) : TermElabM Unit := do
+  let pk ← Term.evalTerm (List PK) (toTypeExpr (List PK)) pkS
+  let some (.thmInfo w) := (← getEnv).find? (C ++ `witness) | throwError "no witness"
+  let bs := mkConst ``Bs
+  let lx := mkApp (mkConst ``List [0]) (mkApp (mkConst ``BitVec) (mkNatLit 64))
+  let lbs := mkApp (mkConst ``List [0]) bs
+  -- the input in the proof of `∃ i, pre i = true`
+  let rec val (n : Nat) (e : Expr) : MetaM Expr := do
+    if n == 0 then throwError "the witness does not show its input"
+    match e.consumeMData.getAppFnArgs with
+    | (``Exists.intro, #[_, _, i, _]) => return i
+    | _ => match e.consumeMData with
+      | .letE _ _ v b _ => val (n-1) (b.instantiate1 v)
+      | e => match e.getAppFn with
+        | .const c ls => match (← getEnv).find? c with
+          | some (.thmInfo t) => val (n-1) ((t.value.instantiateLevelParams t.levelParams ls).beta e.getAppArgs)
+          | _ => throwError "the witness does not show its input"
+        | .lam .. => val (n-1) e.headBeta
+        | _ => throwError "the witness does not show its input"
+  let i ← val 20 w.value
+  let xs ← whnf (mkApp (mkConst `CC2Lean.In.scalars) i)
+  let rs ← whnf (mkApp (mkConst `CC2Lean.In.regions) i)
+  let pre := mkLambda `xs .default lx <| mkLambda `rs .default lbs <| mkApp2 (mkConst `CC2Lean.Contract.pre) (mkConst (C ++ `contract)) (mkApp2 (mkConst `CC2Lean.In.mk) (.bvar 1) (.bvar 0))
+  let mE := mkConst (M ++ `module)
+  let hc ← addThm (T ++ `data_ok) (mkBTrue (mkApp2 (mkConst ``datChk) mE (mkNatLit hb))) eqReflB
+  let stmt := mkApp4 (mkConst ``Meetable) mE (mkNatLit hb) (toExpr pk) pre
+  discard <| addThm T stmt (mkAppN (mkConst ``meetable) #[mE, mkNatLit hb, toExpr pk, pre, hc, xs, rs, eqReflB])
+@[command_elab meetContract] unsafe def elabMeetContract : Command.CommandElab := fun stx => do
+  match stx with
+  | `(meet_contract $T $M $hb $pk $C) => Command.liftTermElabM <| runMeet T.getId M.getId C.getId hb.getNat pk
+  | _ => throwUnsupportedSyntax
 
 @[command_elab proveContract] unsafe def elabProveContract : Command.CommandElab := fun stx => do
   match stx with

@@ -165,7 +165,7 @@ python3 bench/build.py && python3 bench/tracks/rust/build.py
 (cd lean && lake build Wasm2Lean Wasm2Lean.Sim.Frames)
 python3 -m bench.campaign8.sweep --cohort dev --sources orig --programs adler --keep /tmp/adler
 python3 bench/campaign8/regress.py
-python3 bench/campaign8/collect.py --check bench/evidence/campaign8-*.json
+python3 bench/campaign8/collect.py --check bench/evidence/campaign8-dev.json
 ```
 
 The cohort in [`campaign8/request.json`](campaign8/request.json) names the rows of a CI sweep: `dev`,

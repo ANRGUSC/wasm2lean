@@ -60,6 +60,12 @@ def count(rows, proved):
             add('%s:no assumption' % name, cls == 'S2' and plain)
             add('%s:stack' % name, 'slots' in r)
             add('%s:calls' % name, bool(r.get('calls')))
+            # rows with a frame or with matched calls; for how many of them some concrete run met every premise,
+            # and for how many such a run also went round a loop or into a call
+            seen = r.get('premises') or {}
+            add('%s:premises' % name, bool(seen))
+            add('%s:premises met' % name, seen.get('met', 0) > 0)
+            add('%s:premises met in a loop' % name, seen.get('laps', 0) > 0)
     return out
 
 
@@ -140,6 +146,7 @@ def main():
              counts={k: list(v) for k, v in count(rows, proved).items()},
              rejected=sum(r['status'] == 'rejected' for r in got.values()), open=dict(why.most_common()),
              proved=[dict(row=list(k), cls=r['cls'], mode=r['mode'], own_table=r['own_table'], cuts=r['cuts'], frame=r.get('frame', 0), file=r['file'],
+                          **({'premises': r['premises']} if r.get('premises') else {}),
                           **({k: r[k] for k in ('slots', 'calls', 'stack_room')} if r.get('framed') == 'both' else {}))
                      for k, r in sorted(proved.items())],
              modules=dict(sorted(modules.items())))

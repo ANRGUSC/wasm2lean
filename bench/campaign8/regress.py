@@ -20,7 +20,8 @@ Refused must be: an escaping address or a missing store in the second build, a w
 either build, a frame that is too small, and a certificate that hides the places where a build uses
 its frame. Matched calls: a recursive sum with and without a frame. Refused must be: a call with
 another argument, a call of nothing, a stack pointer that is not put back, and a certificate that
-claims no matched call.
+claims no matched call. The search must also refuse two builds with an array in their frames: the
+theorem would assume that no unlisted instruction touches the frame, and every run breaks that.
 """
 import json
 from pathlib import Path
@@ -29,7 +30,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from bench.campaign8 import emit, frames, search, stack, step, sweep  # noqa: E402
+from bench.campaign8 import emit, frames, premise, search, stack, step, sweep, terms  # noqa: E402
 from wasm2lean import check  # noqa: E402
 from wasm2lean.wasmparse import parse  # noqa: E402
 
@@ -141,6 +142,13 @@ def recursive(frame, step=4, call=True, back=True):
                    *body([GET, 2, 0x28, 2, 12], [GET, 2, 0x28, 2, 8]), *(leave if back else [])])
 
 
+def local_array(extra):
+    """store the second argument in a frame, and copy it to an array in the same frame at an index that varies"""
+    place = [GET, 2, *const(extra), 0x6A, GET, 0, *const(1), 0x71, *const(4), 0x6C, 0x6A]
+    return module([0x23, 0, *const(16 + extra), 0x6B, SET, 2, GET, 2, GET, 1, 0x36, 2, 12 + extra,
+                   *place, GET, 2, 0x28, 2, 12 + extra, 0x36, 2, 0, *place, 0x28, 2, 0])
+
+
 SECOND = {'escaping address in the second build': dict(escape=True), 'missing store in the second build': dict(keep=False)}
 CALLS = {'call with another argument': dict(step=8), 'call that is left out': dict(call=False),
          'stack pointer that is not put back': dict(back=False)}
@@ -200,6 +208,8 @@ def stack_cases(mods):
     P, order, cuts, why = prove('framed', 'large')
     if P is None or P.K != 32 or not all(P.lay):
         raise SystemExit('two builds with frames were not proved: %s' % why)
+    if premise.meets(mods['framed'], mods['large'], 0, 0, P.K, P.own)[1:] < (1, 1):
+        raise SystemExit('no run meets the premises of the right certificate')
     texts.append(emit.stack_theorem(P, order, cuts, 'M_framed', 'M_large', 'Two', 'f'))
     good = cert(texts[0])
     for i, name in enumerate(SECOND):
@@ -215,6 +225,18 @@ def stack_cases(mods):
                        ('hidden places of the second build', line["own'"], "  own' := []")):
         texts.append(refuse('Two%d' % len(refused), good, {a: b}))
         refused.append(name)
+    if prove('array', 'array2')[0] is not None:
+        raise SystemExit('the search accepted a pair whose premises never hold')
+    # the same pair, if only the slots were listed: runs finish, and none meets the premises
+    listed = [{(12 + n, len(f[2]) - i - 1) for i, x in enumerate(f[2]) if x[0] in ('load', 'store') and x[3] == 12 + n}
+              for n, f in ((0, mods['array'].m.funcs[0]), (16, mods['array2'].m.funcs[0]))]
+    s = terms.cst('w32', 1024)
+    if [frames.reaches(terms.cst('w32', a), off, 8, s, 16) for a, off in
+            ((1000, 0), (1001, 0), (0, 1004), (1020, 0), (1024, 0))] != [False, True, True, True, False]:
+        raise SystemExit('an access that starts below the frame and reaches into it was let pass')
+    runs = dict(zip(('runs', 'met'), premise.meets(mods['array'], mods['array2'], 0, 0, 32, listed)))
+    if not sweep.empty(runs):
+        raise SystemExit('the test of the premises let an array in the frame pass: %s' % runs)
     P, order, cuts, why = prove('deep', 'flat')
     if P is None or len(order) < 2:
         raise SystemExit('the recursive builds were not proved with matched calls: %s' % why)
@@ -231,11 +253,27 @@ def stack_cases(mods):
     return texts, refused
 
 
+def stuck(pipe, rows, mods, seconds, first):
+    """in place of the search: the second row never ends"""
+    for n in range(first, len(rows)):
+        while n == 1:
+            pass
+        pipe.send((n, {'cls': 'S2'}, None))
+
+
+def stopped():
+    """a row whose search never ends is reported as `time`, and the others are searched"""
+    out = sweep.searched([('a', 'b', str(i)) for i in range(3)], {}, 1, stuck, 2)
+    if len(out) != 3 or out[1][0]['reason'] != {'row': 'time'} or any(out[i][0] != {'cls': 'S2'} for i in (0, 2)):
+        raise SystemExit('a search that hangs was not stopped: %s' % out)
+    return 1
+
+
 def main():
     data = {'top': top(), 'bottom': bottom(), **{'wrong%d' % i: bottom(**kw) for i, kw in enumerate(WRONG.values())}}
     data.update(framed=framed(), checked=checked(), returns=checked(True),
                 **{'framed%d' % i: framed(**kw) for i, kw in enumerate(FRAMES.values())})
-    data.update(large=framed(total=0, size=32), deep=recursive(True), flat=recursive(False),
+    data.update(large=framed(total=0, size=32), array=local_array(0), array2=local_array(16), deep=recursive(True), flat=recursive(False),
                 **{'large%d' % i: framed(total=0, size=32, **kw) for i, kw in enumerate(SECOND.values())},
                 **{'deep%d' % i: recursive(True, **kw) for i, kw in enumerate(CALLS.values())})
     mods = {k: step.Mod(parse(v), k) for k, v in data.items()}
@@ -254,13 +292,13 @@ def main():
     more, others = stack_cases(mods)
     texts += more
     refused += others
-    text = sweep.lean_file(data, texts)
+    text = sweep.lean_file({k: v for k, v in data.items() if not k.startswith('array')}, texts)
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / 'Regress.lean'
         path.write_text(text)
         r = check.run_lean([path.name], tmp, check.LIB, timeout=600)
     axioms = sweep.audit(r['out'])
-    print(json.dumps(dict(rc=r['rc'], wall=round(r['wall'], 1), rejected=list(WRONG) + refused,
+    print(json.dumps(dict(rc=r['rc'], wall=round(r['wall'], 1), rejected=list(WRONG) + refused, refused_by_the_search=['array in both frames'], stopped=stopped(),
                           axioms={k: sorted(v) for k, v in axioms.items()})))
     if r['rc'] or r['timed_out'] or set(axioms) != {n + x for n in ('Good', 'Frame', 'Checked', 'Two', 'Calls') for x in ('.agree', '.decoded')} or \
             any(not v <= check.STD_AXIOMS for v in axioms.values()):

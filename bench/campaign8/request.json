@@ -1,1 +1,1 @@
-{"cohort": "dev", "kinds": "looping,loop-free", "note": "development rows: S2, S3 and S4 with one or two stack frames, matched calls, and laps of unrolled loops; every row has a hard time limit, and the premises about the stack are tested on concrete runs"}
+{"cohort": "heldout", "kinds": "looping,loop-free"}

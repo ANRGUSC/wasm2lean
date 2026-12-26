@@ -217,14 +217,30 @@ theorem and_gap {x m : Nat} (n c : Nat) (hm : m + c = 2 ^ n - 1) (hc : c < 2 ^ n
 
 /-! ### the rewriting -/
 
+/-- inside `simp`: the hypotheses below this index may be used.  Those that `simp` itself brings
+    into scope may not, because its cache would carry a proof out of their scope. -/
+initialize scopeRef : IO.Ref (Option Nat) ← IO.mkRef none
+def inSimp {α} (x : MetaM α) : MetaM α := do
+  let n := (← getLCtx).decls.size
+  let old ← scopeRef.get
+  scopeRef.set (some n)
+  try x finally scopeRef.set old
+
 /-- prove by `omega` with the hypotheses in scope -/
 def byOmega (p : Expr) : MetaM (Option Expr) := do
   let p ← instantiateMVars p
   if p.hasMVar then return none
   let g ← mkFreshExprSyntheticOpaqueMVar p
+  let mut g' := g.mvarId!
+  if let some n ← scopeRef.get then
+    if (← getLCtx).decls.size > n then
+      let mut out := #[]
+      for d in ← getLCtx do
+        if d.index ≥ n then if ← isProp d.type then out := out.push d.fvarId
+      g' ← g'.tryClearMany out
   let st ← saveState
   try
-    let r ← (Term.withoutErrToSorry <| Tactic.run g.mvarId! (Tactic.withoutRecover (Tactic.evalTactic (← `(tactic| omega))))).run'
+    let r ← (Term.withoutErrToSorry <| Tactic.run g' (Tactic.withoutRecover (Tactic.evalTactic (← `(tactic| omega))))).run'
     if r.isEmpty then return some (← instantiateMVars g)
     st.restore; return none
   catch _ => st.restore; return none

@@ -443,7 +443,7 @@ where
   let ps := ps.push (← arithProcs {})
   let ids := (← getLCtx).foldl (init := #[]) fun a d => if d.isImplementationDetail || !hyps || !(all || d.userName.eraseMacroScopes == `hpc || d.userName.eraseMacroScopes == `h) then a else a.push d.fvarId
   let ids ← ids.filterM fun i => do isProp (← i.getType)
-  let (r, _) ← simpGoal g c ps (fvarIdsToSimp := ids)
+  let (r, _) ← inSimp <| simpGoal g c ps (fvarIdsToSimp := ids)
   return r.map (·.2)
 
 /-- decide the conditions in the target that follow from the path -/
@@ -455,14 +455,18 @@ def condNorm (J : Job) (g : MVarId) : MetaM (Option MVarId) := g.withContext do
   let ps ← ({} : Simprocs).add ``iteBy true
   let st ← saveState
   try
-    let (r, _) ← simpTarget g c #[ps, ← Simp.getSimprocs]
+    let (r, _) ← inSimp <| simpTarget g c #[ps, ← Simp.getSimprocs]
     return r
   catch _ => st.restore; return some g
 
 /-- an input with few values that occurs in the target -/
 def fewVals (g : MVarId) (lim : Nat) : MetaM (Option (Expr × Nat)) := g.withContext do
   let F ← facts
-  let t ← instantiateMVars (← g.getType)
+  let t0 ← instantiateMVars (← g.getType)
+  let mut t := t0
+  if t0.isConstOf ``False then
+    for d in ← getLCtx do
+      if !d.isImplementationDetail && (d.userName.eraseMacroScopes == `hpc || d.userName.eraseMacroScopes == `h) then t := mkApp t (← instantiateMVars d.type)
   let mut best : Option (Expr × Nat) := none
   for (k, b) in F do
     let some h := b.hi | continue
@@ -495,7 +499,19 @@ partial def arithG (J : Job) (g : MVarId) (depth : Nat) : MetaM Bool := g.withCo
     arithG' J g depth)
   if r then
     let pf ← instantiateMVars (mkMVar g)
-    J.cache.modify (·.insert ty pf)
+    if pf.hasMVar then J.log m!"cached with mvars {ty}" else
+    for f in (collectFVars {} pf).fvarIds do unless (← getLCtx).contains f do J.log m!"LEAK {ty}"
+    unless pf.hasMVar do
+      let env ← getEnv
+      let rec inl (n : Nat) (e : Expr) : Expr := match n with
+        | 0 => e
+        | n+1 => e.replace fun
+          | .const c ls => if c.isInternalDetail then match env.find? c with
+              | some (.thmInfo i) => some (inl n (i.value.instantiateLevelParams i.levelParams ls))
+              | _ => none
+            else none
+          | _ => none
+      J.cache.modify (·.insert ty (inl 5 pf).headBeta)
   let t1 ← IO.monoMsNow
   if t1 - t0 > 200 then J.log m!"slow {t1-t0} ms {r}: ⊢ {ty}"
   return r
@@ -560,6 +576,8 @@ where
       if ((← instantiateMVars d.type).find? fun e => e.isAppOf ``ite).isSome then
         if let some gs ← (safe (splitLocalDecl? g d.fvarId)) then
           for g' in gs do
+            if ← tryTac g' (← `(tactic| first | omega | bv_omega)) then continue
+            let some g' ← arithNorm J g' true | continue
             unless ← ites g' (n-1) do return false
           return true
     return false
@@ -875,7 +893,8 @@ def finish (J : Job) (g : MVarId) (L : Lay) (tree : Tree Out) : MetaM Unit := g.
       todo := r
       unless need.contains f do
         need := need.insert f
-        todo := (collectFVars {} (lctx.get! f).type).fvarIds.toList ++ todo
+        let some d := lctx.find? f | throwError "a variable left its scope: in the statement {(collectFVars {} stmt).fvarSet.contains f}, xs {(collectFVars {} xsE).fvarSet.contains f}, {(collectFVars {} hty).fvarSet.contains f} {(collectFVars {} hfix).fvarSet.contains f} {(collectFVars {} hob).fvarSet.contains f} {f.name} {toString ((hob.find? fun e => e.isApp && (e.appArg! == .fvar f || e.appFn! == .fvar f)).getD (mkNatLit 0))}"
+        todo := (collectFVars {} d.type).fvarIds.toList ++ todo
   let ord := (lctx.foldl (init := #[]) fun a d => if need.contains d.fvarId then a.push d.toExpr else a)
   let T' ← mkForallFVars ord stmt
   let P' ← mkLambdaFVars ord pf

@@ -45,7 +45,7 @@ structure Job where
   ret : Option Nat
   post : Expr
   sel : Bool := false
-  fuel : Nat := 4000
+  fuel : Nat := 700
   maxBr : Nat := 40
   unf : Array Name      -- definitions of the contract, for simp
   cnt : IO.Ref Nat
@@ -1049,19 +1049,30 @@ structure Case where
   xs : Array Expr
   bs : Array (Nat → Expr)
 
-partial def proveLeaves (J : Job) (rhoE Q : Expr) (ev : T → Expr) (tb : T → Expr) (xsE rsE : Expr) (tails : Array (Option Expr)) :
-    Tree Out → MetaM (Expr × Expr)
+partial def proveLeaves (J : Job) (rhoE Q : Expr) (ev : T → Expr) (tb : T → Expr) (xsE rsE : Expr) (tails : Array (Option Expr))
+    (known : Array (Expr × Bool × Expr)) : Tree Out → MetaM (Expr × Expr)
   | .br t l r => do
     let E := ev t
     let eq0 := mkApp3 (mkConst ``Eq [1]) (mkConst ``Nat) E (mkNatLit 0)
     let ne0 := mkApp (mkConst ``Not) eq0
-    let (l', p1) ← withLocalDeclD `hpc ne0 fun h => do
-      let (e, p) ← proveLeaves J rhoE Q ev tb xsE rsE tails l
-      return (e, ← mkLambdaFVars #[h] (← instantiateMVars p))
-    let (r', p2) ← withLocalDeclD `hpc eq0 fun h => do
-      let (e, p) ← proveLeaves J rhoE Q ev tb xsE rsE tails r
-      return (e, ← mkLambdaFVars #[h] (← instantiateMVars p))
     let ob (e : Expr) := mkApp4 (mkConst ``Obl) (mkConst ``Out) rhoE Q e
+    let side (ty : Expr) (v : Bool) (t : Tree Out) : MetaM (Expr × Expr) := do
+      match known.find? (·.1 == E) with
+      | some (_, v', h') =>
+        if v == v' then
+          -- the condition is known already
+          let (e, p) ← proveLeaves J rhoE Q ev tb xsE rsE tails known t
+          return (e, .lam `hdup ty p .default)
+        else
+          -- the opposite is known
+          let e := treeE t
+          let f := if v then mkApp (.bvar 0) h' else mkApp h' (.bvar 0)
+          return (e, .lam `h ty (mkApp2 (mkConst ``False.elim [0]) (ob e) f) .default)
+      | none => withLocalDeclD `hpc ty fun h => do
+        let (e, p) ← proveLeaves J rhoE Q ev tb xsE rsE tails (known.push (E, v, h)) t
+        return (e, ← mkLambdaFVars #[h] (← instantiateMVars p))
+    let (l', p1) ← side ne0 true l
+    let (r', p2) ← side eq0 false r
     let a := mkForall `h .default ne0 (ob l')
     let b := mkForall `h .default eq0 (ob r')
     return (mkApp4 (mkConst ``Tree.br) (mkConst ``Out) (toExpr t) l' r', mkApp4 (mkConst ``And.intro) a b p1 p2)
@@ -1104,6 +1115,8 @@ partial def proveLeaves (J : Job) (rhoE Q : Expr) (ev : T → Expr) (tb : T → 
 
 /-- prove `Res` for a goal whose scalars are variables or literals and whose regions are known -/
 def finish (J : Job) (g : MVarId) (L : Lay) (tree : Tree Out) : MetaM Unit := J.timed "finish" <| g.withContext do
+  if (← IO.getEnv "W2L_LOG").isSome then J.log m!"finish"
+
   let V ← view g
   let own := ranges (treeWr tree)
   J.own.modify (unionR · own)
@@ -1196,7 +1209,7 @@ def finish (J : Job) (g : MVarId) (L : Lay) (tree : Tree Out) : MetaM Unit := J.
           mkLambdaFVars #[r] (mkApp2 (mkConst ``And) a b)
         mkLambdaFVars #[o] (mkApp2 (mkConst ``Exists [1]) bv body)
       let ev := evE V.xs (fun k i => (bs.getD k fun _ => b8 0) i) ps m0
-      let (_, pf) ← proveLeaves J rhoE Q ev (tbE V.xs (fun k i => (bs.getD k fun _ => b8 0) i) ps m0) xsE rsE tails tree
+      let (_, pf) ← proveLeaves J rhoE Q ev (tbE V.xs (fun k i => (bs.getD k fun _ => b8 0) i) ps m0) xsE rsE tails #[] tree
       mkLambdaFVars #[ps, m0, hp] (← instantiateMVars pf)
   let gloE := mkApp (mkConst ``gloOf) J.mE
   let natT := mkConst ``Nat
@@ -1400,11 +1413,39 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
       for (key, bd) in F do
         if let .byte b' i := key then if b' == b then rng := (bvar (k+1) i, bd.lo, bd.hi.getD 255) :: rng
   let L : Lay := ⟨J.hb, lens.toList, romOf J.m, fix⟩
-  let C : Cfg := ⟨J.m, L, J.sel, feas { rng := rng, maxBr := J.maxBr }⟩
-  let tree ← J.timed "search" (do let t := runC C J.pk J.fuel J.f (.auto 0 []); if t.leaves == 0 then { J.log "no path" }; return t)
+  let run (n : Nat) := runC ⟨J.m, L, J.sel, feas { rng := rng, maxBr := n }⟩ J.pk J.fuel J.f (.auto 0 [])
+  let gaveUp (t : Tree Out) : Bool := t.bads.any (·.1 == 9)
+  -- more and more two-sided branches on a path, as long as the tree stays small
+  let tree ← J.timed "search" do
+    let mut t := run 4
+    for n in [7, 10, 13, 16, 20, 25, 32, J.maxBr] do
+      if !gaveUp t then break
+      let t' := run n
+      if t'.leaves > 200 then break
+      t := t'
+    if t.leaves == 0 then J.log "no path"
+    return t
+  if (← IO.getEnv "W2L_LOG").isSome then J.log m!"tree leaves {tree.leaves} bad {(tree.bads.map (·.1)).eraseDups} fixed {fix.length}"
   let bads := tree.bads.filter fun (n, _) => !(n == 4 || n == 11)
   let isFix i := (look fix i).isSome
   let ws := (bads.flatMap fun (n, t) => wants isFix n t).filter fun w => !rem.contains w
+  -- where the search gave up: the input with the fewest values first
+  let vals (w : Want) : Nat := match w with
+    | .scalar j => match V.xs[j]? with | some (.fvar f) => ((F.get (.sc f)).hi).getD (2^64) | _ => 0
+    | .byte _ _ => 255
+    | .region _ => 0
+  let ws := if gaveUp tree then (ws.toArray.qsort fun a b => vals a < vals b).toList else ws
+  -- before many cases on one input: a scalar with a handful of values on which the code branches
+  if let w :: _ := ws then
+    let many := match w with | .region k => (match V.rs[k]! with | .fvar l => ((F.get (.len l)).hi).getD 512 | _ => 0) | w => vals w
+    if many > 32 then
+      let mut c : List (Nat × Nat) := []
+      for j in condScalars tree do
+        if let some (.fvar f) := V.xs[j]? then
+          if let some h := (F.get (.sc f)).hi then
+            if h ≤ 8 && !rem.contains (.scalar j) then c := (h, j) :: c
+      if let some (_, j) := (c.toArray.qsort fun a b => a.1 < b.1)[0]? then
+        return ← splitVar J g V.xs[j]! 64 F depth rem (.scalar j)
   match ws with
   | [] =>
     -- no input to split on: whatever is bad must be impossible
@@ -1508,7 +1549,8 @@ partial def splitVar (J : Job) (g : MVarId) (x : Expr) (w : Nat) (F : Facts) (de
       let g ← splitAnds g
       if ← absurdQ J g then return
       solve J g (depth-1) rem
-  match ← boundOf e hint with
+  let tight ← if w == 8 && hint.getD 0 > 64 then boundOf e none else pure none
+  match ← (if tight.isSome then pure tight else boundOf e hint) with
   | some (n, h) => casesDown J g e n h step
   | none =>
     -- small values one by one, the rest stays symbolic

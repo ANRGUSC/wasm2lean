@@ -57,3 +57,22 @@ The classes come from reading the contracts and from what stops the tool. No rul
 8. **D13:** 1.1 million intended inputs gave no counterexample; the inputs need more structure, not more time.
 
 ## State
+Measured on 26 December 2026, two functions at a time, 5 minutes and 6 GB each, one attempt. Row: `wasm-dev.json`
+(`agree` is copied from the earlier row, not measured again).
+
+| Label | Functions | Count |
+|---|---|---|
+| Unconditional | all of class A | 21 |
+| Contradicted, confirmed by Node and the Lean model | D12 D14 D15 D35 | 4 |
+| Inconclusive | the others, D13 included | 25 |
+| Restricted, conditional, unsupported | none | 0 |
+
+- The last version was measured at 5 minutes on 28 functions: class A, D06 D22 D26 D30 D36 D40 D46. The heavy ones
+  (D01 D04 D07 D11 D16 D18 D19 D21 D24 D25 D28 D31 D33 D34 D41 D45 D47) ran only with an earlier version at 60 seconds. **They
+  need a run at 5 minutes with the present version** before the row is published.
+- Slow proofs: D10 122 s, D32 105 s, D02 74 s, D17 63 s, D42 43 s. All others take under 20 s.
+- For the 21 proved contracts the counterexample search ran 2,200 to 5,000 intended inputs each and found nothing.
+- Traps on the way: `omega` can blow up on operations without a normal form (`fastByte` skips those); proofs made inside `simp`
+  must not use hypotheses that `simp` brought into scope (`inSimp`); Meta code does not restore state on an exception (`safe`).
+- Debugging: `W2L_LOG=file` writes notes as they happen, `W2L_TRACE=file` holds the goal of the running tactic, `W2L_TMAX` is the
+  driver's own limit in seconds.

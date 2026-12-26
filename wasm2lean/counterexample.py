@@ -33,11 +33,12 @@ partial def regions (k : Nat) (a : Array Nat) (p : Nat) : List (List (BitVec 8))
 def nums (s : String) : Array Nat := ((s.splitOn " ").filterMap (·.toNat?)).toArray
 def main : IO Unit := do
   let a ← IO.FS.lines "in.txt"
-  let b ← IO.FS.lines "out.txt"
+  let b ← if ← System.FilePath.pathExists "out.txt" then IO.FS.lines "out.txt" else pure #[]
+  let only := b.isEmpty
   let mut pre := 0
   let mut bad := #[]
   let mut ok := ""
-  for i in [0:min a.size b.size] do
+  for i in [0:if only then a.size else min a.size b.size] do
     if a[i]! == "" then continue
     let x := nums a[i]!
     let inp : In := ⟨(List.range %(ns)d).map fun j => BitVec.ofNat 64 x[j]!, regions %(nr)d x %(ns)d⟩
@@ -46,6 +47,7 @@ def main : IO Unit := do
       continue
     ok := ok.push '1'
     pre := pre + 1
+    if only then continue
     let good := if b[i]!.startsWith "R " then
         let y := nums b[i]!
         %(c)s.contract.post inp ⟨BitVec.ofNat 64 y[0]!, regions %(nr)d y 1⟩
@@ -140,18 +142,33 @@ def find(wasm, cdir, kit_lean, out, seconds=300, count=20000, seed=1, rounds=100
             for _ in range(rng.choice([1, 1, 2])):
                 x = change(rng, x, widths, pool)
             cases.append(x)
-        got = run_node(wasm, ident, c['returns'], kinds, cases, out)
-        with open(os.path.join(out, 'in.txt'), 'w') as f:
-            for s, r in cases:
-                f.write(' '.join(map(str, list(s) + [v for x in r for v in [len(x), *x]])) + '\n')
-        left = seconds - (time.time() - t0)
-        if left < 5:
+        def write(cs):
+            with open(os.path.join(out, 'in.txt'), 'w') as f:
+                for s, r in cs:
+                    f.write(' '.join(map(str, list(s) + [v for x in r for v in [len(x), *x]])) + '\n')
+        left = lambda: seconds - (time.time() - t0)
+        if left() < 5:
             break
-        r = run_lean(['-M', '5500', 'Eval.lean'], out, path, left)
+        # only intended inputs run: others may loop for hours
+        write(cases)
+        if os.path.exists(os.path.join(out, 'out.txt')):
+            os.remove(os.path.join(out, 'out.txt'))
+        tested += len(cases)
+        r = run_lean(['-M', '5500', 'Eval.lean'], out, path, left())
+        if 'PRE' not in r['out']:
+            return {'id': ident, 'label': 'inconclusive', 'cause': 'search: ' + (r['out'][-200:] or 'time limit')}
+        cases = [x for x, q in zip(cases, open(os.path.join(out, 'pre.txt')).read()) if q == '1']
+        if not cases:
+            continue
+        write(cases)
+        try:
+            got = run_node(wasm, ident, c['returns'], kinds, cases, out, limit=max(5, left()))
+        except subprocess.TimeoutExpired:
+            return {'id': ident, 'label': 'inconclusive', 'cause': 'search: time limit in Node'}
+        r = run_lean(['-M', '5500', 'Eval.lean'], out, path, max(5, left()))
         g = re.search(r'PRE (\d+) BAD \[(.*?)\]', r['out'], re.S)
         if not g:
             return {'id': ident, 'label': 'inconclusive', 'cause': 'search: ' + r['out'][-200:]}
-        tested += len(cases)
         intended += int(g[1])
         bad = [int(x) for x in g[2].split(',') if x.strip()]
         # inputs with a new kind of outcome are changed further in the next rounds
@@ -188,12 +205,12 @@ def describe(line):
     return {'ret': n[0], 'regions': rs}
 
 
-def run_node(wasm, ident, ret, kinds, cases, out, tag='out'):
+def run_node(wasm, ident, ret, kinds, cases, out, tag='out', limit=300):
     inp, res = os.path.join(out, 'cases.jsonl'), os.path.join(out, tag + '.txt')
     with open(inp, 'w') as f:
         for s, r in cases:
             f.write(json.dumps({'k': kinds, 's': [str(x) for x in s], 'r': [list(x) for x in r]}) + '\n')
-    subprocess.run([shutil.which('node') or 'node', os.path.join(out, 'run.js'), os.path.abspath(wasm), 'cc2lean_' + ident, ret, inp, res], check=True, timeout=300)
+    subprocess.run([shutil.which('node') or 'node', os.path.join(out, 'run.js'), os.path.abspath(wasm), 'cc2lean_' + ident, ret, inp, res], check=True, timeout=limit)
     return open(res).read().split('\n')
 
 

@@ -27,7 +27,7 @@ packages = ["wasm2lean", "wasm2lean._lean", "wasm2lean._example"]
 
 [tool.setuptools.package-data]
 "wasm2lean._example" = ["Answer.lean"]
-"wasm2lean._lean" = ["lean-toolchain", "lakefile.toml", "lake-manifest.json", "*.lean", "Wasm2Lean/*.lean"]
+"wasm2lean._lean" = ["lean-toolchain", "lakefile.toml", "lake-manifest.json", "*.lean", "Wasm2Lean/*.lean", "Wasm2Lean/Sim/*.lean"]
 
 [tool.setuptools.dynamic]
 version = { attr = "wasm2lean.__version__" }

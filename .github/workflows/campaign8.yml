@@ -1,0 +1,85 @@
+# Campaign 8: loop equivalence by checked simulation, and its held-out set.
+name: Campaign 8 loops
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/campaign8.yml
+      - 'lean/Wasm2Lean/**'
+      - 'bench/campaign8/**'
+      - 'bench/holdout8/**'
+      - 'bench/evidence/campaign8-*'
+      - docs/RUST_COVERAGE.md
+      - bench/loop-frozen/README.md
+      - bench/CAMPAIGN8.md
+  push:
+    branches: [main, multi-agent]
+    paths:
+      - .github/workflows/campaign8.yml
+      - 'lean/Wasm2Lean/**'
+      - 'bench/campaign8/**'
+      - 'bench/holdout8/**'
+      - 'bench/evidence/campaign8-*'
+      - docs/RUST_COVERAGE.md
+      - bench/loop-frozen/README.md
+      - bench/CAMPAIGN8.md
+permissions:
+  contents: read
+concurrency:
+  group: c8-${{ github.run_id }}
+  cancel-in-progress: true
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: The numbers in the documents follow from the evidence
+        run: python3 bench/campaign8/collect.py --check bench/evidence/campaign8-dev.json
+      - name: Lean
+        run: |
+          curl -fsSL --retry 5 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain', 'lean/lakefile.toml', 'lean/lake-manifest.json', 'lean/*.lean', 'lean/Wasm2Lean/**') }}
+          restore-keys: |
+            lake-${{ runner.os }}-
+      - name: The checker, one right pair and five wrong ones
+        run: |
+          (cd lean && lake build Wasm2Lean Wasm2Lean.Sim.Frames)
+          python3 bench/campaign8/regress.py
+  holdout-pins:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      RUSTUP_TOOLCHAIN: 1.97.0
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22.23.5'}
+      - name: Tools
+        run: |
+          (cd tools && npm ci)
+          sudo apt-get update -q; sudo apt-get install -y -q clang-18 lld-18
+          echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH"
+          python3 -m pip install -q ziglang==0.14.1
+          rustup toolchain install 1.97.0 --profile minimal --target wasm32-unknown-unknown
+      - name: Rebuild the held-out set and compare it with its pins
+        run: |
+          if [ -f bench/holdout8/pins.json ]; then
+            python3 bench/holdout8/build.py --check
+          else
+            python3 bench/holdout8/build.py --pin
+            echo PINS; base64 -w 4000 bench/holdout8/pins.json; echo END
+            mkdir -p locks; for f in bench/build/holdout8/rust-src/*/Cargo.lock; do cp "$f" "locks/$(basename "$(dirname "$f")").lock"; done
+            tar cJf locks.txz locks; echo LOCKS; base64 -w 4000 locks.txz; echo END
+          fi

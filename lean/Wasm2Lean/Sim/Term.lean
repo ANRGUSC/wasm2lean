@@ -26,7 +26,7 @@ inductive Hd
   | ovf (w : Width)
   | ld (op : LoadOp) | inb | inbn | sto (op : StoreOp) | fill | copy | msz | grok | grow
   | cons | pair | call | host | rval (t : ValType) | rmem | rglob (t : ValType) | rworld
-  | as (t : ValType) | asm | ov
+  | as (t : ValType) | asm | ov | os | top
   deriving DecidableEq
 
 /-- a number for ordering heads; only the canonical order of sums and operands depends on it -/
@@ -37,7 +37,7 @@ def Hd.rank : Hd → Nat
   | .fdom _ => 12 | .ovf _ => 13 | .ld op => 160 + op.ctorIdx | .inb => 14 | .inbn => 15
   | .sto op => 180 + op.ctorIdx | .fill => 16 | .copy => 17 | .msz => 18 | .grok => 19 | .grow => 20
   | .cons => 21 | .pair => 22 | .call => 23 | .host => 24 | .rval _ => 25 | .rmem => 26 | .rglob _ => 27 | .rworld => 28
-  | .as _ => 29 | .asm => 30 | .ov => 31
+  | .as _ => 29 | .asm => 30 | .ov => 31 | .os => 33 | .top => 34
 
 inductive Tm
   | leaf (h : Hd) (n : Nat)
@@ -400,6 +400,9 @@ structure Interp (σ : Type) where
   /-- what a call of a function of the first module comes to -/
   call : Nat → List Value → Store σ → FRes σ
   host : Host σ
+  /-- the part of the memory that belongs to the stack -/
+  lo : Nat
+  hi : Nat
 
 def evalLeaf (ρ : Nat → D σ) (h : Hd) (n : Nat) : D σ :=
   match h with
@@ -460,6 +463,8 @@ def evalNode (I : Interp σ) (h : Hd) (n : Nat) (a b c : D σ) : D σ :=
   | .as t => .v (coerce t a.val)
   | .asm => .m a.mem
   | .ov => .m (over ((c.bv .w32).toNat - n) (c.bv .w32).toNat a.mem b.mem)
+  | .os => .m (over I.lo I.hi a.mem b.mem)
+  | .top => .v (.i32 (BitVec.ofNat 32 I.hi))
   | _ => .l []
 
 def eval (I : Interp σ) (ρ : Nat → D σ) : Tm → D σ
@@ -3247,6 +3252,7 @@ theorem eval_mkSel (I : Interp σ) (ρ : Nat → D σ) (c a b : Tm) :
 def base : Tm → Tm
   | .node (.sto _) _ m _ _ => base m
   | .node .ov _ m _ _ => base m
+  | .node .os _ m _ _ => base m
   | t => t
 
 theorem size_base (I : Interp σ) (ρ : Nat → D σ) : ∀ t : Tm,
@@ -3260,6 +3266,10 @@ theorem size_base (I : Interp σ) (ρ : Nat → D σ) : ∀ t : Tm,
       simp only [base, eval, evalNode, D.mem, size_wr, pages_wr, maxPages_wr]
       exact ih
     case ov =>
+      have ih := size_base I ρ m
+      simp only [base, eval, evalNode, D.mem, size_over, pages_over, maxPages_over]
+      exact ih
+    case os =>
       have ih := size_base I ρ m
       simp only [base, eval, evalNode, D.mem, size_over, pages_over, maxPages_over]
       exact ih
@@ -3720,7 +3730,7 @@ theorem eval_mk (I : Interp σ) (ρ : Nat → D σ) (h : Hd) (n : Nat) (a b c : 
 def isMem : Tm → Bool
   | .leaf .vmem _ => true
   | .node h _ _ _ _ => match h with
-    | .sto _ | .fill | .copy | .grow | .rmem | .asm | .ov => true
+    | .sto _ | .fill | .copy | .grow | .rmem | .asm | .ov | .os => true
     | _ => false
   | _ => false
 

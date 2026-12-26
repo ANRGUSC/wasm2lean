@@ -1416,7 +1416,7 @@ section
 variable (C : Cert) (host : Host σ)
 
 /-- the interpretation of call terms -/
-noncomputable def itp : Interp σ := ⟨den C.A host, host⟩
+noncomputable def itp : Interp σ := ⟨den C.A host, host, 0, 0⟩
 local notation "J" => itp C host
 
 /-- the runs of at most `n` steps of the first side have a matching run of the second -/
@@ -1551,20 +1551,20 @@ theorem adv_b {F : Facts} {ρ : Nat → D σ} (hF : Holds J ρ F) (hp : C.priv =
       exact ⟨o', h2, fun r hr => Ends.step (h3 r hr)⟩
     · contradiction
 
-theorem sameG_sound {ρ : Nat → D σ} {ga gb : List Tm} (h : sameG C ga gb = true) :
-    GRel C J (vls J ρ ga) (vls J ρ gb) := by
+theorem sameG_sound {I : Interp σ} {ρ : Nat → D σ} {ga gb : List Tm} (h : sameG C ga gb = true) :
+    GRel C I (vls I ρ ga) (vls I ρ gb) := by
   simp only [sameG, Bool.and_eq_true] at h
-  refine ⟨under J ρ (zipG C.ga ga ++ zipG C.gb gb), ?_, ?_⟩
+  refine ⟨under I ρ (zipG C.ga ga ++ zipG C.gb gb), ?_, ?_⟩
   · rw [← vls_inst, beqL_sound h.1]
   · rw [← vls_inst, beqL_sound h.2]
 
-theorem listS_eval (ρ : Nat → D σ) : ∀ l : List Tm, eval J ρ (listS l) = .l (vls J ρ l)
+theorem listS_eval {I : Interp σ} (ρ : Nat → D σ) : ∀ l : List Tm, eval I ρ (listS l) = .l (vls I ρ l)
   | [] => rfl
   | t :: ts => by simp only [listS, eval, evalNode, listS_eval ρ ts, D.list, vls_cons, vl]
 
-theorem rvalsS_vls (ρ : Nat → D σ) (c : Tm) (st : Store σ) (vs : List Value) (hc : eval J ρ c = .r (.ok vs st)) :
+theorem rvalsS_vls {I : Interp σ} (ρ : Nat → D σ) (c : Tm) (st : Store σ) (vs : List Value) (hc : eval I ρ c = .r (.ok vs st)) :
     ∀ (ts : List ValType) (pre l : List Value), vs = pre ++ l → l.map tyOf = ts →
-      vls J ρ (rvalsS c pre.length ts) = l
+      vls I ρ (rvalsS c pre.length ts) = l
   | [], pre, l, _, h => by
     have : l = [] := by simpa using h
     subst this; rfl
@@ -1572,7 +1572,7 @@ theorem rvalsS_vls (ρ : Nat → D σ) (c : Tm) (st : Store σ) (vs : List Value
   | t :: ts, pre, v :: l, e, h => by
     simp only [List.map_cons, List.cons.injEq] at h
     simp only [rvalsS, vls_cons]
-    have hv : vl J ρ (.node (.rval t) pre.length c .nil .nil) = v := by
+    have hv : vl I ρ (.node (.rval t) pre.length c .nil .nil) = v := by
       simp only [vl, eval, evalNode, hc, D.val, e]
       rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (Nat.le_refl _)]
       simp only [Nat.sub_self, List.getElem?_cons_zero, Option.getD_some]
@@ -1717,10 +1717,10 @@ theorem varsG_var {t : ValType} {v : Nat} : ∀ {l : List Tm} {w : List (Nat × 
         | contradiction
         | (rename_i e; cases e; exact varsG_var h hm2)
 
-theorem globs_after (hG : C.okG = true) {ρ ρ1 : Nat → D σ} {c : Tm} {vs : List Value} {st : Store σ}
-    (hc : eval J ρ c = .r (.ok vs st)) (h1 : st.globals = vls J ρ1 C.ga) :
-    (∀ t, t ∈ C.ga → vl J (under J ρ (globS c 0 C.ga)) t = vl J ρ1 t) ∧
-    (∀ t, t ∈ C.gb → vl J (under J ρ (globS c 0 C.ga)) t = vl J ρ1 t) := by
+theorem globs_after {I : Interp σ} (hG : C.okG = true) {ρ ρ1 : Nat → D σ} {c : Tm} {vs : List Value} {st : Store σ}
+    (hc : eval I ρ c = .r (.ok vs st)) (h1 : ∀ (j : Nat) (t : ValType) (v : Nat), C.ga[j]? = some (Tm.leaf (.var t) v) → st.globals[j]? = some (coerce t (ρ1 v).val)) :
+    (∀ t, t ∈ C.ga → vl I (under I ρ (globS c 0 C.ga)) t = vl I ρ1 t) ∧
+    (∀ t, t ∈ C.gb → vl I (under I ρ (globS c 0 C.ga)) t = vl I ρ1 t) := by
   simp only [Cert.okG, Bool.and_eq_true] at hG
   obtain ⟨_, hv⟩ := hG
   split at hv
@@ -1731,7 +1731,7 @@ theorem globs_after (hG : C.okG = true) {ρ ρ1 : Nat → D σ} {c : Tm} {vs : L
       simp only [Bool.and_eq_true] at this
       exact of_decide_eq_true this.1
     have key : ∀ v T, va.lookup v = some T → (v, T) ∈ va →
-        vl J (under J ρ (globS c 0 C.ga)) (.leaf (.var T) v) = vl J ρ1 (.leaf (.var T) v) := by
+        vl I (under I ρ (globS c 0 C.ga)) (.leaf (.var T) v) = vl I ρ1 (.leaf (.var T) v) := by
       intro v T hl hm
       simp only [vl, eval, evalLeaf, D.val, under]
       cases hg : (globS c 0 C.ga).lookup v with
@@ -1771,8 +1771,7 @@ theorem globs_after (hG : C.okG = true) {ρ ρ1 : Nat → D σ} {c : Tm} {vs : L
         subst ht
         simp only [Nat.zero_add, eval, evalNode, hc, D.val]
         have hgj : st.globals.getD j (.i32 0#32) = coerce t (ρ1 v).val := by
-          rw [h1, List.getD_eq_getElem?_getD]
-          simp only [vls, List.getElem?_map, hj, Option.map_some, Option.getD_some, vl, eval, evalLeaf, D.val]
+          rw [List.getD_eq_getElem?_getD, h1 j t v hj, Option.getD_some]
         rw [hgj]
         rw [coerce_of t _ (tyOf_coerce _ _), coerce_of t _ (tyOf_coerce _ _)]
         rfl
@@ -1781,24 +1780,24 @@ theorem globs_after (hG : C.okG = true) {ρ ρ1 : Nat → D σ} {c : Tm} {vs : L
       rcases varsG_mem (σ := σ) hva t ht with ⟨T, v, e, hm⟩ | h
       · subst e
         exact key v T (all v T (List.mem_append_left _ hm)) hm
-      · simp only [vl, h J _ ρ1]
+      · simp only [vl, h I _ ρ1]
     · intro t ht
       rcases varsG_mem (σ := σ) hvb t ht with ⟨T, v, e, hm⟩ | h
       · subst e
         have hl := all v T (List.mem_append_right _ hm)
         have hm' : (v, T) ∈ va := mem_of_lookup hl
         exact key v T hl hm'
-      · simp only [vl, h J _ ρ1]
+      · simp only [vl, h I _ ρ1]
   · contradiction
 
-theorem atCall_sound {m : Module} {f : Nat} {ft : FuncType} {s : SSt} {as : List Tm}
+theorem atCall_sound {I : Interp σ} {m : Module} {f : Nat} {ft : FuncType} {s : SSt} {as : List Tm}
     {ra : List Tm → Tm → List Tm → Tm → SSt} (h : atCall m f ft s = some (as, ra)) {ρ : Nat → D σ} {c : St σ}
-    (hd : Den J ρ s c) {fn : Func} (hf : ¬ f < m.nImportedFuncs) (hfn : m.funcs[f - m.nImportedFuncs]? = some fn)
+    (hd : Den I ρ s c) {fn : Func} (hf : ¬ f < m.nImportedFuncs) (hfn : m.funcs[f - m.nImportedFuncs]? = some fn)
     (hft : m.funcType f = some ft) :
     ∃ caller : Fr, ∃ up : List Fr,
-      mstep m host c = .next ⟨(start fn ft.results (vls J ρ as) c.store).fr, caller :: up, c.store⟩ ∧
-      ∀ vs mem gs w (st : Store σ), DStore J ρ mem gs w st →
-        Den J ρ (ra vs mem gs w) ⟨{ caller with stack := (vls J ρ vs).reverse ++ caller.stack }, up, st⟩ := by
+      mstep m host c = .next ⟨(start fn ft.results (vls I ρ as) c.store).fr, caller :: up, c.store⟩ ∧
+      ∀ vs mem gs w (st : Store σ), DStore I ρ mem gs w st →
+        Den I ρ (ra vs mem gs w) ⟨{ caller with stack := (vls I ρ vs).reverse ++ caller.stack }, up, st⟩ := by
   obtain ⟨fr, up, store⟩ := c
   obtain ⟨sfr, sup, smem, sgs, sw⟩ := s
   obtain ⟨code, stack, ctls, locals, rts⟩ := sfr
@@ -1818,8 +1817,8 @@ theorem atCall_sound {m : Module} {f : Nat} {ft : FuncType} {s : SSt} {as : List
       simp only [Bool.cond_true, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨h4, h5⟩ := h
       subst h4; subst h5
-      refine ⟨⟨is, vls J ρ (stack.drop ft.params.length), ctls.map (dCtl J ρ), vls J ρ locals, rts⟩,
-        sup.map (dFr J ρ), ?_, ?_⟩
+      refine ⟨⟨is, vls I ρ (stack.drop ft.params.length), ctls.map (dCtl I ρ), vls I ρ locals, rts⟩,
+        sup.map (dFr I ρ), ?_, ?_⟩
       · simp only [mstep, dFr, hf, ↓reduceIte, enter, hfn, hft, start]
         congr 1
         simp only [vls_reverse, vls_take, vls_drop]
@@ -1942,7 +1941,7 @@ theorem check_sound (hG : C.okG = true) (hp : C.priv = true → host.indirect = 
       refine ⟨_, ⟨0, rfl⟩, by rw [beqL_sound e1], ?_, ?_, ?_⟩
       · rw [← Tm.eq_of_beq e2, d1] at d1'; simpa using d1'
       · rw [← Tm.eq_of_beq e3, d3] at d3'; simpa using d3'
-      · rw [d2, d2']; exact sameG_sound C host e4
+      · rw [d2, d2']; exact sameG_sound C e4
     · rename_i m g w m' g' w' h1 h2
       rw [h1] at hx'
       rw [h2] at hy'
@@ -1957,7 +1956,7 @@ theorem check_sound (hG : C.okG = true) (hp : C.priv = true → host.indirect = 
       refine ⟨_, ⟨0, rfl⟩, ?_, ?_, ?_⟩
       · rw [← Tm.eq_of_beq e2, d1] at d1'; simpa using d1'
       · rw [← Tm.eq_of_beq e3, d3] at d3'; simpa using d3'
-      · rw [d2, d2']; exact sameG_sound C host e4
+      · rw [d2, d2']; exact sameG_sound C e4
     · contradiction
   | .call k p, F, x, y, pa, h, ρ, hF, ox, oy, hx, hy, n, hn, hpa => by
     simp only [check] at h
@@ -1987,8 +1986,8 @@ theorem check_sound (hG : C.okG = true) (hp : C.priv = true → host.indirect = 
     obtain ⟨a, e1, d1⟩ := hx'
     obtain ⟨b, e2, d2⟩ := hy'
     subst e1; subst e2
-    obtain ⟨ca, ua, sa, ka⟩ := atCall_sound C host ha d1 hf hfn hft
-    obtain ⟨cb, ub, sb, kb⟩ := atCall_sound C host hb d2 hg hgn hft'
+    obtain ⟨ca, ua, sa, ka⟩ := atCall_sound host ha d1 hf hfn hft
+    obtain ⟨cb, ub, sb, kb⟩ := atCall_sound host hb d2 hg hgn hft'
     have hbs := beqL_sound h7
     subst hbs
     -- the two stores at the call
@@ -1998,7 +1997,7 @@ theorem check_sound (hG : C.okG = true) (hp : C.priv = true → host.indirect = 
       refine ⟨?_, ?_, ?_⟩
       · rw [← Tm.eq_of_beq h8, m1] at m1'; simpa using m1'
       · rw [← Tm.eq_of_beq h10, m3] at m3'; simpa using m3'
-      · rw [m2, m2']; exact sameG_sound C host h11
+      · rw [m2, m2']; exact sameG_sound C h11
     have hmin : C.min ≤ a.store.mem.size := by
       simp only [Bool.or_eq_true] at h12
       rcases h12 with h12 | h12
@@ -2054,9 +2053,10 @@ theorem check_sound (hG : C.okG = true) (hp : C.priv = true → host.indirect = 
               simp only [eval, evalNode, listS_eval, d1.2.2.1, d1.2.2.2.2]
               rw [← d1.2.2.2.1]
               exact congrArg D.r hden
-            obtain ⟨ga1, gb1⟩ := globs_after C host hG hc g1
+            obtain ⟨ga1, gb1⟩ := globs_after C hG hc (fun j t v hj => by
+              rw [g1, vls, List.getElem?_map, hj]; rfl)
             have hrv : vls J ρ (rvalsS cT 0 ft.results) = vs :=
-              rvalsS_vls C host ρ cT st1 vs hc ft.results [] vs rfl hvs
+              rvalsS_vls ρ cT st1 vs hc ft.results [] vs rfl hvs
             have eqv : ∀ l : List Tm, (∀ t, t ∈ l → vl J (under J ρ (globS cT 0 C.ga)) t = vl J ρ1 t) →
                 vls J ρ1 l = vls J ρ (l.map (inst (globS cT 0 C.ga))) := by
               intro l hl

@@ -677,7 +677,7 @@ class Prover:
         if not self.wide and not self.eqs:
             return self.go(F, x, y, *a)
         e = solve(*F[0])
-        if e and (not self.eqs or e[0].h[0] == 'var' or (e[0].h[0] == 'bin' and e[0].h[2] == 'and')):
+        if e and (not self.eqs or e[0].h[0] == 'var' or (self.wide == 2 and e[0].h[0] == 'bin' and e[0].h[2] == 'and')):
             memo, u = {}, t.ubd(e[0].h[1], e[0]) if e[0].h[0] == 'bin' else None
             G = [f for f in F[1:]]
             if u is not None and u < 16:
@@ -1001,6 +1001,11 @@ def substitute(s, e, memo):
     return (s[0],) + tuple(tuple(map(f, z)) if isinstance(z, tuple) else f(z) for z in s[1:])
 
 
+def within(a, x):
+    """does the term `a` occur in `x`?"""
+    return x is a or any(within(a, k) for k in x.kids)
+
+
 def solve(x, v):
     """the fact `x` = `v` as an equation atom = term, when it is one"""
     if x.h[0] != 'rel' or x.h[2] != 'eq' or not v:
@@ -1009,7 +1014,7 @@ def solve(x, v):
     m, best = (1 << t.BITS[w]) - 1, None
     c, d = tolin(w, s)
     for a, k in d.items():
-        if k in (1, m) and (best is None or (a.size, a.n) > (best[0].size, best[0].n)):
+        if k in (1, m) and (best is None or (a.size, a.n) > (best[0].size, best[0].n)) and not any(within(a, b) for b in d if b is not a):
             best = a, k
     if best is None or t.ty(best[0]) != t.WTY[w]:
         return None

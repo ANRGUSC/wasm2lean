@@ -967,17 +967,23 @@ theorem binT_shl (w : Width) (a : BitVec (wb w)) (y : Nat) (h : y < wb w) :
     binT w .shl a (BitVec.ofNat _ y) = BitVec.ofNat _ (2 ^ y) * a := by
   cases w
   · have h : y < 32 := h
-    show I32.shl a (BitVec.ofNat 32 y) = BitVec.ofNat 32 (2 ^ y) * a
+    have e : (BitVec.ofNat 32 y &&& 31#32).toNat = y := by
+      rw [BitVec.toNat_and, BitVec.toNat_ofNat]
+      show y % 2 ^ 32 &&& (2 ^ 5 - 1) = y
+      rw [Nat.and_two_pow_sub_one_eq_mod]; omega
+    show a <<< (BitVec.ofNat 32 y &&& 31#32).toNat = BitVec.ofNat 32 (2 ^ y) * a
+    rw [e]
     apply BitVec.eq_of_toNat_eq
-    have e : (BitVec.ofNat 32 y).toNat % 32 = y := by rw [BitVec.toNat_ofNat]; omega
-    simp only [I32.shl, e, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, BitVec.toNat_mul, BitVec.toNat_ofNat,
-      Nat.mod_mul_mod, Nat.mul_comm]
+    rw [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, BitVec.toNat_mul, BitVec.toNat_ofNat, Nat.mod_mul_mod, Nat.mul_comm]
   · have h : y < 64 := h
-    show I64.shl a (BitVec.ofNat 64 y) = BitVec.ofNat 64 (2 ^ y) * a
+    have e : (BitVec.ofNat 64 y &&& 63#64).toNat = y := by
+      rw [BitVec.toNat_and, BitVec.toNat_ofNat]
+      show y % 2 ^ 64 &&& (2 ^ 6 - 1) = y
+      rw [Nat.and_two_pow_sub_one_eq_mod]; omega
+    show a <<< (BitVec.ofNat 64 y &&& 63#64).toNat = BitVec.ofNat 64 (2 ^ y) * a
+    rw [e]
     apply BitVec.eq_of_toNat_eq
-    have e : (BitVec.ofNat 64 y).toNat % 64 = y := by rw [BitVec.toNat_ofNat]; omega
-    simp only [I64.shl, e, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, BitVec.toNat_mul, BitVec.toNat_ofNat,
-      Nat.mod_mul_mod, Nat.mul_comm]
+    rw [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, BitVec.toNat_mul, BitVec.toNat_ofNat, Nat.mod_mul_mod, Nat.mul_comm]
 
 theorem isZero32_false {b : BitVec 32} (h : b.toNat ≠ 0) : I32.isZero b = false := by
   rw [I32.isZero_eq]; apply beq_eq_false_iff_ne.mpr; intro e; apply h; rw [e]; rfl
@@ -1068,9 +1074,11 @@ theorem ubd_sound (I : Interp σ) (ρ : Nat → D σ) (w : Width) (t : Tm) (u : 
             have hn := num_sound I ρ hk
             simp only [eval, evalNode, D.bv_ofBv]
             rw [hn, D.bv_ofBv]
-            have e : (BitVec.ofNat (wb _) k).toNat = k := by
-              rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt h2
-            rw [binT_remU _ _ _ (by rw [e]; omega), BitVec.toNat_umod, e]
+            have e : ∀ v : Width, k < 2 ^ wb v → (BitVec.ofNat (wb v) k).toNat = k := fun v h => by
+              rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt h
+            have hz : ∀ v : Width, k < 2 ^ wb v → (BitVec.ofNat (wb v) k).toNat ≠ 0 := fun v h => by
+              rw [e v h]; omega
+            rw [binT_remU _ _ _ (hz _ h2), BitVec.toNat_umod, e _ h2]
             exact Nat.le_sub_one_of_lt (Nat.mod_lt _ h1)
         · contradiction
   · contradiction

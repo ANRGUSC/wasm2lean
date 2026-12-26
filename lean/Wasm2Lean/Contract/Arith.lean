@@ -198,6 +198,8 @@ theorem xor_lo_disj (x m c n : Nat) (e : m = c ^^^ (2 ^ n - 1)) (hx : x < 2 ^ n)
 theorem ite_eq_left_of {α : Sort u} {p : Prop} [inst : Decidable p] {a b : α} (h : p) : (if p then a else b) = a := by simp [h]
 theorem ite_eq_right_of {α : Sort u} {p : Prop} [inst : Decidable p] {a b : α} (h : ¬ p) : (if p then a else b) = b := by simp [h]
 theorem mul_bound {a b A B N : Nat} (h : a ≤ A) (h' : b ≤ B) (e : A * B = N) : a * b ≤ N := e ▸ Nat.mul_le_mul h h'
+theorem mod_sub {a b M : Nat} (h : b ≤ a ∧ a < M) : (a + (M - b)) % M = a - b := by
+  rw [show a + (M - b) = (a - b) + M by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
 theorem mod_ltI {a n : Int} (h : 0 ≤ a ∧ a < n) : a % n = a := Int.emod_eq_of_lt h.1 h.2
 theorem ite_mod (p : Prop) [Decidable p] (a b n : Nat) : (if p then a else b) % n = if p then a % n else b % n := by split <;> rfl
 theorem ite_div (p : Prop) [Decidable p] (a b n : Nat) : (if p then a else b) / n = if p then a / n else b / n := by split <;> rfl
@@ -214,6 +216,34 @@ theorem and_gap {x m : Nat} (n c : Nat) (hm : m + c = 2 ^ n - 1) (hc : c < 2 ^ n
   have e : m = c ^^^ (2 ^ n - 1) := by rw [xor_all n rfl hc]; omega
   have h := xor_lo_disj x m c n e hx
   omega
+
+/-! leading zeros -/
+theorem clz64_le (v : BitVec 64) : (I64.unop .clz v).toNat ≤ 64 := by
+  have := BitVec.clz_le (x := v)
+  simp only [I64.unop, I64.clz]; exact this
+theorem clz32_le (v : BitVec 32) : (I32.unop .clz v).toNat ≤ 32 := by
+  have := BitVec.clz_le (x := v)
+  simp only [I32.unop, I32.clz]; exact this
+theorem clz64_ge (v : BitVec 64) (k : Nat) (hk : 1 ≤ k ∧ k ≤ 64) (h : v.toNat < 2 ^ k) : 64 - k ≤ (I64.unop .clz v).toNat := by
+  simp only [I64.unop, I64.clz]
+  by_cases hv : v = 0#64
+  · have := (BitVec.clz_eq_iff_eq_zero (x := v)).2 hv
+    rw [this]; show 64 - k ≤ 64; omega
+  · have h1 := BitVec.two_pow_sub_clz_le_toNat_of_ne_zero (x := v) (by decide) hv
+    have h2 := Nat.lt_of_le_of_lt h1 h
+    have h3 := (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).1 h2
+    omega
+theorem clz32_ge (v : BitVec 32) (k : Nat) (hk : 1 ≤ k ∧ k ≤ 32) (h : v.toNat < 2 ^ k) : 32 - k ≤ (I32.unop .clz v).toNat := by
+  simp only [I32.unop, I32.clz]
+  by_cases hv : v = 0#32
+  · have := (BitVec.clz_eq_iff_eq_zero (x := v)).2 hv
+    rw [this]; show 32 - k ≤ 32; omega
+  · have h1 := BitVec.two_pow_sub_clz_le_toNat_of_ne_zero (x := v) (by decide) hv
+    have h2 := Nat.lt_of_le_of_lt h1 h
+    have h3 := (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).1 h2
+    omega
+/-- `x ||| 1` stays below a power of two -/
+theorem or_lt {a b : Nat} (k : Nat) (h : a < 2 ^ k) (h' : b < 2 ^ k) : a ||| b < 2 ^ k := Nat.or_lt_two_pow h h'
 
 /-! ### the rewriting -/
 
@@ -298,7 +328,11 @@ simproc_decl modLt ((_ : Nat) % _) := fun e => do
   if let (``HMod.hMod, #[_, _, _, _, x, b']) := a.getAppFnArgs then
     if let some n' := nlit? b' then if n' % n == 0 && n > 0 then
       return res (← cond ``mod_mod_mul' #[some x, some b, some b'])
-  return res (← cond ``mod_lt' #[some a, some b])
+  if let some r ← cond ``mod_lt' #[some a, some b] then return res (some r)
+  if let (``HAdd.hAdd, #[_, _, _, _, x, y]) := a.getAppFnArgs then
+    if let (``HSub.hSub, #[_, _, _, _, m, z]) := y.getAppFnArgs then
+      if nlit? m == some n then return res (← cond ``mod_sub #[some x, some z, some b])
+  return .continue
 
 simproc_decl modLtI ((_ : Int) % _) := fun e => do
   let_expr HMod.hMod _ _ _ _ a b := e | return .continue

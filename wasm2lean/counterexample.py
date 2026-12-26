@@ -36,17 +36,22 @@ def main : IO Unit := do
   let b ← IO.FS.lines "out.txt"
   let mut pre := 0
   let mut bad := #[]
+  let mut ok := ""
   for i in [0:min a.size b.size] do
     if a[i]! == "" then continue
     let x := nums a[i]!
     let inp : In := ⟨(List.range %(ns)d).map fun j => BitVec.ofNat 64 x[j]!, regions %(nr)d x %(ns)d⟩
-    unless %(c)s.contract.pre inp do continue
+    unless %(c)s.contract.pre inp do
+      ok := ok.push '0'
+      continue
+    ok := ok.push '1'
     pre := pre + 1
-    let ok := if b[i]!.startsWith "R " then
+    let good := if b[i]!.startsWith "R " then
         let y := nums b[i]!
         %(c)s.contract.post inp ⟨BitVec.ofNat 64 y[0]!, regions %(nr)d y 1⟩
       else false
-    unless ok do bad := bad.push i
+    unless good do bad := bad.push i
+  IO.FS.writeFile "pre.txt" ok
   IO.println s!"PRE {pre} BAD {bad.toList}"
 #eval main
 '''
@@ -96,7 +101,7 @@ def change(rng, case, kinds, pool):
     return s, [bytes(x) for x in r]
 
 
-def find(wasm, cdir, kit_lean, out, seconds=300, count=20000, seed=1, rounds=6):
+def find(wasm, cdir, kit_lean, out, seconds=300, count=20000, seed=1, rounds=100):
     """a row with label contradicted, or None"""
     import time
     t0 = time.time()
@@ -126,6 +131,7 @@ def find(wasm, cdir, kit_lean, out, seconds=300, count=20000, seed=1, rounds=6):
     open(os.path.join(out, 'run.js'), 'w').write(NODE)
     open(os.path.join(out, 'Eval.lean'), 'w').write(EVAL % {'ns': len(widths), 'nr': nr, 'c': ident})
     tested = intended = 0
+    seen = {}
     for rd in range(rounds):
         rng = random.Random('%s:%d:%d' % (ident, seed, rd))
         cases = list(pool) if rd == 0 else []
@@ -134,7 +140,7 @@ def find(wasm, cdir, kit_lean, out, seconds=300, count=20000, seed=1, rounds=6):
             for _ in range(rng.choice([1, 1, 2])):
                 x = change(rng, x, widths, pool)
             cases.append(x)
-        run_node(wasm, ident, c['returns'], kinds, cases, out)
+        got = run_node(wasm, ident, c['returns'], kinds, cases, out)
         with open(os.path.join(out, 'in.txt'), 'w') as f:
             for s, r in cases:
                 f.write(' '.join(map(str, list(s) + [v for x in r for v in [len(x), *x]])) + '\n')
@@ -148,13 +154,22 @@ def find(wasm, cdir, kit_lean, out, seconds=300, count=20000, seed=1, rounds=6):
         tested += len(cases)
         intended += int(g[1])
         bad = [int(x) for x in g[2].split(',') if x.strip()]
+        # inputs with a new kind of outcome are changed further in the next rounds
+        for x, g, q in zip(cases, got, open(os.path.join(out, 'pre.txt')).read()):
+            if q == '0':
+                continue
+            k = (g.split(' ', 2)[:2], [i for i, (a, b) in enumerate(zip(' '.join(' '.join(map(str, [len(y), *y])) for y in x[1]).split(), g.split()[2:])) if a != b][:6])
+            k = json.dumps(k)
+            seen[k] = seen.get(k, 0) + 1
+            if seen[k] <= 3 and rd > 0:
+                pool.append(x)
         if bad:
             k = min(bad, key=lambda k: (sum(len(x) - x.count(0) for x in cases[k][1]), sum(cases[k][0])))
             s, r = cases[k]
             again = run_node(wasm, ident, c['returns'], kinds, [(s, r)], out, 'again')[0]
             first = open(os.path.join(out, 'out.txt')).read().split('\n')[k]
             model = run_model(wasm, ident, c['returns'], kinds, (s, r), out, path)
-            ok = again == first and model.get('out') == first and not first.startswith('T')
+            ok = again == first and model.get('out', '').split() == first.split() and not first.startswith('T')
             return {'id': ident, 'label': 'contradicted' if ok else 'inconclusive', 'tested': tested, 'intended': intended, 'violations': len(bad),
                     'counterexample': {'scalars': s, 'regions': [x.hex() for x in r], 'outcome': describe(first)},
                     'confirmed_by': ['node', 'Lean model'] if ok else [], 'cause': '' if ok else 'not confirmed: ' + model.get('out', '')[:200],

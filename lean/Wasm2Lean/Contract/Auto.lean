@@ -52,7 +52,7 @@ structure Job where
   tmax : Nat
   verbose : Bool := false
   notes : IO.Ref (Array String)
-  cache : IO.Ref (Std.HashMap Expr Expr)
+  cache : IO.Ref (Std.HashMap Expr (Array (Array Expr × Expr)))
 
 def Job.log (J : Job) (m : MessageData) : MetaM Unit := do
   if J.verbose then
@@ -307,6 +307,17 @@ def normLemmas : Array Name := #[``b2n_ne, ``b2n_ne', ``b2n_eq, ``b2n_ite, ``b2n
   ``r64_leS, ``r64_geS, ``b32_add, ``b64_add, ``b32_sub, ``b64_sub, ``b32_mul, ``b64_mul, ``b32_divU, ``b64_divU, ``b32_remU, ``b64_remU,
   ``b32_shl, ``b64_shl, ``b32_shrU, ``b64_shrU, ``b32_and, ``b64_and, ``b32_or, ``b64_or, ``b32_xor, ``b64_xor, ``b32_shrS, ``b64_shrS] ++ ((List.range 32).toArray.map fun k => `Wasm2Lean.Contract ++ Name.mkSimple s!"msk{k+1}")
 
+def runT (g : MVarId) (s : TSyntax `tactic) : MetaM (List MVarId) :=
+  (Term.withoutErrToSorry <| Tactic.run g (Tactic.withoutRecover (Tactic.evalTactic s))).run'
+
+def tryTac (g : MVarId) (s : TSyntax `tactic) : MetaM Bool := do
+  let st ← saveState
+  try
+    let r ← runT g s
+    if r.isEmpty then return true
+    st.restore; return false
+  catch _ => st.restore; return false
+
 /-- are the two sides equal by computation, for the kernel? -/
 def kdefeq (a b : Expr) : MetaM Bool := do
   let a ← instantiateMVars a
@@ -318,9 +329,6 @@ def kdefeq (a b : Expr) : MetaM Bool := do
     | .error _ => return false
   catch _ => return false
 
-def runT (g : MVarId) (s : TSyntax `tactic) : MetaM (List MVarId) :=
-  (Term.withoutErrToSorry <| Tactic.run g (Tactic.withoutRecover (Tactic.evalTactic s))).run'
-
 /-- `simp only` with the arithmetic lemmas and literal arithmetic, on the target and the path conditions -/
 def normalize (g : MVarId) (target : Bool) (hyps : LocalDecl → Bool) : MetaM (Option MVarId) := g.withContext do
   let mut s : SimpTheorems := {}
@@ -329,14 +337,6 @@ def normalize (g : MVarId) (target : Bool) (hyps : LocalDecl → Bool) : MetaM (
   let ids := (← getLCtx).foldl (init := #[]) fun a d => if d.isImplementationDetail || !hyps d then a else a.push d.fvarId
   let (r, _) ← simpGoal g c #[← Simp.getSimprocs] (simplifyTarget := target) (fvarIdsToSimp := ids)
   return r.map (·.2)
-
-def tryTac (g : MVarId) (s : TSyntax `tactic) : MetaM Bool := do
-  let st ← saveState
-  try
-    let r ← runT g s
-    if r.isEmpty then return true
-    st.restore; return false
-  catch _ => st.restore; return false
 
 /-- are the two sides the same byte, without looking into arithmetic? -/
 def quickEq (x y : Expr) : MetaM Bool := do
@@ -428,6 +428,36 @@ where
         | _ => pure ()
     return r
 
+/-- bounds of leading-zero counts -/
+def clzFacts (g : MVarId) : MetaM MVarId := g.withContext do
+  let mut ts := #[← instantiateMVars (← g.getType)]
+  for d in ← getLCtx do
+    if !d.isImplementationDetail && d.userName.eraseMacroScopes == `hpc then ts := ts.push (← instantiateMVars d.type)
+  let mut ms : Array (Nat × Expr) := #[]
+  for t in ts do
+    for (n, w) in [(``I64.unop, 64), (``I32.unop, 32)] do
+      if let some e := t.find? fun e => e.isAppOfArity n 2 && !e.hasLooseBVars && (e.getArg! 0).isConstOf ``IUnOp.clz then
+        unless ms.contains (w, e) do ms := ms.push (w, e)
+  let mut g := g
+  for (w, e) in ms do
+    let v := e.getArg! 1
+    let (n1, n2) := if w == 64 then (``clz64_le, ``clz64_ge) else (``clz32_le, ``clz32_ge)
+    let p1 := mkApp (mkConst n1) v
+    let (_, g') ← (← g.assert `hclz (← g.withContext <| inferType p1) p1).intro1P
+    g := g'
+    for i in List.range (w / 8) do
+      let k := mkNatLit (8 * (i + 1))
+      let lt ← g.withContext <| mkAppM ``LT.lt #[mkApp2 (mkConst ``BitVec.toNat) (mkNatLit w) v, ← mkAppM ``HPow.hPow #[mkNatLit 2, k]]
+      let h ← g.withContext <| mkFreshExprSyntheticOpaqueMVar lt
+      let kS := Syntax.mkNumLit (toString (8 * (i + 1)))
+      if ← tryTac h.mvarId! (← `(tactic| first | bv_omega | (simp only [BitVec.toNat_or, BitVec.toNat_ofNat]; exact or_lt $kS (by omega) (by omega)))) then
+        let hk ← g.withContext <| mkDecideProof (← mkAppM ``And #[← mkAppM ``LE.le #[mkNatLit 1, k], ← mkAppM ``LE.le #[k, mkNatLit w]])
+        let p := mkAppN (mkConst n2) #[v, k, hk, ← instantiateMVars h]
+        let (_, g') ← (← g.assert `hclz (← g.withContext <| inferType p) p).intro1P
+        g := g'
+        break
+  return g
+
 /-- the arithmetic normal form (`Arith`) of the target and the path conditions -/
 def arithNorm (J : Job) (g : MVarId) (hyps : Bool) (all : Bool := false) : MetaM (Option MVarId) := do
   let st ← saveState
@@ -444,7 +474,9 @@ where
   let ids := (← getLCtx).foldl (init := #[]) fun a d => if d.isImplementationDetail || !hyps || !(all || d.userName.eraseMacroScopes == `hpc || d.userName.eraseMacroScopes == `h) then a else a.push d.fvarId
   let ids ← ids.filterM fun i => do isProp (← i.getType)
   let (r, _) ← inSimp <| simpGoal g c ps (fvarIdsToSimp := ids)
-  return r.map (·.2)
+  match r with
+  | none => return none
+  | some (_, g) => return some (← clzFacts g)
 
 /-- decide the conditions in the target that follow from the path -/
 def condNorm (J : Job) (g : MVarId) : MetaM (Option MVarId) := g.withContext do
@@ -486,9 +518,15 @@ mutual
 partial def arithG (J : Job) (g : MVarId) (depth : Nat) : MetaM Bool := g.withContext do
   let t0 ← IO.monoMsNow
   let ty ← instantiateMVars (← g.getType)
-  if let some pf := (← J.cache.get)[ty]? then
+  for (hs, pf) in ((← J.cache.get)[ty]?).getD #[] do
     let lctx ← getLCtx
-    if (collectFVars {} pf).fvarIds.all lctx.contains then g.assign pf; return true
+    if (collectFVars (hs.foldl collectFVars {}) pf).fvarIds.all lctx.contains then
+      let args ← hs.mapM fun h => do
+        for d in lctx do
+          if !d.isImplementationDetail then if (← instantiateMVars d.type) == h then return some d.toExpr
+        return none
+      if args.all (·.isSome) then
+        g.assign (mkAppN pf (args.filterMap id)).headBeta; return true
   let r ← (do
     let st ← saveState
     let (g', cut) ← trim g ty
@@ -499,8 +537,6 @@ partial def arithG (J : Job) (g : MVarId) (depth : Nat) : MetaM Bool := g.withCo
     arithG' J g depth)
   if r then
     let pf ← instantiateMVars (mkMVar g)
-    if pf.hasMVar then J.log m!"cached with mvars {ty}" else
-    for f in (collectFVars {} pf).fvarIds do unless (← getLCtx).contains f do J.log m!"LEAK {ty}"
     unless pf.hasMVar do
       let env ← getEnv
       let rec inl (n : Nat) (e : Expr) : Expr := match n with
@@ -511,7 +547,12 @@ partial def arithG (J : Job) (g : MVarId) (depth : Nat) : MetaM Bool := g.withCo
               | _ => none
             else none
           | _ => none
-      J.cache.modify (·.insert ty (inl 5 pf).headBeta)
+      let pf := (inl 5 pf).headBeta
+      let lctx ← getLCtx
+      let ps ← (collectFVars {} pf).fvarIds.filterM fun f => do isProp (← f.getType)
+      let ps := (ps.map lctx.get!).qsort (fun a b => a.index < b.index)
+      let e := (← ps.mapM fun d => instantiateMVars d.type, ← mkLambdaFVars (ps.map (·.toExpr)) pf)
+      if ps.size ≤ 12 then J.cache.modify fun c => c.insert ty (((c[ty]?).getD #[]).push e)
   let t1 ← IO.monoMsNow
   if t1 - t0 > 200 then J.log m!"slow {t1-t0} ms {r}: ⊢ {ty}"
   return r
@@ -570,6 +611,15 @@ where
         let some g' ← arithNorm J g' true | continue
         unless ← ites g' (n-1) do return false
       return true
+    -- one side of a disjunction
+    if let (``Or, #[a, b]) := (← instantiateMVars (← g.getType)).getAppFnArgs then
+      let st ← saveState
+      for (c, p) in [(``Or.inl, a), (``Or.inr, b)] do
+        let g' ← mkFreshExprSyntheticOpaqueMVar p
+        if ← ites g'.mvarId! (n-1) then
+          g.assign (mkApp3 (mkConst c) a b g')
+          return true
+        st.restore
     -- a condition in a hypothesis
     for d in ← getLCtx do
       if d.isImplementationDetail then continue
@@ -929,6 +979,24 @@ def boundOf (e : Expr) (hint : Option Nat) : MetaM (Option (Nat × Expr)) := do
     if let some r ← try1 n then return some r
   return none
 
+/-- the numbers up to 512 in the hypotheses, from above -/
+def litsOf : MetaM (List Nat) := do
+  let mut r : Array Nat := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let t ← instantiateMVars d.type
+    if ← isProp t then
+      let mut todo := [t]
+      for _ in [0:400] do
+        match todo with
+        | [] => break
+        | e :: q =>
+          todo := q
+          if let some n := lit? e then
+            if n ≤ 512 && n > 0 && !r.contains n then r := r.push n
+          else if let .app f x := e then todo := f :: x :: todo
+  return (r.qsort (· > ·)).toList
+
 mutual
 /-- cases `e = n`, …, `e = 0`; `k` proves the goal in each -/
 partial def casesDown (J : Job) (g : MVarId) (e : Expr) (n : Nat) (h : Expr) (k : MVarId → FVarId → Nat → MetaM Unit) : MetaM Unit := g.withContext do
@@ -953,7 +1021,18 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
   if (← IO.monoMsNow) > J.tmax then throwError "time limit"
   Core.checkSystem "contract"
   let V ← view g
-  let F ← facts
+  let mut F ← facts
+  -- lower bounds of lengths that follow from several hypotheses
+  let lits ← litsOf
+  for r in V.rs do
+    if let .fvar l := r then
+      let lo := (F.get (.len l)).lo
+      let len := mkApp2 (mkConst ``List.length [0]) b8T (.fvar l)
+      for n in lits do
+        if n ≤ lo then break
+        if (← byOmega (← mkAppM ``LE.le #[mkNatLit n, len])).isSome then
+          F := F.upd (.len l) n none
+          break
   -- commit regions of known length
   for r in V.rs do
     if let .fvar l := r then
@@ -1013,6 +1092,24 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
 /-- the length of region `l` matters: split on what determines it -/
 partial def needLen (J : Job) (g : MVarId) (V : View) (F : Facts) (l : FVarId) (depth : Nat) (rem : List Want) (w : Want) : MetaM Unit := g.withContext do
   let len := mkApp2 (mkConst ``List.length [0]) b8T (.fvar l)
+  -- a scalar with few values that bounds the length, directly or through another scalar
+  let mut hs := #[]
+  for d in ← getLCtx do
+    if !d.isImplementationDetail then
+      let t ← instantiateMVars d.type
+      if (← isProp t) && !t.isForall then hs := hs.push t
+  let mut link : Array Expr := #[len]
+  for _ in [0:2] do
+    for t in hs do
+      if link.any fun x => (t.find? (· == x)).isSome then
+        for x in V.xs do if x.isFVar && (t.containsFVar x.fvarId!) && !link.contains x then link := link.push x
+  let mut best : Option (Nat × Expr × Nat) := none
+  for (x, j) in V.xs.zipIdx do
+    if x.isFVar && link.contains x && !rem.contains (.scalar j) then
+      if let some h := (F.get (.sc x.fvarId!)).hi then
+        if h ≤ 64 && (match best with | some (h', _) => decide (h < h') | none => true) then best := some (h, x, j)
+  if let some (_, x, j) := best then
+    return ← splitVar J g x 64 F depth rem (.scalar j)
   for d in ← getLCtx do
     if d.isImplementationDetail then continue
     if let some (_, a, b) := (← instantiateMVars d.type).eq? then

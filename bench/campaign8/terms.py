@@ -223,6 +223,36 @@ def sub(w, a, b):
     return close(w, add_s(w, to_sum(w, a), scale_s(w, (1 << BITS[w]) - 1, to_sum(w, b))))
 
 
+def product(w, x, y):
+    if cmp(x, y) == 2:
+        x, y = y, x
+    return node(('sum', w), 1, node(('bin', w, 'mul'), 0, x, y), leaf(('con', w), 0))
+
+
+def mul_s(w, x, t):
+    """one factor times a sum"""
+    if is_sum(w, t):
+        return add_s(w, scale_s(w, t.n, product(w, x, t.kids[0])), mul_s(w, x, t.kids[1]))
+    return scale_s(w, t.n, to_sum(w, x))
+
+
+def mul2(w, a, b):
+    if is_sum(w, a):
+        return add_s(w, scale_s(w, a.n, mul_s(w, a.kids[0], b)), mul2(w, a.kids[1], b))
+    return scale_s(w, a.n, b)
+
+
+def width(w, t):
+    n = 0
+    while is_sum(w, t):
+        n, t = n + 1, t.kids[1]
+    return max(1, n + (num(w, t) not in (0, None)))
+
+
+def mul(w, a, b):
+    return close(w, mul2(w, to_sum(w, a), to_sum(w, b)))
+
+
 BOOLS = ('rel', 'not', 'inb', 'inbn', 'fdom', 'grok', 'ovf')
 
 
@@ -422,6 +452,9 @@ def binop(w, op, a, b):
             if w == 'w32' and op == 'and' and n == 1 and a.h == ('bin', 'w32', 'xor') and is_bool(a.kids[0]) and \
                     num('w32', a.kids[1]) == (1 << 32) - 1:
                 return Not(a.kids[0])
+        elif op == 'mul':
+            if width(w, a) * width(w, b) <= 4 and width(w, a) + width(w, b) > 2:
+                return mul(w, a, b)
     elif y == 0 and op in ('shl', 'shrS', 'shrU', 'rotl', 'rotr'):
         return guard(w, a)
     elif op == 'shl' and y is not None and y < BITS[w]:
@@ -444,6 +477,13 @@ def cvt(op, a):
         return cst('w32', a.n)
     if op == 'extendI32U' and a.h == ('con', 'w32'):
         return cst('w64', a.n % (1 << 32))
+    if op == 'extendI32S' and a.h == ('cvt', 'wrapI64'):
+        return unop('w64', 'ext32s', a.kids[0])
+    if op == 'extendI32S' and a.h == ('bin', 'w32', 'shrS'):
+        s, k = a.kids[0], num('w32', a.kids[1])
+        if k in (16, 24) and s.h == ('sum', 'w32') and s.n == 1 << k and num('w32', s.kids[1]) == 0 and \
+                s.kids[0].h == ('cvt', 'wrapI64'):
+            return binop('w64', 'shrS', scale('w64', 1 << (32 + k), s.kids[0].kids[0]), cst('w64', 32 + k))
     return node(('cvt', op), 0, a)
 
 
@@ -458,7 +498,10 @@ def sel(c, a, b):
         return nz(c)
     if x == 0 and y == 1:
         return Not(c)
-    return node(('sel',), 0, nz(c), a, b)
+    c = nz(c)
+    if c.h == ('not',):
+        return node(('sel',), 0, c.kids[0], b, a)
+    return node(('sel',), 0, c, a, b)
 
 
 SSZ = {'i32': 4, 'i64': 8, 'f32': 4, 'f64': 8, 'i32_8': 1, 'i32_16': 2, 'i64_8': 1, 'i64_16': 2, 'i64_32': 4}
@@ -484,6 +527,9 @@ def store(op, off, m, a, v):
 def unop(w, op, a):
     n = num(w, a)
     if n is None:
+        if op[:3] == 'ext' and int(op[3:-1]) < BITS[w]:
+            k = BITS[w] - int(op[3:-1])
+            return binop(w, 'shrS', scale(w, 1 << k, a), cst(w, k))
         return node(('un', w, op), 0, a)
     b = BITS[w]
     n %= 1 << b
@@ -514,6 +560,12 @@ def stored(op, sop, v):
         return v
     if op == sop + 'u' and sop == 'i32_8' and ty(v) == 'i32':
         return binop('w32', 'and', v, cst('w32', 255))
+    if op == 'i32' and sop == 'i64_32' and ty(v) == 'i64':
+        return cvt('wrapI64', v)
+    if op == 'i64_32u' and sop == 'i32' and ty(v) == 'i32':
+        return cvt('extendI32U', v)
+    if op == 'i64' and sop == 'f64' and ty(v) == 'f64':
+        return cvt('i64ReinterpretF64', v)
     return None
 
 

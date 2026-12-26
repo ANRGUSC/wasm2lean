@@ -2,17 +2,58 @@
 name: Campaign 8 loops
 on:
   workflow_dispatch:
-  push:
-    branches: ['w3/**']
+  pull_request:
     paths:
       - .github/workflows/campaign8.yml
+      - 'lean/Wasm2Lean/**'
+      - 'bench/campaign8/**'
       - 'bench/holdout8/**'
+      - 'bench/evidence/campaign8-*'
+      - docs/RUST_COVERAGE.md
+      - bench/loop-frozen/README.md
+      - bench/CAMPAIGN8.md
+  push:
+    branches: [main, multi-agent]
+    paths:
+      - .github/workflows/campaign8.yml
+      - 'lean/Wasm2Lean/**'
+      - 'bench/campaign8/**'
+      - 'bench/holdout8/**'
+      - 'bench/evidence/campaign8-*'
+      - docs/RUST_COVERAGE.md
+      - bench/loop-frozen/README.md
+      - bench/CAMPAIGN8.md
 permissions:
   contents: read
 concurrency:
   group: c8-${{ github.run_id }}
   cancel-in-progress: true
 jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: The numbers in the documents follow from the evidence
+        run: python3 bench/campaign8/collect.py --check bench/evidence/campaign8-*.json
+      - name: Lean
+        run: |
+          curl -fsSL --retry 5 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: lake-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain', 'lean/lakefile.toml', 'lean/lake-manifest.json', 'lean/*.lean', 'lean/Wasm2Lean/**') }}
+          restore-keys: |
+            lake-${{ runner.os }}-
+      - name: The checker, one right pair and five wrong ones
+        run: |
+          (cd lean && lake build Wasm2Lean Wasm2Lean.Sim.Check)
+          python3 bench/campaign8/regress.py
   holdout-pins:
     runs-on: ubuntu-24.04
     timeout-minutes: 60

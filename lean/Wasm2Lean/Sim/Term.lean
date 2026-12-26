@@ -1198,26 +1198,28 @@ theorem eval_ltC (I : Interp σ) (ρ : Nat → D σ) (w : Width) (op : IRelOp) (
     rw [this]
     omega
 
+theorem slt_succ32 (x : Nat) (b : BitVec 32) (hx : x < 2 ^ 32) (h : x ≠ 2 ^ 31 - 1) :
+    (BitVec.ofNat 32 x).slt b = !(b.slt (BitVec.ofNat 32 (x + 1))) := by
+  have hb := b.isLt
+  simp only [BitVec.slt, BitVec.toInt_eq_toNat_cond, BitVec.toNat_ofNat, ← decide_not]
+  apply decide_eq_decide.mpr
+  split <;> split <;> split <;> omega
+
+theorem slt_succ64 (x : Nat) (b : BitVec 64) (hx : x < 2 ^ 64) (h : x ≠ 2 ^ 63 - 1) :
+    (BitVec.ofNat 64 x).slt b = !(b.slt (BitVec.ofNat 64 (x + 1))) := by
+  have hb := b.isLt
+  simp only [BitVec.slt, BitVec.toInt_eq_toNat_cond, BitVec.toNat_ofNat, ← decide_not]
+  apply decide_eq_decide.mpr
+  split <;> split <;> split <;> omega
+
 theorem lt_succ_const (w : Width) (op : IRelOp) (x : Nat) (hx : x < 2 ^ wb w) (h : isMax w op x = false)
     (b : BitVec (wb w)) : relT w op (BitVec.ofNat _ x) b = !relT w op b (BitVec.ofNat _ (x + 1)) := by
   cases op <;> simp only [isMax, Bool.true_eq_false] at h
   · -- signed
     have h : x ≠ 2 ^ (wb w - 1) - 1 := by intro e; subst e; simp at h
     cases w
-    · have hx : x < 2 ^ 32 := hx
-      have h : x ≠ 2 ^ 31 - 1 := h
-      have hb : b.toNat < 2 ^ 32 := b.isLt
-      show (BitVec.ofNat 32 x).slt b = !(BitVec.slt b (BitVec.ofNat 32 (x + 1)))
-      simp only [BitVec.slt, BitVec.toInt_eq_toNat_cond, BitVec.toNat_ofNat, ← decide_not]
-      apply decide_eq_decide.mpr
-      split <;> split <;> split <;> omega
-    · have hx : x < 2 ^ 64 := hx
-      have h : x ≠ 2 ^ 63 - 1 := h
-      have hb : b.toNat < 2 ^ 64 := b.isLt
-      show (BitVec.ofNat 64 x).slt b = !(BitVec.slt b (BitVec.ofNat 64 (x + 1)))
-      simp only [BitVec.slt, BitVec.toInt_eq_toNat_cond, BitVec.toNat_ofNat, ← decide_not]
-      apply decide_eq_decide.mpr
-      split <;> split <;> split <;> omega
+    · exact slt_succ32 x b hx h
+    · exact slt_succ64 x b hx h
   · have h : x ≠ 2 ^ wb w - 1 := by intro e; subst e; simp at h
     rw [relT_ltU, relT_ltU, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hx,
       Nat.mod_eq_of_lt (by omega), ← decide_not]
@@ -1452,6 +1454,23 @@ def andOne (l r : Tm) : Tm :=
     else .node (.bin .w32 .and) 0 (.node (.bin .w32 .xor) n a k z) r .nil
   | l => .node (.bin .w32 .and) 0 l r .nil
 
+theorem eval_andOne (I : Interp σ) (ρ : Nat → D σ) (l r : Tm) (hr : num .w32 r = some 1) :
+    eval I ρ (andOne l r) = D.ofBv .w32 (binT .w32 .and ((eval I ρ l).bv .w32) ((eval I ρ r).bv .w32)) := by
+  unfold andOne
+  split
+  · rename_i n a k z
+    cases h : (isBool a && decide (num .w32 k = some (2 ^ 32 - 1))) with
+    | false => rfl
+    | true =>
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+      simp only [Bool.cond_true, eval_mkNot, eval, evalNode, D.bv_ofBv, num_sound I ρ h.2, num_sound I ρ hr]
+      have e := isBool_sound I ρ h.1
+      have e2 : (eval I ρ a).bv .w32 = I32.ofBool (eval I ρ a).tb := by
+        have := congrArg (D.bv .w32) e; rw [D.bv_b] at this; exact this
+      rw [e2]
+      cases (eval I ρ a).tb <;> rfl
+  · rfl
+
 /-- `t` is a multiple of a power of two above `n` -/
 def disj (w : Width) (t : Tm) (n : Nat) : Bool :=
   isSum w t && match cS w t with
@@ -1655,23 +1674,6 @@ theorem binT_comm (w : Width) (op : IBinOp) (h : comm op = true) (a b : BitVec (
   cases op <;> simp only [comm, Bool.false_eq_true] at h <;> cases w <;>
     simp only [binT, I32.binopK, I64.binopK, id] <;>
     first | exact BitVec.and_comm _ _ | exact BitVec.or_comm _ _ | exact BitVec.xor_comm _ _ | exact BitVec.mul_comm _ _
-
-theorem eval_andOne (I : Interp σ) (ρ : Nat → D σ) (l r : Tm) (hr : num .w32 r = some 1) :
-    eval I ρ (andOne l r) = D.ofBv .w32 (binT .w32 .and ((eval I ρ l).bv .w32) ((eval I ρ r).bv .w32)) := by
-  unfold andOne
-  split
-  · rename_i n a k z
-    cases h : (isBool a && decide (num .w32 k = some (2 ^ 32 - 1))) with
-    | false => rfl
-    | true =>
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-      simp only [Bool.cond_true, eval_mkNot, eval, evalNode, D.bv_ofBv, num_sound I ρ h.2, num_sound I ρ hr]
-      have e := isBool_sound I ρ h.1
-      have e2 : (eval I ρ a).bv .w32 = I32.ofBool (eval I ρ a).tb := by
-        have := congrArg (D.bv .w32) e; rw [D.bv_b] at this; exact this
-      rw [e2]
-      cases (eval I ρ a).tb <;> rfl
-  · rfl
 
 theorem eval_mkComm (I : Interp σ) (ρ : Nat → D σ) (w : Width) (op : IBinOp) (l r : Tm) :
     eval I ρ (mkComm w op l r) = D.ofBv w (binT w op ((eval I ρ l).bv w) ((eval I ρ r).bv w)) := by

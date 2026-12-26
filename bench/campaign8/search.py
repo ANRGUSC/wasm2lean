@@ -307,23 +307,9 @@ def join(V1, V2, scaled=False, dead=(), F1=(), F2=()):
         v = t.leaf(('var', sort(V1[i])), laps[0])
         return None if a is None or d is None else t.add(w, a, t.mul(w, t.sub(w, v, laps[1]), d))
 
-    def again(i):
-        """the old form of a slot, when it holds for the new values too"""
-        back = {}
-        for v, x in list(th1.items()):
-            if x.h[0] in t.VARS:
-                back.setdefault(x.n, t.leaf(x.h, v))
-        if any(n not in back for n in leaves([V1[i]])):
-            return None
-        try:
-            x = t.inst(back, V1[i], {})
-            return x if t.inst(th2, x, {}) is V2[i] and t.inst(th1, x, {}) is V1[i] else None
-        except KeyError:
-            return None
-
     for i in late:
         w = INT[sort(V1[i])]
-        x = again(i) or lin(V1[i], V2[i], w)[0] or climb(i, w)
+        x = climb(i, w)
         if x is not None:
             out[i] = x
             continue

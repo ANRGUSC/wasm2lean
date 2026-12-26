@@ -3689,14 +3689,7 @@ def apart (a : Tm) (o n : Nat) (b : Tm) (p m : Nat) : Bool :=
   match num .w32 a, num .w32 b with
   | some x, some y =>
     Nat.blt x (2 ^ 32) && Nat.blt y (2 ^ 32) && (Nat.ble (x + o + n) (y + p) || Nat.ble (y + p + m) (x + o))
-  | _, _ =>
-    bif Tm.beq a b then Nat.ble (o + n) p || Nat.ble (p + m) o
-    else match num .w32 (mkSub .w32 a b) with
-      | some c =>
-        let c := c % 2 ^ 32
-        let d := 2 ^ 32 - c
-        (Nat.ble (p + m) (c + o) || Nat.ble (c + o + n) p) && (Nat.ble (o + n) (d + p) || Nat.ble (d + p + m) o)
-      | none => false
+  | _, _ => Tm.beq a b && (Nat.ble (o + n) p || Nat.ble (p + m) o)
 
 theorem apart_sound (I : Interp σ) (ρ : Nat → D σ) {a b : Tm} {o n p m : Nat} (h : apart a o n b p m = true) :
     ((eval I ρ a).bv .w32).toNat + o + n ≤ ((eval I ρ b).bv .w32).toNat + p ∨
@@ -3711,36 +3704,11 @@ theorem apart_sound (I : Interp σ) (ρ : Nat → D σ) {a b : Tm} {o n p m : Na
     rw [num_sound I ρ hx, num_sound I ρ hy, D.bv_ofBv, D.bv_ofBv, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
       Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h2]
     exact h3.imp Nat.le_of_ble_eq_true Nat.le_of_ble_eq_true
-  · cases hb : Tm.beq a b with
-    | true =>
-      rw [hb] at h
-      simp only [Bool.cond_true, Bool.or_eq_true] at h
-      rw [Tm.eq_of_beq hb]
-      rcases h with h | h <;> have h := Nat.le_of_ble_eq_true h
-      · left; omega
-      · right; omega
-    | false =>
-      rw [hb] at h
-      simp only [Bool.cond_false] at h
-      split at h
-      · rename_i c hc
-        have e := congrArg (D.bv .w32) (num_sound I ρ hc)
-        rw [eval_mkSub, D.bv_ofBv, D.bv_ofBv] at e
-        have e := congrArg BitVec.toNat e
-        rw [BitVec.toNat_ofNat] at e
-        have e : ((eval I ρ a).bv .w32 - (eval I ρ b).bv .w32).toNat = c % 2 ^ 32 := e
-        rw [BitVec.toNat_sub] at e
-        have ha : ((eval I ρ a).bv .w32).toNat < 2 ^ 32 := ((eval I ρ a).bv .w32).isLt
-        have hb : ((eval I ρ b).bv .w32).toNat < 2 ^ 32 := ((eval I ρ b).bv .w32).isLt
-        have e : (2 ^ 32 - ((eval I ρ b).bv .w32).toNat + ((eval I ρ a).bv .w32).toNat) % 2 ^ 32 = c % 2 ^ 32 := e
-        generalize ((eval I ρ a).bv .w32).toNat = x at *
-        generalize ((eval I ρ b).bv .w32).toNat = y at *
-        generalize c % 2 ^ 32 = c' at *
-        simp only [Bool.and_eq_true, Bool.or_eq_true] at h
-        have h1 := h.1.imp Nat.le_of_ble_eq_true Nat.le_of_ble_eq_true
-        have h2 := h.2.imp Nat.le_of_ble_eq_true Nat.le_of_ble_eq_true
-        omega
-      · contradiction
+  · simp only [Bool.and_eq_true, Bool.or_eq_true] at h
+    rw [Tm.eq_of_beq h.1]
+    rcases h.2 with h | h <;> have h := Nat.le_of_ble_eq_true h
+    · left; omega
+    · right; omega
 
 /-- a load, past the stores that cannot meet it -/
 def skip (op : LoadOp) (off : Nat) (a : Tm) : Tm → Tm

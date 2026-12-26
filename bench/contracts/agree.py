@@ -73,9 +73,6 @@ def one(coh, wasm, out, i):
     cs = samples(os.path.join(coh, 'samples', i + '.bin'), widths, nr)
     open(os.path.join(out, 'run.js'), 'w').write(cx.NODE)
     ref = cx.run_node(wasm, i, c['returns'], kinds, cs, out)
-    with open(os.path.join(out, 'in.txt'), 'w') as f:
-        for s, r in cs:
-            f.write(' '.join(map(str, list(s) + [v for x in r for v in [len(x), *x]])) + '\n')
     ex, gl = exports(open(wasm, 'rb').read())
     hb = gl[ex['__heap_base'][1]]
     text = cx.MODEL + BATCH % {
@@ -83,13 +80,24 @@ def one(coh, wasm, out, i):
         'pk': '[' + ', '.join('.reg' if k == 'region' else '.sc %d %s' % (WIDTH[k], 'true' if k[0] == 'i' else 'false') for k in kinds) + ']',
         'ret': 'none' if c['returns'] == 'void' else 'some %d' % WIDTH[c['returns']]}
     open(os.path.join(out, 'Agree.lean'), 'w').write(text)
-    if os.path.exists(os.path.join(out, 'model.txt')):
-        os.remove(os.path.join(out, 'model.txt'))
-    r = run_lean(['-M', '5500', 'Agree.lean'], out, path, 300)
-    if not os.path.exists(os.path.join(out, 'model.txt')):
-        return len(cs), None, (r['out'][-200:] or 'time limit')
-    mod = open(os.path.join(out, 'model.txt')).read().split('\n')
-    return len(cs), sum(1 for k in range(len(cs)) if (ref[k].split() == mod[k].split() or (ref[k][:1] == 'T' and mod[k] == 'T'))), ''
+
+    def model(part):
+        with open(os.path.join(out, 'in.txt'), 'w') as f:
+            for s, r in part:
+                f.write(' '.join(map(str, list(s) + [v for x in r for v in [len(x), *x]])) + '\n')
+        if os.path.exists(os.path.join(out, 'model.txt')):
+            os.remove(os.path.join(out, 'model.txt'))
+        r = run_lean(['-M', '5500', 'Agree.lean'], out, path, 300)
+        if os.path.exists(os.path.join(out, 'model.txt')):
+            return open(os.path.join(out, 'model.txt')).read().split('\n')[:len(part)]
+        if len(part) == 1:
+            return ['model: ' + (r['out'][-200:] or 'time limit')]
+        h = (len(part) + 7) // 8          # too much memory for all of them in one process
+        return [l for k in range(0, len(part), h) for l in model(part[k:k + h])]
+
+    mod = model(cs)
+    same = [ref[k].split() == mod[k].split() or (ref[k][:1] == 'T' and mod[k] == 'T') for k in range(len(cs))]
+    return len(cs), sum(same), '' if all(same) else 'first difference: sample %d, model %s' % (same.index(False), mod[same.index(False)][:120])
 
 
 if __name__ == '__main__':

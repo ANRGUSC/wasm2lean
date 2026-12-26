@@ -47,7 +47,7 @@ def ring(*_):
 
 def limited(seconds, run):
     signal.signal(signal.SIGALRM, ring)
-    signal.setitimer(signal.ITIMER_REAL, 4 * seconds)
+    signal.setitimer(signal.ITIMER_REAL, 3 * seconds)
     try:
         return run()
     except search.Fail as e:

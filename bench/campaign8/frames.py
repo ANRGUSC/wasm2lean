@@ -254,7 +254,7 @@ class FrameProver(X.Prover):
             r = self.choose(F, x, y, sa, sb, [v for v, d in zip(X.slots(x[1]) + X.slots(y[1]), dead) if not d and v.h[0] not in t.MEMS])
             if r:
                 return r
-            return self.arrive(F, x[1], y[1])
+            return self.wide and self.use(F, x, y, sa, sb) or self.arrive(F, x[1], y[1])
         if x[0] == 'next' or y[0] == 'next':
             if (sa if x[0] == 'next' else sb)[1] > 8:
                 raise Fail('one side loops alone')
@@ -263,13 +263,13 @@ class FrameProver(X.Prover):
             F, y = self.step_b(F, y[1])
             return ('b', 1, self.explore(F, x, y, sa, (sb[0], sb[1] + 1)))
         if x[0] != y[0]:
-            raise Fail('one side traps')
+            return self.stuck(F, 'one side traps')
         k = 1 if x[0] == 'trap' else 2
         if x[0] == 'ok' and any(p is not q for p, q in zip(x[1], y[1])):
             r = self.choose(F, x, y, sa, sb, [v for p, q in zip(x[1], y[1]) if p is not q for v in (p, q)])
             if r:
                 return r
-            raise Fail('result')
+            return self.use(F, x, y, sa, sb) or self.stuck(F, 'result')
         if x[k].h != ('ov',) or x[k].kids[0] is not y[k]:
             raise Fail('memory')
         if x[k + 2] is not y[k + 2]:

@@ -14,6 +14,13 @@ or a frame that is too small.
 
 Class S4: the loop with a check that calls a function which never returns. Without the class, or
 when that function does return, the pair must be refused.
+
+Two frames (`Sim/Stack.lean`): the framed loop against one with a larger frame and another slot map.
+Refused must be: an escaping address or a missing store in the second build, a wrong slot map for
+either build, a frame that is too small, and a certificate that hides the places where a build uses
+its frame. Matched calls: a recursive sum with and without a frame. Refused must be: a call with
+another argument, a call of nothing, a stack pointer that is not put back, and a certificate that
+claims no matched call.
 """
 import json
 from pathlib import Path
@@ -22,7 +29,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from bench.campaign8 import emit, frames, search, step, sweep  # noqa: E402
+from bench.campaign8 import emit, frames, search, stack, step, sweep  # noqa: E402
 from wasm2lean import check  # noqa: E402
 from wasm2lean.wasmparse import parse  # noqa: E402
 
@@ -93,7 +100,7 @@ WRONG = {'stored value': dict(stored=1), 'swapped operands': dict(swapped=True),
          'other constant': dict(seven=8), 'other loop bound': dict(step=2)}
 
 
-def framed(escape=False, stray=False, total=4, keep=True):
+def framed(escape=False, stray=False, total=4, keep=True, size=16):
     """`top` as an unoptimised build: the pointer, the count and the sum live in the 16 bytes below
     the stack pointer (at 12, 8 and `total`)"""
     def at(k, *v):
@@ -102,7 +109,7 @@ def framed(escape=False, stray=False, total=4, keep=True):
     def get(k):
         return [GET, 2, 0x28, 2, k]
     value = [GET, 2, *const(total), 0x6A] if escape else [*get(12), 0x28, 2, 0, *get(8), 0x6B]
-    return module([0x23, 0, *const(16), 0x6B, SET, 2, *at(12, GET, 0), *at(8, GET, 1), *at(total, *const(0)),
+    return module([0x23, 0, *const(size), 0x6B, SET, 2, *at(12, GET, 0), *at(8, GET, 1), *at(total, *const(0)),
                    0x02, VOID, 0x03, VOID, *get(8), 0x45, 0x0D, 1,
                    *get(12), 0x28, 2, 0, *const(7), 0x46, 0x04, VOID, 0x00, 0x0B,
                    *([*get(8), 0x28, 2, 0, 0x1A] if stray else []),
@@ -120,6 +127,23 @@ def checked(returns=False):
 
 FRAMES = {'escaping address': dict(escape=True), 'load through a stray pointer': dict(stray=True),
           'overlapping slots': dict(total=6), 'missing store': dict(keep=False)}
+
+
+def recursive(frame, step=4, call=True, back=True):
+    """the sum of n numbers by recursion; with `frame` the arguments live in a frame"""
+    def body(p, n):
+        return [*p, 0x28, 2, 0, *p, *const(step), 0x6A, *n, *const(-1), 0x6A, *([0x10, 0] if call else [0x6A]), 0x6A]
+    if not frame:
+        return module([GET, 1, 0x45, 0x04, VOID, *const(0), 0x0F, 0x0B, *body([GET, 0], [GET, 1])])
+    leave = [GET, 2, *const(16), 0x6A, 0x24, 0]
+    return module([0x23, 0, *const(16), 0x6B, TEE, 2, 0x24, 0, GET, 2, GET, 0, 0x36, 2, 12, GET, 2, GET, 1, 0x36, 2, 8,
+                   GET, 2, 0x28, 2, 8, 0x45, 0x04, VOID, *leave, *const(0), 0x0F, 0x0B,
+                   *body([GET, 2, 0x28, 2, 12], [GET, 2, 0x28, 2, 8]), *(leave if back else [])])
+
+
+SECOND = {'escaping address in the second build': dict(escape=True), 'missing store in the second build': dict(keep=False)}
+CALLS = {'call with another argument': dict(step=8), 'call that is left out': dict(call=False),
+         'stack pointer that is not put back': dict(back=False)}
 
 
 def refuse(name, cert, wrong=None):
@@ -165,10 +189,55 @@ def frame_cases(mods):
     return texts, refused
 
 
+def stack_cases(mods):
+    """the same for the certificates with two frames and with matched calls"""
+    def cert(text):
+        return text[text.index('def cert'):text.index('theorem ok')]
+
+    def prove(a, b):
+        return stack.prove_stack(mods[a], mods[b], 0, 0, 10)
+    texts, refused = [], []
+    P, order, cuts, why = prove('framed', 'large')
+    if P is None or P.K != 32 or not all(P.lay):
+        raise SystemExit('two builds with frames were not proved: %s' % why)
+    texts.append(emit.stack_theorem(P, order, cuts, 'M_framed', 'M_large', 'Two', 'f'))
+    good = cert(texts[0])
+    for i, name in enumerate(SECOND):
+        if prove('framed', 'large%d' % i)[0] is not None:
+            raise SystemExit('the search accepted: ' + name)
+        texts.append(refuse('Large%d' % i, good, {'M_large.': 'M_large%d.' % i}))
+        refused.append(name)
+    line = {k: good[good.index('  %s := ' % k):good.index('\n', good.index('  %s := ' % k))] for k in ('lay', "lay'", 'own', "own'")}
+    for name, a, b in (('wrong first slot map', line['lay'], line['lay'][:-1] + ', (.i32, 2)]'),
+                       ('wrong second slot map', line["lay'"], line["lay'"][:-1] + ', (.i32, 2)]'),
+                       ('two frames that are too small', 'K := 32', 'K := 16'),
+                       ('hidden places of the first build', line['own'], '  own := []'),
+                       ('hidden places of the second build', line["own'"], "  own' := []")):
+        texts.append(refuse('Two%d' % len(refused), good, {a: b}))
+        refused.append(name)
+    P, order, cuts, why = prove('deep', 'flat')
+    if P is None or len(order) < 2:
+        raise SystemExit('the recursive builds were not proved with matched calls: %s' % why)
+    texts.append(emit.stack_theorem(P, order, cuts, 'M_deep', 'M_flat', 'Calls', 'f'))
+    good = cert(texts[-1])
+    for i, name in enumerate(CALLS):
+        if prove('deep%d' % i, 'flat')[0] is not None:
+            raise SystemExit('the search accepted: ' + name)
+        texts.append(refuse('Deep%d' % i, good, {'M_deep.': 'M_deep%d.' % i}))
+        refused.append(name)
+    pairs = good[good.index('  pairs := ['):good.index('  f := ')]
+    texts.append(refuse('Alone', good, {pairs: '  pairs := []\n'}))
+    refused.append('matched call without its pair')
+    return texts, refused
+
+
 def main():
     data = {'top': top(), 'bottom': bottom(), **{'wrong%d' % i: bottom(**kw) for i, kw in enumerate(WRONG.values())}}
     data.update(framed=framed(), checked=checked(), returns=checked(True),
                 **{'framed%d' % i: framed(**kw) for i, kw in enumerate(FRAMES.values())})
+    data.update(large=framed(total=0, size=32), deep=recursive(True), flat=recursive(False),
+                **{'large%d' % i: framed(total=0, size=32, **kw) for i, kw in enumerate(SECOND.values())},
+                **{'deep%d' % i: recursive(True, **kw) for i, kw in enumerate(CALLS.values())})
     mods = {k: step.Mod(parse(v), k) for k, v in data.items()}
     P, order, cuts, why = search.prove_pair(mods['top'], mods['bottom'], 0, 0, 10)
     if P is None:
@@ -182,6 +251,9 @@ def main():
         texts.append(refuse('Wrong%d' % i, good[good.index('def cert'):good.index('theorem ok')], {'M_bottom': 'M_wrong%d' % i}))
     more, refused = frame_cases(mods)
     texts += more
+    more, others = stack_cases(mods)
+    texts += more
+    refused += others
     text = sweep.lean_file(data, texts)
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / 'Regress.lean'
@@ -190,7 +262,7 @@ def main():
     axioms = sweep.audit(r['out'])
     print(json.dumps(dict(rc=r['rc'], wall=round(r['wall'], 1), rejected=list(WRONG) + refused,
                           axioms={k: sorted(v) for k, v in axioms.items()})))
-    if r['rc'] or r['timed_out'] or set(axioms) != {n + x for n in ('Good', 'Frame', 'Checked') for x in ('.agree', '.decoded')} or \
+    if r['rc'] or r['timed_out'] or set(axioms) != {n + x for n in ('Good', 'Frame', 'Checked', 'Two', 'Calls') for x in ('.agree', '.decoded')} or \
             any(not v <= check.STD_AXIOMS for v in axioms.values()):
         print(r['out'][:4000])
         raise SystemExit(1)

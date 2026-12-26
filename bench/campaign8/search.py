@@ -275,7 +275,7 @@ def join(V1, V2, scaled=False, dead=(), F1=(), F2=()):
                 continue
         if x is None:
             x = au(V1[i], V2[i])
-            x = left(rest, w) if x is None else x
+            x = left(rest, w) if x is None and scaled else x
             if x is None:
                 x = new(V1[i], V2[i])
             elif x.h[0] in ('con', 'sum'):
@@ -311,8 +311,10 @@ def join(V1, V2, scaled=False, dead=(), F1=(), F2=()):
         """the old form of a slot, when it holds for the new values too"""
         back = {}
         for v, x in list(th1.items()):
-            if x.h[0] == 'var':
+            if x.h[0] in t.VARS:
                 back.setdefault(x.n, t.leaf(x.h, v))
+        if any(n not in back for n in leaves([V1[i]])):
+            return None
         try:
             x = t.inst(back, V1[i], {})
             return x if t.inst(th2, x, {}) is V2[i] and t.inst(th1, x, {}) is V1[i] else None
@@ -329,7 +331,7 @@ def join(V1, V2, scaled=False, dead=(), F1=(), F2=()):
             x, rest = lin(V1[i], V2[i], w)
             if x is None:
                 x = au(V1[i], V2[i])
-                x = left(rest, w) if x is None else x
+                x = left(rest, w) if x is None and scaled else x
                 if x is None or x.h[0] not in ('con', 'sum'):
                     x = x or new(V1[i], V2[i])
                     bases[w].insert(*rest, x)
@@ -768,7 +770,7 @@ class Prover:
         """go on with the new fact F[0]: use an equation, split a small range"""
         if not self.wide and not self.eqs:
             return self.go(F, x, y, *a)
-        e = solve(*F[0], True) or solve(*F[0])
+        e = not self.eqs and solve(*F[0], True) or solve(*F[0])
         if e and e[1].h[0] == 'con' and (e[0].h[0] == 'ld' or e[0].h[0] == 'bin' and e[0].h[2] == 'and' and self.wide != 2):
             e = None            # as a fact it says more than the terms without it
         if e and (not self.eqs or e[0].h[0] == 'var' or (self.wide == 2 and e[0].h[0] == 'bin' and e[0].h[2] == 'and')):
@@ -792,7 +794,7 @@ class Prover:
     def split(self, F, x, y, *a, cs):
         cs = [c for c in cs if S.known(F, c) is not False]
         if not cs:
-            raise Fail('no case left')
+            return self.stuck(F, 'no case left')
         c = cs[0]
         p = self.way(S.assume(c, True, F), x, y, *a)
         if S.known(F, c):

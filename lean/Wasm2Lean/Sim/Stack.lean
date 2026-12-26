@@ -459,7 +459,7 @@ def tstep (M : Module) (priv : Bool) (K : Nat) (own : List (Nat × Nat)) (S : Tm
     bif isTy a .i32 then
       match slot K S a off (lsz op) with
       | some p =>
-        bif topOk F m j then .next ⟨⟨is, mkFwd op p j (fp K S) :: stk, cs, ls, rts⟩, up, .node .os n m j T, gs, w⟩
+        bif isPair own off (lenI is) && topOk F m j then .next ⟨⟨is, mkFwd op p j (fp K S) :: stk, cs, ls, rts⟩, up, .node .os n m j T, gs, w⟩
         else .bad
       | none => bif isPair own off (lenI is) then .bad else
             let r := nrm F m a off (lsz op)
@@ -470,7 +470,7 @@ def tstep (M : Module) (priv : Bool) (K : Nat) (own : List (Nat × Nat)) (S : Tm
     bif isTy a .i32 && isTy v (sty op) then
       match slot K S a off (ssz op) with
       | some p =>
-        bif topOk F m j then
+        bif isPair own off (lenI is) && topOk F m j then
           .next ⟨⟨is, stk, cs, ls, rts⟩, up, .node .os n m (put op p (fp K S) v j) T, gs, w⟩
         else .bad
       | none => bif isPair own off (lenI is) then .bad else
@@ -568,10 +568,10 @@ theorem tstep_sound {priv : Bool} {K s0 : Nat} {own : List (Nat × Nat)} {S : Tm
         rfl
       split
       · rename_i p hs
-        cases hf : topOk F m j with
+        cases hf : (isPair own off (lenI is) && topOk F m j) with
         | false => exact ⟨trivial, fun h => absurd rfl h⟩
         | true =>
-          obtain ⟨f1, f2⟩ := topOk_sound I ρ hF hf hI
+          obtain ⟨f1, f2⟩ := topOk_sound I ρ hF (Bool.and_eq_true_iff.mp hf).2 hI
           obtain ⟨p1, p2⟩ := slot_sound I ρ hs (by omega)
           have p3 := adr_fp I ρ (K := K) (S := S) (by omega)
           refine ⟨?_, fun _ => keepM⟩
@@ -652,10 +652,10 @@ theorem tstep_sound {priv : Bool} {K s0 : Nat} {own : List (Nat × Nat)} {S : Tm
         exact agree_over h2 (by omega) h3
       split
       · rename_i p hs
-        cases hf : topOk F m j with
+        cases hf : (isPair own off (lenI is) && topOk F m j) with
         | false => exact ⟨trivial, fun h => absurd rfl h⟩
         | true =>
-          obtain ⟨f1, f2⟩ := topOk_sound I ρ hF hf hI
+          obtain ⟨f1, f2⟩ := topOk_sound I ρ hF (Bool.and_eq_true_iff.mp hf).2 hI
           obtain ⟨p1, p2⟩ := slot_sound I ρ hs (by omega)
           have p3 := adr_fp I ρ (K := K) (S := S) (by omega)
           simp only [Bool.cond_true]

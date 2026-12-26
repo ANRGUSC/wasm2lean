@@ -441,12 +441,24 @@ theorem fuse_mod1 (x n m N M : Nat) (hN : N = n * m) (hM : M % N = 0) : x % n + 
   rwa [Nat.mod_mod_of_dvd _ e, Nat.mod_mod_of_dvd _ (Nat.dvd_trans ⟨m, hN⟩ e)] at h
 theorem fuse_mod1_c (x n m N M : Nat) (hN : N = n * m) (hM : M % N = 0) : x % n + x % M / n % m * n = x % N := by
   rw [Nat.mul_comm, fuse_mod1 x n m N M hN hM]
+theorem fuse_div (x p q n : Nat) (hq : q = p * n) : x / p % n + n * (x / q) = x / p := by
+  subst hq; rw [← Nat.div_div_eq_div_mul]; exact Nat.mod_add_div _ _
+theorem fuse_div0 (x n : Nat) : x % n + n * (x / n) = x := Nat.mod_add_div _ _
+theorem fuse_div_c (x p q n : Nat) (hq : q = p * n) : x / p % n + x / q * n = x / p := by rw [Nat.mul_comm, fuse_div x p q n hq]
+theorem fuse_div0_c (x n : Nat) : x % n + x / n * n = x := by rw [Nat.mul_comm, fuse_div0]
 simproc_decl fuseMod ((_ : Nat) + _) := fun e => do
   let (``HAdd.hAdd, #[_, _, _, _, a, b]) := e.getAppFnArgs | return .continue
   let (``HMod.hMod, #[_, _, _, _, a1, n]) := a.getAppFnArgs | return .continue
   let (``HMul.hMul, #[_, _, _, _, u, v]) := b.getAppFnArgs | return .continue
   let some nn := nlit? n | return .continue
   let (c, r) ← if nlit? u == some nn then pure (false, v) else if nlit? v == some nn then pure (true, u) else return .continue
+  if let (``HDiv.hDiv, #[_, _, _, _, x', q]) := r.getAppFnArgs then
+    let some qq := nlit? q | return .continue
+    if qq == nn && x' == a1 then return res (← cond (if c then ``fuse_div0_c else ``fuse_div0) #[some a1, some n])
+    let (``HDiv.hDiv, #[_, _, _, _, x, p]) := a1.getAppFnArgs | return .continue
+    let some pp := nlit? p | return .continue
+    if x == x' && qq == pp * nn then return res (← cond (if c then ``fuse_div_c else ``fuse_div) #[some x, some p, some q, some n])
+    return .continue
   let (``HMod.hMod, #[_, _, _, _, b1, m]) := r.getAppFnArgs | return .continue
   let some mm := nlit? m | return .continue
   let (``HDiv.hDiv, #[_, _, _, _, x', q]) := b1.getAppFnArgs | return .continue

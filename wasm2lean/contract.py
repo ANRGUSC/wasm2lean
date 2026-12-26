@@ -122,12 +122,36 @@ theorem {i}.fulfilled : decode M_{i}.bytes = some M_{i}.module ∧
     return row
 
 
+def build_prover():
+    """compile the prover's own Lean files if they are not there yet"""
+    want = [os.path.join(LIB, 'Wasm2Lean', 'Contract', f) for f in ('Auto.olean', 'Witness.olean')]
+    if all(map(os.path.exists, want)):
+        return
+    pool = os.environ.get('LEAN_BIN')
+    lake = os.path.join(pool, 'lake') if pool else shutil.which('lake')
+    if not lake:
+        sys.exit('wasm2lean: `lake` not found; install elan and run `wasm2lean setup`')
+    print('building the contract prover (once, about two minutes)', file=sys.stderr)
+    r = subprocess.run([lake, 'build', 'Wasm2Lean', 'Wasm2Lean.Contract.Auto', 'Wasm2Lean.Contract.Witness'], cwd=LEAN_DIR,
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if r.returncode:
+        sys.exit('wasm2lean: the contract prover does not build:\n' + r.stdout[-3000:])
+
+
+def find_kit(cdir):
+    """CC2Lean.lean next to the contract, or in the `kit` of its cohort"""
+    for p in (os.path.join(cdir, 'CC2Lean.lean'), os.path.join(cdir, '..', '..', '..', 'kit', 'lean', 'CC2Lean.lean')):
+        if os.path.exists(p):
+            return os.path.abspath(p)
+
+
 def main(argv):
     import argparse
-    ap = argparse.ArgumentParser(prog='wasm2lean prove contract', description=__doc__)
+    ap = argparse.ArgumentParser(prog='wasm2lean prove contract', description=__doc__,
+                                 epilog='exit status: 0 when the contract is proved, 1 when it is not (the output says why), 2 for a usage error')
     ap.add_argument('wasm')
     ap.add_argument('contract', help='directory with contract.json and Contract.lean')
-    ap.add_argument('--kit', help='CC2Lean.lean of the contract kit (default: kit/lean next to the cohort)')
+    ap.add_argument('--kit', help='CC2Lean.lean, the vocabulary of contracts (default: next to the contract, or the kit of its cohort)')
     ap.add_argument('-d', '--dir', help='where to write the Lean files')
     ap.add_argument('--timeout', type=int, default=300)
     ap.add_argument('--report')
@@ -135,7 +159,13 @@ def main(argv):
     ap.add_argument('-v', '--verbose', action='store_true')
     a = ap.parse_args(argv)
     cdir = os.path.abspath(a.contract)
-    kit = a.kit or os.path.join(cdir, '..', '..', '..', 'kit', 'lean', 'CC2Lean.lean')
+    kit = a.kit or find_kit(cdir)
+    for p in (a.wasm, os.path.join(cdir, 'contract.json'), os.path.join(cdir, 'Contract.lean')):
+        if not os.path.exists(p):
+            ap.error('no such file: %s' % p)
+    if not kit:
+        ap.error('no CC2Lean.lean found; name it with --kit')
+    build_prover()
     out = os.path.abspath(a.dir or 'proof-' + os.path.basename(cdir))
     row = prove(a.wasm, cdir, os.path.abspath(kit), out, a.timeout, a.verbose)
     if row['label'] != 'unconditional' and row['label'] != 'unsupported' and not a.no_search:

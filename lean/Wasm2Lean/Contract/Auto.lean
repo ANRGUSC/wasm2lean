@@ -707,6 +707,22 @@ end
 
 
 
+theorem xor_lc (a b c : Nat) : a ^^^ (b ^^^ c) = b ^^^ (a ^^^ c) := by rw [← Nat.xor_assoc, Nat.xor_comm a b, Nat.xor_assoc]
+theorem xor_mod8 (a b : Nat) : (a ^^^ b) % 256 = a % 256 ^^^ b % 256 := Nat.xor_mod_two_pow (n := 8)
+theorem xor_mod16 (a b : Nat) : (a ^^^ b) % 65536 = a % 65536 ^^^ b % 65536 := Nat.xor_mod_two_pow (n := 16)
+theorem xor_mod32 (a b : Nat) : (a ^^^ b) % 4294967296 = a % 4294967296 ^^^ b % 4294967296 := Nat.xor_mod_two_pow (n := 32)
+theorem xor_mod64 (a b : Nat) : (a ^^^ b) % 18446744073709551616 = a % 18446744073709551616 ^^^ b % 18446744073709551616 := Nat.xor_mod_two_pow (n := 64)
+
+/-- exclusive or: remainders of the operands, and one order of them -/
+def xorNorm (g : MVarId) : MetaM (Option MVarId) := g.withContext do
+  let mut s : SimpTheorems := {}
+  for n in [``xor_mod8, ``xor_mod16, ``xor_mod32, ``xor_mod64, ``Nat.mod_mod, ``Nat.xor_assoc, ``Nat.xor_comm, ``xor_lc] do s ← s.addConst n
+  let c ← Simp.mkContext (config := { failIfUnchanged := false }) (simpTheorems := #[s]) (congrTheorems := ← getSimpCongrTheorems)
+  let ps ← ({} : Simprocs).add ``modLt true
+  let ids := (← getLCtx).foldl (init := #[]) fun a d => if !d.isImplementationDetail && (d.type.find? fun e => e.isConstOf ``HXor.hXor).isSome then a.push d.fvarId else a
+  let (r, _) ← inSimp <| simpGoal g c #[ps] (fvarIdsToSimp := ids)
+  return r.map (·.2)
+
 mutual
 partial def arithG (J : Job) (g : MVarId) (depth : Nat) : MetaM Bool := g.withContext do
   let t0 ← IO.monoMsNow
@@ -922,6 +938,12 @@ partial def arithG' (J : Job) (g : MVarId) (depth : Nat) : MetaM Bool := g.withC
   | none => return true
   | some g2 =>
     if ← ites g2 6 then return true
+    if ((← instantiateMVars (← g2.getType)).find? fun e => e.isConstOf ``HXor.hXor).isSome then
+      let st ← saveState
+      match ← xorNorm g2 with
+      | none => return true
+      | some g3 => if ← ites g3 6 then return true
+      st.restore
     if ← congrMod g2 then return true
     -- one value at a time
     if depth > 0 then
@@ -1655,9 +1677,9 @@ theorem carry_eq {x y a c M : Nat} (hx : x < M) (hy : y < M) (ha : a = (x + y) %
   have hM : 0 < M := by omega
   subst ha
   by_cases h : x + y < M
-  · rw [Nat.mod_eq_of_lt h] at hc ⊢; rw [if_neg (by omega)] at hc; subst hc; omega
+  · rw [Nat.mod_eq_of_lt h] at hc ⊢; rw [ite_eq_right_of (by omega)] at hc; subst hc; omega
   · have e : (x + y) % M = x + y - M := by rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-    rw [e] at hc ⊢; rw [if_pos (by omega)] at hc; subst hc; omega
+    rw [e] at hc ⊢; rw [ite_eq_left_of (by omega)] at hc; subst hc; omega
 
 /-- `c = if a < x then 1 else 0` after `a = (x + y) % M` is the carry of the addition -/
 def carries (g : MVarId) : MetaM MVarId := g.withContext do
@@ -2472,10 +2494,21 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
       | .fvar l => needLen J g V F l (condScalars tree) depth rem w
       | _ =>
         -- the region has a known length: a scalar on which the code branches is left
-        for j in condScalars tree do
-          if let some x := V.xs[j]? then
-            if x.isFVar && !rem.contains (.scalar j) then
-              return ← splitVar J g x 64 F depth rem (.scalar j)
+        let cs := (condScalars tree).filter fun j => (match V.xs[j]? with | some x => x.isFVar | none => false) && !rem.contains (.scalar j)
+        -- two ranges of one scalar, one after the other
+        for d in ← getLCtx do
+          if d.isImplementationDetail then continue
+          let t ← instantiateMVars d.type
+          if t.isAppOf ``Or then
+            let fs := (collectFVars {} t).fvarIds
+            if fs.size == 1 && cs.any fun j => V.xs[j]! == .fvar fs[0]! then
+              for s in ← g.cases d.fvarId do
+                unless ← absurdQ J s.mvarId do solve J s.mvarId (depth-1) rem
+              return
+        -- the one with the fewest values first
+        let hi (j : Nat) : Nat := match V.xs[j]! with | .fvar f => ((F.get (.sc f)).hi).getD (2^64) | _ => 0
+        if let some j := (cs.toArray.qsort fun a b => hi a < hi b)[0]? then
+          return ← splitVar J g V.xs[j]! 64 F depth rem (.scalar j)
         throwError "region {k} is too short: {repr bads}, {lens}, ranges {rng}, fixed {fix}"
 
 /-- the scalar `x` has the value that `f` says -/

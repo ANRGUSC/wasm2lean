@@ -13,7 +13,7 @@ _TARGETS = ('Wasm2Lean', 'w2lrun', 'w2lspec', 'w2lwasi', 'w2llink')
 
 
 def _sources(root):
-    picks = ('lean-toolchain', 'lakefile.toml', 'lake-manifest.json', '*.lean', 'Wasm2Lean/*.lean')
+    picks = ('lean-toolchain', 'lakefile.toml', 'lake-manifest.json', '*.lean', 'Wasm2Lean/*.lean', 'Wasm2Lean/Contract/*.lean')
     return sorted({p for pattern in picks for p in root.glob(pattern) if p.is_file()})
 
 

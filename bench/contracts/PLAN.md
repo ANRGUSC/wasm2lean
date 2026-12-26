@@ -1,9 +1,8 @@
 # Contract prover: working notes
 
-`prove contract` takes a compiled module and a frozen contract and tries to prove the contract without help.
-Run one: `python3 -m wasm2lean.contract FILE.wasm CONTRACT_DIR [--timeout 300] [-v]` (proof first, then the search for a
-counterexample). It is not yet reachable as `wasm2lean prove contract`: that needs a dispatch line in `wasm2lean/__main__.py`
-(`cmd_prove`), a file of release 0.3, so it waits for the merge.
+`wasm2lean prove contract FILE.wasm CONTRACT_DIR` takes a compiled module and a contract and tries to prove the contract
+without help: proof first, then the search for a counterexample. The guide for users is [docs/CONTRACTS.md](../../docs/CONTRACTS.md),
+the test is `bench/test_contract.py`.
 
 ## What a result says
 `Dxx.fulfilled` in the generated `Proof.lean`: the bytes of the file decode to the module; the export has that function index;
@@ -33,7 +32,14 @@ Lean accepts the file and the axioms are among propext, Classical.choice, Quot.s
 6. Leaves: `general` states a goal over fresh inputs with only the hypotheses about them, so that one proof serves all positions.
    `Enum`: a goal about at most four bytes is decided by the values of its largest one-byte parts (`c0(x) = 0..63 or 0xFFFF`, …), after
    sums, `/` and `%` are taken apart by bit fields. `Arith`: normal form with side conditions by `omega`.
-7. `wasm2lean/counterexample.py`: Node on samples from other seeds and changed copies of them, the contract's own `pre`/`post`
+7. `flatLeaf` (in `Auto`), for leaves with a division by an unknown, a product of two unknowns or a 64-bit product: words of input
+   bytes and then every operation, from the inside out, get a name and one equation (`nameRaw`, `flatten`). Divisions split on the sign
+   and bring the facts that make the quotient unique (`flat_div`, `flat_negmul`, `flat_iediv`). A product by a wide constant in
+   the postcondition becomes the sum of the 32-bit products that the code has (`wideProducts`), and `if a < x then 1 else 0` after
+   `a = (x + y) % M` becomes the carry (`carries`). Then `omega` proves words equal, and digits follow (`byWords`).
+8. Splits that avoid cases: before more than 32 cases on one input, scalars that the code tests against zero are split into zero and
+   not zero (`zeroSplit`). Conditions whose other side is impossible are not shown to the arithmetic (`hpf`).
+9. `wasm2lean/counterexample.py`: Node on samples from other seeds and changed copies of them, the contract's own `pre`/`post`
    in Lean, then a fresh Node instance and the Lean model on the same input. All three must agree.
 
 ## State
@@ -77,5 +83,10 @@ Measured on 26 December 2026 at 7b068c6, one function at a time, 5 minutes and 6
 - Asking the kernel to compute in the current environment waits for all proofs in the background: `compEnv` keeps the first one.
 - The kernel may take a wrong turn on `(BitVec.ofNat 8 t).toNat = t % 256` for large `t`; use the lemma `toNat_ofNat`.
 - `simp` leaves metadata in terms, which hides `ite` from `getAppFnArgs`: `dropMD`.
-- Debugging: `W2L_LOG=file` writes notes as they happen, `W2L_TRACE=file` holds the goal of the running tactic, `W2L_TMAX` is the
+- Many cases fill the memory: `finish` puts the metavariable context back after each case. The kernel checks in the background, one
+  theorem after the other, and may lag minutes behind the driver: a run can time out with all cases done (`W2L_SYNC=1` shows its times).
+- `instantiateMVars` reduces `(?m := fun x => p) e` and puts `e` back everywhere. `nameAll` keeps its names behind `id`.
+- A `match` on some constructors costs the kernel three times as much as the recursor (`pop32`, `getR` in `Fast`).
+- `g.rewrite` and `g.generalize` compare up to computation and can hang on sums of bytes: `rwSyn`, `nameAll` compare the form only.
+- Debugging: `W2L_LOG=file` writes notes as they happen, `W2L_GOALS=1` the goals too, `W2L_TRACE=file` holds the goal of the running tactic, `W2L_TMAX` is the
   driver's own limit in seconds. The line `steps [...]` in `lean.log` says where the time went.

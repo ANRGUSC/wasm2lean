@@ -191,26 +191,28 @@ def J (kok : KO α) (kx : SR → Tree α) : SR → Tree α
   | .ok ⟨stk, loc, glo, mem, dec⟩ => kok stk loc glo mem dec
   | r => kx r
 
+/-! Take a value from the stack, by the recursors: a `match` on some of the constructors costs the
+    kernel three times as much. -/
+def popV (l : List SV) (k : SV → List SV → Tree α) : Tree α :=
+  @List.rec SV (fun _ => Tree α) (.bad 5 (c 0)) (fun x r _ => k x r) l
+def pop32 (l : List SV) (k : T → List SV → Tree α) : Tree α :=
+  @List.rec SV (fun _ => Tree α) (.bad 5 (c 0)) (fun x r _ =>
+    @SV.rec (fun _ => Tree α) (fun t => k t r) (fun _ => .bad 5 (c 0)) (fun _ => .bad 5 (c 0)) (fun _ => .bad 5 (c 0)) x) l
+def pop64 (l : List SV) (k : T → List SV → Tree α) : Tree α :=
+  @List.rec SV (fun _ => Tree α) (.bad 5 (c 0)) (fun x r _ =>
+    @SV.rec (fun _ => Tree α) (fun _ => .bad 5 (c 0)) (fun t => k t r) (fun _ => .bad 5 (c 0)) (fun _ => .bad 5 (c 0)) x) l
+/-- go on at the place that an address resolves to -/
+def atP (r : Option (Nat × Nat)) (a : T) (k : Nat → Nat → Tree α) : Tree α :=
+  @Option.rec (Nat × Nat) (fun _ => Tree α) (.bad 2 a) (fun p => @Prod.rec Nat Nat (fun _ => Tree α) k p) r
+
 def b32C (f : T → T → T) : Clo α := ⟨fun stk loc glo mem dec k _ =>
-  match stk with
-  | .i32 b :: .i32 a :: stk => k (.i32 (f a b) :: stk) loc glo mem dec
-  | _ => .bad 5 (c 0)⟩
+  pop32 stk fun b stk => pop32 stk fun a stk => k (.i32 (f a b) :: stk) loc glo mem dec⟩
 def b64C (f : T → T → T) : Clo α := ⟨fun stk loc glo mem dec k _ =>
-  match stk with
-  | .i64 b :: .i64 a :: stk => k (.i64 (f a b) :: stk) loc glo mem dec
-  | _ => .bad 5 (c 0)⟩
-def u32C (f : T → SV) : Clo α := ⟨fun stk loc glo mem dec k _ =>
-  match stk with
-  | .i32 a :: stk => k (f a :: stk) loc glo mem dec
-  | _ => .bad 5 (c 0)⟩
-def u64C (f : T → SV) : Clo α := ⟨fun stk loc glo mem dec k _ =>
-  match stk with
-  | .i64 a :: stk => k (f a :: stk) loc glo mem dec
-  | _ => .bad 5 (c 0)⟩
+  pop64 stk fun b stk => pop64 stk fun a stk => k (.i64 (f a b) :: stk) loc glo mem dec⟩
+def u32C (f : T → SV) : Clo α := ⟨fun stk loc glo mem dec k _ => pop32 stk fun a stk => k (f a :: stk) loc glo mem dec⟩
+def u64C (f : T → SV) : Clo α := ⟨fun stk loc glo mem dec k _ => pop64 stk fun a stk => k (f a :: stk) loc glo mem dec⟩
 def r64C (f : T → T → T) : Clo α := ⟨fun stk loc glo mem dec k _ =>
-  match stk with
-  | .i64 b :: .i64 a :: stk => k (.i32 (f a b) :: stk) loc glo mem dec
-  | _ => .bad 5 (c 0)⟩
+  pop64 stk fun b stk => pop64 stk fun a stk => k (.i32 (f a b) :: stk) loc glo mem dec⟩
 def cstC (x : SV) : Clo α := ⟨fun stk loc glo mem dec k _ => k (x :: stk) loc glo mem dec⟩
 
 /-- any plain instruction, by the slow executor -/
@@ -218,46 +220,23 @@ def slowC (i : Instr) (C : Cfg) (call : Cal α) : Clo α :=
   ⟨fun stk loc glo mem dec k kx => splain i C call ⟨stk, loc, glo, mem, dec⟩ (J k kx)⟩
 
 def ldC (L : Lay) (n off : Nat) (f : T → SV) : Clo α := ⟨fun stk loc glo mem dec k _ =>
-  match stk with
-  | .i32 a :: stk =>
-    match resolve L a off n with
-    | some (sp, o) => k (f (fuse (rdNF L mem sp n o)) :: stk) loc glo mem dec
-    | none => .bad 2 a
-  | _ => .bad 5 (c 0)⟩
+  pop32 stk fun a stk => atP (resolve L a off n) a fun sp o => k (f (fuse (rdNF L mem sp n o)) :: stk) loc glo mem dec⟩
 def st32C (L : Lay) (n off : Nat) : Clo α := ⟨fun stk loc glo mem dec k _ =>
-  match stk with
-  | .i32 x :: .i32 a :: stk =>
-    match resolve L a off n with
-    | some (sp, o) => k stk loc glo (wrNF L mem sp (bys n x) o) dec
-    | none => .bad 2 a
-  | _ => .bad 5 (c 0)⟩
+  pop32 stk fun x stk => pop32 stk fun a stk => atP (resolve L a off n) a fun sp o => k stk loc glo (wrNF L mem sp (bys n x) o) dec⟩
 def st64C (L : Lay) (n off : Nat) : Clo α := ⟨fun stk loc glo mem dec k _ =>
-  match stk with
-  | .i64 x :: .i32 a :: stk =>
-    match resolve L a off n with
-    | some (sp, o) => k stk loc glo (wrNF L mem sp (bys n x) o) dec
-    | none => .bad 2 a
-  | _ => .bad 5 (c 0)⟩
+  pop64 stk fun x stk => pop32 stk fun a stk => atP (resolve L a off n) a fun sp o => k stk loc glo (wrNF L mem sp (bys n x) o) dec⟩
 
 def plC (i : Instr) (C : Cfg) (call : Cal α) : Clo α :=
   match i with
-  | .localGet i => ⟨fun stk loc glo mem dec k _ => match getL loc i with
-      | some x => k (x :: stk) loc glo mem dec
-      | none => .bad 5 (c 0)⟩
-  | .localSet i => ⟨fun stk loc glo mem dec k _ => match stk with
-      | x :: stk => k stk (setL loc i x) glo mem dec
-      | _ => .bad 5 (c 0)⟩
-  | .localTee i => ⟨fun stk loc glo mem dec k _ => match stk with
-      | x :: stk => k (x :: stk) (setL loc i x) glo mem dec
-      | _ => .bad 5 (c 0)⟩
-  | .drop => ⟨fun stk loc glo mem dec k _ => match stk with
-      | _ :: stk => k stk loc glo mem dec
-      | _ => .bad 5 (c 0)⟩
+  | .localGet i => ⟨fun stk loc glo mem dec k _ =>
+      @Option.rec SV (fun _ => Tree α) (.bad 5 (c 0)) (fun x => k (x :: stk) loc glo mem dec) (getL loc i)⟩
+  | .localSet i => ⟨fun stk loc glo mem dec k _ => popV stk fun x stk => k stk (setL loc i x) glo mem dec⟩
+  | .localTee i => ⟨fun stk loc glo mem dec k _ => popV stk fun x stk => k (x :: stk) (setL loc i x) glo mem dec⟩
+  | .drop => ⟨fun stk loc glo mem dec k _ => popV stk fun _ stk => k stk loc glo mem dec⟩
   | .br l => ⟨fun stk loc glo mem dec _ kx => kx (.br l ⟨stk, loc, glo, mem, dec⟩)⟩
   | .ret => ⟨fun stk loc glo mem dec _ kx => kx (.ret ⟨stk, loc, glo, mem, dec⟩)⟩
-  | .brIf l => ⟨fun stk loc glo mem dec k kx => match stk with
-      | .i32 q :: stk => branchC C q stk loc glo mem dec (fun d => kx (.br l ⟨stk, loc, glo, mem, d⟩)) (fun d => k stk loc glo mem d)
-      | _ => .bad 5 (c 0)⟩
+  | .brIf l => ⟨fun stk loc glo mem dec k kx => pop32 stk fun q stk =>
+      branchC C q stk loc glo mem dec (fun d => kx (.br l ⟨stk, loc, glo, mem, d⟩)) (fun d => k stk loc glo mem d)⟩
   | .i32Const n => cstC (.i32 (c n.toNat))
   | .i64Const n => cstC (.i64 (c n.toNat))
   | .ibinop .w32 .add => b32C (mkAdd false)
@@ -325,6 +304,7 @@ theorem plC_eq (i : Instr) (C : Cfg) (call : Cal α) (stk loc glo mem dec) (k : 
       | (rcases stk with _ | ⟨(a | a | a | a), stk⟩ <;> first
           | rfl
           | (simp only [plC, splain, ldC, ldSize, ldVal, rdNF_eq]
+             simp only [pop32]
              generalize resolve C.L a off _ = r
              cases r <;> rfl))
   | store op al off =>
@@ -333,6 +313,7 @@ theorem plC_eq (i : Instr) (C : Cfg) (call : Cal α) (stk loc glo mem dec) (k : 
       | (rcases stk with _ | ⟨(b | b | b | b), _ | ⟨(a | a | a | a), stk⟩⟩ <;> first
           | rfl
           | (simp only [plC, splain, st32C, st64C, stBytes, length_bys, wrNF_eq]
+             simp only [pop32, pop64]
              generalize resolve C.L a off _ = r
              cases r <;> rfl))
   | _ => rfl

@@ -38,14 +38,16 @@ jobs:
           key: lake-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain', 'lean/lakefile.toml', 'lean/lake-manifest.json', 'lean/*.lean', 'lean/Wasm2Lean/**') }}
           restore-keys: |
             lake-${{ runner.os }}-
-      - name: Build the Lean library and the runners
-        run: cd lean && lake build Wasm2Lean w2lrun w2lspec w2lwasi w2llink
-      - name: Tools (clang, wasm-ld, wabt and binaryen from npm, wasm-tools, wasmtime)
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q clang lld
-          (cd tools && npm ci)
-          sh tools/fetch_ci_tools.sh
+      # Neither tool installation nor Lake consumes the other step's output.
+      - parallel:
+          - name: Build the Lean library and the runners
+            run: cd lean && lake build Wasm2Lean w2lrun w2lspec w2lwasi w2llink
+          - name: Tools (clang, wasm-ld, wabt and binaryen from npm, wasm-tools, wasmtime)
+            run: |
+              sudo apt-get update -q
+              sudo apt-get install -y -q clang lld
+              (cd tools && npm ci)
+              sh tools/fetch_ci_tools.sh
       - name: Controls of the canonical cat replay and its sharded independent check
         run: |
           export LEAN_BIN="$(cd lean && dirname "$(elan which lean)")"

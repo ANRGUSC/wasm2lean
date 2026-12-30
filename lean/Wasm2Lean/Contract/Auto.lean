@@ -2790,6 +2790,14 @@ partial def splitVar (J : Job) (g : MVarId) (x : Expr) (w : Nat) (F : Facts) (de
     | .app (.fvar b) i => ((lit? i).bind fun i => (F.get (.byte b i)).hi)
     | _ => none
   let hint := if w == 8 then some ((hint.getD 255)) else hint
+  -- the facts leave one value, however large: put it in
+  if let .fvar fx := x then
+    let b := F.get (.sc fx)
+    if b.hi == some b.lo then
+      let p := mkApp3 (mkConst ``Eq [1]) (mkConst ``Nat) e (mkNatLit b.lo)
+      if let some h ← byOmegaB p then
+        let (f, g) ← (← g.assert `hv p h).intro1
+        return ← fixScalar J g x f depth rem
   -- a scalar in one of two ranges, by a fact about it alone: one range after the other, before any value
   if let .fvar fx := x then
     if hint.getD (2^64) > 32 then

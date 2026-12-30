@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Search counterexamples for a cohort: python3 bench/contracts/search.py COHORT_DIR WASM_DIR OUT_DIR [-j 2] [-t 300] [--json rows.json] [ID ...]
 
+For every input that breaks a contract, Lean then proves the negation of the contract (`lean_refuted` in the row, with `refute_seconds`
+and `refute_rss_mb`).  CC2LEAN_COUNTEREXAMPLES names a JSON file with given inputs, {id: {"scalars": [...], "regions": [[byte, ...], ...]}};
+such an input goes to Lean first, and the search runs only if Lean does not prove the negation from it.
 The inputs that were found are in OUT_DIR/ID/row.json only.  Keep that folder out of the repository.  An error in one function is a row, not the end of the run."""
 import argparse, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -15,7 +18,7 @@ def main():
     ap.add_argument('--side', default='dev', help='folder below contracts/')
     a = ap.parse_args()
     each(a.ids or sorted(os.listdir(os.path.join(a.cohort, 'contracts', a.side))),
-         lambda i: counterexample.find(os.path.abspath(os.path.join(a.wasm, i + '.wasm')), os.path.abspath(os.path.join(a.cohort, 'contracts', a.side, i)),
+         lambda i: counterexample.contradict(os.path.abspath(os.path.join(a.wasm, i + '.wasm')), os.path.abspath(os.path.join(a.cohort, 'contracts', a.side, i)),
                                        os.path.abspath(os.path.join(a.cohort, 'kit', 'lean', 'CC2Lean.lean')), os.path.abspath(os.path.join(a.out, i)), a.t, a.n),
          a.out, a.j, a.json, a.t)
 

@@ -141,22 +141,91 @@ meet_contract Meet_{i} P_{i} M_{i} {f} {hb} {pk} {ret} {i} "{fn}"
     return row
 
 
-def judge(wasm, cdir, out, timeout):
+def judge(wasm, cdir, out, timeout, refuted=False):
     """What the compiled theorem in `out` claims, by CheckContract.lean, which loads nothing of the contract's syntax and has the
-    kernel check it again.  Returns (label, premises, written ranges and axioms, or the reason of a refusal; the run)."""
+    kernel check it again.  Returns (label, premises, written ranges and axioms, or the reason of a refusal; the run).
+    With `refuted` the theorem must be `<id>.refuted`, the negation, and the only label is `refuted`."""
     sysroot = subprocess.run([lean_exe(), '--print-prefix'], cwd=LEAN_DIR, capture_output=True, text=True).stdout.strip()
     r = run_lean(['-M', '5500', '-j', '2', '-s', '1000000', '--run', os.path.join(LEAN_DIR, 'CheckContract.lean'), os.path.join(sysroot, 'lib', 'lean'), LIB, out,
-                  os.path.abspath(wasm), os.path.join(cdir, 'contract.json')], LEAN_DIR, LIB, timeout)
+                  os.path.abspath(wasm), os.path.join(cdir, 'contract.json')] + (['refuted'] if refuted else []), LEAN_DIR, LIB, timeout)
     lines = [l for l in r['out'].splitlines() if l.startswith('{')]
     v = json.loads(lines[-1]) if lines else {'refused': r['out'][-300:] or 'no answer'}
-    if r['rc'] or v.get('label') not in ('unconditional', 'conditional') or not set(v.get('axioms', ['?'])) <= STD_AXIOMS:
+    if r['rc'] or v.get('label') not in (('refuted',) if refuted else ('unconditional', 'conditional')) or not set(v.get('axioms', ['?'])) <= STD_AXIOMS:
         v = {'refused': v.get('refused', 'unexpected answer')}
     return v, r
 
 
+def refute(wasm, cdir, kit_lean, out, inp, timeout=300, verbose=False, options=''):
+    """A Lean proof that the function breaks its contract, from one input `(scalars, regions)`: scalars as numbers, regions as bytes.
+    Writes `Proof.lean` with `refute_contract`, which runs the input in the kernel, and lets the separate check judge `<id>.refuted`.
+    Returns `lean_refuted` (the check accepted the theorem), `refute_seconds`, `refute_rss_mb`, and `refute_cause` when it did not."""
+    data = open(wasm, 'rb').read()
+    c = json.load(open(os.path.join(cdir, 'contract.json')))
+    i = c['id']
+    row = {'lean_refuted': False, 'refute_seconds': 0.0, 'refute_rss_mb': None, 'refute_cause': ''}
+    os.makedirs(out, exist_ok=True)
+    for o in ('CC2Lean.olean', 'Contract.olean', 'Proof.olean', 'Proof.lean', 'lean.log', 'check.log'):
+        if os.path.exists(os.path.join(out, o)):
+            os.remove(os.path.join(out, o))
+    kinds = [p['kind'] for p in c['params']]
+    scalars, regions = [int(x) for x in inp[0]], [bytes(x) for x in inp[1]]
+    if len(scalars) != sum(k != 'region' for k in kinds) or len(regions) != kinds.count('region') or min(scalars, default=0) < 0:
+        return dict(row, refute_cause='the input is not admitted: it does not have the parameters of the contract')
+    try:
+        ex, gl, start = exports(data)
+        fn = 'cc2lean_' + i
+        if ex.get(fn, (None,))[0] != 0 or start or ex.get('__heap_base', (None,))[0] != 3 or gl[ex['__heap_base'][1]] is None:
+            return dict(row, refute_cause='unsupported: the module has a start function or does not export cc2lean_<id> and the constant __heap_base')
+        hb = gl[ex['__heap_base'][1]]
+        ml, text = module_text(data, 'M_' + i)
+    except Exception as e:
+        return dict(row, refute_cause='import: %r' % e)
+    pk = '[' + ', '.join('.reg' if k == 'region' else '.sc %d %s' % (WIDTH[k], 'true' if k[0] == 'i' else 'false') for k in kinds) + ']'
+    ret = 'none' if c['returns'] == 'void' else '(some %d)' % WIDTH[c['returns']]
+    path = LIB + ':' + out
+    for src, o in ((kit_lean, 'CC2Lean'), (os.path.join(cdir, 'Contract.lean'), 'Contract')):
+        r = run_lean(['-R', os.path.dirname(src), '-o', os.path.join(out, o + '.olean'), src], out, path, 120)
+        if r['rc']:
+            return dict(row, refute_cause='the contract does not compile: ' + r['out'][-300:])
+    body = re.sub(r'^import .*$', '', text, flags=re.M)
+    lst = lambda xs: '[' + ', '.join(map(str, xs)) + ']'
+    src = f'''import Wasm2Lean
+import Wasm2Lean.Contract.Refute
+import Contract
+{body}
+open Wasm2Lean Wasm2Lean.Contract
+-- `{i}.refuted`: the file with SHA-256 {hashlib.sha256(data).hexdigest()} breaks the contract {i} on the input below
+refute_contract R_{i} M_{i} "{os.path.abspath(wasm)}" {ex[fn][1]} {hb} {pk} {ret} {i} "{fn}" {lst(scalars)} [{', '.join(lst(x) for x in regions)}]{' +verbose' if verbose else ''}{options}
+'''
+    os.environ['W2L_LATER'] = '1'
+    open(os.path.join(out, 'Proof.lean'), 'w').write(src)
+    # as in `prove`: the kernel checks everything in `judge`, and nothing that this process says counts
+    r = run_lean(['-M', '5500', '-j', '2', '-s', '1000000', '-o', os.path.join(out, 'Proof.olean'), os.path.join(out, 'Proof.lean')], out, path, timeout)
+    row['refute_seconds'] = round(r['wall'], 1)
+    row['refute_rss_mb'] = r.get('rss_mb')
+    open(os.path.join(out, 'lean.log'), 'w').write(r['out'])
+    errs = re.findall(r'error[^:]*: (.*?)(?=\n\S*Proof.lean|\Z)', r['out'], re.S)
+    if r.get('timed_out'):
+        return dict(row, refute_cause='time limit')
+    if r['rc']:
+        return dict(row, refute_cause=' '.join((errs[0] if errs else r['out'][-300:]).split())[:300])
+    v, r = judge(wasm, cdir, out, max(5, timeout - r['wall']), refuted=True)
+    open(os.path.join(out, 'check.log'), 'w').write(r['out'])
+    row['refute_parts'] = {'proof': [row['refute_seconds'], row['refute_rss_mb']], 'check': [round(r['wall'], 1), r.get('rss_mb')]}
+    row['refute_seconds'] = round(row['refute_seconds'] + r['wall'], 1)
+    row['refute_rss_mb'] = max(row['refute_rss_mb'] or 0, r.get('rss_mb') or 0)
+    if r.get('timed_out'):
+        row['refute_cause'] = 'time limit in the separate check'
+    elif v.get('label') == 'refuted':
+        row.update(lean_refuted=True, refute_axioms=v['axioms'])
+    else:
+        row['refute_cause'] = 'the separate check refused the proof: ' + v['refused'][:300]
+    return row
+
+
 def build_prover():
     """compile the prover's own Lean files if they are not there yet"""
-    want = [os.path.join(LIB, 'Wasm2Lean', 'Contract', f) for f in ('Auto.olean', 'Check.olean')]
+    want = [os.path.join(LIB, 'Wasm2Lean', 'Contract', f) for f in ('Auto.olean', 'Check.olean', 'Refute.olean')]
     if all(map(os.path.exists, want)):
         return
     pool = os.environ.get('LEAN_BIN')
@@ -164,7 +233,7 @@ def build_prover():
     if not lake:
         sys.exit('wasm2lean: `lake` not found; install elan and run `wasm2lean setup`')
     print('building the contract prover (once, about two minutes)', file=sys.stderr)
-    r = subprocess.run([lake, 'build', 'Wasm2Lean', 'Wasm2Lean.Contract.Auto', 'Wasm2Lean.Contract.Check'], cwd=LEAN_DIR,
+    r = subprocess.run([lake, 'build', 'Wasm2Lean', 'Wasm2Lean.Contract.Auto', 'Wasm2Lean.Contract.Check', 'Wasm2Lean.Contract.Refute'], cwd=LEAN_DIR,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     if r.returncode:
         sys.exit('wasm2lean: the contract prover does not build:\n' + r.stdout[-3000:])
@@ -202,7 +271,7 @@ def main(argv):
     row = prove(a.wasm, cdir, os.path.abspath(kit), out, a.timeout, a.verbose)
     if row['label'] == 'inconclusive' and not a.no_search:
         from . import counterexample
-        r = counterexample.find(a.wasm, cdir, os.path.abspath(kit), os.path.join(out, 'search'), a.timeout)
+        r = counterexample.contradict(a.wasm, cdir, os.path.abspath(kit), os.path.join(out, 'search'), a.timeout)
         if r and r['label'] == 'contradicted':
             row = dict(row, **r)
         elif r:

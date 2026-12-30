@@ -59,6 +59,10 @@ structure Job where
   cache : IO.Ref (Std.HashMap Expr (Array (Array Expr × Expr)))
   gen : IO.Ref (Std.HashMap Expr (Option Expr))
   tms : IO.Ref (Std.HashMap String (Nat × Nat))      -- where the time goes
+  /-- the goal at a leaf is a closed statement about one outcome (`refute_contract`): the kernel computes it -/
+  closed : Bool := false
+  /-- tests of the separate check only: state such a leaf without computing it here -/
+  unchecked : Bool := false
 
 def Job.log (J : Job) (m : MessageData) : MetaM Unit := do
   if J.verbose then
@@ -2092,6 +2096,12 @@ partial def proveLeaves (J : Job) (rhoE Q : Expr) (ev : T → Expr) (tb : T → 
     let g ← mkFreshExprSyntheticOpaqueMVar G
     let forced := (← getLCtx).foldl (init := #[]) fun a d => if d.userName.eraseMacroScopes == `hpf then a.push d.fvarId else a
     let ok ← (do
+      if J.closed then
+        let some (_, lhs, _) := G.eq? | return false
+        unless J.unchecked || (← kdefeq lhs (mkConst ``Bool.true)) do
+          throwError "the outcome of the run does not break the postcondition, or the kernel cannot compute the postcondition on it"
+        g.mvarId!.assign eqReflB
+        return true
       if forced.isEmpty then return ← leaf J g.mvarId!
       let st ← saveState
       if ← (try leaf J (← g.mvarId!.tryClearMany forced) catch _ => return false) then return true

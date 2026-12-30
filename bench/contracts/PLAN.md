@@ -50,6 +50,22 @@ itself, compares the exact type of the theorem with the file and `contract.json`
 9. `wasm2lean/counterexample.py`: Node on samples from other seeds and changed copies of them, the contract's own `pre`/`post`
    in Lean, then a fresh Node instance and the Lean model on the same input. All three must agree.
 
+## Refutations
+`refute_contract` (`Contract/Refute.lean`) proves `<id>.refuted : Refuted …` (`Contract/Refuted.lean`) from one input: the negation of
+`Holds` for every `Assume` and every `own`. It runs the input through the executor with every scalar and byte fixed, has the kernel
+repeat the run as for a case of a proof, and has it compute `post` on the outcome (`Job.closed`). `not_holds` joins that with `Holds` at
+the new instance of `ready_exists_all`. `Check.lean` has a mode `refuted`. `counterexample.contradict` takes a given input
+(`CC2LEAN_COUNTEREXAMPLES`) or the one that `find` found; `search.py` writes `lean_refuted`, `refute_seconds`, `refute_rss_mb` into its
+rows and `results.py` copies them. `wasm-dev.json` is older than this and has no such fields yet.
+`wasm-dev-refuted.json` has the rows of `search.py` for the five conflicts at 71946a2: all five refuted and accepted by the separate check,
+9 to 20 s and 1.7 to 2.6 GB each, runs of 136 to 32,576 instructions. Four inputs were given, one came from the search.
+
+One kernel run for the whole input: about 0.8 s and 80 MB per 1,000 instructions on byte loops on top of 3 s and 1.5 GB, so the limit
+of the check (5.5 GB) is reached near 50,000 instructions. Not built: pieces. Two routes: cut at loop heads (`loopS` with `f + n`
+rounds equals `loopS` with `f` rounds from the state after `n` rounds that end in `br 0`), or run the small-step machine of
+`Sim/Machine.lean`, where `invoke_run` and `Ends.unique` give the refutation without any argument about fuel and a trap is an
+outcome like any other. Also not built: a run that traps, and a run that depends on the placement (the proof is for all placements).
+
 ## State
 Measured on 26 December 2026, all 50 at 69f617b, 5 minutes and 6 GB each, two at a time, one attempt. The time includes the separate check. Row: `wasm-dev.json`.
 

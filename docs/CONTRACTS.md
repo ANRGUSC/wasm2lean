@@ -65,12 +65,60 @@ file with the proof. A second process (`lean/CheckContract.lean`) reads the comp
 kernel check it again. It decodes your `.wasm` itself, reads `contract.json`, and compares the theorem's exact type with what these say.
 It also collects the axioms. If anything differs, there is no proof. Lean runs the contract file as a program, so use only contract files that you would run.
 
+## When the code breaks the contract
+If no proof is found, the command looks for an input that meets `pre` and breaks `post`. For such an input Lean then proves
+that the function does **not** keep the contract. You can also give the input yourself: the environment variable
+`CC2LEAN_COUNTEREXAMPLES` names a JSON file of the form `{"Clamp": {"scalars": [9], "regions": [[1, 9, 10, 200]]}}`, with the scalars
+as numbers and each region as its bytes. A given input goes to Lean first and needs no search and no Node.
+
+### What a refutation says
+The theorem is `<id>.refuted` in the `Proof.lean` of the folder `search/refute`. Its statement is `Refuted` in
+`lean/Wasm2Lean/Contract/Refuted.lean`:
+
+1. The bytes of your file decode to the module in the theorem, the module has no start function, and the export has the function
+   index in it. These are the first parts of a proof, word for word.
+2. `∀ A own, ¬ Holds m f hb A own pk ret pre post`. `Holds` is the statement of point 3 above. A proof may choose what it assumes about
+   start values (`A`) and which parts of the module's own memory it leaves open (`own`). The refutation says that no choice helps.
+
+So no theorem `<id>.fulfilled` can be true for this file and this contract. The statement is not `¬ Fulfilled …`: that would also be true
+of a file that does not decode or exports another function, and would say nothing about the code.
+
+`Holds` says: for every admitted call there is a bound from which on every fuel gives the same return with `post` true. Its negation is
+proved from that sentence itself, not from one run with one fuel value. The proof (`not_holds`) takes one admitted call: your input, a
+host that offers nothing, and a **new instance** with whole pages of memory, every global and data segment at its start value and the
+regions behind `__heap_base`. On this call Lean proves that the function returns from some bound on with a result and regions on which
+`post` is false. If the contract held, the same call would return from some bound on with `post` true. At the larger of the two bounds
+both are the same run, and the regions afterwards are fixed by the memory. The theorem `input_ok` beside it states that the input meets
+`pre`, that every scalar fits its type and that the regions fit into a memory.
+
+### How it is proved, and how far that goes
+Lean's kernel runs the function on the input, with the executor that it uses for every case of a proof (`runF`), and then computes
+your `post` on the outcome. Nothing is searched in Lean. No `native_decide`, no `bv_decide`, the three standard axioms only.
+The separate check accepts a refutation the way it accepts a proof (`lean --run CheckContract.lean … refuted`): it compares the exact type
+with `Refuted` of the file's bytes, the export and `contract.json`, has the kernel check every constant again and collects the axioms.
+It refuses a refutation of a true contract, one whose input does not meet `pre`, and one for other bytes; `bench/test_contract.py` tests all three.
+
+The whole run is one computation of the kernel. Measured on `bench/contracts/example-loop` (byte loops, a call, a stack frame), with
+both processes: 3,175 instructions take 6 s and 1.8 GB, 12,583 take 13 s and 2.6 GB, and 50,215 need more than the 5.5 GB that the
+check may use, so that refutation is not accepted. About 1.5 GB of this is the library itself. A run can be cut into pieces that are
+checked one by one; that is not built.
+
+A refutation is **not** found when
+- the run ends in a trap, calls an import, or uses an instruction or an address that the executor does not follow. A trap does break the
+  contract, but the executor's theorem says nothing at such an end;
+- the run depends on where the regions lie or on memory that neither the contract nor the file fixes. The proof would then have to cover
+  every placement, not one;
+- the kernel cannot compute `pre` or `post` on the input (a contract that uses well-founded recursion, for example);
+- the run does not fit into the memory limit, as above.
+
+Then the label is still `contradicted` if Node and the Lean model agree on the input, and the report says `"lean_refuted": false` with the cause.
+
 ## What the labels mean
 | Label | Meaning |
 |---|---|
 | `unconditional` | Proved for every call, as described above. `premises` is empty or names the stack pointer |
 | `conditional` | Proved, but only while the start values under `premises` are in place, so surely for the first call of a new instance |
-| `contradicted` | An input meets `pre` and breaks `post` in a new instance. Node and the Lean model both show it. The input is in the report |
+| `contradicted` | An input meets `pre` and breaks `post` in a new instance. With `"lean_refuted": true` Lean has proved the negation of the contract and the separate check has accepted it (`refute_seconds`, `refute_rss_mb`). Otherwise Node and the Lean model both show it, and nothing is proved. `confirmed_by` lists which. The input is in the report |
 | `inconclusive` | Neither a proof nor a counterexample within the limits. This says nothing about the function |
 | `unsupported` | The module can't be imported, has a start function, or doesn't export `cc2lean_<id>` or the constant `__heap_base` |
 
@@ -95,3 +143,4 @@ On the 50 development functions of the shared cohort, the results and the causes
 ## Options
 `--timeout SECONDS` (default 300), `--no-search` (no counterexamples), `-d DIR` (where the Lean files go), `--report FILE`,
 `--kit FILE` (another `CC2Lean.lean`), `-v` (the prover's log). The proof uses up to two cores and 6 GB of memory.
+`CC2LEAN_COUNTEREXAMPLES=FILE` gives inputs that break contracts, by contract id. Search and refutation share the time limit.

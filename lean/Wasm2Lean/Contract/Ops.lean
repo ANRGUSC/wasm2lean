@@ -885,4 +885,92 @@ theorem ev_mkIte (ρ q a b) : ev ρ (mkIte q a b) = if ev ρ q = 0 then ev ρ b 
     · have := same_eq h; subst this; simp
 
 end T
+/-! ### bounds, for the index of a table -/
+namespace T
+/-- no more than a word -/
+def cap (n : Nat) : Nat := bif Nat.blt n 4294967296 then n else 4294967295
+/-- all bits below the highest of two numbers -/
+def fill (x y : Nat) : Nat := Nat.sub (Nat.pow 2 (Nat.add (Nat.log2 (Nat.lor x y)) 1)) 1
+/-- an upper bound, from the form of the term alone -/
+def ub : T → Nat
+  | c n => n
+  | o32 .add a b => cap (Nat.add (ub a) (ub b))
+  | o32 .mul a b => cap (Nat.mul (ub a) (ub b))
+  | o32 .shl a (c k) => bif Nat.blt k 32 then cap (Nat.mul (ub a) (Nat.pow 2 k)) else 4294967295
+  | o32 .and _ (c n) => cap n
+  | o32 .xor a b => cap (fill (ub a) (ub b))
+  | o32 .or a b => cap (fill (ub a) (ub b))
+  | t => Nat.sub (Nat.pow 2 (wd t)) 1
+/-- an address without its constant part -/
+def peel : T → T × Nat
+  | o32 .add a (c k) => bif Nat.blt (Nat.add (ub a) k) 4294967296 then (a, k) else (o32 .add a (c k), 0)
+  | t => (t, 0)
+
+theorem le_cap {x n : Nat} (h : x ≤ n) (h' : x < 4294967296) : x ≤ cap n := by
+  unfold cap; cases Nat.blt n 4294967296
+  · show x ≤ 4294967295; omega
+  · exact h
+theorem fill_l {x a b : Nat} (h : x ≤ a) : x < 2 ^ (Nat.log2 (Nat.lor a b) + 1) :=
+  Nat.lt_of_le_of_lt (Nat.le_trans h (Nat.left_le_or (n := a) (m := b))) Nat.lt_log2_self
+theorem fill_r {y a b : Nat} (h : y ≤ b) : y < 2 ^ (Nat.log2 (Nat.lor a b) + 1) :=
+  Nat.lt_of_le_of_lt (Nat.le_trans h (Nat.right_le_or (n := a) (m := b))) Nat.lt_log2_self
+theorem ev_le_wd (ρ : Nat → Nat) (t : T) : ev ρ t ≤ Nat.sub (Nat.pow 2 (wd t)) 1 := by
+  have := ev_lt ρ t
+  show ev ρ t ≤ 2 ^ wd t - 1; omega
+
+theorem ub_ok (ρ : Nat → Nat) (t : T) : ev ρ t ≤ ub t := by
+  have L (x : BitVec 32) : x.toNat < 4294967296 := x.isLt
+  fun_induction ub t with
+  | case1 n => exact Nat.le_refl _
+  | case2 a b ha hb =>
+    refine le_cap ?_ (L _)
+    show (BitVec.ofNat 32 (ev ρ a) + BitVec.ofNat 32 (ev ρ b)).toNat ≤ ub a + ub b
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+    have h1 := Nat.mod_le (ev ρ a) (2 ^ 32)
+    have h2 := Nat.mod_le (ev ρ b) (2 ^ 32)
+    exact Nat.le_trans (Nat.mod_le _ _) (by omega)
+  | case3 a b ha hb =>
+    refine le_cap ?_ (L _)
+    show (BitVec.ofNat 32 (ev ρ a) * BitVec.ofNat 32 (ev ρ b)).toNat ≤ ub a * ub b
+    rw [BitVec.toNat_mul, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+    exact Nat.le_trans (Nat.mod_le _ _) (Nat.mul_le_mul (Nat.le_trans (Nat.mod_le _ _) ha) (Nat.le_trans (Nat.mod_le _ _) hb))
+  | case4 a k hk ha =>
+    have hk : k < 32 := Nat.le_of_ble_eq_true hk
+    refine le_cap ?_ (L _)
+    show (I32.shl (.ofNat 32 (ev ρ a)) (.ofNat 32 k)).toNat ≤ ub a * 2 ^ k
+    rw [shl32_toNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show k < 2 ^ 32 by omega), Nat.mod_eq_of_lt hk]
+    exact Nat.le_trans (Nat.mod_le _ _) (Nat.mul_le_mul_right _ (Nat.le_trans (Nat.mod_le _ _) ha))
+  | case5 a k hk =>
+    have := L (bin32 .shl (.ofNat 32 (ev ρ a)) (.ofNat 32 k))
+    show (bin32 .shl (.ofNat 32 (ev ρ a)) (.ofNat 32 k)).toNat ≤ 4294967295
+    omega
+  | case6 a n =>
+    refine le_cap ?_ (L _)
+    show (BitVec.ofNat 32 (ev ρ a) &&& BitVec.ofNat 32 n).toNat ≤ n
+    rw [BitVec.toNat_and, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+    exact Nat.le_trans Nat.and_le_right (Nat.mod_le _ _)
+  | case7 a b ha hb =>
+    refine le_cap ?_ (L _)
+    show (BitVec.ofNat 32 (ev ρ a) ^^^ BitVec.ofNat 32 (ev ρ b)).toNat ≤ _
+    rw [BitVec.toNat_xor, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+    exact Nat.le_pred_of_lt (Nat.xor_lt_two_pow (fill_l (Nat.le_trans (Nat.mod_le _ _) ha)) (fill_r (Nat.le_trans (Nat.mod_le _ _) hb)))
+  | case8 a b ha hb =>
+    refine le_cap ?_ (L _)
+    show (BitVec.ofNat 32 (ev ρ a) ||| BitVec.ofNat 32 (ev ρ b)).toNat ≤ _
+    rw [BitVec.toNat_or, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+    exact Nat.le_pred_of_lt (Nat.or_lt_two_pow (fill_l (Nat.le_trans (Nat.mod_le _ _) ha)) (fill_r (Nat.le_trans (Nat.mod_le _ _) hb)))
+  | case9 => exact ev_le_wd ρ _
+
+theorem peel_ok (ρ : Nat → Nat) (t : T) (h : ev ρ t < 2 ^ 32) : ev ρ t = ev ρ (peel t).1 + (peel t).2 := by
+  unfold peel
+  split
+  · rename_i a k
+    cases hk : Nat.blt (Nat.add (ub a) k) 4294967296
+    · exact (Nat.add_zero _).symm
+    · have hk : ub a + k < 4294967296 := Nat.le_of_ble_eq_true hk
+      have := ub_ok ρ a
+      show (BitVec.ofNat 32 (ev ρ a) + BitVec.ofNat 32 k).toNat = ev ρ a + k
+      rw [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat]; omega
+  · exact (Nat.add_zero _).symm
+end T
 end Wasm2Lean.Contract

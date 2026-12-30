@@ -219,7 +219,9 @@ def splain : Instr → Cfg → (Nat → List SV → List SV → Tr → Dec → C
     | ⟨.i32 a :: stk, loc, glo, mem, dec⟩ =>
       match resolve C.L a off (ldSize op) with
       | some (sp, o) => k (.ok ⟨ldVal op (fuse (C.L.rdN mem sp (ldSize op) o)) :: stk, loc, glo, mem, dec⟩)
-      | none => .bad 2 a
+      | none => match C.L.tabAt mem a off (ldSize op) with
+        | some (x, y) => k (.ok ⟨ldVal op (fuse (Lay.tabB x y (ldSize op) 0)) :: stk, loc, glo, mem, dec⟩)
+        | none => .bad 2 a
     | _ => .bad 5 (c 0)
   | .store op _ off => fun C _ s k =>
     match s with

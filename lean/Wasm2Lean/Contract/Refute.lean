@@ -44,6 +44,7 @@ unsafe def runRefute (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat)
   let datP ← addThm (T ++ `data_bytes) (← instantiateMVars datStmt) eqReflB
   let hc ← addThm (T ++ `data_ok) (mkBTrue (mkApp2 (mkConst ``datChk) mE (toExpr hb))) eqReflB
   env0Ref.set (← getEnv)
+  Truth.envRef.set (← getEnv)
   let cnt ← IO.mkRef 0
   let own ← IO.mkRef []
   let notes ← IO.mkRef #[]
@@ -66,7 +67,7 @@ unsafe def runRefute (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat)
   for (n, j) in xsV.zipIdx do fix := (svar j, n) :: fix
   for (r, k) in rsV.zipIdx do
     for (y, i) in r.zipIdx do fix := (bvar (k+1) i, y) :: fix
-  let L : Lay := ⟨hb, rsV.map (·.length), rom, fix, A.glo⟩
+  let L : Lay := ⟨hb, rsV.map (·.length), rom, fix, A.glo, false⟩
   let tree := runC ⟨m, L, false, feas { rng := [], maxBr := 4 }⟩ pk J.fuel f (.auto 0 [])
   checkNeed J tree
   if let (n, _) :: _ := tree.bads then

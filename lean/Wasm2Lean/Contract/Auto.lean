@@ -8,6 +8,7 @@
 import Wasm2Lean.Contract.Arith
 import Wasm2Lean.Contract.Fast
 import Wasm2Lean.Contract.Enum
+import Wasm2Lean.Contract.TruthTac
 import Wasm2Lean.Contract.Claim
 import Lean
 open Lean Meta Elab
@@ -360,7 +361,7 @@ partial def evE (xs : Array Expr) (bs : Nat → Nat → Expr) (ps m0 : Expr) (t 
   | T.ite q a b =>
     let p := mkApp3 (mkConst ``Eq [1]) (mkConst ``Nat) (r q) (mkNatLit 0)
     mkApp5 (mkConst ``_root_.ite [1]) (mkConst ``Nat) p (mkApp2 (mkConst ``instDecidableEqNat) (r q) (mkNatLit 0)) (r b) (r a)
-  | .rd a off => md (mkApp m0 (hb ``HAdd.hAdd ``Nat.add (r a) (mkNatLit off))) 256
+  | .rd a tbl => md (mkApp2 (mkConst ``Nat.shiftRight) (mkNatLit tbl) (hb ``HMul.hMul ``Nat.mul (mkNatLit 8) (r a))) 256
 
 def b8 (n : Nat) : Expr := mkApp2 (mkConst ``BitVec.ofNat) (mkNatLit 8) (mkNatLit n)
 def tbE (xs : Array Expr) (bs : Nat → Nat → Expr) (ps m0 : Expr) (t : T) : Expr :=
@@ -1993,8 +1994,58 @@ def placeAbsurd (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
   let some g' ← simpHyps J g (fun d _ => return d.userName.eraseMacroScopes == `hpl) #[] #[] | return true
   tryTac g' (← `(tactic| (exfalso; omega)))
 
+/-- a byte of a constant table at an index that is not a literal -/
+def wantsTruth (t : Expr) : Bool := (t.find? fun e => match e.getAppFnArgs with
+  | (``Nat.shiftRight, #[a, b]) => (lit? a).isSome && b.hasFVar
+  | _ => false).isSome
+
+/-- A goal about few input bits, by its truth table.  Scalars whose bound is a power of two become words of that width; with more
+    than 20 bits the high bits of the widest input are fixed first, one theorem for each value. -/
+def truthLeaf (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
+  let t ← instantiateMVars (← g.getType)
+  let F ← facts
+  let mut goal := g
+  -- the path, and with it all that depends on the inputs, moves into the goal only where a scalar is replaced
+  for a in ← atomsOf t do
+    let .fvar f := a | continue
+    let (``BitVec, #[wE]) := (← inferType a).getAppFnArgs | continue
+    let some w := lit? wE | continue
+    let some hi := (F.get (.sc f)).hi | continue
+    let v := if hi == 0 then 1 else hi.log2 + 1
+    unless v < w do continue
+    let r ← goal.withContext do
+      let T ← instantiateMVars (← goal.getType)
+      let bound ← mkAppM ``LT.lt #[mkApp2 (mkConst ``BitVec.toNat) (mkNatLit w) a, ← mkAppM ``HPow.hPow #[mkNatLit 2, mkNatLit v]]
+      let some h ← byOmega bound | return none
+      let P ← mkLambdaFVars #[a] T
+      let H ← mkFreshExprSyntheticOpaqueMVar (← withLocalDeclD `y (mkApp (mkConst ``BitVec) (mkNatLit v)) fun y => do
+        mkForallFVars #[y] (P.beta #[← mkAppM ``BitVec.setWidth #[mkNatLit w, y]]))
+      goal.assign (mkAppN (mkConst ``Truth.narrowW) #[mkNatLit w, mkNatLit v, a, h, P, H])
+      return some (← H.mvarId!.intro `y).2
+    if let some g' := r then goal := g'
+  goal.withContext do
+  let t ← instantiateMVars (← goal.getType)
+  let mut xs : Array (Expr × Nat) := #[]
+  for a in ← atomsOf t do
+    if let (``BitVec, #[wE]) := (← inferType a).getAppFnArgs then xs := xs.push (a, (lit? wE).getD 1000) else return false
+  let n := xs.foldl (fun n x => n + x.2) 0
+  J.log m!"truth table: {n} bits"
+  if n > 24 then return false
+  let h? ← if n ≤ 20 then Truth.truthProve t #[] else
+    let some (x, _) := (xs.qsort fun a b => a.2 > b.2)[0]? | return false
+    unless x.isFVar do return false
+    Truth.truthSplit t x (n - 18) fun ty pf => do ownThm J "truth" (← mkExpectedTypeHint pf ty)
+  let some h := h? | return false
+  goal.assign h
+  return true
+
 def leaf (J : Job) (g : MVarId) : MetaM Bool := J.timed "leaf" <| g.withContext do
   let t ← instantiateMVars (← g.getType)
+  if wantsTruth t then
+    let st ← saveState
+    try if ← J.timed "truth" <| truthLeaf J g then return true
+    catch e => J.log m!"truth: {e.toMessageData}"
+    st.restore
   if wantsFlat t then
     let st ← saveState
     try if ← J.timed "flat" <| flatLeaf J g then return true
@@ -2164,7 +2215,7 @@ def finishPf (J : Job) (g : MVarId) (L : Lay) (tree : Tree Out) : MetaM Expr := 
   let xsE := listE bv64 V.xs.toList
   let gsE := listE (mkConst ``Rg) gsL.toList
   let rsE := listE (mkConst ``Bs) V.rs.toList
-  let LE := mkApp5 (mkConst ``Lay.mk) (toExpr L.hb) (toExpr L.lens) J.romE (toExpr L.fix) (toExpr L.glo)
+  let LE := mkApp6 (mkConst ``Lay.mk) (toExpr L.hb) (toExpr L.lens) J.romE (toExpr L.fix) (toExpr L.glo) (toExpr L.tab)
   let cfg := mkApp4 (mkConst ``Cfg.mk) J.mE LE (toExpr J.sel) (mkConst ``noFeas)
   let d := tree.dec
   let treeC ← addDefn (nm "tree") (mkApp (mkConst ``Tree) (mkConst ``Out)) (treeE tree)
@@ -2472,11 +2523,12 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
       for (b', i, x, _) in bvals do if b' == b then fix := (bvar (k+1) i, x) :: fix
       for (key, bd) in F do
         if let .byte b' i := key then if b' == b then rng := (bvar (k+1) i, bd.lo, bd.hi.getD 255) :: rng
-  let L : Lay := ⟨J.hb, lens.toList, romA J.A J.m, fix, J.A.glo⟩
-  let run (n : Nat) := runC ⟨J.m, L, J.sel, feas { rng := rng, maxBr := n }⟩ J.pk J.fuel J.f (.auto 0 [])
+  let L : Lay := ⟨J.hb, lens.toList, romA J.A J.m, fix, J.A.glo, false⟩
+  let runL (L : Lay) (n : Nat) := runC ⟨J.m, L, J.sel, feas { rng := rng, maxBr := n }⟩ J.pk J.fuel J.f (.auto 0 [])
   let gaveUp (t : Tree Out) : Bool := t.bads.any (·.1 == 9)
   -- more and more two-sided branches on a path, as long as the tree stays small
-  let tree ← J.timed "search" do
+  let search (L : Lay) : MetaM (Tree Out) := J.timed "search" do
+    let run := runL L
     let mut t := run 4
     checkNeed J t
     for n in [7, 10, 13, 16, 20, 25, 32, J.maxBr] do
@@ -2487,15 +2539,29 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
     checkNeed J t
     if t.leaves == 0 then J.log "no path"
     return t
-  if (← IO.getEnv "W2L_LOG").isSome then J.log m!"tree leaves {tree.leaves} bad {(tree.bads.map (·.1)).eraseDups} fixed {fix.length}"
-  let bads := tree.bads.filter fun (n, _) => !(n == 4 || n == 11)
+  let tree ← search L
   let isFix i := (look fix i).isSome
-  let ws := (bads.flatMap fun (n, t) => wants isFix n t).filter fun w => !rem.contains w
-  -- where the search gave up: the input with the fewest values first
   let vals (w : Want) : Nat := match w with
     | .scalar j => match V.xs[j]? with | some (.fvar f) => ((F.get (.sc f)).hi).getD (2^64) | _ => 0
     | .byte _ _ => 255
     | .region _ => 0
+  -- an address that depends on an input with many values: is it an index into a constant table?
+  let addrs (t : Tree Out) : List T := (t.bads.filter (·.1 == 2)).map (·.2)
+  let (L, tree) ← (do
+    let wide := (addrs tree).filter fun t => (wants isFix 2 t).any fun w => vals w > 32
+    if wide.isEmpty then return (L, tree)
+    let L' := { L with tab := true, rom := romOf J.m }
+    let t' ← search L'
+    if (addrs t').length ≥ (addrs tree).length then return (L, tree)
+    unless J.A.dat do
+      J.need.set (some none)
+      throwError "needs a start value: the data segments, for a table"
+    J.log m!"constant table at an unknown index"
+    return (L', t'))
+  if (← IO.getEnv "W2L_LOG").isSome then J.log m!"tree leaves {tree.leaves} bad {(tree.bads.map (·.1)).eraseDups} fixed {fix.length}"
+  let bads := tree.bads.filter fun (n, _) => !(n == 4 || n == 11)
+  let ws := (bads.flatMap fun (n, t) => wants isFix n t).filter fun w => !rem.contains w
+  -- where the search gave up: the input with the fewest values first
   let ws := if gaveUp tree then (ws.toArray.qsort fun a b => vals a < vals b).toList else ws
   -- before many cases on one input: a scalar with a handful of values on which the code branches
   if let w :: _ := ws then
@@ -2819,6 +2885,7 @@ unsafe def runJob (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat))) 
   let datP ← addThm (T ++ `data_bytes) (← instantiateMVars datStmt) eqReflB
   let unf ← defsOf C
   env0Ref.set (← getEnv)
+  Truth.envRef.set (← getEnv)
   let cnt ← IO.mkRef 0
   let notes ← IO.mkRef #[]
   let own ← IO.mkRef []

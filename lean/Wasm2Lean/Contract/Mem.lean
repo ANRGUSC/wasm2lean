@@ -182,6 +182,8 @@ structure Lay where
   fix : List (Nat × Nat)
   /-- the mutable globals whose start value is assumed; the others are unknowns -/
   glo : List Nat := []
+  /-- read a constant table at an unknown index as one term (`T.rd`) -/
+  tab : Bool := false
 
 def look : List (Nat × Nat) → Nat → Option Nat
   | [], _ => none
@@ -196,6 +198,83 @@ def romB : List (Nat × Nat × Nat) → Nat → Option Nat
   | [], _ => none
   | (s, n, v) :: r, a =>
     bif Nat.ble s a && Nat.blt a (Nat.add s n) then some (Nat.mod (Nat.shiftRight v (Nat.mul 8 (Nat.sub a s))) 256) else romB r a
+
+/-- `n` bytes from `a` on, if they lie in one data segment -/
+def romS : List (Nat × Nat × Nat) → Nat → Nat → Option Nat
+  | [], _, _ => none
+  | (s, k, v) :: r, a, n =>
+    bif Nat.ble s a && Nat.ble (Nat.add a n) (Nat.add s k) then some (Nat.shiftRight v (Nat.mul 8 (Nat.sub a s)))
+    else bif Nat.ble (Nat.add a n) s || Nat.ble (Nat.add s k) a then romS r a n else none
+
+theorem romS_ok : ∀ {rom : List (Nat × Nat × Nat)} {a n v : Nat}, romS rom a n = some v → ∀ i, i < n →
+    romB rom (a + i) = some (Nat.shiftRight v (8 * i) % 256)
+  | [], _, _, _, h, _, _ => by simp [romS] at h
+  | (s, k, w) :: r, a, n, v, h, i, hi => by
+    simp only [romS] at h
+    show (bif Nat.ble s (a + i) && Nat.blt (a + i) (s + k) then some (Nat.shiftRight w (8 * (a + i - s)) % 256) else romB r (a + i)) = _
+    cases h1 : (Nat.ble s a && Nat.ble (Nat.add a n) (Nat.add s k))
+    · rw [h1] at h
+      simp only [Bool.cond_false] at h
+      cases h2 : (Nat.ble (Nat.add a n) s || Nat.ble (Nat.add s k) a)
+      · rw [h2] at h; simp at h
+      · rw [h2] at h
+        simp only [Bool.cond_true] at h
+        have h3 : (Nat.ble s (a + i) && Nat.blt (a + i) (s + k)) = false := by
+          rw [Bool.eq_false_iff]
+          intro h4
+          simp only [Bool.and_eq_true, Bool.or_eq_true] at h2 h4
+          have h5 : s ≤ a + i := Nat.le_of_ble_eq_true h4.1
+          have h6 : a + i + 1 ≤ s + k := Nat.le_of_ble_eq_true h4.2
+          rcases h2 with h2 | h2
+          · have : a + n ≤ s := Nat.le_of_ble_eq_true h2
+            omega
+          · have : s + k ≤ a := Nat.le_of_ble_eq_true h2
+            omega
+        rw [h3]; exact romS_ok h i hi
+    · rw [h1] at h
+      simp only [Bool.cond_true, Option.some.injEq] at h
+      simp only [Bool.and_eq_true] at h1
+      have h5 : s ≤ a := Nat.le_of_ble_eq_true h1.1
+      have h6 : a + n ≤ s + k := Nat.le_of_ble_eq_true h1.2
+      have h3 : (Nat.ble s (a + i) && Nat.blt (a + i) (s + k)) = true := by
+        rw [Bool.and_eq_true]; exact ⟨Nat.ble_eq_true_of_le (by omega), Nat.ble_eq_true_of_le (by show a + i + 1 ≤ s + k; omega)⟩
+      rw [h3, ← h]
+      show some (w >>> (8 * (a + i - s)) % 256) = some ((w >>> (8 * (a - s))) >>> (8 * i) % 256)
+      rw [← Nat.shiftRight_add, show 8 * (a - s) + 8 * i = 8 * (a + i - s) by omega]
+
+/-- nothing was written to the bytes from `lo` to `hi` of the module's own memory -/
+def clr : List Nat → Nat → Nat → Bool
+  | [], _, _ => true
+  | k :: r, lo, hi =>
+    bif Nat.beq (Nat.mod k 8) 0 then
+      (bif Nat.ble (Nat.add (Nat.mul (Nat.div k 8) 4) 4) lo || Nat.ble hi (Nat.mul (Nat.div k 8) 4) then clr r lo hi else false)
+    else clr r lo hi
+theorem clr_ok : ∀ {l : List Nat} {lo hi : Nat}, clr l lo hi = true → ∀ w, w * 8 ∈ l → w * 4 + 4 ≤ lo ∨ hi ≤ w * 4
+  | [], _, _, _, _, h => by cases h
+  | k :: r, lo, hi, h, w, hw => by
+    simp only [clr] at h
+    cases h1 : Nat.beq (Nat.mod k 8) 0
+    · rw [h1] at h
+      rcases List.mem_cons.mp hw with e | hw
+      · subst e
+        have : Nat.beq (Nat.mod (w * 8) 8) 0 = true := by
+          show Nat.beq (w * 8 % 8) 0 = true
+          rw [Nat.mul_mod_left]; rfl
+        rw [this] at h1; cases h1
+      · exact clr_ok h w hw
+    · rw [h1] at h
+      simp only [Bool.cond_true] at h
+      cases h2 : (Nat.ble (Nat.add (Nat.mul (Nat.div k 8) 4) 4) lo || Nat.ble hi (Nat.mul (Nat.div k 8) 4))
+      · rw [h2] at h; cases h
+      · rw [h2] at h
+        rcases List.mem_cons.mp hw with e | hw
+        · subst e
+          have e : Nat.div (w * 8) 8 = w := Nat.mul_div_cancel w (by decide)
+          rw [e] at h2
+          rcases Bool.or_eq_true _ _ ▸ h2 with h2 | h2
+          · exact Or.inl (Nat.le_of_ble_eq_true h2)
+          · exact Or.inr (Nat.le_of_ble_eq_true h2)
+        · exact clr_ok h w hw
 
 namespace Lay
 def len (L : Lay) (sp : Nat) : Nat :=
@@ -251,6 +330,25 @@ def setB (L : Lay) (t : Tr) (sp off : Nat) (b : T) : Tr :=
 def wrG (L : Lay) (t : Tr) (sp : Nat) : List T → Nat → Tr
   | [], _ => t
   | b :: r, off => wrG L (L.setB t sp off b) sp r (Nat.add off 1)
+
+/-- the table that a read of `n` bytes at the unknown address `a + off` takes its bytes from: the index and the bytes from index 0 on.
+    Only constant data that nothing has written to, and only if a bound of the index (`ub`) keeps the read inside. -/
+def tabAt (L : Lay) (t : Tr) (a : T) (off n : Nat) : Option (T × Nat) :=
+  bif L.tab then
+    match T.peel a with
+    | (x, k) =>
+      let lo := Nat.add off k
+      let len := Nat.add (T.ub x) n
+      bif Nat.ble (Nat.add lo len) L.hb && clr (t.keys []) lo (Nat.add lo len) then
+        match romS L.rom lo len with
+        | some v => some (x, v)
+        | none => none
+      else none
+  else none
+/-- bytes `j`, …, `j + n - 1` after index `x` -/
+def tabB (x : T) (v : Nat) : Nat → Nat → List T
+  | 0, _ => []
+  | n+1, j => .rd x (Nat.shiftRight v (Nat.mul 8 j)) :: tabB x v n (Nat.add j 1)
 
 /-- write bytes -/
 def wrN (L : Lay) (t : Tr) (sp : Nat) (l : List T) (off : Nat) : Tr :=

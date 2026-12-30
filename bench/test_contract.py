@@ -13,6 +13,7 @@ EX = os.path.join(ROOT, 'bench', 'contracts', 'example')
 KIT = os.path.join(EX, 'CC2Lean.lean')
 WASM = os.path.join(EX, 'clamp.wasm')
 EXL = os.path.join(ROOT, 'bench', 'contracts', 'example-loop')      # three loops of 256 rounds: a run of 12,583 instructions
+EXT = os.path.join(ROOT, 'bench', 'contracts', 'example-table')      # a table of 256 bytes at an index that depends on both inputs
 STD = {'propext', 'Classical.choice', 'Quot.sound'}
 # the example contract, wrong: it counts the bytes equal to the limit too
 WRONG = ('o.ret.toNat == b.countP (fun x => t < x)', 'o.ret.toNat == b.countP (fun x => t ≤ x)')
@@ -282,6 +283,34 @@ class ContractProver(unittest.TestCase):
     def test_missing_export(self):
         r = self.label(wasm([('main', 1, 1, 0, GET(0))]), 'a.toNat')
         self.assertEqual(r['label'], 'unsupported', r)
+
+    # a constant table at an unknown index
+
+    def test_table(self):
+        w = os.path.join(EXT, 'crc8.wasm')
+        r = self.prove(w, EXT)
+        # the table is in a data segment, which the host can write to
+        self.assertEqual(r['label'], 'conditional', r)
+        self.assertEqual(len(r['premises']), 1)
+        self.assertIn('data segments', r['premises'][0])
+        # control: one bit of one entry
+        data = bytearray(open(w, 'rb').read())
+        k = bytes(data).index(bytes([0x00, 0x07, 0x0e, 0x09]))
+        data[k + 0x93] ^= 0x10
+        p = os.path.join(self.tmp, 'bad.wasm')
+        with open(p, 'wb') as f:
+            f.write(data)
+        self.assertEqual(self.prove(p, EXT)['label'], 'inconclusive')
+
+    def test_table_of_counts(self):
+        # return count[a & 255];   the number of bits, which is not linear over exclusive or
+        count = bytes(bin(i).count('1') for i in range(256))
+        bits = ' + '.join('a.toNat / %d %% 2' % 2 ** k for k in range(8))
+        m = wasm([('cc2lean_T', 1, 1, 0, GET(0) + const(255) + b'\x71' + b'\x2d\x00' + leb(1024))], data=[(1024, count)])
+        self.assertEqual(self.label(m, bits)['label'], 'conditional')
+        # a table that the function has written to before the read is not taken for constant
+        m = wasm([('cc2lean_T', 1, 1, 0, const(0) + const(9) + b'\x3a\x00' + leb(1028) + GET(0) + const(255) + b'\x71' + b'\x2d\x00' + leb(1024))], data=[(1024, count)])
+        self.assertEqual(self.label(m, bits)['label'], 'inconclusive')
 
     # a contract file that changes what the proof file means
 

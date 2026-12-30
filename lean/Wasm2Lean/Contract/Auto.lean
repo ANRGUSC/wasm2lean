@@ -2028,7 +2028,7 @@ def truthLeaf (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
   let mut xs : Array (Expr × Nat) := #[]
   for a in ← atomsOf t do
     if let (``BitVec, #[wE]) := (← inferType a).getAppFnArgs then xs := xs.push (a, (lit? wE).getD 1000) else return false
-  let n := xs.foldl (fun n x => n + x.2) 0
+  let n : Nat := xs.foldl (init := 0) fun n x => n + x.2
   J.log m!"truth table: {n} bits"
   if n > 24 then return false
   let h? ← if n ≤ 20 then Truth.truthProve t #[] else

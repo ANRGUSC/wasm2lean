@@ -57,6 +57,8 @@ repeat the run as for a case of a proof, and has it compute `post` on the outcom
 the new instance of `ready_exists_all`. `Check.lean` has a mode `refuted`. `counterexample.contradict` takes a given input
 (`CC2LEAN_COUNTEREXAMPLES`) or the one that `find` found; `search.py` writes `lean_refuted`, `refute_seconds`, `refute_rss_mb` into its
 rows and `results.py` copies them. `wasm-dev.json` is older than this and has no such fields yet.
+`wasm-dev-refuted.json` has the rows of `search.py` for the five conflicts at 71946a2: all five refuted and accepted by the separate check,
+9 to 20 s and 1.7 to 2.6 GB each, runs of 136 to 32,576 instructions. Four inputs were given, one came from the search.
 
 One kernel run for the whole input: about 0.8 s and 80 MB per 1,000 instructions on byte loops on top of 3 s and 1.5 GB, so the limit
 of the check (5.5 GB) is reached near 50,000 instructions. Not built: pieces. Two routes: cut at loop heads (`loopS` with `f + n`

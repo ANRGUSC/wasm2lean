@@ -1,0 +1,100 @@
+{
+ "tool": "Wasm2Lean",
+ "profile": "Wasm core 1.0",
+ "side": "development",
+ "what": "Lean-checked refutations of the five contract conflicts",
+ "command": "CC2LEAN_COUNTEREXAMPLES=FILE python3 bench/contracts/search.py COHORT WASM OUT -j 1 -t 300 --json rows.json D12 D13 D14 D15 D35",
+ "machine": "2 cores, 7 GB, one function at a time and nothing else running; 5.5 GB per Lean process",
+ "note": "instructions: steps of the model's small-step machine on the same input, counted in a separate run at d66430f; seconds and MB cover the proof and the separate check",
+ "rows": [
+  {
+   "label": "contradicted",
+   "sha256": "8fda1dcc171a6087e946b02cfef7f3c8aca58a6091797b19c87bb37f4c3b5a88",
+   "seconds": 20.2,
+   "confirmed_by": [
+    "Lean proof"
+   ],
+   "input": "given",
+   "lean_refuted": true,
+   "refute_seconds": 18.4,
+   "refute_rss_mb": 2581.52734375,
+   "id": "D12",
+   "cause": "",
+   "commit": "71946a28e03a0a761e2c9694be187c8a391efce0",
+   "limit": 300,
+   "instructions": 32576
+  },
+  {
+   "label": "contradicted",
+   "sha256": "8204e3f246de7c6811a391cadd8d546191cec8077eb8bb82f8fb1748d7ecb689",
+   "seconds": 9.9,
+   "confirmed_by": [
+    "Lean proof"
+   ],
+   "input": "given",
+   "lean_refuted": true,
+   "refute_seconds": 8.9,
+   "refute_rss_mb": 1955.71875,
+   "id": "D13",
+   "cause": "",
+   "commit": "71946a28e03a0a761e2c9694be187c8a391efce0",
+   "limit": 300,
+   "instructions": 8527
+  },
+  {
+   "label": "contradicted",
+   "sha256": "5d42b720dbaf2cbadf5768b00172742c57a82cd4c1b09aab4763bb4c8e6cea5c",
+   "seconds": 14.5,
+   "confirmed_by": [
+    "Lean proof"
+   ],
+   "input": "given",
+   "lean_refuted": true,
+   "refute_seconds": 13.5,
+   "refute_rss_mb": 2460.1328125,
+   "id": "D14",
+   "cause": "",
+   "commit": "71946a28e03a0a761e2c9694be187c8a391efce0",
+   "limit": 300,
+   "instructions": 28280
+  },
+  {
+   "label": "contradicted",
+   "sha256": "031ac11a3bdbf1921415d733613ed3bdae0b91952cc14d630c64fffd1e36ecc7",
+   "seconds": 10.7,
+   "confirmed_by": [
+    "Lean proof"
+   ],
+   "input": "given",
+   "lean_refuted": true,
+   "refute_seconds": 10.0,
+   "refute_rss_mb": 2263.37109375,
+   "id": "D15",
+   "cause": "",
+   "commit": "71946a28e03a0a761e2c9694be187c8a391efce0",
+   "limit": 300,
+   "instructions": 4959
+  },
+  {
+   "label": "contradicted",
+   "sha256": "5583e51d5e25964a41e2341735b4b0da196bff002e70e72286c0741d3803339c",
+   "seconds": 10.0,
+   "tested": 20000,
+   "intended": 20000,
+   "confirmed_by": [
+    "node",
+    "Lean model",
+    "Lean proof"
+   ],
+   "input": "search",
+   "lean_refuted": true,
+   "refute_seconds": 3.1,
+   "refute_rss_mb": 1742.73828125,
+   "id": "D35",
+   "cause": "",
+   "commit": "71946a28e03a0a761e2c9694be187c8a391efce0",
+   "limit": 300,
+   "instructions": 136
+  }
+ ]
+}

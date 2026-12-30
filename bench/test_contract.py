@@ -213,12 +213,12 @@ class ContractProver(unittest.TestCase):
     def prove(self, wasm=WASM, cdir=EX):
         return contract.prove(wasm, cdir, KIT, os.path.join(self.tmp, 'out'), 120)
 
-    def label(self, module, result, before='', after=''):
+    def label(self, module, result, before='', after='', kind='u32'):
         """the row of `result = ...` for the function `cc2lean_T` with one parameter `a`"""
         d = os.path.join(self.tmp, 'c')
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, 'contract.json'), 'w') as f:
-            json.dump({'id': 'T', 'params': [{'name': 'a', 'kind': 'u32'}], 'returns': 'u32'}, f)
+            json.dump({'id': 'T', 'params': [{'name': 'a', 'kind': kind}], 'returns': 'u32'}, f)
         with open(os.path.join(d, 'Contract.lean'), 'w') as f:
             f.write(RESULT % (before, result, after))
         w = os.path.join(self.tmp, 't.wasm')
@@ -303,14 +303,14 @@ class ContractProver(unittest.TestCase):
         self.assertEqual(self.prove(p, EXT)['label'], 'inconclusive')
 
     def test_table_of_counts(self):
-        # return count[a & 255];   the number of bits, which is not linear over exclusive or
+        # return count[a];   the number of bits of a byte, which is not linear over exclusive or
         count = bytes(bin(i).count('1') for i in range(256))
         bits = ' + '.join('a.toNat / %d %% 2' % 2 ** k for k in range(8))
-        m = wasm([('cc2lean_T', 1, 1, 0, GET(0) + const(255) + b'\x71' + b'\x2d\x00' + leb(1024))], data=[(1024, count)])
-        self.assertEqual(self.label(m, bits)['label'], 'conditional')
+        m = wasm([('cc2lean_T', 1, 1, 0, GET(0) + b'\x2d\x00' + leb(1024))], data=[(1024, count)])
+        self.assertEqual(self.label(m, bits, kind='u8')['label'], 'conditional')
         # a table that the function has written to before the read is not taken for constant
-        m = wasm([('cc2lean_T', 1, 1, 0, const(0) + const(9) + b'\x3a\x00' + leb(1028) + GET(0) + const(255) + b'\x71' + b'\x2d\x00' + leb(1024))], data=[(1024, count)])
-        self.assertEqual(self.label(m, bits)['label'], 'inconclusive')
+        m = wasm([('cc2lean_T', 1, 1, 0, const(0) + const(9) + b'\x3a\x00' + leb(1028) + GET(0) + b'\x2d\x00' + leb(1024))], data=[(1024, count)])
+        self.assertEqual(self.label(m, bits, kind='u8')['label'], 'inconclusive')
 
     # a contract file that changes what the proof file means
 

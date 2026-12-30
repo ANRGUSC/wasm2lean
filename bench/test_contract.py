@@ -288,19 +288,32 @@ macro (priority := high) "prove_contract " t:ident m:ident str f:num hb:num pk:t
         self.assertFalse(r['lean_refuted'], r)
         self.assertIn('the separate check refused the proof', r['refute_cause'])
 
+    def changed2(self, d):
+        """the contract of `d` without the extra condition of `test_refutation_outside_pre`"""
+        e = os.path.join(self.tmp, 'contract3')
+        shutil.copytree(d, e)
+        p = os.path.join(e, 'Contract.lean')
+        s = open(p).read()
+        open(p, 'w').write(s.replace(' && b.all (fun x => x != 77)', ''))
+        return e
+
     def test_refutation_outside_pre(self):
-        # control: the input breaks `post`, but `pre` does not admit it (no byte may be equal to the limit here)
+        # control: the input breaks `post`, but `pre` does not admit it (no byte may be 77 here)
         d = self.changed(*WRONG)
         p = os.path.join(d, 'Contract.lean')
         s = open(p).read()
         self.assertEqual(s.count('b.length == 4'), 1)
-        open(p, 'w').write(s.replace('b.length == 4', '(b.length == 4 && b.all (fun x => x != 9))'))
-        r = self.refute(BREAKS, cdir=d)
+        open(p, 'w').write(s.replace('b.length == 4', '(b.length == 4 && b.all (fun x => x != 77))'))
+        outside = ([77], [bytes([1, 77, 80, 200])])
+        r = self.refute(outside, cdir=d)
         self.assertFalse(r['lean_refuted'], r)
         self.assertIn('not admitted', r['refute_cause'])
-        r = self.refute(BREAKS, cdir=d, options=' +unchecked')
+        r = self.refute(outside, cdir=d, options=' +unchecked')
         self.assertFalse(r['lean_refuted'], r)
         self.assertIn('the separate check refused the proof', r['refute_cause'])
+        self.assertIn('input_ok', r['refute_cause'])
+        # the same input is a refutation where `pre` admits it
+        self.assertTrue(self.refute(outside, cdir=self.changed2(d))['lean_refuted'])
         # a scalar that does not fit its type is not admitted either
         d2 = os.path.join(self.tmp, 'contract2')
         shutil.copytree(EX, d2)

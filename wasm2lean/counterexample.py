@@ -4,7 +4,7 @@ The module runs in Node on sample inputs and on changes of them that favour boun
 evaluates the contract's own `pre` and `post` on every outcome.  An outcome with `pre` true and
 `post` false is a counterexample; it is run a second time in a fresh Node instance and in the Lean
 model of Wasm (`invoke` on the decoded bytes), and counts only if all three agree."""
-import importlib.util, json, os, random, re, shutil, subprocess
+import hashlib, importlib.util, json, os, random, re, shutil, subprocess
 from .check import run_lean, LIB
 from .contract import WIDTH, exports
 
@@ -247,7 +247,9 @@ def contradict(wasm, cdir, kit_lean, out, seconds=300, count=20000):
     if inp:
         first = contract.refute(wasm, cdir, kit_lean, os.path.join(out, 'refute'), inp, left())
         if first['lean_refuted']:
-            return dict(first, id=ident, label='contradicted', cause='', input='given', confirmed_by=['Lean proof'], seconds=round(time.time() - t0, 1))
+            with open(wasm, 'rb') as f:
+                sha = hashlib.sha256(f.read()).hexdigest()
+            return dict(first, id=ident, label='contradicted', cause='', input='given', confirmed_by=['Lean proof'], seconds=round(time.time() - t0, 1), sha256=sha)
     row = find(wasm, cdir, kit_lean, out, left(), count)
     if row and row['label'] == 'contradicted':
         ce = row['counterexample']
@@ -259,6 +261,8 @@ def contradict(wasm, cdir, kit_lean, out, seconds=300, count=20000):
         row.update(first, input='given')
     if row:
         row['seconds'] = round(time.time() - t0, 1)
+        with open(wasm, 'rb') as f:
+            row['sha256'] = hashlib.sha256(f.read()).hexdigest()      # the file that the theorem is about
     return row
 
 

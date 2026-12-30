@@ -4,6 +4,8 @@
 For every input that breaks a contract, Lean then proves the negation of the contract (`lean_refuted` in the row, with `refute_seconds`
 and `refute_rss_mb`).  CC2LEAN_COUNTEREXAMPLES names a JSON file with given inputs, {id: {"scalars": [...], "regions": [[byte, ...], ...]}};
 such an input goes to Lean first, and the search runs only if Lean does not prove the negation from it.
+`run.py` does all this too, after or before the proof as its row needs, in one time limit with the proof.  This command is for a search alone:
+its limit holds for search and refutation together, and its seconds come on top of those of a proof attempt that was made elsewhere.
 The inputs that were found are in OUT_DIR/ID/row.json only.  Keep that folder out of the repository.  An error in one function is a row, not the end of the run."""
 import argparse, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

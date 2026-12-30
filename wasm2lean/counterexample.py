@@ -5,7 +5,8 @@ evaluates the contract's own `pre` and `post` on every outcome.  An outcome with
 `post` false is a counterexample; it is run a second time in a fresh Node instance and in the Lean
 model of Wasm (`invoke` on the decoded bytes), and counts only if all three agree."""
 import hashlib, importlib.util, json, os, random, re, shutil, subprocess
-from .check import run_lean, LIB
+from . import contract
+from .check import LIB
 from .contract import WIDTH, exports
 
 NODE = r'''
@@ -130,16 +131,18 @@ def sweep(pool):
                                     yield s, r[:k] + [x[:i] + v.to_bytes(n, o) + x[i + n:]] + r[k + 1:]
 
 
-def find(wasm, cdir, kit_lean, out, seconds=300, count=20000, seed=1, rounds=100):
-    """a row with label contradicted, or None"""
-    import time
-    t0 = time.time()
+def find(wasm, cdir, kit_lean, out, seconds=300, count=20000, seed=1, rounds=100, clock=None):
+    """a row with label contradicted or inconclusive; None when the contract does not compile"""
+    clock = clock or contract.Clock(seconds)
+    left, t0 = clock.left, clock.left()
     c = json.load(open(os.path.join(cdir, 'contract.json')))
     ident = c['id']
     os.makedirs(out, exist_ok=True)
     path = LIB + ':' + out
     for src, o in ((kit_lean, 'CC2Lean'), (os.path.join(cdir, 'Contract.lean'), 'Contract')):
-        r = run_lean(['-R', os.path.dirname(src), '-o', os.path.join(out, o + '.olean'), src], out, path, 120)
+        r = clock.lean(['-R', os.path.dirname(src), '-o', os.path.join(out, o + '.olean'), src], out, path, 120)
+        if r['timed_out']:
+            return {'id': ident, 'label': 'inconclusive', 'cause': 'search: time limit'}
         if r['rc']:
             return None
     kinds = [p['kind'] for p in c['params']]
@@ -174,7 +177,6 @@ def find(wasm, cdir, kit_lean, out, seconds=300, count=20000, seed=1, rounds=100
             with open(os.path.join(out, 'in.txt'), 'w') as f:
                 for s, r in cs:
                     f.write(' '.join(map(str, list(s) + [v for x in r for v in [len(x), *x]])) + '\n')
-        left = lambda: seconds - (time.time() - t0)
         if left() < 5:
             break
         # only intended inputs run: others may loop for hours
@@ -182,7 +184,7 @@ def find(wasm, cdir, kit_lean, out, seconds=300, count=20000, seed=1, rounds=100
         if os.path.exists(os.path.join(out, 'out.txt')):
             os.remove(os.path.join(out, 'out.txt'))
         tested += len(cases)
-        r = run_lean(['-M', '5500', 'Eval.lean'], out, path, left())
+        r = clock.lean(['-M', '5500', 'Eval.lean'], out, path)
         if 'PRE' not in r['out']:
             return {'id': ident, 'label': 'inconclusive', 'cause': 'search: ' + (r['out'][-200:] or 'time limit')}
         cases = [x for x, q in zip(cases, open(os.path.join(out, 'pre.txt')).read()) if q == '1']
@@ -190,10 +192,10 @@ def find(wasm, cdir, kit_lean, out, seconds=300, count=20000, seed=1, rounds=100
             continue
         write(cases)
         try:
-            got = run_node(wasm, ident, c['returns'], kinds, cases, out, limit=max(5, left()))
+            got = run_node(wasm, ident, c['returns'], kinds, cases, out, limit=left())
         except subprocess.TimeoutExpired:
             return {'id': ident, 'label': 'inconclusive', 'cause': 'search: time limit in Node'}
-        r = run_lean(['-M', '5500', 'Eval.lean'], out, path, max(5, left()))
+        r = clock.lean(['-M', '5500', 'Eval.lean'], out, path)
         g = re.search(r'PRE (\d+) BAD \[(.*?)\]', r['out'], re.S)
         if not g:
             return {'id': ident, 'label': 'inconclusive', 'cause': 'search: ' + r['out'][-200:]}
@@ -211,15 +213,15 @@ def find(wasm, cdir, kit_lean, out, seconds=300, count=20000, seed=1, rounds=100
         if bad:
             k = min(bad, key=lambda k: (sum(len(x) - x.count(0) for x in cases[k][1]), sum(cases[k][0])))
             s, r = cases[k]
-            again = run_node(wasm, ident, c['returns'], kinds, [(s, r)], out, 'again')[0]
+            again = run_node(wasm, ident, c['returns'], kinds, [(s, r)], out, 'again', left())[0]
             first = open(os.path.join(out, 'out.txt')).read().split('\n')[k]
-            model = run_model(wasm, ident, c['returns'], kinds, (s, r), out, path)
+            model = run_model(wasm, ident, c['returns'], kinds, (s, r), out, path, clock)
             ok = again == first and model.get('out', '').split() == first.split() and not first.startswith('T')
             return {'id': ident, 'label': 'contradicted' if ok else 'inconclusive', 'tested': tested, 'intended': intended, 'violations': len(bad),
                     'counterexample': {'scalars': s, 'regions': [x.hex() for x in r], 'outcome': describe(first)},
                     'confirmed_by': ['node', 'Lean model'] if ok else [], 'cause': '' if ok else 'not confirmed: ' + model.get('out', '')[:200],
-                    'seconds': round(time.time() - t0, 1)}
-    return {'id': ident, 'label': 'inconclusive', 'tested': tested, 'intended': intended, 'cause': 'no counterexample', 'seconds': round(time.time() - t0, 1)}
+                    'seconds': round(t0 - left(), 1)}
+    return {'id': ident, 'label': 'inconclusive', 'tested': tested, 'intended': intended, 'cause': 'no counterexample' if intended else 'search: no intended input was run', 'seconds': round(t0 - left(), 1)}
 
 
 def given(ident):
@@ -234,36 +236,83 @@ def given(ident):
     return [int(x) for x in e.get('scalars', [])], [bytes(x) for x in e.get('regions', [])]
 
 
-def contradict(wasm, cdir, kit_lean, out, seconds=300, count=20000):
+def contradict(wasm, cdir, kit_lean, out, seconds=300, count=20000, clock=None):
     """A counterexample with a Lean proof of the negation, in one time limit.  A given input (`given`) goes to Lean first and needs
     nothing else: the theorem is about the file and the contract.  Otherwise `find` searches, and what it found goes to Lean.
     The row is that of `find` with `lean_refuted`, `refute_seconds` and `refute_rss_mb`; None when the contract does not compile."""
-    import time
-    from . import contract
-    t0 = time.time()
-    left = lambda: max(5, seconds - (time.time() - t0))
+    clock = clock or contract.Clock(seconds)
     ident = json.load(open(os.path.join(cdir, 'contract.json')))['id']
     inp, first = given(ident), None
     if inp:
-        first = contract.refute(wasm, cdir, kit_lean, os.path.join(out, 'refute'), inp, left())
+        first = refute_given(wasm, cdir, kit_lean, out, ident, inp, clock)
         if first['lean_refuted']:
-            with open(wasm, 'rb') as f:
-                sha = hashlib.sha256(f.read()).hexdigest()
-            return dict(first, id=ident, label='contradicted', cause='', input='given', confirmed_by=['Lean proof'], seconds=round(time.time() - t0, 1), sha256=sha)
-    row = find(wasm, cdir, kit_lean, out, left(), count)
+            return first
+    row = search(wasm, cdir, kit_lean, out, count, clock)
+    if row and row['label'] != 'contradicted' and first:
+        row.update({k: first[k] for k in REFUTE if k in first}, input='given')
+    return dict(row, **clock.fields()) if row else row
+
+
+REFUTE = ('lean_refuted', 'refute_seconds', 'refute_rss_mb', 'refute_cause')
+
+
+def sha256(wasm):
+    with open(wasm, 'rb') as f:
+        return hashlib.sha256(f.read()).hexdigest()      # the file that the theorem is about
+
+
+def refute_given(wasm, cdir, kit_lean, out, ident, inp, clock):
+    """the row of a function that Lean refutes from a given input, or the fields `REFUTE` with the cause"""
+    r = contract.refute(wasm, cdir, kit_lean, os.path.join(out, 'refute'), inp, clock=clock)
+    if r['lean_refuted']:
+        r = dict(r, id=ident, label='contradicted', cause='', input='given', confirmed_by=['Lean proof'], sha256=sha256(wasm), **clock.fields())
+        r['seconds'] = r['together']
+    return r
+
+
+def search(wasm, cdir, kit_lean, out, count, clock):
+    """`find` with what is left on the clock, then the Lean proof for what it found with what is left after that"""
+    with clock.stage('search'):
+        try:
+            row = find(wasm, cdir, kit_lean, out, count=count, clock=clock)
+        except subprocess.TimeoutExpired:
+            row = {'id': json.load(open(os.path.join(cdir, 'contract.json')))['id'], 'label': 'inconclusive', 'cause': 'search: time limit in Node'}
     if row and row['label'] == 'contradicted':
         ce = row['counterexample']
-        row.update(contract.refute(wasm, cdir, kit_lean, os.path.join(out, 'refute'), (ce['scalars'], [bytes.fromhex(x) for x in ce['regions']]), left()))
+        row.update(contract.refute(wasm, cdir, kit_lean, os.path.join(out, 'refute'), (ce['scalars'], [bytes.fromhex(x) for x in ce['regions']]), clock=clock))
         row['input'] = 'search'
         if row['lean_refuted']:
             row['confirmed_by'] = row['confirmed_by'] + ['Lean proof']
-    elif row and first:
-        row.update(first, input='given')
     if row:
-        row['seconds'] = round(time.time() - t0, 1)
-        with open(wasm, 'rb') as f:
-            row['sha256'] = hashlib.sha256(f.read()).hexdigest()      # the file that the theorem is about
+        row['seconds'] = clock.fields()['together']
+        row['sha256'] = sha256(wasm)
     return row
+
+
+def decide(wasm, cdir, kit_lean, out, limit=300, look=True, verbose=False, count=20000):
+    """The row of one function: everything that is tried for it, in one time limit.
+    An input that is known before the proof (`given`) goes to the refutation first: if it breaks the contract there is no proof to find.
+    A proof is tried when there is no such input or Lean does not refute the contract from it, with all that is left.  If it fails, the
+    search gets what the attempt left, and the refutation of what the search found gets what the search left.
+    `stages` has the seconds of each, `together` their sum; `seconds` is the proof attempt with its check, or the sum when the
+    contract is refuted."""
+    clock = contract.Clock(limit)
+    ident = json.load(open(os.path.join(cdir, 'contract.json')))['id']
+    inp, first = given(ident), None
+    if inp:
+        first = refute_given(wasm, cdir, kit_lean, os.path.join(out, 'search'), ident, inp, clock)
+        if first['lean_refuted']:
+            return first
+    row = contract.prove(wasm, cdir, kit_lean, out, verbose=verbose, clock=clock)
+    if first:
+        row.update({k: first[k] for k in REFUTE if k in first}, input='given')
+    if row['label'] == 'inconclusive' and look:
+        r = search(wasm, cdir, kit_lean, os.path.join(out, 'search'), count, clock) if clock.left() >= 5 else {'cause': 'search: no time left'}
+        if r and r.get('label') == 'contradicted':
+            row = dict(row, **r)
+        elif r:
+            row['search'] = {k: r.get(k) for k in ('tested', 'intended', 'cause')}
+    return dict(row, **clock.fields())
 
 
 def describe(line):
@@ -286,7 +335,7 @@ def run_node(wasm, ident, ret, kinds, cases, out, tag='out', limit=300):
     return open(res).read().split('\n')
 
 
-def run_model(wasm, ident, ret, kinds, case, out, path):
+def run_model(wasm, ident, ret, kinds, case, out, path, clock):
     """the same call in the Lean semantics, on the module decoded from the file"""
     ex, gl, _ = exports(open(wasm, 'rb').read())
     hb = gl[ex['__heap_base'][1]]
@@ -322,7 +371,7 @@ def main : IO Unit := do
 #eval main
 '''
     open(os.path.join(out, 'Model.lean'), 'w').write(text)
-    r = run_lean(['-M', '5500', 'Model.lean'], out, path, 200)
+    r = clock.lean(['-M', '5500', 'Model.lean'], out, path, 200)
     g = re.search(r'OUT (.*)', r['out'])
     return {'out': g[1] if g else r['out'][-300:]}
 

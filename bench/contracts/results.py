@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Merge the rows of run.py and search.py to one scorecard row (format of the cohort's RESULTS.md).
+"""Merge the rows of run.py, and of search.py if it ran apart, to one scorecard row (format of the cohort's RESULTS.md).
 
 python3 bench/contracts/results.py COHORT_DIR OUT.json --proofs rows.json... --search rows.json... [--agree agree.json --agree-commit REV]
 
-All rows must come from one commit without local changes and from one time limit; a second row for a function is an error.  `agree` is from agree.py,
+All rows must come from one commit without local changes and from one time limit; a second row for a function is an error.  The time limit is for
+everything that was done for a function: a row whose stages take more, or a row of search.py that together with the proof attempt takes more, is
+an error (one second is left for stopping a process).  `agree` is from agree.py,
 or, with --agree-from OLD.json, copied from an older scorecard; `agree_commit` is the commit where it was measured."""
 import argparse, json, os, sys
 
@@ -29,18 +31,36 @@ proofs, search = load(a.proofs), load(a.search)
 revs = {(r['commit'], r['limit']) for r in [*proofs.values(), *search.values()]}
 if len(revs) != 1 or '+' in list(revs)[0][0]:
     sys.exit('the rows are not from one clean commit with one limit: %s' % revs)
+limit = list(revs)[0][1]
+
+
+def together(*rows):
+    """the seconds of all stages of a function, held to the limit"""
+    if any('together' not in r for r in rows):
+        sys.exit('a row does not say what its stages took: ' + rows[0]['id'])
+    t = round(sum(r['together'] for r in rows), 1)
+    if t > limit + 1:
+        sys.exit('%s took %s s together, over the limit of %s s' % (rows[0]['id'], t, limit))
+    return t
+
+
 f = {}
 for i in sorted(os.listdir(os.path.join(a.cohort, 'contracts', a.side))):
     r = proofs.get(i, {'label': 'inconclusive', 'cause': 'no proof attempt'})
     good = r['label'] in ('unconditional', 'conditional')
     f[i] = {'import': r['label'] != 'unsupported', 'agree': agree.get(i), 'admitted': 200 if r['label'] == 'unconditional' else 0, 'label': r['label'],
             'cause': '' if good else r['cause'], 'seconds': r.get('seconds')}
+    s = search.get(i) or (r if r['label'] == 'contradicted' else {})
+    if 'commit' in r and not r['cause'].startswith('error'):
+        f[i].update(stages=r['stages'], together=together(r), peak_mb=r.get('peak_mb'))
     if good:
         f[i].update(premises=r['premises'], written=r['written'])
-    if search.get(i, {}).get('label') == 'contradicted':
+    if s.get('label') == 'contradicted':
         if good:
             sys.exit('proved and contradicted: ' + i)
-        s = search[i]
+        if s is not r:
+            f[i].update(stages={k: round(r.get('stages', {}).get(k, 0) + s['stages'].get(k, 0), 1) for k in {**r.get('stages', {}), **s['stages']}},
+                        together=together(*([r, s] if 'commit' in r else [s])), peak_mb=max(r.get('peak_mb') or 0, s.get('peak_mb') or 0) or None)
         f[i].update(label='contradicted', admitted=0, lean_refuted=bool(s.get('lean_refuted')), refute_seconds=s.get('refute_seconds'), refute_mb=s.get('refute_rss_mb'),
                     cause='the original code breaks its documentation on an intended input; ' + (
                         'Lean proves the negation of the contract' if s.get('lean_refuted') else 'confirmed in Node and in the model, no Lean proof of the negation'))
@@ -48,7 +68,8 @@ n = {}
 for r in f.values():
     n[r['label']] = n.get(r['label'], 0) + 1
 row = {'scorecard': 1, 'tool': 'Wasm2Lean', 'profile': 'Wasm core 1.0', 'side': 'development' if a.side == 'dev' else a.side, 'commit': list(revs)[0][0],
-       'limit_seconds': list(revs)[0][1], 'command': 'python3 bench/contracts/run.py; python3 bench/contracts/search.py', 'functions': f}
+       'limit_seconds': limit, 'limit_holds_for': 'proof, search, refutation and the separate check together',
+       'command': 'python3 bench/contracts/run.py' + ('; python3 bench/contracts/search.py' if search else ''), 'functions': f}
 row['agree_commit'] = a.agree_commit
 json.dump(row, open(a.out, 'w'), indent=1)
 print(n)

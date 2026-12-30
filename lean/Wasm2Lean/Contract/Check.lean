@@ -27,7 +27,9 @@ theirs takes part.  Then
 
 With `refuted` as last argument the theorem is `<id>.refuted` and step 4 compares its type with `Refuted` of exactly these
 (`refutedE`): the same bytes, export and contract, and the negation of `Holds` for every assumption.  Steps 1, 2, 3 and 5 are the same,
-and the answer is `{"label": "refuted"}`.  A refutation has no premises that could weaken it.
+and the answer is `{"label": "refuted"}`.  A refutation has no premises that could weaken it.  `Refuted` alone is also true when an admitted
+call traps or does not return, so a second theorem is asked for, `<id>.breaks`, compared in the same way with `Breaks` (`breaksE`): an
+admitted call on a new instance returns, and `post` is false.
 
 Adapted from `CheckMain.lean` of ANRGUSC/cortexm2lean.  Prints one line of JSON.  Exit code 1 and
 `{"refused": reason}` otherwise.
@@ -330,7 +332,12 @@ def judge (args : List String) : IO Json := do
   if neg then
     -- a refutation: `Refuted` of exactly this file, this export and this contract, with nothing left to choose
     unless ti.levelParams.isEmpty && ti.type == refutedE M C name e.idx hb pk ret do throw <| .userError s!"{t} claims something else"
-    let ax ← axiomsOf env t
+    -- and why: `Breaks`, an admitted call that returns with `post` false.  `Refuted` alone is also true of a call that traps or does not return
+    let w := C ++ `breaks
+    unless from_.find? w == some `Proof do throw <| .userError s!"{w} is not from Proof: no theorem says that an admitted call returns with the postcondition false"
+    let some (.thmInfo wi) := env.find? w | throw <| .userError s!"{w} is no theorem"
+    unless wi.levelParams.isEmpty && wi.type == breaksE M C name e.idx hb pk ret do throw <| .userError s!"{w} claims something else"
+    let ax := ((← axiomsOf env t) ++ (← axiomsOf env w)).eraseDups
     if let some a := ax.find? (!standard.contains ·) then throw <| .userError s!"{t} uses the axiom {a}"
     return Json.mkObj [("label", "refuted"), ("axioms", toJson ((ax.map toString).mergeSort))]
   unless ti.levelParams.isEmpty && ti.type.isAppOfArity ``Fulfilled 11 do throw <| .userError s!"{t} claims something else"

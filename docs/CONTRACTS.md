@@ -89,8 +89,16 @@ time. The report has the seconds of each stage under `stages` (`refute`, `prove`
 contract is contradicted. `bench/contracts/run.py` writes the same fields into the rows of a cohort.
 
 ### What a refutation says
-The theorem is `<id>.refuted` in the `Proof.lean` of the folder `search/refute`. Its statement is `Refuted` in
-`lean/Wasm2Lean/Contract/Refuted.lean`:
+There are two theorems in the `Proof.lean` of the folder `search/refute`, with their statements in `lean/Wasm2Lean/Contract/Refuted.lean`.
+The separate check requires both.
+
+**`<id>.breaks`: the function gives a wrong result.** Its statement is `Breaks`: the bytes of your file decode to the module in the theorem,
+the module has no start function, and the export has the function index in it. And there are an input that meets `pre`, with scalars that fit their
+types and as many regions as `contract.json` lists, a new instance (every global at its start value, the data segments and otherwise zeros below
+`__heap_base`, whole pages) and places for the regions, such that the call returns and `post` is **false** of the result and the regions
+afterwards. This is what `"lean_refuted": true` stands for. The input itself is in the proof, not in the statement.
+
+**`<id>.refuted`: no proof of the contract can exist.** It follows from the first (`Breaks.refuted`). Its statement is `Refuted`:
 
 1. The bytes of your file decode to the module in the theorem, the module has no start function, and the export has the function
    index in it. These are the first parts of a proof, word for word.
@@ -100,8 +108,11 @@ The theorem is `<id>.refuted` in the `Proof.lean` of the folder `search/refute`.
 So no theorem `<id>.fulfilled` can be true for this file and this contract. The statement is not `¬ Fulfilled …`: that would also be true
 of a file that does not decode or exports another function, and would say nothing about the code.
 
+`Refuted` alone would say too little for a label: it is also true when an admitted call traps, does not return, or changes memory that `Holds`
+protects, although no result is wrong. So the check refuses a file with `<id>.refuted` and without `<id>.breaks`.
+
 `Holds` says: for every admitted call there is a bound from which on every fuel gives the same return with `post` true. Its negation is
-proved from that sentence itself, not from one run with one fuel value. The proof (`not_holds`) takes one admitted call: your input, a
+proved from that sentence itself, not from one run with one fuel value. The proof (`Breaks.refuted`) takes one admitted call: your input, a
 host that offers nothing, and a **new instance** with whole pages of memory, every global and data segment at its start value and the
 regions behind `__heap_base`. On this call Lean proves that the function returns from some bound on with a result and regions on which
 `post` is false. If the contract held, the same call would return from some bound on with `post` true. At the larger of the two bounds

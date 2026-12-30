@@ -54,7 +54,7 @@ itself, compares the exact type of the theorem with the file and `contract.json`
 ## Refutations
 `refute_contract` (`Contract/Refute.lean`) proves `<id>.refuted : Refuted …` (`Contract/Refuted.lean`) from one input: the negation of
 `Holds` for every `Assume` and every `own`. It runs the input through the executor with every scalar and byte fixed, has the kernel
-repeat the run as for a case of a proof, and has it compute `post` on the outcome (`Job.closed`). `not_holds` joins that with `Holds` at
+repeat the run as for a case of a proof, and has it compute `post` on the outcome (`Job.closed`). `breaks` states that as `<id>.breaks`, and `Breaks.refuted` joins it with `Holds` at
 the new instance of `ready_exists_all`. `Check.lean` has a mode `refuted`. `counterexample.contradict` takes a given input
 (`CC2LEAN_COUNTEREXAMPLES`) or the one that `find` found; `search.py` writes `lean_refuted`, `refute_seconds`, `refute_rss_mb` into its
 rows and `results.py` copies them. `wasm-dev.json` is older than this and has no such fields yet.

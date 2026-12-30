@@ -169,7 +169,7 @@ class RowClock(unittest.TestCase):
         r = self.row((270, 1, True), given=True, refute=[(20, 0, False)])
         self.assertEqual((r['label'], r['lean_refuted'], r['together']), ('unconditional', False, 291))
 
-    def test_scorecard_refuses_more_than_the_limit(self):
+    def test_scorecard_sums_two_rows(self):
         c = os.path.join(self.tmp, 'cohort', 'contracts', 'dev', 'Clamp')
         os.makedirs(c)
         base = {'id': 'Clamp', 'commit': 'abc', 'limit': 300, 'cause': 'time limit', 'label': 'inconclusive', 'seconds': 250.0}
@@ -183,7 +183,11 @@ class RowClock(unittest.TestCase):
                                    '--search', p[1], '--agree-commit', 'abc'], capture_output=True, text=True), p[2]
         proof = dict(base, stages={'prove': 250.0, 'prepare': 1.0}, together=251.0)
         look = lambda s: dict(base, label='contradicted', lean_refuted=True, cause='', stages={'search': s, 'prepare': 1.0}, together=s + 1)
-        r, _ = merge(proof, look(100.0))
+        r, out = merge(proof, look(100.0))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        f = json.load(open(out))['functions']['Clamp']
+        self.assertEqual((f['label'], f['together'], f['cause'][:10], 'lean_refuted' in f), ('inconclusive', 352.0, 'time limit', False))
+        r, _ = merge(dict(proof, together=302.0), look(1.0))
         self.assertIn('over the limit', r.stderr)
         r, out = merge(proof, look(40.0))
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -403,6 +407,14 @@ macro (priority := high) "prove_contract " t:ident m:ident str f:num hb:num pk:t
         for w in ('sorry', 'native_decide', 'bv_decide', 'axiom'):
             self.assertNotIn(w, text)
         out = os.path.join(self.tmp, 'refute')
+        # the wrong result is a theorem of its own, and the check asks for it: `Refuted` with a proof of its own is not enough
+        lean = os.path.join(out, 'Proof.lean')
+        self.hide_breaks(lean)
+        v, _ = contract.judge(WASM, d, out, 60, refuted=True)
+        self.assertIn('Clamp.breaks', v.get('refused', ''), v)
+        self.assertIn('no theorem says', v['refused'])
+        r = self.refute(BREAKS, cdir=d)
+        self.assertTrue(r['lean_refuted'], r)
         # the folder holds no proof of the contract
         self.assertIn('refused', contract.judge(WASM, d, out, 60)[0])
         # control: the same theorem is no refutation of a file with other bytes (`n++` is `n += 2` there)
@@ -418,6 +430,25 @@ macro (priority := high) "prove_contract " t:ident m:ident str f:num hb:num pk:t
         r = self.refute(([9], [bytes([1, 2, 10, 200])]), cdir=d)
         self.assertFalse(r['lean_refuted'], r)
         self.assertIn('does not break the postcondition', r['refute_cause'])
+
+    def hide_breaks(self, lean):
+        """compile a proof file by hand that proves `Clamp.refuted`, with the wrong result under another name"""
+        text = open(lean).read()
+        text, n = re.subn(r"(refute_contract \S+ \S+ \S+ .*?) Clamp (\"cc2lean_Clamp\")", r"\1 Other \2", text)
+        self.assertEqual(n, 1)
+        text = text.replace('open Wasm2Lean Wasm2Lean.Contract\n', 'open Wasm2Lean Wasm2Lean.Contract\nabbrev Other.contract := Clamp.contract\n', 1)
+        ty = """
+open Lean Meta Elab Command in
+run_cmd liftTermElabM do
+  let c ← getConstInfo `Other.refuted
+  let ty := c.type.replace fun e => if e.isConstOf `Other.contract then some (mkConst `Clamp.contract) else none
+  addDecl (.thmDecl { name := `Clamp.refuted, levelParams := [], type := ty, value := mkConst `Other.refuted })
+"""
+        with open(lean, 'w') as f:
+            f.write(text + ty)
+        out = os.path.dirname(lean)
+        r = contract.run_lean(['-o', os.path.join(out, 'Proof.olean'), lean], out, contract.LIB + ':' + out, 120)
+        self.assertEqual(r['rc'], 0, r['out'])
 
     def test_refutation_of_a_true_contract(self):
         # control: the command finds `post` true on the outcome and states nothing

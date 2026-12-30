@@ -3,15 +3,15 @@
 
   `refute_contract` runs the function on the given input in the symbolic executor.  All of the input is known, so the run has one
   path and ends in one state.  The kernel repeats the run (`runF`, as for every case of `prove_contract`) and computes the
-  contract's `post` on the outcome, which must be false.  `not_holds` (in `Refuted.lean`) turns that into the negation of `Holds`.
+  contract's `post` on the outcome, which must be false.  `breaks` (in `Refuted.lean`) makes `C.breaks` of that, and `C.refuted` follows.
   The search for the input is somebody else's work; nothing here is trusted, and the separate check judges the theorem.
 -/
 import Wasm2Lean.Contract.Auto
 open Lean Meta Elab
 namespace Wasm2Lean.Contract
 
-/-- `refute_contract T M "file" f hb [params] ret C "export" [scalars] [[bytes of region 0], …]`: proves `C.refuted`, the statement
-    `Refuted` for the exported function with index `f` of the lifted module `M` and the contract `C.contract`, by the run on this
+/-- `refute_contract T M "file" f hb [params] ret C "export" [scalars] [[bytes of region 0], …]`: proves `C.breaks` and `C.refuted`,
+    the statements `Breaks` and `Refuted` for the exported function with index `f` of the lifted module `M` and the contract `C.contract`, by the run on this
     input.  `+unchecked` (for tests of the separate check) states the theorem without computing `pre` and `post` in this process. -/
 syntax (name := refuteContract) "refute_contract " ident ident str num num term:max term:max ident str term:max term:max (" +verbose")? (" +unchecked")? : command
 
@@ -56,9 +56,12 @@ unsafe def runRefute (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat)
   -- the input is admitted: it meets `pre`, the scalars fit, and the regions fit into a memory
   let pT := mkApp2 (mkConst ``Prod [0,0]) (mkConst ``Nat) (mkConst ``Nat)
   let ownM ← mkFreshExprMVar (mkApp (mkConst ``List [0]) pT)
-  let head := mkAppN (mkConst ``not_holds) #[mE, toExpr f, toExpr hb, toExpr A, ownM, toExpr pk, toExpr ret, pre, post, xsE, rsE, hc]
-  let .forallE _ inT _ _ ← inferType head | throwError "not_holds"
-  let some (_, inB, _) := inT.eq? | throwError "not_holds"
+  let name := exp.toUTF8.toList.map (·.toNat)
+  let args := (refutedE M C name f hb pk ret).getAppArgs
+  let head := mkAppN (mkConst ``breaks) (args ++ #[toExpr A, ownM, mkConst (M ++ `decode_eq),
+    mkApp2 (mkConst ``Eq.refl [1]) (mkApp (mkConst ``Option [0]) (mkConst ``Nat)) (mkApp (mkConst ``Option.none [0]) (mkConst ``Nat)), eqReflB, xsE, rsE, hc])
+  let .forallE _ inT _ _ ← inferType head | throwError "breaks"
+  let some (_, inB, _) := inT.eq? | throwError "breaks"
   unless unchecked || (← kdefeq inB (mkConst ``Bool.true)) do
     throwError "the input is not admitted: it does not meet the precondition, a scalar does not fit its type, or the kernel cannot compute the precondition"
   let hin ← addThm (T ++ `input_ok) inT eqReflB
@@ -76,13 +79,10 @@ unsafe def runRefute (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat)
   finish J g.mvarId! L tree
   ownM.mvarId!.assign (toExpr (← J.own.get))
   let run ← instantiateMVars g
-  let name := exp.toUTF8.toList.map (·.toNat)
-  let ty := refutedE M C name f hb pk ret
-  let pf ← instantiateMVars (mkAppN (mkConst ``refuted) (ty.getAppArgs ++ #[mkConst (M ++ `decode_eq),
-    mkApp2 (mkConst ``Eq.refl [1]) (mkApp (mkConst ``Option [0]) (mkConst ``Nat)) (mkApp (mkConst ``Option.none [0]) (mkConst ``Nat)), eqReflB,
-    mkApp2 head hin run]))
+  let pf ← instantiateMVars (mkApp2 head hin run)
   if pf.hasMVar then throwError "open parts are left"
-  discard <| addThm (C ++ `refuted) ty pf
+  let wrong ← addThm (C ++ `breaks) (breaksE M C name f hb pk ret) pf
+  discard <| addThm (C ++ `refuted) (refutedE M C name f hb pk ret) (mkAppN (mkConst ``Breaks.refuted) (args.push wrong))
   if verbose then for n in ← J.notes.get do IO.println s!"note {n}"
   logInfo m!"refuted {C}: the run on the given input returns and breaks the postcondition, {(← IO.monoMsNow) - t0} ms before the kernel is done"
 

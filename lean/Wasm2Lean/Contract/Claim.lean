@@ -33,4 +33,8 @@ def refutedE (M C : Name) (name : List Nat) (f hb : Nat) (pk : List PK) (ret : O
   let (pre, post) := prePostE C
   mkAppN (mkConst ``Refuted) #[mkConst (M ++ `bytes), mkConst (M ++ `module), toExpr name, toExpr f, toExpr hb, toExpr pk, toExpr ret, pre, post]
 
+/-- the stronger statement for the same, a wrong result: `C.breaks` -/
+def breaksE (M C : Name) (name : List Nat) (f hb : Nat) (pk : List PK) (ret : Option Nat) : Expr :=
+  mkAppN (mkConst ``Breaks) (refutedE M C name f hb pk ret).getAppArgs
+
 end Wasm2Lean.Contract

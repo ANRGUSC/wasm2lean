@@ -4,8 +4,9 @@
 python3 bench/contracts/results.py COHORT_DIR OUT.json --proofs rows.json... --search rows.json... [--agree agree.json --agree-commit REV]
 
 All rows must come from one commit without local changes and from one time limit; a second row for a function is an error.  The time limit is for
-everything that was done for a function: a row whose stages take more, or a row of search.py that together with the proof attempt takes more, is
-an error (one second is left for stopping a process).  `agree` is from agree.py,
+everything that was done for a function.  A row whose own stages take more is an error (one second is left for stopping a process).  A row of
+search.py adds its seconds to those of the proof attempt, and a contradiction for which the sum is over the limit does not count: the function is
+`inconclusive`, time limit.  `agree` is from agree.py,
 or, with --agree-from OLD.json, copied from an older scorecard; `agree_commit` is the commit where it was measured."""
 import argparse, json, os, sys
 
@@ -38,10 +39,10 @@ def together(*rows):
     """the seconds of all stages of a function, held to the limit"""
     if any('together' not in r for r in rows):
         sys.exit('a row does not say what its stages took: ' + rows[0]['id'])
-    t = round(sum(r['together'] for r in rows), 1)
-    if t > limit + 1:
-        sys.exit('%s took %s s together, over the limit of %s s' % (rows[0]['id'], t, limit))
-    return t
+    for r in rows:
+        if r['together'] > limit + 1:
+            sys.exit('%s took %s s together, over the limit of %s s' % (r['id'], r['together'], limit))
+    return round(sum(r['together'] for r in rows), 1)
 
 
 f = {}
@@ -59,8 +60,12 @@ for i in sorted(os.listdir(os.path.join(a.cohort, 'contracts', a.side))):
         if good:
             sys.exit('proved and contradicted: ' + i)
         if s is not r:
-            f[i].update(stages={k: round(r.get('stages', {}).get(k, 0) + s['stages'].get(k, 0), 1) for k in {**r.get('stages', {}), **s['stages']}},
-                        together=together(*([r, s] if 'commit' in r else [s])), peak_mb=max(r.get('peak_mb') or 0, s.get('peak_mb') or 0) or None)
+            t = together(*([r, s] if 'commit' in r else [s]))
+            f[i].update(seconds=t, together=t, stages={k: round(r.get('stages', {}).get(k, 0) + s['stages'].get(k, 0), 1) for k in {**r.get('stages', {}), **s['stages']}},
+                        peak_mb=max(r.get('peak_mb') or 0, s.get('peak_mb') or 0) or None)
+            if t > limit:
+                f[i].update(label='inconclusive', cause='time limit: a contradiction was found, but proof attempt and search together are over it')
+                continue
         f[i].update(label='contradicted', admitted=0, lean_refuted=bool(s.get('lean_refuted')), refute_seconds=s.get('refute_seconds'), refute_mb=s.get('refute_rss_mb'),
                     cause='the original code breaks its documentation on an intended input; ' + (
                         'Lean proves the negation of the contract' if s.get('lean_refuted') else 'confirmed in Node and in the model, no Lean proof of the negation'))

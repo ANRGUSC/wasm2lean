@@ -25,7 +25,8 @@ itself, compares the exact type of the theorem with the file and `contract.json`
 ## Design
 1. `build.py` compiles the shims with the flags of the cohort's kit; `run.py` measures (5 min, 6 GB, no retries; one `lean` uses up
    to two cores, so `-j 1` on a shared machine); `search.py` looks for counterexamples; `agree.py` compares model and Node on the
-   frozen samples; `results.py` writes the scorecard row. Rows hold ids and kinds of failure only. What the prover said and any input that
+   frozen samples; `results.py` writes the scorecard row. The 5 minutes hold for all stages of a function together (`contract.Clock`,
+   `counterexample.decide`); `run.py` does them all, `search.py` alone is for a search without a proof attempt. Rows hold ids and kinds of failure only. What the prover said and any input that
    breaks a contract stay in the output folder: keep that outside the repository.
 2. `Contract/Term, Ops`: terms that denote numbers, simplifying constructors with proofs. `Mem`: the module's own memory plus
    regions at unknown addresses. `Exec`: symbolic executor that mirrors `execK`. `Sound*`: `sinv_ok`, its tree describes every
@@ -53,7 +54,7 @@ itself, compares the exact type of the theorem with the file and `contract.json`
 ## Refutations
 `refute_contract` (`Contract/Refute.lean`) proves `<id>.refuted : Refuted …` (`Contract/Refuted.lean`) from one input: the negation of
 `Holds` for every `Assume` and every `own`. It runs the input through the executor with every scalar and byte fixed, has the kernel
-repeat the run as for a case of a proof, and has it compute `post` on the outcome (`Job.closed`). `not_holds` joins that with `Holds` at
+repeat the run as for a case of a proof, and has it compute `post` on the outcome (`Job.closed`). `breaks` states that as `<id>.breaks`, and `Breaks.refuted` joins it with `Holds` at
 the new instance of `ready_exists_all`. `Check.lean` has a mode `refuted`. `counterexample.contradict` takes a given input
 (`CC2LEAN_COUNTEREXAMPLES`) or the one that `find` found; `search.py` writes `lean_refuted`, `refute_seconds`, `refute_rss_mb` into its
 rows and `results.py` copies them. `wasm-dev.json` is older than this and has no such fields yet.

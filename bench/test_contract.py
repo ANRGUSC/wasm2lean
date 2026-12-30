@@ -168,6 +168,20 @@ class RowClock(unittest.TestCase):
         r = self.row((270, 1, True), given=True, refute=[(20, 0, False)])
         self.assertEqual((r['label'], r['lean_refuted'], r['together']), ('unconditional', False, 291))
 
+    def test_build_is_never_skipped(self):
+        # compiled files of older sources are not taken for the prover and the check: lake decides, whatever exists
+        done = lambda rc: subprocess.CompletedProcess([], rc, stdout='broken')
+        with mock.patch.object(contract.os.path, 'exists', lambda p: True), mock.patch.object(contract.shutil, 'which', lambda n: '/x/' + n), \
+                mock.patch.object(contract.subprocess, 'run', return_value=done(0)) as run:
+            contract.build_prover()
+            args = run.call_args[0][0]
+            self.assertEqual(args[1], 'build')
+            for m in ('Auto', 'Check', 'Refute'):
+                self.assertIn('Wasm2Lean.Contract.' + m, args)
+            run.return_value = done(1)
+            with self.assertRaises(SystemExit):
+                contract.build_prover()
+
     def test_scorecard_sums_two_rows(self):
         c = os.path.join(self.tmp, 'cohort', 'contracts', 'dev', 'Clamp')
         os.makedirs(c)

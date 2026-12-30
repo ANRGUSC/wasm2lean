@@ -1951,6 +1951,7 @@ def lastAbsurd (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
         if (t.find? A.contains).isSome then if ← isProp t then
           let B ← atomsOf t
           if !B.isEmpty && B.all A.contains then hs := hs.push (t, d.toExpr)
+  if hs.size > 40 then return false
   -- the statement about any inputs
   let stmt ← withLocalDeclsD (← A.mapIdxM fun k a => return (Name.mkSimple s!"y{k}", fun _ => inferType a)) fun ys => do
     let sub (e : Expr) : Expr := e.replace fun t => (A.idxOf? t).map fun i => ys[i]!
@@ -2036,9 +2037,78 @@ structure Case where
   xs : Array Expr
   bs : Array (Nat → Expr)
 
+theorem ne_of_rel32 (x y : Nat) (h : b2n (I32.rel .eq (.ofNat 32 x) (.ofNat 32 y)) = 0) : x % 4294967296 ≠ y % 4294967296 := by
+  rw [b2n_eq, r32_eq, decide_eq_false_iff_not] at h; exact h
+theorem ne_of_rel32' (x y : Nat) (h : b2n (I32.rel .eq (.ofNat 32 x) (.ofNat 32 y)) = 0) : y % 4294967296 ≠ x % 4294967296 := (ne_of_rel32 x y h).symm
+theorem ne_of_rel32n (x y : Nat) (h : ¬ b2n (I32.rel .ne (.ofNat 32 x) (.ofNat 32 y)) = 0) : x % 4294967296 ≠ y % 4294967296 := by
+  rw [b2n_ne', r32_ne, Bool.not_eq_true', decide_eq_false_iff_not] at h; exact h
+theorem ne_of_rel32n' (x y : Nat) (h : ¬ b2n (I32.rel .ne (.ofNat 32 x) (.ofNat 32 y)) = 0) : y % 4294967296 ≠ x % 4294967296 := (ne_of_rel32n x y h).symm
+/-- a condition of the path that compares two words: whether it says that they are equal, and the words -/
+def relOf? (t : Expr) : Option (Bool × Expr × Expr) := do
+  let (neg, t) := match t.getAppFnArgs with | (``Not, #[p]) => (true, p) | _ => (false, t)
+  let some (_, l, z) := t.eq? | none
+  unless lit? z == some 0 do none
+  let (``b2n, #[r]) := l.getAppFnArgs | none
+  let (``I32.rel, #[op, x, y]) := r.getAppFnArgs | none
+  let (``BitVec.ofNat, #[_, x]) := x.getAppFnArgs | none
+  let (``BitVec.ofNat, #[_, y]) := y.getAppFnArgs | none
+  if op.isConstOf ``IRelOp.eq then return (neg, x, y)
+  if op.isConstOf ``IRelOp.ne then return (!neg, x, y)
+  none
+theorem lo_step {e v : Nat} (h : v ≤ e) (hn : v ≠ e) : v + 1 ≤ e := Nat.lt_of_le_of_ne h hn
+theorem lo_hi {e n : Nat} (h : n + 1 ≤ e) (h' : e ≤ n) : False := by omega
+
+/-- every value of a number is excluded by a condition of the path -/
+def allExcluded (g : MVarId) : MetaM Bool := g.withContext do
+  let mut vals : Array (Expr × Array (Nat × Expr)) := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let some (false, x, y) := relOf? d.type | continue
+    let ng := d.type.isAppOf ``Not
+    let some (v, e, n) := (match lit? x, lit? y with | some v, _ => some (v, y, if ng then ``ne_of_rel32n else ``ne_of_rel32) | _, some v => some (v, x, if ng then ``ne_of_rel32n' else ``ne_of_rel32') | _, _ => none) | continue
+    if v ≥ 4294967296 then continue
+    let pf := mkApp3 (mkConst n) x y d.toExpr
+    match vals.findIdx? (·.1 == e) with
+    | some i => vals := vals.modify i fun (e, a) => (e, a.push (v, pf))
+    | none => vals := vals.push (e, #[(v, pf)])
+  for (e, ps) in vals do
+    if ps.size < 20 then continue
+    let E ← mkAppM ``HMod.hMod #[e, mkNatLit 4294967296]
+    let top := ps.foldl (fun m (v, _) => max m v) 0
+    -- facts about the input alone
+    let quick (p : Expr) : MetaM (Option Expr) := do
+      let fs := (collectFVars {} e).fvarSet
+      let m ← mkFreshExprSyntheticOpaqueMVar p
+      let mut out := #[]
+      for d in ← getLCtx do
+        if d.isImplementationDetail then continue
+        if ← isProp d.type then
+          if d.userName.eraseMacroScopes == `hpc || d.userName.eraseMacroScopes == `hpf || !(d.type.find? fun | .fvar f => fs.contains f | _ => false).isSome then out := out.push d.fvarId
+      if ← tryTac (← m.mvarId!.tryClearMany out) (← `(tactic| first | omega | bv_omega)) then return some (← instantiateMVars m) else return none
+    let mut h? : Option (Nat × Expr) := none
+    for n in [top, top + 1, 255] do
+      if h?.isNone then if let some h ← quick (← mkAppM ``LE.le #[E, mkNatLit n]) then h? := some (n, h)
+    let some (n, hh) := h? | continue
+    let mut lo := mkApp (mkConst ``Nat.zero_le) E
+    let mut ok := true
+    let mut miss := 0
+    for v in List.range (n+1) do
+      let hn? ← (match ps.find? (·.1 == v) with
+        | some (_, h) => return some h
+        | none => if miss < 4 then quick (mkApp3 (mkConst ``Ne [1]) (mkConst ``Nat) (mkNatLit v) E) else return none)
+      if (ps.find? (·.1 == v)).isNone then miss := miss + 1
+      let some hn := hn? | ok := false; break
+      lo := mkApp4 (mkConst ``lo_step) E (mkNatLit v) lo hn
+    if ok then
+      g.assign (mkApp4 (mkConst ``lo_hi) E (mkNatLit n) lo hh)
+      return true
+  return false
+
 /-- a path that cannot be taken: by its last condition alone, or by all that is known -/
 def absurdP (J : Job) (g : MVarId) : MetaM Bool := do
   let st ← saveState
+  if ← J.timed "allExcluded" <| allExcluded g then return true
+  st.restore
   try
     if ← J.timed "lastAbsurd" <| lastAbsurd J g then return true
     if ← J.timed "address" <| placeAbsurd J g then return true
@@ -2094,7 +2164,18 @@ partial def proveLeaves (J : Job) (rhoE Q : Expr) (ev : T → Expr) (tb : T → 
     let outE := listE (mkConst ``Bs) outs.toList
     let G := mkBTrue ((mkApp4 J.post xsE rsE rE outE).headBeta)
     let g ← mkFreshExprSyntheticOpaqueMVar G
-    let forced := (← getLCtx).foldl (init := #[]) fun a d => if d.userName.eraseMacroScopes == `hpf then a.push d.fvarId else a
+    let mut drop := (← getLCtx).foldl (init := #[]) fun a d => if d.userName.eraseMacroScopes == `hpf then a.push d.fvarId else a
+    -- after `x = k` the other values that `x` does not have are of no news
+    let pcs := (← getLCtx).foldl (init := #[]) fun a d => if d.userName.eraseMacroScopes == `hpc then a.push d else a
+    if pcs.size > 24 then
+      for d in pcs do
+        let some (true, _, _) := relOf? d.type | continue
+        let A ← atomsOf d.type
+        unless A.size == 1 do continue
+        for d' in pcs do
+          if d'.fvarId != d.fvarId && (relOf? d'.type matches some (false, _, _)) && !drop.contains d'.fvarId then
+            if (← atomsOf d'.type) == A then drop := drop.push d'.fvarId
+    let forced := drop
     let ok ← (do
       if J.closed then
         let some (_, lhs, _) := G.eq? | return false
@@ -2478,12 +2559,24 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
   -- more and more two-sided branches on a path, as long as the tree stays small
   let tree ← J.timed "search" do
     let mut t := run 4
+    let mut last := 4
     checkNeed J t
     for n in [7, 10, 13, 16, 20, 25, 32, J.maxBr] do
       if !gaveUp t then break
       let t' := run n
       if t'.leaves > 200 then break
-      t := t'
+      t := t'; last := n
+    -- a loop that waits for a number: one more branch and one more leaf for each round
+    if gaveUp t && last == J.maxBr && t.leaves ≤ 80 then
+      let mut a := J.maxBr
+      let mut q := (run (a - 4)).leaves
+      for n in [48, 80, 160, 320] do
+        -- so far one leaf for each round?
+        if t.leaves > q + 8 && t.leaves > q + (n - a) then break
+        let t' := run n
+        q := t.leaves; a := n
+        t := t'
+        if !gaveUp t then break
     checkNeed J t
     if t.leaves == 0 then J.log "no path"
     return t
@@ -2631,6 +2724,17 @@ partial def splitVar (J : Job) (g : MVarId) (x : Expr) (w : Nat) (F : Facts) (de
     | .app (.fvar b) i => ((lit? i).bind fun i => (F.get (.byte b i)).hi)
     | _ => none
   let hint := if w == 8 then some ((hint.getD 255)) else hint
+  -- a scalar in one of two ranges, by a fact about it alone: one range after the other, before any value
+  if let .fvar fx := x then
+    if hint.getD (2^64) > 32 then
+      for d in ← getLCtx do
+        if d.isImplementationDetail then continue
+        let t ← instantiateMVars d.type
+        if t.isAppOf ``Or && (collectFVars {} t).fvarIds == #[fx] then
+          J.log m!"two ranges of {x}"
+          for s in ← g.cases d.fvarId do
+            unless ← absurdQ J s.mvarId do solve J s.mvarId (depth-1) rem
+          return
   let step (g : MVarId) (f : FVarId) (_ : Nat) : MetaM Unit := g.withContext do
     if x.isFVar then fixScalar J g x f depth rem
     else

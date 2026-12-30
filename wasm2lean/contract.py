@@ -211,6 +211,7 @@ refute_contract R_{i} M_{i} "{os.path.abspath(wasm)}" {ex[fn][1]} {hb} {pk} {ret
         return dict(row, refute_cause=' '.join((errs[0] if errs else r['out'][-300:]).split())[:300])
     v, r = judge(wasm, cdir, out, max(5, timeout - r['wall']), refuted=True)
     open(os.path.join(out, 'check.log'), 'w').write(r['out'])
+    row['refute_parts'] = {'proof': [row['refute_seconds'], row['refute_rss_mb']], 'check': [round(r['wall'], 1), r.get('rss_mb')]}
     row['refute_seconds'] = round(row['refute_seconds'] + r['wall'], 1)
     row['refute_rss_mb'] = max(row['refute_rss_mb'] or 0, r.get('rss_mb') or 0)
     if r.get('timed_out'):

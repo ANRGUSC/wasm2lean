@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""`wasm2lean prove contract`: a true contract is proved, a wrong one and a wrong byte are not.
+"""`wasm2lean prove contract`: a true contract is proved, a wrong one and a wrong byte are not; a broken contract is refuted in Lean
+from one input, and a true one, an input outside `pre` and other bytes are not.
 
 python3 bench/test_contract.py        needs Lean; the counterexample part also needs Node"""
 import contextlib, json, os, re, shutil, sys, tempfile, unittest
@@ -10,6 +11,11 @@ from wasm2lean import contract, counterexample
 EX = os.path.join(ROOT, 'bench', 'contracts', 'example')
 KIT = os.path.join(EX, 'CC2Lean.lean')
 WASM = os.path.join(EX, 'clamp.wasm')
+EXL = os.path.join(ROOT, 'bench', 'contracts', 'example-loop')      # three loops of 256 rounds: a run of 12,583 instructions
+STD = {'propext', 'Classical.choice', 'Quot.sound'}
+# the example contract, wrong: it counts the bytes equal to the limit too
+WRONG = ('o.ret.toNat == b.countP (fun x => t < x)', 'o.ret.toNat == b.countP (fun x => t ≤ x)')
+BREAKS = ([9], [bytes([1, 9, 10, 200])])      # one byte is equal to the limit
 
 
 def leb(n):
@@ -235,6 +241,104 @@ macro (priority := high) "prove_contract " t:ident m:ident str f:num hb:num pk:t
         if shutil.which('node'):
             r = counterexample.find(WASM, d, KIT, os.path.join(self.tmp, 'search'), 120)
             self.assertEqual(r['label'], 'contradicted', r)
+            # with the Lean proof of the negation for the input that the search found
+            r = counterexample.contradict(WASM, d, KIT, os.path.join(self.tmp, 'search2'), 200)
+            self.assertEqual((r['label'], r['lean_refuted'], r['input']), ('contradicted', True, 'search'), r)
+            self.assertEqual(r['confirmed_by'], ['node', 'Lean model', 'Lean proof'])
+
+    # a Lean proof that the code breaks the contract
+
+    def refute(self, inp, wasm=WASM, cdir=EX, options=''):
+        return contract.refute(wasm, cdir, KIT, os.path.join(self.tmp, 'refute'), inp, 200, options=options)
+
+    def test_refutation(self):
+        d = self.changed(*WRONG)
+        r = self.refute(BREAKS, cdir=d)
+        self.assertTrue(r['lean_refuted'], r)
+        self.assertLessEqual(set(r['refute_axioms']), STD)
+        text = open(os.path.join(self.tmp, 'refute', 'Proof.lean')).read()
+        self.assertIn('refute_contract', text)
+        for w in ('sorry', 'native_decide', 'bv_decide', 'axiom'):
+            self.assertNotIn(w, text)
+        out = os.path.join(self.tmp, 'refute')
+        # the folder holds no proof of the contract
+        self.assertIn('refused', contract.judge(WASM, d, out, 60)[0])
+        # control: the same theorem is no refutation of a file with other bytes (`n++` is `n += 2` there)
+        data = bytearray(open(WASM, 'rb').read())
+        data[re.search(rb'\x41\x01\x6a', bytes(data)).start() + 1] = 2
+        p = os.path.join(self.tmp, 'bad.wasm')
+        open(p, 'wb').write(data)
+        v, _ = contract.judge(p, d, out, 60, refuted=True)
+        self.assertIn('other bytes', v.get('refused', ''), v)
+        # nor of the true contract, whose `Clamp.contract` is another constant than the one in the theorem's folder: the check reads the folder
+        self.assertEqual(contract.judge(WASM, d, out, 60, refuted=True)[0].get('label'), 'refuted')
+        # an input on which the wrong contract happens to hold refutes nothing
+        r = self.refute(([9], [bytes([1, 2, 10, 200])]), cdir=d)
+        self.assertFalse(r['lean_refuted'], r)
+        self.assertIn('does not break the postcondition', r['refute_cause'])
+
+    def test_refutation_of_a_true_contract(self):
+        # control: the command finds `post` true on the outcome and states nothing
+        r = self.refute(BREAKS)
+        self.assertFalse(r['lean_refuted'], r)
+        self.assertIn('does not break the postcondition', r['refute_cause'])
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, 'refute', 'Proof.olean')))
+        # and when it is made to state the theorem without looking, the separate check refuses it
+        r = self.refute(BREAKS, options=' +unchecked')
+        self.assertFalse(r['lean_refuted'], r)
+        self.assertIn('the separate check refused the proof', r['refute_cause'])
+
+    def test_refutation_outside_pre(self):
+        # control: the input breaks `post`, but `pre` does not admit it (no byte may be equal to the limit here)
+        d = self.changed(*WRONG)
+        p = os.path.join(d, 'Contract.lean')
+        s = open(p).read()
+        self.assertEqual(s.count('b.length == 4'), 1)
+        open(p, 'w').write(s.replace('b.length == 4', '(b.length == 4 && b.all (fun x => x != 9))'))
+        r = self.refute(BREAKS, cdir=d)
+        self.assertFalse(r['lean_refuted'], r)
+        self.assertIn('not admitted', r['refute_cause'])
+        r = self.refute(BREAKS, cdir=d, options=' +unchecked')
+        self.assertFalse(r['lean_refuted'], r)
+        self.assertIn('the separate check refused the proof', r['refute_cause'])
+        # a scalar that does not fit its type is not admitted either
+        d2 = os.path.join(self.tmp, 'contract2')
+        shutil.copytree(EX, d2)
+        open(os.path.join(d2, 'Contract.lean'), 'w').write(open(os.path.join(EX, 'Contract.lean')).read().replace(*WRONG))
+        for opt in ('', ' +unchecked'):
+            r = self.refute(([265], BREAKS[1]), cdir=d2, options=opt)
+            self.assertFalse(r['lean_refuted'], r)
+
+    def test_refutation_long_run(self):
+        # three loops of 256 rounds, a call and a stack frame; the contract is false only when the last byte is 0xA5
+        w = os.path.join(EXL, 'relay.wasm')
+        src = bytes((i * 7 + 3) % 251 for i in range(255))
+        r = self.refute(([], [bytes(256), src + b'\xa5']), wasm=w, cdir=EXL)
+        self.assertTrue(r['lean_refuted'], r)
+        self.assertLessEqual(set(r['refute_axioms']), STD)
+        r = self.refute(([], [bytes(256), src + b'\xa4']), wasm=w, cdir=EXL)
+        self.assertFalse(r['lean_refuted'], r)
+        self.assertIn('does not break the postcondition', r['refute_cause'])
+
+    def test_given_input(self):
+        # an input from the file that CC2LEAN_COUNTEREXAMPLES names goes to Lean first, and needs no search
+        d = self.changed(*WRONG)
+        p = os.path.join(self.tmp, 'given.json')
+        with open(p, 'w') as f:
+            json.dump({'Clamp': {'scalars': BREAKS[0], 'regions': [list(x) for x in BREAKS[1]]}, 'Other': {'scalars': [], 'regions': []}}, f)
+        old = os.environ.get('CC2LEAN_COUNTEREXAMPLES')
+        os.environ['CC2LEAN_COUNTEREXAMPLES'] = p
+        self.addCleanup(lambda: os.environ.pop('CC2LEAN_COUNTEREXAMPLES') if old is None else os.environ.__setitem__('CC2LEAN_COUNTEREXAMPLES', old))
+        r = counterexample.contradict(WASM, d, KIT, os.path.join(self.tmp, 'search'), 200)
+        self.assertEqual((r['label'], r['lean_refuted'], r['input'], r['confirmed_by']), ('contradicted', True, 'given', ['Lean proof']), r)
+        # the row of a cohort run keeps the fields and not the input
+        sys.path.insert(0, os.path.join(ROOT, 'bench', 'contracts'))
+        import run
+        with open(os.path.join(self.tmp, 'log'), 'w') as f, contextlib.redirect_stdout(f):
+            rows = run.each(['Clamp'], lambda i: r, os.path.join(self.tmp, 'raw'), 1)
+        self.assertEqual((rows['Clamp']['lean_refuted'], rows['Clamp']['input']), (True, 'given'))
+        self.assertGreater(rows['Clamp']['refute_rss_mb'], 0)
+        self.assertNotIn('refute_parts', rows['Clamp'])
 
     def test_impossible_premise(self):
         # a precondition that nothing meets proves nothing: the witness is part of the theorem

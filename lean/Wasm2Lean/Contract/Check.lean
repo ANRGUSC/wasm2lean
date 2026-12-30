@@ -9,7 +9,7 @@ import Wasm2Lean.Slice
 /-!
 Judges the compiled theorem of `wasm2lean prove contract`, in a process of its own:
 
-`lean --run CheckContract.lean SYSROOT_LIB PROJECT_LIB OUT MODULE.wasm contract.json`
+`lean --run CheckContract.lean SYSROOT_LIB PROJECT_LIB OUT MODULE.wasm contract.json [refuted]`
 
 A contract is a Lean file, and a Lean file can change what later text means.  So nothing that the
 contract file defines for the parser or the elaborator is loaded here: the modules `CC2Lean`,
@@ -24,6 +24,10 @@ theirs takes part.  Then
 4. the type of `<id>.fulfilled` must be, as an expression, `Fulfilled` of exactly these,
 5. the axioms are collected here, and only the three standard ones pass,
 6. what the theorem assumes about start values decides the label.
+
+With `refuted` as last argument the theorem is `<id>.refuted` and step 4 compares its type with `Refuted` of exactly these
+(`refutedE`): the same bytes, export and contract, and the negation of `Holds` for every assumption.  Steps 1, 2, 3 and 5 are the same,
+and the answer is `{"label": "refuted"}`.  A refutation has no premises that could weaken it.
 
 Adapted from `CheckMain.lean` of ANRGUSC/cortexm2lean.  Prints one line of JSON.  Exit code 1 and
 `{"refused": reason}` otherwise.
@@ -268,7 +272,10 @@ def width? : String → Option (Nat × Bool)
   | _ => none
 
 def judge (args : List String) : IO Json := do
-  let [sys, lib, out, wasm, cj] := args | throw <| .userError "usage: see CheckContract.lean"
+  let (sys, lib, out, wasm, cj, neg) ← match args with
+    | [sys, lib, out, wasm, cj] => pure (sys, lib, out, wasm, cj, false)
+    | [sys, lib, out, wasm, cj, "refuted"] => pure (sys, lib, out, wasm, cj, true)
+    | _ => throw <| .userError "usage: see CheckContract.lean"
   let js ← IO.ofExcept (Json.parse (← IO.FS.readFile cj))
   let id ← IO.ofExcept (js.getObjValAs? String "id")
   let ps ← IO.ofExcept (js.getObjValAs? (Array Json) "params")
@@ -295,10 +302,10 @@ def judge (args : List String) : IO Json := do
   -- the proof
   let M := .str .anonymous ("M_" ++ id)
   let C := .str .anonymous id
-  let t := C ++ `fulfilled
+  let t := C ++ (if neg then `refuted else `fulfilled)
   searchPathRef.set [sys, lib, out]
   let imp (n : Name) : Lean.Import := { module := n }
-  let base ← importModules #[imp `Wasm2Lean, imp `Wasm2Lean.Contract.Auto] {}
+  let base ← importModules #[imp `Wasm2Lean, imp `Wasm2Lean.Contract.Auto, imp `Wasm2Lean.Contract.Refute] {}
   let own := [`CC2Lean, `Contract, `Proof]
   let known : NameHashSet := (base.header.moduleNames.foldl (·.insert ·) {} : NameHashSet)
   let mut new : Std.HashMap Name ConstantInfo := {}
@@ -320,6 +327,12 @@ def judge (args : List String) : IO Json := do
     unless from_.find? c == some mn do throw <| .userError s!"{c} is not from {mn}"
   unless bytesOf env M == some bytes do throw <| .userError "the theorem is about other bytes than the file has"
   let some (.thmInfo ti) := env.find? t | throw <| .userError s!"{t} is no theorem"
+  if neg then
+    -- a refutation: `Refuted` of exactly this file, this export and this contract, with nothing left to choose
+    unless ti.levelParams.isEmpty && ti.type == refutedE M C name e.idx hb pk ret do throw <| .userError s!"{t} claims something else"
+    let ax ← axiomsOf env t
+    if let some a := ax.find? (!standard.contains ·) then throw <| .userError s!"{t} uses the axiom {a}"
+    return Json.mkObj [("label", "refuted"), ("axioms", toJson ((ax.map toString).mergeSort))]
   unless ti.levelParams.isEmpty && ti.type.isAppOfArity ``Fulfilled 11 do throw <| .userError s!"{t} claims something else"
   let a := ti.type.getAppArgs
   let some A := assumeE? a[5]! | throw <| .userError "the assumptions are not literals"

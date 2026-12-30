@@ -40,7 +40,10 @@ for i in sorted(os.listdir(os.path.join(a.cohort, 'contracts', a.side))):
     if search.get(i, {}).get('label') == 'contradicted':
         if good:
             sys.exit('proved and contradicted: ' + i)
-        f[i].update(label='contradicted', admitted=0, cause='the original code breaks its documentation on an intended input, confirmed in Node and in the model')
+        s = search[i]
+        f[i].update(label='contradicted', admitted=0, lean_refuted=bool(s.get('lean_refuted')), refute_seconds=s.get('refute_seconds'), refute_mb=s.get('refute_rss_mb'),
+                    cause='the original code breaks its documentation on an intended input; ' + (
+                        'Lean proves the negation of the contract' if s.get('lean_refuted') else 'confirmed in Node and in the model, no Lean proof of the negation'))
 n = {}
 for r in f.values():
     n[r['label']] = n.get(r['label'], 0) + 1

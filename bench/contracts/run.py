@@ -22,7 +22,9 @@ KINDS = [('time limit', 'time limit'), ('error:', 'error in the runner'), ('impo
          ('does not export', 'a symbol is missing'), ('does not compile', 'the contract does not compile'), ('separate check', 'the separate check refused the proof'),
          ('leaf open', 'a case stays open'), ('memory', 'memory limit'), ('too many splits', 'too many splits'), ('no bound', 'no bound for a length'),
          ('too short', 'an address depends on more than the prover can split'), ('breaks its documentation', 'breaks its documentation'),
-         ('not confirmed', 'a counterexample was not confirmed'), ('no counterexample', 'no counterexample'), ('search:', 'the search stopped')]
+         ('not confirmed', 'a counterexample was not confirmed'), ('no counterexample', 'no counterexample'), ('search:', 'the search stopped'),
+         ('not admitted', 'the input is not admitted'), ('does not return in the model', 'the run does not return in the model'),
+         ('does not break the postcondition', 'the outcome does not break the postcondition in Lean')]
 
 
 def kind(cause):
@@ -53,8 +55,12 @@ def each(ids, work, raw, jobs, path=None, limit=300):
         os.makedirs(os.path.join(raw, i), exist_ok=True)
         with open(os.path.join(raw, i, 'row.json'), 'w') as f:
             json.dump(r, f, indent=1)
-        r = {k: r[k] for k in ('label', 'sha256', 'seconds', 'cpu', 'rss_mb', 'premises', 'written', 'axioms', 'tested', 'intended', 'confirmed_by') if k in r}
+        why = r.get('refute_cause')
+        r = {k: r[k] for k in ('label', 'sha256', 'seconds', 'cpu', 'rss_mb', 'premises', 'written', 'axioms', 'tested', 'intended', 'confirmed_by',
+                               'input', 'lean_refuted', 'refute_seconds', 'refute_rss_mb') if k in r}
         r = dict(r, id=i, cause=kind(cause), commit=rev, limit=limit)
+        if why:
+            r['refute_cause'] = kind(why)
         with lock:
             rows[i] = r
             print(i, r['label'], r.get('seconds'), r['cause'], flush=True)

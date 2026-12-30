@@ -222,6 +222,46 @@ def find(wasm, cdir, kit_lean, out, seconds=300, count=20000, seed=1, rounds=100
     return {'id': ident, 'label': 'inconclusive', 'tested': tested, 'intended': intended, 'cause': 'no counterexample', 'seconds': round(time.time() - t0, 1)}
 
 
+def given(ident):
+    """the input for this contract in the JSON file that CC2LEAN_COUNTEREXAMPLES names ({id: {"scalars": [number, ...],
+    "regions": [[byte, ...], ...]}}), or None"""
+    p = os.environ.get('CC2LEAN_COUNTEREXAMPLES')
+    if not p or not os.path.exists(p):
+        return None
+    e = json.load(open(p)).get(ident)
+    if not isinstance(e, dict):
+        return None
+    return [int(x) for x in e.get('scalars', [])], [bytes(x) for x in e.get('regions', [])]
+
+
+def contradict(wasm, cdir, kit_lean, out, seconds=300, count=20000):
+    """A counterexample with a Lean proof of the negation, in one time limit.  A given input (`given`) goes to Lean first and needs
+    nothing else: the theorem is about the file and the contract.  Otherwise `find` searches, and what it found goes to Lean.
+    The row is that of `find` with `lean_refuted`, `refute_seconds` and `refute_rss_mb`; None when the contract does not compile."""
+    import time
+    from . import contract
+    t0 = time.time()
+    left = lambda: max(5, seconds - (time.time() - t0))
+    ident = json.load(open(os.path.join(cdir, 'contract.json')))['id']
+    inp, first = given(ident), None
+    if inp:
+        first = contract.refute(wasm, cdir, kit_lean, os.path.join(out, 'refute'), inp, left())
+        if first['lean_refuted']:
+            return dict(first, id=ident, label='contradicted', cause='', input='given', confirmed_by=['Lean proof'], seconds=round(time.time() - t0, 1))
+    row = find(wasm, cdir, kit_lean, out, left(), count)
+    if row and row['label'] == 'contradicted':
+        ce = row['counterexample']
+        row.update(contract.refute(wasm, cdir, kit_lean, os.path.join(out, 'refute'), (ce['scalars'], [bytes.fromhex(x) for x in ce['regions']]), left()))
+        row['input'] = 'search'
+        if row['lean_refuted']:
+            row['confirmed_by'] = row['confirmed_by'] + ['Lean proof']
+    elif row and first:
+        row.update(first, input='given')
+    if row:
+        row['seconds'] = round(time.time() - t0, 1)
+    return row
+
+
 def describe(line):
     if line.startswith('T'):
         return {'trap': line[2:]}

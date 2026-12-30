@@ -168,7 +168,7 @@ class RowClock(unittest.TestCase):
         r = self.row((270, 1, True), given=True, refute=[(20, 0, False)])
         self.assertEqual((r['label'], r['lean_refuted'], r['together']), ('unconditional', False, 291))
 
-    def test_scorecard_refuses_more_than_the_limit(self):
+    def test_scorecard_sums_two_rows(self):
         c = os.path.join(self.tmp, 'cohort', 'contracts', 'dev', 'Clamp')
         os.makedirs(c)
         base = {'id': 'Clamp', 'commit': 'abc', 'limit': 300, 'cause': 'time limit', 'label': 'inconclusive', 'seconds': 250.0}
@@ -182,7 +182,11 @@ class RowClock(unittest.TestCase):
                                    '--search', p[1], '--agree-commit', 'abc'], capture_output=True, text=True), p[2]
         proof = dict(base, stages={'prove': 250.0, 'prepare': 1.0}, together=251.0)
         look = lambda s: dict(base, label='contradicted', lean_refuted=True, cause='', stages={'search': s, 'prepare': 1.0}, together=s + 1)
-        r, _ = merge(proof, look(100.0))
+        r, out = merge(proof, look(100.0))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        f = json.load(open(out))['functions']['Clamp']
+        self.assertEqual((f['label'], f['together'], f['cause'][:10], 'lean_refuted' in f), ('inconclusive', 352.0, 'time limit', False))
+        r, _ = merge(dict(proof, together=302.0), look(1.0))
         self.assertIn('over the limit', r.stderr)
         r, out = merge(proof, look(40.0))
         self.assertEqual(r.returncode, 0, r.stderr)

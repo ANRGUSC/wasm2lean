@@ -217,14 +217,14 @@ class ContractProver(unittest.TestCase):
     def prove(self, wasm=WASM, cdir=EX):
         return contract.prove(wasm, cdir, KIT, os.path.join(self.tmp, 'out'), 120)
 
-    def label(self, module, result, before='', after='', kind='u32'):
+    def label(self, module, result, before='', after='', kind='u32', pre='true'):
         """the row of `result = ...` for the function `cc2lean_T` with one parameter `a`"""
         d = os.path.join(self.tmp, 'c')
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, 'contract.json'), 'w') as f:
             json.dump({'id': 'T', 'params': [{'name': 'a', 'kind': kind}], 'returns': 'u32'}, f)
         with open(os.path.join(d, 'Contract.lean'), 'w') as f:
-            f.write(RESULT % (before, result, after))
+            f.write((RESULT % (before, result, after)).replace('| [_], [] => true', '| [a], [] => ' + pre))
         w = os.path.join(self.tmp, 't.wasm')
         with open(w, 'wb') as f:
             f.write(module)
@@ -315,6 +315,20 @@ class ContractProver(unittest.TestCase):
         # a table that the function has written to before the read is not taken for constant
         m = wasm([('cc2lean_T', 1, 1, 0, const(0) + const(9) + b'\x3a\x00' + leb(1028) + GET(0) + b'\x2d\x00' + leb(1024))], data=[(1024, count)])
         self.assertEqual(self.label(m, bits, kind='u8')['label'], 'inconclusive')
+
+    # splits
+
+    def test_wait_loop(self):
+        # do n++; while (n != a);   255 exits
+        m = wasm([('cc2lean_T', 1, 1, 1, b'\x03\x40' + GET(1) + const(1) + ADD + TEE(1) + GET(0) + b'\x47\x0d\x00\x0b' + GET(1))])
+        self.assertEqual(self.label(m, 'a.toNat', kind='u8', pre='a != 0').get('label'), 'unconditional')
+
+    def test_one_large_value(self):
+        # if (a == -1) return 7;  for (n = 0; n != a; n++);  return n;   where a is below 10 or -1
+        m = wasm([('cc2lean_T', 1, 1, 1, GET(0) + const(-1) + b'\x46\x04\x40' + const(7) + b'\x0f\x0b\x02\x40\x03\x40' + GET(1) + GET(0) + b'\x46\x0d\x01'
+                   + GET(1) + const(1) + ADD + SET(1) + b'\x0c\x00\x0b\x0b' + GET(1))])
+        r = self.label(m, 'if a.toNat < 10 then a.toNat else 7', pre='(a.toNat < 10 || a.toNat == 2 ^ 32 - 1)')
+        self.assertEqual(r['label'], 'unconditional', r)
 
     # a contract file that changes what the proof file means
 

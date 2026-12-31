@@ -157,11 +157,17 @@ It runs the function on unknown inputs and splits them into cases until no loop 
 for functions whose lengths have a small bound (at most 256 bytes in what is proved so far, mostly under 100), and for arithmetic with shifts, masks, carries,
 products by constants and divisions, including a division by an unknown.
 
+A constant table read at an unknown index is one term, not a case for each index, if the index has more than 32 values, its bound follows from the form of
+the address, and the run has written nothing to the table. A postcondition over such a read is checked for all inputs at once by a truth table with a bit for every
+input (`Contract/Truth.lean`, from ARM2Lean), up to 24 input bits. Such a proof needs the data segment, so its label is `conditional`.
+[`bench/contracts/example-table`](../bench/contracts/example-table) is one step of CRC-8. A loop that waits until a counter meets an input is run once, with one
+exit for each round, up to 320 rounds.
+
 It usually fails on these:
 - two or more lengths that vary independently, where the number of cases is the product
 - one length with many values, when every case is slow
 - lists, trees and other linked data
-- tables read at a place that depends on the input
+- tables read at a place that depends on the input, when the result depends on more than 24 input bits, or when the read address has no small bound by its form
 - loops with nonlinear arithmetic in every round
 - floating-point arithmetic, imported functions and `memory.grow`
 

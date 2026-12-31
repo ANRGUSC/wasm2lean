@@ -3,6 +3,7 @@ open CC2Lean
 namespace tier_small
 /-- the argument as the signed number that it is -/
 def signed (x : BitVec 64) : Int := (x.setWidth 32).toInt
+set_option maxRecDepth 20000 in
 /-- where the speed class changes along the line, by metre, and the class from there on; each lasts until the next one begins -/
 def runs : List (Nat × Nat) := [
   (19, 5), (691, 0), (693, 1), (708, 5), (709, 4), (710, 6), (711, 5), (713, 2), (715, 6), (719, 4),

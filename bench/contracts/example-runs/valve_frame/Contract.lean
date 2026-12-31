@@ -1,6 +1,7 @@
 import CC2Lean
 open CC2Lean
 namespace valve_frame
+set_option maxRecDepth 20000 in
 /-- the valve numbers at which the soil class changes, and the class from there on; each lasts until the next one begins -/
 def runs : List (Nat × Nat) := [
   (1824, 8), (1832, 22), (1848, 2), (1856, 18), (1872, 2), (1880, 13), (1888, 12), (1912, 2), (1928, 5), (1952, 1),

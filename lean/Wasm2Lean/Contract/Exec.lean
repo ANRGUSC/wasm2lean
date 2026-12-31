@@ -48,7 +48,7 @@ structure Cfg where
   L : Lay
   /-- make a conditional term for `select` instead of a branch -/
   sel : Bool
-  /-- search only: 0 both sides possible, 1 only true, 2 only false, 3 give up -/
+  /-- search only: 0 both sides possible, 1 only true, 2 only false, 3 give up, 4 neither, so the path is impossible -/
   feas : Nat → List (T × Bool) → T → Nat
 
 variable {α : Type}
@@ -69,6 +69,7 @@ def branch (C : Cfg) (t : T) (s : S) (kt kf : S → Tree α) : Tree α :=
         | 0 => .br t (kt ⟨stk, loc, glo, mem, .auto (n+1) ((t, true) :: pc)⟩) (kf ⟨stk, loc, glo, mem, .auto (n+1) ((t, false) :: pc)⟩)
         | 1 => .br t (kt ⟨stk, loc, glo, mem, .auto n ((t, true) :: pc)⟩) .dead
         | 2 => .br t .dead (kf ⟨stk, loc, glo, mem, .auto n ((t, false) :: pc)⟩)
+        | 4 => .bad 1 t
         | _ => .bad 9 t
 
 /-- where an access of `n` bytes at `a + off` goes -/
@@ -219,7 +220,9 @@ def splain : Instr → Cfg → (Nat → List SV → List SV → Tr → Dec → C
     | ⟨.i32 a :: stk, loc, glo, mem, dec⟩ =>
       match resolve C.L a off (ldSize op) with
       | some (sp, o) => k (.ok ⟨ldVal op (fuse (C.L.rdN mem sp (ldSize op) o)) :: stk, loc, glo, mem, dec⟩)
-      | none => .bad 2 a
+      | none => match C.L.tabAt mem a off (ldSize op) with
+        | some (x, y) => k (.ok ⟨ldVal op (fuse (Lay.tabB x y (ldSize op) 0)) :: stk, loc, glo, mem, dec⟩)
+        | none => .bad 2 a
     | _ => .bad 5 (c 0)
   | .store op _ off => fun C _ s k =>
     match s with

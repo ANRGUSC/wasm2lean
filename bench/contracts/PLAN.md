@@ -24,7 +24,7 @@ itself, compares the exact type of the theorem with the file and `contract.json`
 `Ready` says nothing about a declared maximum of the memory, so the instance has as many pages as the regions need.
 
 ## Design
-1. `build.py` compiles the shims with the flags of the cohort's kit; `run.py` measures (5 min, 6 GB, no retries; one `lean` uses up
+1. `build.py` compiles the shims with the flags of the cohort's kit (`--check wasm-dev-modules.json` compares every module with the committed hashes, `--write` made that file); `run.py` measures (5 min, 6 GB, no retries; one `lean` uses up
    to two cores, so `-j 1` on a shared machine); `search.py` looks for counterexamples; `agree.py` compares model and Node on the
    frozen samples; `results.py` writes the scorecard row. The 5 minutes hold for all stages of a function together (`contract.Clock`,
    `counterexample.decide`); `run.py` does them all, `search.py` alone is for a search without a proof attempt. Rows hold ids and kinds of failure only. What the prover said and any input that
@@ -95,20 +95,24 @@ Measured on 26 December 2026, all 50 at 69f617b, 5 minutes and 6 GB each, two at
 | Functions | What is missing |
 |---|---|
 | D22 | Little. The driver finishes all 130 cases, but the kernel needs 2 to 3 s for each and is not done after 5 minutes. A cheaper kernel run, or one proof for all lengths |
-| D01 | A loop that waits for a counter, 256 exits. Branch `contracts/prove-chain` runs it once, with one exit per round, and proves all exits; the other splits of D01 still take more than the 5 minutes |
 | D04 D16 D19 | Two lengths that vary independently: about 5,700 cases (D04) and 4,200 (D19). D16 has eight lengths with a sum of at most 128, which no number of cases covers, and stops earlier at a leaf that compares 256 bytes. They need regions of symbolic length, see below |
 | D07 D18 D21 D24 D28 D33 | They free, parse or search linked data (JSON values and text, the lists of a CAN node, trees). The contracts do bound the structures (8 nodes, 16 elements), but the number of shapes within the bound is combinatorial, so unrolling does not reach it. They need an invariant on the shape of the heap |
-| D25 D31 | Table read at a symbolic index (Unicode tables). `T.rd` exists as a term, the executor does not make it yet |
-| D30 | CRC table at a symbolic index, 2^24 inputs. As D25, and then `Enum` on the 16-bit state by its linear structure |
+| D25 D31 | Tables of 300 kB read at an index that a path condition bounds. `Lay.tabAt` takes a bound from the form of the address only. Not measured since tables became terms |
 | D45 | The search does not finish: terms of repeated 64-bit products grow without sharing. They need names in the executor, as `nameAll` gives them to the leaves |
+
+## Since that measurement
+D01 (`unconditional`) and D30 (`conditional` on the data segments, because its result is read from a table there) are proved and accepted by the separate check. `wasm-dev.json` is not updated.
+- D01: `contracts/prove-chain` (a wait loop is one run with one exit per round), and a scalar for which the facts leave one value gets that value. Before, a value above
+  400 was not used: the driver tried small values and came back to the same scalar, 54 levels deep.
+  Its data segment is a text that is compared with itself: `steersOnly` finds that every way through it has the same outcomes, so the theorem doesn't assume it.
+- D30: constant tables at an unknown index (`T.rd`, `Lay.tabAt`, `tab_ok`) and truth tables at the leaf (`truthLeaf`). The table is linear over exclusive or, which `TV.tabLin` uses.
 
 ## Next steps, by yield
 1. **Regions of symbolic length, then loop induction (D04 D16 D19 D22, and time for D34 D06).** Not started. In `Mem` a region is a list of known
    length, so a loop cut at its header cannot say "copied up to i". It needs a region with a symbolic split point, a variable for the
    round in `rho`, a guess for every local (`a + s * i`) checked by one more symbolic run, and a rule for `loopS` in `Sound3`. State
    merging at joins needs the same memory model, and was not tried for that reason.
-2. **D01:** finish `contracts/prove-chain`. The log shows the splits that still go one value at a time ("values at the upper end").
-3. **Symbolic table reads (D25 D30 D31).** Not started.
+2. **Tables with an index bounded by the path (D25 D31).** `ub` needs the conditions of the path, and the leaf more than 24 bits.
 
 ## Traps on the way
 - `omega` can blow up on operations without a normal form (`general` and `fastByte` skip those); proofs made inside `simp`

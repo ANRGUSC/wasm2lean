@@ -15,17 +15,29 @@ structure Hints where
   /-- known bounds of input variables -/
   rng : List (Nat × Nat × Nat) := []
   maxBr : Nat := 40
+  /-- learn from conditions with the constant on the left as well.  Only for the question whether a number has a value left: with it in
+      every decision the search opens far larger trees -/
+  left : Bool := false
+
+/-- the relation with its sides exchanged -/
+def flipRel : IRelOp → IRelOp
+  | .ltU => .gtU | .gtU => .ltU | .leU => .geU | .geU => .leU
+  | .ltS => .gtS | .gtS => .ltS | .leS => .geS | .geS => .leS
+  | op => op
 
 mutual
 /-- bounds of a term under the conditions passed so far -/
 partial def bnd (H : Hints) (pc : List (T × Bool)) (t : T) : Rng :=
   let g := bnd0 H pc t
-  pc.foldl (fun (lo, hi) (q, b) => refine lo hi t q b) g
-partial def refine (lo hi : Nat) (t q : T) (b : Bool) : Rng :=
+  pc.foldl (fun (lo, hi) (q, b) => refine H lo hi t q b) g
+partial def refine (H : Hints) (lo hi : Nat) (t q : T) (b : Bool) : Rng :=
   if same q t then (if b then (max lo 1, hi) else (0, 0)) else
   match q with
   | r32 op a (c y) => if same a t then app lo hi (if b then op else negRel op) y else (lo, hi)
   | r64 op a (c y) => if same a t then app lo hi (if b then op else negRel op) y else (lo, hi)
+  -- the constant may be on the left
+  | r32 op (c y) a => if H.left && same a t then app lo hi (flipRel (if b then op else negRel op)) y else (lo, hi)
+  | r64 op (c y) a => if H.left && same a t then app lo hi (flipRel (if b then op else negRel op)) y else (lo, hi)
   | _ => (lo, hi)
 partial def app (lo hi : Nat) (op : IRelOp) (y : Nat) : Rng :=
   match op with
@@ -83,6 +95,9 @@ end
 
 /-- can `t` be true, can it be false? -/
 def feas (H : Hints) (n : Nat) (pc : List (T × Bool)) (t : T) : Nat :=
+  -- a number with no value left: go no further, whatever the loop would do
+  let none (a : T) : Bool := let r := bnd { H with left := true } pc a; r.1 > r.2
+  if (match t with | r32 _ a b | r64 _ a b => none a || none b | t => none t) then 4 else
   if n > H.maxBr then 3 else
   let r := bnd H pc t
   if r.1 ≥ 1 then 1 else if r.2 == 0 then 2 else 0

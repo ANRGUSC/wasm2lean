@@ -96,20 +96,16 @@ theorem sx_ofNat {f t x : Nat} (h : x < 2 ^ f) (hf : f ≤ t) : (BitVec.ofNat f 
 theorem ofNat_mkSx {f t a} : BitVec.ofNat t (ev ρ (mkSx f t a)) = (BitVec.ofNat f (ev ρ a)).signExtend t := by
   rw [ev_mkSx]; exact ofNat_self _
 
-theorem load_ok {L : Lay} {op : LoadOp} {t : Tr} {m : Mem} {a : T} {off sp o : Nat} (P : Place ρ L m0) (R : MRel ρ L m0 t m)
-    (ha : ev ρ a < 2 ^ 32) (hr : resolve L a off (ldSize op) = some (sp, o)) (ok : Value → FRes σ) (trap : FRes σ) :
-    loadK op m ((BitVec.ofNat 32 (ev ρ a)).toNat + off) ok trap = ok ((ldVal op (fuse (L.rdN t sp (ldSize op) o))).con ρ) ∧
-      (ldVal op (fuse (L.rdN t sp (ldSize op) o))).ok ρ := by
-  obtain ⟨h1, h2, h3⟩ := resolve_ok P (by cases op <;> decide) hr ha
-  have hfit := P.fit sp h3
-  rw [← R.size] at hfit
-  obtain ⟨hB, hv⟩ := rdG_ok R h3 (ldSize op) o h2
-  rw [Lay.rdN_eq]
+/-- a load whose bytes are known as terms -/
+theorem load_bytes {op : LoadOp} {m : Mem} {a : T} {off p : Nat} {l : List T}
+    (ha : ev ρ a < 2 ^ 32) (h1 : ev ρ a + off = p) (h2 : p + ldSize op ≤ m.size) (hB : Bytes ρ l) (hv : evs ρ l = m.readN p (ldSize op))
+    (ok : Value → FRes σ) (trap : FRes σ) :
+    loadK op m ((BitVec.ofNat 32 (ev ρ a)).toNat + off) ok trap = ok ((ldVal op (fuse l)).con ρ) ∧ (ldVal op (fuse l)).ok ρ := by
   have hf := ev_fuse hB
   rw [hv] at hf
-  have hlt : ev ρ (fuse (L.rdG t sp (ldSize op) o)) < 256 ^ ldSize op := by rw [hf]; exact Mem.readN_lt _ _ _
+  have hlt : ev ρ (fuse l) < 256 ^ ldSize op := by rw [hf]; exact Mem.readN_lt _ _ _
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt ha, h1]
-  generalize fuse (L.rdG t sp (ldSize op) o) = x at hf hlt
+  generalize fuse l = x at hf hlt
   have hs : ∀ {f k : Nat}, k ≤ f → ev ρ (mkSx k f x) < 2 ^ f := fun _ => by rw [ev_mkSx]; exact BitVec.isLt _
   cases op <;> simp only [ldSize] at hf hlt h2 <;> simp only [loadK, ldVal, SV.ok] <;>
     first
@@ -124,6 +120,75 @@ theorem load_ok {L : Lay} {op : LoadOp} {t : Tr} {m : Mem} {a : T} {off sp o : N
     | exact ⟨trivial, hs (by decide)⟩
     | exact ⟨rfl, hs (by decide)⟩
     | (refine ⟨?_, by omega⟩; rw [sx_ofNat (by omega) (by decide)])
+
+theorem load_ok {L : Lay} {op : LoadOp} {t : Tr} {m : Mem} {a : T} {off sp o : Nat} (P : Place ρ L m0) (R : MRel ρ L m0 t m)
+    (ha : ev ρ a < 2 ^ 32) (hr : resolve L a off (ldSize op) = some (sp, o)) (ok : Value → FRes σ) (trap : FRes σ) :
+    loadK op m ((BitVec.ofNat 32 (ev ρ a)).toNat + off) ok trap = ok ((ldVal op (fuse (L.rdN t sp (ldSize op) o))).con ρ) ∧
+      (ldVal op (fuse (L.rdN t sp (ldSize op) o))).ok ρ := by
+  obtain ⟨h1, h2, h3⟩ := resolve_ok P (by cases op <;> decide) hr ha
+  have hfit := P.fit sp h3
+  rw [← R.size] at hfit
+  obtain ⟨hB, hv⟩ := rdG_ok R h3 (ldSize op) o h2
+  rw [Lay.rdN_eq]
+  exact load_bytes ha h1 (Nat.le_trans (by omega) hfit) hB hv ok trap
+
+/-- the bytes that `tabB` names are those of the memory, by the bytes of `rdG` -/
+theorem tabB_ok {L : Lay} {t : Tr} {m : Mem} (P : Place ρ L m0) (R : MRel ρ L m0 t m) {x : T} {v lo len : Nat} (hhb : lo + len ≤ L.hb)
+    (hc : clr (t.keys []) lo (lo + len) = true) (hr : romS L.rom lo len = some v) : ∀ n j, ev ρ x + j + n ≤ len →
+    Bytes ρ (Lay.tabB x v n j) ∧ evs ρ (Lay.tabB x v n j) = m.readN (lo + ev ρ x + j) n
+  | 0, _, _ => ⟨.nil, rfl⟩
+  | n+1, j, h => by
+    obtain ⟨h1, h2⟩ := tabB_ok (x := x) P R hhb hc hr n (j+1) (by omega)
+    have hk : t.get 0 ((lo + (ev ρ x + j)) / 4 * 8 + 0) = none := by
+      cases hg : t.get 0 ((lo + (ev ρ x + j)) / 4 * 8 + 0) with
+      | none => rfl
+      | some y =>
+        have := clr_ok hc ((lo + (ev ρ x + j)) / 4) (Tr.mem_keys t [] 0 _ y hg)
+        omega
+    have hb : L.byteAt t 0 (lo + (ev ρ x + j)) = .c (Nat.shiftRight v (8 * (ev ρ x + j)) % 256) := by
+      have e : L.byteAt t 0 (lo + (ev ρ x + j)) = L.byteAt .nil 0 (lo + (ev ρ x + j)) := by
+        simp only [Lay.byteAt_def, Lay.getCh]
+        have hk' : t.get 0 (Nat.add (Nat.mul ((lo + (ev ρ x + j)) / 4) 8) 0) = none := hk
+        rw [hk']; rfl
+      rw [e, byteAt_nil]
+      simp only [Lay.dflt, romS_ok hr (ev ρ x + j) (by omega)]
+    have hm := R.byte 0 (lo + (ev ρ x + j)) (Nat.zero_le _) (by show lo + (ev ρ x + j) < L.hb; exact Nat.lt_of_lt_of_le (by omega) hhb)
+    rw [hb] at hm
+    simp only [bas, Nat.zero_add] at hm
+    have he : ev ρ (.rd x (Nat.shiftRight v (Nat.mul 8 j))) = (m.byte (lo + ev ρ x + j)).toNat := by
+      rw [show lo + ev ρ x + j = lo + (ev ρ x + j) by omega, hm]
+      show (v >>> (8 * j)) >>> (8 * ev ρ x) % 256 = v >>> (8 * (ev ρ x + j)) % 256
+      rw [← Nat.shiftRight_add, show 8 * j + 8 * ev ρ x = 8 * (ev ρ x + j) by omega]
+    refine ⟨.cons (by rw [he]; exact UInt8.toNat_lt _) h1, ?_⟩
+    show ev ρ _ + 256 * evs ρ _ = _
+    rw [he, h2]; rfl
+
+theorem tab_ok {L : Lay} {op : LoadOp} {t : Tr} {m : Mem} {a x : T} {off v : Nat} (P : Place ρ L m0) (R : MRel ρ L m0 t m)
+    (ha : ev ρ a < 2 ^ 32) (hr : L.tabAt t a off (ldSize op) = some (x, v)) (ok : Value → FRes σ) (trap : FRes σ) :
+    loadK op m ((BitVec.ofNat 32 (ev ρ a)).toNat + off) ok trap = ok ((ldVal op (fuse (Lay.tabB x v (ldSize op) 0))).con ρ) ∧
+      (ldVal op (fuse (Lay.tabB x v (ldSize op) 0))).ok ρ := by
+  unfold Lay.tabAt at hr
+  cases ht : L.tab
+  · rw [ht] at hr; cases hr
+  rw [ht] at hr
+  have hp := peel_ok ρ a ha
+  generalize peel a = q at hr hp
+  obtain ⟨y, k⟩ := q
+  simp only [Bool.cond_true] at hr hp
+  cases hc : (Nat.ble (Nat.add (Nat.add off k) (Nat.add (ub y) (ldSize op))) L.hb && clr (t.keys []) (Nat.add off k) (Nat.add (Nat.add off k) (Nat.add (ub y) (ldSize op))))
+  · rw [hc] at hr; cases hr
+  rw [hc] at hr
+  simp only [Bool.cond_true] at hr
+  split at hr
+  · rename_i w hw
+    cases hr
+    simp only [Bool.and_eq_true] at hc
+    have h1 : off + k + (ub x + ldSize op) ≤ L.hb := Nat.le_of_ble_eq_true hc.1
+    have hu := ub_ok ρ x
+    obtain ⟨hB, hv⟩ := tabB_ok (x := x) P R h1 hc.2 hw (ldSize op) 0 (by omega)
+    have hfit : 0 + L.hb ≤ m.size := by have h := P.fit 0 (Nat.zero_le _); rw [← R.size] at h; exact h
+    exact load_bytes ha (p := off + k + ev ρ x + 0) (by omega) (by omega) hB hv ok trap
+  · cases hr
 
 theorem store_ok {L : Lay} {op : StoreOp} {t : Tr} {m : Mem} {x : SV} {l : List T} {a : T} {off sp o : Nat} (P : Place ρ L m0) (R : MRel ρ L m0 t m)
     (ha : ev ρ a < 2 ^ 32) (hx : x.ok ρ) (hl : stBytes op x = some l) (hr : resolve L a off l.length = some (sp, o))
@@ -397,7 +462,15 @@ theorem splain_ok (P : Place ρ C.L m0) {call : Nat → List SV → List SV → 
     have ha : ev ρ a < 2 ^ 32 := g1.hd
     simp only [splain, plainStep, cfg, con, List.map_cons, SV.con]
     cases hr : resolve C.L a off (ldSize op) with
-    | none => trivial
+    | none =>
+      simp only []
+      cases ht : C.L.tabAt t a off (ldSize op) with
+      | none => trivial
+      | some p =>
+        obtain ⟨x, v⟩ := p
+        obtain ⟨h1, h2⟩ := tab_ok P g4 ha ht (fun v => k (.ok ⟨v :: con ρ stk, con ρ loc, ⟨m, con ρ glo, w⟩⟩)) (k (.trap ⟨m, con ρ glo, w⟩))
+        refine Eq.mpr (congrArg (fun z => Sat ρ _ (Φ z)) h1) ?_
+        exact fin (.cons h2 g1.tl) g2 g3 g4
     | some p =>
       obtain ⟨sp, o⟩ := p
       obtain ⟨h1, h2⟩ := load_ok P g4 ha hr (fun v => k (.ok ⟨v :: con ρ stk, con ρ loc, ⟨m, con ρ glo, w⟩⟩)) (k (.trap ⟨m, con ρ glo, w⟩))

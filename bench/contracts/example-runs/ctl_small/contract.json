@@ -1,0 +1,1 @@
+{"id": "ctl_small", "params": [{"name": "x", "kind": "i32"}], "returns": "i32", "result": "the pull of the spring at the notch"}

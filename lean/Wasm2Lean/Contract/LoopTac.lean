@@ -2360,7 +2360,9 @@ def run (inp : Input) (g : MVarId) (ownM : Expr) (need : IO.Ref (Option (Option 
     withLocalDeclD `sub st fun sub => do
       let m ← mkFreshExprSyntheticOpaqueMVar (mkAppN t.getAppFn (t.getAppArgs.set! 4 own))
       let ranges ← core inp m.mvarId! sub need say
+      say "run done"
       let pf ← instantiateMVars m
+      say m!"proof of {← pf.numObjs} terms"
       if pf.hasExprMVar then throwError "open parts are left"
       let o := toExpr ranges
       -- the assumption is used for lists that are literals only, and there it is a computation
@@ -2372,6 +2374,7 @@ def run (inp : Input) (g : MVarId) (ownM : Expr) (need : IO.Ref (Option (Option 
       return (pf, ranges)
   unless ← isDefEq ownM (toExpr ranges) do throwError "written ranges"
   g.assign pf
+  say "ranges put in"
   return ranges
 
 end Wasm2Lean.Contract.Lp

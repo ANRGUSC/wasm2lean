@@ -270,11 +270,13 @@ def premises (m : Module) (A : Assume) : List (String × Bool) :=
     else [("the data segments are in memory as in the file; nothing can write to them", false)] else []) ++
   (if tableOpen m then [("the function table is as in the file, which the module or the host can change", true)] else [])
 
-/-- What keeps a theorem that assumes the data segments out of the class `start-data`; empty if nothing does.  The class has one premise, the same for every function and computed from the
-    module alone: every active data segment holds the bytes of the file.  A stack pointer is not a premise of the class but a condition on every
-    entry, as in an `unconditional` theorem (`restores`).  Nothing else may be assumed: no other global, and no table that can change.
-    `Ready.data` says nothing about a segment whose offset is not a constant, so a module with such a segment has no theorem in the class.  Neither
-    does the class say anything about memory that starts at zero: no segment names it. -/
+/-- What keeps a theorem that assumes the data segments out of the class `start-data`; empty if nothing does.
+
+    The class has one premise, the same for every function and computed from the module alone: every active data segment holds the bytes
+    of the file.  A stack pointer is not part of it but a condition on every entry, as in an `unconditional` theorem (`restores`).
+    Nothing else may be assumed: no other global, and no table that can change.  `Ready.data` says nothing about a segment whose offset
+    is not a constant, so a module with such a segment has no theorem in the class.  Nor does the premise say anything about memory
+    that starts at zero: no segment names it. -/
 def outside (m : Module) (A : Assume) : List String :=
   (A.glo.eraseDups.filter (!restores m ·)).map (s!"global {·} is not part of the fixed premise") ++
   (if tableOpen m then ["the function table is not part of the fixed premise"] else []) ++

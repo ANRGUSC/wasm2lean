@@ -33,6 +33,6 @@ for i in ids:
         if coh:
             s = re.sub(r'(plan: steps|loop: steps|split) .*', r'\1', s) if 'clock' not in s else s
             s = re.split(r'(?<=no proof with loops): ', s)[0] + (': ' + re.split(r'[:?`(]', s.split('no proof with loops: ')[1])[0][:60] if 'no proof with loops: ' in s else '') if 'clock' not in s else s
-            if re.search('lists differ|not excluded|leaf open|fast:', s): continue
+            if re.search('open|lists differ|not excluded|leaf open|fast:', s): continue
         lines.append('%.1f %s' % ((int(m[1]) - t0) / 1000, s[:400]))
     open(os.path.join(out, i + '.txt'), 'w').write('\n'.join(lines) + '\n')

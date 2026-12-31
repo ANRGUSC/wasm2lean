@@ -32,7 +32,7 @@ end {id}
 
 # id: scalars with their kinds, regions, pre, post, a witness
 RETURNS = {'Line': 'u32', 'Either': 'u32'}
-IN_SCANS = ('Line', 'Head', 'Apply', 'Title', 'Either')
+IN_SCANS = ('Overlay', 'Line', 'Head', 'Apply', 'Title', 'Either')
 CASES = {
     'Join': ([('na', 'u32'), ('nb', 'u32')], ['a', 'b', 'out'],
              'a.length == na.toNat && b.length == nb.toNat && out.length == na.toNat + nb.toNat && na.toNat ≤ 5000 && nb.toNat ≤ 5000',
@@ -54,6 +54,9 @@ CASES = {
               "p' == if mode == 0 then List.replicate n.toNat 0xA5 else p.map (· + 3)", '⟨[1, 1], [[5]]⟩'),
     'Title': ([('n', 'u32')], ['p'], 'p.length == n.toNat && 5 ≤ n.toNat && n.toNat ≤ 9000',
               "p' == [0x54, 0x6F, 0x74, 0x61, 0x6C] ++ List.replicate (n.toNat - 5) 0x2D", '⟨[5], [[0, 0, 0, 0, 0]]⟩'),
+    'Overlay': ([('n', 'u32'), ('k', 'u32')], ['p', 'q', 'out'],
+                'p.length == n.toNat && q.length == k.toNat && out.length == n.toNat && k.toNat ≤ n.toNat && n.toNat ≤ 3000',
+                "p' == p && q' == q && out' == q ++ p.drop k.toNat", '⟨[2, 1], [[5, 6], [7], [0, 0]]⟩'),
     'Either': ([], ['p'], 'p.idxOf 10 < p.length', "p' == p", '⟨[], [[10]]⟩'),
     'Over': ([('n', 'u32')], ['p'], 'p.length == n.toNat && n.toNat ≤ 9000', "p' == List.replicate n.toNat 9", '⟨[2], [[0, 0]]⟩'),
 }
@@ -108,6 +111,7 @@ class Loops(unittest.TestCase):
 
     def test_scan(self): self.proved('Line')
     def test_read_ahead(self): self.proved('Head')
+    def test_overlay(self): self.proved('Overlay', 3)
     def test_table_call(self): self.proved('Apply', 2)
     def test_constant_text(self): self.proved('Title', label='start-data')
 

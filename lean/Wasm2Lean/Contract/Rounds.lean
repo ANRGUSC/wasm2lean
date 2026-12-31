@@ -212,6 +212,26 @@ def roundFacts : MetaM (Array Expr) := do
     | _ => out := out.push e
   return out
 
+/-- the bytes of the words that were read from inputs; the words themselves are plain numbers here -/
+def digitFacts : MetaM (Option (Array Expr)) := do
+  let mut out := #[]
+  for n in ← names do
+    let mut e := n.v
+    let mut bs := #[]
+    while e.isAppOfArity ``HAdd.hAdd 6 do
+      let r := e.appArg!
+      unless r.isAppOfArity ``HMul.hMul 6 && r.appArg!.isAppOfArity ``BitVec.toNat 2 do break
+      bs := bs.push r.appArg!.appArg!
+      e := e.appFn!.appArg!
+    unless e.isAppOfArity ``BitVec.toNat 2 do continue
+    bs := (bs.push e.appArg!).reverse
+    let some l := (match bs.size with | 4 => some ``digits4 | 8 => some ``digits8 | _ => none) | continue
+    try
+      let h ← mkAppM l #[mkApp4 (mkConst ``Nm.val) n.x n.v n.B n.h]
+      out := out.push h
+    catch _ => pure ()
+  return if out.isEmpty then none else some out
+
 /-- a goal about one name with at most `lim` values once every other name is replaced by what it stands for: by computation -/
 def fewValues (g : MVarId) (lim : Nat := 4096) : MetaM Bool := do
   let mut g := g
@@ -275,7 +295,7 @@ def share (ns : Array Name1) (goal : Expr) (plain : FVarIdSet) (path : Bool := f
   let r ← tryCatchRuntimeEx (withLCtx {} {} do
       let m ← mkFreshExprSyntheticOpaqueMVar stmt
       let (_, g) ← m.mvarId!.intros
-      let ok ← g.withContext <| Core.withCurrHeartbeats <| withTheReader Core.Context ({ · with maxHeartbeats := 400000000 }) do
+      let ok ← g.withContext <| Core.withCurrHeartbeats <| withTheReader Core.Context ({ · with maxHeartbeats := 40000000 }) do
         let t ← instantiateMVars (← g.getType)
         if t.isAppOf ``Eq && (t.getArg! 0).isConstOf ``Nat then
           if let some h ← linear (← roundFacts) t then g.assign h; return true
@@ -285,7 +305,10 @@ def share (ns : Array Name1) (goal : Expr) (plain : FVarIdSet) (path : Bool := f
             let num (e : Expr) : Expr := match e.getAppFnArgs with
               | (``BitVec.ofNat, #[_, n]) => mkApp6 (mkConst ``HMod.hMod [0,0,0]) NatT NatT NatT (mkApp2 (mkConst ``instHMod [0]) NatT (mkConst ``Nat.instMod)) n (mkNatLit (2 ^ w))
               | _ => mkApp2 (mkConst ``BitVec.toNat) (mkNatLit w) e
-            if let some h ← linear (← roundFacts) (eqE (num a) (num b)) then
+            let mut h? : Option Expr := none
+            if let some ds ← digitFacts then h? ← linear ds (eqE (num a) (num b))
+            if h?.isNone then h? ← linear (← roundFacts) (eqE (num a) (num b))
+            if let some h := h? then
               let nat (e : Expr) := mkApp2 (mkConst ``BitVec.toNat) (mkNatLit w) e
               g.assign (mkApp4 (mkConst ``BitVec.eq_of_toNat_eq) (mkNatLit w) a b (← mkExpectedTypeHint h (eqE (nat a) (nat b))))
               return true

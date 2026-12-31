@@ -68,6 +68,8 @@ structure Job where
   unchecked : Bool := false
   /-- tables are read under conditions of the path (`Lay.grd`): their values and the bounds of the inputs go to the block rule first -/
   grd : Bool := false
+  /-- only the cases: no tables under conditions of the path -/
+  noGrd : Bool := false
   /-- how many cases the splits on the way to this goal make, about -/
   cases : Nat := 1
   /-- a proof for all lengths at once instead of the cases (`LoopTac`), with a number of seconds; `true`: found, and the rest is not needed.
@@ -2779,13 +2781,57 @@ partial def ends : Tree Out → Option (List String)
   | .done o => some [toString (repr o)]
 /-- The bytes of the data segments may choose the way, but every way that they choose ends in the same outcomes: whatever they are, the
     postcondition is the same question. -/
-partial def steersOnly (m : Module) : Tree Out → Bool
-  | .br q l r => (!onData m q || l matches .dead || r matches .dead || (match ends l, ends r with
+partial def steersOnlyP (on : T → Bool) : Tree Out → Bool
+  | .br q l r => (!on q || l matches .dead || r matches .dead || (match ends l, ends r with
       | some a, some b => a.all b.contains && b.all a.contains
-      | _, _ => false)) && steersOnly m l && steersOnly m r
+      | _, _ => false)) && steersOnlyP on l && steersOnlyP on r
   | .dead => true
-  | .bad _ t => !onData m t
-  | .done o => !(o.res.any fun | .i32 t | .i64 t | .f32 t | .f64 t => onData m t) && !o.regs.any (·.any (onData m))
+  | .bad _ t => !on t
+  | .done o => !(o.res.any fun | .i32 t | .i64 t | .f32 t | .f64 t => on t) && !o.regs.any (·.any on)
+def steersOnly (m : Module) (t : Tree Out) : Bool := steersOnlyP (onData m) t
+/-- does a term hold a value read from a constant table? -/
+partial def onTable : T → Bool
+  | .rd _ _ => true
+  | .c _ | .v _ _ => false
+  | .o32 _ a b | .o64 _ a b | .r32 _ a b | .r64 _ a b | .cat a b => onTable a || onTable b
+  | .u32 _ a | .u64 _ a | .sx _ _ a | .by8 _ a | .tr a => onTable a
+  | .ite q a b => onTable q || onTable a || onTable b
+
+/-- At most how many values of the input `i` lead to this value of `t`, as far as the bounds of `t` and its parts under the conditions `pc` say.
+    `none`: the input does not occur.  Only a choice between two ways of proof depends on it. -/
+partial def valuesAt (H : Hints) (pc : List (T × Bool)) (i : Nat) (t : T) : Option Nat :=
+  let r := bnd H pc t
+  let here := r.2 + 1 - r.1
+  let least (l : List T) : Option Nat := (l.filterMap (valuesAt H pc i)).foldl (fun a n => some (match a with | some a => min a n | none => n)) none
+  match t with
+  | .c _ => none
+  | .v _ j => if i == j then some here else none
+  -- different inputs give different results
+  | .tr a | .o32 .add a (.c _) | .o32 .sub a (.c _) | .o32 .xor a (.c _) => (valuesAt H pc i a).map (min here)
+  | .o32 _ a b | .o64 _ a b | .r32 _ a b | .r64 _ a b | .cat a b => least [a, b]
+  | .u32 _ a | .u64 _ a | .sx _ _ a | .by8 _ a | .rd a _ => valuesAt H pc i a
+  | .ite q a b => least [q, a, b]
+/-- the largest number of values of the input `i` with which the run comes to one of the table reads that have a condition (`Lay.tabG`) -/
+partial def valuesOfReads (H : Hints) (i : Nat) (t : Tree Out) (pc : List (T × Bool) := []) : Nat :=
+  match t with
+  | .br q l r =>
+    let pc' := (q, true) :: pc
+    let here := match q, r with
+      | .r32 .leU x _, .bad 12 _ => (valuesAt H pc' i x).getD 0
+      | _, _ => 0
+    max here (max (valuesOfReads H i l pc') (valuesOfReads H i r ((q, false) :: pc)))
+  | _ => 0
+/-- the numbers with which the code compares -/
+partial def condConsts (t : Tree Out) : List Nat := (go t).eraseDups
+where
+  one : T → List Nat
+    | .r32 _ a b | .r64 _ a b => (match a, b with | .c n, _ | _, .c n => [n] | _, _ => []) ++ one a ++ one b
+    | .o32 _ a b | .o64 _ a b => one a ++ one b
+    | .tr a | .u32 _ a | .u64 _ a => one a
+    | _ => []
+  go : Tree Out → List Nat
+    | .br q l r => one q ++ go l ++ go r
+    | _ => []
 /-- the first condition on data segments that changes how the run ends, for the log -/
 partial def blame (m : Module) : Tree Out → Option String
   | .br q l r =>
@@ -2991,10 +3037,35 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
             return ← zeroSplit J g (.fvar f) depth rem
   -- an input with too many values for cases, in the address of a constant table: is the index bounded by the path or by the entries of another table?
   if let w :: _ := ws then
-    if vals w > manyCases && bads.any (·.1 == 2) then
+    if !J.noGrd && vals w > manyCases && bads.any (·.1 == 2) then
       let L' := { L with tab := true, grd := true, rom := romOf J.m }
       let t' ← search L'
       if t'.bads.all fun (n, _) => n == 1 || n == 4 || n == 11 || n == 12 then
+        -- few values come to the tables, or the theorem may hold whatever is in them: the cases first
+        let few ← (do
+          for (x, j) in V.xs.zipIdx do
+            if let .fvar f := x then
+              if valuesOfReads { rng := rng } (svar j) t' > manyCases then
+                -- a bound that several hypotheses give together
+                let e := mkApp2 (mkConst ``BitVec.toNat) (mkNatLit 64) x
+                if (← byOmegaB (← mkAppM ``LE.le #[e, mkNatLit ((F.get (.sc f)).lo + manyCases)])).isNone then return false
+          return true)
+        let first ← if few || J.A.dat then pure few else if steersOnlyP onTable t' then pure true else do
+          let .scalar j := w | pure true
+          let b := match V.xs[j]! with | .fvar f => F.get (.sc f) | _ => {}
+          let cs := [b.lo, b.lo + 1] ++ (condConsts t').flatMap fun c => [c - 1, c, c + 1, c / 2]
+          let cs := (cs.filter fun c => b.lo ≤ c && (match b.hi with | some h => decide (c ≤ h) | none => true)).eraseDups
+          pure !(← oneNeeds J g V.xs[j]! (cs.take 16) depth rem)
+        if first then
+          J.log m!"tables: the cases first (few values: {few})"
+          let st ← saveState
+          let own ← J.own.get
+          try return ← solve { J with noGrd := true } g depth rem
+          catch e =>
+            if (← J.need.get).isSome || (← e.toMessageData.toString) == wholeMsg || (← IO.monoMsNow) > J.tmax then throw e
+            J.log m!"tables: no proof by cases: {e.toMessageData}"
+            st.restore
+            J.own.set own
         unless J.A.dat do
           J.need.set (some none)
           throwError "needs a start value: the data segments, for a table"
@@ -3003,6 +3074,7 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
         try return ← finish { J with grd := true } g L' t'
         catch e =>
           J.log m!"tables: {e.toMessageData}"
+          if first then throw e
           st.restore
   match ws with
   | [] =>
@@ -3059,6 +3131,25 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
         if let some j := (cs.toArray.qsort fun a b => hi a < hi b)[0]? then
           return ← splitVar J g V.xs[j]! 64 F depth rem (.scalar j)
         throwError "region {k} is too short: {repr bads}, {lens}, ranges {rng}, fixed {fix}"
+
+/-- Is there a case `x = v` among these that cannot be proved without the start values of the data segments?  Then the proof by cases for any
+    data fails as well, and there is no need to try all of it.  Each case is tried as `casesDown` would; the proofs are not kept. -/
+partial def oneNeeds (J : Job) (g : MVarId) (x : Expr) (vs : List Nat) (depth : Nat) (rem : List Want) : MetaM Bool := g.withContext do
+  let J := { J with noGrd := true, whole := fun _ => return false, tried := none, tmax := min J.tmax ((← IO.monoMsNow) + 10000) }
+  for v in vs do
+    if (← IO.monoMsNow) > J.tmax then return false
+    let st ← saveState
+    let own ← J.own.get
+    let e := mkApp2 (mkConst ``BitVec.toNat) (mkNatLit 64) x
+    let m ← mkFreshExprSyntheticOpaqueMVar (mkForall `hv .default (mkApp3 (mkConst ``Eq [1]) (mkConst ``Nat) e (mkNatLit v)) (← instantiateMVars (← g.getType)))
+    let (f, g') ← m.mvarId!.intro `hv
+    try fixScalar J g' x f depth rem catch _ => pure ()
+    st.restore
+    J.own.set own
+    if (← J.need.get).isSome then
+      J.log m!"the case {v} needs the data segments"
+      return true
+  return false
 
 /-- the scalar `x` has the value that `f` says -/
 partial def fixScalar (J : Job) (g : MVarId) (x : Expr) (f : FVarId) (depth : Nat) (rem : List Want) : MetaM Unit := g.withContext do

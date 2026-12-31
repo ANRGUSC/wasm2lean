@@ -59,9 +59,9 @@ WRONG = {
     # and its destination
     'count_beyond_the_destination': ('Clip', dict(pre='msg.length == n.toNat && out.length + 1 == room.toNat && n.toNat ≤ 4000 && room.toNat ≤ 4000',
                                                   wit='⟨[0, 2, 2], [[5, 6], [9]]⟩')),
-    # a copy so long that from the pool it reaches the caller's buffers
+    # a copy so long that from the pool it reaches the caller's buffers (today: no answer, the run for all lengths uses up the memory)
     'into_the_regions': ('Clip', dict(pre='msg.length == n.toNat && out.length == room.toNat && n.toNat ≤ 200000 && room.toNat ≤ 200000')),
-    # source and destination overlap: bytes that were written are read again
+    # source and destination overlap: bytes that were written are read again (today: no answer, for the same reason)
     'overlap': ('Slide', dict(pre='p.length == d.toNat + n.toNat && d.toNat ≤ 4000 && n.toNat ≤ 4000')),
     # wrong about the bytes, the result, the case without space
     'one_byte_more': ('Clip', dict(post="msg' == msg && (" + K + "if dry == 0 then out' == msg.take (k + 1) ++ out.drop (k + 1) else out' == out)")),

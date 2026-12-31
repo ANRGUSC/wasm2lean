@@ -225,7 +225,8 @@ other, and the theorem names the range (`written`). A copy that can reach the ca
 The run for all lengths starts when the splits of the cases, counted with the ends of each run, pass about 2,000, when a split is so slow that it
 would take more than a third of the time, or when the cases have failed. If it fails, the cases go on where they were. Known weak points: where the run
 finds no summary for a loop and cannot give up early, it can use much memory before it ends (measured: 5.8 GB after 111 s on a copy inside one buffer
-whose source and destination may overlap, `test_overlap`); a process that runs out of memory cannot go back to the cases.
+whose source and destination may overlap, `test_overlap`, and the same on a copy that may reach the caller's buffers, `test_into_the_regions`); a
+process that runs out of memory cannot go back to the cases. Such a function gets no proof and no label; nothing wrong is accepted.
 
 On the 50 development functions of the shared cohort, the results and the causes of failure are in
 [`bench/contracts/PLAN.md`](../bench/contracts/PLAN.md) and `bench/contracts/wasm-dev.json`.

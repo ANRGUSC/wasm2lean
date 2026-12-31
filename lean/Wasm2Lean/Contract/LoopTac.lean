@@ -32,6 +32,7 @@ theorem rdB_cons {f : Nat → Nat} {a a' n x y v : Nat} (ha : a + 1 = a') (h1 : 
     rdB f a (n+1) = v := by subst ha; show f a + 256 * rdB f (a+1) n = v; rw [h1, h2, hv]
 theorem at_reg {f g : Nat → Nat} {p n b d v : Nat} (h : ∀ i, i < n → f (p + i) = g i) (hb : b = p + d) (hd : d < n) (hv : g d = v) : f b = v := by
   rw [hb, h d hd, hv]
+theorem ne_of_iff {p q : Prop} (h : p ↔ q) (hp : ¬ p) : ¬ q := fun hq => hp (h.mpr hq)
 theorem goal_eq {Q : Rs → Prop} {r r' : Rs} (h : r = r') (hQ : Q r') : Q r := h ▸ hQ
 theorem st_ok {s l g s' l' g' : List AV} {m m' : Nat → Nat} (h1 : s = s') (h2 : l = l') (h3 : g = g') (h4 : m = m') :
     (⟨s, l, g, m⟩ : St) = ⟨s', l', g', m'⟩ := by rw [h1, h2, h3, h4]
@@ -69,6 +70,11 @@ theorem getD_cons (x : BitVec 8) (l : Bs) (i : Nat) : (x :: l).getD i 0 = if i =
   cases i with
   | zero => rfl
   | succ i => simp
+theorem getD_map (l : Bs) (h : BitVec 8 → BitVec 8) (i : Nat) : (l.map h).getD i 0 = if i < l.length then h (l.getD i 0) else 0 := by
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_map]
+  by_cases c : i < l.length
+  · rw [if_pos c, List.getElem?_eq_getElem c]; rfl
+  · rw [if_neg c, List.getElem?_eq_none (by omega)]; rfl
 theorem getD_out {l : Bs} {i : Nat} (h : l.length ≤ i) : l.getD i 0 = 0 := by
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none h]; rfl
 /-- a region of known length afterwards, byte by byte -/
@@ -207,6 +213,8 @@ structure Cx where
   steps : IO.Ref Nat
   rounds : IO.Ref Nat
   need : IO.Ref (Option Nat)
+  /-- the globals at the start -/
+  glo0 : Array Expr
   /-- `G i` is the unknown start value of global `i` -/
   gfun : Expr
   say : MessageData → MetaM Unit
@@ -504,9 +512,11 @@ partial def readW (f a : Expr) (n : Nat) : L Rd := do
   match n with
   | 0 => return .val (natE 0) (← mkExpectedTypeHint (← mkEqRefl (natE 0)) (eqE (mkApp3 (mkConst ``rdB) f a (natE 0)) (natE 0)))
   | n+1 =>
-    let .val x h1 ← readAt f a | match ← readAt f a with | r => return r
+    let r1 ← readAt f a
+    let .val x h1 := r1 | return r1
     let a' := cn (addE a (natE 1))
-    let .val y h2 ← readW f a' n | match ← readW f a' n with | r => return r
+    let r2 ← readW f a' n
+    let .val y h2 := r2 | return r2
     let s := addE x (mkNatMul (natE 256) y)
     let mut v := cn s
     -- the bytes of one number, put together
@@ -627,8 +637,7 @@ partial def memEq (m m' : Expr) : L Expr := do
     let hb ← must (eqE b b') "place"
     let hn ← must (eqE n n') "length"
     let hf ← memEq f f'
-    let j := mkApp2 (mkConst ``LT.lt [0]) NatT (mkConst ``instLTNat)
-    let hg ← withLocalDeclD `j NatT fun x => withLocalDeclD `hj (mkApp2 j x n) fun h => do
+    let hg ← withLocalDeclD `j NatT fun x => withLocalDeclD `hj (ltE x n) fun h => do
       let u := (Expr.app g x).headBeta
       let v := (Expr.app g' x).headBeta
       let p ← if ← isDefEq u v then mkEqRefl u else must (eqE u v) "stored value"
@@ -778,6 +787,8 @@ partial def go (g : MVarId) : L Unit := g.withContext do
 partial def goQ (g : MVarId) : L Unit := g.withContext do
   let c ← read
   let t := (← instantiateMVars (← g.getType)).consumeMData
+  if t.isConstOf ``True then g.assign (mkConst ``True.intro); return
+  unless t.isApp do throwError "goal {t}"
   let r := t.appArg!
   let Q := t.appFn!
   if Q.isLambda then
@@ -966,9 +977,15 @@ partial def cases (g : MVarId) (p : Expr) (k : MVarId → L Unit) : L Unit := g.
 /-- the two ways on a condition: `h1 : q % 2^32 ≠ 0 → …`, `h2 : q % 2^32 = 0 → …`.  One of them may be impossible. -/
 partial def ways (g1 g2 : MVarId) (q : Expr) (k : MVarId → L Unit) : L Unit := do
   let q := q.consumeMData
+  let q0 := eqE (modE q M32) (natE 0)
   let P? : Option (Expr × Expr) := match q.getAppFnArgs with
     | (``ite, #[_, P, d, a, b]) => if lit? a == some 1 && lit? b == some 0 then some (P, d) else none
     | _ => none
+  -- for a plain number: `(P, proof of (q % 2^32 = 0) ↔ P)`
+  let N? : Option (Expr × Expr) ← g1.withContext do
+    if P?.isSome then return none
+    let P := eqE (cn q) (natE 0)
+    return (← may (mkApp2 (mkConst ``Iff) q0 P)).map fun h => (P, h)
   let one (g : MVarId) (yes : Bool) : L Unit := do
     let (f, g) ← g.intro1P
     g.withContext do
@@ -979,9 +996,12 @@ partial def ways (g1 g2 : MVarId) (q : Expr) (k : MVarId → L Unit) : L Unit :=
           let l := if yes then mkApp (mkConst ``Ne [1]) NatT else mkApp (mkConst ``Eq [1]) NatT
           let r := if yes then P else mkApp (mkConst ``Not) P
           (r, mkApp4 (mkConst ``Iff.mp) (mkApp2 l (modE q M32) (natE 0)) r iff h)
-        | none => (if yes then mkApp (mkConst ``Not) (eqE (modE q M32) (natE 0)) else eqE (modE q M32) (natE 0), h)
+        | none => match N? with
+          | some (P, iff) =>
+            if yes then (mkApp (mkConst ``Not) P, mkApp4 (mkConst ``ne_of_iff) q0 P iff h) else (P, mkApp4 (mkConst ``Iff.mp) q0 P iff h)
+          | none => (if yes then mkApp (mkConst ``Not) q0 else q0, h)
       let g ← addFact g p pf
-      let g ← if P?.isSome then g.tryClear f else pure g
+      let g ← g.tryClear f
       g.withContext do
         unless (← read).loose do
           if let some h ← byOmega (mkConst ``False) then
@@ -1509,7 +1529,7 @@ structure Out where
   addr : Expr
   deriving Inhabited
 
-def listLemmas : Array Name := #[``getD_app, ``getD_rep, ``getD_take, ``getD_drop, ``getD_cons]
+def listLemmas : Array Name := #[``getD_map, ``getD_app, ``getD_rep, ``getD_take, ``getD_drop, ``getD_cons]
 
 /-- equal lists, byte by byte -/
 partial def listGoal (g : MVarId) (outs : Array Out) : L Unit := g.withContext do
@@ -1532,7 +1552,7 @@ partial def listGoal (g : MVarId) (outs : Array Out) : L Unit := g.withContext d
     -- the right side by conditions on the index
     let mut st : SimpTheorems := {}
     for n in listLemmas do st ← st.addConst n
-    for n in [``List.length_append, ``List.length_replicate, ``List.length_take, ``List.length_drop, ``List.length_cons, ``List.length_nil, ``getD_out] do
+    for n in [``List.length_map, ``List.length_append, ``List.length_replicate, ``List.length_take, ``List.length_drop, ``List.length_cons, ``List.length_nil, ``getD_out] do
       if n != ``getD_out then st ← st.addConst n
     let sc ← Simp.mkContext (config := { failIfUnchanged := false }) (simpTheorems := #[st]) (congrTheorems := ← getSimpCongrTheorems)
     let (res, _) ← simp r sc #[← Simp.getSimprocs]
@@ -1607,7 +1627,8 @@ partial def finish (inp : Input) (rs P : Expr) (c : Cx) (g : MVarId) : MetaM Uni
   let (``And, #[a2, a3]) := r1.getAppFnArgs | throwError "return"
   let act : L Unit := do
     ownRanges S.mem
-    let h1 ← mkExpectedTypeHint (← listEq S.glo (← (← listElems g0).mapM cleanV)) a1
+    let _ := g0
+    let h1 ← mkExpectedTypeHint (← listEq S.glo c.glo0) a1
     let a2' : Expr ← withLocalDeclD `a NatT fun a => do
       let .forallE _ _ b _ := a2 | throwError "return"
       let b := b.instantiate1 a
@@ -1630,7 +1651,7 @@ partial def finish (inp : Input) (rs P : Expr) (c : Cx) (g : MVarId) : MetaM Uni
     let (``And, #[b1, _]) := (Expr.app bd r).headBeta.getAppFnArgs | throwError "return"
     let hret ← mkExpectedTypeHint (← mkEqRefl (← mkAppM ``Option.some #[r])) b1
     let bs := mkConst ``Bs
-    let P0 (ls : Array Expr) : Expr := mkApp3 (mkConst ``Eq [1]) (mkConst ``Bool) (mkAppN post #[xs, rs, r, mkL bs ls]) (mkConst ``Bool.true)
+    let P0 (ls : Array Expr) : Expr := mkApp3 (mkConst ``Eq [1]) (mkConst ``Bool) (mkAppN post #[xs, rs, r, mkL bs ls]).headBeta (mkConst ``Bool.true)
     let raw := c.regs.map fun r => mkApp3 (mkConst ``outL) S.mem r.addr r.len
     let m3 ← mkFreshExprSyntheticOpaqueMVar (P0 raw)
     let b2 := P0 raw
@@ -1800,7 +1821,7 @@ def run (inp : Input) (g : MVarId) (ownM : Expr) (need : IO.Ref (Option Nat)) (s
       let own ← IO.mkRef #[]
       let later ← IO.mkRef #[]
       let cx : Cx := { M := inp.M, hb := inp.hb, regs := rgs, f0 := f0, sz := sz, tmax := inp.tmax, own := own, later := later, fin := fun _ => pure (),
-        used := ← IO.mkRef 0, trials := ← IO.mkRef 0, steps := ← IO.mkRef 0, rounds := ← IO.mkRef 0, need := need, gfun := G, say := say }
+        used := ← IO.mkRef 0, trials := ← IO.mkRef 0, steps := ← IO.mkRef 0, rounds := ← IO.mkRef 0, need := need, gfun := G, glo0 := glo.toArray, say := say }
       let cx := { cx with fin := finish inp rs P cx }
       (go g).run cx
       let ranges := merge (← own.get)

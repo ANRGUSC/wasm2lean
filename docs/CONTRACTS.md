@@ -278,8 +278,11 @@ What such a run can pass on its way, besides loops ([`blocks.c`](../bench/contra
 The theorem is about the module, not about C: a copy that runs past a static buffer into unused memory of the module's own part is a store like any
 other, and the theorem names the range (`written`). A copy that can reach the caller's buffers, or read behind its source, is not proved.
 
-Known weak points: where the run finds no summary for a loop and cannot give up early, it can use much memory before it ends (measured: 5.8 GB after 111 s on a copy inside one buffer
-whose source and destination may overlap, `test_overlap`); a process that runs out of memory cannot go back to the cases.
+The run for all lengths starts when the splits of the cases, counted with the ends of each run, pass about 2,000, when a split is so slow that it
+would take more than a third of the time, or when the cases have failed. If it fails, the cases go on where they were. Known weak points: where the run
+finds no summary for a loop and cannot give up early, it can use much memory before it ends (measured: 5.8 GB after 111 s on a copy inside one buffer
+whose source and destination may overlap, `test_overlap`, and the same on a copy that may reach the caller's buffers, `test_into_the_regions`); a
+process that runs out of memory cannot go back to the cases. Such a function gets no proof and no label; nothing wrong is accepted.
 
 ### Loops that end when a test succeeds
 Some loops repeat a step until a test on the state succeeds, and only the precondition says that this happens within so many rounds. The proof by cases follows them round by round, but

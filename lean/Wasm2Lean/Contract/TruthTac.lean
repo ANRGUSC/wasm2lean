@@ -1538,8 +1538,9 @@ where
         for at_ in st.atoms do facts := facts.push at_.h
       for h in cx.hyps do
         if let some (_, _, _, prf) ← wordFact h then facts := facts.push prf
-        else if let (``LE.le, #[ty, _, _, _]) | (``LT.lt, #[ty, _, _, _]) := (← instantiateMVars (← inferType h)).getAppFnArgs then
-          if ty.isConstOf ``Nat then facts := facts.push h
+        else match (← instantiateMVars (← inferType h)).getAppFnArgs with
+          | (``LE.le, #[ty, _, _, _]) | (``LT.lt, #[ty, _, _, _]) => if ty.isConstOf ``Nat then facts := facts.push h
+          | _ => pure ()
       if let some h ← omegaFacts facts (mkNot p) then return some (false, h)
       if let some h ← omegaFacts facts p then return some (true, h)
       return none

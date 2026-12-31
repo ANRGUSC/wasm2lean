@@ -1059,7 +1059,8 @@ def alone (g : MVarId) (act : L Unit) : L Unit := do
     -- the innermost ones: neither assigned nor waiting for another
     for m in (← getMVarsNoDelayed pf) do
       (← read).say m!"open: {(← m.getDecl).kind matches .syntheticOpaque} {(← m.getDecl).userName}"
-      (← read).say m!"open type: {← ppExpr (← instantiateMVars (← m.getType))}"
+      (← read).say m!"open type: {((toString (← ppExpr (← instantiateMVars (← m.getType)))).replace "\n" " ")}"
+      (← read).say m!"open in: {((toString (← ppExpr pf)).replace "\n" " ").take 6000}"
     let _ := m
     throwError "open part"
   let mctx ← getMCtx
@@ -2056,7 +2057,7 @@ partial def byteGoal (g : MVarId) (mem x rhs : Expr) : L Unit := g.withContext d
               return ← mkEqTrans h9 (← mkExpectedTypeHint (← mkCongrArg f hi) (← mkEq e r))
           | _, _ => pure ()
         let _ := ()
-        let m ← mkFreshExprSyntheticOpaqueMVar (← mkEq l r)
+        let m ← mkFreshExprSyntheticOpaqueMVar (← mkEq l r) `byTactic
         if ← byTac m.mvarId! (← `(tactic| first | with_reducible rfl | bv_omega | (simp; done) | (simp_all; done) | (simp_all; bv_omega) | (apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_and, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, msk1, msk2, msk3, msk4, msk5, msk6, msk7]; done) | (apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_and, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, msk1, msk2, msk3, msk4, msk5, msk6, msk7]; omega))) then return ← instantiateMVars m
         throwError "a byte of the result: {l} = {r}")
       g.assign (← mkEqTrans h1 (← mkEqTrans h2 (← mkEqSymm pf)))
@@ -2147,7 +2148,7 @@ partial def listGoal (g : MVarId) (outs : Array Out) : L Unit := g.withContext d
       let len := (← instantiateMVars (← inferType o.get)).bindingBody!.bindingDomain!.getAppArgs[3]!
       let hi ← must (ltE i len) "index"
       let x := addE o.addr i
-      let m ← mkFreshExprSyntheticOpaqueMVar (← mkEq (bvE (.app o.mem x)) r)
+      let m ← mkFreshExprSyntheticOpaqueMVar (← mkEq (bvE (.app o.mem x)) r) `ofPart
       g.assign (← mkEqTrans (mkApp2 o.get i hi) m)
       byteGoal m.mvarId! o.mem x r
 

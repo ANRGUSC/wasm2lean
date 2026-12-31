@@ -106,4 +106,20 @@ G = H + lst('L', a) + GT % 2 + val('if 0 ≤ h ∧ h < 20000 then at_ h.toNat el
 case('c_kiln', 'true', B, G, 'let c := val (height x)\n    o.ret.toNat == 7 * c && out == [BitVec.ofNat 8 (3 * c), BitVec.ofNat 8 (200 - c)]', 'i32', 2)
 case('w_kiln', 'FALSE', B, G, 'let c := val (height x)\n    o.ret.toNat == 7 * c && out == [BitVec.ofNat 8 (3 * c), BitVec.ofNat 8 (if c = 13 then 0 else 200 - c)]', 'i32', 2)
 case('w_kilnu', 'FALSE', B, G.replace('5\n', '5\n').replace('(x.setWidth 32).toInt', '((x.setWidth 32).toNat : Int)').replace('else 5', 'else if h < 2147483648 then 5 else 6'), 'let c := val (height x)\n    o.ret.toNat == 7 * c && out == [BitVec.ofNat 8 (3 * c), BitVec.ofNat 8 (200 - c)]', 'i32', 2)
+
+# --- the same refused shapes over 20 bits of input
+def big(t):
+    pg, ix = {}, []
+    for p in range(0, len(t), 256): ix.append(pg.setdefault(tuple(t[p:p + 256]), len(pg)))
+    return 'static const uint16_t S[%d] = {%s};\n' % (len(ix), ','.join(map(str, ix))) + c_tab([v for q in pg for v in q]) + 'uint32_t FN(uint32_t x) { return x < %du ? T[S[x >> 8] * 256u + (x & 255u)] : 21u; }\n' % len(t)
+N = 1 << 20
+a = runs(300, 40, N, V); case('c_big', 'true', big(table(a, 6, N, lambda x: x + 37)), lst('L', a) + GT % 6, u(N, 21, 'x.toNat + 37'))
+b = list(a)
+for i in (40, 141, 233): b[i], b[i + 1] = b[i + 1], b[i]
+def fast(rs, d, n):
+    t = [d] * n
+    for p, v in rs: t[p:] = [v] * (n - p)
+    return t
+case('c_bigj', 'true', big(fast(b, 6, N)), lst('L', b) + GT % 6, u(N, 21))
+case('c_bigp', 'true', big(fast(a, 6, N)), lst('L', a) + GT % 6, u(N, 21))
 json.dump(CASES, open(OUT + '/cases.json', 'w'), indent=0)

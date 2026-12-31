@@ -396,9 +396,13 @@ where om' (p : Expr) : L (Option Expr) := do
       continue
     all := all.push d.toExpr
     if t.hasAnyFVar vars.contains || t.isConstOf ``False then near := near.push d.toExpr
+  let t0 ← IO.monoMsNow
+  (← read).say m!"om {near.size} of {all.size} {p}"
   let r ← timed "omega near" (omWith near p)
   if r.isSome || near.size == all.size then return r
+  (← read).say m!"om all"
   let r ← timed "omega all" (omWith all p)
+  if (← IO.monoMsNow) - t0 > 500 then (← read).say m!"om took {(← IO.monoMsNow) - t0}"
   if r.isNone then clock.modify fun m => m.insert "omega no" ((m.getD "omega no" (0, 0)).1 + 1, 0)
   return r
 

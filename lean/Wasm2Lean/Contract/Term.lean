@@ -48,8 +48,8 @@ inductive T
   /-- low byte and the rest -/
   | cat (a r : T)
   | ite (c a b : T)
-  /-- the initial byte of memory at private address `a + off` -/
-  | rd (a : T) (off : Nat)
+  /-- byte `a` of the constant `tbl` (a table of bytes, lowest first) -/
+  | rd (a : T) (tbl : Nat)
   deriving Repr, Inhabited
 
 /-- the variable that stands for the initial byte at offset `off` of space `sp`
@@ -76,7 +76,7 @@ def ev (ρ : Nat → Nat) : T → Nat
   | tr a => ev ρ a % 2 ^ 32
   | cat a r => ev ρ a % 256 + 256 * ev ρ r
   | ite q a b => if ev ρ q = 0 then ev ρ b else ev ρ a
-  | rd a off => ρ (bvar 0 (ev ρ a + off)) % 256
+  | rd a tbl => Nat.shiftRight tbl (8 * ev ρ a) % 256
 
 /-- structural equality -/
 def same : T → T → Bool

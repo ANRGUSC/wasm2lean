@@ -13,6 +13,7 @@ EX = os.path.join(ROOT, 'bench', 'contracts', 'example')
 KIT = os.path.join(EX, 'CC2Lean.lean')
 WASM = os.path.join(EX, 'clamp.wasm')
 EXL = os.path.join(ROOT, 'bench', 'contracts', 'example-loop')      # three loops of 256 rounds: a run of 12,583 instructions
+EXT = os.path.join(ROOT, 'bench', 'contracts', 'example-table')      # a table of 256 bytes at the index of the input
 STD = {'propext', 'Classical.choice', 'Quot.sound'}
 # the example contract, wrong: it counts the bytes equal to the limit too
 WRONG = ('o.ret.toNat == b.countP (fun x => t < x)', 'o.ret.toNat == b.countP (fun x => t ≤ x)')
@@ -241,14 +242,14 @@ class ContractProver(unittest.TestCase):
     def prove(self, wasm=WASM, cdir=EX):
         return contract.prove(wasm, cdir, KIT, os.path.join(self.tmp, 'out'), 120)
 
-    def label(self, module, result, before='', after=''):
+    def label(self, module, result, before='', after='', kind='u32', pre='true', witness=9):
         """the row of `result = ...` for the function `cc2lean_T` with one parameter `a`"""
         d = os.path.join(self.tmp, 'c')
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, 'contract.json'), 'w') as f:
-            json.dump({'id': 'T', 'params': [{'name': 'a', 'kind': 'u32'}], 'returns': 'u32'}, f)
+            json.dump({'id': 'T', 'params': [{'name': 'a', 'kind': kind}], 'returns': 'u32'}, f)
         with open(os.path.join(d, 'Contract.lean'), 'w') as f:
-            f.write(RESULT % (before, result, after))
+            f.write((RESULT % (before, result, after)).replace('| [_], [] => true', '| [a], [] => ' + pre).replace('⟨⟨[9]', '⟨⟨[%d]' % witness))
         w = os.path.join(self.tmp, 't.wasm')
         with open(w, 'wb') as f:
             f.write(module)
@@ -262,6 +263,20 @@ class ContractProver(unittest.TestCase):
         r = self.label(m, '5')
         self.assertEqual(r['label'], 'conditional', r)
         self.assertIn('data segments', ' '.join(r['premises']))
+
+    def test_data_that_only_steers(self):
+        # for (n = 0; text[n]; n++);  return a;   the byte after `text` is set to zero first: the loop ends whatever the text is
+        text = b'abc'
+        pre = const(0) + const(0) + b'\x3a\x00' + leb(1027)
+        loop = b'\x02\x40\x03\x40' + GET(1) + b'\x2d\x00' + leb(1024) + b'\x45\x0d\x01' + GET(1) + const(1) + ADD + SET(1) + b'\x0c\x00\x0b\x0b'
+        r = self.label(wasm([('cc2lean_T', 1, 1, 1, pre + loop + GET(0))], data=[(1024, text)]), 'a.toNat')
+        self.assertEqual((r['label'], r['premises']), ('unconditional', []), r)
+        # control: the length of the text depends on the text
+        r = self.label(wasm([('cc2lean_T', 1, 1, 1, pre + loop + GET(1))], data=[(1024, text)]), '3')
+        self.assertEqual(r['label'], 'conditional', r)
+        # control: without the zero nothing ends the loop but the text
+        r = self.label(wasm([('cc2lean_T', 1, 1, 1, loop + GET(0))], data=[(1024, text + b'\0')]), 'a.toNat')
+        self.assertEqual(r['label'], 'conditional', r)
 
     def test_static_mode(self):
         # return mode;   and an exported set_mode
@@ -311,6 +326,48 @@ class ContractProver(unittest.TestCase):
     def test_missing_export(self):
         r = self.label(wasm([('main', 1, 1, 0, GET(0))]), 'a.toNat')
         self.assertEqual(r['label'], 'unsupported', r)
+
+    # a constant table at an unknown index
+
+    def test_table(self):
+        w = os.path.join(EXT, 'side.wasm')
+        r = self.prove(w, EXT)
+        # the table is in a data segment, which the host can write to
+        self.assertEqual(r['label'], 'conditional', r)
+        self.assertEqual(len(r['premises']), 1)
+        self.assertIn('data segments', r['premises'][0])
+        # control: one entry too large, that of 80 (8 x 8 = 64 fits, 9 x 9 = 81 does not)
+        data = bytearray(open(w, 'rb').read())
+        k = bytes(data).index(bytes([0, 1, 1, 1, 2, 2, 2, 2, 2, 3]))
+        self.assertEqual(data[k + 80], 8)
+        data[k + 80] = 9
+        p = os.path.join(self.tmp, 'bad.wasm')
+        with open(p, 'wb') as f:
+            f.write(data)
+        self.assertEqual(self.prove(p, EXT)['label'], 'inconclusive')
+
+    def test_table_of_counts(self):
+        # return count[a];   the number of bits of a byte, which is not linear over exclusive or
+        count = bytes(bin(i).count('1') for i in range(256))
+        bits = ' + '.join('a.toNat / %d %% 2' % 2 ** k for k in range(8))
+        m = wasm([('cc2lean_T', 1, 1, 0, GET(0) + b'\x2d\x00' + leb(1024))], data=[(1024, count)])
+        self.assertEqual(self.label(m, bits, kind='u8')['label'], 'conditional')
+        # a table that the function has written to before the read is not taken for constant
+        m = wasm([('cc2lean_T', 1, 1, 0, const(0) + const(9) + b'\x3a\x00' + leb(1028) + GET(0) + b'\x2d\x00' + leb(1024))], data=[(1024, count)])
+        self.assertEqual(self.label(m, bits, kind='u8')['label'], 'inconclusive')
+
+    # splits
+
+    def test_wait_loop(self):
+        # do n++; while (n != a);   64 exits
+        m = wasm([('cc2lean_T', 1, 1, 1, b'\x03\x40' + GET(1) + const(1) + ADD + TEE(1) + GET(0) + b'\x47\x0d\x00\x0b' + GET(1))])
+        self.assertEqual(self.label(m, 'a.toNat', kind='u8', pre='(a != 0 && a.toNat ≤ 64)').get('label'), 'unconditional')
+
+    def test_pinned_scalar(self):
+        # mem[a - 38976] = 90; return mem[1024];   an address that only the two bounds of `a` together fix
+        m = wasm([('cc2lean_T', 1, 1, 0, GET(0) + const(38976) + SUB + const(90) + b'\x3a\x00\x00' + const(0) + b'\x2d\x00' + leb(1024))])
+        r = self.label(m, '90', pre='(40000 ≤ a.toNat && a.toNat ≤ 40000)', witness=40000)
+        self.assertEqual((r['label'], r['written']), ('unconditional', [[1024, 1028]]), r)
 
     # a contract file that changes what the proof file means
 

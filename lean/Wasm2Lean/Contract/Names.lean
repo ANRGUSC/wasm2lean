@@ -29,6 +29,8 @@ theorem mod_twice {r u M : Nat} (e : r = u % M) : r = u % M % M := by rw [Nat.mo
 theorem ub_mod {u M B : Nat} (h : M = B + 1) : u % M ≤ B := by subst h; exact Nat.le_of_lt_succ (Nat.mod_lt _ (Nat.succ_pos _))
 theorem ub_add {a b A B S : Nat} (ha : a ≤ A) (hb : b ≤ B) (h : A + B = S) : a + b ≤ S := h ▸ Nat.add_le_add ha hb
 theorem ub_mul {a b A B S : Nat} (ha : a ≤ A) (hb : b ≤ B) (h : A * B = S) : a * b ≤ S := h ▸ Nat.mul_le_mul ha hb
+theorem ub_lt {a b : Nat} (h : a < b) : a ≤ b - 1 := Nat.le_sub_one_of_lt h
+theorem ub_not_le {a b : Nat} (h : ¬ b ≤ a) : a ≤ b - 1 := ub_lt (Nat.lt_of_not_le h)
 theorem ub_div {a p A S : Nat} (ha : a ≤ A) (h : A / p = S) : a / p ≤ S := h ▸ Nat.div_le_div_right ha
 theorem ub_and {a b A : Nat} (ha : a ≤ A) : a &&& b ≤ A := Nat.le_trans Nat.and_le_left ha
 theorem ub_and' {a b B : Nat} (hb : b ≤ B) : a &&& b ≤ B := Nat.le_trans Nat.and_le_right hb

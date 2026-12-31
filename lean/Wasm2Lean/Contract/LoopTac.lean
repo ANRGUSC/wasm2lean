@@ -1175,11 +1175,34 @@ def firstFact (p h : Expr) : MetaM (Option (Expr × Expr)) := do
 partial def boundOf? (e : Expr) : L (Option (Nat × Expr)) := do
   if let some n := lit? e then return some (n, mkApp (mkConst ``Nat.le_refl) e)
   if e.isFVar then
+    let mut best : Option (Nat × Expr) := none
     for d in ← getLCtx do
       if d.isImplementationDetail then continue
-      if let some n := Rounds.ofFact? (← instantiateMVars d.type) d.toExpr then
-        if n.x == e then return (lit? n.B).map fun b => (b, mkApp4 (mkConst ``Nm.ub) n.x n.v n.B n.h)
-    return none
+      let t ← instantiateMVars d.type
+      -- the bound of the name, or a smaller one from a condition of the path
+      let new : Option (Nat × Expr) := (do
+        if let some n := Rounds.ofFact? t d.toExpr then
+          guard (n.x == e)
+          return (← lit? n.B, mkApp4 (mkConst ``Nm.ub) n.x n.v n.B n.h)
+        let (no, u) := match t.getAppFnArgs with | (``Not, #[u]) => (true, u) | _ => (false, t)
+        let (f, a) := u.getAppFnArgs
+        guard (a.size == 4 && (f == ``LT.lt || f == ``LE.le))
+        let (x, y) := (a[2]!, a[3]!)
+        if no then
+          guard (y == e)
+          let k ← lit? x
+          if f == ``LT.lt then return (k, mkApp3 (mkConst ``Nat.le_of_not_lt) x y d.toExpr)
+          guard (k > 0)
+          return (k-1, mkApp3 (mkConst ``ub_not_le) y x d.toExpr)
+        else
+          guard (x == e)
+          let k ← lit? y
+          if f == ``LE.le then return (k, d.toExpr)
+          guard (k > 0)
+          return (k-1, mkApp3 (mkConst ``ub_lt) x y d.toExpr))
+      if let some (k, h) := new then if best.all fun b => k < b.1 then best := some (k, h)
+    let some (k, h) := best | return none
+    return some (k, ← mkExpectedTypeHint h (leE e (natE k)))
   match e.getAppFnArgs with
   | (``BitVec.toNat, #[w, x]) => match lit? w with
     | some 32 => return some (4294967295, mkApp (mkConst ``ub32) x)

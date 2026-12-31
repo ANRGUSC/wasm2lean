@@ -60,6 +60,9 @@ def names : MetaM (Array Name1) := do
 /-- Equations between a number of the contract and a name that are proved, and other goals of this kind, as closed statements; `none`: not proved. -/
 initialize proved : IO.Ref (Std.HashMap Expr (Option Name)) ← IO.mkRef {}
 
+/-- the statement that was not proved last, for the log -/
+initialize failed : IO.Ref Expr ← IO.mkRef default
+
 /-- linear arithmetic with the facts `hs` alone -/
 def linear (hs : Array Expr) (p : Expr) : MetaM (Option Expr) := do
   let g ← mkFreshExprSyntheticOpaqueMVar p
@@ -265,6 +268,7 @@ def share (ns : Array Name1) (goal : Expr) (plain : FVarIdSet) : MetaM (Option E
   let some h := r | do
     saved.restore
     proved.modify (·.insert stmt none)
+    failed.set stmt
     return none
   let c ← mkAuxTheorem stmt h (zetaDelta := true)
   let some c := c.getAppFn.constName? | return none
@@ -347,7 +351,7 @@ def evaluate (cx : Walk) (e : Expr) : MetaM Simp.Result := do
         for n in (table[v]?).getD #[] do
           if let some h ← share ns (eqE e n.x) (collectFVars {} e).fvarSet then
             return .done { expr := n.x, proof? := some h }
-        if table.contains v then cx.say m!"rounds: a value of the code that was not proved"
+        if table.contains v then cx.say m!"rounds: a value of the code that was not proved: {← failed.get}"
     base.post e
   let (r, _) ← Simp.main e cx.simp (methods := { base with pre, post })
   return r

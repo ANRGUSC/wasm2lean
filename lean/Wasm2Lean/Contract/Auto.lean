@@ -65,17 +65,31 @@ structure Job where
   closed : Bool := false
   /-- tests of the separate check only: state such a leaf without computing it here -/
   unchecked : Bool := false
-  /-- how many cases the splits on the way to this goal make, about, and whether to stop when they are more than `manyCases` -/
+  /-- how many cases the splits on the way to this goal make, about -/
   cases : Nat := 1
-  giveUp : Bool := false
+  /-- a proof for all lengths at once instead of the cases (`LoopTac`), with a number of seconds; `true`: found, and the rest is not needed.
+      It works on the goal before all splits, and nothing of the cases done so far is lost if it fails. -/
+  whole : Nat → MetaM Bool := fun _ => return false
+  /-- whether that was tried -/
+  tried : Option (IO.Ref Bool) := none
+  /-- start of this proof and of the split at hand, in ms, and the number of its cases -/
+  start : Nat := 0
+  split : Option (Nat × Nat) := none
 
 /-- With more cases than this, a proof for all lengths at once (`LoopTac`) is tried before them. -/
 def manyCases : Nat := 2000
-def manyMsg : String := "too many cases"
+def wholeMsg : String := "proved for all lengths at once"
+/-- try the proof for all lengths, once -/
+def Job.tryWhole (J : Job) (why : String) (seconds : Nat) : MetaM Unit := do
+  let some t := J.tried | return
+  if ← t.get then return
+  t.set true
+  J.log m!"{why}: now all lengths at once"
+  if ← J.whole seconds then throwError wholeMsg
 /-- one more split into `n` cases -/
 def Job.more (J : Job) (n : Nat) : MetaM Job := do
   let c := J.cases * max n 1
-  if J.giveUp && c > manyCases then throwError manyMsg
+  if c > manyCases then J.tryWhole "many cases" 60
   return { J with cases := c }
 
 def Job.log (J : Job) (m : MessageData) : MetaM Unit := do
@@ -2549,6 +2563,12 @@ def checkNeed (J : Job) (t : Tree Out) : MetaM Unit := do
 mutual
 /-- cases `e = n`, …, `e = 0`; `k` proves the goal in each -/
 partial def casesDown (J : Job) (g : MVarId) (e : Expr) (n : Nat) (h : Expr) (k : MVarId → FVarId → Nat → MetaM Unit) : MetaM Unit := g.withContext do
+  -- slow cases: at this pace they would take most of the time there is
+  let now ← IO.monoMsNow
+  let (t0, n0) := J.split.getD (now, n)
+  let J := { J with split := some (t0, n0) }
+  let done := n0 - n
+  if done ≥ 8 && now - t0 > 15000 && (now - t0) / done * (n0 + 1) > (J.tmax - J.start) * 3 / 5 then J.tryWhole "slow cases" 40
   let P ← instantiateMVars (← g.getType)
   let eqn (v : Nat) := mkApp3 (mkConst ``Eq [1]) (mkConst ``Nat) e (mkNatLit v)
   let one (v : Nat) : MetaM Expr := do
@@ -2933,7 +2953,7 @@ partial def splitVar (J : Job) (g : MVarId) (x : Expr) (w : Nat) (F : Facts) (de
     unless ← absurdQ J g2' do
       try solve J g2' (depth-1) (wt :: rem)
       catch err =>
-        if (← J.need.get).isSome then throw err
+        if (← J.need.get).isSome || (← err.toMessageData.toString) == wholeMsg then throw err
         -- the values at the upper end (small negative numbers)
         let top := match wt with | .scalar j => (J.pk.filterMap fun | .sc w _ => some w | _ => none).getD j 0 | _ => 0
         if top < 32 then throw err
@@ -3126,7 +3146,7 @@ unsafe def runJob (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat))) 
       st.restore
       J.own.set own
       if let some i := (← need.get) then
-        J.need.set (some (some i))
+        J.need.set (some i)
         throw e
       return false
   let mode ← IO.getEnv "W2L_LOOPS"       -- for debugging: `only` or `never`
@@ -3134,16 +3154,28 @@ unsafe def runJob (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat))) 
   let both (g : MVarId) : MetaM Unit := do
     let st ← saveState
     let own ← J.own.get
-    try solve { J with giveUp := mode != some "never" } g 12 []
-    catch e =>
-      if (← J.need.get).isSome || mode == some "never" || (← IO.monoMsNow) > J.tmax then throw e
-      let many := (← e.toMessageData.toString) == manyMsg
-      J.log m!"{if many then "many cases" else "failed"}, now all lengths at once"
+    let found ← IO.mkRef none
+    let whole (seconds : Nat) : MetaM Bool := do
+      let cur ← saveState
+      let own' ← J.own.get
       st.restore
       J.own.set own
-      -- where the cases may still do it, they keep most of the time
-      if ← loops g (if many then 60 else 300) then return
-      if many then solve J g 12 [] else throw e
+      if ← loops g seconds then
+        found.set (some (← saveState))
+        return true
+      cur.restore
+      J.own.set own'
+      return false
+    let tried ← IO.mkRef false
+    let J := if mode == some "never" then J else { J with whole := whole, tried := some tried, start := t0 }
+    try solve J g 12 []
+    catch e =>
+      if let some s := (← found.get) then s.restore; return
+      if (← J.need.get).isSome || (← IO.monoMsNow) > J.tmax then throw e
+      try J.tryWhole "failed" 300
+      catch _ =>
+        if let some s := (← found.get) then s.restore; return
+      throw e
   try
     splitMatches J g fun g => do
       if ← tryTac g (← `(tactic| (exfalso; omega))) then return

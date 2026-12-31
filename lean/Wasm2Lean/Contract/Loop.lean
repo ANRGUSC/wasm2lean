@@ -631,6 +631,17 @@ theorem WI.call {g} {ft : FuncType} {fn : Func} {args zs below : List AV} (hi : 
     | zero => exact fin s hq hm (by rw [hr]; rfl)
     | succ l => exact hq.elim
 
+/-- a call through the function table of the module, at an entry that is known -/
+theorem WI.callInd {ty g a} {ft : FuncType} (h1 : C.m.types[ty]? = some ft) (h2 : C.m.staticTable = true)
+    (h3 : tableLookupImpl C.m.elems (a % 4294967296) = some g) (h4 : C.m.funcType g = some ft) (hh : C.host.indirect = none)
+    (h : WI C (.call g) ⟨stk, loc, glo, f⟩ Q) : WI C (.callIndirect ty 0) ⟨.i32 a :: stk, loc, glo, f⟩ Q := by
+  intro μ hμ
+  obtain ⟨F, r, μ', hq, hm, he⟩ := h μ hμ
+  refine ⟨F, r, μ', hq, hm, fun fuel hf k => ?_⟩
+  rw [← he fuel hf k]
+  simp only [execInstrK, plainStep, conc, List.map_cons, AV.con, mkEnv, h1, h4, callIndirectFn, hh, h2, tableLookup_eq, BitVec.toNat_ofNat, Nat.reducePow, h3,
+    ne_eq, not_true_eq_false, Bool.true_eq_false, or_self, if_false, if_true]
+
 /-! ### from the run to the statement -/
 
 /-- arguments as numbers; `P k` is the address of region `k` -/
@@ -772,8 +783,9 @@ theorem res_of_W {m : Module} {f hb : Nat} {A : Assume} {own : List (Nat × Nat)
     {post : List (BitVec 64) → List Bs → BitVec 64 → List Bs → Bool} (xs : List (BitVec 64)) (rs : List Bs) (fn : Func) (zs : List AV) (nr : Nat)
     (hglo : gloChk m = true) (hreg : nReg pk = rs.length) (hty : Typed pk xs)
     (hi : m.nImportedFuncs ≤ f) (hf : m.funcs[f - m.nImportedFuncs]? = some fn) (hr : m.nResults fn.type = nr)
-    (hz : fn.locals.map ValType.zero = zs.map AV.con)
-    (h : ∀ (σ : Type) (host : Host σ) (w : World σ) (sz mp : Nat) (P f0 G : Nat → Nat), Start hb sz rs P f0 →
+    (hz : fn.locals.map ValType.zero = zs.map AV.con) (hdat : (m.datas.all fun d => d.bytes.all fun x => Nat.blt x 256) = true)
+    (h : ∀ (σ : Type) (host : Host σ) (w : World σ) (sz mp : Nat) (P f0 G : Nat → Nat), Start hb sz rs P f0 → host.indirect = none →
+      (∀ a b, romB (romA A m) a = some b → f0 a = b) →
       W ⟨m, host, w, sz, mp⟩ fn.body ⟨[], argsA P pk xs 0 ++ zs, gloA G A.glo 0 m.globals, f0⟩
         (finQ own ret nr post xs rs P f0 (gloA G A.glo 0 m.globals))) :
     Res m f hb A own pk ret post xs rs := by
@@ -788,7 +800,13 @@ theorem res_of_W {m : Module} {f hb : Nat} {A : Assume} {own : List (Nat × Nat)
     refine ⟨R.low, R.size, fun k hk => ⟨Pl.low k hk, Pl.fit k hk, BitVec.isLt _⟩, Pl.apart, fun k i hk hi => ?_, fun a => UInt8.toNat_lt _⟩
     rw [← Pl.bytes k i hk hi]; rfl
   have M0 : IsM C st.mem f0 := ⟨rfl, rfl, fun _ => rfl⟩
-  obtain ⟨F, r, μ, hq, hm, he⟩ := h σ host st.world st.mem.size st.mem.maxPages P f0 G start st.mem M0
+  have rom : ∀ a b, romB (romA A m) a = some b → f0 a = b := fun a b h => by
+    cases hA : A.dat with
+    | false => simp [romA, hA, romB] at h
+    | true =>
+      simp only [romA, hA, cond_true] at h
+      exact romB_ok hA R m.datas (fun d h => h) hdat a b h
+  obtain ⟨F, r, μ, hq, hm, he⟩ := h σ host st.world st.mem.size st.mem.maxPages P f0 G start hind rom st.mem M0
   have fin : ∀ s : St, FinP own ret nr post xs rs P f0 (gloA G A.glo 0 m.globals) s → IsM C μ s.mem →
       finishK nr (concR C r μ) = .ok (((s.stk.map AV.con).take nr).reverse) ⟨μ, s.glo.map AV.con, st.world⟩ →
       ∃ (F : Nat) (vs : List Value) (st' : Store σ) (r : BitVec 64) (rs' : List Bs),

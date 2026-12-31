@@ -2633,6 +2633,7 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
   let runL (L : Lay) (n : Nat) := runC ⟨J.m, L, J.sel, feas { rng := rng, maxBr := n }⟩ J.pk J.fuel J.f (.auto 0 [])
   let gaveUp (t : Tree Out) : Bool := t.bads.any (·.1 == 9)
   -- more and more two-sided branches on a path, as long as the tree stays small
+  let width ← IO.mkRef J.maxBr      -- the two-sided branches on a path that the last search allowed
   let search (L : Lay) : MetaM (Tree Out) := J.timed "search" do
     let run := runL L
     let mut t := run 4
@@ -2652,9 +2653,10 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
         if t.leaves > q + 8 && t.leaves > q + (n - a) then break
         let t' := run n
         q := t.leaves; a := n
-        t := t'
+        t := t'; last := n
         if !gaveUp t then break
     checkNeed J t
+    width.set last
     if t.leaves == 0 then J.log "no path"
     return t
   let tree ← search L
@@ -2706,8 +2708,12 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
         if lo > 0 then return ← commit J g l lo false depth rem
     if J.A.dat || L0.rom == L.rom then return ← finish J g L tree
     -- now for any contents of the data segments: a run that ends in the same way whatever they are does not need them
-    let any := runL L0 J.maxBr
-    if any.leaves > 400 || !steersOnly J.m any then
+    let mut any := runL L0 (← width.get)
+    for more in [5, 10, 20, 40] do
+      if !gaveUp any || any.leaves > 400 then break
+      any := runL L0 ((← width.get) + more)
+    J.log m!"any contents of the data segments: leaves {any.leaves}, only steer: {steersOnly J.m any}"
+    if gaveUp any || any.leaves > 400 || !steersOnly J.m any then
       J.need.set (some none)
       throwError "needs a start value: the data segments"
     checkNeedG J any

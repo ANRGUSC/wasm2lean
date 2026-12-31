@@ -1,0 +1,1 @@
+{"id": "west_class", "params": [{"name": "x", "kind": "u32"}], "returns": "u32", "result": "the speed class at the metre"}

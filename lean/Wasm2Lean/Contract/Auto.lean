@@ -2219,6 +2219,15 @@ def pathFacts : MetaM (Array Expr) := do
         out := out.push (mkExpectedPropHint (mkApp4 (mkConst (if isLe then ``Truth.le_mm else ``Truth.lt_mm)) u m (mkNatLit n) h) (mk (mkNatLit n) args[3]!.appFn!.appArg!))
   return out
 
+/-- these, and the bounds that stand among the hypotheses -/
+def boundFacts : MetaM (Array Expr) := do
+  let mut hyps ← pathFacts
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let t ← instantiateMVars d.type
+    if t.isAppOf ``LT.lt || t.isAppOf ``LE.le then hyps := hyps.push d.toExpr
+  return hyps
+
 /-- the condition of a table read cannot fail: a bound of the index from the bounds of its parts, among them the largest entries of tables -/
 def guardAbsurd (J : Job) (g : MVarId) : MetaM Bool := J.timed "table bound" <| g.withContext do
   let mut last : Option (Expr × Expr × Expr) := none
@@ -2241,8 +2250,9 @@ def guardAbsurd (J : Job) (g : MVarId) : MetaM Bool := J.timed "table bound" <| 
   return true
 
 /-- A goal about one word that holds a table read at an index of many bits: the word gets the width that the path leaves it, and the block
-    rule of `TruthTac` makes the truth table. -/
-def tableLeaf (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
+    rule of `TruthTac` makes the truth table. With `cut` the goal is one about a value of a table and a number of the contract instead
+    (`cutProve`). -/
+def tableLeaf (J : Job) (g : MVarId) (cut : Bool := false) : MetaM Bool := g.withContext do
   let fs ← pathFacts
   let mut facts := fs
   for d in ← getLCtx do
@@ -2294,20 +2304,53 @@ def tableLeaf (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
       if let (``BitVec.toNat, #[wE, x]) := l.getAppFnArgs then
         if let (``BitVec.setWidth, #[vE, _, y]) := x.getAppFnArgs then
           if y.isFVar && (lit? nE).isSome then hyps := hyps.push (mkAppN (mkConst ``Truth.setw_le) #[vE, wE, nE, y, eqReflB, d.toExpr])
-  let some h ← Truth.truthProve (← instantiateMVars (← goal.getType)) hyps (maxBits := 22) (blk := true) | return false
+  let t ← instantiateMVars (← goal.getType)
+  let some h ← (if cut then Truth.cutProve t hyps (fun _ => return none) else Truth.truthProve t hyps (maxBits := 22) (blk := true)) | return false
   goal.assign h
+  return true
+
+/-- The same for a goal that is not one of truth tables: the postcondition is evaluated until inputs occur in numbers only, so the regions
+    that it does not read are gone, and the value of a table that the outcome is made of is compared with a number of the contract. -/
+def cutLeaf (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
+  let t ← instantiateMVars (← g.getType)
+  let some b := Truth.boolGoal? t | return false
+  let b' ← Truth.expose (fun e => return (← whnfR (← inferType e)).isConstOf ``Nat) b
+  -- conditions that the bounds of the path decide
+  let hyps ← boundFacts
+  let mut b' := b'
+  let mut steps : Array (Expr × Expr) := #[]
+  for _ in [0:16] do
+    let tried ← IO.mkRef (none : Option (Expr × Expr × Expr))
+    for e in Truth.openItes b' do
+      let #[α, c, inst, x, y] := e.getAppArgs | continue
+      match ← Truth.boundsDecide c hyps with
+      | some (v, h) =>
+        let r := if v then x else y
+        tried.set (some (e, r, mkAppN (mkConst (if v then ``Truth.ite_val_pos else ``Truth.ite_val_neg)) #[α, c, inst, x, y, r, h, ← mkEqRefl r]))
+        break
+      | none => continue
+    let some (e, r, h) ← tried.get | break
+    let now := b'
+    let P ← withLocalDeclD `z (← inferType e) fun z => do mkLambdaFVars #[z] (mkBTrue (now.replace fun u => if u == e then some z else none))
+    steps := steps.push (P, h)
+    b' := now.replace fun u => if u == e then some r else none
+  let g' ← mkFreshExprSyntheticOpaqueMVar (mkBTrue b')
+  unless ← tableLeaf J g'.mvarId! (cut := true) do return false
+  let mut prf ← instantiateMVars g'
+  for (P, h) in steps.reverse do prf ← mkEqMPR (← mkCongrArg P h) prf
+  g.assign (mkExpectedPropHint prf t)
   return true
 
 /-- the postcondition evaluated as it stands, where every comparison with a literal is decided by the bounds of the path -/
 def boundsLeaf (_ : Job) (g : MVarId) : MetaM Bool := g.withContext do
-  let mut hyps ← pathFacts
-  for d in ← getLCtx do
-    if d.isImplementationDetail then continue
-    let t ← instantiateMVars d.type
-    if t.isAppOf ``LT.lt || t.isAppOf ``LE.le then hyps := hyps.push d.toExpr
+  let hyps ← boundFacts
   match ← Truth.boundsDecide (← instantiateMVars (← g.getType)) hyps with
   | some (true, h) => g.assign h; return true
-  | _ => return false
+  | some (false, _) => return false
+  | none =>
+    let some h ← Truth.boundsProve (← instantiateMVars (← g.getType)) hyps | return false
+    g.assign h
+    return true
 
 /-- a leaf that failed: for a table at an index of many bits -/
 def lastLeaf (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
@@ -2315,6 +2358,9 @@ def lastLeaf (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
     let st ← saveState
     try if ← J.timed "block rule" <| tableLeaf J g then return true
     catch e => J.log m!"block rule: {e.toMessageData}"
+    st.restore
+    try if ← J.timed "one value" <| cutLeaf J g then return true
+    catch e => J.log m!"one value: {e.toMessageData}"
     st.restore
   return false
 

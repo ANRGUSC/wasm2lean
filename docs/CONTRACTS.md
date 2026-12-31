@@ -215,10 +215,28 @@ Inside a block of consecutive inputs the index runs through consecutive entries,
 - one input, with at most 22 bits after the comparisons on the path;
 - an index that is linear in the low bits of the input and in the entry of at most one table before it. More tables may follow, at any function of that entry;
 - a contract made of comparisons with numbers, sums, and divisions and remainders by powers of two. Each range that it lists costs memory: about 400 ranges
-  over 21 bits took 2.7 GB. Several thousand do not fit.
+  over 21 bits took 2.7 GB. Several thousand do not fit, unless they are sorted runs as in the next section.
 
 For inputs outside the ranges, the contract is evaluated from the bounds of the input. [`bench/contracts/example-stages`](../bench/contracts/example-stages) is an example with two tables, and
 `bench/test_tables.py` has contracts and modules that must be refused, and two that must stay `unconditional`.
+
+### Contracts with thousands of sorted runs
+A contract may give a number by a list of runs `(start, value)`, where a run lasts until the next one starts. With at least 256 runs the whole list is read as one step
+function (`Contract/Runs.lean`, one text with ARM2Lean): on the inputs of a run every bit of the number is constant, and the kernel checks that for 128 runs at a time.
+Two forms are recognised, with the starts in increasing order in the list:
+- the fold `runs.foldl (fun k r => if r.1 ≤ x then r.2 else k) d`, also with `if x < r.1 then k else r.2`;
+- the search from the end, `((runs.reverse.find? fun r => decide (r.1 ≤ x)).map Prod.snd).getD d`.
+
+A recursive function of your own over the list, or a count of the starts, is not recognised.
+Where the list is no step function of the input itself, for instance because it is a fold at `x / 2` or because a run starts above every input that reaches the table, each run is compared on its own, as in a list of fewer than
+256 runs.
+
+If the postcondition is more than an equation of numbers, as with bytes in an output region, one value read from a table is compared with the number of the contract for all inputs
+(`cutProve` in `Contract/TruthTac.lean`), and the rest is checked for each value that it can have, at most 4,096. This requires that all input reaches the result through that one
+value: a function that stores the low bits of its argument beside it stays `inconclusive`. This attempt comes after the block rule has failed, so what that proves does not change.
+
+[`bench/contracts/example-runs`](../bench/contracts/example-runs) has functions with 300 and 1,500 runs and one with 3,000 runs beyond this limit, and `bench/test_runs.py` the
+contracts, among them false ones.
 
 From 8,192 bytes of data segments on, the facts about them come from the blocks of the file (`Contract/BigData.lean`). Computing them byte by byte takes the
 kernel a time that grows with the square of the size.

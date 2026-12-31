@@ -12,9 +12,9 @@ elab "lastly" : tactic => do
     let c ← Simp.mkContext (config := { failIfUnchanged := false }) (simpTheorems := #[s]) (congrTheorems := ← getSimpCongrTheorems)
     Rounds.last { simp := c, procs := #[← Simp.getSimprocs], defs := #[``tariff], say := fun m => logInfo m } g
     replaceMainGoal []
-example (w r p t z : Nat) (b : Nat → BitVec 8) (hw : Nm w ((b 0).toNat + 256 * (b 1).toNat + 65536 * (b 2).toNat + 16777216 * (b 3).toNat) 4294967295)
+example (b : Nat → BitVec 8) (w r p t z : Nat) (hw : Nm w ((b 0).toNat + 256 * (b 1).toNat + 65536 * (b 2).toNat + 16777216 * (b 3).toNat) 4294967295)
    (hp : Nm p (w * 8) 34359738360) (ht : Nm t (p / 4294967296) 7) (hz : Nm z (tab 1591200085268890368 t) 255) :
    (z % 2 ^ 32 % 2 ^ 64 == tariff (8 * w / 2 ^ 32)) = true := by lastly
-example (w r p t z : Nat) (b : Nat → BitVec 8) (hw : Nm w ((b 0).toNat + 256 * (b 1).toNat + 65536 * (b 2).toNat + 16777216 * (b 3).toNat) 4294967295)
+example (b : Nat → BitVec 8) (w r p t z : Nat) (hw : Nm w ((b 0).toNat + 256 * (b 1).toNat + 65536 * (b 2).toNat + 16777216 * (b 3).toNat) 4294967295)
    (hp : Nm p (w * 8) 34359738360) (ht : Nm t (p / 4294967296) 7) (hz : Nm z (tab 1591200085268890368 t) 255) :
    (BitVec.ofNat 64 (z % 2 ^ 32)).toNat = tariff (8 * w / 2 ^ 32) := by lastly

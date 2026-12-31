@@ -34,7 +34,7 @@ def tables():
 
 
 def rows(name, ty, xs):
-    out = 'static const %s %s[%d] = {\n' % (ty, name, len(xs))
+    out = 'TABLE %s %s[%d] = {\n' % (ty, name, len(xs))
     for i in range(0, len(xs), 24):
         out += '  ' + ', '.join(map(str, xs[i:i + 24])) + ',\n'
     return out + '};\n'
@@ -44,7 +44,7 @@ if __name__ == '__main__':
     first, second = tables()
     print('/* written by tables.py */')
     print('struct record { unsigned short tone[4]; unsigned bits; };')
-    print('static const struct record records[%d] = {' % len(RECORDS))
+    print('TABLE struct record records[%d] = {' % len(RECORDS))
     for i, b in enumerate(RECORDS):
         print('  {{%d, %d, %d, %d}, %du},' % (300 + i, 7 * i, 65535 - i, i * i, b << 13 | 0xabc50000 | (i * 577 & 0x1fff)))
     print('};')

@@ -2291,6 +2291,7 @@ def leaf (J : Job) (g : MVarId) : MetaM Bool := J.timed "leaf" <| g.withContext 
   let t ← instantiateMVars (← g.getType)
   if J.grd then
     if ← lastLeaf J g then return true
+    if wantsTruth t then return false      -- nothing else looks into such tables
     let st ← saveState
     if ← J.timed "bounds of the input" <| boundsLeaf J g then return true
     st.restore
@@ -2446,8 +2447,10 @@ partial def proveLeaves (J : Job) (rhoE Q : Expr) (ev : T → Expr) (tb : T → 
       | none => withLocalDeclD (if t matches .dead then `hpc else nm) ty fun h => do
         let (e, p) ← proveLeaves J rhoE Q ev tb xsE rsE tails (known.push (E, v, h)) t
         return (e, ← mkLambdaFVars #[h] (← instantiateMVars p))
+    -- the condition of a table read first: without it the values that are read mean nothing
+    let first? ← if r matches .bad 12 _ then some <$> side eq0 false r else pure none
     let (l', p1) ← side ne0 true l
-    let (r', p2) ← side eq0 false r
+    let (r', p2) ← match first? with | some x => pure x | none => side eq0 false r
     let a := mkForall `h .default ne0 (ob l')
     let b := mkForall `h .default eq0 (ob r')
     return (mkApp4 (mkConst ``Tree.br) (mkConst ``Out) (toExpr t) l' r', mkApp4 (mkConst ``And.intro) a b p1 p2)

@@ -37,7 +37,7 @@ def runs : List (Nat × Nat) := [
   (39694, 4), (39709, 0), (39711, 2), (39718, 6), (39721, 0), (40510, 7), (40565, 3), (40705, 5), (41041, 0), (41144, 1)]
 /-- the speed class at a metre of the line; 6 where nothing is posted and off the line -/
 def speed (metre : Int) : Nat :=
-  if 0 ≤ metre ∧ metre ≤ 41299 then runs.foldl (fun c r => if r.1 ≤ metre.toNat then r.2 else c) 6 else 6
+  if 0 ≤ metre ∧ metre ≤ 41299 then ((runs.reverse.find? (fun r => decide (r.1 ≤ metre.toNat))).map Prod.snd).getD 6 else 6
 def pre (i : In) : Bool := match i.scalars, i.regions with
   | [x], [] => x.toNat < 2^32
   | _, _ => false

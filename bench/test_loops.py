@@ -4,7 +4,7 @@ the iterations (`lean/Wasm2Lean/Contract/LoopTac.lean`), and refused where the r
 
 python3 bench/test_loops.py        needs Lean
 
-The functions are in contracts/example-lengths/lengths.c."""
+The functions are in contracts/example-lengths, lengths.c and scans.c."""
 import json, os, re, sys, tempfile, unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -12,6 +12,7 @@ from wasm2lean import contract
 
 HERE = os.path.join(ROOT, 'bench', 'contracts')
 WASM = os.path.join(HERE, 'example-lengths', 'lengths.wasm')
+SCANS = os.path.join(HERE, 'example-lengths', 'scans.wasm')
 KIT = os.path.join(HERE, 'example', 'CC2Lean.lean')
 STD = {'propext', 'Classical.choice', 'Quot.sound'}
 
@@ -30,6 +31,8 @@ end {id}
 '''
 
 # id: scalars with their kinds, regions, pre, post, a witness
+RETURNS = {'Line': 'u32', 'Either': 'u32'}
+IN_SCANS = ('Line', 'Head', 'Apply', 'Title', 'Either')
 CASES = {
     'Join': ([('na', 'u32'), ('nb', 'u32')], ['a', 'b', 'out'],
              'a.length == na.toNat && b.length == nb.toNat && out.length == na.toNat + nb.toNat && na.toNat ≤ 5000 && nb.toNat ≤ 5000',
@@ -43,6 +46,15 @@ CASES = {
     'Skip': ([('n', 'u32')], ['p'], 'p.length == n.toNat && n.toNat ≤ 9000', "p' == List.replicate n.toNat 0", '⟨[2], [[0, 0]]⟩'),
     'Root': ([('n', 'u32')], ['p'], 'p.length == n.toNat && n.toNat ≤ 9000', "p'.length == p.length", '⟨[2], [[0, 0]]⟩'),
     'Call': ([('n', 'u32')], ['p'], 'p.length == n.toNat && n.toNat ≤ 9000', "p'.length == p.length", '⟨[2], [[0, 0]]⟩'),
+    # these are in scans.c
+    'Line': ([], ['p'], 'p.idxOf 10 < p.length', "p' == p && o.ret.toNat == p.idxOf 10", '⟨[], [[5, 10]]⟩'),
+    'Head': ([], ['p', 'out'], 'p.idxOf 10 < p.length && out.length == p.length',
+             "p' == p && out' == p.take (p.idxOf 10) ++ out.drop (p.idxOf 10)", '⟨[], [[5, 10], [1, 2]]⟩'),
+    'Apply': ([('mode', 'u8'), ('n', 'u32')], ['p'], 'p.length == n.toNat && n.toNat ≤ 9000',
+              "p' == if mode == 0 then List.replicate n.toNat 0xA5 else p.map (· + 3)", '⟨[1, 1], [[5]]⟩'),
+    'Title': ([('n', 'u32')], ['p'], 'p.length == n.toNat && 5 ≤ n.toNat && n.toNat ≤ 9000',
+              "p' == [0x54, 0x6F, 0x74, 0x61, 0x6C] ++ List.replicate (n.toNat - 5) 0x2D", '⟨[5], [[0, 0, 0, 0, 0]]⟩'),
+    'Either': ([], ['p'], 'p.idxOf 10 < p.length', "p' == p", '⟨[], [[10]]⟩'),
     'Over': ([('n', 'u32')], ['p'], 'p.length == n.toNat && n.toNat ≤ 9000', "p' == List.replicate n.toNat 9", '⟨[2], [[0, 0]]⟩'),
 }
 
@@ -55,7 +67,7 @@ def write(d, i, **new):
     os.makedirs(d)
     open(os.path.join(d, 'Contract.lean'), 'w').write(TEXT.format(**f))
     ps = [{'name': n, 'kind': k} for n, k in sc] + [{'name': r, 'kind': 'region'} for r in rg]
-    json.dump({'id': i, 'params': ps, 'returns': 'void'}, open(os.path.join(d, 'contract.json'), 'w'))
+    json.dump({'id': i, 'params': ps, 'returns': RETURNS.get(i, 'void')}, open(os.path.join(d, 'contract.json'), 'w'))
     return d
 
 
@@ -67,14 +79,14 @@ class Loops(unittest.TestCase):
     def run1(self, i, timeout=150, **new):
         with tempfile.TemporaryDirectory() as t:
             out = os.path.join(t, 'out')
-            r = contract.prove(WASM, write(os.path.join(t, 'c'), i, **new), KIT, out, timeout=timeout, verbose=True)
+            r = contract.prove(SCANS if i in IN_SCANS else WASM, write(os.path.join(t, 'c'), i, **new), KIT, out, timeout=timeout, verbose=True)
             r['log'] = open(os.path.join(out, 'lean.log')).read() if os.path.exists(os.path.join(out, 'lean.log')) else ''
             print(i, {k: v for k, v in r.items() if k not in ('log', 'sha256')}, flush=True)
             return r
 
-    def proved(self, i, least=1):
+    def proved(self, i, least=1, label='unconditional'):
         r = self.run1(i)
-        self.assertEqual(r['label'], 'unconditional', r['cause'] + '\n' + r['log'][-3000:])
+        self.assertEqual(r['label'], label, r['cause'] + '\n' + r['log'][-3000:])
         self.assertEqual(set(r['axioms']) - STD, set())
         self.assertTrue(r['all_lengths'])
         self.assertGreaterEqual(int(re.search(r'loops: (\d+) summaries', r['log'])[1]), least)
@@ -94,6 +106,18 @@ class Loops(unittest.TestCase):
     def test_static_buffer(self): self.proved('Trade', 3)
     def test_two_places(self): self.proved('Split', 1)
 
+    def test_scan(self): self.proved('Line')
+    def test_read_ahead(self): self.proved('Head')
+    def test_table_call(self): self.proved('Apply', 2)
+    def test_constant_text(self): self.proved('Title', label='start-data')
+
+    def test_scan_wrong_result(self): self.refused('Line', None, post="p' == p && o.ret.toNat == p.idxOf 10 + 1")
+    def test_scan_wrong_mark(self): self.refused('Line', None, pre='p.idxOf 9 < p.length', post="o.ret.toNat == p.idxOf 9")
+    def test_scan_without_a_mark(self): self.refused('Line', None, pre='1 ≤ p.length', post="p' == p")
+    def test_wrong_operation(self):
+        self.refused('Apply', None, post="p' == if mode == 0 then p.map (· + 3) else List.replicate n.toNat 0xA5")
+    def test_wrong_text(self): self.refused('Title', None, post="p' == [0x54, 0x6F, 0x74, 0x61, 0x6D] ++ List.replicate (n.toNat - 5) 0x2D")
+    def test_two_marks(self): self.refused('Either')
     def test_wrong_value(self): self.refused('Lift', 'a byte of the result', post="p' == p.map (· + 8)")
     def test_wrong_order(self): self.refused('Join', None, post="a' == a && b' == b && out' == b ++ a")
     def test_wrong_place(self):

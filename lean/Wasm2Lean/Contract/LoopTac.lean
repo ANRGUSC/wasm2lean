@@ -791,7 +791,12 @@ structure Plan where
   /-- how often the head is reached at most, first choice first -/
   bounds : Array Expr
   gens : Array Expr := #[]
+  /-- locals that do not grow but are a function of the iteration, such as a byte that is read ahead -/
+  funs : Array (Option Expr) := #[]
   deriving Inhabited
+def Plan.fn (p : Plan) (k : Nat) : Option Expr := (p.funs[k]?).join
+/-- can local `k` hold anything at the head? -/
+def Plan.free (p : Plan) (k : Nat) : Bool := (p.step.getD k (some 0)).isNone && (p.fn k).isNone
 
 def tauT : Expr := .forallE `k NatT NatT .default
 
@@ -799,12 +804,14 @@ def tauT : Expr := .forallE `k NatT NatT .default
 def Plan.locs (p : Plan) (init : Array Expr) (i t : Expr) : MetaM (Array Expr) := do
   let mut out := #[]
   let mut k := 0
-  for (v, s) in init.zip p.step do
+  for ((v, s), j) in (init.zip p.step).zipIdx do
     let (w, n) ← valOf v
     match s with
     | some 0 => out := out.push v
     | some d => out := out.push (avE w (((lin n).add ((lin i).scale d)).toE))
-    | none => out := out.push (avE w (.app t (natE k))); k := k + 1
+    | none => match p.fn j with
+      | some f => out := out.push (avE w (Expr.app f i).headBeta)
+      | none => out := out.push (avE w (.app t (natE k))); k := k + 1
   return out
 def Plan.memAt (p : Plan) (m0 i : Expr) (gs : Array Expr) : Expr := Id.run do
   let mut m := m0
@@ -815,7 +822,7 @@ def tauOf (vals : Array Expr) : Expr :=
   mkLambda `k .default NatT (mkApp4 (mkConst ``List.getD [0]) NatT (mkL NatT vals) (.bvar 0) (natE 0))
 def Plan.junk (p : Plan) (loc : Array Expr) : MetaM Expr := do
   let mut out := #[]
-  for (v, s) in loc.zip p.step do if s.isNone then out := out.push (← valOf v).2
+  for (v, k) in loc.zipIdx do if p.free k then out := out.push (← valOf v).2
   return tauOf out
 
 def iget (i : Expr) : Expr := i.getAppArgs.back!
@@ -1578,7 +1585,7 @@ partial def planLoop (g : MVarId) (S : MS) (body : Expr) (nr : Nat) : L (Option 
   for N in p.bounds do
     let st ← (saveState : MetaM _)
     try
-      let r ← withLocalDeclD `i NatT fun i => withLocalDeclD `t tauT fun t => withLocalDeclD `hi (ltE i N) fun _ => do
+      let trial (p : Plan) : L (Plan × Bool) := withLocalDeclD `i NatT fun i => withLocalDeclD `t tauT fun t => withLocalDeclD `hi (ltE i N) fun _ => do
         discard <| must (ltE (natE 0) N) "a loop that may not run"
         let gs := p.segs.mapIdx fun k _ => (Name.mkSimple s!"g{k}", fun (_ : Array Expr) => (pure memT : L Expr))
         withLocalDeclsD gs fun gs => do
@@ -1587,15 +1594,32 @@ partial def planLoop (g : MVarId) (S : MS) (body : Expr) (nr : Nat) : L (Option 
           let loc ← p.locs S.loc i t
           let m1 := p.memAt S.mem i gs
           withReader (fun c => { c with back := some ref, base := base, merge := true }) do go (← goal ⟨#[], loc, S.glo, m1⟩)
+          let backs ← ref.get
+          let own (v : Expr) : Bool := v.hasAnyFVar fun f => f == t.fvarId! || gs.any (·.fvarId! == f)
+          -- a local that can hold anything so far: is it one function of the iteration that starts with its value before the loop?
+          if p.funs.isEmpty then
+            let mut funs := #[]
+            for k in [0:S.loc.size] do
+              let mut f? : Option Expr := none
+              if p.free k then
+                let vs ← backs.mapM fun b => return (← valOf b.loc[k]!).2
+                if let some v := vs[0]? then
+                  if vs.all (· == v) && !own v then
+                    let f ← mkLambdaFVars #[i] (cn (v.replaceFVar i ((lin i).sub ⟨1, #[]⟩).toE))
+                    if cn (Expr.app f (natE 0)).headBeta == cn (← valOf S.loc[k]!).2 then f? := some f
+              funs := funs.push f?
+            if funs.any (·.isSome) then return ({ p with funs }, true)
           let mut gens : Array Expr := #[]
-          for b in ← ref.get do
+          for b in backs do
             let vals ← (← newStores m1 b.mem).mapM fun (_, vs) => do
               let v := (← listElems vs)[0]!
-              if v.hasAnyFVar fun f => f == t.fvarId! || gs.any (·.fvarId! == f) then throwError "a stored value depends on earlier iterations: {v}"
+              if own v then throwError "a stored value depends on earlier iterations: {v}"
               mkLambdaFVars #[i] v
             if gens.isEmpty then gens := vals
             else unless gens == vals do throwError "the stored values differ from path to path"
-          return { p with bounds := #[N], gens := gens }
+          return ({ p with bounds := #[N], gens := gens }, false)
+      let (r, again) ← trial p
+      let (r, _) ← if again then trial r else pure (r, false)
       return some r
     catch e => (st.restore : MetaM Unit); if (← c.need.get).isSome then throw e; last := some e
   match last with | some e => throw e | none => return none

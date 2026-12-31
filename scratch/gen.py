@@ -52,6 +52,10 @@ C = {
  'dn_large': (small(6000) + fn('if(x<16)(void)%s; return x&7;' % rd.replace('&t[x]','&t[x*300]')), ANY, eq('x % 8')),
  'dn_rel': (small(6000) + '__attribute__((export_name("cc2lean_K"))) unsigned K(unsigned x,unsigned n){(void)%s; return n-x;}\n' % rd, 'n <= 20 && x < n', eq('n - x')),
  'dn_value': (small(10) + fn('return x<10?t[x]:x&7;'), ANY, eq('if x < 10 then [%s].getD x 0 else x %% 8' % ','.join(str((i*i//7)%251) for i in range(10)))),
+ 'tr_block':  (one(T) + fn('if(x>=6000)return 9; unsigned v=%s; return (((x+64)>>3)&255)==200?v:5;' % rd), ANY, eq('if x < 6000 then (if ((x + 64) / 8) %% 256 == 200 then %s else 5) else 9' % FL.format(x='x'))),
+ 'tr_block_bad': (one(T) + fn('if(x>=6000)return 9; unsigned v=%s; return (((x+64)>>3)&255)==200?v:5;' % rd), ANY, eq('if x < 6000 then (if ((x + 64) / 8) % 256 == 200 then 5 else 5) else 9')),
+ 'tr_excluded': (small(6000) + fn('unsigned v=%s; if(x==3000)return v; return x&7;' % rd), 'x < 10 || (5000 <= x && x < 5010)', eq('x % 8')),
+ 'tr_masked': (small(6000) + fn('unsigned v=%s; return (x&7)+(v&(x>>13));' % rd), 'x < 10 || (5000 <= x && x < 5010)', eq('x % 8')),
  'lab_steer':     (small(2100) + fn('if(%s>9){asm volatile("");return x+5;} return x+5;' % rd), 'x < 2100', eq('x + 5')),
 }
 K = '''import CC2Lean

@@ -1048,6 +1048,21 @@ def propsFrom (base : Nat) : MetaM (Array Expr) := do
 
 /-- Proves `g` by `act`, and keeps of all metavariables made on the way only those that are still open.  A path of a run makes thousands, each
     with its context; without this the memory grows with the number of paths. -/
+/-- For debugging (`W2L_CHECK=1`): the kernel checks a part of the proof at once, and the note names the theorem whose argument it refuses. -/
+def checkPart (g : MVarId) (pf : Expr) : L Unit := g.withContext do
+  if (← IO.getEnv "W2L_CHECK").isNone || (← read).loose || (← read).back.isSome then return
+  let say (s : String) : L Unit := do (← read).say m!"refused {s}"; throwError "the kernel refuses a part"
+  let ty ← instantiateMVars (← g.getType)
+  match Kernel.check (← getEnv) (← getLCtx) pf with
+  | .ok t =>
+    match Kernel.isDefEq (← getEnv) (← getLCtx) t ty with
+    | .ok true => return
+    | _ => say s!"type of a part: {ty.getAppFn.constName?}"
+  | .error (.appTypeMismatch _ _ e _ _) => say s!"argument {e.getAppNumArgs} of {e.getAppFn.constName?}"
+  | .error (.declTypeMismatch ..) => say "declaration"
+  | .error (.deterministicTimeout) => say "timeout"
+  | .error _ => say "other"
+
 def alone (g : MVarId) (act : L Unit) : L Unit := do
   let before ← getMCtx
   act
@@ -1055,6 +1070,7 @@ def alone (g : MVarId) (act : L Unit) : L Unit := do
   let pf ← instantiateMVars (.mvar g)
   clock.modify fun m => m.insert "close" ((m.getD "close" (0, 0)).1 + 1, (m.getD "close" (0, 0)).2)
   let open_ := (← getMVars pf)
+  if open_.isEmpty then checkPart g pf
   if let some m := open_[0]? then
     -- the innermost ones: neither assigned nor waiting for another
     for m in (← getMVarsNoDelayed pf) do

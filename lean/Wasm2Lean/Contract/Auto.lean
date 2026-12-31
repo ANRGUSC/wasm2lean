@@ -2513,6 +2513,16 @@ partial def steersOnly (m : Module) : Tree Out → Bool
   | .dead => true
   | .bad _ t => !onData m t
   | .done o => !(o.res.any fun | .i32 t | .i64 t | .f32 t | .f64 t => onData m t) && !o.regs.any (·.any (onData m))
+/-- the first condition on data segments that changes how the run ends, for the log -/
+partial def blame (m : Module) : Tree Out → Option String
+  | .br q l r =>
+    let e (t : Tree Out) := (ends t).getD ["(stops: " ++ toString (repr t.bads) ++ ")"]
+    if onData m q && !steersOnly m (.br q l r) && steersOnly m l && steersOnly m r then
+      some s!"{repr q}\n only left: {((e l).filter (!(e r).contains ·)).take 2}\n only right: {((e r).filter (!(e l).contains ·)).take 2}"
+    else blame m l <|> blame m r
+  | .bad n t => if onData m t then some s!"stops {n} at {repr t}" else none
+  | .done o => if steersOnly m (.done o) then none else some "the outcome has data in it"
+  | .dead => none
 /-- as `checkNeed`, for the globals alone -/
 def checkNeedG (J : Job) (t : Tree Out) : MetaM Unit := do
   if let some (some i) := needOf J.m { J.A with dat := true } (gloOf J.A.glo J.m) t then
@@ -2713,6 +2723,7 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
       if !gaveUp any || any.leaves > 400 then break
       any := runL L0 ((← width.get) + more)
     J.log m!"any contents of the data segments: leaves {any.leaves}, only steer: {steersOnly J.m any}"
+    if (← IO.getEnv "W2L_LOG").isSome then if let some b := blame J.m any then J.log m!"data changes the end: {b}"
     if gaveUp any || any.leaves > 400 || !steersOnly J.m any then
       J.need.set (some none)
       throwError "needs a start value: the data segments"

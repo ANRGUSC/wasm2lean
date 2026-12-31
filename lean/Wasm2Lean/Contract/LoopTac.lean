@@ -2778,7 +2778,7 @@ def core (inp : Input) (g : MVarId) (subH : Expr) (need : IO.Ref (Option (Option
       if d.isImplementationDetail then continue
       let t ← instantiateMVars d.type
       unless ← isProp t do continue
-      if t.isAppOf ``Kept || t.isAppOf ``Typed then continue
+      if t.isAppOf ``Kept || t.isAppOf ``Typed || d.toExpr == subH then continue
       let u := match t.getAppFnArgs with | (``Not, #[u]) => u | _ => t
       let num := match u.getAppFnArgs with
         | (``LE.le, #[ty, _, _, _]) | (``LT.lt, #[ty, _, _, _]) | (``Eq, #[ty, _, _]) => ty.isConstOf ``Nat && u.approxDepth < 16

@@ -114,11 +114,10 @@ D01 (`unconditional`) and D30 (`start-data`, because its result is read from a t
 - D30: constant tables at an unknown index (`T.rd`, `Lay.tabAt`, `tab_ok`) and truth tables at the leaf (`truthLeaf`). The table is linear over exclusive or, which `TV.tabLin` uses.
 
 ## Next steps, by yield
-1. **More loops for all lengths (D16 D19 D22, and time for D34 D06).** The rule and the tactic exist (`Loop`, `LoopTac`, see "Loops of any length" in the guide):
+1. **More loops for all lengths (D16, and time for D34 D06).** The rule and the tactic exist (`Loop`, `LoopTac`, see "Loops of any length" in the guide):
    a second, shallow prover beside the executor, because a region of `Lay` is a list of known length. Memory is a function from addresses to bytes there
-   (`ups` one store, `fil` a filled part of symbolic length). `Auto` calls it when the splits on the way to a goal make more than `manyCases`, and
-   after a failure. D04 proves this way. Missing for others: calls through the table and more operations in `LoopTac.goI`, stores of words, exits that depend
-   on data (`leaveLoop` keeps the index then, but `planLoop` finds no value that is a function of it alone), accumulators, `A.dat`.
+   (`ups` one store, `fil` a filled part of symbolic length). `Auto` calls it through `Job.tryWhole`: too many cases (`manyCases`), slow cases, or a failure. D04, D19 and D22 prove this way,
+   D22 with a scan (`List.idxOf` is the bound, `firstOf?`) and its data segment as facts. Missing for others: stores of words, accumulators, scans for several marks.
 2. **Tables with an index bounded by the path (D25 D31).** `ub` needs the conditions of the path, and the leaf more than 24 bits.
 
 ## Traps on the way
@@ -133,6 +132,9 @@ D01 (`unconditional`) and D30 (`start-data`, because its result is read from a t
 - `instantiateMVars` reduces `(?m := fun x => p) e` and puts `e` back everywhere. `nameAll` keeps its names behind `id`.
 - A `match` on some constructors costs the kernel three times as much as the recursor (`pop32`, `getR` in `Fast`).
 - `g.rewrite` and `g.generalize` compare up to computation and can hang on sums of bytes: `rwSyn`, `nameAll` compare the form only.
+- A proof kept for later use (`known` in `LoopTac.om`) can name an auxiliary theorem that went away with a trial run. The separate check then refuses the whole proof. A cached proof is used only while its theorems exist.
+- In a `do` block, `if c then a; b` puts `b` under the condition. This hid a failed loop summary (the loop was unrolled instead, up to 4 GB) and lost a case. One statement a line.
+- Disequalities of the path (`n ≠ 1`, `n ≠ 2`, ...) double the time of `omega` each: unrolling a loop with an open length ends after about ten rounds.
 - `omega` knows no sign of `2 ^ k` for an unknown `k`: `LoopTac` adds `0 < 2 ^ k` for each one. `W2L_LOOPS=only` and `never` choose the route.
 - Debugging: `W2L_LOG=file` writes notes as they happen, `W2L_GOALS=1` the goals too, `W2L_TRACE=file` holds the goal of the running tactic, `W2L_TMAX` is the
   driver's own limit in seconds. The line `steps [...]` in `lean.log` says where the time went.

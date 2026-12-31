@@ -2747,8 +2747,22 @@ where
 def core (inp : Input) (g : MVarId) (subH : Expr) (need : IO.Ref (Option (Option Nat))) (say : MessageData → MetaM Unit) : MetaM (List (Nat × Nat)) :=
   -- information for editors would keep every state in which a tactic ran
   withEnableInfoTree false <| g.withContext do
-  -- regions of a small known length are written out
   let mut g := g
+  -- a run by rounds needs only what the precondition says about lengths here; the rest of it is in the fact that is kept, and would unfold to all its rounds
+  if inp.rounds then g ← g.withContext do
+    let mut out := g
+    for d in ← getLCtx do
+      if d.isImplementationDetail then continue
+      let t ← instantiateMVars d.type
+      unless ← isProp t do continue
+      if t.isAppOf ``Kept || t.isAppOf ``Typed then continue
+      let u := match t.getAppFnArgs with | (``Not, #[u]) => u | _ => t
+      let num := match u.getAppFnArgs with
+        | (``LE.le, #[ty, _, _, _]) | (``LT.lt, #[ty, _, _, _]) | (``Eq, #[ty, _, _]) => ty.isConstOf ``Nat && u.approxDepth < 16
+        | _ => false
+      unless num do out ← out.tryClear d.fvarId
+    return out
+  -- regions of a small known length are written out
   let t := (← instantiateMVars (← g.getType)).consumeMData
   unless t.isAppOfArity ``Res 10 do throwError "not a goal of the prover: {t}"
   let rs0 := t.getAppArgs[9]!
@@ -2774,22 +2788,8 @@ def core (inp : Input) (g : MVarId) (subH : Expr) (need : IO.Ref (Option (Option
         let (f', g) ← (← s.mvarId.assert `hl (← mkEq r l) he).intro1
         let g ← g.clear e.fvarId!
         subst g f'
-  let some g1 ← simpAt g inp.unf | return []
+  let some g1 ← simpAt g (if inp.rounds then #[] else inp.unf) | return []
   g := g1
-  -- what the precondition says about lengths is known now; the rest of it is in the fact that is kept
-  if inp.rounds then g ← g.withContext do
-    let mut out := g
-    for d in ← getLCtx do
-      if d.isImplementationDetail then continue
-      let t ← instantiateMVars d.type
-      unless ← isProp t do continue
-      if t.isAppOf ``Kept || t.isAppOf ``Typed then continue
-      let u := match t.getAppFnArgs with | (``Not, #[u]) => u | _ => t
-      let num := match u.getAppFnArgs with
-        | (``LE.le, #[ty, _, _, _]) | (``LT.lt, #[ty, _, _, _]) | (``Eq, #[ty, _, _]) => ty.isConstOf ``Nat && u.approxDepth < 16
-        | _ => false
-      unless num do out ← out.tryClear d.fvarId
-    return out
   -- `omega` knows no sign of a power
   for p in ← g.withContext powers do
     g ← g.withContext do addFact g (ltE (natE 0) p) (mkApp (mkConst ``Nat.two_pow_pos) p.appArg!)

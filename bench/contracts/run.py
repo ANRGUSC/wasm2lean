@@ -60,7 +60,7 @@ def each(ids, work, raw, jobs, path=None, limit=300):
         with open(os.path.join(raw, i, 'row.json'), 'w') as f:
             json.dump(r, f, indent=1)
         why, look = r.get('refute_cause'), r.get('search')
-        r = {k: r[k] for k in ('label', 'sha256', 'seconds', 'cpu', 'rss_mb', 'premises', 'not_start_data', 'written', 'axioms', 'tested', 'intended', 'confirmed_by',
+        r = {k: r[k] for k in ('label', 'sha256', 'seconds', 'cpu', 'rss_mb', 'premises', 'not_start_data', 'written', 'axioms', 'all_lengths', 'tested', 'intended', 'confirmed_by',
                                'input', 'lean_refuted', 'refute_seconds', 'refute_rss_mb', 'stages', 'together', 'peak_mb', 'check_clock') if k in r}
         r = dict(r, id=i, cause=kind(cause), commit=rev, limit=limit)
         if why:

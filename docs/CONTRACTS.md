@@ -203,7 +203,8 @@ This is used when an input in the address has no upper bound of 2,000 or less am
 - The cases come first if at most 2,000 values of each input reach these reads, by the bounds that the comparisons on the path and the precondition give. So a
   ten-byte table read only for `x < 10` goes by cases, and so does a large table at an index below another argument that is at most 20.
 - In the attempt for any contents of the data, the cases also come first unless one of them, tried on its own, turns out to need the start
-  data (at most 16 trial cases and 10 seconds). A table whose
+  data (at most 16 trial cases and 10 seconds). A trial case that runs out of this
+  time is no answer, and the cases come first. A table whose
   value does not matter for the result therefore keeps the label `unconditional` where the cases prove it.
 - If the cases fail, the tables are tried with the start data.
 

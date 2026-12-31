@@ -50,6 +50,32 @@ CASES = {
 }
 
 
+# contracts that are not proved: the case, and what is changed in it
+K = 'let k := if n.toNat < room.toNat then n.toNat else room.toNat; '
+WRONG = {
+    # the text may be shorter than the number of bytes copied, so the copy leaves its source
+    'count_beyond_the_source': ('Clip', dict(pre='msg.length ≤ n.toNat && out.length == room.toNat && n.toNat ≤ 4000 && room.toNat ≤ 4000',
+                                             wit='⟨[0, 2, 1], [[5], [9]]⟩')),
+    # and its destination
+    'count_beyond_the_destination': ('Clip', dict(pre='msg.length == n.toNat && out.length + 1 == room.toNat && n.toNat ≤ 4000 && room.toNat ≤ 4000',
+                                                  wit='⟨[0, 2, 2], [[5, 6], [9]]⟩')),
+    # a copy so long that from the pool it reaches the caller's buffers
+    'into_the_regions': ('Clip', dict(pre='msg.length == n.toNat && out.length == room.toNat && n.toNat ≤ 200000 && room.toNat ≤ 200000')),
+    # source and destination overlap: bytes that were written are read again
+    'overlap': ('Slide', dict(pre='p.length == d.toNat + n.toNat && d.toNat ≤ 4000 && n.toNat ≤ 4000')),
+    # wrong about the bytes, the result, the case without space
+    'one_byte_more': ('Clip', dict(post="msg' == msg && (" + K + "if dry == 0 then out' == msg.take (k + 1) ++ out.drop (k + 1) else out' == out)")),
+    'wrong_number': ('Clip', dict(post="msg' == msg && (if dry == 0 then o.ret.toNat == n.toNat else o.ret.toNat == 4294967295)")),
+    'without_space': ('Clip', dict(post="msg' == msg && (" + K + "out' == msg.take k ++ out.drop k)")),
+    'wrong_length_bytes': ('Frame', dict(post="msg' == msg && out' == [BitVec.ofNat 8 (n.toNat / 256), BitVec.ofNat 8 n.toNat] ++ msg")),
+    # a call through the table to a function that the contract does not describe, and one at a place that is an input
+    'third_way': ('Hook', dict(pre='p.length == n.toNat && n.toNat ≤ 9000')),
+    'any_place': ('Run', {}),
+    # proved, see test_past_the_pool
+    'past_the_pool': ('Clip', dict(pre='msg.length == n.toNat && out.length == room.toNat && n.toNat ≤ 5000 && room.toNat ≤ 5000')),
+}
+
+
 def write(d, i, **new):
     """the contract of a case, with changes, as a directory"""
     sc, rg, pre, post, wit = CASES[i]
@@ -83,7 +109,7 @@ class Blocks(unittest.TestCase):
         self.assertGreaterEqual(int(re.search(r'loops: (\d+) summaries', r['log'])[1]), least)
         return r
 
-    def refused(self, i, why=None, **new):
+    def refused(self, i, new, why=None):
         r = self.run1(i, **new)
         self.assertEqual(r['label'], 'inconclusive')
         self.assertFalse(r['all_lengths'])
@@ -96,34 +122,22 @@ class Blocks(unittest.TestCase):
     def test_length_kept_in_memory(self): self.proved('Frame', 1)
     def test_parts_apart(self): self.proved('Slide', 1)
     def test_two_of_three_ways(self): self.proved('Hook', 1)
+    def test_past_the_pool(self):
+        """The pool has 4096 bytes; a copy of up to 5000 goes on into the unused memory behind it, which is still the module's own.
+        In C that is an error; the theorem is about the module, where it is a store like any other, and names the range that is written."""
+        r = self.proved('Clip', 2, **WRONG['past_the_pool'][1])
+        self.assertTrue(any(lo <= 1040 + 4096 and 1040 + 5000 <= hi for lo, hi in r['written']), r['written'])
 
-    # a copy that can leave its source: the text may be shorter than the number of bytes copied
-    def test_count_beyond_the_source(self):
-        self.refused('Clip', None, pre='msg.length ≤ n.toNat && out.length == room.toNat && n.toNat ≤ 4000 && room.toNat ≤ 4000', wit='⟨[0, 2, 1], [[5], [9]]⟩')
-    # a copy that can leave its destination
-    def test_count_beyond_the_destination(self):
-        self.refused('Clip', None, pre='msg.length == n.toNat && out.length + 1 == room.toNat && n.toNat ≤ 4000 && room.toNat ≤ 4000', wit='⟨[0, 2, 2], [[5, 6], [9]]⟩')
-    # more than the pool holds
-    def test_more_than_the_pool(self):
-        self.refused('Clip', None, pre='msg.length == n.toNat && out.length == room.toNat && n.toNat ≤ 5000 && room.toNat ≤ 5000')
-    # source and destination overlap: the bytes written first are read again
-    def test_overlap(self):
-        self.refused('Slide', None, pre='p.length == d.toNat + n.toNat && d.toNat ≤ 4000 && n.toNat ≤ 4000')
-    # wrong about the bytes
-    def test_one_byte_more(self):
-        self.refused('Clip', None, post="msg' == msg && (let k := if n.toNat < room.toNat then n.toNat else room.toNat; if dry == 0 then out' == msg.take (k + 1) ++ out.drop (k + 1) else out' == out)")
-    def test_wrong_number(self):
-        self.refused('Clip', None, post="msg' == msg && (if dry == 0 then o.ret.toNat == n.toNat else o.ret.toNat == 4294967295)")
-    def test_without_space(self):
-        self.refused('Clip', None, post="msg' == msg && (let k := if n.toNat < room.toNat then n.toNat else room.toNat; out' == msg.take k ++ out.drop k)")
-    def test_wrong_length_bytes(self):
-        self.refused('Frame', None, post="msg' == msg && out' == [BitVec.ofNat 8 (n.toNat / 256), BitVec.ofNat 8 n.toNat] ++ msg")
-    # a call through the table to a function that the contract does not describe
-    def test_third_way(self):
-        self.refused('Hook', None, pre='p.length == n.toNat && n.toNat ≤ 9000')
-    # a call through the table at a place that is an input
-    def test_any_place(self): self.refused('Run')
-
+    def test_count_beyond_the_source(self): self.refused(*WRONG['count_beyond_the_source'])
+    def test_count_beyond_the_destination(self): self.refused(*WRONG['count_beyond_the_destination'])
+    def test_into_the_regions(self): self.refused(*WRONG['into_the_regions'])
+    def test_overlap(self): self.refused(*WRONG['overlap'])
+    def test_one_byte_more(self): self.refused(*WRONG['one_byte_more'])
+    def test_wrong_number(self): self.refused(*WRONG['wrong_number'])
+    def test_without_space(self): self.refused(*WRONG['without_space'])
+    def test_wrong_length_bytes(self): self.refused(*WRONG['wrong_length_bytes'])
+    def test_third_way(self): self.refused(*WRONG['third_way'])
+    def test_any_place(self): self.refused(*WRONG['any_place'])
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

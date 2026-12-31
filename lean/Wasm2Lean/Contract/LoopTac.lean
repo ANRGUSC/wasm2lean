@@ -282,8 +282,9 @@ structure Rc where
   /-- hypotheses up to here are not conditions of the path of a trial run -/
   base : Nat := 0
   own : IO.Ref (Array (Nat × Nat))
-  /-- frame conditions, proved when `own` is complete -/
-  later : IO.Ref (Array (MVarId × Expr))
+  /-- `sub l : within l own = true` for every `l`: an assumption of the run, which is replaced by proofs for the lists `l` that were used
+      when `own` is known -/
+  sub : Expr
   /-- the obligation at a return, given `post` applied -/
   fin : MVarId → MetaM Unit
   used : IO.Ref Nat
@@ -303,22 +304,32 @@ structure Rc where
   say : MessageData → MetaM Unit
 abbrev L := ReaderT Rc MetaM
 
+initialize clock : IO.Ref (Std.HashMap String (Nat × Nat)) ← IO.mkRef {}
+/-- time spent in `x`, summed under a name -/
+def timed {α} (what : String) (x : L α) : L α := do
+  let t0 ← IO.monoNanosNow
+  let r ← x
+  let t1 ← IO.monoNanosNow
+  clock.modify fun m => m.insert what (((m.getD what (0, 0)).1 + 1), (m.getD what (0, 0)).2 + (t1 - t0) / 1000)
+  return r
+def om (p : Expr) : L (Option Expr) := timed "omega" (byOmega p)
+
 def sorryP (p : Expr) : MetaM Expr := mkSorry p true
 /-- proof of a statement about numbers, if there is one -/
 def try? (p : Expr) : L (Option Expr) := do
   if (← read).loose then return none
-  byOmega p
+  om p
 /-- a side condition -/
 def must (p : Expr) (what : String) : L Expr := do
   if (← read).loose then return ← sorryP p
-  if let some h ← byOmega p then return h
+  if let some h ← om p then return h
   let lc := (← getLCtx).foldl (init := #[]) fun a d => if d.isImplementationDetail then a else a.push d.type
   let lc ← lc.filterM fun t => do isProp (← inferType t) <&> fun _ => !(t.isAppOf ``Start) && !t.isForall
   throwError "{what}: {p}\nfrom {lc.toList.take 40}"
 /-- a candidate that may be wrong: in the first trial run the first candidate is taken -/
 def may (p : Expr) : L (Option Expr) := do
   if (← read).loose then return some (← sorryP p)
-  byOmega p
+  om p
 
 def tick : L Unit := do
   Core.checkSystem "loops"
@@ -326,7 +337,7 @@ def tick : L Unit := do
   if (← IO.monoMsNow) > (← read).tmax then throwError "time limit"
 
 /-- Applies a theorem: arguments are given by name, the others are unified or come back by name. -/
-def rule (g : MVarId) (nm : Name) (args : List (Name × Expr)) : MetaM (Name → MetaM MVarId) := g.withContext do
+def rule' (g : MVarId) (nm : Name) (args : List (Name × Expr)) : MetaM (Name → MetaM MVarId) := g.withContext do
   let info ← getConstInfo nm
   let ls ← mkFreshLevelMVars info.levelParams.length
   let c := mkConst nm ls
@@ -353,6 +364,8 @@ def litW (e : Expr) : MetaM Nat := do
   match lit? (← whnf e) with
   | some n => return n
   | none => throwError "literal {e}"
+
+def rule (g : MVarId) (nm : Name) (args : List (Name × Expr)) : L (Name → MetaM MVarId) := timed "rule" (rule' g nm args)
 
 partial def listElems (e : Expr) : MetaM (Array Expr) := do
   let mut e := e
@@ -961,6 +974,7 @@ def alone (g : MVarId) (act : L Unit) : L Unit := do
   let mctx ← getMCtx
   let decls := open_.filterMap fun m => (mctx.decls.find? m).map fun d => (m, d)
   setMCtx before
+  clock.modify fun m => m.insert "alone" ((m.getD "alone" (0, 0)).1 + 1, 0)
   for (m, d) in decls do
     unless before.decls.contains m do modifyMCtx fun c => { c with decls := c.decls.insert m d }
   modify fun s => { s with cache := {} }
@@ -1260,7 +1274,7 @@ partial def ways (g1 g2 : MVarId) (q : Expr) (k : MVarId → L Unit) : L Unit :=
         addFact g p' pf'
       g.withContext do
         unless (← read).loose do
-          if let some h ← byOmega (mkConst ``False) then
+          if let some h ← om (mkConst ``False) then
             g.assign (← mkFalseElim (← g.getType) h)
             return
         k g
@@ -1713,12 +1727,30 @@ end
 
 /-! ### the end of a run -/
 
+/-- every range of `l` lies in one of `own` -/
+def within (l own : List (Nat × Nat)) : Bool := l.all fun r => own.any fun s => Nat.ble s.1 r.1 && Nat.ble r.2 s.2
+theorem within_out {l own : List (Nat × Nat)} {a : Nat} (h : within l own = true) (ho : ∀ r ∈ own, a < r.1 ∨ r.2 ≤ a) : ∀ r ∈ l, a < r.1 ∨ r.2 ≤ a := by
+  intro r hr
+  have h1 := List.all_eq_true.mp h r hr
+  obtain ⟨s, hs, h2⟩ := List.any_eq_true.mp h1
+  simp only [Bool.and_eq_true] at h2
+  have h3 := Nat.le_of_ble_eq_true h2.1
+  have h4 := Nat.le_of_ble_eq_true h2.2
+  have := ho s hs
+  omega
+
 def B8 : Expr := mkApp (mkConst ``BitVec) (natE 8)
 def bvE (n : Expr) : Expr := mkApp2 (mkConst ``BitVec.ofNat) (natE 8) n
 
 def runTac (g : MVarId) (s : TSyntax `tactic) : MetaM (List MVarId) :=
   (Term.withoutErrToSorry <| Tactic.run g (Tactic.withoutRecover (Tactic.evalTactic s))).run'
 def byTac (g : MVarId) (s : TSyntax `tactic) : MetaM Bool := do
+  let t0 ← IO.monoNanosNow
+  let r ← go
+  let t1 ← IO.monoNanosNow
+  clock.modify fun m => m.insert "tac" ((m.getD "tac" (0, 0)).1 + 1, (m.getD "tac" (0, 0)).2 + (t1 - t0) / 1000)
+  return r
+where go : MetaM Bool := do
   let st ← (saveState : MetaM _)
   try
     if (← runTac g s).isEmpty then return true
@@ -1726,7 +1758,7 @@ def byTac (g : MVarId) (s : TSyntax `tactic) : MetaM Bool := do
   catch _ => (st.restore : MetaM Unit); return false
 
 /-- the parts of the module's own memory that were written -/
-partial def ownRanges (m : Expr) : L Unit := do
+partial def ownRanges (m : Expr) (acc : IO.Ref (Array (Nat × Nat))) : L Unit := do
   let c ← read
   let one (a n : Expr) : L Unit := do
     let l := lin a
@@ -1745,10 +1777,10 @@ partial def ownRanges (m : Expr) : L Unit := do
         if ← ok m then b := m else a := m + 1
       return b)
     if hi > c.hb then throwError "a store at {a} leaves the module's own memory"
-    c.own.modify (·.push (lo, hi))
+    acc.modify (·.push (lo, hi))
   match m.getAppFnArgs with
-  | (``ups, #[f, a, vs]) => one a (natE (← listElems vs).size); ownRanges f
-  | (``fil, #[f, b, n, _]) => one b n; ownRanges f
+  | (``ups, #[f, a, vs]) => one a (natE (← listElems vs).size); ownRanges f acc
+  | (``fil, #[f, b, n, _]) => one b n; ownRanges f acc
   | _ => return
 
 def merge (l : Array (Nat × Nat)) : List (Nat × Nat) := Id.run do
@@ -1772,7 +1804,7 @@ partial def same (f a : Expr) : L Expr := do
   | _ => mkEqRefl (.app f a)
 
 /-- nothing but the regions and `own` changed -/
-def frame (g : MVarId) (mem : Expr) (own : List (Nat × Nat)) (rs : Expr) (P : Expr) : L Unit := do
+def frame (g : MVarId) (mem : Expr) (own : List (Nat × Nat)) (rs : Expr) : L Unit := do
   let (fs, g) ← g.introNP 3
   let mut g := g
   let a := Expr.fvar fs[0]!
@@ -1786,9 +1818,8 @@ def frame (g : MVarId) (mem : Expr) (own : List (Nat × Nat)) (rs : Expr) (P : E
   for r in own do
     let pf ← g.withContext do
       let hm ← mkDecideProof (← mkAppM ``Membership.mem #[toExpr own, toExpr r])
-      return mkApp2 (.fvar fs[2]!) (toExpr r) hm
+      return mkApp2 (← mkAppM ``within_out #[.app c.sub (toExpr own), .fvar fs[2]!]) (toExpr r) hm
     g ← addFact g (orE (ltE a (natE r.1)) (leE (natE r.2) a)) pf
-  let _ := P
   g.withContext do g.assign (← same mem a)
 
 /-- splits on the conditions in `t` that omega does not decide; `k` gets `t` without conditions and the proof of equality -/
@@ -1804,7 +1835,7 @@ partial def noIte (g : MVarId) (t : Expr) (k : MVarId → Expr → Expr → L Un
   | _ => k g t (← mkEqRefl t)
 
 /-- the length of a list in numbers, with proof -/
-def lenOf (l : Expr) : L (Expr × Expr) := do
+def lenOf (l : Expr) : L (Expr × Expr) := timed "len" do
   let mut st : SimpTheorems := {}
   for n in [``List.length_dropLast, ``List.length_map, ``List.length_append, ``List.length_replicate, ``List.length_take, ``List.length_drop, ``List.length_cons, ``List.length_nil] do
     st ← st.addConst n
@@ -1911,7 +1942,7 @@ partial def byteGoal (g : MVarId) (mem x rhs : Expr) : L Unit := g.withContext d
               let h9 := mkAppN (mkConst ``byte_self) #[e, v, ← mkEqRefl v]
               return ← mkEqTrans h9 (← mkExpectedTypeHint (← mkCongrArg f hi) (← mkEq e r))
           | _, _ => pure ()
-        (← read).say m!"byte {l} = {r}"
+        let _ := ()
         let m ← mkFreshExprSyntheticOpaqueMVar (← mkEq l r)
         if ← byTac m.mvarId! (← `(tactic| first | with_reducible rfl | bv_omega | (simp; done) | (simp_all; done) | (simp_all; bv_omega) | (apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_and, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, msk1, msk2, msk3, msk4, msk5, msk6, msk7]; done) | (apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_and, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, msk1, msk2, msk3, msk4, msk5, msk6, msk7]; omega))) then return ← instantiateMVars m
         throwError "a byte of the result: {l} = {r}")
@@ -1953,7 +1984,7 @@ partial def listGoal (g : MVarId) (outs : Array Out) : L Unit := g.withContext d
     byteGoal m.mvarId! o.mem x rhs
 
 /-- tests of an argument in the target that the path has decided, as hypotheses `hc` -/
-partial def decided (g : MVarId) : L MVarId := g.withContext do
+partial def decided (g : MVarId) : L MVarId := timed "decided" <| g.withContext do
   let t ← instantiateMVars (← g.getType)
   let ps : Array Expr := Id.run <| t.foldlM (init := (#[] : Array Expr)) fun out e =>
     if e.isAppOfArity ``Eq 3 && !e.hasLooseBVars && e.appArg!.isAppOf ``BitVec.ofNat && !out.contains e &&
@@ -2023,7 +2054,7 @@ structure Input where
   tmax : Nat
 
 /-- the obligation at a return -/
-partial def finish (inp : Input) (rs P : Expr) (c : Rc) (g : MVarId) : MetaM Unit := g.withContext do
+partial def finish (inp : Input) (rs : Expr) (c : Rc) (g : MVarId) : MetaM Unit := g.withContext do
   let t ← instantiateMVars (← g.getType)
   let (``FinP, #[own, ret, nr, post, xs, _, _, _, g0, s]) := t.getAppFnArgs | throwError "return"
   let S ← msOf s
@@ -2032,7 +2063,10 @@ partial def finish (inp : Input) (rs P : Expr) (c : Rc) (g : MVarId) : MetaM Uni
   let (``And, #[a1, r1]) := t1.headBeta.getAppFnArgs | throwError "return"
   let (``And, #[a2, a3]) := r1.getAppFnArgs | throwError "return"
   let act : L Unit := do
-    ownRanges S.mem
+    let wr ← IO.mkRef #[]
+    ownRanges S.mem wr
+    let wr := merge (← wr.get)
+    c.own.modify (· ++ wr.toArray)
     let _ := g0
     let h1 ← mkExpectedTypeHint (← listEq S.glo c.glo0) a1
     let a2' : Expr ← withLocalDeclD `a NatT fun a => do
@@ -2043,7 +2077,7 @@ partial def finish (inp : Input) (rs P : Expr) (c : Rc) (g : MVarId) : MetaM Uni
         | _ => throwError "return"
       mkForallFVars #[a] (.forallE `h1 d1 (.forallE `h2 d2 (eqE (.app S.mem a) (.app c.f0 a)) .default) .default)
     let m2 ← mkFreshExprSyntheticOpaqueMVar a2'
-    c.later.modify (·.push (m2.mvarId!, S.mem))
+    frame m2.mvarId! S.mem wr rs
     -- the result
     let v64 (x : Expr) : Expr := mkApp2 (mkConst ``BitVec.ofNat) (natE 64) x
     let r ← match inp.ret with
@@ -2114,7 +2148,9 @@ where
       postGoal g outs
 
 /-- `Res …` for all lengths at once.  The hypotheses are the precondition after `simp`, scalars and regions are variables. -/
-def run (inp : Input) (g : MVarId) (ownM : Expr) (need : IO.Ref (Option (Option Nat))) (say : MessageData → MetaM Unit) : MetaM (List (Nat × Nat)) := g.withContext do
+def core (inp : Input) (g : MVarId) (subH : Expr) (need : IO.Ref (Option (Option Nat))) (say : MessageData → MetaM Unit) : MetaM (List (Nat × Nat)) :=
+  -- information for editors would keep every state in which a tactic ran
+  withEnableInfoTree false <| g.withContext do
   -- regions of a small known length are written out
   let mut g := g
   let t := (← instantiateMVars (← g.getType)).consumeMData
@@ -2166,7 +2202,7 @@ def run (inp : Input) (g : MVarId) (ownM : Expr) (need : IO.Ref (Option (Option 
     -- the scalars fit
     let ty ← mkFreshExprSyntheticOpaqueMVar (mkApp2 (mkConst ``Typed) (toExpr inp.pk) xs)
     unless ← byTac ty.mvarId! (← `(tactic| (simp only [Typed]; repeat' apply And.intro; all_goals first | trivial | assumption | omega))) do throwError "scalars"
-    let r ← rule g ``res_of_W [(`fn, fn), (`zs, zs), (`nr, natE nr), (`hglo, tr), (`hdat, tr), (`hreg, ← mkEqRefl (natE regs.size)), (`hty, ty),
+    let r ← rule' g ``res_of_W [(`fn, fn), (`zs, zs), (`nr, natE nr), (`hglo, tr), (`hdat, tr), (`hreg, ← mkEqRefl (natE regs.size)), (`hty, ty),
       (`hi, ← mkDecideProof (leE (natE imp) (natE inp.f))), (`hf, ← mkEqRefl (← mkAppM ``Option.some #[fn])), (`hr, ← mkEqRefl (natE nr)),
       (`hz, ← mkEqRefl (← mkAppM ``List.map #[mkConst ``AV.con, zs]))]
     let (fs, g) ← (← r `h).introN 11 [`σ, `host, `w, `sz, `mp, `P, `f0, `G, `start, `htab, `hrom]
@@ -2231,14 +2267,11 @@ def run (inp : Input) (g : MVarId) (ownM : Expr) (need : IO.Ref (Option (Option 
       let S : MS := ⟨#[], args ++ (← listElems zs), glo.toArray, f0⟩
       let g ← changeTo g (mkApp5 (mkConst ``W) σ C (← whnf b) S.toE Q)
       let own ← IO.mkRef #[]
-      let later ← IO.mkRef #[]
-      let cx : Rc := { M := inp.M, hb := inp.hb, regs := rgs, f0 := f0, sz := sz, tmax := inp.tmax, own := own, later := later, fin := (fun _ => pure ()), used := ← IO.mkRef 0, trials := ← IO.mkRef 0, steps := ← IO.mkRef 0, rounds := ← IO.mkRef 0, need := need, gfun := G, glo0 := glo.toArray, dat := inp.m.datas.filterMap (fun d => match d.mode with | .active _ (.cons (.i32Const o) .nil) => some (o.toNat, d.bytes.length) | _ => none), rom := romA inp.A inp.m, datP := .fvar fs[10]!, tabP := .fvar fs[9]!, say := say }
-      let cx := { cx with fin := finish inp rs P cx }
+      let cx : Rc := { M := inp.M, hb := inp.hb, regs := rgs, f0 := f0, sz := sz, tmax := inp.tmax, own := own, sub := subH, fin := (fun _ => pure ()), used := ← IO.mkRef 0, trials := ← IO.mkRef 0, steps := ← IO.mkRef 0, rounds := ← IO.mkRef 0, need := need, gfun := G, glo0 := glo.toArray, dat := inp.m.datas.filterMap (fun d => match d.mode with | .active _ (.cons (.i32Const o) .nil) => some (o.toNat, d.bytes.length) | _ => none), rom := romA inp.A inp.m, datP := .fvar fs[10]!, tabP := .fvar fs[9]!, say := say }
+      let cx := { cx with fin := finish inp rs cx }
       (go g).run cx
       let ranges := merge (← own.get)
-      unless ← isDefEq ownM (toExpr ranges) do throwError "written ranges"
-      for (m, mem) in ← later.get do
-        m.withContext do (frame m mem ranges rs P).run cx
+      say m!"clock {(← clock.get).toList}"
       say m!"loops: {← cx.used.get} summaries, {← cx.trials.get} trial runs, {← cx.rounds.get} rounds unrolled, {← cx.steps.get} steps"
       return ranges
 where
@@ -2277,5 +2310,28 @@ where
         g := s.mvarId
         again := true
     return g
+
+/-- As `core`, for a goal with the open list `ownM` of the written parts of the module's own memory, which gets its value. -/
+def run (inp : Input) (g : MVarId) (ownM : Expr) (need : IO.Ref (Option (Option Nat))) (say : MessageData → MetaM Unit) : MetaM (List (Nat × Nat)) := g.withContext do
+  let t := (← instantiateMVars (← g.getType)).consumeMData
+  let lt ← inferType ownM
+  let (pf, ranges) ← withLocalDeclD `own lt fun own => do
+    let st ← withLocalDeclD `l lt fun l => do mkForallFVars #[l] (← mkEq (mkApp2 (mkConst ``within) l own) (mkConst ``Bool.true))
+    withLocalDeclD `sub st fun sub => do
+      let m ← mkFreshExprSyntheticOpaqueMVar (mkAppN t.getAppFn (t.getAppArgs.set! 4 own))
+      let ranges ← core inp m.mvarId! sub need say
+      let pf ← instantiateMVars m
+      if pf.hasExprMVar then throwError "open parts are left"
+      let o := toExpr ranges
+      -- the assumption is used for lists that are literals only, and there it is a computation
+      let tr := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true)
+      let pf := pf.replace fun e => if e.isApp && e.appFn! == sub then
+          some (mkApp2 (mkConst ``id [0]) (mkApp3 (mkConst ``Eq [1]) (mkConst ``Bool) (mkApp2 (mkConst ``within) e.appArg! o) (mkConst ``Bool.true)) tr) else none
+      let pf := pf.replaceFVar own o
+      if pf.containsFVar sub.fvarId! then throwError "written ranges"
+      return (pf, ranges)
+  unless ← isDefEq ownM (toExpr ranges) do throwError "written ranges"
+  g.assign pf
+  return ranges
 
 end Wasm2Lean.Contract.Lp

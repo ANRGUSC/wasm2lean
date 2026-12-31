@@ -16,6 +16,12 @@ structure Hints where
   rng : List (Nat × Nat × Nat) := []
   maxBr : Nat := 40
 
+/-- the relation with its sides exchanged -/
+def flipRel : IRelOp → IRelOp
+  | .ltU => .gtU | .gtU => .ltU | .leU => .geU | .geU => .leU
+  | .ltS => .gtS | .gtS => .ltS | .leS => .geS | .geS => .leS
+  | op => op
+
 mutual
 /-- bounds of a term under the conditions passed so far -/
 partial def bnd (H : Hints) (pc : List (T × Bool)) (t : T) : Rng :=
@@ -26,6 +32,9 @@ partial def refine (lo hi : Nat) (t q : T) (b : Bool) : Rng :=
   match q with
   | r32 op a (c y) => if same a t then app lo hi (if b then op else negRel op) y else (lo, hi)
   | r64 op a (c y) => if same a t then app lo hi (if b then op else negRel op) y else (lo, hi)
+  -- the constant may be on the left
+  | r32 op (c y) a => if same a t then app lo hi (flipRel (if b then op else negRel op)) y else (lo, hi)
+  | r64 op (c y) a => if same a t then app lo hi (flipRel (if b then op else negRel op)) y else (lo, hi)
   | _ => (lo, hi)
 partial def app (lo hi : Nat) (op : IRelOp) (y : Nat) : Rng :=
   match op with

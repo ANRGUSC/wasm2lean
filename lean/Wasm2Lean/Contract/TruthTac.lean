@@ -1960,7 +1960,7 @@ term come first, so what is a function of an accepted number stays folded. -/
 partial def expose (stop : Expr → MetaM Bool) (e : Expr) (fuel : Nat := 64) : MetaM Expr := do
   let e := e.consumeMData
   if !e.hasFVar then return e
-  if fuel == 0 || e.isFVar then throwError "cut: an input outside of numbers"
+  if fuel == 0 || e.isFVar then throwError "cut: an input outside of numbers: fuel {fuel}, {e.isFVar}, {e.getAppFn.constName?}"
   if ← stop e then return e
   let saved ← saveState
   let r? ← (do
@@ -1970,7 +1970,7 @@ partial def expose (stop : Expr → MetaM Bool) (e : Expr) (fuel : Nat := 64) : 
     let args ← e.getAppArgs.mapM fun a => if a.hasFVar then expose stop a (fuel - 1) else pure a
     return some (mkAppN f args) : MetaM (Option Expr)) <|> (do saved.restore; return none)
   if let some r := r? then return r
-  let some e' ← tStep? e | throwError "cut: an input outside of numbers"
+  let some e' ← tStep? e | throwError "cut: an input outside of numbers at {e.getAppFn.constName?}"
   expose stop e' (fuel - 1)
 
 /-- The conditional values in a term whose condition depends on an input, the outer ones first. -/
@@ -2035,12 +2035,14 @@ def cutProve (P : Expr) (hyps : Array Expr) (narrow : Expr → MetaM (Option (Na
         let ok ← (do
           unless (← whnfR (← inferType e)).isConstOf ``Nat do return false
           for i in [0:24] do
-            unless (← kernelNat (e.replaceFVar x (at_ i))) == rv[i]! do return false
-          return true : MetaM Bool) <|> pure false
+            let v ← kernelNat (e.replaceFVar x (at_ i))
+            unless v == rv[i]! do ttLog (fun _ => return s!"DBG {e.getAppFn.constName?} at {i}: {v % 2^64}"); return false
+          return true : MetaM Bool) <|> (do ttLog (fun _ => return s!"DBG {e.getAppFn.constName?} no number"); pure false)
         seen.modify (·.insert e ok)
         if ok && !showsTable e && (← found.get).isNone then found.set (some e)
         return ok
-      let some b' ← (try some <$> expose stop b catch _ => pure none) | continue
+      let some b' ← (try some <$> expose stop b catch ex => ttLog (fun _ => return s!"cut: not exposed for a read of values {rv.toList.take 8}: {(← ex.toMessageData.toString).take 300}"); pure none) | continue
+      ttLog fun _ => return s!"cut: exposed for a read of values {rv.toList.take 8}"
       let some u ← found.get | ttLog (fun _ => return "cut: no number of the contract has the values of this read"); continue
       -- `Q R u` with nothing else that depends on the input
       let some Q ← withLocalDeclD `r natTy fun r => withLocalDeclD `y natTy fun y => do

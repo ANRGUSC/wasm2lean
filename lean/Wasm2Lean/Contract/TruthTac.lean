@@ -552,6 +552,7 @@ def affOf (st : TSt) (N o : Nat) : Array (Option Aff) := Id.run do
       | .div k =>
         match arg 0 with
         | some x =>
+          if k == 0 then some x else
           let below := if x.sh != 0 then some x.sh else if isAtom x then some 0 else none
           if let some j := below then (if j + k == o then some { ch := 1 } else if j + k < o then some { sh := j + k } else none) else if isConst x then some { c := x.c / 2 ^ k } else none
         | none => none

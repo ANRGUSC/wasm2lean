@@ -58,7 +58,7 @@ itself, compares the exact type of the theorem with the file and `contract.json`
 repeat the run as for a case of a proof, and has it compute `post` on the outcome (`Job.closed`). `breaks` states that as `<id>.breaks`, and `Breaks.refuted` joins it with `Holds` at
 the new instance of `ready_exists_all`. `Check.lean` has a mode `refuted`. `counterexample.contradict` takes a given input
 (`CC2LEAN_COUNTEREXAMPLES`) or the one that `find` found; `search.py` writes `lean_refuted`, `refute_seconds`, `refute_rss_mb` into its
-rows and `results.py` copies them. `wasm-dev.json` is older than this and has no such fields yet.
+rows and `results.py` copies them.
 `wasm-dev-refuted.json` has the rows of `search.py` for the five conflicts at 71946a2: all five refuted and accepted by the separate check,
 9 to 20 s and 1.7 to 2.6 GB each, runs of 136 to 32,576 instructions. Four inputs were given, one came from the search.
 
@@ -69,24 +69,30 @@ rounds equals `loopS` with `f` rounds from the state after `n` rounds that end i
 outcome like any other. Also not built: a run that traps, and a run that depends on the placement (the proof is for all placements).
 
 ## State
-This row is older than the label `start-data` (scorecard 1.1, 31 December 2026) and says `conditional` where the check now says `start-data`.
-
-Measured on 26 December 2026, all 50 at 69f617b, 5 minutes and 6 GB each, two at a time, one attempt. The time includes the separate check. Row: `wasm-dev.json`.
+Row: `wasm-dev.json`, scorecard 1.1, commit 0051518 (the same tree as d25ef4f on `multi-agent`), 31 December 2026: 300 s for all stages together, 6 GB, 2 cores, one
+attempt, the separate check included. 46 functions ran on hosted runners ([run](https://github.com/ANRGUSC/formal-verification/actions/runs/52899277266)); D12 to D15
+ran on another machine at the same commit from given inputs, which the hosted run did not have. Seconds of the two are from different CPUs.
 
 | Label | Functions | Count |
 |---|---|---|
-| Unconditional | D03 D05 D06 D08 D09 D10 D11 D17 D20 D27 D29 D32 D36 D37 D38 D39 D41 D42 D43 D44 D47 D48 D49 D50 | 24 |
-| Conditional: the data segments must hold their start values | D02 D23 D26 D34 D40 D46 | 6 |
-| Contradicted, confirmed by Node and the Lean model | D12 D13 D14 D15 D35 | 5 |
-| Inconclusive | D01 D04 D07 D16 D18 D19 D21 D22 D24 D25 D28 D30 D31 D33 D45 | 15 |
-| Restricted, unsupported | none | 0 |
+| Unconditional | D01 D03 D05 D06 D08 D09 D10 D11 D17 D20 D27 D29 D32 D36 D37 D38 D39 D41 D42 D43 D44 D47 D48 D49 D50 | 25 |
+| Start-data: the data segments are in memory as in the file | D02 D23 D26 D30 D34 D40 D46 | 7 |
+| Contradicted, the negation proved in Lean | D12 D13 D14 D15 D35 | 5 |
+| Inconclusive | D04 D07 D16 D18 D19 D21 D22 D24 D25 D28 D31 D33 D45 | 13 |
+| Conditional, restricted, unsupported | none | 0 |
+
+- 12 of the 25 unconditional ones have one premise, that the stack pointer has its start value: D01 D08 D11 D20 D29 D32 D36 D41 D42 D47 D48 D49. The others have none.
+- Slowest proofs: D01 136 s, D32 117 s, D34 114 s, D06 114 s, D02 92 s. Closest to the memory limit: D30, 5,600 MB of 6,144.
+- `agree` is copied from the older row, see its last point.
+
+### The older row
+The row before this one was measured on 26 December 2026 at 69f617b (24 unconditional, 6 with a premise on the data segments, 5 contradicted, 15 inconclusive). It is in the history of
+`wasm-dev.json`. It said `conditional` for D02 D23 D26 D34 D40 D46, whose theorems have the premise that `start-data` stands for now.
 
 - After the measurement the check for a stack pointer got one more rule: a tail call counts as leaving the function (`runAI`). The modules of the cohort
   are compiled without tail calls, so no row changes; they were not measured again.
-- 11 of the 24 unconditional ones have one premise, that the stack pointer has its start value: D08 D11 D20 D29 D32 D36 D41 D42 D47 D48 D49. The others have none.
 - At 30f481b, before the review of PR #31, the row said 30 unconditional. The label didn't say that some of these theorems held only for the start
-  values of the data segments. Six of the 30 are conditional now: D02 D23 D26 D34 D40 D46. Each reads its data segments. The other 24 are proved again, now for any start values except the stack pointer's.
-- Slowest proofs: D34 177 s, D32 135 s, D06 106 s, D17 79 s, D02 71 s.
+  values of the data segments. Six of the 30 became conditional: D02 D23 D26 D34 D40 D46. Each reads its data segments. The other 24 are proved again, now for any start values except the stack pointer's.
 - For the 15 inconclusive ones only the proof attempt ran at this commit, not the search for a counterexample. For the five contradicted ones both ran, and no proof attempt succeeded.
 - Model and Node were compared at an earlier version, 7b068c6, and not again; the semantics have not changed since: they agree on 9,989 of the 10,000 samples. On the other 11
   (all D24) the model gave no answer, because the interpreter ran out of memory. No sample differs.
@@ -100,8 +106,8 @@ Measured on 26 December 2026, all 50 at 69f617b, 5 minutes and 6 GB each, two at
 | D25 D31 | Tables of 300 kB read at an index that a path condition bounds. `Lay.tabAt` takes a bound from the form of the address only. Not measured since tables became terms |
 | D45 | The search does not finish: terms of repeated 64-bit products grow without sharing. They need names in the executor, as `nameAll` gives them to the leaves |
 
-## Since that measurement
-D01 (`unconditional`) and D30 (`start-data`, because its result is read from a table there) are proved and accepted by the separate check. `wasm-dev.json` is not updated.
+## Since the older row
+D01 (`unconditional`) and D30 (`start-data`, because its result is read from a table there) are proved and accepted by the separate check.
 - D01: `contracts/prove-chain` (a wait loop is one run with one exit per round), and a scalar for which the facts leave one value gets that value. Before, a value above
   400 was not used: the driver tried small values and came back to the same scalar, 54 levels deep.
   Its data segment is a text that is compared with itself: `steersOnly` finds that every way through it has the same outcomes, so the theorem doesn't assume it.

@@ -76,6 +76,16 @@ structure Job where
   start : Nat := 0
   split : Option (Nat × Nat) := none
 
+def Job.log (J : Job) (m : MessageData) : MetaM Unit := do
+  if J.verbose then
+    let f? ← IO.getEnv "W2L_LOG"
+    if (← J.notes.get).size < 400 || f?.isSome then
+      let s ← (← addMessageContextFull m).toString
+      J.notes.modify (·.push s)
+      if let some f := f? then
+        let t ← IO.monoMsNow
+        IO.FS.withFile f .append fun h => h.putStrLn s!"{t} note {s}"
+
 /-- With more cases than this, a proof for all lengths at once (`LoopTac`) is tried before them. -/
 def manyCases : Nat := 2000
 def wholeMsg : String := "proved for all lengths at once"
@@ -91,16 +101,6 @@ def Job.more (J : Job) (n : Nat) : MetaM Job := do
   let c := J.cases * max n 1
   if c > manyCases then J.tryWhole "many cases" 60
   return { J with cases := c }
-
-def Job.log (J : Job) (m : MessageData) : MetaM Unit := do
-  if J.verbose then
-    let f? ← IO.getEnv "W2L_LOG"
-    if (← J.notes.get).size < 400 || f?.isSome then
-      let s ← (← addMessageContextFull m).toString
-      J.notes.modify (·.push s)
-      if let some f := f? then
-        let t ← IO.monoMsNow
-        IO.FS.withFile f .append fun h => h.putStrLn s!"{t} note {s}"
 
 /-! ### reading the hypotheses -/
 

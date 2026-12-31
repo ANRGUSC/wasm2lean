@@ -79,6 +79,7 @@ theorem ite_low {p : Prop} [Decidable p] {a b v w : Nat} (h1 : a % 256 = v) (h2 
   by_cases h : p
   · rw [if_pos h, if_pos h]; exact h1
   · rw [if_neg h, if_neg h]; exact h2
+theorem of_nn {p : Prop} (h : ¬¬p) : p := Classical.not_not.mp h
 theorem goal_eq {Q : Rs → Prop} {r r' : Rs} (h : r = r') (hQ : Q r') : Q r := h ▸ hQ
 theorem st_ok {s l g s' l' g' : List AV} {m m' : Nat → Nat} (h1 : s = s') (h2 : l = l') (h3 : g = g') (h4 : m = m') :
     (⟨s, l, g, m⟩ : St) = ⟨s', l', g', m'⟩ := by rw [h1, h2, h3, h4]
@@ -253,6 +254,8 @@ structure Rc where
   back : Option (IO.Ref (Array Back)) := none
   /-- in the body of a loop with a summary: a load has one value, with conditions if need be -/
   merge : Bool := false
+  /-- conditions in the value of the load at hand -/
+  conds : Nat := 0
   /-- rounds of the loop at hand that were unrolled on this path -/
   round : Nat := 0
   /-- hypotheses up to here are not conditions of the path of a trial run -/
@@ -525,7 +528,8 @@ partial def readAt (f b : Expr) : L Rd := do
   let r ← readAt0 f b
   let .split p := r | return r
   unless (← read).merge do return r
-  let side (q : Expr) : L (Option (Expr × Expr)) := withLocalDeclD `hc q fun h => do
+  if (← read).conds ≥ 5 then throwError "a load with too many cases"
+  let side (q : Expr) : L (Option (Expr × Expr)) := withLocalDeclD `hc q fun h => withReader (fun c => { c with conds := c.conds + 1 }) do
     let .val v pf ← readAt f b | return none
     if v.containsFVar h.fvarId! then return none
     return some (v, ← mkLambdaFVars #[h] pf)
@@ -690,6 +694,21 @@ where
 
 /-! ### the state after an iteration, and at the exit -/
 
+/-- `m = n`: by omega, or the same byte of a list at places that are equal by omega -/
+partial def eqN? (m n : Expr) : L (Option Expr) := do
+  if m == n then return some (← mkEqRefl m)
+  if let (some (l, i, d), some (l', j, d')) := (byte? m, byte? n) then
+    if l == l' && d == d' then
+      let some h ← eqN? i j | return none
+      let f := mkLambda `i .default NatT (mkApp2 (mkConst ``BitVec.toNat) (natE 8) (mkApp4 (mkConst ``List.getD [0]) (mkApp (mkConst ``BitVec) (natE 8)) l (.bvar 0) d))
+      return some (← mkExpectedTypeHint (← mkCongrArg f h) (eqE m n))
+  try? (eqE m n)
+where
+  byte? (e : Expr) : Option (Expr × Expr × Expr) := do
+    let (``BitVec.toNat, #[_, g]) := e.getAppFnArgs | none
+    let (``List.getD, #[_, l, i, d]) := g.getAppFnArgs | none
+    return (l, i, d)
+
 /-- `(l', proof of l = l')` for lists of values, elements by omega -/
 def listEq (l l' : Array Expr) : L Expr := do
   unless l.size == l'.size do throwError "lists of values"
@@ -701,7 +720,7 @@ def listEq (l l' : Array Expr) : L Expr := do
       let (w, m) ← valOf x
       let (w', n) ← valOf y
       unless w == w' do throwError "values {x}, {y}"
-      let h ← must (eqE m n) "value of a local"
+      let h ← (do if let some h ← eqN? m n then return h else must (eqE m n) "value of a local")
       return mkApp3 (mkConst (if w then ``i64_eq else ``i32_eq)) m n h)
     p := mkAppN (mkConst ``cons_eq) #[x, y, a, b, h, p]
     a := mkApp3 (mkConst ``List.cons [0]) avT x a
@@ -724,7 +743,7 @@ partial def sink (m a vs : Expr) : L (Option (Expr × Expr)) := do
       if let some ha ← try? (eqE a (addE b n)) then
         let v := es[0]!
         let gn := (Expr.app g n).headBeta
-        let hv? ← if v == gn || cn v == cn gn then (do if ← isDefEq v gn then return some (← mkEqRefl v) else try? (eqE v gn)) else try? (eqE v gn)
+        let hv? ← if v == gn || cn v == cn gn then (do if ← isDefEq v gn then return some (← mkEqRefl v) else eqN? v gn) else eqN? v gn
         if let some hv := hv? then
           let n' := cn (addE n (natE 1))
           let hn ← must (eqE n' (addE n (natE 1))) "length"
@@ -771,7 +790,7 @@ partial def memEq (m m' : Expr) : L Expr := do
     let hg ← withLocalDeclD `j NatT fun x => withLocalDeclD `hj (ltE x n) fun h => do
       let u := (Expr.app g x).headBeta
       let v := (Expr.app g' x).headBeta
-      let p ← if ← isDefEq u v then mkEqRefl u else must (eqE u v) "stored value"
+      let p ← if ← isDefEq u v then mkEqRefl u else (do if let some h ← eqN? u v then return h else must (eqE u v) "stored value")
       mkLambdaFVars #[x, h] p
     return mkAppN (mkConst ``fil_congr) #[f, f', g, g', b, b', n, n', hf, hb, hn, hg]
   | (``ups, #[f, a, vs]), (``ups, #[f', a', vs']) =>
@@ -1171,6 +1190,11 @@ partial def ways (g1 g2 : MVarId) (q : Expr) (k : MVarId → L Unit) : L Unit :=
           | some (P, iff) =>
             if yes then (mkApp (mkConst ``Not) P, mkApp4 (mkConst ``ne_of_iff) q0 P iff h) else (P, mkApp4 (mkConst ``Iff.mp) q0 P iff h)
           | none => (if yes then mkApp (mkConst ``Not) q0 else q0, h)
+      let (p, pf) := match p.getAppFnArgs with
+        | (``Not, #[p']) => match p'.getAppFnArgs with
+          | (``Not, #[q]) => (q, mkApp2 (mkConst ``of_nn) q pf)
+          | _ => (p, pf)
+        | _ => (p, pf)
       let g ← addFact g p pf
       let g ← g.tryClear f
       let g ← g.withContext do
@@ -1577,6 +1601,7 @@ partial def planLoop (g : MVarId) (S : MS) (body : Expr) (nr : Nat) : L (Option 
           if h.hasAnyFVar fun f => xs.any (·.fvarId! == f) || f == fh.fvarId! then continue
           if let some N := boundOf h i then unless out.contains N do out := out.push N
       return out
+    if let some N := bounds[0]? then if let some n := lit? N then if n ≤ 16 then throwError "a loop of {n} iterations is unrolled"
     if bounds.isEmpty then throwError "no condition bounds the number of iterations: {(bs.map (·.hyps)).toList}"
     return { step, segs, bounds }
   c.say m!"plan: steps {p.step}, bounds {p.bounds}, filled from {p.segs}"
@@ -1731,15 +1756,13 @@ partial def byteGoal (g : MVarId) (mem x rhs : Expr) : L Unit := g.withContext d
       let h2 ← (do
         if ← withReducible <| isDefEq l r then return ← mkEqRefl l
         -- the same byte of a list, the index in another form
-        let v' := cn v
-        if let (``BitVec.toNat, #[_, e]) := v'.getAppFnArgs then
+        if let (``BitVec.toNat, #[_, e]) := v.getAppFnArgs then
           match e.getAppFnArgs, r.getAppFnArgs with
           | (``List.getD, #[ty, l1, i, d]), (``List.getD, #[_, l2, j, _]) =>
             if l1 == l2 then
               let hi ← must (eqE i j) "place in a region"
               let f := mkLambda `i .default NatT (mkApp4 (mkConst ``List.getD [0]) ty l1 (.bvar 0) d)
-              let hv ← if v' == v then mkEqRefl v else must (eqE v v') "byte"
-              let h9 := mkAppN (mkConst ``byte_self) #[e, v, hv]
+              let h9 := mkAppN (mkConst ``byte_self) #[e, v, ← mkEqRefl v]
               return ← mkEqTrans h9 (← mkExpectedTypeHint (← mkCongrArg f hi) (← mkEq e r))
           | _, _ => pure ()
         let m ← mkFreshExprSyntheticOpaqueMVar (← mkEq l r)
@@ -1810,6 +1833,8 @@ partial def postGoal (g : MVarId) (outs : Array Out) (depth : Nat := 12) : L Uni
   if let some e := t.find? fun e => e.isAppOfArity ``ite 5 && !e.hasLooseBVars then
     let p := e.getAppArgs[1]!
     return ← cases g p fun g => do
+      -- the path may exclude this side
+      if ← byTac g (← `(tactic| (exfalso; first | omega | bv_omega))) then return
       let g ← simpWith g #[] #[]
       if let some g := g then postGoal g outs (depth-1)
   if let some (ty, a, b) := t.eq? then

@@ -1059,8 +1059,6 @@ def alone (g : MVarId) (act : L Unit) : L Unit := do
     -- the innermost ones: neither assigned nor waiting for another
     for m in (← getMVarsNoDelayed pf) do
       (← read).say m!"open: {(← m.getDecl).kind matches .syntheticOpaque} {(← m.getDecl).userName}"
-      (← read).say m!"open type: {((toString (← ppExpr (← instantiateMVars (← m.getType)))).replace "\n" " ")}"
-      (← read).say m!"open in: {((toString (← ppExpr pf)).replace "\n" " ").take 6000}"
     let _ := m
     throwError "open part"
   let mctx ← getMCtx
@@ -2036,7 +2034,8 @@ partial def byteGoal (g : MVarId) (mem x rhs : Expr) : L Unit := g.withContext d
   | .val _ _ =>
     let (``List.getD, #[_, l, i, d]) := rhs.getAppFnArgs | throwError "a byte of the result: {rhs}"
     let rd ← timed "lget" (lget l i d)
-    let .val r0 pf0 := rd | (do let .split p := rd | return; cases g p fun g => byteGoal g mem x rhs)
+    if let .split p := rd then return ← cases g p fun g => byteGoal g mem x rhs
+    let .val r0 pf0 := rd | throwError "a byte of the result"
     noIte g r0 fun g r pf1 => g.withContext do
     let pf ← mkEqTrans pf0 pf1
     match ← readAt mem x with

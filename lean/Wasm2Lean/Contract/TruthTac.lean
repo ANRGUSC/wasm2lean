@@ -112,6 +112,16 @@ def tStep? (e : Expr) : MetaM (Option Expr) := do
   let r := (← whnfCore r)
   if r == e then return none else return some r
 
+/-- An integer that a contract gives by a function of its own, as the signed value of an argument: that function is unfolded, so that the operations on
+integers and `BitVec.toInt` show. The result is equal by evaluation. -/
+def seeInts (e : Expr) : MetaM Expr := Meta.transform e (pre := fun t => do
+  let .const n _ := t.getAppFn | return .continue
+  if t.hasLooseBVars || [`Int, `BitVec, `Nat].contains n.getPrefix then return .continue
+  if [``OfNat.ofNat, ``HAdd.hAdd, ``HSub.hSub, ``HMul.hMul, ``HDiv.hDiv, ``HMod.hMod, ``Neg.neg, ``Nat.cast, ``IntCast.intCast, ``ite].contains n then return .continue
+  unless t.isApp && !(← isProof t) && (← whnfR (← inferType t)).isConstOf ``Int do return .continue
+  let some t' ← unfoldDefinition? t | return .continue
+  return .visit t'.headBeta)
+
 def boolEqT (e : Expr) : MetaM Expr := do return mkExpectedPropHint (mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``true)) (← mkEq e (mkConst ``true))
 def litEq (a : Expr) (n : Nat) : MetaM Expr := do
   let two ← mkAppM ``HPow.hPow #[mkNatLit 2, mkNatLit n]
@@ -457,7 +467,11 @@ where
       unfold e
     | (``Bool.toNat, #[b]) => viaEq e (← mkAppM ``tn_boolNat #[b])
     | (``Int.toNat, #[y]) =>
-      if y.isAppOfArity ``BitVec.toInt 2 then viaEq e (← mkAppM ``tn_toInt_toNat #[y.appArg!]) else unfold e
+      if y.isAppOfArity ``BitVec.toInt 2 then viaEq e (← mkAppM ``tn_toInt_toNat #[y.appArg!]) else
+      let y' ← seeInts y
+      if y' == y then unfold e else
+      let r ← rNat (mkApp e.appFn! y')
+      TM.push { k := .same, args := #[r], e, prop := false }
     | (``List.getD, #[_, l, i, d]) =>
       if !l.hasFVar && !d.hasFVar && (← closedNat? i).isNone then
         let f := mkLambda `i .default (mkConst ``Nat) (mkApp4 e.getAppFn (mkConst ``Nat) l (.bvar 0) d)
@@ -627,6 +641,8 @@ where
     TM.push { k := .cast h, args := #[r], e, prop := true }
   /-- A signed value of a word against an integer literal. -/
   intOrder (e a b : Expr) (isLt : Bool) : TM Nat := do
+    let e' ← seeInts e
+    if e' != e then return ← same e e'
     let (x, c, left) ← (match a.isAppOfArity ``BitVec.toInt 2, b.isAppOfArity ``BitVec.toInt 2, a.int?, b.int? with
       | true, _, _, some c => pure (a.appArg!, c, true)
       | _, true, some c, _ => pure (b.appArg!, c, false)
@@ -1578,7 +1594,10 @@ partial def bProp (cx : BCx) (p : Expr) : MetaM (Option (Bool × Expr)) := do
     | some (true, h) => return some (false, ← mkAppM ``not_not_intro #[h])
     | some (false, h) => return some (true, h)
     | none => return none
-  | (``And, #[_, _]) => return ← arith cx p
+  | (``And, #[_, _]) =>
+    let p' ← seeInts p
+    let some (v, h) ← arith cx p' | return none
+    return some (v, if p' == p then h else mkExpectedPropHint h (if v then p else mkNot p))
   | _ => return none
 where
   /-- A condition with several comparisons, also of signed values: linear arithmetic over the facts. -/

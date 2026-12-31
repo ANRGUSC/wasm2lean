@@ -3,6 +3,7 @@ open CC2Lean
 namespace core_drill
 /-- the argument as the signed number that it is -/
 def signed (x : BitVec 64) : Int := (x.setWidth 32).toInt
+set_option maxRecDepth 20000 in
 /-- where the grade of dust changes, by depth in millimetres, and the grade from there on; each lasts until the next one begins -/
 def runs : List (Nat × Nat) := [
   (634, 13), (1217, 0), (2842, 4), (4449, 13), (4455, 1), (4458, 0), (4464, 8), (4502, 14), (4503, 3), (4544, 2),

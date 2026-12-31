@@ -20,7 +20,8 @@ uint32_t core_drill(int32_t depth, uint8_t *speed)
 }
 '''
 
-RUNS = '''/-- %s; each lasts until the next one begins -/
+RUNS = '''set_option maxRecDepth 20000 in
+/-- %s; each lasts until the next one begins -/
 def runs : List (Nat × Nat) := [
 %s]
 '''

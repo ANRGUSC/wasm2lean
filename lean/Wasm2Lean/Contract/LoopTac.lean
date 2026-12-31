@@ -1056,9 +1056,10 @@ def alone (g : MVarId) (act : L Unit) : L Unit := do
   clock.modify fun m => m.insert "close" ((m.getD "close" (0, 0)).1 + 1, (m.getD "close" (0, 0)).2)
   let open_ := (← getMVars pf)
   if let some m := open_[0]? then
-    let last := open_.back!
-    let nm (m : MVarId) : MetaM String := do try return s!"{(← m.getType).getAppFn} {(← m.getType).getAppNumArgs}" catch _ => return "none"
-    (← read).say m!"open after a part: {open_.size}, first {← nm m}, last {← nm last}, decided part {← nm g}"
+    -- the innermost ones: neither assigned nor waiting for another
+    for m in (← getMVarsNoDelayed pf) do
+      (← read).say m!"open: {(← m.getDecl).kind matches .syntheticOpaque} {(← m.getDecl).userName}"
+    let _ := m
     throwError "open part"
   let mctx ← getMCtx
   let decls := open_.filterMap fun m => (mctx.decls.find? m).map fun d => (m, d)
@@ -2033,7 +2034,8 @@ partial def byteGoal (g : MVarId) (mem x rhs : Expr) : L Unit := g.withContext d
   | .val _ _ =>
     let (``List.getD, #[_, l, i, d]) := rhs.getAppFnArgs | throwError "a byte of the result: {rhs}"
     let rd ← timed "lget" (lget l i d)
-    let .val r0 pf0 := rd | (do let .split p := rd | return; cases g p fun g => byteGoal g mem x rhs)
+    if let .split p := rd then return ← cases g p fun g => byteGoal g mem x rhs
+    let .val r0 pf0 := rd | throwError "a byte of the result"
     noIte g r0 fun g r pf1 => g.withContext do
     let pf ← mkEqTrans pf0 pf1
     match ← readAt mem x with
@@ -2054,7 +2056,7 @@ partial def byteGoal (g : MVarId) (mem x rhs : Expr) : L Unit := g.withContext d
               return ← mkEqTrans h9 (← mkExpectedTypeHint (← mkCongrArg f hi) (← mkEq e r))
           | _, _ => pure ()
         let _ := ()
-        let m ← mkFreshExprSyntheticOpaqueMVar (← mkEq l r)
+        let m ← mkFreshExprSyntheticOpaqueMVar (← mkEq l r) `byTactic
         if ← byTac m.mvarId! (← `(tactic| first | with_reducible rfl | bv_omega | (simp; done) | (simp_all; done) | (simp_all; bv_omega) | (apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_and, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, msk1, msk2, msk3, msk4, msk5, msk6, msk7]; done) | (apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_and, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, msk1, msk2, msk3, msk4, msk5, msk6, msk7]; omega))) then return ← instantiateMVars m
         throwError "a byte of the result: {l} = {r}")
       g.assign (← mkEqTrans h1 (← mkEqTrans h2 (← mkEqSymm pf)))
@@ -2145,7 +2147,7 @@ partial def listGoal (g : MVarId) (outs : Array Out) : L Unit := g.withContext d
       let len := (← instantiateMVars (← inferType o.get)).bindingBody!.bindingDomain!.getAppArgs[3]!
       let hi ← must (ltE i len) "index"
       let x := addE o.addr i
-      let m ← mkFreshExprSyntheticOpaqueMVar (← mkEq (bvE (.app o.mem x)) r)
+      let m ← mkFreshExprSyntheticOpaqueMVar (← mkEq (bvE (.app o.mem x)) r) `ofPart
       g.assign (← mkEqTrans (mkApp2 o.get i hi) m)
       byteGoal m.mvarId! o.mem x r
 

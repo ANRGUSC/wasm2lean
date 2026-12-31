@@ -38,7 +38,7 @@ def pre (i : In) : Bool := match i.scalars, i.regions with
   | [x], [] => x.toNat < 2^32
   | _, _ => false
 def post (i : In) (o : Out) : Bool := match i.scalars, o.regions with
-  | [x], [] => o.ret.toNat == if x.toNat < 30000 then runs.foldl (fun c r => if r.1 ≤ x.toNat then r.2 else c) 6 else 9
+  | [x], [] => o.ret.toNat == if x.toNat < 30000 then runs.foldl (fun c r => if x.toNat < r.1 then c else r.2) 6 else 9
   | _, _ => false
 def contract : Contract := ⟨pre, post⟩
 theorem witness : ∃ i, contract.pre i = true := ⟨⟨[700], []⟩, by decide⟩

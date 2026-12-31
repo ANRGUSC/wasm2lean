@@ -5,7 +5,7 @@ python3 gen.py --out DIR      the C files and examples.json (made-up data with f
 python3 make.py DIR           needs clang and wasm-ld 18
 
 gen.py and its functions tier_small, tier_staged, valve_frame, ctl_small and ctl_mask come from an author who worked from the words "a contract gives a
-number by a long list of sorted runs, the program reads it from tables" alone.  `core_drill` is added here: it uses the ice core of tier_staged."""
+number by a long list of sorted runs, the program reads it from tables" alone.  `core_drill` and `west_class` are added here: they use the ice core of tier_staged and the line of tier_small."""
 import json, os, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -18,6 +18,9 @@ uint32_t core_drill(int32_t depth, uint8_t *speed)
     speed[1] = (uint8_t)turns;
     return 100u - 5u * grade;
 }
+
+/* the speed class on the western part of the line of tier_small */
+uint32_t west_class(uint32_t metre) { return metre < 30000u ? (uint32_t)((track_log[metre] >> 5) & 7u) : 9u; }
 '''
 
 RUNS = '''set_option maxRecDepth 20000 in
@@ -90,6 +93,9 @@ def pulse (valve : Nat) : Nat := 120 + 35 * soil valve
 def first (valve : Nat) : Nat := 8 * soil valve + valve % 8
 ''' + region(4, 'o.ret.toNat == pulse x.toNat && out == [first x.toNat, pulse x.toNat, pulse x.toNat / 256,\n'
              '      first x.toNat + pulse x.toNat % 256 + pulse x.toNat / 256].map (BitVec.ofNat 8)'), 2000, '[[0, 0, 0, 0]]'), 'the length of the pulse; the command is written'
+    yield 'west_class', 'u32', None, 'u32', contract('west_class', RUNS % (
+        'where the speed class changes along the whole line, by metre, and the class from there on', listing(small['runs'])) + scalar(
+        'o.ret.toNat == if x.toNat < 30000 then runs.foldl (fun c r => if r.1 ≤ x.toNat then r.2 else c) %d else 9' % small['default']), 700), 'the speed class at the metre'
     yield 'ctl_small', 'i32', None, 'i32', contract('ctl_small', scalar(
         'o.ret.toNat == x.toNat * (x.toNat + 5)').replace('x.toNat < 2^32', 'x.toNat < 48'), 3), 'the pull of the spring at the notch'
     yield 'ctl_mask', 'u32', None, 'u32', contract('ctl_mask', scalar('o.ret.toNat == (11 * x.toNat + 4) % 32').replace('x.toNat < 2^32', 'x.toNat < 65536'), 3), 'the hook for the pick'
@@ -114,7 +120,7 @@ def main(tmp):
     e = json.load(open(os.path.join(tmp, 'examples.json')))
     names = ['tier_small', 'tier_staged', 'valve_frame', 'ctl_small', 'ctl_mask']
     src = {n: open(os.path.join(tmp, n + '.c')).read() for n in names}
-    fs = names + ['core_drill']
+    fs = names + ['core_drill', 'west_class']
     link(tmp, 'runs.wasm', [exported(src[n], fs) for n in names] + [exported(DRILL, fs)], ['cc2lean_' + n for n in fs])
     # the same table, and a function that anyone may call to change it
     w = e['tier_small']['writable_variant']

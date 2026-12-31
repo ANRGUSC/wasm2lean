@@ -2035,9 +2035,8 @@ def cutProve (P : Expr) (hyps : Array Expr) (narrow : Expr → MetaM (Option (Na
         let ok ← (do
           unless (← whnfR (← inferType e)).isConstOf ``Nat do return false
           for i in [0:24] do
-            let v ← kernelNat (e.replaceFVar x (at_ i))
-            unless v == rv[i]! do ttLog (fun _ => return s!"DBG {e.getAppFn.constName?} at {i}: {v % 2^64}"); return false
-          return true : MetaM Bool) <|> (do ttLog (fun _ => return s!"DBG {e.getAppFn.constName?} no number"); pure false)
+            unless (← kernelNat (e.replaceFVar x (at_ i))) == rv[i]! do return false
+          return true : MetaM Bool) <|> pure false
         seen.modify (·.insert e ok)
         if ok && !showsTable e && (← found.get).isNone then found.set (some e)
         return ok

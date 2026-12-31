@@ -2204,6 +2204,15 @@ def pathFacts : MetaM (Array Expr) := do
         out := out.push (mkExpectedPropHint (mkApp4 (mkConst (if isLe then ``Truth.le_mm else ``Truth.lt_mm)) u m (mkNatLit n) h) (mk (mkNatLit n) args[3]!.appFn!.appArg!))
   return out
 
+/-- these, and the bounds that stand among the hypotheses -/
+def boundFacts : MetaM (Array Expr) := do
+  let mut hyps ← pathFacts
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let t ← instantiateMVars d.type
+    if t.isAppOf ``LT.lt || t.isAppOf ``LE.le then hyps := hyps.push d.toExpr
+  return hyps
+
 /-- the condition of a table read cannot fail: a bound of the index from the bounds of its parts, among them the largest entries of tables -/
 def guardAbsurd (J : Job) (g : MVarId) : MetaM Bool := J.timed "table bound" <| g.withContext do
   let mut last : Option (Expr × Expr × Expr) := none
@@ -2292,7 +2301,7 @@ def cutLeaf (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
   let some b := Truth.boolGoal? t | return false
   let b' ← Truth.expose (fun e => return (← whnfR (← inferType e)).isConstOf ``Nat) b
   -- conditions that the bounds of the path decide
-  let hyps ← pathFacts
+  let hyps ← boundFacts
   let mut b' := b'
   let mut steps : Array (Expr × Expr) := #[]
   for _ in [0:16] do
@@ -2319,11 +2328,7 @@ def cutLeaf (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
 
 /-- the postcondition evaluated as it stands, where every comparison with a literal is decided by the bounds of the path -/
 def boundsLeaf (_ : Job) (g : MVarId) : MetaM Bool := g.withContext do
-  let mut hyps ← pathFacts
-  for d in ← getLCtx do
-    if d.isImplementationDetail then continue
-    let t ← instantiateMVars d.type
-    if t.isAppOf ``LT.lt || t.isAppOf ``LE.le then hyps := hyps.push d.toExpr
+  let hyps ← boundFacts
   match ← Truth.boundsDecide (← instantiateMVars (← g.getType)) hyps with
   | some (true, h) => g.assign h; return true
   | some (false, _) => return false

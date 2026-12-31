@@ -23,7 +23,8 @@ theirs takes part.  Then
    `contract.json`,
 4. the type of `<id>.fulfilled` must be, as an expression, `Fulfilled` of exactly these,
 5. the axioms are collected here, and only the three standard ones pass,
-6. what the theorem assumes about start values decides the label.
+6. what the theorem assumes about start values decides the label: `unconditional`, `start-data` for exactly one premise that is the same for
+   every function (the data segments hold the bytes of the file, see `outside`), or `conditional`, with the reasons why it is not `start-data`.
 
 With `refuted` as last argument the theorem is `<id>.refuted` and step 4 compares its type with `Refuted` of exactly these
 (`refutedE`): the same bytes, export and contract, and the negation of `Holds` for every assumption.  Steps 1, 2, 3 and 5 are the same,
@@ -251,20 +252,36 @@ def startOf (m : Module) (g : Nat) : String :=
   | some ⟨_, _, .cons (.i64Const x) .nil⟩ => toString x.toNat
   | _ => "?"
 
+/-- does the host have the table (1) or the memory (2) in its hands? -/
+def shared (m : Module) (k : Nat) : Bool := m.exports.any (·.kind == k) || m.imports.any fun i => match k, i.desc with
+  | 1, .table .. | 2, .mem _ => true | _, _ => false
+/-- the module calls through its function table, and the module or the host can change that table -/
+def tableOpen (m : Module) : Bool :=
+  anyM m (fun i => i matches .callIndirect ..) && (shared m 1 || anyM m fun i => i matches .other ..)
+
 /-- the premises about state that the theorem has, and whether something can break them -/
 def premises (m : Module) (A : Assume) : List (String × Bool) :=
-  let expd (k : Nat) := m.exports.any (·.kind == k) || m.imports.any fun i => match k, i.desc with
-    | 1, .table .. | 2, .mem _ => true | _, _ => false
   let writes := anyM m fun i => match i with | .store .. | .memoryCopy | .memoryFill | .other .. => true | _ => false
-  let calls := anyM m fun i => i matches .callIndirect ..
-  let tabs := anyM m fun i => i matches .other ..
   A.glo.eraseDups.map (fun g =>
     if restores m g then (s!"global {g} (the stack pointer) has its start value {startOf m g}; every function of the module puts it back before it returns, but a call that traps may not", false)
     else (s!"global {g} has its start value {startOf m g}, which an earlier call or the host can change", true)) ++
   (if A.dat then
-    if writes || expd 2 then [("the data segments are in memory as in the file, which an earlier call or the host can change", true)]
+    if writes || shared m 2 then [("the data segments are in memory as in the file, which an earlier call or the host can change", true)]
     else [("the data segments are in memory as in the file; nothing can write to them", false)] else []) ++
-  (if calls && (expd 1 || tabs) then [("the function table is as in the file, which the module or the host can change", true)] else [])
+  (if tableOpen m then [("the function table is as in the file, which the module or the host can change", true)] else [])
+
+/-- What keeps a theorem that assumes the data segments out of the class `start-data`; empty if nothing does.
+
+    The class has one premise, the same for every function and computed from the module alone: every active data segment holds the bytes
+    of the file.  A stack pointer is not part of it but a condition on every entry, as in an `unconditional` theorem (`restores`).
+    Nothing else may be assumed: no other global, and no table that can change.  `Ready.data` says nothing about a segment whose offset
+    is not a constant, so a module with such a segment has no theorem in the class.  Nor does the premise say anything about memory
+    that starts at zero: no segment names it. -/
+def outside (m : Module) (A : Assume) : List String :=
+  (A.glo.eraseDups.filter (!restores m ·)).map (s!"global {·} is not part of the fixed premise") ++
+  (if tableOpen m then ["the function table is not part of the fixed premise"] else []) ++
+  (if m.datas.all fun d => match d.mode with | .active _ (.cons (.i32Const _) .nil) | .passive => true | _ => false then []
+    else ["the offset of a data segment is not a constant"])
 
 /-! ### the judgement -/
 
@@ -348,9 +365,10 @@ def judge (args : List String) : IO Json := do
   let ax ← axiomsOf env t
   if let some a := ax.find? (!standard.contains ·) then throw <| .userError s!"{t} uses the axiom {a}"
   let ps := premises m A
-  let label := if ps.any (·.2) then "conditional" else "unconditional"
-  return Json.mkObj [("label", label), ("premises", toJson (ps.map (·.1))), ("written", toJson (own.map fun (a, b) => [a, b])),
-    ("axioms", toJson ((ax.map toString).mergeSort))]
+  let why := outside m A
+  let label := if !ps.any (·.2) then "unconditional" else if A.dat && why.isEmpty then "start-data" else "conditional"
+  return Json.mkObj <| [("label", toJson label), ("premises", toJson (ps.map (·.1))), ("written", toJson (own.map fun (a, b) => [a, b])),
+    ("axioms", toJson ((ax.map toString).mergeSort))] ++ (if label == "conditional" then [("not_start_data", toJson why)] else [])
 
 def main (args : List String) : IO UInt32 := do
   try IO.println (← judge args).compress; return 0

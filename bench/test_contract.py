@@ -42,19 +42,20 @@ def vec(xs):
     return leb(len(xs)) + b''.join(xs)
 
 
-def wasm(funcs, glob=(), data=(), start=None, exports=()):
+def wasm(funcs, glob=(), data=(), start=None, exports=(), table=()):
     """A module with one page of memory.  `funcs`: (export name or None, parameters, results, number of locals, code); all numbers are
-    i32.  `glob`: start values of mutable globals; `__heap_base` = 4096 comes after them.  `exports`: more (name, kind, index)."""
+    i32.  `glob`: start values of mutable globals; `__heap_base` = 4096 comes after them.  `exports`: more (name, kind, index).
+    `data`: (address, bytes), where the address may be the code of an expression.  `table`: the functions in the table."""
     name = lambda n: leb(len(n)) + n.encode()
     sec = lambda i, b: bytes([i]) + leb(len(b)) + b
     ex = [name('memory') + b'\x02\x00', name('__heap_base') + b'\x03' + leb(len(glob))]
     ex += [name(f[0]) + b'\x00' + leb(k) for k, f in enumerate(funcs) if f[0]] + [name(n) + bytes([k]) + leb(i) for n, k, i in exports]
     code = lambda f: (lambda b: leb(len(b)) + b)((b'\x01' + leb(f[3]) + b'\x7f' if f[3] else b'\x00') + f[4] + b'\x0b')
     out = b'\0asm\1\0\0\0' + sec(1, vec([b'\x60' + vec([b'\x7f'] * f[1]) + vec([b'\x7f'] * f[2]) for f in funcs]))
-    out += sec(3, vec([leb(k) for k in range(len(funcs))])) + sec(5, b'\x01\x00\x01')
+    out += sec(3, vec([leb(k) for k in range(len(funcs))])) + (sec(4, b'\x01\x70\x00' + leb(len(table))) if table else b'') + sec(5, b'\x01\x00\x01')
     out += sec(6, vec([b'\x7f\x01\x41' + sleb(g) + b'\x0b' for g in glob] + [b'\x7f\x00\x41' + sleb(4096) + b'\x0b'])) + sec(7, vec(ex))
-    out += (sec(8, leb(start)) if start is not None else b'') + sec(10, vec([code(f) for f in funcs]))
-    return out + (sec(11, vec([b'\x00\x41' + sleb(a) + b'\x0b' + leb(len(b)) + b for a, b in data])) if data else b'')
+    out += (sec(8, leb(start)) if start is not None else b'') + (sec(9, b'\x01\x00\x41\x00\x0b' + vec([leb(k) for k in table])) if table else b'') + sec(10, vec([code(f) for f in funcs]))
+    return out + (sec(11, vec([b'\x00' + (a if isinstance(a, bytes) else const(a)) + b'\x0b' + leb(len(b)) + b for a, b in data])) if data else b'')
 
 
 const = lambda n: b'\x41' + sleb(n)
@@ -218,6 +219,15 @@ class RowClock(unittest.TestCase):
             self.assertEqual((f['label'], f['lean_refuted'], f['input'], card['given_inputs']['functions']), ('contradicted', True, 'given', ['Clamp']))
             self.assertIn('not on the clock', card['given_inputs']['note'])
             self.assertTrue(card['command'].startswith('CC2LEAN_COUNTEREXAMPLES=FILE '))
+        # the classes of proofs are counted apart, and there is no sum
+        zero = {'unconditional': 0, 'start-data': 0, 'refuted in Lean': 0, 'not counted: conditional': 0}
+        for label, key in (('unconditional', 'unconditional'), ('start-data', 'start-data'), ('conditional', 'not counted: conditional')):
+            good = dict(proof, label=label, cause='', premises=['p'], written=[], **({'not_start_data': ['w']} if label == 'conditional' else {}))
+            r, out = merge(good, dict(look(1.0), label='inconclusive', lean_refuted=False))
+            self.assertEqual(r.returncode, 0, r.stderr)
+            card = json.load(open(out))
+            self.assertEqual((card['scorecard'], card['scorecard_adopted'], card['classes']), (1.1, '2026-12-31', dict(zero, **{key: 1})))
+            self.assertEqual((card['functions']['Clamp']['label'], card['functions']['Clamp'].get('not_start_data')), (label, ['w'] if label == 'conditional' else None))
 
 
 class ContractProver(unittest.TestCase):
@@ -261,8 +271,10 @@ class ContractProver(unittest.TestCase):
         # static uint32_t n = 5; return n++;   returns 5, 6, 7
         m = wasm([('cc2lean_T', 1, 1, 1, const(0) + const(0) + LOAD + TEE(1) + const(1) + ADD + STORE + GET(1))], data=[(1024, b'\5\0\0\0')])
         r = self.label(m, '5')
-        self.assertEqual(r['label'], 'conditional', r)
-        self.assertIn('data segments', ' '.join(r['premises']))
+        self.assertEqual(r['label'], 'start-data', r)
+        self.assertEqual(len(r['premises']), 1)
+        self.assertIn('data segments', r['premises'][0])
+        self.assertNotIn('not_start_data', r)
 
     def test_data_that_only_steers(self):
         # for (n = 0; text[n]; n++);  return a;   the byte after `text` is set to zero first: the loop ends whatever the text is
@@ -273,25 +285,62 @@ class ContractProver(unittest.TestCase):
         self.assertEqual((r['label'], r['premises']), ('unconditional', []), r)
         # control: the length of the text depends on the text
         r = self.label(wasm([('cc2lean_T', 1, 1, 1, pre + loop + GET(1))], data=[(1024, text)]), '3')
-        self.assertEqual(r['label'], 'conditional', r)
+        self.assertEqual(r['label'], 'start-data', r)
         # control: without the zero nothing ends the loop but the text
         r = self.label(wasm([('cc2lean_T', 1, 1, 1, loop + GET(0))], data=[(1024, text + b'\0')]), 'a.toNat')
-        self.assertEqual(r['label'], 'conditional', r)
+        self.assertEqual(r['label'], 'start-data', r)
 
     def test_static_mode(self):
         # return mode;   and an exported set_mode
         m = wasm([('cc2lean_T', 1, 1, 0, const(0) + LOAD), ('set_mode', 1, 0, 0, const(0) + GET(0) + STORE)], data=[(1024, b'\3\0\0\0')])
         r = self.label(m, '3')
-        self.assertEqual(r['label'], 'conditional', r)
+        self.assertEqual(r['label'], 'start-data', r)
 
     def test_global_mode(self):
         m = wasm([('cc2lean_T', 1, 1, 0, GGET(0)), ('set_mode', 1, 0, 0, GET(0) + GSET(0))], glob=[3])
         r = self.label(m, '3')
         self.assertEqual(r['label'], 'conditional', r)
         self.assertIn('global 0', ' '.join(r['premises']))
+        self.assertEqual(r['not_start_data'], ['global 0 is not part of the fixed premise'])
         # the host can write an exported global itself
         m = wasm([('cc2lean_T', 1, 1, 0, GGET(0))], glob=[3], exports=[('mode', 3, 0)])
         self.assertEqual(self.label(m, '3')['label'], 'conditional')
+
+    # the class `start-data`: one premise, the same for every function; the check refuses the class to everything else and says why
+
+    def test_start_data_with_a_frame(self):
+        # static uint32_t bias = 7; a frame holds a: the stack pointer is a condition on every entry and does not keep the theorem out
+        down, up = GGET(0) + const(16) + SUB + TEE(1) + GSET(0), GET(1) + const(16) + ADD + GSET(0)
+        frame = down + GET(1) + GET(0) + b'\x36\x02\x0c' + GET(1) + b'\x28\x02\x0c' + const(0) + LOAD + ADD + up
+        bias = [(1024, b'\7\0\0\0')]
+        r = self.label(wasm([('cc2lean_T', 1, 1, 1, frame)], glob=[4096], data=bias), '(a.toNat + 7) % 2 ^ 32')
+        self.assertEqual(r['label'], 'start-data', r)
+        self.assertEqual(len(r['premises']), 2)
+        self.assertIn('stack pointer', r['premises'][0])
+        self.assertIn('data segments', r['premises'][1])
+        # refused: the same with a second global that another function can set
+        m = wasm([('cc2lean_T', 1, 1, 1, frame + GGET(1) + ADD), ('set_mode', 1, 0, 0, GET(0) + GSET(1))], glob=[4096, 2], data=bias)
+        r = self.label(m, '(a.toNat + 9) % 2 ^ 32')
+        self.assertEqual(r['label'], 'conditional', r)
+        self.assertEqual(r['not_start_data'], ['global 1 is not part of the fixed premise'])
+
+    def test_start_data_and_a_table(self):
+        # static uint32_t bias = 7; return bias + pick();   where `pick` is called through the table
+        body = const(0) + LOAD + const(0) + b'\x11\x01\x00' + ADD
+        module = lambda exports: wasm([('cc2lean_T', 1, 1, 0, body), (None, 0, 1, 0, const(4))], data=[(1024, b'\7\0\0\0')], table=[1], exports=exports)
+        r = self.label(module([]), '11')
+        self.assertEqual(r['label'], 'start-data', r)
+        # refused: the host can change an exported table
+        r = self.label(module([('table', 1, 0)]), '11')
+        self.assertEqual(r['label'], 'conditional', r)
+        self.assertEqual(r['not_start_data'], ['the function table is not part of the fixed premise'])
+
+    def test_start_data_and_a_computed_offset(self):
+        # the premise says nothing about a segment whose address is computed, so it does not cover all data of this module
+        data = [(1024, b'\7\0\0\0'), (const(1000) + const(32) + ADD, b'\1')]
+        r = self.label(wasm([('cc2lean_T', 1, 1, 0, const(0) + LOAD)], data=data), '7')
+        self.assertEqual(r['label'], 'conditional', r)
+        self.assertEqual(r['not_start_data'], ['the offset of a data segment is not a constant'])
 
     def test_not_a_stack_pointer(self):
         # another function lowers the global like a stack pointer, and never puts it back
@@ -333,7 +382,7 @@ class ContractProver(unittest.TestCase):
         w = os.path.join(EXT, 'side.wasm')
         r = self.prove(w, EXT)
         # the table is in a data segment, which the host can write to
-        self.assertEqual(r['label'], 'conditional', r)
+        self.assertEqual(r['label'], 'start-data', r)
         self.assertEqual(len(r['premises']), 1)
         self.assertIn('data segments', r['premises'][0])
         # control: one entry too large, that of 80 (8 x 8 = 64 fits, 9 x 9 = 81 does not)
@@ -351,7 +400,7 @@ class ContractProver(unittest.TestCase):
         count = bytes(bin(i).count('1') for i in range(256))
         bits = ' + '.join('a.toNat / %d %% 2' % 2 ** k for k in range(8))
         m = wasm([('cc2lean_T', 1, 1, 0, GET(0) + b'\x2d\x00' + leb(1024))], data=[(1024, count)])
-        self.assertEqual(self.label(m, bits, kind='u8')['label'], 'conditional')
+        self.assertEqual(self.label(m, bits, kind='u8')['label'], 'start-data')
         # a table that the function has written to before the read is not taken for constant
         m = wasm([('cc2lean_T', 1, 1, 0, const(0) + const(9) + b'\x3a\x00' + leb(1028) + GET(0) + b'\x2d\x00' + leb(1024))], data=[(1024, count)])
         self.assertEqual(self.label(m, bits, kind='u8')['label'], 'inconclusive')
@@ -399,7 +448,7 @@ macro (priority := high) "prove_contract " t:ident m:ident str f:num hb:num pk:t
         # a proof of an earlier run in the same folder is not taken for the new one
         good, d = self.prove(), self.changed('b.length == 4', '(b.length == 4 && b.length == 5)')
         self.assertEqual(good['label'], 'unconditional')
-        self.assertNotIn(self.prove(cdir=d)['label'], ('unconditional', 'conditional'))
+        self.assertNotIn(self.prove(cdir=d)['label'], contract.PROVED)
         self.assertFalse(os.path.exists(os.path.join(self.tmp, 'out', 'Proof.olean')))
 
     def test_cohort_run(self):

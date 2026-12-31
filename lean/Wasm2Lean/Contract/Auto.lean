@@ -2291,9 +2291,30 @@ def cutLeaf (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
   let t ← instantiateMVars (← g.getType)
   let some b := Truth.boolGoal? t | return false
   let b' ← Truth.expose (fun e => return (← whnfR (← inferType e)).isConstOf ``Nat) b
+  -- conditions that the bounds of the path decide
+  let hyps ← pathFacts
+  let mut b' := b'
+  let mut steps : Array (Expr × Expr) := #[]
+  for _ in [0:16] do
+    let tried ← IO.mkRef (none : Option (Expr × Expr × Expr))
+    for e in Truth.openItes b' do
+      let #[α, c, inst, x, y] := e.getAppArgs | continue
+      match ← Truth.boundsDecide c hyps with
+      | some (v, h) =>
+        let r := if v then x else y
+        tried.set (some (e, r, mkAppN (mkConst (if v then ``Truth.ite_val_pos else ``Truth.ite_val_neg)) #[α, c, inst, x, y, r, h, ← mkEqRefl r]))
+        break
+      | none => continue
+    let some (e, r, h) ← tried.get | break
+    let now := b'
+    let P ← withLocalDeclD `z (← inferType e) fun z => do mkLambdaFVars #[z] (mkBTrue (now.replace fun u => if u == e then some z else none))
+    steps := steps.push (P, h)
+    b' := now.replace fun u => if u == e then some r else none
   let g' ← mkFreshExprSyntheticOpaqueMVar (mkBTrue b')
   unless ← tableLeaf J g'.mvarId! (cut := true) do return false
-  g.assign (mkExpectedPropHint (← instantiateMVars g') t)
+  let mut prf ← instantiateMVars g'
+  for (P, h) in steps.reverse do prf ← mkEqMPR (← mkCongrArg P h) prf
+  g.assign (mkExpectedPropHint prf t)
   return true
 
 /-- the postcondition evaluated as it stands, where every comparison with a literal is decided by the bounds of the path -/

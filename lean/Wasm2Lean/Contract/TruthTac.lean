@@ -1973,6 +1973,15 @@ partial def expose (stop : Expr → MetaM Bool) (e : Expr) (fuel : Nat := 64) : 
   let some e' ← tStep? e | throwError "cut: an input outside of numbers"
   expose stop e' (fuel - 1)
 
+/-- The conditional values in a term whose condition depends on an input, the outer ones first. -/
+partial def openItes (e : Expr) (acc : Array Expr := #[]) : Array Expr :=
+  if !e.hasFVar || e.hasLooseBVars then acc else
+  let acc := if e.isAppOfArity ``ite 5 && e.getAppArgs[1]!.hasFVar && !acc.contains e then acc.push e else acc
+  match e with
+  | .app f a => openItes a (openItes f acc)
+  | .mdata _ b => openItes b acc
+  | _ => acc
+
 /-- The values read from constant tables in a term, evaluated as far as they show: a value, then the values that its index reads. -/
 partial def tableReads (e : Expr) (acc : Array Expr := #[]) : MetaM (Array Expr) := do
   if !e.hasFVar || e.hasLooseBVars then return acc
@@ -2032,11 +2041,11 @@ def cutProve (P : Expr) (hyps : Array Expr) (narrow : Expr → MetaM (Option (Na
         if ok && !showsTable e && (← found.get).isNone then found.set (some e)
         return ok
       let some b' ← (try some <$> expose stop b catch _ => pure none) | continue
-      let some u ← found.get | continue
+      let some u ← found.get | ttLog (fun _ => return "cut: no number of the contract has the values of this read"); continue
       -- `Q R u` with nothing else that depends on the input
       let some Q ← withLocalDeclD `r natTy fun r => withLocalDeclD `y natTy fun y => do
           let Q ← mkLambdaFVars #[r, y] (b'.replace fun e => if e == R then some r else if e == u then some y else none)
-          return if Q.hasFVar then none else some Q | continue
+          return if Q.hasFVar then none else some Q | ttLog (fun _ => return "cut: the input is left beside the read and the number"); continue
       -- the bound that the context has, or the largest value seen, rounded up
       let mut n := 2 ^ ((rv.foldl max 1).log2 + 1)
       for d in ← getLCtx do

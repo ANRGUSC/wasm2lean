@@ -1487,8 +1487,11 @@ partial def go (g : MVarId) : L Unit := g.withContext do
     let mut g := g
     if let some w := c.walk then
       c.say m!"round {c.round}"
-      let some g' ← timed "precondition" (Rounds.head w g) | (do c.say m!"the precondition ends the loop"; return)
-      g := g'
+      match ← timed "precondition" (Rounds.head w g) with
+      | some g' => g := g'
+      | none =>
+        c.say m!"the precondition ends the loop"
+        return
     g.withContext do
     let r ← rule g ``WL.round []
     withReader (fun c => { c with round := c.round + 1 }) do go (← r `h)

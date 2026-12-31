@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Compile the shims of a contract cohort to Wasm, with the flags of the cohort's own kit (check.py, target wasm).
 
-python3 build.py COHORT_DIR OUT_DIR [ID ...]   (COHORT_DIR holds contracts/, kit/, src/ and dev.json)"""
-import json, os, pathlib, subprocess as sp, sys
+python3 build.py COHORT_DIR OUT_DIR [ID ...]   (COHORT_DIR holds contracts/, kit/, src/ and dev.json; CC2LEAN_SRC names the sources if they lie elsewhere)
+python3 build.py --write FILE COHORT_DIR OUT_DIR   builds, and writes sizes, SHA-256 and the versions of the compilers to FILE
+python3 build.py --check FILE COHORT_DIR OUT_DIR [ID ...]   builds, and fails if a module is not the one in FILE
+
+`wasm-dev-modules.json` is such a file for the development functions."""
+import argparse, hashlib, json, os, pathlib, subprocess as sp, sys
 
 
 def run(c):
@@ -46,12 +50,41 @@ def build(coh, d, out):
          *objs, '-o', out / f'{i}.wasm'])
 
 
-if __name__ == '__main__':
-    coh, out = pathlib.Path(sys.argv[1]).resolve(), pathlib.Path(sys.argv[2]).resolve()
-    ids = sys.argv[3:] or sorted(p.name for p in (coh / 'contracts/dev').iterdir())
-    for i in ids:
+def versions():
+    first = lambda *c: run(c).splitlines()[0].strip()
+    return {'clang': first('clang', '--version'), 'wasm-ld': first('wasm-ld', '--version'), 'rustc': first('rustc', '--version')}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('cohort'); ap.add_argument('out'); ap.add_argument('ids', nargs='*')
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument('--write', metavar='FILE'); g.add_argument('--check', metavar='FILE')
+    a = ap.parse_args()
+    coh, out = pathlib.Path(a.cohort).resolve(), pathlib.Path(a.out).resolve()
+    if a.write and a.ids:
+        ap.error('--write needs all functions')
+    want = json.loads(pathlib.Path(a.check).read_text()) if a.check else None
+    got, bad = {}, []
+    for i in a.ids or sorted(p.name for p in (coh / 'contracts/dev').iterdir()):
         try:
             build(coh, coh / 'contracts/dev' / i, out)
-            print(i, (out / f'{i}.wasm').stat().st_size)
         except RuntimeError as e:
             print(i, 'FAIL', e)
+            bad.append(i)
+            continue
+        b = (out / f'{i}.wasm').read_bytes()
+        got[i] = {'bytes': len(b), 'sha256': hashlib.sha256(b).hexdigest()}
+        same = '' if not want else 'as in the manifest' if want['modules'].get(i) == got[i] else 'DIFFERS from the manifest'
+        if same.startswith('DIFFERS'):
+            bad.append(i)
+        print(i, len(b), same)
+    if want and bad and versions() != want['tools']:
+        print('the compilers are not those of the manifest:', versions())
+    if a.write and not bad:
+        pathlib.Path(a.write).write_text(json.dumps({'tools': versions(), 'modules': got}, indent=1) + '\n')
+    return 1 if bad else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

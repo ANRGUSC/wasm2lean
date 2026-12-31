@@ -23,7 +23,7 @@ itself, compares the exact type of the theorem with the file and `contract.json`
 `Ready` says nothing about a declared maximum of the memory, so the instance has as many pages as the regions need.
 
 ## Design
-1. `build.py` compiles the shims with the flags of the cohort's kit; `run.py` measures (5 min, 6 GB, no retries; one `lean` uses up
+1. `build.py` compiles the shims with the flags of the cohort's kit (`--check wasm-dev-modules.json` compares every module with the committed hashes, `--write` made that file); `run.py` measures (5 min, 6 GB, no retries; one `lean` uses up
    to two cores, so `-j 1` on a shared machine); `search.py` looks for counterexamples; `agree.py` compares model and Node on the
    frozen samples; `results.py` writes the scorecard row. The 5 minutes hold for all stages of a function together (`contract.Clock`,
    `counterexample.decide`); `run.py` does them all, `search.py` alone is for a search without a proof attempt. Rows hold ids and kinds of failure only. What the prover said and any input that

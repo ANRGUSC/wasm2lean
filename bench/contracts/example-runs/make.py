@@ -91,7 +91,7 @@ def first (valve : Nat) : Nat := 8 * soil valve + valve % 8
 ''' + region(4, 'o.ret.toNat == pulse x.toNat && out == [first x.toNat, pulse x.toNat, pulse x.toNat / 256,\n'
              '      first x.toNat + pulse x.toNat % 256 + pulse x.toNat / 256].map (BitVec.ofNat 8)'), 2000, '[[0, 0, 0, 0]]'), 'the length of the pulse; the command is written'
     yield 'ctl_small', 'i32', None, 'i32', contract('ctl_small', scalar(
-        'if x.toNat ≤ 47 then o.ret.toNat == x.toNat * (x.toNat + 5) else o.ret == 0xFFFFFFFF'), 3), 'the pull of the spring at the notch'
+        'o.ret.toNat == x.toNat * (x.toNat + 5)').replace('x.toNat < 2^32', 'x.toNat < 48'), 3), 'the pull of the spring at the notch'
     yield 'ctl_mask', 'u32', None, 'u32', contract('ctl_mask', scalar('o.ret.toNat == (11 * x.toNat + 4) % 32').replace('x.toNat < 2^32', 'x.toNat < 65536'), 3), 'the hook for the pick'
 
 

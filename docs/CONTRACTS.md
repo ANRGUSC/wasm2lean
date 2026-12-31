@@ -195,10 +195,18 @@ It usually fails on these:
 - floating-point arithmetic, imported functions and `memory.grow`
 
 ### Tables in stages, and tables at an index of many bits
-A table often holds only part of its index's range, or the place in one table comes from an entry of another, as in `leaf[root[x >> 7] + (x & 127)]`. If an
-input in such an address has more than 2,000 values, the run goes on under the condition that the index is at most what the data segment
-allows (`Lay.tabG`). The proof must then show that the condition cannot fail: from the comparisons on the path, the operations in the index, and the largest
-entry of the tables before it. If this proof fails, the cases are tried as before. The label is `start-data`, with the premise it always has.
+A table often holds only part of its index's range, or the place in one table comes from an entry of another, as in `picture[drawn[line] * 520 + column]`. Such a
+run can go on under the condition that the index is at most what the data segment allows (`Lay.tabG`). The proof must then show that the condition cannot fail:
+from the comparisons on the path, the operations in the index, and the largest entry of the tables before it. The label is `start-data`, with the premise it always has.
+
+This is used when an input in the address has no upper bound of 2,000 or less among the facts about the arguments, and then:
+- The cases come first if at most 2,000 values of each input reach these reads, by the bounds that the comparisons on the path and the precondition give. So a
+  ten-byte table read only for `x < 10` goes by cases, and so does a large table at an index below another argument that is at most 20.
+- In the attempt for any contents of the data, the cases also come first unless one of them, tried on its own, turns out to need the start data. A table whose
+  value does not matter for the result therefore keeps the label `unconditional` where the cases prove it.
+- If the cases fail, the tables are tried with the start data.
+
+With more values, the tables come first in the attempt from the start data, and the cases follow if they fail.
 
 The value is compared with the contract for all inputs at once by the block rule (`Contract/Blocks.lean`, `blockVals` in `Contract/TruthTac.lean`, from ARM2Lean).
 Inside a block of consecutive inputs the index runs through consecutive entries, so the kernel compares stretches of the table and not single inputs. This needs
@@ -207,8 +215,8 @@ Inside a block of consecutive inputs the index runs through consecutive entries,
 - a contract made of comparisons with numbers, sums, and divisions and remainders by powers of two. Each range that it lists costs memory: about 400 ranges
   over 21 bits took 2.7 GB. Several thousand do not fit.
 
-For inputs outside the ranges, the contract is evaluated from the bounds of the input. [`bench/contracts/example-stages`](../bench/contracts/example-stages) is an example with three tables, and
-`bench/test_tables.py` has contracts and modules that must be refused.
+For inputs outside the ranges, the contract is evaluated from the bounds of the input. [`bench/contracts/example-stages`](../bench/contracts/example-stages) is an example with two tables, and
+`bench/test_tables.py` has contracts and modules that must be refused, and two that must stay `unconditional`.
 
 From 8,192 bytes of data segments on, the facts about them come from the blocks of the file (`Contract/BigData.lean`). Computing them byte by byte takes the
 kernel a time that grows with the square of the size.

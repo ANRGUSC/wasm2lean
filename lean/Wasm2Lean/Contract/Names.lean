@@ -33,9 +33,9 @@ theorem ub_div {a p A S : Nat} (ha : a ≤ A) (h : A / p = S) : a / p ≤ S := h
 theorem ub_and {a b A : Nat} (ha : a ≤ A) : a &&& b ≤ A := Nat.le_trans Nat.and_le_left ha
 theorem ub_and' {a b B : Nat} (hb : b ≤ B) : a &&& b ≤ B := Nat.le_trans Nat.and_le_right hb
 theorem ub_or {a b A B k S : Nat} (ha : a ≤ A) (hb : b ≤ B) (hA : A < 2 ^ k) (hB : B < 2 ^ k) (h : 2 ^ k = S + 1) : a ||| b ≤ S :=
-  Nat.le_of_lt_succ (h ▸ Nat.or_lt_two_pow (Nat.lt_of_le_of_lt ha hA) (Nat.lt_of_le_of_lt hb hB))
+  Nat.le_of_lt_succ (Nat.lt_of_lt_of_eq (Nat.or_lt_two_pow (Nat.lt_of_le_of_lt ha hA) (Nat.lt_of_le_of_lt hb hB)) h)
 theorem ub_xor {a b A B k S : Nat} (ha : a ≤ A) (hb : b ≤ B) (hA : A < 2 ^ k) (hB : B < 2 ^ k) (h : 2 ^ k = S + 1) : a ^^^ b ≤ S :=
-  Nat.le_of_lt_succ (h ▸ Nat.xor_lt_two_pow (Nat.lt_of_le_of_lt ha hA) (Nat.lt_of_le_of_lt hb hB))
+  Nat.le_of_lt_succ (Nat.lt_of_lt_of_eq (Nat.xor_lt_two_pow (Nat.lt_of_le_of_lt ha hA) (Nat.lt_of_le_of_lt hb hB)) h)
 theorem ub_ite {p : Prop} [Decidable p] {a b S : Nat} (ha : a ≤ S) (hb : b ≤ S) : (if p then a else b) ≤ S := by split <;> assumption
 theorem lt_of_ub {a A M : Nat} (ha : a ≤ A) (h : A < M) : a < M := Nat.lt_of_le_of_lt ha h
 
@@ -44,7 +44,7 @@ theorem carry_left {a b s c M : Nat} (ha : a < M) (hb : b < M) (hs : s = (a + b)
     a + b = s + M * c := by
   have hd := Nat.div_add_mod (a + b) M
   have h1 : (a + b) / M < 2 := Nat.div_lt_of_lt_mul (by omega)
-  have h2 : (a + b) / M = 0 ∨ (a + b) / M = 1 := by omega
+  have h2 : (a + b) / M = 0 ∨ (a + b) / M = 1 := Nat.le_one_iff_eq_zero_or_eq_one.mp (Nat.le_of_lt_succ h1)
   rcases h2 with h | h <;> rw [h] at hd <;> subst hs
   · rw [hc, if_neg (by omega)]; omega
   · rw [hc, if_pos (by omega)]; omega
@@ -124,6 +124,18 @@ theorem shr64_n {k p : Nat} (ha : a < 18446744073709551616) (hk : b % 1844674407
 theorem shr32_n {k p : Nat} (ha : a < 4294967296) (hk : b % 4294967296 % 32 = k) (hp : 2 ^ k = p) :
     (bin32 .shrU (.ofNat 32 a) (.ofNat 32 b)).toNat = a / p % 4294967296 := by
   rw [b32_shrU, hk, hp, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt (Nat.div_le_self _ _) ha)]
+theorem sub64_n (hb : b < 18446744073709551616) :
+    (bin64 .sub (.ofNat 64 a) (.ofNat 64 b)).toNat = (a + (18446744073709551616 - b)) % 18446744073709551616 := by rw [b64_sub, Nat.mod_eq_of_lt hb]
+theorem sub32_n (hb : b < 4294967296) :
+    (bin32 .sub (.ofNat 32 a) (.ofNat 32 b)).toNat = (a + (4294967296 - b)) % 4294967296 := by rw [b32_sub, Nat.mod_eq_of_lt hb]
+/-- a shift to the left loses the high bits first -/
+theorem shl_low {r p q M : Nat} (e : r = a * p % M) (h : q * p = M) (hq : 0 < q) : r = a % q * p % M := by
+  subst h
+  rcases Nat.eq_zero_or_pos p with rfl | hp
+  · simpa using e
+  · rw [e, Nat.mul_mod_mul_right, Nat.mod_eq_of_lt (Nat.mul_lt_mul_of_pos_right (Nat.mod_lt _ hq) hp)]
+theorem eqz_iff {M : Nat} (ha : a < M) : a % M = 0 ↔ a = 0 := by rw [Nat.mod_eq_of_lt ha]
+theorem nz_iff {M : Nat} (ha : a < M) : ¬ a % M = 0 ↔ ¬ a = 0 := by rw [Nat.mod_eq_of_lt ha]
 theorem shl64_n {k p : Nat} (hk : b % 18446744073709551616 % 64 = k) (hp : 2 ^ k = p) :
     (bin64 .shl (.ofNat 64 a) (.ofNat 64 b)).toNat = a * p % 18446744073709551616 := by rw [b64_shl, hk, hp]
 theorem shl32_n {k p : Nat} (hk : b % 4294967296 % 32 = k) (hp : 2 ^ k = p) :
@@ -203,12 +215,28 @@ theorem WI.eqz64 {a} {P : Prop} [Decidable P] (h : a % 18446744073709551616 = 0 
   simp only [execInstrK, plainStep, conc, List.map_cons, AV.con]
   rw [ofBool_ite (P := P)]
   rw [← I64.isZero_eq, isZero64, decide_eq_true_eq]; exact h
-/-- a choice between two words stays one word -/
-theorem WI.select_one {t q w} {a b : Nat} {P : Prop} [Decidable P] (h : ¬ q % 4294967296 = 0 ↔ P)
-    (hQ : Q (.ok ⟨mkAV w (if P then a else b) :: stk, loc, glo, f⟩)) : WI C (.select t) ⟨.i32 q :: mkAV w b :: mkAV w a :: stk, loc, glo, f⟩ Q := by
-  refine WI.select (by cases w <;> [exact .inl ⟨a, b, rfl, rfl⟩; exact .inr ⟨a, b, rfl, rfl⟩]) (fun h' => ?_) (fun h' => ?_)
+/-- a choice between two words stays one word, with a name -/
+theorem WI.select_one {t q w} {x a b : Nat} {P : Prop} [Decidable P] (h : ¬ q % 4294967296 = 0 ↔ P) (hx : x = if P then a else b)
+    (hQ : Q (.ok ⟨mkAV w x :: stk, loc, glo, f⟩)) : WI C (.select t) ⟨.i32 q :: mkAV w b :: mkAV w a :: stk, loc, glo, f⟩ Q := by
+  subst hx
+  have hk : (∃ m n, mkAV w a = .i32 m ∧ mkAV w b = .i32 n) ∨ (∃ m n, mkAV w a = .i64 m ∧ mkAV w b = .i64 n) := by
+    cases w
+    · exact .inl ⟨a, b, rfl, rfl⟩
+    · exact .inr ⟨a, b, rfl, rfl⟩
+  refine WI.select hk (fun h' => ?_) (fun h' => ?_)
   · rw [if_pos (h.mp h')] at hQ; exact hQ
   · rw [if_neg (fun p => h.mpr p h')] at hQ; exact hQ
+/-- a store, with the memory afterwards in another form -/
+theorem WI.store_to {op al off a n w A x} {vs : List Nat} {f' : Nat → Nat} (hk : stk' op = some (n, w)) (hA : a % 4294967296 + off = A) (hs : A + n ≤ C.sz)
+    (hl : vs.length = n) (hv : BytesOf x vs) (hm : ups f A vs = f') (hQ : Q (.ok ⟨stk, loc, glo, f'⟩)) :
+    WI C (.store op al off) ⟨mkAV w x :: .i32 a :: stk, loc, glo, f⟩ Q := WI.store hk hA hs hl hv (hm ▸ hQ)
+theorem ups_same {f : Nat → Nat} {a : Nat} {vs ws : List Nat} (h : vs.length = ws.length) : ups (ups f a vs) a ws = ups f a ws := by
+  funext x
+  unfold ups
+  rw [h]
+  split
+  · rfl
+  · rfl
 
 /-! ### words in memory -/
 
@@ -239,11 +267,11 @@ theorem rd_back {f : Nat → Nat} {a n : Nat} {vs : List Nat} (hn : vs.length = 
   have := key vs []
   subst hn; exact this
 theorem rd_back1 {f : Nat → Nat} {a x : Nat} (hx : x < 256) : rdB (ups f a (B1 x)) a 1 = x := by
-  rw [rd_back rfl]; simp only [B1, List.foldr]; omega
+  rw [rd_back (n := 1) rfl]; simp only [B1, List.foldr]; omega
 theorem rd_back4 {f : Nat → Nat} {a x : Nat} (hx : x < 4294967296) : rdB (ups f a (B4 x)) a 4 = x := by
-  rw [rd_back rfl]; simp only [B4, List.foldr]; omega
+  rw [rd_back (n := 4) rfl]; simp only [B4, List.foldr]; omega
 theorem rd_back8 {f : Nat → Nat} {a x : Nat} (hx : x < 18446744073709551616) : rdB (ups f a (B8 x)) a 8 = x := by
-  rw [rd_back rfl]; simp only [B8, List.foldr]; omega
+  rw [rd_back (n := 8) rfl]; simp only [B8, List.foldr]; omega
 theorem rd_skip {f : Nat → Nat} {a A k : Nat} {vs : List Nat} (hk : vs.length = k) : ∀ (n : Nat) (h : A + n ≤ a ∨ a + k ≤ A) {v : Nat}, rdB f A n = v →
     rdB (ups f a vs) A n = v := by
   intro n

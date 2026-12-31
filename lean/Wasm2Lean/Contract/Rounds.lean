@@ -1,0 +1,391 @@
+/-
+  Wasm2Lean.Contract.Rounds — a contract that walks through rounds, evaluated as far as a path has come.
+
+  Some contracts say what a loop does by a recursive definition: a state, a step, and a test whether to go on.  The code computes
+  the same step in its own words, round after round.  Unfolded, such a contract is one term with all its rounds nested, and no
+  normal form compares that with the values of the code.  Here it is evaluated from the outside in, and only as far as the facts of
+  the path decide it:
+  - a conditional between cases is replaced by one of them if the facts decide its condition.  If not, it stays whole and nothing
+    inside it is looked at, so rounds that the path has not seen are never unfolded.
+  - a number that the contract computes is replaced by the name (`Names.Nm`) of a value of the code that has the same value.  Which
+    name that is, is guessed: both are computed on a few made-up inputs.  The guess is then proved as a closed theorem about one
+    round: names from the round before are plain unknowns in it, with their bounds, and what a name of this round stands for is a
+    hypothesis.  All rounds and all ways out of the loop use that theorem.
+
+  The method comes from RV2Lean (`ContractRounds.lean`), and the evaluation (`evaluate`, `equal?`) from ARM2Lean
+  (`Arm64/Prove/Rounds.lean`), whose words are bit vectors; here a word is a number with a bound.  Nothing here knows the machine, and
+  nothing is trusted: every replacement carries a proof.
+-/
+import Wasm2Lean.Contract.Names
+import Lean
+open Lean Meta Elab
+namespace Wasm2Lean.Contract.Lp
+
+theorem Kept.mk {p : Prop} (h : p) : Kept p := h
+theorem Kept.step {p q : Prop} (h : Kept p) (e : p = q) : Kept q := e ▸ h
+theorem case_yes {α : Sort u} {c : Prop} {d : Decidable c} (a b : α) (h : c = True) : (if c then a else b) = a := by subst h; simp
+theorem case_no {α : Sort u} {c : Prop} {d : Decidable c} (a b : α) (h : c = False) : (if c then a else b) = b := by subst h; simp
+
+namespace Rounds
+
+private def NatT : Expr := mkConst ``Nat
+private def lit? (e : Expr) : Option Nat := e.nat? <|> e.rawNatLit?
+private def ltE (a b : Expr) : Expr := mkApp4 (mkConst ``LT.lt [0]) NatT (mkConst ``instLTNat) a b
+private def leE (a b : Expr) : Expr := mkNatLE a b
+private def eqE (a b : Expr) : Expr := mkApp3 (mkConst ``Eq [1]) NatT a b
+
+/-- What the evaluation needs. -/
+structure Walk where
+  simp : Simp.Context
+  procs : Simp.SimprocsArray
+  /-- for the log -/
+  say : MessageData → MetaM Unit
+
+/-- a name with its value, its bound and the fact -/
+structure Name1 where
+  x : Expr
+  v : Expr
+  B : Expr
+  h : Expr
+def ofFact? (ty h : Expr) : Option Name1 :=
+  if ty.isAppOfArity ``Nm 3 && ty.appFn!.appFn!.appArg!.isFVar then some ⟨ty.appFn!.appFn!.appArg!, ty.appFn!.appArg!, ty.appArg!, h⟩ else none
+/-- the names, first ones first -/
+def names : MetaM (Array Name1) := do
+  let mut out := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    if let some n := ofFact? (← instantiateMVars d.type) d.toExpr then out := out.push n
+  return out
+
+/-- Equations between a number of the contract and a name that are proved, and other goals of this kind, as closed statements; `none`: not proved. -/
+initialize proved : IO.Ref (Std.HashMap Expr (Option Name)) ← IO.mkRef {}
+
+/-- linear arithmetic with the facts `hs` alone -/
+def linear (hs : Array Expr) (p : Expr) : MetaM (Option Expr) := do
+  let g ← mkFreshExprSyntheticOpaqueMVar p
+  let st ← saveState
+  try
+    let n := (← getLCtx).numIndices
+    if let some g' ← g.mvarId!.falseOrByContra then
+      g'.withContext do
+        let mut hs := hs.toList
+        for d in ← getLCtx do if d.index ≥ n && !d.isImplementationDetail then hs := d.toExpr :: hs
+        Tactic.Omega.omega hs g'
+    return some (← instantiateMVars g)
+  catch _ => st.restore; return none
+
+/-! ### made-up inputs -/
+
+/-- A made-up number of `w` bits, the same on every run. -/
+def madeUp (k i w : Nat) : Nat := Id.run do
+  let mut x := (k + 1) * 0x9E3779B97F4A7C15 + (i + 1) * 0xD1B54A32D192ED03
+  let mut r := 0
+  for _ in [0:(w + 63) / 64] do
+    x := (x ^^^ (x >>> 29)) * 0xBF58476D1CE4E5B9 % 2 ^ 64
+    x := (x ^^^ (x >>> 32)) * 0x94D049BB133111EB % 2 ^ 64
+    r := r * 2 ^ 64 + (x ^^^ (x >>> 29))
+  return r % 2 ^ w
+/-- Two inputs can hide a carry; with eight, a wrong guess is rare. -/
+def samples : Nat := 8
+
+/-- a closed number, computed by the kernel -/
+def number? (e : Expr) : MetaM (Option Nat) := do
+  match Kernel.whnf (← getEnv) {} e with
+  | .ok r => return lit? r
+  | .error _ => return none
+
+/-- a made-up value for an input: a word, or the bytes of a region -/
+def input? (k i : Nat) (ty : Expr) : Option Expr :=
+  let bv (w v : Expr) := mkApp2 (mkConst ``BitVec.ofNat) w v
+  match ty with
+  | .app (.const ``BitVec _) w => (lit? w).map fun n => bv w (mkRawNatLit (madeUp k i n))
+  | .forallE _ (.const ``Nat _) (.app (.const ``BitVec _) w) _ => (lit? w).map fun _ =>
+    -- `fun j => (big >>> (8 * (j % 256))) % 2^w`
+    .lam `j NatT (bv w (mkApp2 (mkConst ``Nat.shiftRight) (mkRawNatLit (madeUp k i 2048))
+      (mkApp2 (mkConst ``Nat.mul) (mkRawNatLit 8) (mkApp2 (mkConst ``Nat.mod) (.bvar 0) (mkRawNatLit 256))))) .default
+  | _ => none
+
+/-- The inputs and the names with their values on the made-up inputs. -/
+def inputs (ns : Array Name1) : MetaM (Array Expr × Array (Array Expr)) := do
+  let mut xs := #[]
+  let mut vals : Array (Array Expr) := Array.replicate samples #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let ty ← instantiateMVars d.type
+    if ty.isConstOf ``Nat then
+      let some n := ns.find? (·.x == d.toExpr) | continue
+      let mut new := #[]
+      for s in vals do
+        let v := n.v.replaceFVars xs s
+        if v.hasFVar then break
+        let some r ← number? v | break
+        new := new.push (mkRawNatLit r)
+      if new.size < samples then continue
+      xs := xs.push d.toExpr
+      vals := (vals.zip new).map fun (s, n) => s.push n
+    else
+      let new := (Array.range samples).filterMap fun k => input? k xs.size ty
+      if new.size < samples then continue
+      xs := xs.push d.toExpr
+      vals := (vals.zip new).map fun (s, n) => s.push n
+  return (xs, vals)
+
+/-- The values of a number on the made-up inputs.  `none` if they can't be computed, or if they tell little: a number with few values can be
+    equal to another one by chance. -/
+def values (xs : Array Expr) (vals : Array (Array Expr)) (e : Expr) : MetaM (Option (List Nat)) := do
+  let mut out := []
+  for s in vals do
+    let t := e.replaceFVars xs s
+    if t.hasFVar then return none
+    let some n ← number? t | return none
+    out := n :: out
+  if out.eraseDups.length < 4 then return none
+  return some out
+
+/-! ### one round, as a closed statement -/
+
+/-- facts for linear arithmetic from the names in the context: a comparison that only finds a carry is an equation without a case -/
+def roundFacts : MetaM (Array Expr) := do
+  let ns ← names
+  let find (x : Expr) := ns.find? (·.x == x)
+  let below (x M : Expr) : MetaM (Option Expr) := do
+    let ub? : Option (Expr × Expr) ← (do
+      if let some n := find x then return some (n.B, mkApp4 (mkConst ``Nm.ub) n.x n.v n.B n.h)
+      if (lit? x).isSome then return some (x, mkApp (mkConst ``Nat.le_refl) x)
+      for d in ← getLCtx do
+        if let (``LE.le, #[_, _, a, b]) := (← instantiateMVars d.type).getAppFnArgs then
+          if a == x && (lit? b).isSome then return some (b, d.toExpr)
+      return none)
+    let some (B, h) := ub? | return none
+    let (some b, some m) := (lit? B, lit? M) | return none
+    unless b < m do return none
+    return some (mkApp5 (mkConst ``lt_of_ub) x B M h (← mkDecideProof (ltE B M)))
+  let mut out := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let t ← instantiateMVars d.type
+    if t.isAppOf ``LE.le then out := out.push d.toExpr
+  for n in ns do
+    out := out.push (mkApp4 (mkConst ``Nm.ub) n.x n.v n.B n.h)
+    let e := mkApp4 (mkConst ``Nm.val) n.x n.v n.B n.h
+    match n.v.getAppFnArgs with
+    | (``ite, #[_, p, d, a, b]) =>
+      let carry ← (do
+        unless lit? a == some 1 && lit? b == some 0 do return none
+        let (``LT.lt, #[_, _, s, y]) := p.getAppFnArgs | return none
+        let some sn := find s | return none
+        let (``HMod.hMod, #[_, _, _, _, u, M]) := sn.v.getAppFnArgs | return none
+        let (``HAdd.hAdd, #[_, _, _, _, l, r]) := u.getAppFnArgs | return none
+        unless y == l || y == r do return none
+        let some hl ← below l M | return none
+        let some hr ← below r M | return none
+        let hs := mkApp4 (mkConst ``Nm.val) sn.x sn.v sn.B sn.h
+        return some (mkAppN (mkConst (if y == l then ``carry_left else ``carry_right)) #[l, r, s, n.x, M, hl, hr, hs, e]))
+      out := out.push (carry.getD (mkApp6 (mkConst ``ite_cases) p d n.x a b e))
+    | (f, #[_, _, _, _, a, b]) =>
+      out := out.push e
+      if f == ``HXor.hXor then out := out.push (mkApp2 (mkConst ``Nat.xor_comm) a b)
+      if f == ``HAnd.hAnd then out := out.push (mkApp2 (mkConst ``Nat.and_comm) a b)
+      if f == ``HOr.hOr then out := out.push (mkApp2 (mkConst ``Nat.or_comm) a b)
+    | _ => out := out.push e
+  return out
+
+/-- a goal about one name with at most `lim` values once every other name is replaced by what it stands for: by computation -/
+def fewValues (g : MVarId) (lim : Nat := 4096) : MetaM Bool := do
+  let mut g := g
+  for n in (← g.withContext names).reverse do
+    g ← g.withContext do
+      let e := mkApp4 (mkConst ``Nm.val) n.x n.v n.B n.h
+      let (f, g) ← (← g.assert `he (eqE n.x n.v) e).intro1P
+      let g ← g.clear n.h.fvarId!
+      subst g f
+  g.withContext do
+    let t := (← instantiateMVars (← g.getType)).consumeMData
+    let #[x] := (collectFVars {} t).fvarIds | return false
+    unless (← x.getType).isConstOf ``Nat do return false
+    for d in ← getLCtx do
+      let (``LE.le, #[_, _, a, B]) := (← instantiateMVars d.type).getAppFnArgs | continue
+      unless a == .fvar x do continue
+      let some b := lit? B | continue
+      if b ≥ lim then return false
+      let p ← mkLambdaFVars #[.fvar x] t
+      let i ← synthInstance (← withLocalDeclD `x NatT fun y => do mkForallFVars #[y] (mkApp (mkConst ``Decidable) (p.beta #[y])))
+      let bp := mkApp2 (mkConst ``allUnder) (.lam `i NatT (mkApp2 (mkConst ``Decidable.decide) (.app p (.bvar 0)) (.app i (.bvar 0))) .default) (mkRawNatLit (b+1))
+      let r ← match Kernel.whnf (← getEnv) {} bp with | .ok r => pure r | .error _ => return false
+      unless r.isConstOf ``Bool.true do return false
+      g.assign (mkApp6 (mkConst ``few) p i B (mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true)) (.fvar x) d.toExpr)
+      return true
+    return false
+
+/-- Proves `goal` as a closed theorem of its own: about the names in it, with the equations of those that are not `plain` and of the names that these
+    are made of, and the bounds of all.  A statement is proved once. -/
+def share (ns : Array Name1) (goal : Expr) (plain : FVarIdSet) : MetaM (Option Expr) := do
+  let mut hyps : Array (Expr × Expr) := #[]
+  let mut seen := (collectFVars {} goal).fvarSet
+  for n in ns.reverse do
+    unless seen.contains n.x.fvarId! do continue
+    if plain.contains n.x.fvarId! then
+      hyps := hyps.push (leE n.x n.B, mkApp4 (mkConst ``Nm.ub) n.x n.v n.B n.h)
+    else
+      hyps := hyps.push (mkApp3 (mkConst ``Nm) n.x n.v n.B, n.h)
+      for y in (collectFVars {} n.v).fvarIds do seen := seen.insert y
+  let mut used : CollectFVars.State := collectFVars {} goal
+  for (p, _) in hyps do used := collectFVars used p
+  let lctx ← getLCtx
+  let vs := (used.fvarIds.qsort fun a b => (lctx.get! a).index < (lctx.get! b).index).map Expr.fvar
+  let body ← hyps.foldlM (fun b (p, _) => mkArrow p b) goal
+  let stmt ← instantiateMVars (← mkForallFVars vs body)
+  let args := vs ++ hyps.reverse.map (·.2)
+  if stmt.hasFVar || stmt.hasMVar then return none
+  match (← proved.get)[stmt]? with
+  | some none => return none
+  | some (some c) => if (← getEnv).contains c then return some (mkAppN (mkConst c) args)
+  | none => pure ()
+  let saved ← saveState
+  let r ← tryCatchRuntimeEx (withLCtx {} {} do
+      let m ← mkFreshExprSyntheticOpaqueMVar stmt
+      let (_, g) ← m.mvarId!.intros
+      let ok ← g.withContext <| Core.withCurrHeartbeats <| withTheReader Core.Context ({ · with maxHeartbeats := 400000000 }) do
+        let t ← instantiateMVars (← g.getType)
+        if t.isAppOf ``Eq && (t.getArg! 0).isConstOf ``Nat then
+          if let some h ← linear (← roundFacts) t then g.assign h; return true
+        let st ← saveState
+        if ← fewValues g then return true
+        st.restore
+        return false
+      unless ok do return none
+      let h ← instantiateMVars m
+      if h.hasMVar || h.hasFVar then return none
+      return some h) fun _ => return none
+  let some h := r | do
+    saved.restore
+    proved.modify (·.insert stmt none)
+    return none
+  let c ← mkAuxTheorem stmt h (zetaDelta := true)
+  let some c := c.getAppFn.constName? | return none
+  proved.modify (·.insert stmt (some c))
+  return some (mkAppN (mkConst c) args)
+
+/-! ### the contract as far as the path has come -/
+
+/-- Numbers of a contract that may be the value of a word. -/
+def isNumber (e : Expr) : Bool :=
+  [``HAdd.hAdd, ``HMul.hMul, ``HMod.hMod, ``HDiv.hDiv, ``HSub.hSub, ``HXor.hXor, ``HAnd.hAnd, ``HOr.hOr, ``HShiftRight.hShiftRight, ``HShiftLeft.hShiftLeft].any
+    fun c => e.isAppOfArity c 6
+
+/-- a proof of `c = True` or of `c = False` from the conditions of the path about the same numbers and the bounds of the names in them -/
+def decide? (ns : Array Name1) (c : Expr) : MetaM (Option (Bool × Expr)) := do
+  let q := match c.getAppFnArgs with | (``Not, #[q]) => q | _ => c
+  let ok := match q.getAppFnArgs with
+    | (``LE.le, #[t, _, _, _]) | (``LT.lt, #[t, _, _, _]) | (``Eq, #[t, _, _]) => t.isConstOf ``Nat
+    | _ => false
+  unless ok do return none
+  let mut vars := (collectFVars {} c).fvarSet
+  let mut hs := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let t ← instantiateMVars d.type
+    let u := match t.getAppFnArgs with | (``Not, #[u]) => u | _ => t
+    unless u.isAppOf ``Eq || u.isAppOf ``LE.le || u.isAppOf ``LT.lt do continue
+    if t.hasAnyFVar vars.contains then
+      hs := hs.push d.toExpr
+      for y in (collectFVars {} t).fvarIds do vars := vars.insert y
+  for n in ns do if vars.contains n.x.fvarId! then hs := hs.push (mkApp4 (mkConst ``Nm.ub) n.x n.v n.B n.h)
+  if let some h ← linear hs c then return some (true, ← mkEqTrue h)
+  if let some h ← linear hs (mkApp (mkConst ``Not) c) then return some (false, ← mkEqFalse h)
+  return none
+
+/-- A statement of a contract, evaluated as far as the facts go. -/
+def evaluate (cx : Walk) (e : Expr) : MetaM Simp.Result := do
+  let ns ← names
+  let (xs, vals) ← inputs ns
+  -- the later one of two names with the same values first: an earlier one may lack a carry
+  let mut words : Std.HashMap (List Nat) (Array Name1) := {}
+  for n in ns.reverse do
+    let some v ← values xs vals n.x | continue
+    words := words.alter v fun a => let a := a.getD #[]; some (if a.size < 4 then a.push n else a)
+  let table := words
+  let stuck ← IO.mkRef ({} : Std.HashSet Expr)
+  let asked ← IO.mkRef ({} : Std.HashMap Expr (Option (Bool × Expr)))
+  let base := Simp.mkDefaultMethodsCore cx.procs
+  let simple (α : Expr) : Bool := α.isConstOf ``Nat || α.isAppOf ``BitVec || α.isConstOf ``Int
+  let decided (c : Expr) : SimpM (Option (Bool × Expr)) := do
+    if let some r := (← asked.get)[c]? then return r
+    let r ← decide? ns c
+    asked.modify (·.insert c r)
+    return r
+  let pre (e : Expr) : SimpM Simp.Step := do
+    if e.isAppOfArity ``ite 5 && !e.hasLooseBVars then
+      let #[α, c, d, a, b] := e.getAppArgs | return .continue
+      unless simple α do
+        let r ← Simp.simp c
+        let ans? ← if r.expr.isConstOf ``True then pure (some (true, ← r.getProof)) else if r.expr.isConstOf ``False then pure (some (false, ← r.getProof)) else
+          (← decided r.expr).mapM fun (b, h) => do return (b, ← mkEqTrans (← r.getProof) h)
+        let us := e.getAppFn.constLevels!
+        match ans? with
+        | some (true, h) => return .visit { expr := a, proof? := some (mkAppN (mkConst ``case_yes us) #[α, c, d, a, b, h]) }
+        | some (false, h) => return .visit { expr := b, proof? := some (mkAppN (mkConst ``case_no us) #[α, c, d, a, b, h]) }
+        | none =>
+          stuck.modify (·.insert e)
+          return .done { expr := e }
+    base.pre e
+  let logic : List Name := [``and, ``or, ``not, ``And, ``Or, ``Not, ``Eq]
+  let post (e : Expr) : SimpM Simp.Step := do
+    let st ← stuck.get
+    if !st.isEmpty then
+      if st.contains e then return .done { expr := e }
+      if e.isApp && !(e.getAppFn.constName?.any logic.contains) && e.getAppArgs.any st.contains then
+        stuck.modify (·.insert e)
+        return .done { expr := e }
+    if isNumber e && e.hasFVar && !e.hasLooseBVars && (e.getArg! 2).isConstOf ``Nat then
+      if let some v ← values xs vals e then
+        for n in (table[v]?).getD #[] do
+          if let some h ← share ns (eqE e n.x) (collectFVars {} e).fvarSet then
+            return .done { expr := n.x, proof? := some h }
+        if table.contains v then cx.say m!"rounds: a value of the code that was not proved"
+    base.post e
+  let (r, _) ← Simp.main e cx.simp (methods := { base with pre, post })
+  return r
+
+/-- the precondition at the head of a round: evaluated a round further.  `none`: it contradicts the path, and `g` is proved. -/
+def head (cx : Walk) (g : MVarId) : MetaM (Option MVarId) := g.withContext do
+  let mut last? := none
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let t ← instantiateMVars d.type
+    if t.isAppOfArity ``Kept 1 then last? := some (d, t.appArg!)
+  let some (d, p) := last? | return some g
+  let r ← evaluate cx p
+  if r.expr.isConstOf ``False then
+    let h := mkApp4 (mkConst ``Kept.step) p r.expr d.toExpr (← r.getProof)
+    g.assign (← mkFalseElim (← g.getType) h)
+    return none
+  if r.expr == p then return some g
+  let h := mkApp4 (mkConst ``Kept.step) p r.expr d.toExpr (← r.getProof)
+  let (_, g) ← (← g.assert `hk (mkApp (mkConst ``Kept) r.expr) h).intro1P
+  return some (← g.tryClear d.fvarId)
+
+/-- the postcondition at the end of a path -/
+partial def last (cx : Walk) (g : MVarId) : MetaM Unit := g.withContext do
+  let t ← instantiateMVars (← g.getType)
+  let r ← evaluate cx t
+  let g ← applySimpResultToTarget g t r
+  if r.expr.isConstOf ``True then g.assign (mkConst ``True.intro); return
+  let ns ← names
+  let rec parts (g : MVarId) : MetaM Unit := do
+    let t := (← instantiateMVars (← g.getType)).consumeMData
+    if let (``And, #[a, b]) := t.getAppFnArgs then
+      let x ← mkFreshExprSyntheticOpaqueMVar a
+      let y ← mkFreshExprSyntheticOpaqueMVar b
+      g.assign (mkApp4 (mkConst ``And.intro) a b x y)
+      parts x.mvarId!
+      return ← parts y.mvarId!
+    -- first with the names in it as plain numbers, then with what they stand for
+    if let some h ← share ns t (collectFVars {} t).fvarSet then g.assign h; return
+    if let some h ← share ns t (ns.foldl (init := {}) fun s n =>
+        if (lit? n.B).any (· < 4096) && !(n.v.find? (·.isConstOf ``tab)).isSome then s.insert n.x.fvarId! else s) then g.assign h; return
+    throwError "postcondition: {t}"
+  parts g
+
+end Rounds
+end Wasm2Lean.Contract.Lp

@@ -3110,10 +3110,14 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
       J.need.set (some none)
       throwError "needs a start value: the data segments"
     checkNeedG J any
+    let force := (← IO.getEnv "W2L_FORCE").isSome
+    let old := (← IO.getEnv "W2L_OLD").isSome
+    let J := if force && J.trial then { J with tmax := 1 } else J
+    if J.trial then J.log m!"trial reaches the last step, forced out of time: {force}, old rule: {old}"
     try finish J g L0 any
     catch e =>
       -- with the premise it may still go; but a trial that ran out of its time has shown nothing
-      if (← J.need.get).isNone && !(J.trial && (← IO.monoMsNow) > J.tmax) then J.need.set (some none)
+      if (← J.need.get).isNone && !(J.trial && !old && (← IO.monoMsNow) > J.tmax) then J.need.set (some none)
       throw e
   | w :: _ =>
     if depth == 0 then throwError "too many splits"

@@ -3619,7 +3619,7 @@ unsafe def runJob (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat))) 
       if (← IO.monoMsNow) < J.tmax then J.tryRounds "failed" 200
       throw e
   try
-    if mode == some "rounds" then if ← rounds 300 then throwError wholeMsg
+    if mode == some "rounds" then throwError (if ← rounds 300 then wholeMsg else "no proof by rounds")
     splitMatches J g fun g => do
       if ← tryTac g (← `(tactic| (exfalso; omega))) then return
       if mode == some "only" then

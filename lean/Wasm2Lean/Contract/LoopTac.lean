@@ -1419,7 +1419,7 @@ where
       (mkAppN (mkConst ``ups_congr) #[mkApp3 (mkConst ``ups) f a vs, f', b, ws, p]))
 
 /-- In a run by rounds, an address with the sums and multiples that names in it stand for, and what linear arithmetic has to know of them. -/
-def knownPlace (g : MVarId) (a : Expr) : L (MVarId × Expr) := g.withContext do
+partial def knownPlace (g : MVarId) (a : Expr) : L (MVarId × Expr) := g.withContext do
   unless ← isNamed a do return (g, a)
   let facts ← IO.mkRef (#[] : Array (Expr × Expr))
   let rec go (e : Expr) (n : Nat) : L Expr := do

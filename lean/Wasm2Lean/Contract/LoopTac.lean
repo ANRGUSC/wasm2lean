@@ -363,6 +363,7 @@ partial def om (p : Expr) : L (Option Expr) := do
     if !b then return none
     let i ← synthInstance (mkApp (mkConst ``Decidable) p)
     return some (mkApp3 (mkConst ``of_decide_eq_true) p i (mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true)))
+  if let some (_, a, b) := p.eq? then if a == b then return some (← mkEqRefl a)
   let l ← getLCtx
   if let some h := (← known.get)[p]? then
     if !h.hasAnyFVar fun f => !l.contains f then return some h
@@ -1950,6 +1951,23 @@ partial def lget (l i d : Expr) : L Rd := do
         let .val v hv := rr | return rr
         return .val v (mkAppN (mkConst ``at_app2) #[a, b, i, j, n, v, d, hn, h, hv]))
   | (``List.cons, #[_, x, l']) =>
+    -- past a row of elements at once
+    let mut row := #[x]
+    let mut rest := l'
+    while rest.isAppOfArity ``List.cons 3 do
+      row := row.push rest.appFn!.appArg!
+      rest := rest.appArg!
+    if row.size > 2 then
+      if let some k := lit? i then
+        if let some y := row[k]? then return .val y (← mkExpectedTypeHint (← mkEqRefl y) (← mkEq (mkApp4 (mkConst ``List.getD [0]) B8 l i d) y))
+      let n := natE row.size
+      let j := sub n
+      if let some h ← try? (eqE i (addE n j)) then
+        let rr ← lget rest j d
+        let .val v hv := rr | return rr
+        let a := mkL B8 row
+        let hn ← mkExpectedTypeHint (← mkEqRefl n) (eqE (mkApp2 (mkConst ``List.length [0]) B8 a) n)
+        return .val v (← mkExpectedTypeHint (mkAppN (mkConst ``at_app2) #[a, rest, i, j, n, v, d, hn, h, hv]) (← mkEq (mkApp4 (mkConst ``List.getD [0]) B8 l i d) v))
     let j := sub (natE 1)
     two (eqE i (natE 0)) (eqE i (addE j (natE 1)))
       (fun h => return .val x (mkAppN (mkConst ``at_cons1) #[l', i, x, d, h]))
@@ -2032,6 +2050,53 @@ partial def byteGoal (g : MVarId) (mem x rhs : Expr) : L Unit := g.withContext d
         throwError "a byte of the result: {l} = {r}")
       g.assign (← mkEqTrans h1 (← mkEqTrans h2 (← mkEqSymm pf)))
 
+/-- places where stored parts of the region at `addr` begin and end, as far as they are literal -/
+partial def cuts (mem addr : Expr) (acc : Array Nat := #[]) : MetaM (Array Nat) := do
+  let at_ (a : Expr) : Option Nat := ((lin a).sub (lin addr)).const?.bind fun k => if 0 < k then some k.toNat else none
+  let add (acc : Array Nat) (l : List (Option Nat)) : Array Nat := l.foldl (fun acc k => match k with | some k => if acc.contains k then acc else acc.push k | none => acc) acc
+  match mem.getAppFnArgs with
+  | (``ups, #[f, a, vs]) => cuts f addr (add acc [at_ a, at_ (addE a (natE (← listElems vs).size))])
+  | (``fil, #[f, a, n, _]) => cuts f addr (add acc [at_ a, at_ (addE a n)])
+  | _ => return acc
+
+/-- Byte `i` of the region at `addr` (`i` a variable): first the stored part that it is in, and in a short part each place on its own,
+    so that the conditions on the way are about literals. -/
+partial def partGoal (g : MVarId) (i : FVarId) (lo : Nat) (cs : List Nat) (k : MVarId → L Unit) : L Unit := g.withContext do
+  let ie := Expr.fvar i
+  let each (g : MVarId) (lo hi : Nat) : L Unit := do
+    let rec one (g : MVarId) (v : Nat) (n : Nat) : L Unit := g.withContext do
+      match n with
+      | 0 => match ← try? (mkConst ``False) with
+        | some h => g.assign (← mkFalseElim (← g.getType) h)
+        | none => k g
+      | n+1 =>
+        let p := eqE ie (natE v)
+        let t ← g.getType
+        let g1 ← mkFreshExprSyntheticOpaqueMVar (.forallE `hc p t .default)
+        let g2 ← mkFreshExprSyntheticOpaqueMVar (.forallE `hc (mkApp (mkConst ``Not) p) t .default)
+        g.assign (mkApp5 (mkConst ``dite [0]) t p (mkApp2 (mkConst ``instDecidableEqNat) ie (natE v)) g1 g2)
+        alone g1.mvarId! do
+          let (h, g) ← g1.mvarId!.intro1P
+          k (← subst g h)
+        alone g2.mvarId! do
+          let (_, g) ← g2.mvarId!.intro1P
+          one g (v+1) n
+    one g lo (hi - lo)
+  match cs with
+  | [] => k g
+  | c :: cs =>
+    let p := ltE ie (natE c)
+    let t ← g.getType
+    let g1 ← mkFreshExprSyntheticOpaqueMVar (.forallE `hc p t .default)
+    let g2 ← mkFreshExprSyntheticOpaqueMVar (.forallE `hc (mkApp (mkConst ``Not) p) t .default)
+    g.assign (mkApp5 (mkConst ``dite [0]) t p (mkApp2 (mkConst ``Nat.decLt) ie (natE c)) g1 g2)
+    alone g1.mvarId! do
+      let (_, g) ← g1.mvarId!.intro1P
+      if c - lo ≤ 16 then each g lo c else k g
+    alone g2.mvarId! do
+      let (_, g) ← g2.mvarId!.intro1P
+      partGoal g i c cs k
+
 /-- a region afterwards: its new contents, a variable, with the memory that they come from -/
 structure Out where
   list : Expr
@@ -2058,14 +2123,22 @@ partial def listGoal (g : MVarId) (outs : Array Out) : L Unit := g.withContext d
     let i := Expr.fvar fs[0]!
     let some o := outs.find? (·.list == a) | throwError "a list that is no region: {a}"
     let _ := l
-    let rhs := r
-    let hr ← mkEqRefl r
-    let len := (← instantiateMVars (← inferType o.get)).bindingBody!.bindingDomain!.getAppArgs[3]!
-    let hi ← must (ltE i len) "index"
-    let x := addE o.addr i
-    let m ← mkFreshExprSyntheticOpaqueMVar (← mkEq (bvE (.app o.mem x)) rhs)
-    g.assign (← mkEqTrans (mkApp2 o.get i hi) (← mkEqTrans m (← mkEqSymm hr)))
-    byteGoal m.mvarId! o.mem x rhs
+    let _ := i
+    let cs := (← cuts o.mem o.addr).qsort (· < ·)
+    -- places next to each other that are written one by one count as one part
+    let mut keep := #[]
+    for (c, j) in cs.zipIdx do
+      let next := cs[j+1]?
+      if next.isNone || next.any (· > c + 4) || (keep.back?.getD 0) + 12 ≤ c then keep := keep.push c
+    partGoal g fs[0]! 0 keep.toList fun g => g.withContext do
+      let some (_, l, r) := (← instantiateMVars (← g.getType)).eq? | throwError "bytes"
+      let i := l.getAppArgs[2]!
+      let len := (← instantiateMVars (← inferType o.get)).bindingBody!.bindingDomain!.getAppArgs[3]!
+      let hi ← must (ltE i len) "index"
+      let x := addE o.addr i
+      let m ← mkFreshExprSyntheticOpaqueMVar (← mkEq (bvE (.app o.mem x)) r)
+      g.assign (← mkEqTrans (mkApp2 o.get i hi) m)
+      byteGoal m.mvarId! o.mem x r
 
 /-- tests of an argument in the target that the path has decided, as hypotheses `hc` -/
 partial def decided (g : MVarId) : L MVarId := timed "decided" <| g.withContext do

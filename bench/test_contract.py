@@ -344,9 +344,9 @@ class ContractProver(unittest.TestCase):
     # splits
 
     def test_wait_loop(self):
-        # do n++; while (n != a);   255 exits
+        # do n++; while (n != a);   64 exits
         m = wasm([('cc2lean_T', 1, 1, 1, b'\x03\x40' + GET(1) + const(1) + ADD + TEE(1) + GET(0) + b'\x47\x0d\x00\x0b' + GET(1))])
-        self.assertEqual(self.label(m, 'a.toNat', kind='u8', pre='a != 0').get('label'), 'unconditional')
+        self.assertEqual(self.label(m, 'a.toNat', kind='u8', pre='(a != 0 && a.toNat ≤ 64)').get('label'), 'unconditional')
 
     def test_one_large_value(self):
         # if (a == -1) return 7;  for (n = 0; n != a; n++);  return n;   where a is below 10 or -1

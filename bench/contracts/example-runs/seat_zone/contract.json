@@ -1,0 +1,1 @@
+{"id": "seat_zone", "params": [{"name": "seat", "kind": "u32"}], "returns": "u32", "result": "the price zone of the seat"}

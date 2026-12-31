@@ -3113,7 +3113,7 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
     try finish J g L0 any
     catch e =>
       -- with the premise it may still go; but a trial that ran out of its time has shown nothing
-      if (← J.need.get).isNone && !(J.trial && (← IO.monoMsNow) > J.tmax) then J.need.set (some none)
+      if (← J.need.get).isNone && !(J.trial && (← IO.getEnv "W2L_OLD_TRIAL").isNone && (← IO.monoMsNow) > J.tmax) then J.need.set (some none)
       throw e
   | w :: _ =>
     if depth == 0 then throwError "too many splits"
@@ -3150,7 +3150,7 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
     data fails as well, and there is no need to try all of it.  Each case is tried as `casesDown` would; the proofs are not kept.  A case that
     runs out of the time for the trials is no answer, as if it had not been tried. -/
 partial def oneNeeds (J : Job) (g : MVarId) (x : Expr) (vs : List Nat) (depth : Nat) (rem : List Want) : MetaM Bool := g.withContext do
-  let J := { J with noGrd := true, trial := true, whole := fun _ => return false, tried := none, tmax := min J.tmax ((← IO.monoMsNow) + 10000) }
+  let J := { J with noGrd := true, trial := true, whole := fun _ => return false, tried := none, tmax := min J.tmax ((← IO.monoMsNow) + (match (← IO.getEnv "W2L_TRIAL_MS") with | some s => s.toNat! | none => 10000)) }
   for v in vs do
     if (← IO.monoMsNow) > J.tmax then
       J.log "trial cases: out of time, no answer"

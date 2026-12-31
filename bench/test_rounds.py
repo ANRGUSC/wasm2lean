@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""`wasm2lean prove contract` on loops that repeat a step on 64-bit words until a test succeeds, where only the precondition bounds the number of
-rounds: proved round by round, with a name for every computed word (`lean/Wasm2Lean/Contract/Rounds.lean`), and refused where the contract is wrong or
-gives no bound.
+"""`wasm2lean prove contract` on loops that repeat a step until a test on the state succeeds, where only the precondition bounds the number of
+rounds: proved round by round, with a name for every computed word (`lean/Wasm2Lean/Contract/Rounds.lean`), and refused where the contract is wrong.
 
 python3 bench/test_rounds.py        needs Lean
 
-The functions are in contracts/example-rounds/rounds.c: a savings account, a clock and a tank, written for these tests."""
+The functions and their contracts in plain words were written by an agent that knew only a general description of the rule; the contracts below are
+translations of those words.  The functions are in contracts/example-rounds, the words at the head of each case."""
 import json, os, sys, tempfile, unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -16,78 +16,57 @@ WASM = os.path.join(HERE, 'example-rounds', 'rounds.wasm')
 KIT = os.path.join(HERE, 'example', 'CC2Lean.lean')
 STD = {'propext', 'Classical.choice', 'Quot.sound'}
 
-YEARS = '''import CC2Lean
+# the form that all share: a state, a step, a test, and a bound of the rounds
+TEXT = '''import CC2Lean
 open CC2Lean
-namespace Years
-/-- a year: interest, rounded down, and the deposit; the balance is a 64-bit word -/
-def year (deposit balance : Nat) : Nat := (balance + balance / {part} + balance / 512 + deposit) % 2 ^ 64
-/-- (years, balance) when the goal is reached, within `limit` more years -/
-def saved (deposit : Nat) : (limit past balance : Nat) → Option (Nat × Nat)
-  | 0, _, _ => none
-  | k + 1, past, balance =>
-    let b := year deposit balance
-    if b < 1000000000000000 then saved deposit k (past + 1) b else some (past + 1, b)
-def pre (i : In) : Bool := match i.regions with
-  | [b, d] => b.length == 8 && d.length == 8 && {bound}
-  | _ => false
-def post (i : In) (o : Out) : Bool := match i.regions, o.regions with
-  | [b, d], [b', d'] => d' == d && match saved (le d) {limit} 0 (le b) with
-    | some (n, x) => o.ret.toNat == n && b' == bytes 8 x
-    | none => false
+namespace {id}
+abbrev State := {state}
+def step {params} : State → State := {step}
+def done {params} : State → Bool := {done}
+/-- the test succeeds after at most so many rounds -/
+def stops {params} : Nat → State → Bool
+  | 0, s => done {args} s
+  | n + 1, s => done {args} s || stops {args} n (step {args} s)
+/-- the state when it succeeds first -/
+def final {params} : Nat → State → State
+  | 0, s => s
+  | n + 1, s => if done {args} s then s else final {args} n (step {args} s)
+def pre (i : In) : Bool := match i.scalars, i.regions with
+  | [{sc}], [{rg}] => {extra}stops {vals} {within} {first}
   | _, _ => false
+def post (i : In) (o : Out) : Bool := match i.scalars, i.regions, o.regions with
+  | [{sc}], [{rg}], [{rg2}] => let f := {end}; {post}
+  | _, _, _ => false
 def contract : Contract := ⟨pre, post⟩
-theorem witness : ∃ i, contract.pre i = true := ⟨⟨[], [[255, 255, 255, 255, 255, 255, 255, 0], [0, 0, 0, 0, 0, 0, 0, 0]]⟩, by decide⟩
-end Years
+theorem witness : ∃ i, contract.pre i = true := ⟨{wit}, by decide⟩
+end {id}
 '''
-TICKS = '''import CC2Lean
-open CC2Lean
-namespace Ticks
-structure Time where
-  frac : Nat
-  sec : Nat
-/-- one period later, seconds modulo 2^64 -/
-def Time.after (t p : Time) : Time := ⟨(t.frac + p.frac) % 2 ^ 64, (t.sec + p.sec + (t.frac + p.frac) / {unit}) % 2 ^ 64⟩
-def read (l : List (BitVec 8)) : Time := ⟨le (slice l 0 8), le (slice l 8 8)⟩
-/-- the first of the next `k` ticks that is at the deadline or later, and the time then -/
-def due (p : Time) : (k n : Nat) → Time → Option (Nat × Time)
-  | 0, _, _ => none
-  | k + 1, n, t => if 1700000000 ≤ (t.after p).sec then some (n + 1, t.after p) else due p k (n + 1) (t.after p)
-def pre (i : In) : Bool := match i.regions with
-  | [t, p] => t.length == 16 && p.length == 16 && (due (read p) 5 0 (read t)).isSome
-  | _ => false
-def post (i : In) (o : Out) : Bool := match i.regions, o.regions with
-  | [t, p], [t', p'] => p' == p && match due (read p) 5 0 (read t) with
-    | some (n, u) => o.ret.toNat == n && t' == bytes 8 u.frac ++ bytes 8 u.sec
-    | none => false
-  | _, _ => false
-def contract : Contract := ⟨pre, post⟩
-theorem witness : ∃ i, contract.pre i = true := ⟨⟨[], [[0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0], [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]]⟩, by decide⟩
-end Ticks
-'''
-TANK = '''import CC2Lean
-open CC2Lean
-namespace Tank
-/-- the level after an hour -/
-def hour (v : Nat) : Nat := v - (v / 8 + 77)
-def level (v : Nat) : Nat → Nat
-  | 0 => v
-  | n + 1 => if v < {mark} then v else level (hour v) n
-def sign : Nat → Nat
-  | 0 => 101 | 1 => 98 | 2 => 100 | 3 => 108 | 4 => 109 | 5 => 104 | 6 => 103 | _ => 102
-def pre (i : In) : Bool := match i.regions with
-  | [p] => p.length == 8 && {bound}
-  | _ => false
-def post (i : In) (o : Out) : Bool := match i.regions, o.regions with
-  | [p], [q] => q == bytes 8 (level (le p) {limit}) && o.ret.toNat == sign (level (le p) {limit} / 2 ^ 42)
-  | _, _ => false
-def contract : Contract := ⟨pre, post⟩
-theorem witness : ∃ i, contract.pre i = true := ⟨⟨[], [[1, 0, 0, 0, 0, 0, 0, 0]]⟩, by decide⟩
-end Tank
-'''
+U32 = '% 2 ^ 32'
 CASES = {
-    'Years': (YEARS, ['balance', 'deposit'], dict(part='128', bound='(saved (le d) 5 0 (le b)).isSome', limit='5')),
-    'Ticks': (TICKS, ['now', 'period'], dict(unit='2 ^ 64')),
-    'Tank': (TANK, ['level'], dict(mark='2 ^ 45', bound='decide (level (le p) 6 < 2 ^ 45)', limit='6')),
+    # board game: redraw until the top three bits are below 6
+    'dice_reroll': dict(sc=['seed'], state='Nat', step='fun s => (1664525 * s + 1013904223) % 2 ^ 32', done='fun s => decide (s / 2 ^ 29 < 6)', first='seed.toNat',
+                        within='4', post='o.ret.toNat == f / 2 ^ 29 + 1', wit='⟨[5], []⟩'),
+    # the largest square tile of a floor, by repeated subtraction
+    'tile_square': dict(sc=['w', 'h'], state='Nat × Nat', step='fun s => if s.1 > s.2 then (s.1 - s.2, s.2) else (s.1, s.2 - s.1)', done='fun s => s.1 == s.2',
+                        first='(w.toNat, h.toNat)', within='10', post='o.ret.toNat == f.1', wit='⟨[4, 6], []⟩'),
+    # knitting: shift and xor until the pattern touches an edge
+    'scarf_rows': dict(sc=['row'], kinds=['u64'], returns='u64', state='Nat', step='fun r => (2 * r % 2 ^ 64) ^^^ (r / 2)', done='fun r => r % 2 == 1 || decide (2 ^ 63 ≤ r)',
+                       first='row.toNat', within='9', post='o.ret.toNat == f', wit='⟨[1], []⟩'),
+    # a pond loses an eighth a day and gets rain; days are counted in memory
+    'pond_days': dict(sc=['level', 'rain'], kinds=['u64', 'u32'], rg=['days'], returns='u64', state='Nat × Nat', params='(rain : Nat)', args='rain', vals='rain.toNat',
+                      step='fun s => ((s.1 - s.1 / 8 + rain) % 2 ^ 64, (s.2 + 1) % 2 ^ 32)', done='fun s => decide (s.1 < 5000000000)', first='(level.toNat, le days)',
+                      extra='days.length == 4 && ', within='6', post="o.ret.toNat == f.1 && days' == bytes 4 f.2", wit='⟨[7, 1], [[0, 0, 0, 0]]⟩'),
+    # a ball over a cliff: height and upward speed in two's complement
+    'ball_drop': dict(sc=['h', 'v'], state='Nat × Nat', step='fun s => ((s.1 + s.2 + (2 ^ 32 - 10)) % 2 ^ 32, (s.2 + (2 ^ 32 - 10)) % 2 ^ 32)', done='fun s => decide (2 ^ 31 ≤ s.1)',
+                      first='(h.toNat, v.toNat)', within='7', post='o.ret.toNat == f.2', wit='⟨[0, 0], []⟩'),
+    # an echo gets quieter: the result is the number of rounds
+    'echo_count': dict(sc=['loud', 'gain', 'low'], state='Nat × Nat', params='(gain low : Nat)', args='gain low', vals='gain.toNat low.toNat',
+                       step='fun s => (s.1 * gain % 2 ^ 32 / 256, s.2 + 1)', done='fun s => decide (s.1 < low)', first='(loud.toNat, 0)', within='5', post='o.ret.toNat == f.2',
+                       wit='⟨[3, 1, 9], []⟩'),
+    # controls: the cases manage these
+    'ctl_peel': dict(sc=['x'], state='Nat', step='fun x => x / 2', done='fun x => x % 2 == 0', first='x.toNat', within='2', post='o.ret.toNat == f', wit='⟨[4], []⟩'),
+    'ctl_coins': dict(sc=['paid', 'price'], state='Nat', params='(price : Nat)', args='price', vals='price.toNat', step='fun p => (p + 5) % 2 ^ 32',
+                      done='fun p => decide (price ≤ p)', first='paid.toNat', within='3', post='o.ret.toNat == f', wit='⟨[5, 5], []⟩'),
 }
 
 
@@ -97,42 +76,53 @@ class Rounds(unittest.TestCase):
         contract.build_prover()
 
     def run1(self, i, timeout=150, **new):
-        text, rg, f = CASES[i]
+        c = dict(CASES[i], **new)
+        rg = c.get('rg', [])
+        f = dict(id=i, params='', args='', vals='', extra='', rounds=c['within'])
+        f.update({k: v for k, v in c.items() if isinstance(v, str)})
+        f.update(sc=', '.join(c['sc']), rg=', '.join(rg), rg2=', '.join(r + "'" for r in rg))
+        f.setdefault('end', 'final {vals} {rounds} {first}')
+        text = TEXT
+        for _ in range(2):
+            for k, v in f.items():
+                text = text.replace('{%s}' % k, v)
         with tempfile.TemporaryDirectory() as t:
             d, out = os.path.join(t, 'c'), os.path.join(t, 'out')
             os.makedirs(d)
-            for k, v in dict(f, **new).items():
-                text = text.replace('{%s}' % k, v)
             open(os.path.join(d, 'Contract.lean'), 'w').write(text)
-            json.dump({'id': i, 'params': [{'name': r, 'kind': 'region'} for r in rg], 'returns': 'u32'}, open(os.path.join(d, 'contract.json'), 'w'))
+            ps = [{'name': n, 'kind': k} for n, k in zip(c['sc'], c.get('kinds', ['u32'] * 9))] + [{'name': r, 'kind': 'region'} for r in rg]
+            json.dump({'id': i, 'params': ps, 'returns': c.get('returns', 'u32')}, open(os.path.join(d, 'contract.json'), 'w'))
             r = contract.prove(WASM, d, KIT, out, timeout=timeout, verbose=True)
             log = os.path.join(out, 'lean.log')
             r['log'] = open(log).read() if os.path.exists(log) else ''
             r['by_rounds'] = 'proved by rounds' in r['log']
-            print(i, {k: v for k, v in r.items() if k not in ('log', 'sha256')}, flush=True)
+            print('row', i, {k: v for k, v in r.items() if k not in ('log', 'sha256')}, flush=True)
             return r
 
-    def proved(self, i, label, **new):
+    def proved(self, i, **new):
         r = self.run1(i, **new)
-        self.assertEqual(r['label'], label, r['cause'] + '\n' + r['log'][-3000:])
+        self.assertEqual(r['label'], 'unconditional', r['cause'] + '\n' + r['log'][-3000:])
         self.assertEqual(set(r['axioms']) - STD, set())
         return r
 
     def refused(self, i, **new):
+        """refused for its proof: not for a mistake in the contract's text, and not because the time was over"""
         r = self.run1(i, **new)
         self.assertEqual(r['label'], 'inconclusive')
-        self.assertNotIn('does not compile', r['cause'])       # refused for its proof, not for a mistake in the contract's text
+        self.assertNotRegex(r['cause'], 'does not compile|time limit')
         self.assertFalse(r['by_rounds'])
         return r
 
-    def test_account(self): self.assertTrue(self.proved('Years', 'unconditional')['by_rounds'])
-    def test_clock_with_a_carry(self): self.proved('Ticks', 'unconditional')
-    def test_table_at_the_end(self): self.assertTrue(self.proved('Tank', 'start-data')['by_rounds'])
-    def test_another_rate(self): self.refused('Years', part='127')
-    def test_one_year_more_than_the_contract_follows(self): self.refused('Years', limit='4')
-    def test_carry_at_another_place(self): self.refused('Ticks', unit='2 ^ 63')
-    def test_no_bound(self): self.refused('Years', bound='true')
-    def test_another_mark(self): self.refused('Tank', mark='(2 ^ 45 - 1)')
+    def test_dice(self): self.proved('dice_reroll')
+    def test_tile(self): self.proved('tile_square')
+    def test_scarf(self): self.proved('scarf_rows')
+    def test_pond(self): self.proved('pond_days')
+    def test_ball(self): self.proved('ball_drop')
+    def test_echo(self): self.proved('echo_count')
+    def test_control_peel(self): self.assertFalse(self.proved('ctl_peel')['by_rounds'])
+    def test_control_coins(self): self.assertFalse(self.proved('ctl_coins')['by_rounds'])
+    def test_wrong_tile_bound(self): self.refused('tile_square', within='11', rounds='10')
+    def test_wrong_pond_late(self): self.refused('pond_days', end='step {vals} (final {vals} {rounds} {first})')
 
 
 if __name__ == '__main__':

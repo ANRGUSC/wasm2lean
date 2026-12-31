@@ -2035,7 +2035,7 @@ def truthLeaf (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
   let h? ← if n ≤ 20 then Truth.truthProve t #[] else
     let some (x, _) := (xs.qsort fun a b => a.2 > b.2)[0]? | return false
     unless x.isFVar do return false
-    Truth.truthSplit t x (n - 18) fun ty pf => do ownThm J "truth" (← mkExpectedTypeHint pf ty)
+    Truth.truthSplit t x (n - 17) fun ty pf => do ownThm J "truth" (← mkExpectedTypeHint pf ty)
   let some h := h? | return false
   goal.assign h
   return true

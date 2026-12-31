@@ -184,6 +184,8 @@ structure Lay where
   glo : List Nat := []
   /-- read a constant table at an unknown index as one term (`T.rd`) -/
   tab : Bool := false
+  /-- read one also where the form of the index does not keep the read inside: with a condition on the path (`tabG`) -/
+  grd : Bool := false
 
 def look : List (Nat × Nat) → Nat → Option Nat
   | [], _ => none
@@ -349,6 +351,31 @@ def tabAt (L : Lay) (t : Tr) (a : T) (off n : Nat) : Option (T × Nat) :=
 def tabB (x : T) (v : Nat) : Nat → Nat → List T
   | 0, _ => []
   | n+1, j => .rd x (Nat.shiftRight v (Nat.mul 8 j)) :: tabB x v n (Nat.add j 1)
+
+/-- how many bytes there are from `a` to the end of its data segment -/
+def _root_.Wasm2Lean.Contract.romE : List (Nat × Nat × Nat) → Nat → Nat
+  | [], _ => 0
+  | (s, k, _) :: r, a => bif Nat.ble s a && Nat.blt a (Nat.add s k) then Nat.sub (Nat.add s k) a else romE r a
+
+/-- an address without its constant part, whatever the size of the rest -/
+def _root_.Wasm2Lean.Contract.T.peelG : T → T × Nat
+  | .o32 .add a (.c k) => (a, k)
+  | t => (t, 0)
+
+/-- As `tabAt`, up to the end of the data segment, for an index that must be shown to be at most the third answer: the executor
+    makes that a condition of the path, whose other side is no run. -/
+def tabG (L : Lay) (t : Tr) (a : T) (off n : Nat) : Option (T × Nat × Nat) :=
+  bif L.grd then
+    match T.peelG a with
+    | (x, k) =>
+      let lo := Nat.add off k
+      let len := romE L.rom lo
+      bif Nat.ble n len && Nat.ble (T.wd x) 32 && Nat.ble (Nat.add lo len) L.hb && Nat.blt (Nat.add lo len) 4294967296 && clr (t.keys []) lo (Nat.add lo len) then
+        match romS L.rom lo len with
+        | some v => some (x, v, Nat.sub len n)
+        | none => none
+      else none
+  else none
 
 /-- write bytes -/
 def wrN (L : Lay) (t : Tr) (sp : Nat) (l : List T) (off : Nat) : Tr :=

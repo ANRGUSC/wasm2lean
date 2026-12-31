@@ -2309,7 +2309,7 @@ def finishPf (J : Job) (g : MVarId) (L : Lay) (tree : Tree Out) : MetaM Expr := 
   let xsE := listE bv64 V.xs.toList
   let gsE := listE (mkConst ``Rg) gsL.toList
   let rsE := listE (mkConst ``Bs) V.rs.toList
-  let LE := mkApp6 (mkConst ``Lay.mk) (toExpr L.hb) (toExpr L.lens) J.romE (toExpr L.fix) (toExpr L.glo) (toExpr L.tab)
+  let LE := mkAppN (mkConst ``Lay.mk) #[toExpr L.hb, toExpr L.lens, J.romE, toExpr L.fix, toExpr L.glo, toExpr L.tab, toExpr L.grd]
   let cfg := mkApp4 (mkConst ``Cfg.mk) J.mE LE (toExpr J.sel) (mkConst ``noFeas)
   let d := tree.dec
   let treeC ← addDefn (nm "tree") (mkApp (mkConst ``Tree) (mkConst ``Out)) (treeE tree)
@@ -2649,7 +2649,7 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
       for (b', i, x, _) in bvals do if b' == b then fix := (bvar (k+1) i, x) :: fix
       for (key, bd) in F do
         if let .byte b' i := key then if b' == b then rng := (bvar (k+1) i, bd.lo, bd.hi.getD 255) :: rng
-  let L : Lay := ⟨J.hb, lens.toList, romA J.A J.m, fix, J.A.glo, false⟩
+  let L : Lay := ⟨J.hb, lens.toList, romA J.A J.m, fix, J.A.glo, false, false⟩
   -- the splits are chosen with the data segments as in the file, also when the theorem does not assume them
   let L0 := L
   let L := if J.A.dat then L else { L with rom := romOf J.m }

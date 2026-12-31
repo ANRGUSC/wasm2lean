@@ -104,6 +104,7 @@ def feas (H : Hints) (n : Nat) (pc : List (T × Bool)) (t : T) : Nat :=
 
 def Tree.dec {α : Type} : Tree α → Dec
   | .br _ l .dead => .tt l.dec
+  | .br _ l (.bad 12 _) => l.dec      -- the condition of a table read takes no decision
   | .br _ .dead r => .ff r.dec
   | .br _ l r => .bo l.dec r.dec
   | _ => .no

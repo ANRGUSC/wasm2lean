@@ -2936,10 +2936,7 @@ def core (inp : Input) (g : MVarId) (subH : Expr) (need : IO.Ref (Option (Option
             let m ← mkFreshExprSyntheticOpaqueMVar (P.beta #[y])
             g.assign (← mkExpectedTypeHint (← mkEqMP (← mkCongrArg P e) m) (← g.getType))
             args m.mvarId! (k+1) r (loc.set! k (avE wide y))
-      if inp.rounds then
-        (args g 0 inp.pk S.loc).run cx
-      else
-      (go g).run cx
+      if inp.rounds then (args g 0 inp.pk S.loc).run cx else (go g).run cx
       let ranges := merge (← own.get)
       say m!"clock {(← clock.get).toList}"
       say m!"loops: {← cx.used.get} summaries, {← cx.trials.get} trial runs, {← cx.rounds.get} rounds unrolled, {← cx.steps.get} steps"

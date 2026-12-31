@@ -6,7 +6,7 @@ python3 make.py DIR           needs clang and wasm-ld 18
 
 gen.py and its functions tier_small, tier_staged, valve_frame, ctl_small and ctl_mask come from an author who worked from the words "a contract gives a
 number by a long list of sorted runs, the program reads it from tables" alone.  `core_drill` and `west_class` are added here: they use the ice core of tier_staged and the line of tier_small.
-`seat_zone` is a control of ARM2Lean (tests/fixtures/runs): its contract is kept as it is, and its table is made here from the contract."""
+`seat_zone` is a control of ARM2Lean (tests/fixtures/runs): its contract has the comparison turned round, and its table is made here from the contract."""
 import json, os, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -96,7 +96,7 @@ def first (valve : Nat) : Nat := 8 * soil valve + valve % 8
              '      first x.toNat + pulse x.toNat % 256 + pulse x.toNat / 256].map (BitVec.ofNat 8)'), 2000, '[[0, 0, 0, 0]]'), 'the length of the pulse; the command is written'
     yield 'west_class', 'u32', None, 'u32', contract('west_class', RUNS % (
         'where the speed class changes along the whole line, by metre, and the class from there on', listing(small['runs'])) + scalar(
-        'o.ret.toNat == if x.toNat < 30000 then runs.foldl (fun c r => if r.1 ≤ x.toNat then r.2 else c) %d else 9' % small['default']), 700), 'the speed class at the metre'
+        'o.ret.toNat == if x.toNat < 30000 then runs.foldl (fun c r => if x.toNat < r.1 then c else r.2) %d else 9' % small['default']), 700), 'the speed class at the metre'
     yield 'ctl_small', 'i32', None, 'i32', contract('ctl_small', scalar(
         'o.ret.toNat == x.toNat * (x.toNat + 5)').replace('x.toNat < 2^32', 'x.toNat < 48'), 3), 'the pull of the spring at the notch'
     yield 'ctl_mask', 'u32', None, 'u32', contract('ctl_mask', scalar('o.ret.toNat == (11 * x.toNat + 4) % 32').replace('x.toNat < 2^32', 'x.toNat < 65536'), 3), 'the hook for the pick'

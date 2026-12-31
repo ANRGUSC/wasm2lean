@@ -1,0 +1,1 @@
+{"id": "Near", "params": [{"name": "at", "kind": "u32"}, {"name": "end", "kind": "u32"}], "returns": "u32", "result": "the distance to the end"}

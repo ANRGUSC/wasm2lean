@@ -1,0 +1,1 @@
+{"id": "Cell", "params": [{"name": "place", "kind": "u32"}], "returns": "u32", "result": "what is drawn at the place"}

@@ -1,0 +1,1 @@
+{"id": "core_drill", "params": [{"name": "x", "kind": "i32"}, {"name": "out", "kind": "region", "mode": "inout"}], "returns": "u32", "result": "the share of full speed in percent; the speed, high byte first, is written"}

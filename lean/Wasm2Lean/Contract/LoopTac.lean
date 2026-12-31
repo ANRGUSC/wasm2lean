@@ -951,6 +951,21 @@ def propsFrom (base : Nat) : MetaM (Array Expr) := do
     if ← isProp t then out := out.push t
   return out
 
+/-- Proves `g` by `act`, and keeps of all metavariables made on the way only those that are still open.  A path of a run makes thousands, each
+    with its context; without this the memory grows with the number of paths. -/
+def alone (g : MVarId) (act : L Unit) : L Unit := do
+  let before ← getMCtx
+  act
+  let pf ← instantiateMVars (.mvar g)
+  let open_ := (← getMVars pf)
+  let mctx ← getMCtx
+  let decls := open_.filterMap fun m => (mctx.decls.find? m).map fun d => (m, d)
+  setMCtx before
+  for (m, d) in decls do
+    unless before.decls.contains m do modifyMCtx fun c => { c with decls := c.decls.insert m d }
+  modify fun s => { s with cache := {} }
+  g.assign pf
+
 def rsOk (s : Expr) : Expr := mkApp (mkConst ``Rs.ok) s
 
 /-- `l.idxOf v` in the hypotheses, for the number `v` -/
@@ -1199,10 +1214,11 @@ partial def cases (g : MVarId) (p : Expr) (k : MVarId → L Unit) : L Unit := g.
   let g1 ← mkFreshExprSyntheticOpaqueMVar (.forallE `hc p t .default)
   let g2 ← mkFreshExprSyntheticOpaqueMVar (.forallE `hc (mkApp (mkConst ``Not) p) t .default)
   g.assign (mkApp5 (mkConst ``dite [0]) t p d g1 g2)
-  let (_, g1) ← g1.mvarId!.intro1P
-  k g1
-  let (_, g2) ← g2.mvarId!.intro1P
-  k g2
+  let one (g : MVarId) : L Unit := alone g do
+    let (_, g) ← g.intro1P
+    k g
+  one g1.mvarId!
+  one g2.mvarId!
 
 /-- the two ways on a condition: `h1 : q % 2^32 ≠ 0 → …`, `h2 : q % 2^32 = 0 → …`.  One of them may be impossible. -/
 partial def ways (g1 g2 : MVarId) (q : Expr) (k : MVarId → L Unit) : L Unit := do
@@ -1248,8 +1264,8 @@ partial def ways (g1 g2 : MVarId) (q : Expr) (k : MVarId → L Unit) : L Unit :=
             g.assign (← mkFalseElim (← g.getType) h)
             return
         k g
-  one g1 true
-  one g2 false
+  alone g1 (one g1 true)
+  alone g2 (one g2 false)
 
 /-- one instruction -/
 partial def goI (g : MVarId) : L Unit := g.withContext do
@@ -1936,11 +1952,27 @@ partial def listGoal (g : MVarId) (outs : Array Out) : L Unit := g.withContext d
     g.assign (← mkEqTrans (mkApp2 o.get i hi) (← mkEqTrans m (← mkEqSymm hr)))
     byteGoal m.mvarId! o.mem x rhs
 
+/-- tests of an argument in the target that the path has decided, as hypotheses `hc` -/
+partial def decided (g : MVarId) : L MVarId := g.withContext do
+  let t ← instantiateMVars (← g.getType)
+  let ps : Array Expr := Id.run <| t.foldlM (init := (#[] : Array Expr)) fun out e =>
+    if e.isAppOfArity ``Eq 3 && !e.hasLooseBVars && e.appArg!.isAppOf ``BitVec.ofNat && !out.contains e &&
+      (e.appFn!.appArg!.isFVar || (e.appFn!.appArg!.isAppOf ``BitVec.setWidth && e.appFn!.appArg!.appArg!.isFVar)) then out.push e else out
+  let mut g := g
+  for p in ps do
+    for q in [p, mkApp (mkConst ``Not) p] do
+      let r ← g.withContext do
+        let m ← mkFreshExprSyntheticOpaqueMVar q
+        if ← byTac m.mvarId! (← `(tactic| bv_omega)) then return some (← instantiateMVars m) else return none
+      if let some h := r then
+        g := (← (← g.assert `hc q h).intro `hc).2
+        break
+  return g
+
 /-- the postcondition after `simp`: conjunctions, conditions, equal lists, numbers -/
 partial def postGoal (g : MVarId) (outs : Array Out) (depth : Nat := 12) : L Unit := g.withContext do
   tick
   let t := (← instantiateMVars (← g.getType)).consumeMData
-  (← read).say m!"post {t}"
   if depth == 0 then throwError "postcondition: {t}"
   if t.isConstOf ``True then g.assign (mkConst ``True.intro); return
   if let (``And, #[a, b]) := t.getAppFnArgs then
@@ -2077,6 +2109,8 @@ where
           regions mem (ls.set! k (.fvar fs[0]!)) P0 g (k+1) (outs.push { list := .fvar fs[0]!, get := .fvar fs[2]!, mem, addr := r.addr })
     else
       let some g ← postGoal.simpWith g #[``Bool.and_eq_true, ``beq_iff_eq, ``decide_eq_true_eq] inp.unf | return
+      let g ← decided g
+      let some g ← postGoal.simpWith g #[] #[] | return
       postGoal g outs
 
 /-- `Res …` for all lengths at once.  The hypotheses are the precondition after `simp`, scalars and regions are variables. -/

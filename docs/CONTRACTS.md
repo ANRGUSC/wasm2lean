@@ -46,13 +46,31 @@ first tries to prove the contract for **any** contents of the data segments and 
 the outcome of the run depends on one of them, the theorem gets it as a premise. Data that only chooses the way to the same outcome needs none: a loop
 over a text whose end is ensured by a byte that the function has set, for example. The report lists these under `premises`:
 
-- **The data segments hold the bytes of the file.** This makes the label `conditional`, even when they hold only constant tables:
+- **The data segments hold the bytes of the file.** This makes the label `start-data`, even when they hold only constant tables:
   Wasm has no read-only memory, and a host can write to an exported memory. The one exception is a module that has no
   instruction to write memory and doesn't share its memory with the host.
-- **A global holds its start value.** This makes the label `conditional` too, except for a stack pointer.
+- **Another global holds its start value.** This makes the label `conditional`.
 - **The stack pointer holds its start value.** The label can stay `unconditional`, and the premise is in the report. A global counts as a stack
   pointer only if nothing outside the module can write it and every function of the module that sets it puts it back on every path on which it
   returns. A call that ended in a trap may have left it lower. Then use a new instance.
+
+### The class `start-data`
+A theorem in this class has the statement of an `unconditional` one and exactly one more premise: every active data segment holds the bytes of the
+file when the call begins. The premise comes from the module alone and is the same for every function in it. The separate check accepts no other
+in this class. Any other global, or a function table that the module or the host can change, makes the label `conditional`. So does a data segment
+whose address is not a constant, because the premise says nothing about it. The report then says why under `not_start_data`, for example
+`global 1 is not part of the fixed premise`. The start value of a stack pointer is not part of the class: it is a condition on every
+entry, in an `unconditional` theorem too.
+
+- It covers a call while the module's initialised memory is as in the file. A program that has changed that memory is outside the theorem, and the
+  function itself may change it: compare `written` with the data segments.
+- Nothing checks that a caller establishes the premise, and one function may change memory that the proof of another assumes.
+- **On Wasm the premise also covers constant tables, because Wasm has no read-only memory.** A compiler for another machine can put them where
+  nothing writes. So the class is weaker evidence here than a class of the same name is there.
+- **Memory that merely starts at zero is not part of the premise.** A module doesn't say where its zeroed variables end and its stack begins.
+
+A scorecard of `bench/contracts/results.py` gives the numbers of `unconditional` and `start-data` apart and never adds them. It doesn't count `conditional`.
+The class was adopted on 31 December 2026 (scorecard 1.1), after development results had been seen.
 
 ### What else it assumes
 - The caller passes regions that lie inside the memory, above `__heap_base`, and do not overlap.
@@ -149,7 +167,8 @@ Then the label is still `contradicted` if Node and the Lean model agree on the i
 | Label | Meaning |
 |---|---|
 | `unconditional` | Proved for every call, as described above. `premises` is empty or names the stack pointer |
-| `conditional` | Proved, but only while the start values under `premises` are in place, so surely for the first call of a new instance |
+| `start-data` | Proved for every call that finds the module's data segments as in the file, so surely for the first call of a new instance. The only other possible premise is the stack pointer's |
+| `conditional` | Proved, but under another premise, listed under `premises`; `not_start_data` says what keeps it out of `start-data`. It surely holds for the first call of a new instance |
 | `contradicted` | An input meets `pre` and breaks `post` in a new instance. With `"lean_refuted": true` Lean has proved the negation of the contract and the separate check has accepted it (`refute_seconds`, `refute_rss_mb`). Otherwise Node and the Lean model both show it, and nothing is proved. `confirmed_by` lists which. The input is in the report |
 | `inconclusive` | Neither a proof nor a counterexample within the limits. This says nothing about the function |
 | `unsupported` | The module can't be imported, has a start function, or doesn't export `cc2lean_<id>` or the constant `__heap_base` |
@@ -163,7 +182,7 @@ products by constants and divisions, including a division by an unknown.
 
 A constant table read at an unknown index is one term, not a case for each index, if the index has more than 32 values, its bound follows from the form of
 the address, and the run has written nothing to the table. A postcondition over such a read is checked for all inputs at once by a truth table with a bit for every
-input (`Contract/Truth.lean`, from ARM2Lean), up to 24 input bits. Such a proof needs the data segment, so its label is `conditional`.
+input (`Contract/Truth.lean`, from ARM2Lean), up to 24 input bits. Such a proof needs the data segment, so its label is `start-data`.
 [`bench/contracts/example-table`](../bench/contracts/example-table) looks up the side of the largest square that fits into an area. A loop that waits until a counter meets an input is run once, with one
 exit for each round, up to 320 rounds.
 

@@ -118,12 +118,12 @@ partial def Tree.bads {α : Type} : Tree α → List (Nat × T)
   | _ => []
 
 def bigLE (bs : List Nat) : Nat := bs.foldr (fun b r => b + 256 * r) 0
-/-- the same, halves first: byte by byte it is quadratic.  A list that fits into the last piece (64 bytes) is not split: without this test
-    every call makes all 2^16 pieces, whatever the length. -/
+/-- the same, halves first: byte by byte it is quadratic.  Up to 1,024 bytes the direct way is the faster one, and there is no split: without
+    this test every call makes all 2^16 pieces, whatever the length. -/
 def bigLEF : Nat → List Nat → Nat
   | 0, bs => bs.foldr (fun b r => b + 256 * r) 0
   | k+1, bs =>
-    if bs.length ≤ 64 then bs.foldr (fun b r => b + 256 * r) 0
+    if bs.length ≤ 1024 then bs.foldr (fun b r => b + 256 * r) 0
     else bigLEF k (bs.take (2 ^ (k + 6))) + 256 ^ (bs.take (2 ^ (k + 6))).length * bigLEF k (bs.drop (2 ^ (k + 6)))
 def bigLEfast (bs : List Nat) : Nat := bigLEF 16 bs
 theorem bigLE_app : ∀ a b : List Nat, bigLE (a ++ b) = bigLE a + 256 ^ a.length * bigLE b

@@ -264,6 +264,20 @@ class ContractProver(unittest.TestCase):
         self.assertEqual(r['label'], 'conditional', r)
         self.assertIn('data segments', ' '.join(r['premises']))
 
+    def test_data_that_only_steers(self):
+        # for (n = 0; text[n]; n++);  return a;   the byte after `text` is set to zero first: the loop ends whatever the text is
+        text = b'abc'
+        pre = const(0) + const(0) + b'\x3a\x00' + leb(1027)
+        loop = b'\x02\x40\x03\x40' + GET(1) + b'\x2d\x00' + leb(1024) + b'\x45\x0d\x01' + GET(1) + const(1) + ADD + SET(1) + b'\x0c\x00\x0b\x0b'
+        r = self.label(wasm([('cc2lean_T', 1, 1, 1, pre + loop + GET(0))], data=[(1024, text)]), 'a.toNat')
+        self.assertEqual((r['label'], r['premises']), ('unconditional', []), r)
+        # control: the length of the text depends on the text
+        r = self.label(wasm([('cc2lean_T', 1, 1, 1, pre + loop + GET(1))], data=[(1024, text)]), '3')
+        self.assertEqual(r['label'], 'conditional', r)
+        # control: without the zero nothing ends the loop but the text
+        r = self.label(wasm([('cc2lean_T', 1, 1, 1, loop + GET(0))], data=[(1024, text + b'\0')]), 'a.toNat')
+        self.assertEqual(r['label'], 'conditional', r)
+
     def test_static_mode(self):
         # return mode;   and an exported set_mode
         m = wasm([('cc2lean_T', 1, 1, 0, const(0) + LOAD), ('set_mode', 1, 0, 0, const(0) + GET(0) + STORE)], data=[(1024, b'\3\0\0\0')])

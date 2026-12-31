@@ -2496,6 +2496,28 @@ where
     let a := i / 4 / 8
     if a ≥ 8589934592 then some (some (a - 8589934592))
     else if !A.dat && (romOf m).any (fun (s, n, _) => s ≤ a && a < s + n) then some none else none
+/-- does a term depend on an initial byte of a data segment? -/
+def onData (m : Module) (t : T) : Bool := ((vars t).any fun (_, i) =>
+  i % 4 == 0 && i / 4 % 8 == 0 && (romOf m).any fun (s, n, _) => s ≤ i / 4 / 8 && i / 4 / 8 < s + n)
+partial def ends : Tree Out → Option (List String)
+  | .br _ l r => do return ((← ends l) ++ (← ends r)).eraseDups
+  | .dead => some []
+  | .bad _ _ => none
+  | .done o => some [toString (repr o)]
+/-- The bytes of the data segments may choose the way, but every way that they choose ends in the same outcomes: whatever they are, the
+    postcondition is the same question. -/
+partial def steersOnly (m : Module) : Tree Out → Bool
+  | .br q l r => (!onData m q || (match ends l, ends r with
+      | some a, some b => a.all b.contains && b.all a.contains
+      | _, _ => false)) && steersOnly m l && steersOnly m r
+  | .dead => true
+  | .bad _ t => !onData m t
+  | .done o => !(o.res.any fun | .i32 t | .i64 t | .f32 t | .f64 t => onData m t) && !o.regs.any (·.any (onData m))
+/-- as `checkNeed`, for the globals alone -/
+def checkNeedG (J : Job) (t : Tree Out) : MetaM Unit := do
+  if let some (some i) := needOf J.m { J.A with dat := true } (gloOf J.A.glo J.m) t then
+    J.need.set (some (some i))
+    throwError "needs a start value: {i}"
 def checkNeed (J : Job) (t : Tree Out) : MetaM Unit := do
   if let some n := needOf J.m J.A (gloOf J.A.glo J.m) t then
     J.need.set (some n)
@@ -2605,6 +2627,9 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
       for (key, bd) in F do
         if let .byte b' i := key then if b' == b then rng := (bvar (k+1) i, bd.lo, bd.hi.getD 255) :: rng
   let L : Lay := ⟨J.hb, lens.toList, romA J.A J.m, fix, J.A.glo, false⟩
+  -- the splits are chosen with the data segments as in the file, also when the theorem does not assume them
+  let L0 := L
+  let L := if J.A.dat then L else { L with rom := romOf J.m }
   let runL (L : Lay) (n : Nat) := runC ⟨J.m, L, J.sel, feas { rng := rng, maxBr := n }⟩ J.pk J.fuel J.f (.auto 0 [])
   let gaveUp (t : Tree Out) : Bool := t.bads.any (·.1 == 9)
   -- more and more two-sided branches on a path, as long as the tree stays small
@@ -2679,7 +2704,14 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
       if let .fvar l := r then
         let lo := (F.get (.len l)).lo
         if lo > 0 then return ← commit J g l lo false depth rem
-    finish J g L tree
+    if J.A.dat || L0.rom == L.rom then return ← finish J g L tree
+    -- now for any contents of the data segments: a run that ends in the same way whatever they are does not need them
+    let any := runL L0 J.maxBr
+    if any.leaves > 400 || !steersOnly J.m any then
+      J.need.set (some none)
+      throwError "needs a start value: the data segments"
+    checkNeedG J any
+    finish J g L0 any
   | w :: _ =>
     if depth == 0 then throwError "too many splits"
     J.log m!"split {repr ws.eraseDups} (bad {bads.length}, leaves {tree.leaves})"

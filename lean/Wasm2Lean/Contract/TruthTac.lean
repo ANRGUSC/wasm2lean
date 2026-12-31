@@ -2014,6 +2014,8 @@ def cutProve (P : Expr) (hyps : Array Expr) (narrow : Expr → MetaM (Option (Na
     let boolT := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``true)
     let natTy := mkConst ``Nat
     for R in rds do
+      -- without `R` the input must not reach a table any more: not a value that leads to `R`, nor one of several bytes that `R` leads to
+      if showsTable (b.replace fun e => if e == R then some (mkNatLit 0) else none) then continue
       -- inputs to try: one word, as far as the facts let it go
       let #[xv] := (collectFVars {} R).fvarIds | continue
       let x := mkFVar xv
@@ -2029,8 +2031,11 @@ def cutProve (P : Expr) (hyps : Array Expr) (narrow : Expr → MetaM (Option (Na
       -- numbers of the contract that have the values of `R` at these inputs
       let found ← IO.mkRef (none : Option Expr)
       let seen ← IO.mkRef ({} : Std.HashMap Expr Bool)
+      let steps ← IO.mkRef 0
       let stop (e : Expr) : MetaM Bool := do
         if e == R then return true
+        steps.modify (· + 1)
+        if (← steps.get) > 4000 then throwError "cut: the contract is too large to evaluate"
         if let some r := (← seen.get)[e]? then return r
         let ok ← (do
           unless (← whnfR (← inferType e)).isConstOf ``Nat do return false
@@ -2038,6 +2043,8 @@ def cutProve (P : Expr) (hyps : Array Expr) (narrow : Expr → MetaM (Option (Na
             unless (← kernelNat (e.replaceFVar x (at_ i))) == rv[i]! do return false
           return true : MetaM Bool) <|> pure false
         seen.modify (·.insert e ok)
+        -- the steps of a long fold are no parts of a number
+        if !ok && e.isAppOfArity ``List.foldl 5 then if (← runsFold? e 256).isSome then throwError "cut: another number by runs"
         if ok && !showsTable e && (← found.get).isNone then found.set (some e)
         return ok
       let some b' ← (try some <$> expose stop b catch ex => ttLog (fun _ => return s!"cut: not exposed for a read of values {rv.toList.take 8}: {(← ex.toMessageData.toString).take 300}"); pure none) | continue
@@ -2047,13 +2054,9 @@ def cutProve (P : Expr) (hyps : Array Expr) (narrow : Expr → MetaM (Option (Na
       let some Q ← withLocalDeclD `r natTy fun r => withLocalDeclD `y natTy fun y => do
           let Q ← mkLambdaFVars #[r, y] (b'.replace fun e => if e == R then some r else if e == u then some y else none)
           return if Q.hasFVar then none else some Q | ttLog (fun _ => return "cut: the input is left beside the read and the number"); continue
-      -- the bound that the context has, or the largest value seen, rounded up
+      -- the largest entry that the index can reach, or the largest value seen, rounded up
       let mut n := 2 ^ ((rv.foldl max 1).log2 + 1)
-      for d in ← getLCtx do
-        if d.isImplementationDetail then continue
-        if let (``LE.le, #[_, _, a, c]) := (← instantiateMVars d.type).getAppFnArgs then
-          if a == R then if let some k := c.nat? <|> c.rawNatLit? then
-            if k + 1 ≤ 2 * n then n := k + 1
+      if let some (B, _) ← numberUpper R hyps then if B + 1 ≤ 2 * n then n := B + 1
       if n > 4096 then continue
       let hQ ← withLocalDeclD `y natTy fun y => do
         mkLambdaFVars #[y] (mkApp2 Q y y).headBeta

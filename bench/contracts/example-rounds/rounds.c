@@ -7,22 +7,24 @@ typedef unsigned int u32;
 typedef unsigned long long u64;
 #define FN(type, name) __attribute__((visibility("default"))) type cc2lean_##name
 
-/* the high word of a product of two 64-bit words, from four products of halves */
-static u64 high(u64 a, u64 b) {
-    u64 p = (a & 0xffffffff) * (b & 0xffffffff), q = (a >> 32) * (b & 0xffffffff), r = (a & 0xffffffff) * (b >> 32);
-    u64 m = q + r, c = m < q;
-    u64 l = p + (m << 32), d = l < p;
-    return (a >> 32) * (b >> 32) + (m >> 32) + (c << 32) + d;
-}
 static u64 get(const u8 *p) { u64 x; __builtin_memcpy(&x, p, 8); return x; }
 static void put(u8 *p, u64 x) { __builtin_memcpy(p, &x, 8); }
 
-/* A savings account: a year adds interest (a fraction of 2^64) and the yearly deposit.  Years until the balance is no longer below 10^15. */
+/* A savings account: a year adds interest (1/128 and 1/512 of the balance, each rounded down) and the yearly deposit.  Years until the balance is no
+   longer below 10^15. */
 FN(u32, Years)(u8 *balance, const u8 *deposit) {
     u64 b = get(balance), d = get(deposit);
     u32 n = 0;
-    do { b += high(b, 0x0f5c28f5c28f5c29ull) + d; n++; } while (b < 1000000000000000ull);
+    do { b += (b >> 7) + (b >> 9) + d; n++; } while (b < 1000000000000000ull);
     put(balance, b);
+    return n;
+}
+/* A clock that keeps whole seconds and a 64-bit fraction of a second: ticks of one period until the deadline has come.  The fraction carries. */
+FN(u32, Ticks)(u8 *now, const u8 *period) {
+    u64 f = get(now), s = get(now + 8), pf = get(period), ps = get(period + 8);
+    u32 n = 0;
+    do { u64 g = f + pf; if (g < f) s++; f = g; s += ps; n++; } while (s < 1700000000);
+    put(now, f); put(now + 8, s);
     return n;
 }
 /* A tank that loses a share and a fixed amount each hour until less than the mark is left; the state is written every hour, and the result names the

@@ -34,6 +34,14 @@ theorem rdB_cons {f : Nat → Nat} {a a' n x y v : Nat} (ha : a + 1 = a') (h1 : 
 theorem at_reg {f g : Nat → Nat} {p n b d v : Nat} (h : ∀ i, i < n → f (p + i) = g i) (hb : b = p + d) (hd : d < n) (hv : g d = v) : f b = v := by
   rw [hb, h d hd, hv]
 theorem ne_of_iff {p q : Prop} (h : p ↔ q) (hp : ¬ p) : ¬ q := fun hq => hp (h.mpr hq)
+theorem val_ite {p : Prop} [Decidable p] {x v w : Nat} (h1 : p → x = v) (h2 : ¬ p → x = w) : x = if p then v else w := by
+  by_cases h : p
+  · rw [if_pos h]; exact h1 h
+  · rw [if_neg h]; exact h2 h
+theorem ite_low {p : Prop} [Decidable p] {a b v w : Nat} (h1 : a % 256 = v) (h2 : b % 256 = w) : (if p then a else b) % 256 = if p then v else w := by
+  by_cases h : p
+  · rw [if_pos h, if_pos h]; exact h1
+  · rw [if_neg h, if_neg h]; exact h2
 theorem goal_eq {Q : Rs → Prop} {r r' : Rs} (h : r = r') (hQ : Q r') : Q r := h ▸ hQ
 theorem st_ok {s l g s' l' g' : List AV} {m m' : Nat → Nat} (h1 : s = s') (h2 : l = l') (h3 : g = g') (h4 : m = m') :
     (⟨s, l, g, m⟩ : St) = ⟨s', l', g', m'⟩ := by rw [h1, h2, h3, h4]
@@ -203,6 +211,8 @@ structure Rc where
   /-- side conditions are taken as true: first trial run only -/
   loose : Bool := false
   back : Option (IO.Ref (Array Back)) := none
+  /-- in the body of a loop with a summary: a load has one value, with conditions if need be -/
+  merge : Bool := false
   /-- hypotheses up to here are not conditions of the path of a trial run -/
   base : Nat := 0
   own : IO.Ref (Array (Nat × Nat))
@@ -438,8 +448,23 @@ def getDLit (l : Expr) (i : Nat) : MetaM Expr := do
   let es ← listElems l
   match es[i]? with | some e => return e | none => throwError "index"
 
-/-- `(v, proof of f b = v)` -/
+mutual
+/-- `(v, proof of f b = v)`.  In the body of a loop with a summary a case distinction becomes part of the value: what an iteration
+    stores has to be one function of the index. -/
 partial def readAt (f b : Expr) : L Rd := do
+  let r ← readAt0 f b
+  let .split p := r | return r
+  unless (← read).merge do return r
+  let side (q : Expr) : L (Option (Expr × Expr)) := withLocalDeclD `hc q fun h => do
+    let .val v pf ← readAt f b | return none
+    if v.containsFVar h.fvarId! then return none
+    return some (v, ← mkLambdaFVars #[h] pf)
+  let some (v1, h1) ← side p | return r
+  let some (v2, h2) ← side (mkApp (mkConst ``Not) p) | return r
+  let d ← synthInstance (mkApp (mkConst ``Decidable) p)
+  let v := mkApp5 (mkConst ``ite [1]) NatT p d v1 v2
+  return .val v (mkAppN (mkConst ``val_ite) #[p, d, .app f b, v1, v2, h1, h2])
+partial def readAt0 (f b : Expr) : L Rd := do
   let c ← read
   let b' := cn b
   match f.getAppFnArgs with
@@ -514,6 +539,8 @@ partial def readAt (f b : Expr) : L Rd := do
     return .val (.app f b') (← mkCongrArg f h)
 where b8 (n : Nat) : Expr := mkApp2 (mkConst ``BitVec.ofNat) (natE 8) (natE n)
 
+end
+
 /-- `n` bytes from `a` on as one number -/
 partial def readW (f a : Expr) (n : Nat) : L Rd := do
   match n with
@@ -556,8 +583,22 @@ partial def bytesV (x : Expr) (n : Nat) : L (Array Expr × Expr) := do
       let h ← must (eqE q v) "byte"
       let (r, h') ← go (divE y 256) hi n
       return (#[v] ++ r, mkApp4 (mkConst ``And.intro) (eqE q v) (mkApp2 (mkConst ``BytesOf) (divE y 256) (mkL NatT r)) h h')
+  if n == 1 then if let (``ite, #[_, p, d, a, b]) := x.getAppFnArgs then
+    let (v, hv) ← low a
+    let (w, hw) ← low b
+    let u := mkApp5 (mkConst ``ite [1]) NatT p d v w
+    let h := mkAppN (mkConst ``ite_low) #[p, d, a, b, v, w, hv, hw]
+    return (#[u], mkApp4 (mkConst ``And.intro) (eqE (modE x 256) u) (mkConst ``True) h (mkConst ``True.intro))
   go x (lin x) n
 where
+  /-- `(v, x % 256 = v)` -/
+  low (x : Expr) : L (Expr × Expr) := do
+    if let (``ite, #[_, p, d, a, b]) := x.getAppFnArgs then
+      let (v, hv) ← low a
+      let (w, hw) ← low b
+      return (mkApp5 (mkConst ``ite [1]) NatT p d v w, mkAppN (mkConst ``ite_low) #[p, d, a, b, v, w, hv, hw])
+    if let some h ← may (eqE (modE x 256) x) then return (x, h)
+    return (modE x 256, ← mkEqRefl (modE x 256))
   numOf (e : Expr) : Option Nat := match lit? e with
     | some n => some n
     | none => match e.getAppFnArgs with
@@ -785,7 +826,7 @@ partial def go (g : MVarId) : L Unit := g.withContext do
   | (``WL, _) =>
     let c ← read
     let n ← c.rounds.modifyGet fun n => (n, n+1)
-    if n ≥ 80 then throwError "too many rounds of loops without a summary"
+    if n ≥ 40 then throwError "too many rounds of loops without a summary"
     let r ← rule g ``WL.round []
     go (← r `h)
   | _ => goQ g
@@ -839,7 +880,7 @@ partial def goQ (g : MVarId) : L Unit := g.withContext do
           let some n := lit? (← whnf nr) | throwError "arity"
           goQ (← changeTo g (.app Q' (rsOk (MS.toE { S with stk := S.stk.extract 0 n ++ (← listElems below) }))))
         else goQ (← changeTo g (.app Q' (rE kind (l-1) S.toE)))
-      if B.isLambda && B.bindingBody!.isAppOf ``And then leaveLoop g S B kind l go' else go' g S
+      if B.isLambda && B.bindingBody!.isAppOf ``And then leaveLoop g S B kind l fun g S => withReader (fun c => { c with merge := false }) (go' g S) else go' g S
   | (``callQ, #[σ, C, rts, below, loc, Q']) =>
     if kind == 1 && l > 0 then throwError "label"
     let n := (← listElems rts).size
@@ -1301,7 +1342,8 @@ partial def loop (g : MVarId) (S : MS) (body : Expr) (nr : Nat) : L Unit := g.wi
     let (_, g) ← (← r `hb).introN 3 [`i, `t, `hi]
     g.withContext do
       let (``W, #[σ, C, b, s, Q]) := (← instantiateMVars (← g.getType)).getAppFnArgs | throwError "loop"
-      go (← changeTo g (mkApp5 (mkConst ``W) σ C b (← msOf s.headBeta).toE Q))
+      let g ← changeTo g (mkApp5 (mkConst ``W) σ C b (← msOf s.headBeta).toE Q)
+      withReader (fun c => { c with merge := true }) (go g)
 
 /-- the guess, from trial runs whose proofs are thrown away -/
 partial def planLoop (g : MVarId) (S : MS) (body : Expr) (nr : Nat) : L (Option Plan) := g.withContext do
@@ -1391,7 +1433,7 @@ partial def planLoop (g : MVarId) (S : MS) (body : Expr) (nr : Nat) : L (Option 
           let base := (← getLCtx).numIndices
           let loc ← p.locs S.loc i t
           let m1 := p.memAt S.mem i gs
-          withReader (fun c => { c with back := some ref, base := base }) do go (← goal ⟨#[], loc, S.glo, m1⟩)
+          withReader (fun c => { c with back := some ref, base := base, merge := true }) do go (← goal ⟨#[], loc, S.glo, m1⟩)
           let mut gens : Array Expr := #[]
           for b in ← ref.get do
             let vals ← (← newStores m1 b.mem).mapM fun (_, vs) => do
@@ -1506,8 +1548,8 @@ partial def byteGoal (g : MVarId) (mem x rhs : Expr) : L Unit := g.withContext d
   | .val _ _ => noIte g rhs fun g r pf => g.withContext do
     match ← readAt mem x with
     | .split p => cases g p fun g => byteGoal g mem x rhs
-    | .val v h =>
-      let h1 := mkAppN (mkConst ``byte_num) #[mem, x, v, h]
+    | .val v0 h0 => noIte g v0 fun g v pv => g.withContext do
+      let h1 := mkAppN (mkConst ``byte_num) #[mem, x, v, ← mkEqTrans h0 pv]
       let l := bvE v
       let h2 ← (do
         if ← withReducible <| isDefEq l r then return ← mkEqRefl l
@@ -1520,11 +1562,13 @@ partial def byteGoal (g : MVarId) (mem x rhs : Expr) : L Unit := g.withContext d
               let hi ← must (eqE i j) "place in a region"
               let f := mkLambda `i .default NatT (mkApp4 (mkConst ``List.getD [0]) ty l1 (.bvar 0) d)
               let hv ← if v' == v then mkEqRefl v else must (eqE v v') "byte"
-              let h0 := mkAppN (mkConst ``byte_self) #[e, v, hv]
-              return ← mkEqTrans h0 (← mkExpectedTypeHint (← mkCongrArg f hi) (← mkEq e r))
+              let h9 := mkAppN (mkConst ``byte_self) #[e, v, hv]
+              return ← mkEqTrans h9 (← mkExpectedTypeHint (← mkCongrArg f hi) (← mkEq e r))
           | _, _ => pure ()
         let m ← mkFreshExprSyntheticOpaqueMVar (← mkEq l r)
-        if ← byTac m.mvarId! (← `(tactic| first | rfl | bv_omega | (simp; done) | (simp_all; done) | (simp_all; bv_omega))) then return ← instantiateMVars m
+        if ← byTac m.mvarId! (← `(tactic| first | rfl | bv_omega | (simp; done) | (simp_all; done) | (simp_all; bv_omega)
+          | (apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_and, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, msk1, msk2, msk3, msk4, msk5, msk6, msk7]; done)
+          | (apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_and, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, msk1, msk2, msk3, msk4, msk5, msk6, msk7]; omega))) then return ← instantiateMVars m
         throwError "a byte of the result: {l} = {r}")
       g.assign (← mkEqTrans h1 (← mkEqTrans h2 (← mkEqSymm pf)))
 

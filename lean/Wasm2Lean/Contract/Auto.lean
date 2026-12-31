@@ -3118,7 +3118,7 @@ unsafe def runJob (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat))) 
     let unf' := unf ++ (← #[`CC2Lean.le, `CC2Lean.bytes, `CC2Lean.slice, `CC2Lean.splice].filterM fun n => return (← getEnv).contains n)
     try
       let r ← J.timed "loops" <| Lp.run { M := mE, m := m, f := f, hb := hb, A := A, pk := pk, ret := ret, tmax := J.tmax, unf := unf' } g ownM need (fun s => J.log s)
-      J.own.set (unionR own r)
+      J.own.set (if own.isEmpty then r else unionR own r)
       return true
     catch e =>
       J.log m!"no proof with loops: {e.toMessageData}"

@@ -39,7 +39,7 @@ CASES = {
             "p' == p.take used.toNat ++ List.replicate (n.toNat - used.toNat) (v.setWidth 8)", '⟨[1, 2, 9], [[5, 6]]⟩'),
     'Trade': ([('n', 'u32')], ['p', 'q'], 'p.length == n.toNat && q.length == n.toNat && n.toNat ≤ 4000', "p' == q && q' == p", '⟨[1], [[5], [6]]⟩'),
     'Split': ([('n', 'u32')], ['s', 'lo', 'hi'], 's.length == n.toNat && lo.length == n.toNat && hi.length == n.toNat && n.toNat ≤ 7000',
-              "s' == s && lo' == s.map (· &&& 15) && hi' == s.map (· >>> 4)", '⟨[1], [[0x35], [0], [0]]⟩'),
+              "s' == s && lo' == s.map (fun x : BitVec 8 => x &&& 15) && hi' == s.map (fun x : BitVec 8 => x >>> 4)", '⟨[1], [[0x35], [0], [0]]⟩'),
     'Skip': ([('n', 'u32')], ['p'], 'p.length == n.toNat && n.toNat ≤ 9000', "p' == List.replicate n.toNat 0", '⟨[2], [[0, 0]]⟩'),
     'Root': ([('n', 'u32')], ['p'], 'p.length == n.toNat && n.toNat ≤ 9000', "p'.length == p.length", '⟨[2], [[0, 0]]⟩'),
     'Call': ([('n', 'u32')], ['p'], 'p.length == n.toNat && n.toNat ≤ 9000', "p'.length == p.length", '⟨[2], [[0, 0]]⟩'),

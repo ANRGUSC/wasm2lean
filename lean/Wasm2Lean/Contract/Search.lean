@@ -83,6 +83,9 @@ end
 
 /-- can `t` be true, can it be false? -/
 def feas (H : Hints) (n : Nat) (pc : List (T × Bool)) (t : T) : Nat :=
+  -- a number with no value left: go no further, whatever the loop would do
+  let none (a : T) : Bool := let r := bnd H pc a; r.1 > r.2
+  if (match t with | r32 _ a b | r64 _ a b => none a || none b | t => none t) then 4 else
   if n > H.maxBr then 3 else
   let r := bnd H pc t
   if r.1 ≥ 1 then 1 else if r.2 == 0 then 2 else 0

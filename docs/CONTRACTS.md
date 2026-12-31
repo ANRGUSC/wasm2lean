@@ -43,7 +43,8 @@ The proof uses Lean's kernel and the axioms `propext`, `Classical.choice` and `Q
 ### Start values: is it about every call or only the first?
 A static variable, a table or a global has a start value in the file, but an earlier call or the host can change it. The prover
 first tries to prove the contract for **any** contents of the data segments and any values of the mutable globals. When
-the run depends on one of them, the theorem gets it as a premise. The report lists these under `premises`:
+the outcome of the run depends on one of them, the theorem gets it as a premise. Data that only chooses the way to the same outcome needs none: a loop
+over a text whose end is ensured by a byte that the function has set, for example. The report lists these under `premises`:
 
 - **The data segments hold the bytes of the file.** This makes the label `conditional`, even when they hold only constant tables:
   Wasm has no read-only memory, and a host can write to an exported memory. The one exception is a module that has no

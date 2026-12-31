@@ -2690,7 +2690,7 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
     J.log m!"constant table at an unknown index"
     return (L', t'))
   if (← IO.getEnv "W2L_LOG").isSome then J.log m!"tree leaves {tree.leaves} bad {(tree.bads.map (·.1)).eraseDups} fixed {fix.length}"
-  let bads := tree.bads.filter fun (n, _) => !(n == 4 || n == 11)
+  let bads := tree.bads.filter fun (n, _) => !(n == 1 || n == 4 || n == 11)      -- 1: no value left on this path
   let ws := (bads.flatMap fun (n, t) => wants isFix n t).filter fun w => !rem.contains w
   -- where the search gave up: the input with the fewest values first
   let ws := if gaveUp tree then (ws.toArray.qsort fun a b => vals a < vals b).toList else ws

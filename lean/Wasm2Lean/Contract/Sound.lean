@@ -301,6 +301,7 @@ theorem branch_ok {t : T} {s : S} {kt kf : S → Tree α} {P : α → Prop}
       · exact ⟨fun h => ht h _, fun _ => trivial⟩
       · exact ⟨fun _ => trivial, fun h => hf h _⟩
       · trivial
+      · trivial
 
 theorem con_app (a b : List SV) : con ρ (a ++ b) = con ρ a ++ con ρ b := List.map_append
 theorem con_take (l : List SV) (n : Nat) : con ρ (l.take n) = (con ρ l).take n := List.map_take

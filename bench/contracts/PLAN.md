@@ -98,9 +98,10 @@ Measured on 26 December 2026, all 50 at 69f617b, 5 minutes and 6 GB each, two at
 | D45 | The search does not finish: terms of repeated 64-bit products grow without sharing. They need names in the executor, as `nameAll` gives them to the leaves |
 
 ## Since that measurement
-D01 and D30 are proved and accepted by the separate check, both `conditional` on the data segments. `wasm-dev.json` is not updated.
+D01 (`unconditional`) and D30 (`conditional` on the data segments, because its result is read from a table there) are proved and accepted by the separate check. `wasm-dev.json` is not updated.
 - D01: `contracts/prove-chain` (a wait loop is one run with one exit per round), and a scalar for which the facts leave one value gets that value. Before, a value above
   400 was not used: the driver tried small values and came back to the same scalar, 54 levels deep.
+  Its data segment is a text that is compared with itself: `steersOnly` finds that every way through it has the same outcomes, so the theorem doesn't assume it.
 - D30: constant tables at an unknown index (`T.rd`, `Lay.tabAt`, `tab_ok`) and truth tables at the leaf (`truthLeaf`). The table is linear over exclusive or, which `TV.tabLin` uses.
 
 ## Next steps, by yield

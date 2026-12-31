@@ -113,9 +113,9 @@ def Job.tryRounds (J : Job) (why : String) (seconds : Nat) : MetaM Unit := do
   if J.trial then return
   J.log m!"{why}: now by rounds"
   if ← J.rounds seconds then throwError wholeMsg
-/-- The conditions of a path as trees have more than this many nodes: the values of a loop hold those of the round before several times, and the
-    search would not end.  Paths with fewer nodes are searched as before. -/
-def manyNodes : Nat := 1000000
+/-- The values of a loop can hold those of the round before several times, so that the conditions of a path, as trees, grow by a factor with every
+    round and the search does not end.  Where the next stage of the search would meet more than this many nodes, the proof by rounds is tried first. -/
+def manyNodes : Nat := 2 ^ 22
 /-- one more split into `n` cases -/
 def Job.more (J : Job) (n : Nat) : MetaM Job := do
   let c := J.cases * max n 1
@@ -3016,9 +3016,13 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
     let mut t := run 4
     let mut last := 4
     checkNeed J t
-    if gaveUp t && t.nodes manyNodes ≥ manyNodes then J.tryRounds "terms that grow with every round" 200
+    -- the size of the conditions with fewer branches, to see how they grow
+    let mut small := if gaveUp t then (2, Nat.log2 ((run 2).nodes manyNodes)) else (0, 0)
     for n in [7, 10, 13, 16, 20, 25, 32, J.maxBr] do
       if !gaveUp t then break
+      let size := Nat.log2 (t.nodes manyNodes)
+      if size + (size - small.2) * (n - last) / (last - small.1) ≥ Nat.log2 manyNodes then J.tryRounds "terms that grow with every round" 200
+      small := (last, size)
       let t' := run n
       if t'.leaves > 200 then break
       t := t'; last := n

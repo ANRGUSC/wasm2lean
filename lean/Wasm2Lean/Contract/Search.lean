@@ -118,10 +118,13 @@ partial def Tree.bads {α : Type} : Tree α → List (Nat × T)
   | _ => []
 
 def bigLE (bs : List Nat) : Nat := bs.foldr (fun b r => b + 256 * r) 0
-/-- the same, halves first: byte by byte it is quadratic -/
+/-- the same, halves first: byte by byte it is quadratic.  A list that fits into the last piece (64 bytes) is not split: without this test
+    every call makes all 2^16 pieces, whatever the length. -/
 def bigLEF : Nat → List Nat → Nat
   | 0, bs => bs.foldr (fun b r => b + 256 * r) 0
-  | k+1, bs => bigLEF k (bs.take (2 ^ (k + 6))) + 256 ^ (bs.take (2 ^ (k + 6))).length * bigLEF k (bs.drop (2 ^ (k + 6)))
+  | k+1, bs =>
+    if bs.length ≤ 64 then bs.foldr (fun b r => b + 256 * r) 0
+    else bigLEF k (bs.take (2 ^ (k + 6))) + 256 ^ (bs.take (2 ^ (k + 6))).length * bigLEF k (bs.drop (2 ^ (k + 6)))
 def bigLEfast (bs : List Nat) : Nat := bigLEF 16 bs
 theorem bigLE_app : ∀ a b : List Nat, bigLE (a ++ b) = bigLE a + 256 ^ a.length * bigLE b
   | [], b => by simp [bigLE]
@@ -132,11 +135,19 @@ theorem bigLE_app : ∀ a b : List Nat, bigLE (a ++ b) = bigLE a + 256 ^ a.lengt
 theorem bigLEF_eq : ∀ (k : Nat) (bs : List Nat), bigLEF k bs = bigLE bs
   | 0, _ => rfl
   | k+1, bs => by
-    rw [bigLEF, bigLEF_eq k, bigLEF_eq k, ← bigLE_app, List.take_append_drop]
+    rw [bigLEF]
+    split
+    · rfl
+    · rw [bigLEF_eq k, bigLEF_eq k, ← bigLE_app, List.take_append_drop]
 @[csimp] theorem bigLE_fast : @bigLE = @bigLEfast := by funext bs; exact (bigLEF_eq 16 bs).symm
 def romOf (m : Module) : List (Nat × Nat × Nat) :=
   m.datas.filterMap fun d => match d.mode with
     | .active _ (.cons (.i32Const o) .nil) => some (o.toNat, d.bytes.length, bigLE d.bytes)
+    | _ => none
+/-- start and length of the data segments: `romOf` without the bytes, for questions about places only -/
+def romSpans (m : Module) : List (Nat × Nat) :=
+  m.datas.filterMap fun d => match d.mode with
+    | .active _ (.cons (.i32Const o) .nil) => some (o.toNat, d.bytes.length)
     | _ => none
 def heapBase (m : Module) : Nat :=
   let nm := "__heap_base".toUTF8.toList.map (·.toNat)

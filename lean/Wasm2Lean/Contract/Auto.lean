@@ -43,6 +43,9 @@ structure Job where
   romP : Expr     -- : rom = romA A m
   datP : Expr
   m : Module
+  /-- `romOf m` and `romSpans m`, computed once for all goals -/
+  rom : List (Nat × Nat × Nat)
+  spans : List (Nat × Nat)
   f : Nat
   hb : Nat
   A : Assume
@@ -70,6 +73,8 @@ structure Job where
   grd : Bool := false
   /-- only the cases: no tables under conditions of the path -/
   noGrd : Bool := false
+  /-- a trial of one case (`oneNeeds`), with its own short time limit -/
+  trial : Bool := false
   /-- how many cases the splits on the way to this goal make, about -/
   cases : Nat := 1
   /-- a proof for all lengths at once instead of the cases (`LoopTac`), with a number of seconds; `true`: found, and the rest is not needed.
@@ -2756,8 +2761,8 @@ partial def T.findVar {β : Type} (p : Nat → Option β) : T → Option β
   | .ite q a b => findVar p q <|> findVar p a <|> findVar p b
 /-- does the run depend on a start value that the theorem does not assume?  `some (some i)`: on global
     `i`; `some none`: on the data segments -/
-partial def needOf (m : Module) (A : Assume) (glo : List SV) : Tree Out → Option (Option Nat)
-  | .br q l r => T.findVar p q <|> needOf m A glo l <|> needOf m A glo r
+partial def needOf (spans : List (Nat × Nat)) (A : Assume) (glo : List SV) : Tree Out → Option (Option Nat)
+  | .br q l r => T.findVar p q <|> needOf spans A glo l <|> needOf spans A glo r
   | .bad _ t => T.findVar p t
   | .dead => none
   | .done o => o.res.findSome? sv <|> o.regs.findSome? (·.findSome? (T.findVar p)) <|>
@@ -2770,10 +2775,10 @@ where
     if i % 4 != 0 || i / 4 % 8 != 0 then none else
     let a := i / 4 / 8
     if a ≥ 8589934592 then some (some (a - 8589934592))
-    else if !A.dat && (romOf m).any (fun (s, n, _) => s ≤ a && a < s + n) then some none else none
+    else if !A.dat && spans.any (fun (s, n) => s ≤ a && a < s + n) then some none else none
 /-- does a term depend on an initial byte of a data segment? -/
-def onData (m : Module) (t : T) : Bool := ((vars t).any fun (_, i) =>
-  i % 4 == 0 && i / 4 % 8 == 0 && (romOf m).any fun (s, n, _) => s ≤ i / 4 / 8 && i / 4 / 8 < s + n)
+def onData (spans : List (Nat × Nat)) (t : T) : Bool := ((vars t).any fun (_, i) =>
+  i % 4 == 0 && i / 4 % 8 == 0 && spans.any fun (s, n) => s ≤ i / 4 / 8 && i / 4 / 8 < s + n)
 partial def ends : Tree Out → Option (List String)
   | .br _ l r => do return ((← ends l) ++ (← ends r)).eraseDups
   | .dead => some []
@@ -2788,7 +2793,7 @@ partial def steersOnlyP (on : T → Bool) : Tree Out → Bool
   | .dead => true
   | .bad _ t => !on t
   | .done o => !(o.res.any fun | .i32 t | .i64 t | .f32 t | .f64 t => on t) && !o.regs.any (·.any on)
-def steersOnly (m : Module) (t : Tree Out) : Bool := steersOnlyP (onData m) t
+def steersOnly (spans : List (Nat × Nat)) (t : Tree Out) : Bool := steersOnlyP (onData spans) t
 /-- does a term hold a value read from a constant table? -/
 partial def onTable : T → Bool
   | .rd _ _ => true
@@ -2841,22 +2846,22 @@ where
     | .br q l r => one q ++ go l ++ go r
     | _ => []
 /-- the first condition on data segments that changes how the run ends, for the log -/
-partial def blame (m : Module) : Tree Out → Option String
+partial def blame (spans : List (Nat × Nat)) : Tree Out → Option String
   | .br q l r =>
     let e (t : Tree Out) := (ends t).getD ["(stops: " ++ toString (repr t.bads) ++ ")"]
-    if onData m q && !steersOnly m (.br q l r) && steersOnly m l && steersOnly m r then
+    if onData spans q && !steersOnly spans (.br q l r) && steersOnly spans l && steersOnly spans r then
       some s!"{repr q}\n only left: {((e l).filter (!(e r).contains ·)).take 2}\n only right: {((e r).filter (!(e l).contains ·)).take 2}"
-    else blame m l <|> blame m r
-  | .bad n t => if onData m t then some s!"stops {n} at {repr t}" else none
-  | .done o => if steersOnly m (.done o) then none else some "the outcome has data in it"
+    else blame spans l <|> blame spans r
+  | .bad n t => if onData spans t then some s!"stops {n} at {repr t}" else none
+  | .done o => if steersOnly spans (.done o) then none else some "the outcome has data in it"
   | .dead => none
 /-- as `checkNeed`, for the globals alone -/
 def checkNeedG (J : Job) (t : Tree Out) : MetaM Unit := do
-  if let some (some i) := needOf J.m { J.A with dat := true } (gloOf J.A.glo J.m) t then
+  if let some (some i) := needOf J.spans { J.A with dat := true } (gloOf J.A.glo J.m) t then
     J.need.set (some (some i))
     throwError "needs a start value: {i}"
 def checkNeed (J : Job) (t : Tree Out) : MetaM Unit := do
-  if let some n := needOf J.m J.A (gloOf J.A.glo J.m) t then
+  if let some n := needOf J.spans J.A (gloOf J.A.glo J.m) t then
     J.need.set (some n)
     throwError "needs a start value: {n}"
 
@@ -2969,10 +2974,10 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
       for (b', i, x, _) in bvals do if b' == b then fix := (bvar (k+1) i, x) :: fix
       for (key, bd) in F do
         if let .byte b' i := key then if b' == b then rng := (bvar (k+1) i, bd.lo, bd.hi.getD 255) :: rng
-  let L : Lay := ⟨J.hb, lens.toList, romA J.A J.m, fix, J.A.glo, false, false⟩
+  let L : Lay := ⟨J.hb, lens.toList, if J.A.dat then J.rom else [], fix, J.A.glo, false, false⟩
   -- the splits are chosen with the data segments as in the file, also when the theorem does not assume them
   let L0 := L
-  let L := if J.A.dat then L else { L with rom := romOf J.m }
+  let L := if J.A.dat then L else { L with rom := J.rom }
   let runL (L : Lay) (n : Nat) := runC ⟨J.m, L, J.sel, feas { rng := rng, maxBr := n }⟩ J.pk J.fuel J.f (.auto 0 [])
   let gaveUp (t : Tree Out) : Bool := t.bads.any (·.1 == 9)
   -- more and more two-sided branches on a path, as long as the tree stays small
@@ -3014,7 +3019,7 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
   let (L, tree) ← (do
     let wide := (addrs tree).filter fun t => (wants isFix 2 t).any fun w => vals w > 32
     if wide.isEmpty then return (L, tree)
-    let L' := { L with tab := true, rom := romOf J.m }
+    let L' := { L with tab := true, rom := J.rom }
     let t' ← search L'
     if (addrs t').length ≥ (addrs tree).length then return (L, tree)
     unless J.A.dat do
@@ -3046,7 +3051,7 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
   -- an input with too many values for cases, in the address of a constant table: is the index bounded by the path or by the entries of another table?
   if let w :: _ := ws then
     if !J.noGrd && vals w > manyCases && bads.any (·.1 == 2) then
-      let L' := { L with tab := true, grd := true, rom := romOf J.m }
+      let L' := { L with tab := true, grd := true, rom := J.rom }
       let t' ← search L'
       if t'.bads.all fun (n, _) => n == 1 || n == 4 || n == 11 || n == 12 then
         -- few values come to the tables, or the theorem may hold whatever is in them: the cases first
@@ -3099,15 +3104,16 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
     for more in [5, 10, 20, 40] do
       if !gaveUp any || any.leaves > 400 then break
       any := runL L0 ((← width.get) + more)
-    J.log m!"any contents of the data segments: leaves {any.leaves}, only steer: {steersOnly J.m any}"
-    if (← IO.getEnv "W2L_LOG").isSome then if let some b := blame J.m any then J.log m!"data changes the end: {b}"
-    if gaveUp any || any.leaves > 400 || !steersOnly J.m any then
+    J.log m!"any contents of the data segments: leaves {any.leaves}, only steer: {steersOnly J.spans any}"
+    if (← IO.getEnv "W2L_LOG").isSome then if let some b := blame J.spans any then J.log m!"data changes the end: {b}"
+    if gaveUp any || any.leaves > 400 || !steersOnly J.spans any then
       J.need.set (some none)
       throwError "needs a start value: the data segments"
     checkNeedG J any
     try finish J g L0 any
     catch e =>
-      if (← J.need.get).isNone then J.need.set (some none)      -- with the premise it may still go
+      -- with the premise it may still go; but a trial that ran out of its time has shown nothing
+      if (← J.need.get).isNone && !(J.trial && (← IO.monoMsNow) > J.tmax) then J.need.set (some none)
       throw e
   | w :: _ =>
     if depth == 0 then throwError "too many splits"
@@ -3141,11 +3147,14 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
         throwError "region {k} is too short: {repr bads}, {lens}, ranges {rng}, fixed {fix}"
 
 /-- Is there a case `x = v` among these that cannot be proved without the start values of the data segments?  Then the proof by cases for any
-    data fails as well, and there is no need to try all of it.  Each case is tried as `casesDown` would; the proofs are not kept. -/
+    data fails as well, and there is no need to try all of it.  Each case is tried as `casesDown` would; the proofs are not kept.  A case that
+    runs out of the time for the trials is no answer, as if it had not been tried. -/
 partial def oneNeeds (J : Job) (g : MVarId) (x : Expr) (vs : List Nat) (depth : Nat) (rem : List Want) : MetaM Bool := g.withContext do
-  let J := { J with noGrd := true, whole := fun _ => return false, tried := none, tmax := min J.tmax ((← IO.monoMsNow) + 10000) }
+  let J := { J with noGrd := true, trial := true, whole := fun _ => return false, tried := none, tmax := min J.tmax ((← IO.monoMsNow) + 10000) }
   for v in vs do
-    if (← IO.monoMsNow) > J.tmax then return false
+    if (← IO.monoMsNow) > J.tmax then
+      J.log "trial cases: out of time, no answer"
+      return false
     let st ← saveState
     let own ← J.own.get
     let e := mkApp2 (mkConst ``BitVec.toNat) (mkNatLit 64) x
@@ -3464,7 +3473,7 @@ unsafe def runJob (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat))) 
   let cache ← IO.mkRef {}
   let gen ← IO.mkRef {}
   let tms ← IO.mkRef {}
-  let J : Job := { name := T, mE := mE, romE := romE, romP := romP, datP := datP, m := m, f := f, hb := hb, A := A, need := need, pk := pk, ret := ret, post := post, sel := sel, unf := unf, cnt := cnt, own := own, tmax := t0 + (match (← IO.getEnv "W2L_TMAX") with | some s => s.toNat! | none => 280) * 1000, verbose := verbose, notes := notes, cache := cache, gen := gen, tms := tms }
+  let J : Job := { name := T, mE := mE, romE := romE, romP := romP, datP := datP, m := m, rom := romOf m, spans := romSpans m, f := f, hb := hb, A := A, need := need, pk := pk, ret := ret, post := post, sel := sel, unf := unf, cnt := cnt, own := own, tmax := t0 + (match (← IO.getEnv "W2L_TMAX") with | some s => s.toNat! | none => 280) * 1000, verbose := verbose, notes := notes, cache := cache, gen := gen, tms := tms }
   let pT := mkApp2 (mkConst ``Prod [0,0]) (mkConst ``Nat) (mkConst ``Nat)
   let ownM ← mkFreshExprMVar (mkApp (mkConst ``List [0]) pT)
   let resOf (xs rs : Expr) := mkAppN (mkConst ``Res) #[mE, toExpr f, toExpr hb, toExpr A, ownM, toExpr pk, toExpr ret, post, xs, rs]

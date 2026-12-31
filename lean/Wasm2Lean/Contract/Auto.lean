@@ -9,6 +9,7 @@ import Wasm2Lean.Contract.Arith
 import Wasm2Lean.Contract.Fast
 import Wasm2Lean.Contract.Enum
 import Wasm2Lean.Contract.TruthTac
+import Wasm2Lean.Contract.BigData
 import Wasm2Lean.Contract.Claim
 import Wasm2Lean.Contract.LoopTac
 import Lean
@@ -405,6 +406,93 @@ def addDefn (n : Name) (ty val : Expr) : MetaM Expr := do
   addDecl (.defnDecl { name := n, levelParams := [], type := ty, value := val, hints := .abbrev, safety := .safe })
   return mkConst n
 
+/-! ### large data segments -/
+
+/-- one active data segment at a constant address whose bytes are the range `[a, b)` of the module file: memory index, address, file, `a`, `b`,
+    the theorem about its number (`slx_big`), and the number -/
+structure Seg where
+  i : Expr
+  o : Expr
+  bytes : Expr
+  len : Nat
+  thm : Expr
+  V : Nat
+
+/-- With this many bytes of data in the module the facts about them come from `BigData`; below, the kernel computes them byte by byte. -/
+def bigData : Nat := 8192
+
+/-- the segments of the module `M`, if all have that form; `vals` are their numbers, or the theorems are there already -/
+def segsOf (M : Name) (vals : Option (List Nat)) : MetaM (Option (List Seg)) := do
+  let env ← getEnv
+  let whnfK (e : Expr) : MetaM Expr := do match Kernel.whnf env {} e with | .ok e => return e | .error _ => throwError "no value"
+  let mut l ← whnfK (mkApp (mkConst ``Module.datas) (mkConst (M ++ `module)))
+  let mut out := []
+  let mut k := 0
+  while true do
+    match l.getAppFnArgs with
+    | (``List.nil, _) => break
+    | (``List.cons, #[_, d, r]) =>
+      l ← whnfK r
+      let (``Data.mk, #[md, bytes]) := (← whnfK d).getAppFnArgs | return none
+      let (``SegMode.active, #[i, is]) := (← whnfK md).getAppFnArgs | return none
+      let (``Instrs.cons, #[x, rest]) := (← whnfK is).getAppFnArgs | return none
+      let (``Instr.i32Const, #[o]) := (← whnfK x).getAppFnArgs | return none
+      unless (← whnfK rest).isConstOf ``Instrs.nil do return none
+      let (``Decode.File.slx, #[F, aE, bE, nil]) := bytes.getAppFnArgs | return none
+      unless nil.isAppOf ``List.nil do return none
+      let (some a, some b) := (lit? aE, lit? bE) | return none
+      if b < a then return none
+      let nm := M ++ Name.mkSimple s!"segment_{k}"
+      let numE := mkApp (mkConst ``bigLE) bytes
+      let V ← (match vals with
+        | some vs => return vs.getD k 0
+        | none => do
+          let some (.thmInfo t) := env.find? nm | throwError "segment"
+          let (``And, #[e, _]) := t.type.getAppFnArgs | throwError "segment"
+          let some (_, _, v) := e.eq? | throwError "segment"
+          let some v := lit? v | throwError "segment"
+          return v : MetaM Nat)
+      let thm ← if (env.find? nm).isSome then pure (mkConst nm) else do
+        let mut n := 0
+        while 256 * 2 ^ n < a % 256 + (b - a) do n := n + 1
+        let lenE := mkApp2 (mkConst ``List.length [0]) (mkConst ``Nat) bytes
+        let ty := mkApp2 (mkConst ``And) (← mkEq numE (mkRawNatLit V)) (mkApp2 (mkConst ``And) (← mkEq lenE (mkNatLit (b - a))) (mkBTrue (mkApp (mkConst ``small) bytes)))
+        addThm nm ty (mkAppN (mkConst ``slx_big) #[F, aE, bE, mkRawNatLit n, mkRawNatLit V, eqReflB, eqReflB])
+      out := { i, o, bytes, len := b - a, thm, V } :: out
+      k := k + 1
+    | _ => return none
+  return some out.reverse
+
+/-- the three facts about the data of `M` from its segments: `romL datas = rom`, all bytes are bytes, and the start memory holds them -/
+def segFacts (M : Name) (segs : List Seg) (romE : Expr) (hb : Option Nat) : MetaM (Expr × Expr × Option Expr) := do
+  let dT := mkConst ``Data
+  let datas := mkApp (mkConst ``Module.datas) (mkConst (M ++ `module))
+  let romT := toTypeExpr (List (Nat × Nat × Nat))
+  let mut dsE := mkApp (mkConst ``List.nil [0]) dT
+  let mut rE := toExpr ([] : List (Nat × Nat × Nat))
+  let mut h1 := mkConst ``romL_nil
+  let mut h2 := mkConst ``small_nil
+  let mut h3 := hb.map fun hb => mkApp2 (mkConst ``chkL_nil) romE (mkNatLit hb)
+  for s in segs.reverse do
+    let nE := mkNatLit s.len; let vE := mkRawNatLit s.V
+    let a1 ← mkEq (mkApp (mkConst ``bigLE) s.bytes) vE
+    let a2 ← mkEq (mkApp2 (mkConst ``List.length [0]) (mkConst ``Nat) s.bytes) nE
+    let a3 := mkBTrue (mkApp (mkConst ``small) s.bytes)
+    let p1 := mkApp3 (mkConst ``And.left) a1 (mkApp2 (mkConst ``And) a2 a3) s.thm
+    let p := mkApp3 (mkConst ``And.right) a1 (mkApp2 (mkConst ``And) a2 a3) s.thm
+    let p2 := mkApp3 (mkConst ``And.left) a2 a3 p
+    let p3 := mkApp3 (mkConst ``And.right) a2 a3 p
+    let md := mkApp2 (mkConst ``SegMode.active) s.i (mkApp2 (mkConst ``Instrs.cons) (mkApp (mkConst ``Instr.i32Const) s.o) (mkConst ``Instrs.nil))
+    h1 := mkAppN (mkConst ``romL_cons) #[s.i, s.o, s.bytes, dsE, rE, nE, vE, p1, p2, h1]
+    h2 := mkAppN (mkConst ``small_cons) #[md, s.bytes, dsE, p3, h2]
+    if let some h := h3 then h3 := some (mkAppN (mkConst ``chkL_cons) #[romE, mkNatLit (hb.getD 0), s.i, s.o, s.bytes, dsE, nE, vE, p1, p2, p3, eqReflB, eqReflB, h])
+    dsE := mkApp3 (mkConst ``List.cons [0]) dT (mkApp2 (mkConst ``Data.mk) md s.bytes) dsE
+    let pair (α β : Expr) (a b : Expr) := mkApp4 (mkConst ``Prod.mk [0, 0]) α β a b
+    let nT := mkConst ``Nat; let nn := mkApp2 (mkConst ``Prod [0, 0]) nT nT
+    rE := mkApp3 (mkConst ``List.cons [0]) (mkApp2 (mkConst ``Prod [0, 0]) nT nn) (pair nT nn (mkApp2 (mkConst ``BitVec.toNat) (mkNatLit 32) s.o) (pair nT nT nE vE)) rE
+  let e1 := mkApp3 (mkConst ``Eq [1]) romT (mkApp (mkConst ``romL) datas) romE
+  return (mkExpectedPropHint h1 e1, h2, h3.map fun h => mkAppN (mkConst ``datChk_of) #[mkConst (M ++ `module), mkNatLit (hb.getD 0), romE, mkExpectedPropHint h1 e1,
+    mkExpectedPropHint h (mkBTrue (mkApp3 (mkConst ``chkL) romE (mkNatLit (hb.getD 0)) datas))])
 
 /-! ### leaves -/
 
@@ -3235,9 +3323,14 @@ unsafe def runJob (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat))) 
   let rom := romA A m
   let romT := toTypeExpr (List (Nat × Nat × Nat))
   let romE ← addDefn (T ++ `rom) romT (toExpr rom)
-  let romP ← addThm (T ++ `rom_eq) (mkApp3 (mkConst ``Eq [1]) romT romE (mkApp2 (mkConst ``romA) (toExpr A) mE)) (mkApp2 (mkConst ``Eq.refl [1]) romT romE)
+  let segs? ← if (m.datas.foldl (fun n d => n + d.bytes.length) 0) < bigData then pure none else
+    (try segsOf M (some ((romOf m).map (·.2.2))) catch _ => pure none)
+  let big? ← segs?.mapM fun segs => segFacts M segs romE none
+  let romP ← addThm (T ++ `rom_eq) (mkApp3 (mkConst ``Eq [1]) romT romE (mkApp2 (mkConst ``romA) (toExpr A) mE)) <| match big?, A.dat with
+    | some (h, _, _), true => mkApp4 (mkConst ``romA_true) (toExpr A.glo) mE romE h
+    | _, _ => mkApp2 (mkConst ``Eq.refl [1]) romT romE
   let datStmt ← Term.elabTerm (← `(($(mkIdent (M ++ `module)).datas.all fun d => d.bytes.all fun x => Nat.blt x 256) = true)) none
-  let datP ← addThm (T ++ `data_bytes) (← instantiateMVars datStmt) eqReflB
+  let datP ← addThm (T ++ `data_bytes) (← instantiateMVars datStmt) (match big? with | some (_, h, _) => h | none => eqReflB)
   let unf ← defsOf C
   env0Ref.set (← getEnv)
   Truth.envRef.set (← getEnv)
@@ -3370,7 +3463,15 @@ unsafe def runMeet (T P M C : Name) (f hb : Nat) (pkS retS : Syntax) (exp : Stri
   let rs ← whnf (mkApp (mkConst `CC2Lean.In.regions) i)
   let pre := mkLambda `xs .default lx <| mkLambda `rs .default lbs <| mkApp2 (mkConst `CC2Lean.Contract.pre) (mkConst (C ++ `contract)) (mkApp2 (mkConst `CC2Lean.In.mk) (.bvar 1) (.bvar 0))
   let mE := mkConst (M ++ `module)
-  let hc ← addThm (T ++ `data_ok) (mkBTrue (mkApp2 (mkConst ``datChk) mE (mkNatLit hb))) eqReflB
+  -- the segments of large data have their theorems from `prove_contract`
+  let hc? ← if ((← getEnv).find? (M ++ `segment_0)).isNone then pure none else (try
+      let some segs ← segsOf M none | throwError "segments"
+      let romE ← addDefn (T ++ `rom) (toTypeExpr (List (Nat × Nat × Nat))) (toExpr (← segs.mapM fun s => do
+        let some o := (match Kernel.whnf (← getEnv) {} (mkApp2 (mkConst ``BitVec.toNat) (mkNatLit 32) s.o) with | .ok e => lit? e | .error _ => none) | throwError "address"
+        return (o, s.len, s.V)))
+      return (← segFacts M segs romE (some hb)).2.2
+    catch _ => pure none)
+  let hc ← addThm (T ++ `data_ok) (mkBTrue (mkApp2 (mkConst ``datChk) mE (mkNatLit hb))) (hc?.getD eqReflB)
   let stmt := mkApp5 (mkConst ``Meetable) mE (mkNatLit hb) pa[3]! (toExpr pk) pre
   let mt ← addThm T stmt (mkAppN (mkConst ``meetable) #[mE, mkNatLit hb, pa[3]!, toExpr pk, pre, hc, xs, rs, eqReflB])
   let name := exp.toUTF8.toList.map (·.toNat)

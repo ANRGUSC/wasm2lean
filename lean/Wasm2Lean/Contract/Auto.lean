@@ -10,6 +10,7 @@ import Wasm2Lean.Contract.Fast
 import Wasm2Lean.Contract.Enum
 import Wasm2Lean.Contract.TruthTac
 import Wasm2Lean.Contract.Claim
+import Wasm2Lean.Contract.LoopTac
 import Lean
 open Lean Meta Elab
 namespace Wasm2Lean.Contract
@@ -64,6 +65,18 @@ structure Job where
   closed : Bool := false
   /-- tests of the separate check only: state such a leaf without computing it here -/
   unchecked : Bool := false
+  /-- how many cases the splits on the way to this goal make, about, and whether to stop when they are more than `manyCases` -/
+  cases : Nat := 1
+  giveUp : Bool := false
+
+/-- With more cases than this, a proof for all lengths at once (`LoopTac`) is tried before them. -/
+def manyCases : Nat := 2000
+def manyMsg : String := "too many cases"
+/-- one more split into `n` cases -/
+def Job.more (J : Job) (n : Nat) : MetaM Job := do
+  let c := J.cases * max n 1
+  if J.giveUp && c > manyCases then throwError manyMsg
+  return { J with cases := c }
 
 def Job.log (J : Job) (m : MessageData) : MetaM Unit := do
   if J.verbose then
@@ -2831,6 +2844,7 @@ partial def needLen (J : Job) (g : MVarId) (V : View) (F : Facts) (l : FVarId) (
           if x.isFVar && e.containsFVar x.fvarId! && !rem.contains (.scalar j) then
             return ← splitVar J g x 64 F depth rem (.scalar j)
   let some (n, h) ← boundOf len (F.get (.len l)).hi | throwError "no bound for the length of a region: {g}"
+  let J ← J.more (n + 1 - (F.get (.len l)).lo)
   casesDown J g len n h fun g f v => do
     let some g ← simpHyps J g (fun d t => return d.fvarId != f && t.containsFVar l) #[] J.unf | return
     if ← absurdQ J g then return
@@ -2862,7 +2876,7 @@ partial def splitVar (J : Job) (g : MVarId) (x : Expr) (w : Nat) (F : Facts) (de
           for s in ← g.cases d.fvarId do
             unless ← absurdQ J s.mvarId do solve J s.mvarId (depth-1) rem
           return
-  let step (g : MVarId) (f : FVarId) (_ : Nat) : MetaM Unit := g.withContext do
+  let step (J : Job) (g : MVarId) (f : FVarId) (_ : Nat) : MetaM Unit := g.withContext do
     if x.isFVar then fixScalar J g x f depth rem
     else
       let h ← mkAppM ``bv_of_nat #[.fvar f]
@@ -2883,7 +2897,13 @@ partial def splitVar (J : Job) (g : MVarId) (x : Expr) (w : Nat) (F : Facts) (de
       solve J g (depth-1) rem
   let tight ← if w == 8 && hint.getD 0 > 64 then boundOf e none else pure none
   match ← (if tight.isSome then pure tight else boundOf e hint) with
-  | some (n, h) => casesDown J g e n h step
+  | some (n, h) =>
+    let lo := match x with
+      | .fvar f => (F.get (.sc f)).lo
+      | .app (.fvar b) i => ((lit? i).map fun i => (F.get (.byte b i)).lo).getD 0
+      | _ => 0
+    let J ← J.more (n + 1 - lo)
+    casesDown J g e n h (step J)
   | none =>
     -- small values one by one, the rest stays symbolic
     let mut B := 16
@@ -2907,7 +2927,7 @@ partial def splitVar (J : Job) (g : MVarId) (x : Expr) (w : Nat) (F : Facts) (de
     let g1 ← mkFreshExprSyntheticOpaqueMVar (mkForall `hle .default le P)
     let g2 ← mkFreshExprSyntheticOpaqueMVar (mkForall `hgt .default (mkApp (mkConst ``Not) le) P)
     let (f, g1') ← g1.mvarId!.intro `hle
-    casesDown J g1' e B (.fvar f) step
+    casesDown J g1' e B (.fvar f) (step J)
     let (_, g2') ← g2.mvarId!.intro `hgt
     let st ← saveState
     unless ← absurdQ J g2' do
@@ -2919,7 +2939,7 @@ partial def splitVar (J : Job) (g : MVarId) (x : Expr) (w : Nat) (F : Facts) (de
         if top < 32 then throw err
         st.restore
         J.log m!"values at the upper end of {e}"
-        tops g2' e ((List.range 16).map fun i => 2 ^ top - 1 - i) step
+        tops g2' e ((List.range 16).map fun i => 2 ^ top - 1 - i) (step J)
     let dec ← mkAppM ``Nat.decLe #[e, mkNatLit B]
     g.assign (mkApp5 (mkConst ``dite [0]) P le dec (← instantiateMVars g1) (← instantiateMVars g2))
 where
@@ -3090,10 +3110,42 @@ unsafe def runJob (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat))) 
     let ids := (← getLCtx).foldl (init := #[]) fun a d => if d.type.isAppOf ``Typed then a.push d.fvarId else a
     ids.foldlM (init := g) fun g f => g.clear f
   let some g ← simpHyps J g (fun _ _ => return true) #[``Bool.and_eq_true, ``beq_iff_eq, ``decide_eq_true_eq] J.unf | throwError "the precondition is impossible"
+  -- all lengths at once, loops by induction: only where the cases are too many or their proof has failed
+  let loops (g : MVarId) : MetaM Bool := do
+    let st ← saveState
+    let own ← J.own.get
+    let need ← IO.mkRef none
+    try
+      let r ← J.timed "loops" <| Lp.run { M := mE, m := m, f := f, hb := hb, A := A, pk := pk, ret := ret, tmax := J.tmax,
+        unf := unf ++ (← #[`CC2Lean.le, `CC2Lean.bytes, `CC2Lean.slice, `CC2Lean.splice].filterM fun n => return (← getEnv).contains n) } g ownM need (fun s => J.log s)
+      J.own.set (unionR own r)
+      return true
+    catch e =>
+      J.log m!"no proof with loops: {e.toMessageData}"
+      st.restore
+      J.own.set own
+      if let some i := (← need.get) then
+        J.need.set (some (some i))
+        throw e
+      return false
+  let mode ← IO.getEnv "W2L_LOOPS"       -- for debugging: `only` or `never`
   try
     splitMatches J g fun g => do
       if ← tryTac g (← `(tactic| (exfalso; omega))) then return
-      solve J g 12 []
+      if mode == some "only" then
+        unless ← loops g do throwError "no proof with loops"
+        return
+      let st ← saveState
+      let own ← J.own.get
+      try solve { J with giveUp := mode != some "never" } g 12 []
+      catch e =>
+        if (← J.need.get).isSome || mode == some "never" || (← IO.monoMsNow) > J.tmax then throw e
+        let many := (← e.toMessageData.toString) == manyMsg
+        J.log m!"{if many then "many cases" else "failed"}, now all lengths at once"
+        st.restore
+        J.own.set own
+        if ← loops g then return
+        if many then solve J g 12 [] else throw e
   catch e =>
     IO.println s!"steps {(← tms.get).toList}"
     if verbose then for n in ← notes.get do IO.println s!"note {n}"
@@ -3101,7 +3153,10 @@ unsafe def runJob (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat))) 
   IO.println s!"steps {(← tms.get).toList}"
   if verbose then for n in ← notes.get do IO.println s!"note {n}"
   let own ← J.own.get
-  ownM.mvarId!.assign (toExpr own)
+  -- all cases of the theorem share the list; a proof with loops has fixed it
+  if ← ownM.mvarId!.isAssigned then
+    unless (← instantiateMVars ownM) == toExpr own do throwError "the cases write to different places"
+  else ownM.mvarId!.assign (toExpr own)
   let stmt := mkAppN (mkConst ``Holds) #[mE, toExpr f, toExpr hb, toExpr A, toExpr own, toExpr pk, toExpr ret, pre, post]
   let pf := mkAppN (mkConst ``holds_of_res) #[mE, toExpr f, toExpr hb, toExpr A, toExpr own, toExpr pk, toExpr ret, pre, post, eqReflB, main]
   let pf ← instantiateMVars pf

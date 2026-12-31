@@ -48,7 +48,7 @@ class Tables(unittest.TestCase):
 
     def test_wrong_contract(self):
         # one code more in a calm stretch
-        self.refused(*self.prove(change=('(700, 700)', '(700, 701)'), limit=60), r'note tables: leaf open')
+        self.refused(*self.prove(change=('(700, 1)', '(700, 2)'), limit=60), r'note tables: leaf open')
 
     def test_wrong_outside(self):
         # the value past the last code

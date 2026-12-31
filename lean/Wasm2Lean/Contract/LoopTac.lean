@@ -366,7 +366,9 @@ partial def om (p : Expr) : L (Option Expr) := do
   if let some (_, a, b) := p.eq? then if a == b then return some (← mkEqRefl a)
   let l ← getLCtx
   if let some h := (← known.get)[p]? then
-    if !h.hasAnyFVar fun f => !l.contains f then return some h
+    -- its theorems must be there as well: those of a trial run are thrown away with it
+    let env ← getEnv
+    if !(h.hasAnyFVar fun f => !l.contains f) && h.getUsedConstants.all env.contains then return some h
   let some last := l.lastDecl | return none
   if (← unknown_.get)[p]? == some last.fvarId then return none
   let r ← om' p

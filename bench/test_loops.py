@@ -116,7 +116,8 @@ class Loops(unittest.TestCase):
     def test_constant_text(self): self.proved('Title', label='start-data')
 
     def test_scan_wrong_result(self): self.refused('Line', None, post="p' == p && o.ret.toNat == p.idxOf 10 + 1")
-    def test_scan_wrong_mark(self): self.refused('Line', None, pre='p.idxOf 9 < p.length', post="o.ret.toNat == p.idxOf 9")
+    def test_scan_wrong_mark(self):
+        self.refused('Line', None, pre='p.idxOf 9 < p.length', post="o.ret.toNat == p.idxOf 9", wit='⟨[], [[5, 9]]⟩')
     def test_scan_without_a_mark(self): self.refused('Line', None, pre='1 ≤ p.length', post="p' == p")
     def test_wrong_operation(self):
         self.refused('Apply', None, post="p' == if mode == 0 then p.map (· + 3) else List.replicate n.toNat 0xA5")

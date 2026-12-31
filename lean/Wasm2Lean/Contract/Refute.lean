@@ -52,7 +52,7 @@ unsafe def runRefute (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat)
   let gen ← IO.mkRef {}
   let tms ← IO.mkRef {}
   let tmax := t0 + (match (← IO.getEnv "W2L_TMAX") with | some s => s.toNat! | none => 280) * 1000
-  let J : Job := { name := T, mE := mE, romE := romE, romP := romP, datP := datP, m := m, f := f, hb := hb, A := A, need := need, pk := pk, ret := ret, post := npost, fuel := refuteFuel, unf := #[], cnt := cnt, own := own, tmax := tmax, verbose := verbose, notes := notes, cache := cache, gen := gen, tms := tms, closed := true, unchecked := unchecked }
+  let J : Job := { name := T, mE := mE, romE := romE, romP := romP, datP := datP, m := m, rom := romOf m, spans := romSpans m, f := f, hb := hb, A := A, need := need, pk := pk, ret := ret, post := npost, fuel := refuteFuel, unf := #[], cnt := cnt, own := own, tmax := tmax, verbose := verbose, notes := notes, cache := cache, gen := gen, tms := tms, closed := true, unchecked := unchecked }
   -- the input is admitted: it meets `pre`, the scalars fit, and the regions fit into a memory
   let pT := mkApp2 (mkConst ``Prod [0,0]) (mkConst ``Nat) (mkConst ``Nat)
   let ownM ← mkFreshExprMVar (mkApp (mkConst ``List [0]) pT)

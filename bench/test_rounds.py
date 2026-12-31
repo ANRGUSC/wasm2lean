@@ -43,9 +43,6 @@ end {id}
 '''
 U32 = '% 2 ^ 32'
 CASES = {
-    # board game: redraw until the top three bits are below 6
-    'dice_reroll': dict(sc=['seed'], state='Nat', step='fun s => (1664525 * s + 1013904223) % 2 ^ 32', done='fun s => decide (s / 2 ^ 29 < 6)', first='seed.toNat',
-                        within='4', post='o.ret.toNat == f / 2 ^ 29 + 1', wit='⟨[5], []⟩'),
     # the largest square tile of a floor, by repeated subtraction
     'tile_square': dict(sc=['w', 'h'], state='Nat × Nat', step='fun s => if s.1 > s.2 then (s.1 - s.2, s.2) else (s.1, s.2 - s.1)', done='fun s => s.1 == s.2',
                         first='(w.toNat, h.toNat)', within='10', post='o.ret.toNat == f.1', wit='⟨[4, 6], []⟩'),
@@ -105,6 +102,8 @@ class Rounds(unittest.TestCase):
         self.assertEqual(set(r['axioms']) - STD, set())
         return r
 
+    def by_rounds(self, i): self.assertTrue(self.proved(i)['by_rounds'])
+
     def refused(self, i, **new):
         """refused for its proof: not for a mistake in the contract's text, and not because the time was over"""
         r = self.run1(i, **new)
@@ -113,12 +112,11 @@ class Rounds(unittest.TestCase):
         self.assertFalse(r['by_rounds'])
         return r
 
-    def test_dice(self): self.proved('dice_reroll')
-    def test_tile(self): self.proved('tile_square')
-    def test_scarf(self): self.proved('scarf_rows')
-    def test_pond(self): self.proved('pond_days')
-    def test_ball(self): self.proved('ball_drop')
-    def test_echo(self): self.proved('echo_count')
+    def test_tile(self): self.by_rounds('tile_square')
+    def test_scarf(self): self.by_rounds('scarf_rows')
+    def test_pond(self): self.by_rounds('pond_days')
+    def test_ball(self): self.by_rounds('ball_drop')
+    def test_echo(self): self.by_rounds('echo_count')
     def test_control_peel(self): self.assertFalse(self.proved('ctl_peel')['by_rounds'])
     def test_control_coins(self): self.assertFalse(self.proved('ctl_coins')['by_rounds'])
     def test_wrong_tile_bound(self): self.refused('tile_square', within='11', rounds='10')

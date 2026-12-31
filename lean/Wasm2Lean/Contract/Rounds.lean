@@ -445,7 +445,8 @@ def evaluate (cx : Walk) (e : Expr) : MetaM Simp.Result := do
       if e.isApp && !(e.getAppFn.constName?.any logic.contains) && e.getAppArgs.any st.contains then
         stuck.modify (·.insert e)
         return .done { expr := e }
-    if isNumber e && e.hasFVar && !e.hasLooseBVars && (e.getArg! 2).isConstOf ``Nat then
+    let word := e.isAppOfArity ``BitVec.toNat 2 && e.appArg!.isFVar      -- an argument, which has a name in the run
+    if word || (isNumber e && e.hasFVar && !e.hasLooseBVars && (e.getArg! 2).isConstOf ``Nat) then
       if let some v ← values xs vals e then
         for n in (table[v]?).getD #[] do
           if let some h ← equal? ns (eqE e n.x) then return .done { expr := n.x, proof? := some h }

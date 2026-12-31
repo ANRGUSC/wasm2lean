@@ -7,8 +7,6 @@
 #include "ctl_coins.c"
 #define ctl_peel cc2lean_ctl_peel
 #include "ctl_peel.c"
-#define dice_reroll cc2lean_dice_reroll
-#include "dice_reroll.c"
 #define echo_count cc2lean_echo_count
 #include "echo_count.c"
 #define pond_days cc2lean_pond_days

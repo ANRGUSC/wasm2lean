@@ -2918,7 +2918,7 @@ where
     for n in [``Bool.and_eq_true, ``beq_iff_eq, ``decide_eq_true_eq] do s ← s.addConst n
     for n in inp.unf do s ← s.addDeclToUnfold n
     let c ← Simp.mkContext (config := { failIfUnchanged := false }) (simpTheorems := #[s]) (congrTheorems := ← getSimpCongrTheorems)
-    return { simp := c, procs := #[← Simp.getSimprocs], say := say }
+    return { simp := c, procs := #[← Simp.getSimprocs], defs := inp.unf, say := say }
   /-- the powers of two with an unknown exponent in the hypotheses -/
   powers : MetaM (Array Expr) := do
     let mut out := #[]

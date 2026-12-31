@@ -52,6 +52,13 @@ theorem carry_left {a b s c M : Nat} (ha : a < M) (hb : b < M) (hs : s = (a + b)
   · rw [hc, if_pos (by omega)]; omega
 theorem carry_right {a b s c M : Nat} (ha : a < M) (hb : b < M) (hs : s = (a + b) % M) (hc : c = if s < b then 1 else 0) :
     a + b = s + M * c := by rw [Nat.add_comm]; exact carry_left hb ha (by rw [Nat.add_comm]; exact hs) hc
+/-- the carry read off a comparison with the complement, `a + b` itself never computed -/
+theorem carry_not {a b s c K M : Nat} (ha : a < M) (hb : b < M) (hK : K + 1 = M) (hs : s = K - a) (hc : c = if s < b then 1 else 0) :
+    a + b = (a + b) % M + M * c := by
+  subst hK hs
+  by_cases h : K - a < b
+  · rw [hc, if_pos h, Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]; omega
+  · rw [hc, if_neg h, Nat.mod_eq_of_lt (by omega)]; omega
 /-- a value with a condition, as two cases -/
 theorem ite_cases {p : Prop} [Decidable p] {x a b : Nat} (h : x = if p then a else b) : p ∧ x = a ∨ ¬ p ∧ x = b := by
   by_cases hp : p

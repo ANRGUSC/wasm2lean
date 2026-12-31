@@ -38,6 +38,8 @@ private def eqE (a b : Expr) : Expr := mkApp3 (mkConst ``Eq [1]) NatT a b
 structure Walk where
   simp : Simp.Context
   procs : Simp.SimprocsArray
+  /-- the definitions of the contract -/
+  defs : Array Name
   /-- for the log -/
   say : MessageData → MetaM Unit
 
@@ -187,6 +189,13 @@ def roundFacts : MetaM (Array Expr) := do
         unless lit? a == some 1 && lit? b == some 0 do return none
         let (``LT.lt, #[_, _, s, y]) := p.getAppFnArgs | return none
         let some sn := find s | return none
+        if let (``HSub.hSub, #[_, _, _, _, K, a]) := sn.v.getAppFnArgs then
+          let some k := lit? K | return none
+          let M := mkNatLit (k+1)
+          let some ha ← below a M | return none
+          let some hb ← below y M | return none
+          let hK ← mkExpectedTypeHint (← mkEqRefl M) (eqE (mkNatAdd K (mkNatLit 1)) M)
+          return some (mkAppN (mkConst ``carry_not) #[a, y, s, n.x, K, M, ha, hb, hK, mkApp4 (mkConst ``Nm.val) sn.x sn.v sn.B sn.h, e])
         let (``HMod.hMod, #[_, _, _, _, u, M]) := sn.v.getAppFnArgs | return none
         let (``HAdd.hAdd, #[_, _, _, _, l, r]) := u.getAppFnArgs | return none
         unless y == l || y == r do return none
@@ -349,7 +358,7 @@ def evaluate (cx : Walk) (e : Expr) : MetaM Simp.Result := do
   let pre (e : Expr) : SimpM Simp.Step := do
     if e.isAppOfArity ``ite 5 && !e.hasLooseBVars then
       let #[α, c, d, a, b] := e.getAppArgs | return .continue
-      unless simple α do
+      do
         let r ← Simp.simp c
         let ans? ← if r.expr.isConstOf ``True then pure (some (true, ← r.getProof)) else if r.expr.isConstOf ``False then pure (some (false, ← r.getProof)) else
           (← decided r.expr).mapM fun (b, h) => do return (b, ← mkEqTrans (← r.getProof) h)
@@ -358,8 +367,10 @@ def evaluate (cx : Walk) (e : Expr) : MetaM Simp.Result := do
         | some (true, h) => return .visit { expr := a, proof? := some (mkAppN (mkConst ``case_yes us) #[α, c, d, a, b, h]) }
         | some (false, h) => return .visit { expr := b, proof? := some (mkAppN (mkConst ``case_no us) #[α, c, d, a, b, h]) }
         | none =>
-          stuck.modify (·.insert e)
-          return .done { expr := e }
+          -- a value with a condition, such as a character by its number, is looked at whole; not so one that walks on
+          unless simple α && ([a, b].all fun x => (x.find? fun u => u.isConst && cx.defs.contains u.constName!).isNone) do
+            stuck.modify (·.insert e)
+            return .done { expr := e }
     base.pre e
   let logic : List Name := [``and, ``or, ``not, ``And, ``Or, ``Not, ``Eq]
   let post (e : Expr) : SimpM Simp.Step := do

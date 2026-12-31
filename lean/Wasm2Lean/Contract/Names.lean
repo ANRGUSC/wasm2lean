@@ -244,15 +244,15 @@ theorem ups_same {f : Nat → Nat} {a : Nat} {vs ws : List Nat} (h : vs.length =
 
 /-! ### words in memory -/
 
-abbrev B1 (x : Nat) : List Nat := [x % 256]
-abbrev B4 (x : Nat) : List Nat := [x % 256, x / 256 % 256, x / 65536 % 256, x / 16777216 % 256]
-abbrev B8 (x : Nat) : List Nat := [x % 256, x / 256 % 256, x / 65536 % 256, x / 16777216 % 256, x / 4294967296 % 256, x / 1099511627776 % 256,
+abbrev byt1 (x : Nat) : List Nat := [x % 256]
+abbrev byt4 (x : Nat) : List Nat := [x % 256, x / 256 % 256, x / 65536 % 256, x / 16777216 % 256]
+abbrev byt8 (x : Nat) : List Nat := [x % 256, x / 256 % 256, x / 65536 % 256, x / 16777216 % 256, x / 4294967296 % 256, x / 1099511627776 % 256,
   x / 281474976710656 % 256, x / 72057594037927936 % 256]
-theorem bytes1 (x : Nat) : BytesOf x (B1 x) := ⟨rfl, trivial⟩
-theorem bytes4 (x : Nat) : BytesOf x (B4 x) := by
-  simp only [B4, BytesOf, Nat.div_div_eq_div_mul, Nat.reduceMul, and_self]
-theorem bytes8 (x : Nat) : BytesOf x (B8 x) := by
-  simp only [B8, BytesOf, Nat.div_div_eq_div_mul, Nat.reduceMul, and_self]
+theorem bytes1 (x : Nat) : BytesOf x (byt1 x) := ⟨rfl, trivial⟩
+theorem bytes4 (x : Nat) : BytesOf x (byt4 x) := by
+  simp only [byt4, BytesOf, Nat.div_div_eq_div_mul, Nat.reduceMul, and_self]
+theorem bytes8 (x : Nat) : BytesOf x (byt8 x) := by
+  simp only [byt8, BytesOf, Nat.div_div_eq_div_mul, Nat.reduceMul, and_self]
 
 theorem rd_back {f : Nat → Nat} {a n : Nat} {vs : List Nat} (hn : vs.length = n) :
     rdB (ups f a vs) a n = vs.foldr (fun v r => v + 256 * r) 0 := by
@@ -270,12 +270,12 @@ theorem rd_back {f : Nat → Nat} {a n : Nat} {vs : List Nat} (hn : vs.length = 
       exact congrArg (fun t => v + 256 * t) h2
   have := key vs []
   subst hn; exact this
-theorem rd_back1 {f : Nat → Nat} {a x : Nat} (hx : x < 256) : rdB (ups f a (B1 x)) a 1 = x := by
-  rw [rd_back (n := 1) rfl]; simp only [B1, List.foldr]; omega
-theorem rd_back4 {f : Nat → Nat} {a x : Nat} (hx : x < 4294967296) : rdB (ups f a (B4 x)) a 4 = x := by
-  rw [rd_back (n := 4) rfl]; simp only [B4, List.foldr]; omega
-theorem rd_back8 {f : Nat → Nat} {a x : Nat} (hx : x < 18446744073709551616) : rdB (ups f a (B8 x)) a 8 = x := by
-  rw [rd_back (n := 8) rfl]; simp only [B8, List.foldr]; omega
+theorem rd_back1 {f : Nat → Nat} {a x : Nat} (hx : x < 256) : rdB (ups f a (byt1 x)) a 1 = x := by
+  rw [rd_back (n := 1) rfl]; simp only [byt1, List.foldr]; omega
+theorem rd_back4 {f : Nat → Nat} {a x : Nat} (hx : x < 4294967296) : rdB (ups f a (byt4 x)) a 4 = x := by
+  rw [rd_back (n := 4) rfl]; simp only [byt4, List.foldr]; omega
+theorem rd_back8 {f : Nat → Nat} {a x : Nat} (hx : x < 18446744073709551616) : rdB (ups f a (byt8 x)) a 8 = x := by
+  rw [rd_back (n := 8) rfl]; simp only [byt8, List.foldr]; omega
 theorem rd_skip {f : Nat → Nat} {a A k : Nat} {vs : List Nat} (hk : vs.length = k) : ∀ (n : Nat) (h : A + n ≤ a ∨ a + k ≤ A) {v : Nat}, rdB f A n = v →
     rdB (ups f a vs) A n = v := by
   intro n

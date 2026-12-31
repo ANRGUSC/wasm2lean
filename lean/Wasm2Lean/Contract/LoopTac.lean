@@ -397,10 +397,8 @@ where om' (p : Expr) : L (Option Expr) := do
     all := all.push d.toExpr
     if t.hasAnyFVar vars.contains || t.isConstOf ``False then near := near.push d.toExpr
   let t0 ← IO.monoMsNow
-  (← read).say m!"om {near.size} of {all.size} {p}"
   let r ← timed "omega near" (omWith near p)
   if r.isSome || near.size == all.size then return r
-  (← read).say m!"om all"
   let r ← timed "omega all" (omWith all p)
   if (← IO.monoMsNow) - t0 > 500 then (← read).say m!"om took {(← IO.monoMsNow) - t0}"
   if r.isNone then clock.modify fun m => m.insert "omega no" ((m.getD "omega no" (0, 0)).1 + 1, 0)
@@ -1166,6 +1164,7 @@ partial def go (g : MVarId) : L Unit := g.withContext do
     let c ← read
     let n ← c.rounds.modifyGet fun n => (n, n+1)
     if n ≥ 1000 || c.round ≥ 40 then throwError "too many rounds of a loop without a summary"
+    c.say m!"round {c.round}"
     let r ← rule g ``WL.round []
     withReader (fun c => { c with round := c.round + 1 }) do go (← r `h)
   | _ => goQ g
@@ -1665,7 +1664,9 @@ partial def loop (g : MVarId) (S : MS) (body : Expr) (nr : Nat) : L Unit := g.wi
       (st.restore : MetaM Unit)
       return r
     catch e =>
+      c.say m!"plan failed"
       let m ← e.toMessageData.toString
+      c.say m!"plan failed because {m.length}"
       (st.restore : MetaM Unit)
       if (← c.need.get).isSome then throw e
       if (← IO.monoMsNow) > c.tmax then throw e
@@ -1853,9 +1854,10 @@ partial def planLoop (g : MVarId) (S : MS) (body : Expr) (nr : Nat) (few : IO.Re
             else unless gens == vals do throwError "the stored values differ from path to path"
           return ({ p with bounds := #[N], gens := gens }, false)
       let (r, again) ← trial p
+      c.say m!"trial done, again {again}, gens {r.gens}"
       let (r, _) ← if again then trial r else pure (r, false)
       return some r
-    catch e => (st.restore : MetaM Unit); if (← c.need.get).isSome then throw e; last := some e
+    catch e => (st.restore : MetaM Unit); c.say m!"trial failed"; if (← c.need.get).isSome then throw e; last := some e
   match last with | some e => throw e | none => return none
 end
 

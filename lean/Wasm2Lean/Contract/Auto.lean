@@ -82,6 +82,8 @@ structure Job where
   whole : Nat → MetaM Bool := fun _ => return false
   /-- whether that was tried -/
   tried : Option (IO.Ref Bool) := none
+  /-- a proof by rounds (`Rounds`) instead of everything done so far, with a number of seconds; `true`: found -/
+  rounds : Nat → MetaM Bool := fun _ => return false
   /-- start of this proof and of the split at hand, in ms, and the number of its cases -/
   start : Nat := 0
   split : Option (Nat × Nat) := none
@@ -106,6 +108,14 @@ def Job.tryWhole (J : Job) (why : String) (seconds : Nat) : MetaM Unit := do
   t.set true
   J.log m!"{why}: now all lengths at once"
   if ← J.whole seconds then throwError wholeMsg
+/-- try the proof by rounds, once -/
+def Job.tryRounds (J : Job) (why : String) (seconds : Nat) : MetaM Unit := do
+  if J.trial then return
+  J.log m!"{why}: now by rounds"
+  if ← J.rounds seconds then throwError wholeMsg
+/-- The conditions of a path as trees have more than this many nodes: the values of a loop hold those of the round before several times, and the
+    search would not end.  Paths with fewer nodes are searched as before. -/
+def manyNodes : Nat := 1000000
 /-- one more split into `n` cases -/
 def Job.more (J : Job) (n : Nat) : MetaM Job := do
   let c := J.cases * max n 1
@@ -2673,6 +2683,20 @@ def finish (J : Job) (g : MVarId) (L : Lay) (tree : Tree Out) : MetaM Unit := do
 
 /-! ### splitting into cases -/
 
+/-- nodes of a term as a tree, up to a limit -/
+partial def T.nodes (lim : Nat) (t : T) (n : Nat := 0) : Nat :=
+  if n ≥ lim then n else
+  match t with
+  | .c _ | .v _ _ => n + 1
+  | .o32 _ a b | .o64 _ a b | .r32 _ a b | .r64 _ a b | .cat a b => b.nodes lim (a.nodes lim (n+1))
+  | .u32 _ a | .u64 _ a | .sx _ _ a | .by8 _ a | .tr a | .rd a _ => a.nodes lim (n+1)
+  | .ite q a b => b.nodes lim (a.nodes lim (q.nodes lim (n+1)))
+/-- the largest condition of a run, in nodes, up to a limit -/
+partial def Tree.nodes {α : Type} (lim : Nat) : Tree α → Nat
+  | .br t l r => max (t.nodes lim) (max (l.nodes lim) (r.nodes lim))
+  | .bad _ t => t.nodes lim
+  | _ => 0
+
 inductive Want
   | scalar (j : Nat)
   | byte (k off : Nat)
@@ -2992,6 +3016,7 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
     let mut t := run 4
     let mut last := 4
     checkNeed J t
+    if gaveUp t && t.nodes manyNodes ≥ manyNodes then J.tryRounds "terms that grow with every round" 200
     for n in [7, 10, 13, 16, 20, 25, 32, J.maxBr] do
       if !gaveUp t then break
       let t' := run n
@@ -3505,6 +3530,8 @@ unsafe def runJob (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat))) 
   let g ← g.withContext do
     let ids := (← getLCtx).foldl (init := #[]) fun a d => if d.type.isAppOf ``Typed then a.push d.fvarId else a
     ids.foldlM (init := g) fun g f => g.clear f
+  let g0 := g
+  let atStart ← saveState
   let some g ← simpHyps J g (fun _ _ => return true) #[``Bool.and_eq_true, ``beq_iff_eq, ``decide_eq_true_eq] J.unf | throwError "the precondition is impossible"
   -- all lengths at once, loops by induction: only where the cases are too many or their proof has failed
   let loops (g : MVarId) (seconds : Nat := 300) : MetaM Bool := do
@@ -3525,7 +3552,40 @@ unsafe def runJob (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat))) 
         J.need.set (some i)
         throw e
       return false
-  let mode ← IO.getEnv "W2L_LOOPS"       -- for debugging: `only` or `never`
+  -- by rounds, on the goal as it was at the start: only where the search meets terms that grow with every round, or nothing else has worked
+  let byRounds ← IO.mkRef none
+  let triedR ← IO.mkRef false
+  let rounds (seconds : Nat) : MetaM Bool := do
+    if ← triedR.get then return false
+    triedR.set true
+    let cur ← saveState
+    let own ← J.own.get
+    let need ← IO.mkRef none
+    let unf' := unf ++ (← #[`CC2Lean.le, `CC2Lean.bytes, `CC2Lean.slice, `CC2Lean.splice].filterM fun n => return (← getEnv).contains n)
+    try
+      atStart.restore
+      J.own.set []
+      let g ← g0.withContext do
+        let mut g := g0
+        -- the precondition as it is, for the evaluation along the path
+        for d in ← getLCtx do
+          if d.userName == `H then g := (← (← g.assert `hk (mkApp (mkConst ``Lp.Kept) d.type) d.toExpr).intro1P).2
+        return g
+      let some g ← simpHyps J g (fun d _ => return !d.type.isAppOf ``Lp.Kept) #[``Bool.and_eq_true, ``beq_iff_eq, ``decide_eq_true_eq] J.unf | throwError "the precondition is impossible"
+      let r ← J.timed "rounds" <| Lp.run { M := mE, m := m, f := f, hb := hb, A := A, pk := pk, ret := ret, tmax := min J.tmax ((← IO.monoMsNow) + seconds * 1000), unf := unf', rounds := true } g ownM need (fun s => J.log s)
+      J.own.set r
+      byRounds.set (some (← saveState))
+      IO.println "proved by rounds"
+      return true
+    catch e =>
+      J.log m!"no proof by rounds: {e.toMessageData}"
+      cur.restore
+      J.own.set own
+      if let some i := (← need.get) then
+        J.need.set (some i)
+        throw e
+      return false
+  let mode ← IO.getEnv "W2L_LOOPS"       -- for debugging: `only` or `never`, or `rounds`
   -- the cases first
   let both (g : MVarId) : MetaM Unit := do
     let st ← saveState
@@ -3543,16 +3603,19 @@ unsafe def runJob (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat))) 
       J.own.set own'
       return false
     let tried ← IO.mkRef false
-    let J := if mode == some "never" then J else { J with whole := whole, tried := some tried, start := t0 }
+    let J := if mode == some "never" then J else { J with whole := whole, tried := some tried, rounds := rounds, start := t0 }
     try solve J g 12 []
     catch e =>
       if let some s := (← found.get) then s.restore; return
-      if (← J.need.get).isSome || (← IO.monoMsNow) > J.tmax then throw e
+      if (← byRounds.get).isSome || (← J.need.get).isSome || (← IO.monoMsNow) > J.tmax then throw e
       try J.tryWhole "failed" 300
       catch _ =>
         if let some s := (← found.get) then s.restore; return
+        if (← J.need.get).isSome then throw e
+      if (← IO.monoMsNow) < J.tmax then J.tryRounds "failed" 200
       throw e
   try
+    if mode == some "rounds" then if ← rounds 300 then throwError wholeMsg
     splitMatches J g fun g => do
       if ← tryTac g (← `(tactic| (exfalso; omega))) then return
       if mode == some "only" then
@@ -3560,9 +3623,11 @@ unsafe def runJob (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat))) 
         return
       both g
   catch e =>
-    IO.println s!"steps {(← tms.get).toList}"
-    if verbose then for n in ← notes.get do IO.println s!"note {n}"
-    throw e
+    if let some s := (← byRounds.get) then s.restore      -- it proves the statement itself, whatever the cases have done
+    else
+      IO.println s!"steps {(← tms.get).toList}"
+      if verbose then for n in ← notes.get do IO.println s!"note {n}"
+      throw e
   IO.println s!"steps {(← tms.get).toList}"
   if verbose then for n in ← notes.get do IO.println s!"note {n}"
   let own ← J.own.get

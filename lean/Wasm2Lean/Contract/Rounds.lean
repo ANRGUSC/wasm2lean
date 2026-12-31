@@ -88,11 +88,15 @@ def madeUp (k i w : Nat) : Nat := Id.run do
 /-- Two inputs can hide a carry; with eight, a wrong guess is rare. -/
 def samples : Nat := 8
 
+/-- the environment at the start of the run: to compute in the current one would wait for the kernel to finish the proofs that it checks -/
+initialize envRef : IO.Ref (Option Environment) ← IO.mkRef none
+def compute (e : Expr) : MetaM (Option Expr) := do
+  match Kernel.whnf ((← envRef.get).getD (← getEnv)) {} e with
+  | .ok r => return some r
+  | .error _ => return none
 /-- a closed number, computed by the kernel -/
 def number? (e : Expr) : MetaM (Option Nat) := do
-  match Kernel.whnf (← getEnv) {} e with
-  | .ok r => return lit? r
-  | .error _ => return none
+  return (← compute e).bind lit?
 
 /-- a made-up value for an input: a word, or the bytes of a region -/
 def input? (k i : Nat) (ty : Expr) : Option Expr :=
@@ -211,7 +215,7 @@ def fewValues (g : MVarId) (lim : Nat := 4096) : MetaM Bool := do
       let p ← mkLambdaFVars #[.fvar x] t
       let i ← synthInstance (← withLocalDeclD `x NatT fun y => do mkForallFVars #[y] (mkApp (mkConst ``Decidable) (p.beta #[y])))
       let bp := mkApp2 (mkConst ``allUnder) (.lam `i NatT (mkApp2 (mkConst ``Decidable.decide) (.app p (.bvar 0)) (.app i (.bvar 0))) .default) (mkRawNatLit (b+1))
-      let r ← match Kernel.whnf (← getEnv) {} bp with | .ok r => pure r | .error _ => return false
+      let some r ← compute bp | return false
       unless r.isConstOf ``Bool.true do return false
       g.assign (mkApp6 (mkConst ``few) p i B (mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true)) (.fvar x) d.toExpr)
       return true

@@ -128,6 +128,10 @@ theorem sub64_n (hb : b < 18446744073709551616) :
     (bin64 .sub (.ofNat 64 a) (.ofNat 64 b)).toNat = (a + (18446744073709551616 - b)) % 18446744073709551616 := by rw [b64_sub, Nat.mod_eq_of_lt hb]
 theorem sub32_n (hb : b < 4294967296) :
     (bin32 .sub (.ofNat 32 a) (.ofNat 32 b)).toNat = (a + (4294967296 - b)) % 4294967296 := by rw [b32_sub, Nat.mod_eq_of_lt hb]
+theorem sub64_z (h : b = 0) : (bin64 .sub (.ofNat 64 a) (.ofNat 64 b)).toNat = a % 18446744073709551616 := by
+  subst h; rw [b64_sub]; exact Nat.add_mod_right _ _
+theorem sub32_z (h : b = 0) : (bin32 .sub (.ofNat 32 a) (.ofNat 32 b)).toNat = a % 4294967296 := by
+  subst h; rw [b32_sub]; exact Nat.add_mod_right _ _
 /-- a shift to the left loses the high bits first -/
 theorem shl_low {r p q M : Nat} (e : r = a * p % M) (h : q * p = M) (hq : 0 < q) : r = a % q * p % M := by
   subst h
@@ -287,7 +291,7 @@ theorem ub_rd {f : Nat → Nat} (hf : ∀ a, f a < 256) : ∀ (n a : Nat), rdB f
     have h1 := hf a; have h2 := ub_rd hf n (a+1)
     simp only [rdB]; rw [Nat.pow_succ]; omega
 theorem ub_read {f : Nat → Nat} (hf : ∀ a, f a < 256) {n a v B : Nat} (h : rdB f a n = v) (hB : 256 ^ n = B + 1) : v ≤ B :=
-  Nat.le_of_lt_succ (hB ▸ h ▸ ub_rd hf n a)
+  Nat.le_of_lt_succ (Nat.lt_of_lt_of_eq (h ▸ ub_rd hf n a) hB)
 
 /-! ### a byte of a constant table -/
 

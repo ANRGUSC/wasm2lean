@@ -285,10 +285,10 @@ class ContractProver(unittest.TestCase):
         self.assertEqual((r['label'], r['premises']), ('unconditional', []), r)
         # control: the length of the text depends on the text
         r = self.label(wasm([('cc2lean_T', 1, 1, 1, pre + loop + GET(1))], data=[(1024, text)]), '3')
-        self.assertEqual(r['label'], 'conditional', r)
+        self.assertEqual(r['label'], 'start-data', r)
         # control: without the zero nothing ends the loop but the text
         r = self.label(wasm([('cc2lean_T', 1, 1, 1, loop + GET(0))], data=[(1024, text + b'\0')]), 'a.toNat')
-        self.assertEqual(r['label'], 'conditional', r)
+        self.assertEqual(r['label'], 'start-data', r)
 
     def test_static_mode(self):
         # return mode;   and an exported set_mode
@@ -382,7 +382,7 @@ class ContractProver(unittest.TestCase):
         w = os.path.join(EXT, 'side.wasm')
         r = self.prove(w, EXT)
         # the table is in a data segment, which the host can write to
-        self.assertEqual(r['label'], 'conditional', r)
+        self.assertEqual(r['label'], 'start-data', r)
         self.assertEqual(len(r['premises']), 1)
         self.assertIn('data segments', r['premises'][0])
         # control: one entry too large, that of 80 (8 x 8 = 64 fits, 9 x 9 = 81 does not)
@@ -400,7 +400,7 @@ class ContractProver(unittest.TestCase):
         count = bytes(bin(i).count('1') for i in range(256))
         bits = ' + '.join('a.toNat / %d %% 2' % 2 ** k for k in range(8))
         m = wasm([('cc2lean_T', 1, 1, 0, GET(0) + b'\x2d\x00' + leb(1024))], data=[(1024, count)])
-        self.assertEqual(self.label(m, bits, kind='u8')['label'], 'conditional')
+        self.assertEqual(self.label(m, bits, kind='u8')['label'], 'start-data')
         # a table that the function has written to before the read is not taken for constant
         m = wasm([('cc2lean_T', 1, 1, 0, const(0) + const(9) + b'\x3a\x00' + leb(1028) + GET(0) + b'\x2d\x00' + leb(1024))], data=[(1024, count)])
         self.assertEqual(self.label(m, bits, kind='u8')['label'], 'inconclusive')

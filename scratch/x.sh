@@ -1,5 +1,2 @@
 cd lean
-( time timeout 250 lake env lean ../scratch/Om.lean ) > "$ADHOC_OUT/om.txt" 2>&1
-W=$(find $ADHOC_IMAGES -name "D45*.wasm" | head -1)
-timeout 200 lake env lean --run ../scratch/Probe.lean $W 1 $1 > "$ADHOC_OUT/probe.txt" 2>&1
-cat "$ADHOC_OUT/om.txt" "$ADHOC_OUT/probe.txt"
+for f in "0 66576 8 8" "1 66576 8"; do echo "function $f"; timeout 200 lake env lean --run ../scratch/Probe.lean ../bench/contracts/example-rounds/rounds.wasm $f; done

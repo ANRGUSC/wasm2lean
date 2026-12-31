@@ -1418,11 +1418,25 @@ where
     return some (out, trans whole mid out (mkAppN (mkConst ``ups_ups_comm) #[f, b, a, ws, vs, h])
       (mkAppN (mkConst ``ups_congr) #[mkApp3 (mkConst ``ups) f a vs, f', b, ws, p]))
 
-/-- in a run by rounds, the bound of an address as a fact for linear arithmetic -/
-def knownPlace (g : MVarId) (a : Expr) : L MVarId := g.withContext do
-  unless ← isNamed a do return g
-  let some (B, h) ← boundOf? a | return g
-  addFact g (leE a (natE B)) h
+/-- In a run by rounds, an address with the sums and multiples that names in it stand for, and what linear arithmetic has to know of them. -/
+def knownPlace (g : MVarId) (a : Expr) : L (MVarId × Expr) := g.withContext do
+  unless ← isNamed a do return (g, a)
+  let facts ← IO.mkRef (#[] : Array (Expr × Expr))
+  let rec go (e : Expr) (n : Nat) : L Expr := do
+    if n > 0 then if let some (v, h) ← valueOf? e then
+      let v' ← match v.getAppFnArgs with
+        | (``HAdd.hAdd, #[_, _, _, _, x, y]) => pure (some (addE (← go x (n-1)) (← go y (n-1))))
+        | (``HMul.hMul, #[_, _, _, _, x, y]) => if (lit? y).isSome then pure (some (mkNatMul (← go x (n-1)) y)) else pure none
+        | _ => pure none
+      if let some v' := v' then
+        facts.modify (·.push (eqE e v, h))
+        return v'
+    if let some (B, h) ← boundOf? e then unless (lit? e).isSome do facts.modify (·.push (leE e (natE B), h))
+    return e
+  let a' ← go a 6
+  let mut g := g
+  for (p, h) in ← facts.get do g ← g.withContext do addFact g p h
+  return (g, a')
 
 mutual
 /-- proves a goal `W …`, `WI …` or `Q r` -/
@@ -1879,9 +1893,9 @@ partial def goI (g : MVarId) : L Unit := g.withContext do
       | ``LoadOp.i64 => some (8, true) | ``LoadOp.i64_8u => some (1, true) | ``LoadOp.i64_16u => some (2, true) | ``LoadOp.i64_32u => some (4, true)
       | _ => none) | throwError "load {op}"
     let (_, a) ← top 0
-    let g ← knownPlace g a
+    let (g, place) ← knownPlace g a
     g.withContext do
-    let A := cn (addE (← small a) (natE off))
+    let A := cn (addE (← small place) (natE off))
     let hA ← must (eqE (addE (modE a M32) (natE off)) A) "address"
     let hs ← must (leE (addE A (natE n)) c.sz) "load outside the memory"
     if c.walk.isSome then
@@ -1916,9 +1930,9 @@ partial def goI (g : MVarId) : L Unit := g.withContext do
     let (w', x) ← top 0
     unless w == w' do throwError "store"
     let (_, a) ← top 1
-    let g ← knownPlace g a
+    let (g, place) ← knownPlace g a
     g.withContext do
-    let A := cn (addE (← small a) (natE off))
+    let A := cn (addE (← small place) (natE off))
     let hA ← must (eqE (addE (modE a M32) (natE off)) A) "address"
     let hs ← must (leE (addE A (natE n)) c.sz) "store outside the memory"
     let word? ← if (← isNamed x) && x.isFVar then pure (match n with | 1 => some ``bytes1 | 4 => some ``bytes4 | 8 => some ``bytes8 | _ => none) else pure none

@@ -122,4 +122,15 @@ def fast(rs, d, n):
     return t
 case('c_bigj', 'true', big(fast(b, 6, N)), lst('L', b) + GT % 6, u(N, 21))
 case('c_bigp', 'true', big(fast(a, 6, N)), lst('L', a) + GT % 6, u(N, 21))
+
+# --- signed conditions with two sides
+a = runs(290, 5, 19000, [v for v in V if v != 5]); t = table(a, 2, 20000)
+K = c_tab(t) + 'uint32_t FN(int32_t x) { return x < 0 ? 5u : x < 20000 ? T[x] : 21u; }\n'
+S = lambda neg='-2147483648 ≤ h ∧ h < 0', mid='0 ≤ h ∧ h < 20000': 'if %s then 5 else if %s then at_ h.toNat else 21' % (neg, mid)
+sg = lambda n, e, f, h=H: case(n, e, K, h + lst('L', a) + GT % 2 + val(f), P, 'i32')
+sg('c_s', 'true', S())
+sg('w_smin', 'FALSE', S(neg='-2147483647 ≤ h ∧ h < 0'))
+sg('w_stop', 'FALSE', S(mid='0 ≤ h ∧ h ≤ 20000'))
+sg('w_sneg', 'FALSE', S(neg='-2147483648 ≤ h ∧ h < -1', mid='-1 ≤ h ∧ h < 20000'))
+sg('w_suns', 'FALSE', S(), 'def height (x : BitVec 64) : Int := (x.toNat : Int)\n')
 json.dump(CASES, open(OUT + '/cases.json', 'w'), indent=0)

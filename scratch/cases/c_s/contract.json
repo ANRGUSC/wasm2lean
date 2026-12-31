@@ -1,0 +1,1 @@
+{"id": "c_s", "params": [{"name": "x", "kind": "i32"}], "returns": "u32", "result": "x"}

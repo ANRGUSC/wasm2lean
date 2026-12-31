@@ -1,0 +1,1 @@
+{"id": "w_stop", "params": [{"name": "x", "kind": "i32"}], "returns": "u32", "result": "x"}

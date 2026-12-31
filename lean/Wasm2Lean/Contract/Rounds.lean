@@ -279,6 +279,16 @@ def share (ns : Array Name1) (goal : Expr) (plain : FVarIdSet) (path : Bool := f
         let t ← instantiateMVars (← g.getType)
         if t.isAppOf ``Eq && (t.getArg! 0).isConstOf ``Nat then
           if let some h ← linear (← roundFacts) t then g.assign h; return true
+        -- equal words: equal numbers
+        if let (``Eq, #[ty, a, b]) := t.getAppFnArgs then
+          if let some w := (ty.app1? ``BitVec).bind lit? then
+            let num (e : Expr) : Expr := match e.getAppFnArgs with
+              | (``BitVec.ofNat, #[_, n]) => mkApp6 (mkConst ``HMod.hMod [0,0,0]) NatT NatT NatT (mkApp2 (mkConst ``instHMod [0]) NatT (mkConst ``Nat.instMod)) n (mkNatLit (2 ^ w))
+              | _ => mkApp2 (mkConst ``BitVec.toNat) (mkNatLit w) e
+            if let some h ← linear (← roundFacts) (eqE (num a) (num b)) then
+              let nat (e : Expr) := mkApp2 (mkConst ``BitVec.toNat) (mkNatLit w) e
+              g.assign (mkApp4 (mkConst ``BitVec.eq_of_toNat_eq) (mkNatLit w) a b (← mkExpectedTypeHint h (eqE (nat a) (nat b))))
+              return true
         let st ← saveState
         if ← fewValues g then return true
         st.restore
@@ -411,7 +421,6 @@ def head (cx : Walk) (g : MVarId) : MetaM (Option MVarId) := g.withContext do
 partial def last (cx : Walk) (g : MVarId) : MetaM Unit := g.withContext do
   let t ← instantiateMVars (← g.getType)
   let r ← evaluate cx t
-  cx.say m!"rounds: the postcondition is evaluated"
   let g ← applySimpResultToTarget g t r
   if r.expr.isConstOf ``True then g.assign (mkConst ``True.intro); return
   let ns ← names
@@ -427,6 +436,8 @@ partial def last (cx : Walk) (g : MVarId) : MetaM Unit := g.withContext do
     if let some h ← share ns t (collectFVars {} t).fvarSet then g.assign h; return
     if let some h ← share ns t (ns.foldl (init := {}) fun s n =>
         if (lit? n.B).any (· < 4096) && !(n.v.find? (·.isConstOf ``tab)).isSome then s.insert n.x.fvarId! else s) then g.assign h; return
+    if let some h ← share ns t {} then g.assign h; return
+    if let some h ← share ns t {} true then g.assign h; return
     throwError "postcondition: {t}"
   parts g
 

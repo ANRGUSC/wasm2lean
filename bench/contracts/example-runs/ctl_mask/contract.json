@@ -1,0 +1,1 @@
+{"id": "ctl_mask", "params": [{"name": "x", "kind": "u32"}], "returns": "u32", "result": "the hook for the pick"}

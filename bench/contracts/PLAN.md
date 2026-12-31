@@ -119,7 +119,7 @@ D01 (`unconditional`) and D30 (`start-data`, because its result is read from a t
    a second, shallow prover beside the executor, because a region of `Lay` is a list of known length. Memory is a function from addresses to bytes there
    (`ups` one store, `fil` a filled part of symbolic length). `Auto` calls it through `Job.tryWhole`: too many cases (`manyCases`), slow cases, or a failure. D04, D19 and D22 prove this way,
    D22 with a scan (`List.idxOf` is the bound, `firstOf?`) and its data segment as facts. Missing for others: stores of words, accumulators, scans for several marks.
-2. **Tables with an index bounded by the path (D25 D31).** `ub` needs the conditions of the path, and the leaf more than 24 bits.
+2. **Tables with an index bounded by the path (D25 D31).** Both prove `start-data` with the prover after this row: "Tables in stages" and "Contracts with thousands of sorted runs" in the guide. The row does not have them yet.
 
 ## Traps on the way
 - `omega` can blow up on operations without a normal form (`general` and `fastByte` skip those); proofs made inside `simp`

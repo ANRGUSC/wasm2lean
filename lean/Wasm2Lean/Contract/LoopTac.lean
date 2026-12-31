@@ -1851,7 +1851,10 @@ partial def planLoop (g : MVarId) (S : MS) (body : Expr) (nr : Nat) (few : IO.Re
       let (r, again) ← trial p
       let (r, _) ← if again then trial r else pure (r, false)
       return some r
-    catch e => (st.restore : MetaM Unit); if (← c.need.get).isSome then throw e; last := some e
+    catch e =>
+      (st.restore : MetaM Unit)
+      if (← c.need.get).isSome then throw e
+      last := some e
   match last with | some e => throw e | none => return none
 end
 

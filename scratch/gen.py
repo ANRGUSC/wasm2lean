@@ -46,6 +46,12 @@ C = {
  'lab_drop_1900': (small(1900) + fn('(void)%s; return x+5;' % rd), 'x < 1900', eq('x + 5')),
  'lab_drop_any':  (small(4000) + fn('if(x<4000)(void)%s; return x&7;' % rd), ANY, eq('x % 8')),
  'lab_bound':     (small(2100) + fn('return %s&3;' % rd), 'x < 2100', 'Nat.ble o.ret.toNat 3'),
+ 'dn_small': (small(10) + fn('if(x<10)(void)%s; return x&7;' % rd), ANY, eq('x % 8')),
+ 'dn_steer': (small(10) + fn('if(x<10){if(%s>9){asm volatile("");return x&7;} return x&7;} return x&7;' % rd), ANY, eq('x % 8')),
+ 'dn_ranges': (small(6000) + fn('(void)%s; return x+5;' % rd), 'x < 10 || (100 <= x && x < 110)', eq('x + 5')),
+ 'dn_large': (small(6000) + fn('if(x<16)(void)%s; return x&7;' % rd.replace('&t[x]','&t[x*300]')), ANY, eq('x % 8')),
+ 'dn_rel': (small(6000) + '__attribute__((export_name("cc2lean_K"))) unsigned K(unsigned x,unsigned n){(void)%s; return n-x;}\n' % rd, 'n <= 20 && x < n', eq('n - x')),
+ 'dn_value': (small(10) + fn('return x<10?t[x]:x&7;'), ANY, eq('if x < 10 then [%s].getD x 0 else x %% 8' % ','.join(str((i*i//7)%251) for i in range(10)))),
  'lab_steer':     (small(2100) + fn('if(%s>9){asm volatile("");return x+5;} return x+5;' % rd), 'x < 2100', eq('x + 5')),
 }
 K = '''import CC2Lean
@@ -66,5 +72,5 @@ for n, (src, pre, post) in C.items():
     c = os.path.join(d, 'x.c'); open(c, 'w').write(src)
     subprocess.check_call(['clang', '-Os', '-fno-builtin', '--target=wasm32', '-c', c, '-o', '/tmp/x.o'])
     subprocess.check_call(['wasm-ld', '--no-entry', '--gc-sections', '--strip-debug', '--export=__heap_base', '/tmp/x.o', '-o', os.path.join(d, 'x.wasm')])
-    open(os.path.join(d, 'Contract.lean'), 'w').write(K % (pre, post))
-    json.dump({'id': 'K', 'params': [{'name': 'x', 'kind': 'u32'}], 'returns': 'u32', 'result': 'review control'}, open(os.path.join(d, 'contract.json'), 'w'))
+    open(os.path.join(d, 'Contract.lean'), 'w').write((K if n != 'dn_rel' else K.replace('[a], []','[a, b], []').replace('let x := a.toNat;','let x := a.toNat; let n := b.toNat;').replace('⟨[7], []⟩','⟨[7, 9], []⟩')) % (pre, post))
+    json.dump({'id': 'K', 'params': [{'name': 'x', 'kind': 'u32'}] + ([{'name': 'n', 'kind': 'u32'}] if n == 'dn_rel' else []), 'returns': 'u32', 'result': 'review control'}, open(os.path.join(d, 'contract.json'), 'w'))

@@ -1056,9 +1056,11 @@ def alone (g : MVarId) (act : L Unit) : L Unit := do
   clock.modify fun m => m.insert "close" ((m.getD "close" (0, 0)).1 + 1, (m.getD "close" (0, 0)).2)
   let open_ := (← getMVars pf)
   if let some m := open_[0]? then
-    let last := open_.back!
-    let nm (m : MVarId) : MetaM String := do try return s!"{(← m.getType).getAppFn} {(← m.getType).getAppNumArgs}" catch _ => return "none"
-    (← read).say m!"open after a part: {open_.size}, first {← nm m}, last {← nm last}, decided part {← nm g}"
+    -- the innermost ones: neither assigned nor waiting for another
+    for m in (← getMVarsNoDelayed pf) do
+      (← read).say m!"open: {(← m.getDecl).kind matches .syntheticOpaque} {(← m.getDecl).userName}"
+      (← read).say m!"open type: {← ppExpr (← instantiateMVars (← m.getType))}"
+    let _ := m
     throwError "open part"
   let mctx ← getMCtx
   let decls := open_.filterMap fun m => (mctx.decls.find? m).map fun d => (m, d)

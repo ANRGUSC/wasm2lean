@@ -197,7 +197,8 @@ def roundFacts : MetaM (Array Expr) := do
 /-- a goal about one name with at most `lim` values once every other name is replaced by what it stands for: by computation -/
 def fewValues (g : MVarId) (lim : Nat := 4096) : MetaM Bool := do
   let mut g := g
-  for n in (← g.withContext names).reverse do
+  repeat
+    let some n := (← g.withContext names).back? | break
     g ← g.withContext do
       let e := mkApp4 (mkConst ``Nm.val) n.x n.v n.B n.h
       let (f, g) ← (← g.assert `he (eqE n.x n.v) e).intro1P
@@ -373,6 +374,7 @@ def head (cx : Walk) (g : MVarId) : MetaM (Option MVarId) := g.withContext do
 partial def last (cx : Walk) (g : MVarId) : MetaM Unit := g.withContext do
   let t ← instantiateMVars (← g.getType)
   let r ← evaluate cx t
+  cx.say m!"rounds: the postcondition is evaluated"
   let g ← applySimpResultToTarget g t r
   if r.expr.isConstOf ``True then g.assign (mkConst ``True.intro); return
   let ns ← names

@@ -26,7 +26,7 @@ FN(u32, Clip)(u8 dry, u32 n, u32 room, const u8 *msg, u8 *out) {
 }
 
 /* A record: two bytes of length (low byte first), kept in static memory until the text is copied, then the text. */
-static struct { u32 length; u32 records; } book;
+static volatile struct { u32 length; u32 records; } book; /* volatile: the stores and the loads stay in the code */
 FN(void, Frame)(u32 n, const u8 *msg, u8 *out) {
     book.length = n;
     book.records++;

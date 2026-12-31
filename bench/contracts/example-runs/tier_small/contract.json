@@ -1,0 +1,1 @@
+{"id": "tier_small", "params": [{"name": "x", "kind": "i32"}], "returns": "i32", "result": "the speed class at the metre"}

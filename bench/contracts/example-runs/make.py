@@ -6,7 +6,7 @@ python3 make.py DIR           needs clang and wasm-ld 18
 
 gen.py and its functions tier_small, tier_staged, valve_frame, ctl_small and ctl_mask come from an author who worked from the words "a contract gives a
 number by a long list of sorted runs, the program reads it from tables" alone.  `core_drill` is added here: it uses the ice core of tier_staged."""
-import json, os, subprocess, sys
+import json, os, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 DRILL = '''
@@ -105,7 +105,7 @@ def link(tmp, out, sources, exports):
 
 def exported(text, names):
     for n in names:
-        text = text.replace(' %s(' % n, ' cc2lean_%s(' % n)
+        text = re.sub(r'\b%s\(' % n, 'cc2lean_%s(' % n, text)
     return text
 
 

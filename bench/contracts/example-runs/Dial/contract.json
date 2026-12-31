@@ -1,0 +1,1 @@
+{"id": "Dial", "params": [{"name": "step", "kind": "u32"}, {"name": "light", "kind": "region", "mode": "inout"}], "returns": "u32", "result": "1 on the dial, 0 beyond it; the lamp has the colour of the owner"}

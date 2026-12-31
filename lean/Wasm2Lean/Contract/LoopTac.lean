@@ -277,6 +277,10 @@ structure Rc where
   merge : Bool := false
   /-- conditions in the value of the load at hand -/
   conds : Nat := 0
+  /-- conditions in all parts of that value -/
+  merges : IO.Ref Nat
+  /-- case distinctions that loads made on this path -/
+  splits : Nat := 0
   /-- rounds of the loop at hand that were unrolled on this path -/
   round : Nat := 0
   /-- hypotheses up to here are not conditions of the path of a trial run -/
@@ -417,7 +421,8 @@ def may (p : Expr) : L (Option Expr) := do
 
 def tick : L Unit := do
   Core.checkSystem "loops"
-  (← read).steps.modify (· + 1)
+  -- several times what any proof so far has needed; a run that goes on beyond this is lost, and its memory grows
+  if (← (← read).steps.modifyGet fun n => (n, n+1)) ≥ 25000 then throwError "too many steps"
   if (← IO.monoMsNow) > (← read).tmax then throwError "time limit"
 
 /-- Applies a theorem: arguments are given by name, the others are unified or come back by name. -/
@@ -667,7 +672,10 @@ partial def readAt (f b : Expr) : L Rd := do
   let r ← readAt0 f b
   let .split p := r | return r
   unless (← read).merge do return r
-  if (← read).conds ≥ 14 then throwError "a load with too many cases"
+  -- both sides of every condition are read, so without a limit on their number a load could take all memory
+  let c ← read
+  if c.conds == 0 then c.merges.set 0
+  if c.conds ≥ 14 || (← c.merges.modifyGet fun n => (n, n+1)) ≥ 60 then throwError "a load with too many cases"
   let side (q : Expr) : L (Option (Expr × Expr)) := withLocalDeclD `hc q fun h => withReader (fun c => { c with conds := c.conds + 1 }) do
     let .val v pf ← readAt f b | return none
     if v.containsFVar h.fvarId! then return none
@@ -1528,7 +1536,10 @@ partial def goI (g : MVarId) : L Unit := g.withContext do
     let hA ← must (eqE (addE (modE a M32) (natE off)) A) "address"
     let hs ← must (leE (addE A (natE n)) c.sz) "load outside the memory"
     match ← readW S.mem A n with
-    | .split p => c.say m!"split on {p}"; cases g p goI
+    | .split p =>
+      c.say m!"split on {p}"
+      if c.splits ≥ 24 then throwError "too many case distinctions for loads on one path"
+      withReader (fun c => { c with splits := c.splits + 1 }) do cases g p goI
     | .val v hv =>
       let wE := mkConst (if w then ``Bool.true else ``Bool.false)
       let o ← mkAppM ``Option.some #[← mkAppM ``Prod.mk #[natE n, wE]]
@@ -2466,7 +2477,7 @@ def core (inp : Input) (g : MVarId) (subH : Expr) (need : IO.Ref (Option (Option
       let own ← IO.mkRef #[]
       known.set {}
       unknown_.set {}
-      let cx : Rc := { M := inp.M, hb := inp.hb, regs := rgs, f0 := f0, sz := sz, tmax := inp.tmax, own := own, sub := subH, fin := (fun _ => pure ()), used := ← IO.mkRef 0, trials := ← IO.mkRef 0, steps := ← IO.mkRef 0, rounds := ← IO.mkRef 0, need := need, gfun := G, glo0 := glo.toArray, dat := inp.m.datas.filterMap (fun d => match d.mode with | .active _ (.cons (.i32Const o) .nil) => some (o.toNat, d.bytes.length) | _ => none), rom := romA inp.A inp.m, datP := .fvar fs[10]!, tabP := .fvar fs[9]!, say := say }
+      let cx : Rc := { M := inp.M, hb := inp.hb, regs := rgs, f0 := f0, sz := sz, tmax := inp.tmax, own := own, sub := subH, fin := (fun _ => pure ()), used := ← IO.mkRef 0, merges := ← IO.mkRef 0, trials := ← IO.mkRef 0, steps := ← IO.mkRef 0, rounds := ← IO.mkRef 0, need := need, gfun := G, glo0 := glo.toArray, dat := inp.m.datas.filterMap (fun d => match d.mode with | .active _ (.cons (.i32Const o) .nil) => some (o.toNat, d.bytes.length) | _ => none), rom := romA inp.A inp.m, datP := .fvar fs[10]!, tabP := .fvar fs[9]!, say := say }
       let cx := { cx with fin := finish inp rs cx }
       (go g).run cx
       let ranges := merge (← own.get)

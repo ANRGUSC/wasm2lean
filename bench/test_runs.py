@@ -41,10 +41,10 @@ class Runs(unittest.TestCase):
         self.assertEqual(len(row['premises']), 1)
         self.assertIn('data segments', row['premises'][0])
 
-    def refused(self, row, log):
-        """not proved, and the comparison with the tables is what fails: a run that only took too long says nothing"""
+    def refused(self, row, log, why):
+        """not proved, and the comparison with the tables ended and failed: a run that only took too long says nothing"""
         self.assertEqual(row['label'], 'inconclusive', row)
-        self.assertRegex(log, r'note tables: leaf open')
+        self.assertRegex(log, why)
 
     def test_one_table(self):
         # 300 runs, looked for from the end of the list; the number is a field of a table entry
@@ -81,19 +81,19 @@ class Runs(unittest.TestCase):
     # contracts that are false for some inputs
 
     def test_wrong_value(self):
-        self.refused(*self.prove('tier_small', change=('(18706, 6)', '(18706, 7)'), limit=60))
+        self.refused(*self.prove('tier_small', change=('(18706, 6)', '(18706, 7)'), limit=60), r'tt: runs: checked\n(.*\n)*cut: no value of a table equals')
 
     def test_wrong_start(self):
         # false for one input
-        self.refused(*self.prove('tier_staged', change=('(162398, 12)', '(162399, 12)'), limit=60))
+        self.refused(*self.prove('tier_staged', change=('(162398, 12)', '(162399, 12)'), limit=60), r'tt: runs: checked\n(.*\n)*cut: the values are not equal')
 
     def test_wrong_outside(self):
-        self.refused(*self.prove('core_drill', change=(') 3 else 3', ') 3 else 4'), limit=60))
+        self.refused(*self.prove('core_drill', change=(') 3 else 3', ') 3 else 4'), limit=60), r'note tables: leaf open')
 
     # the stated limit: the low bits of the input are in the result beside the number that the table gives
 
     def test_input_beside_the_number(self):
-        self.refused(*self.prove('valve_frame', limit=60))
+        self.refused(*self.prove('valve_frame', limit=60), r'cut: no value of a table equals')
 
 
 if __name__ == '__main__':

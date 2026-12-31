@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Contracts that give a number by hundreds or thousands of sorted runs, on functions that read it from tables (bench/contracts/example-runs)."""
-import os, shutil, sys, tempfile, unittest
+import os, shutil, sys, tempfile, unittest, unittest.mock
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 sys.path.insert(0, ROOT)
 from wasm2lean import contract
@@ -29,8 +29,11 @@ class Runs(unittest.TestCase):
             self.assertEqual(s.count(change[0]), 1)
             open(p, 'w').write(s.replace(*change))
         out = os.path.join(self.tmp, 'out-' + id)
-        r = contract.prove(wasm, d, KIT, out, limit, True)
-        with open(os.path.join(out, 'lean.log')) as f:
+        # what the prover says as it goes: a run that is stopped at its limit leaves no other output
+        log = os.path.join(self.tmp, id + '.log')
+        with unittest.mock.patch.dict(os.environ, W2L_LOG=log):
+            r = contract.prove(wasm, d, KIT, out, limit, True)
+        with open(log, errors='replace') as f:
             return r, f.read()
 
     def start_data(self, row):
@@ -68,6 +71,9 @@ class Runs(unittest.TestCase):
     def test_runs_beyond_the_inputs(self):
         # the last runs start above every input that comes to the table: no step function of these inputs, and each run is compared as before
         self.start_data(self.prove('west_class')[0])
+
+    def test_argument_of_the_runs_is_a_half(self):
+        self.start_data(self.prove('seat_zone')[0])
 
     def test_label_masked_index(self):
         self.start_data(self.prove('ctl_mask')[0])

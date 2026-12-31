@@ -5,7 +5,8 @@ python3 gen.py --out DIR      the C files and examples.json (made-up data with f
 python3 make.py DIR           needs clang and wasm-ld 18
 
 gen.py and its functions tier_small, tier_staged, valve_frame, ctl_small and ctl_mask come from an author who worked from the words "a contract gives a
-number by a long list of sorted runs, the program reads it from tables" alone.  `core_drill` and `west_class` are added here: they use the ice core of tier_staged and the line of tier_small."""
+number by a long list of sorted runs, the program reads it from tables" alone.  `core_drill` and `west_class` are added here: they use the ice core of tier_staged and the line of tier_small.
+`seat_zone` is a control of ARM2Lean (tests/fixtures/runs): its contract is kept as it is, and its table is made here from the contract."""
 import json, os, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -101,6 +102,13 @@ def first (valve : Nat) : Nat := 8 * soil valve + valve % 8
     yield 'ctl_mask', 'u32', None, 'u32', contract('ctl_mask', scalar('o.ret.toNat == (11 * x.toNat + 4) % 32').replace('x.toNat < 2^32', 'x.toNat < 65536'), 3), 'the hook for the pick'
 
 
+def seats():
+    text = open(os.path.join(HERE, 'seat_zone', 'Contract.lean')).read()
+    rows = [(int(a), int(b)) for a, b in re.findall(r'\((\d+), (\d+)\)', text.split(':= [')[1].split(']')[0])]
+    table = [[z for a, z in rows if a <= seat // 2][-1] for seat in range(40960)]
+    return 'static const uint8_t zones[40960] = {%s};\nuint32_t seat_zone(uint32_t seat) { return seat < 40960 ? zones[seat] : 0; }\n' % ','.join(map(str, table))
+
+
 def link(tmp, out, sources, exports):
     text = ''.join(sources)
     c, o = os.path.join(tmp, out + '.c'), os.path.join(tmp, out + '.o')
@@ -120,8 +128,8 @@ def main(tmp):
     e = json.load(open(os.path.join(tmp, 'examples.json')))
     names = ['tier_small', 'tier_staged', 'valve_frame', 'ctl_small', 'ctl_mask']
     src = {n: open(os.path.join(tmp, n + '.c')).read() for n in names}
-    fs = names + ['core_drill', 'west_class']
-    link(tmp, 'runs.wasm', [exported(src[n], fs) for n in names] + [exported(DRILL, fs)], ['cc2lean_' + n for n in fs])
+    fs = names + ['core_drill', 'west_class', 'seat_zone']
+    link(tmp, 'runs.wasm', [exported(src[n], fs) for n in names] + [exported(DRILL + seats(), fs)], ['cc2lean_' + n for n in fs])
     # the same table, and a function that anyone may call to change it
     w = e['tier_small']['writable_variant']
     assert src['tier_small'].count(w['replace'][0]) == 1

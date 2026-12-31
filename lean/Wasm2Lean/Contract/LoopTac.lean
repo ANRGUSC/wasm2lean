@@ -1051,11 +1051,15 @@ def propsFrom (base : Nat) : MetaM (Array Expr) := do
 def alone (g : MVarId) (act : L Unit) : L Unit := do
   let before ← getMCtx
   act
+  let t1 ← IO.monoNanosNow
   let pf ← instantiateMVars (.mvar g)
+  clock.modify fun m => m.insert "close" ((m.getD "close" (0, 0)).1 + 1, (m.getD "close" (0, 0)).2)
   let open_ := (← getMVars pf)
   let mctx ← getMCtx
   let decls := open_.filterMap fun m => (mctx.decls.find? m).map fun d => (m, d)
   setMCtx before
+  let t2 ← IO.monoNanosNow
+  clock.modify fun m => m.insert "close" ((m.getD "close" (0, 0)).1, (m.getD "close" (0, 0)).2 + (t2 - t1) / 1000)
   clock.modify fun m => m.insert "alone" ((m.getD "alone" (0, 0)).1 + 1, 0)
   for (m, d) in decls do
     unless before.decls.contains m do modifyMCtx fun c => { c with decls := c.decls.insert m d }
@@ -2023,7 +2027,7 @@ partial def byteGoal (g : MVarId) (mem x rhs : Expr) : L Unit := g.withContext d
   | .split p => cases g p fun g => byteGoal g mem x rhs
   | .val _ _ =>
     let (``List.getD, #[_, l, i, d]) := rhs.getAppFnArgs | throwError "a byte of the result: {rhs}"
-    let rd ← lget l i d
+    let rd ← timed "lget" (lget l i d)
     let .val r0 pf0 := rd | (do let .split p := rd | return; cases g p fun g => byteGoal g mem x rhs)
     noIte g r0 fun g r pf1 => g.withContext do
     let pf ← mkEqTrans pf0 pf1
@@ -2130,7 +2134,7 @@ partial def listGoal (g : MVarId) (outs : Array Out) : L Unit := g.withContext d
     for (c, j) in cs.zipIdx do
       let next := cs[j+1]?
       if next.isNone || next.any (· > c + 4) || (keep.back?.getD 0) + 12 ≤ c then keep := keep.push c
-    partGoal g fs[0]! 0 keep.toList fun g => g.withContext do
+    partGoal g fs[0]! 0 keep.toList fun g => timed "byte" <| g.withContext do
       let some (_, l, r) := (← instantiateMVars (← g.getType)).eq? | throwError "bytes"
       let i := l.getAppArgs[2]!
       let len := (← instantiateMVars (← inferType o.get)).bindingBody!.bindingDomain!.getAppArgs[3]!
@@ -2234,7 +2238,7 @@ partial def finish (inp : Input) (rs : Expr) (c : Rc) (g : MVarId) : MetaM Unit 
         | _ => throwError "return"
       mkForallFVars #[a] (.forallE `h1 d1 (.forallE `h2 d2 (eqE (.app S.mem a) (.app c.f0 a)) .default) .default)
     let m2 ← mkFreshExprSyntheticOpaqueMVar a2'
-    frame m2.mvarId! S.mem wr rs
+    timed "frame" (frame m2.mvarId! S.mem wr rs)
     -- the result
     let v64 (x : Expr) : Expr := mkApp2 (mkConst ``BitVec.ofNat) (natE 64) x
     let r ← match inp.ret with
@@ -2299,10 +2303,10 @@ where
           let g ← changeTo g (← instantiateMVars (← g.getType)).headBeta
           regions mem (ls.set! k (.fvar fs[0]!)) P0 g (k+1) (outs.push { list := .fvar fs[0]!, get := .fvar fs[2]!, mem, addr := r.addr })
     else
-      let some g ← postGoal.simpWith g #[``Bool.and_eq_true, ``beq_iff_eq, ``decide_eq_true_eq] inp.unf | return
+      let some g ← timed "simp post" (postGoal.simpWith g #[``Bool.and_eq_true, ``beq_iff_eq, ``decide_eq_true_eq] inp.unf) | return
       let g ← decided g
-      let some g ← postGoal.simpWith g #[] #[] | return
-      postGoal g outs
+      let some g ← timed "simp post 2" (postGoal.simpWith g #[] #[]) | return
+      timed "post" (postGoal g outs)
 
 /-- `Res …` for all lengths at once.  The hypotheses are the precondition after `simp`, scalars and regions are variables. -/
 def core (inp : Input) (g : MVarId) (subH : Expr) (need : IO.Ref (Option (Option Nat))) (say : MessageData → MetaM Unit) : MetaM (List (Nat × Nat)) :=
@@ -2482,7 +2486,9 @@ def run (inp : Input) (g : MVarId) (ownM : Expr) (need : IO.Ref (Option (Option 
       say "run done"
       let pf ← instantiateMVars m
       say m!"proof of {← pf.numObjs} terms"
-      if pf.hasExprMVar then throwError "open parts are left"
+      if pf.hasExprMVar then
+        for m in (← getMVars pf) do say m!"open {← (try pure s!"{(← m.getDecl).userName} {(← m.getType).getAppFn}" catch _ => pure "without a declaration")}"
+        throwError "open parts are left"
       let o := toExpr ranges
       -- the assumption is used for lists that are literals only, and there it is a computation
       let tr := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true)

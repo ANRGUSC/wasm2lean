@@ -2563,12 +2563,12 @@ def checkNeed (J : Job) (t : Tree Out) : MetaM Unit := do
 mutual
 /-- cases `e = n`, …, `e = 0`; `k` proves the goal in each -/
 partial def casesDown (J : Job) (g : MVarId) (e : Expr) (n : Nat) (h : Expr) (k : MVarId → FVarId → Nat → MetaM Unit) : MetaM Unit := g.withContext do
-  -- slow cases: at this pace they would take most of the time there is
+  -- slow cases: at this pace a third of the time there is would be gone at the end of this split, and the check of the proof comes after that
   let now ← IO.monoMsNow
   let (t0, n0) := J.split.getD (now, n)
   let J := { J with split := some (t0, n0) }
   let done := n0 - n
-  if done ≥ 8 && now - t0 > 15000 && (now - t0) / done * (n0 + 1) > (J.tmax - J.start) * 2 / 5 then J.tryWhole "slow cases" 120
+  if done ≥ 8 && now - t0 > 15000 && t0 - J.start + (now - t0) / done * (n0 + 1) > (J.tmax - J.start) / 3 then J.tryWhole "slow cases" 120
   let P ← instantiateMVars (← g.getType)
   let eqn (v : Nat) := mkApp3 (mkConst ``Eq [1]) (mkConst ``Nat) e (mkNatLit v)
   let one (v : Nat) : MetaM Expr := do
@@ -2750,6 +2750,8 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
       if let .fvar l := r then
         let lo := (F.get (.len l)).lo
         if lo > 0 then return ← commit J g l lo false depth rem
+    -- every end of this tree is a case, too
+    discard <| J.more tree.leaves
     if J.A.dat || L0.rom == L.rom then return ← finish J g L tree
     -- now for any contents of the data segments: a run that ends in the same way whatever they are does not need them
     let mut any := runL L0 (← width.get)

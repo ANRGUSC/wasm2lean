@@ -2797,6 +2797,14 @@ partial def onTable : T → Bool
   | .u32 _ a | .u64 _ a | .sx _ _ a | .by8 _ a | .tr a => onTable a
   | .ite q a b => onTable q || onTable a || onTable b
 
+/-- does an end of the run hold a value read from a constant table?  Asked before `steersOnlyP`, which prints the ends to compare them: a large
+    table is a number that takes minutes to print. -/
+partial def endsHoldTable : Tree Out → Bool
+  | .br _ l r => endsHoldTable l || endsHoldTable r
+  | .dead => false
+  | .bad _ t => onTable t
+  | .done o => (o.res ++ o.glo).any (fun | .i32 t | .i64 t | .f32 t | .f64 t => onTable t) || o.regs.any (·.any onTable)
+
 /-- At most how many values of the input `i` lead to this value of `t`, as far as the bounds of `t` and its parts under the conditions `pc` say.
     `none`: the input does not occur.  Only a choice between two ways of proof depends on it. -/
 partial def valuesAt (H : Hints) (pc : List (T × Bool)) (i : Nat) (t : T) : Option Nat :=
@@ -3050,7 +3058,7 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
                 let e := mkApp2 (mkConst ``BitVec.toNat) (mkNatLit 64) x
                 if (← byOmegaB (← mkAppM ``LE.le #[e, mkNatLit ((F.get (.sc f)).lo + manyCases)])).isNone then return false
           return true)
-        let first ← if few || J.A.dat then pure few else if steersOnlyP onTable t' then pure true else do
+        let first ← if few || J.A.dat then pure few else if !endsHoldTable t' && steersOnlyP onTable t' then pure true else do
           let .scalar j := w | pure true
           let b := match V.xs[j]! with | .fvar f => F.get (.sc f) | _ => {}
           let cs := [b.lo, b.lo + 1] ++ (condConsts t').flatMap fun c => [c - 1, c, c + 1, c / 2]

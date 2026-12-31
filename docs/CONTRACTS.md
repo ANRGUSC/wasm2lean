@@ -195,18 +195,27 @@ It usually fails on these:
 - floating-point arithmetic, imported functions and `memory.grow`
 
 ### Loops of any length
-Where the cases are too many (more than about 2,000), or their proof has failed, one run for all lengths at once is tried. It proves a loop by induction over
+One run for all lengths at once is tried, once, in three situations: the cases are too many (more than about 2,000, with the ends of each run counted), they are so slow that
+the current split would end after a third of the time limit, or their proof has failed. If the attempt fails, the cases go on where they were. It proves a loop by induction over
 its iterations (`Contract/Loop.lean`, `WI.loop`; the tactic is `Contract/LoopTac.lean`). [`bench/contracts/example-lengths`](../bench/contracts/example-lengths)
 has functions with lengths of thousands of values, or of any value that fits into the memory, and `bench/test_loops.py` their contracts. A loop is covered if
-- every local that lasts from one iteration to the next grows or shrinks by a constant;
+- every local that lasts from one iteration to the next grows or shrinks by a constant, or is a function of the iteration (a byte read ahead);
 - the iterations store bytes one next to the other, upwards, in one or more places, and each byte is a function of the iteration and of what was in memory before the loop;
-- a comparison that is linear in the iteration, with step 1, leads back to the head and so bounds the number of iterations;
+- a condition bounds the number of iterations: a comparison that is linear in the iteration, with step 1, or the test of a byte against a mark whose first place
+  the precondition names (`p.idxOf 10 < p.length` for "there is a line end");
 - the body has no call and no other loop.
 
+Outside the loops, calls are followed into the callee, also through the module's own fixed table when the entry is a number at that point of the run. A loop with a literal count of at
+most 16 is unrolled. A constant text in the data segments can be read; the label is then `start-data`.
+
 The shape is guessed from trial runs, which are thrown away. Then it is proved: the state after each iteration, that no address leaves the memory, and that the loop
-ends. A wrong guess ends without a proof. Not covered: sums and checksums over a buffer, loops that store words or skip bytes, fills from the end downwards,
-64-bit arithmetic other than moving values, signed loads, and contracts that need the data segments. The theorem and the separate check are the same as for
+ends. A wrong guess ends without a proof. Not covered: sums and checksums over a buffer, a scan for one of several marks, loops that store words or skip bytes, fills from the end downwards,
+64-bit arithmetic other than moving values, and signed loads. The theorem and the separate check are the same as for
 a proof by cases. A row has `"all_lengths": true` when a proof came about this way.
+
+An attempt that fails costs up to 200 s in the first situation and 120 s in the second. So a function whose cases alone would have ended just within the limit can lose its proof to
+a failing attempt; none of the development functions does. The attempt has limits on steps, case distinctions and unrolled rounds, but none on memory. A process that runs out of
+memory gives no proof and no label.
 
 On the 50 development functions of the shared cohort, the results and the causes of failure are in
 [`bench/contracts/PLAN.md`](../bench/contracts/PLAN.md) and `bench/contracts/wasm-dev.json`.

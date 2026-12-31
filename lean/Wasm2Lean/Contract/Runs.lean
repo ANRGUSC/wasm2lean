@@ -1,8 +1,8 @@
 /-
   Wasm2Lean.Contract.Runs — numbers given by sorted runs, as one step function of the input.
 
-  Copied from ARM2Lean, Arm64/Prove/Runs.lean at commit 4b1f1e5efd089b9c223a57b32a4bfadc6960f06a
-  (sha256 of that file: 5c01e88fc020087da10b1e5afac0fce20c76a5b6b7ba5ffa7f5429708f6b0cf2).
+  Copied from ARM2Lean, Arm64/Prove/Runs.lean at commit 3c573120157c233ba6381e0f338b0b1535444e68
+  (sha256 of that file: 4fe961a3bb90825cbc4dbb688b4308309f8fa5c8430265a6d2f35c7781354914).
   Only the import and the namespace differ. Change it there, not here: the file is one text in all tools.
 -/
 import Wasm2Lean.Contract.Truth
@@ -40,6 +40,17 @@ theorem foldl_flat {α β : Type} (g : β → α → β) : ∀ (Ls : List (List 
   | [], _ => rfl
   | r :: rs, k => by
     rw [List.flatten_cons, List.foldl_append, List.foldl_cons]; exact foldl_flat g rs _
+
+/-- The same number, looked for from the end of the list: the last run that fits. -/
+theorem find_last {α : Type} {P : α → Prop} [DecidablePred P] (v : α → Nat) : ∀ (L : List α) (d : Nat),
+    ((L.reverse.find? (fun p => decide (P p))).map v).getD d = L.foldl (fun k p => if P p then v p else k) d
+  | [], _ => rfl
+  | p :: ps, d => by
+    have ih := find_last (P := P) v ps
+    rw [List.reverse_cons, List.find?_append, List.foldl_cons, ← ih]
+    cases h : ps.reverse.find? (fun p => decide (P p)) with
+    | some q => simp
+    | none => by_cases hp : P p <;> simp [hp]
 
 theorem foldl_step {α : Type} {f : Nat → α → Nat} {lo v : α → Nat} {c : Nat} (h : ∀ k p, f k p = runStep lo v c k p) (L : List α) (k : Nat) :
     L.foldl f k = L.foldl (runStep lo v c) k := by
@@ -226,6 +237,8 @@ theorem cut_value {β : Type} {Q : β → Nat → Bool} {enc : Nat → β} {R : 
   have := allB_spec _ hQ m h.2
   rw [hR, h.1] at this
   exact this
+/-- A Boolean term about a term that equals another one. -/
+theorem cut_term {β : Type} {Q : β → Bool} {x y : β} (h : x = y) (hQ : Q y = true) : Q x = true := h ▸ hQ
 /-- A Boolean term about a number whose value is known. -/
 theorem cut_number {Q : Nat → Bool} {u n : Nat} (h : u = n) (hQ : Q n = true) : Q u = true := h ▸ hQ
 

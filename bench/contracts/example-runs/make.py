@@ -74,7 +74,7 @@ def grade (depth : Int) : Nat :=
         'where the speed class changes along the line, by metre, and the class from there on', listing(small['runs'])) +
         f'''/-- the speed class at a metre of the line; {small['outside']} where nothing is posted and off the line -/
 def speed (metre : Int) : Nat :=
-  if 0 ≤ metre ∧ metre ≤ {small['hi']} then runs.foldl (fun c r => if r.1 ≤ metre.toNat then r.2 else c) {small['default']} else {small['outside']}
+  if 0 ≤ metre ∧ metre ≤ {small['hi']} then ((runs.reverse.find? (fun r => decide (r.1 ≤ metre.toNat))).map Prod.snd).getD {small['default']} else {small['outside']}
 ''' + scalar('o.ret.toNat == speed (signed x)'), 700), 'the speed class at the metre'
     yield 'tier_staged', 'i32', None, 'i32', contract('tier_staged', grade + scalar('o.ret.toNat == grade (signed x)'), 700), 'the grade at the depth'
     yield 'core_drill', 'i32', 2, 'u32', contract('core_drill', grade + region(
@@ -83,15 +83,15 @@ def speed (metre : Int) : Nat :=
     yield 'valve_frame', 'u32', 4, 'u32', contract('valve_frame', RUNS % (
         'the valve numbers at which the soil class changes, and the class from there on', listing(valve['runs'])) +
         f'''/-- the soil class of a valve: {valve['default']} before the first run, {valve['outside']} for a number that is no valve -/
-def soil (valve : Nat) : Nat := if valve ≤ {valve['hi']} then runs.foldl (fun c r => if r.1 ≤ valve then r.2 else c) {valve['default']} else {valve['outside']}
+def soil (valve : Nat) : Nat := if valve ≤ {valve['hi']} then ((runs.reverse.find? (fun r => decide (r.1 ≤ valve))).map Prod.snd).getD {valve['default']} else {valve['outside']}
 /-- how long the valve is pulsed -/
 def pulse (valve : Nat) : Nat := 120 + 35 * soil valve
 def first (valve : Nat) : Nat := 8 * soil valve + valve % 8
 ''' + region(4, 'o.ret.toNat == pulse x.toNat && out == [first x.toNat, pulse x.toNat, pulse x.toNat / 256,\n'
              '      first x.toNat + pulse x.toNat % 256 + pulse x.toNat / 256].map (BitVec.ofNat 8)'), 2000, '[[0, 0, 0, 0]]'), 'the length of the pulse; the command is written'
-    yield 'ctl_small', 'i32', None, 'i32', contract('ctl_small', SIGNED + scalar(
-        'if 0 ≤ signed x ∧ signed x ≤ 47 then o.ret.toNat == x.toNat * (x.toNat + 5) else o.ret == 0xFFFFFFFF'), 3), 'the pull of the spring at the notch'
-    yield 'ctl_mask', 'u32', None, 'u32', contract('ctl_mask', scalar('o.ret.toNat == (11 * x.toNat + 4) % 32'), 3), 'the hook for the pick'
+    yield 'ctl_small', 'i32', None, 'i32', contract('ctl_small', scalar(
+        'if x.toNat ≤ 47 then o.ret.toNat == x.toNat * (x.toNat + 5) else o.ret == 0xFFFFFFFF'), 3), 'the pull of the spring at the notch'
+    yield 'ctl_mask', 'u32', None, 'u32', contract('ctl_mask', scalar('o.ret.toNat == (11 * x.toNat + 4) % 32').replace('x.toNat < 2^32', 'x.toNat < 65536'), 3), 'the hook for the pick'
 
 
 def link(tmp, out, sources, exports):

@@ -228,6 +228,8 @@ Two forms are recognised, with the starts in increasing order in the list:
 - the search from the end, `((runs.reverse.find? fun r => decide (r.1 ≤ x)).map Prod.snd).getD d`.
 
 A recursive function of your own over the list, or a count of the starts, is not recognised.
+Where the list is no step function of the input itself, for instance because it is a fold at `x / 2` or because a run starts above every input that reaches the table, each run is compared on its own, as in a list of fewer than
+256 runs.
 
 If the postcondition is more than an equation of numbers, as with bytes in an output region, one value read from a table is compared with the number of the contract for all inputs
 (`cutProve` in `Contract/TruthTac.lean`), and the rest is checked for each value that it can have, at most 4,096. This requires that all input reaches the result through that one

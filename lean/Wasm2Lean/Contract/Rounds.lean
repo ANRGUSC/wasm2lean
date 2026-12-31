@@ -151,6 +151,12 @@ def values (xs : Array Expr) (vals : Array (Array Expr)) (e : Expr) : MetaM (Opt
 
 /-! ### one round, as a closed statement -/
 
+/-- a comparison of two numbers, or its negation -/
+def isComparison (t : Expr) : Bool :=
+  let u := match t.getAppFnArgs with | (``Not, #[u]) => u | _ => t
+  match u.getAppFnArgs with
+  | (``LE.le, #[ty, _, _, _]) | (``LT.lt, #[ty, _, _, _]) | (``Eq, #[ty, _, _]) => ty.isConstOf ``Nat
+  | _ => false
 /-- facts for linear arithmetic from the names in the context: a comparison that only finds a carry is an equation without a case -/
 def roundFacts : MetaM (Array Expr) := do
   let ns ← names
@@ -171,7 +177,7 @@ def roundFacts : MetaM (Array Expr) := do
   for d in ← getLCtx do
     if d.isImplementationDetail then continue
     let t ← instantiateMVars d.type
-    if t.isAppOf ``LE.le then out := out.push d.toExpr
+    if isComparison t then out := out.push d.toExpr
   for n in ns do
     out := out.push (mkApp4 (mkConst ``Nm.ub) n.x n.v n.B n.h)
     let e := mkApp4 (mkConst ``Nm.val) n.x n.v n.B n.h
@@ -226,8 +232,8 @@ def fewValues (g : MVarId) (lim : Nat := 4096) : MetaM Bool := do
     return false
 
 /-- Proves `goal` as a closed theorem of its own: about the names in it, with the equations of those that are not `plain` and of the names that these
-    are made of, and the bounds of all.  A statement is proved once. -/
-def share (ns : Array Name1) (goal : Expr) (plain : FVarIdSet) : MetaM (Option Expr) := do
+    are made of, and the bounds of all; with `path` also the conditions of the path that speak about these names alone.  A statement is proved once. -/
+def share (ns : Array Name1) (goal : Expr) (plain : FVarIdSet) (path : Bool := false) : MetaM (Option Expr) := do
   let mut hyps : Array (Expr × Expr) := #[]
   let mut seen := (collectFVars {} goal).fvarSet
   for n in ns.reverse do
@@ -237,6 +243,13 @@ def share (ns : Array Name1) (goal : Expr) (plain : FVarIdSet) : MetaM (Option E
     else
       hyps := hyps.push (mkApp3 (mkConst ``Nm) n.x n.v n.B, n.h)
       for y in (collectFVars {} n.v).fvarIds do seen := seen.insert y
+  if path then
+    let n := hyps.size
+    for d in ← getLCtx do
+      if d.isImplementationDetail then continue
+      let t ← instantiateMVars d.type
+      if isComparison t && t.hasFVar && !(t.hasAnyFVar fun f => !seen.contains f) then hyps := hyps.push (t, d.toExpr)
+    if hyps.size == n then return none
   let mut used : CollectFVars.State := collectFVars {} goal
   for (p, _) in hyps do used := collectFVars used p
   let lctx ← getLCtx
@@ -304,6 +317,16 @@ def decide? (ns : Array Name1) (c : Expr) : MetaM (Option (Bool × Expr)) := do
   if let some h ← linear hs (mkApp (mkConst ``Not) c) then return some (false, ← mkEqFalse h)
   return none
 
+/-- An equation between numbers: about one round, where the names that the contract's side speaks of are plain unknowns, then with the conditions of
+    the path, then with all that is known of every name. -/
+def equal? (ns : Array Name1) (p : Expr) : MetaM (Option Expr) := do
+  let plain := (collectFVars {} (p.getArg! 1)).fvarSet
+  if let some h ← share ns p plain then return some h
+  if let some h ← share ns p plain true then return some h
+  unless ns.any fun n => plain.contains n.x.fvarId! do return none
+  if let some h ← share ns p {} then return some h
+  share ns p {} true
+
 /-- A statement of a contract, evaluated as far as the facts go. -/
 def evaluate (cx : Walk) (e : Expr) : MetaM Simp.Result := do
   let ns ← names
@@ -349,8 +372,7 @@ def evaluate (cx : Walk) (e : Expr) : MetaM Simp.Result := do
     if isNumber e && e.hasFVar && !e.hasLooseBVars && (e.getArg! 2).isConstOf ``Nat then
       if let some v ← values xs vals e then
         for n in (table[v]?).getD #[] do
-          if let some h ← share ns (eqE e n.x) (collectFVars {} e).fvarSet then
-            return .done { expr := n.x, proof? := some h }
+          if let some h ← equal? ns (eqE e n.x) then return .done { expr := n.x, proof? := some h }
         if table.contains v then cx.say m!"rounds: a value of the code that was not proved: {← failed.get}"
     base.post e
   let (r, _) ← Simp.main e cx.simp (methods := { base with pre, post })

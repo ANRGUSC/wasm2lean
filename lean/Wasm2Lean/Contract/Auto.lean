@@ -3067,7 +3067,7 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
     for n in [7, 10, 13, 16, 20, 25, 32, J.maxBr] do
       if !gaveUp t then break
       let size := Nat.log2 (t.nodes manyNodes)
-      if size + (size - small.2) * (n - last) / (last - small.1) ≥ Nat.log2 manyNodes then J.tryRounds "terms that grow with every round" 200
+      if size + (size - small.2) * (n - last) / (last - small.1) ≥ Nat.log2 manyNodes then J.tryRounds "terms that grow with every round" 60
       small := (last, size)
       let t' := run n
       if t'.leaves > 200 then break

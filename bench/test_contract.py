@@ -3,7 +3,8 @@
 from one input, and a true one, an input outside `pre` and other bytes are not.
 
 python3 bench/test_contract.py        needs Lean; the counterexample part also needs Node"""
-import contextlib, json, os, re, shutil, sys, tempfile, unittest
+import contextlib, json, os, re, shutil, subprocess, sys, tempfile, unittest
+from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from wasm2lean import contract, counterexample
@@ -75,6 +76,133 @@ theorem witness : ∃ i, contract.pre i = true := ⟨⟨[9], []⟩, by decide⟩
 end T
 %s
 '''
+
+
+class RowClock(unittest.TestCase):
+    """the order of the stages and their one time limit, with stand-in stages on a clock of its own (no Lean)"""
+
+    def setUp(self):
+        self.now, self.calls = 0.0, []
+        self.tmp = tempfile.mkdtemp(prefix='w2l-row-')
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+
+    def row(self, prove, search=None, refute=(), given=None, limit=300):
+        """`prove`: (seconds of the proof, of its check, whether it proves); `search`: (seconds, whether it finds an input);
+        `refute`: (seconds of the proof, of its check, whether it refutes) for each call; `given`: whether an input is given"""
+        refute = list(refute)
+
+        def lean(args, cwd, path, timeout=None, env=None):
+            what = 'check' if '--run' in args else 'refute' if 'refute' in cwd else 'search' if 'search' in cwd else 'prove'
+            if 'Proof.olean' not in ' '.join(args) and what != 'check':
+                return dict(rc=0, out='', wall=0.0, cpu=0.0, rss_mb=1, timed_out=False)      # compiles the contract
+            self.assertGreater(timeout, 0)
+            need = self.cost.pop('check') if what == 'check' else (prove if what == 'prove' else refute[0])[0]
+            if what != 'check':
+                self.cost['check'] = (prove if what == 'prove' else refute[0])[1]
+                self.good = prove[2] if what == 'prove' else refute.pop(0)[2]
+                self.label = 'unconditional' if what == 'prove' else 'refuted'
+            took = min(need, timeout)
+            self.now += took
+            self.calls.append((what, round(took, 3)))
+            late = need > timeout
+            v = {'label': self.label, 'premises': [], 'written': [], 'axioms': []}
+            fail = late or (what != 'check' and not self.good)
+            return dict(rc=int(fail), out='' if late else 'error: leaf open' if fail else json.dumps(v), wall=took, cpu=took, rss_mb=100, timed_out=late)
+
+        def find(*a, clock, **k):
+            took = min(search[0], clock.left())
+            self.now += took
+            self.calls.append(('search', round(took, 3)))
+            if took < search[0] or not search[1]:
+                return {'id': 'Clamp', 'label': 'inconclusive', 'tested': 9, 'intended': 9, 'cause': 'no counterexample'}
+            return {'id': 'Clamp', 'label': 'contradicted', 'cause': '', 'confirmed_by': ['node', 'Lean model'], 'counterexample': {'scalars': [9], 'regions': ['01090ac8']}}
+        self.cost = {}
+        with mock.patch.object(contract, 'run_lean', lean), mock.patch.object(contract, 'lean_exe', lambda: 'true'), \
+                mock.patch.object(contract.time, 'monotonic', lambda: self.now), mock.patch.object(counterexample, 'find', find), \
+                mock.patch.object(counterexample, 'given', lambda i: BREAKS if given else None):
+            r = counterexample.decide(WASM, EX, KIT, self.tmp, limit)
+        self.assertLessEqual(r['together'], limit)
+        self.assertAlmostEqual(sum(r['stages'].values()), r['together'], places=5)
+        self.assertAlmostEqual(self.now, r['together'], places=1)
+        return r
+
+    def names(self):
+        return [w for w, _ in self.calls]
+
+    def test_proof_has_the_whole_limit(self):
+        r = self.row((280, 19, True))
+        self.assertEqual((r['label'], self.names(), r['together'], r['seconds']), ('unconditional', ['prove', 'check'], 299, 299))
+
+    def test_check_is_inside_the_limit(self):
+        r = self.row((290, 30, True), (50, True))
+        self.assertEqual((r['label'], r['cause'], r['stages']['check'], r['together']), ('inconclusive', 'time limit in the separate check', 10, 300))
+        self.assertEqual(self.names(), ['prove', 'check'])
+
+    def test_no_time_for_a_search(self):
+        r = self.row((400, 0, True), (1, True))
+        self.assertEqual((r['label'], r['cause'], r['search']['cause'], self.names()), ('inconclusive', 'time limit', 'search: no time left', ['prove']))
+
+    def test_search_gets_the_rest(self):
+        r = self.row((200, 0, False), (150, True))
+        self.assertEqual((r['label'], self.calls), ('inconclusive', [('prove', 200), ('search', 100)]))
+
+    def test_refutation_gets_the_rest(self):
+        r = self.row((200, 0, False), (80, True), [(5, 5, True)])
+        self.assertEqual((r['label'], r['lean_refuted'], r['input'], r['together']), ('contradicted', True, 'search', 290))
+        self.setUp()
+        # found and confirmed, but no time for the Lean proof: the label stays, and the row says why there is no proof
+        r = self.row((200, 0, False), (80, True), [(50, 5, True)])
+        self.assertEqual((r['label'], r['lean_refuted'], r['refute_cause'], r['stages']['refute']), ('contradicted', False, 'time limit', 20))
+        self.setUp()
+        r = self.row((200, 0, False), (80, True), [(15, 9, True)])
+        self.assertEqual((r['label'], r['lean_refuted'], r['refute_cause']), ('contradicted', False, 'time limit in the separate check'))
+
+    def test_given_input_first(self):
+        r = self.row((10, 1, True), given=True, refute=[(20, 10, True)])
+        self.assertEqual((r['label'], r['input'], self.names(), r['together']), ('contradicted', 'given', ['refute', 'check'], 30))
+
+    def test_proof_after_a_failed_refutation(self):
+        r = self.row((280, 1, True), given=True, refute=[(20, 0, False)])
+        self.assertEqual((r['label'], r['cause'], self.calls), ('inconclusive', 'time limit in the separate check', [('refute', 20), ('prove', 280)]))
+        self.setUp()
+        r = self.row((270, 1, True), given=True, refute=[(20, 0, False)])
+        self.assertEqual((r['label'], r['lean_refuted'], r['together']), ('unconditional', False, 291))
+
+    def test_scorecard_sums_two_rows(self):
+        c = os.path.join(self.tmp, 'cohort', 'contracts', 'dev', 'Clamp')
+        os.makedirs(c)
+        base = {'id': 'Clamp', 'commit': 'abc', 'limit': 300, 'cause': 'time limit', 'label': 'inconclusive', 'seconds': 250.0}
+
+        def merge(proof, look):
+            p = [os.path.join(self.tmp, n) for n in ('p.json', 's.json', 'out.json')]
+            for q, r in zip(p, (proof, look)):
+                with open(q, 'w') as f:
+                    json.dump([r], f)
+            return subprocess.run([sys.executable, os.path.join(ROOT, 'bench', 'contracts', 'results.py'), os.path.join(self.tmp, 'cohort'), p[2], '--proofs', p[0],
+                                   '--search', p[1], '--agree-commit', 'abc'], capture_output=True, text=True), p[2]
+        proof = dict(base, stages={'prove': 250.0, 'prepare': 1.0}, together=251.0)
+        look = lambda s: dict(base, label='contradicted', lean_refuted=True, cause='', input='search', stages={'search': s, 'prepare': 1.0}, together=s + 1)
+        r, out = merge(proof, look(100.0))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        f = json.load(open(out))['functions']['Clamp']
+        self.assertEqual((f['label'], f['together'], f['cause'][:10], 'lean_refuted' in f), ('inconclusive', 352.0, 'time limit', False))
+        r, _ = merge(dict(proof, together=302.0), look(1.0))
+        self.assertIn('over the limit', r.stderr)
+        r, out = merge(proof, look(40.0))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        f = json.load(open(out))['functions']['Clamp']
+        self.assertEqual((f['label'], f['together'], f['stages']), ('contradicted', 292.0, {'prove': 250.0, 'prepare': 2.0, 'search': 40.0}))
+        self.assertEqual((f['input'], 'given_inputs' in json.load(open(out)), 'COUNTEREXAMPLES' in json.load(open(out))['command']), ('search', False, False))
+        # an input that was supplied is named as such: the time to find it is on no clock
+        given = dict(base, label='contradicted', lean_refuted=True, cause='', input='given', stages={'refute': 9.0, 'prepare': 1.0}, together=10.0)
+        for other in (look(1.0), dict(look(1.0), label='inconclusive')):
+            r, out = merge(given, dict(other, input='given') if other['label'] == 'contradicted' else other)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            card = json.load(open(out))
+            f = card['functions']['Clamp']
+            self.assertEqual((f['label'], f['lean_refuted'], f['input'], card['given_inputs']['functions']), ('contradicted', True, 'given', ['Clamp']))
+            self.assertIn('not on the clock', card['given_inputs']['note'])
+            self.assertTrue(card['command'].startswith('CC2LEAN_COUNTEREXAMPLES=FILE '))
 
 
 class ContractProver(unittest.TestCase):
@@ -336,12 +464,7 @@ macro (priority := high) "prove_contract " t:ident m:ident str f:num hb:num pk:t
     def test_given_input(self):
         # an input from the file that CC2LEAN_COUNTEREXAMPLES names goes to Lean first, and needs no search
         d = self.changed(*WRONG)
-        p = os.path.join(self.tmp, 'given.json')
-        with open(p, 'w') as f:
-            json.dump({'Clamp': {'scalars': BREAKS[0], 'regions': [list(x) for x in BREAKS[1]]}, 'Other': {'scalars': [], 'regions': []}}, f)
-        old = os.environ.get('CC2LEAN_COUNTEREXAMPLES')
-        os.environ['CC2LEAN_COUNTEREXAMPLES'] = p
-        self.addCleanup(lambda: os.environ.pop('CC2LEAN_COUNTEREXAMPLES') if old is None else os.environ.__setitem__('CC2LEAN_COUNTEREXAMPLES', old))
+        self.give(BREAKS)
         r = counterexample.contradict(WASM, d, KIT, os.path.join(self.tmp, 'search'), 200)
         self.assertEqual((r['label'], r['lean_refuted'], r['input'], r['confirmed_by']), ('contradicted', True, 'given', ['Lean proof']), r)
         # the row of a cohort run keeps the fields and not the input
@@ -352,6 +475,45 @@ macro (priority := high) "prove_contract " t:ident m:ident str f:num hb:num pk:t
         self.assertEqual((rows['Clamp']['lean_refuted'], rows['Clamp']['input']), (True, 'given'))
         self.assertGreater(rows['Clamp']['refute_rss_mb'], 0)
         self.assertNotIn('refute_parts', rows['Clamp'])
+
+    def give(self, inp):
+        """name a file with this input for the example contract in CC2LEAN_COUNTEREXAMPLES"""
+        p = os.path.join(self.tmp, 'given.json')
+        with open(p, 'w') as f:
+            json.dump({'Clamp': {'scalars': inp[0], 'regions': [list(x) for x in inp[1]]}, 'Other': {'scalars': [], 'regions': []}}, f)
+        e = mock.patch.dict(os.environ, CC2LEAN_COUNTEREXAMPLES=p)
+        e.start()
+        self.addCleanup(e.stop)
+
+    # one time limit for all stages
+
+    def decide(self, cdir=EX, limit=200):
+        r = counterexample.decide(WASM, cdir, KIT, os.path.join(self.tmp, 'row'), limit)
+        self.assertAlmostEqual(sum(r['stages'].values()), r['together'], places=5)
+        self.assertLessEqual(r['together'], limit + 1)
+        return r
+
+    def test_row_true_contract(self):
+        r = self.decide()
+        self.assertEqual(r['label'], 'unconditional', r)
+        self.assertEqual(set(r['stages']), {'prepare', 'prove', 'check'})
+        # the seconds of a proved row are those of the proof and its check, as before
+        self.assertAlmostEqual(r['seconds'], r['stages']['prove'] + r['stages']['check'], delta=0.3)
+
+    def test_row_given_input(self):
+        # the input goes to Lean first, and no proof is tried
+        self.give(BREAKS)
+        r = self.decide(self.changed(*WRONG))
+        self.assertEqual((r['label'], r['lean_refuted'], r['input']), ('contradicted', True, 'given'), r)
+        self.assertEqual(set(r['stages']), {'prepare', 'refute', 'check'})
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, 'row', 'Proof.lean')))
+
+    def test_row_given_input_breaks_nothing(self):
+        # a given input is no verdict: where Lean refutes nothing from it, the proof is tried
+        self.give(BREAKS)
+        r = self.decide()
+        self.assertEqual((r['label'], r['lean_refuted']), ('unconditional', False), r)
+        self.assertIn('refute', r['stages'])
 
     def test_impossible_premise(self):
         # a precondition that nothing meets proves nothing: the witness is part of the theorem

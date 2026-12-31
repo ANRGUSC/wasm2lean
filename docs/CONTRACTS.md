@@ -66,10 +66,28 @@ kernel check it again. It decodes your `.wasm` itself, reads `contract.json`, an
 It also collects the axioms. If anything differs, there is no proof. Lean runs the contract file as a program, so use only contract files that you would run.
 
 ## When the code breaks the contract
-If no proof is found, the command looks for an input that meets `pre` and breaks `post`. For such an input Lean then proves
+If you gave no input yourself and no proof is found, the command looks for an input that meets `pre` and breaks `post`. For such an input Lean then proves
 that the function does **not** keep the contract. You can also give the input yourself: the environment variable
 `CC2LEAN_COUNTEREXAMPLES` names a JSON file of the form `{"Clamp": {"scalars": [9], "regions": [[1, 9, 10, 200]]}}`, with the scalars
-as numbers and each region as its bytes. A given input goes to Lean first and needs no search and no Node.
+as numbers and each region as its bytes. A given input goes to Lean before any proof attempt and needs no search and no Node: if
+Lean refutes the contract from it, there is no proof to look for. If Lean does not, the input decides nothing and the proof is tried.
+
+### One time limit for everything
+`--timeout` (300 seconds by default) is for all that is done for a function together, in this order:
+
+1. the refutation from a given input, if there is one;
+2. the proof attempt, with all that is left. Without a given input that is the whole limit;
+3. if the attempt ends without a proof before the limit, the search for a counterexample with what is left;
+4. the refutation from the input that the search found, with what is left after that.
+
+The separate check of a proof or a refutation is inside the limit too, and so are compiling the contract and decoding the module. A stage that
+has nothing left does not run. So a contract that is false can end as `inconclusive` because the proof attempt used up the time; a given input
+avoids that. A given input is yours: how you came by it is not on this clock, so say so when you publish the time. An input
+that the command searches for is on the clock. The samples of the contract are not run before the proof, because that would cost every proved function
+time. The report has the seconds of each stage under `stages` (`refute`, `prove`, `check`, `search`, and `prepare` for the rest), their sum under
+`together`, and the largest memory use of a Lean process under `peak_mb`. `seconds` is the proof attempt with its check, or the sum if the
+contract is contradicted. `bench/contracts/run.py` writes the same fields into the rows of a cohort, and a scorecard
+of `bench/contracts/results.py` lists the functions that were refuted from a given input under `given_inputs`.
 
 ### What a refutation says
 The theorem is `<id>.refuted` in the `Proof.lean` of the folder `search/refute`. Its statement is `Refuted` in
@@ -141,6 +159,6 @@ On the 50 development functions of the shared cohort, the results and the causes
 [`bench/contracts/PLAN.md`](../bench/contracts/PLAN.md) and `bench/contracts/wasm-dev.json`.
 
 ## Options
-`--timeout SECONDS` (default 300), `--no-search` (no counterexamples), `-d DIR` (where the Lean files go), `--report FILE`,
+`--timeout SECONDS` (default 300, for all stages together), `--no-search` (no counterexamples), `-d DIR` (where the Lean files go), `--report FILE`,
 `--kit FILE` (another `CC2Lean.lean`), `-v` (the prover's log). The proof uses up to two cores and 6 GB of memory.
-`CC2LEAN_COUNTEREXAMPLES=FILE` gives inputs that break contracts, by contract id. Search and refutation share the time limit.
+`CC2LEAN_COUNTEREXAMPLES=FILE` gives inputs that break contracts, by contract id.

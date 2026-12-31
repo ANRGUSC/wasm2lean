@@ -7,7 +7,7 @@ module writes the Lean text: the decoded module with its decode certificate, and
 Nothing here is trusted, and neither is what the contract file defines: `lean/CheckContract.lean`
 reads the compiled theorem in a process of its own, compares its exact type with the file and the
 contract, collects its axioms, and gives the label."""
-import hashlib, json, os, re, shutil, subprocess, sys, time
+import contextlib, hashlib, json, os, re, shutil, subprocess, sys, time
 from . import lift as _lift
 from .check import run_lean, lean_exe, LIB, LEAN_DIR, STD_AXIOMS
 
@@ -67,8 +67,52 @@ def exports(data):
     return ex, gl, start
 
 
-def prove(wasm, cdir, kit_lean, out, timeout=300, verbose=False, options=''):
-    """Returns the result row of one contract."""
+class Clock:
+    """One time limit for everything that is done for one function.  Every stage gets what the stages before it left, never more; a stage
+    that starts with nothing left does not run and counts as timed out.  `seconds` are wall-clock seconds by stage: `prove` and `refute` (Lean
+    writes the proof), `check` (the separate check of either, inside the limit too), `search`, and `prepare` for all the rest (the contract
+    is compiled, the module is decoded)."""
+
+    def __init__(self, limit=300):
+        self.limit, self.t0, self.seconds, self.mb = limit, time.monotonic(), {}, 0
+
+    def left(self):
+        return self.limit - (time.monotonic() - self.t0)
+
+    @contextlib.contextmanager
+    def stage(self, name):
+        t = time.monotonic()
+        try:
+            yield
+        finally:
+            self.seconds[name] = self.seconds.get(name, 0) + time.monotonic() - t
+
+    def lean(self, args, cwd, path, most=None, env=None):
+        """`run_lean` with what is left, or `most` if that is less"""
+        t = self.left() if most is None else min(most, self.left())
+        if t <= 0:
+            return dict(rc=1, out='', wall=0.0, cpu=0.0, rss_mb=None, timed_out=True)
+        r = run_lean(args, cwd, path, t, env)
+        self.mb = max(self.mb, r.get('rss_mb') or 0)
+        return r
+
+    def prover(self):
+        """the environment of the process that writes a proof: it stops 20 seconds before the end by itself, to say what is open.
+        The kernel checks everything in `judge`; with W2L_LATER that process leaves out the check of the cases, and nothing it says counts."""
+        t = int(max(1, self.left() - 20))
+        return {'W2L_LATER': '1', 'W2L_TMAX': str(min(t, int(os.environ.get('W2L_TMAX') or t)))}
+
+    def fields(self):
+        """seconds by stage, their sum, and the peak of all Lean processes, for a row"""
+        s = {k: round(v, 1) for k, v in self.seconds.items()}
+        s['prepare'] = max(0.0, round(self.limit - self.left() - sum(s.values()), 1))
+        return {'stages': s, 'together': round(sum(s.values()), 1), 'peak_mb': self.mb or None, 'check_clock': 'inside the limit'}
+
+
+def prove(wasm, cdir, kit_lean, out, timeout=300, verbose=False, options='', clock=None):
+    """Returns the result row of one contract.  `seconds` is the proof attempt and its separate check.  With `clock` the attempt has what is
+    left on it instead of `timeout`."""
+    clock = clock or Clock(timeout)
     data = open(wasm, 'rb').read()
     c = json.load(open(os.path.join(cdir, 'contract.json')))
     i = c['id']
@@ -95,7 +139,9 @@ def prove(wasm, cdir, kit_lean, out, timeout=300, verbose=False, options=''):
     ret = 'none' if c['returns'] == 'void' else '(some %d)' % WIDTH[c['returns']]
     path = LIB + ':' + out
     for src, o in ((kit_lean, 'CC2Lean'), (os.path.join(cdir, 'Contract.lean'), 'Contract')):
-        r = run_lean(['-R', os.path.dirname(src), '-o', os.path.join(out, o + '.olean'), src], out, path, 120)
+        r = clock.lean(['-R', os.path.dirname(src), '-o', os.path.join(out, o + '.olean'), src], out, path, 120)
+        if r['timed_out']:
+            return dict(row, cause='time limit')
         if r['rc']:
             return dict(row, cause='the contract does not compile: ' + r['out'][-300:])
     try:
@@ -114,10 +160,9 @@ prove_contract P_{i} M_{i} "{os.path.abspath(wasm)}" {f} {hb} {pk} {ret} {i}{' +
 meet_contract Meet_{i} P_{i} M_{i} {f} {hb} {pk} {ret} {i} "{fn}"
 '''
     lf = os.path.join(out, 'Proof.lean')
-    os.environ['W2L_LATER'] = '1'
     open(lf, 'w').write(src)
-    # the kernel checks everything in `judge`; with W2L_LATER this process leaves out the check of the cases, and nothing it says counts
-    r = run_lean(['-M', '5500', '-j', '2', '-o', os.path.join(out, 'Proof.olean'), lf], out, path, timeout)
+    with clock.stage('prove'):
+        r = clock.lean(['-M', '5500', '-j', '2', '-o', os.path.join(out, 'Proof.olean'), lf], out, path, env=clock.prover())
     row['seconds'] = round(r['wall'], 1)
     row['cpu'] = round(r.get('cpu') or 0, 1)
     row['rss_mb'] = r.get('rss_mb')
@@ -127,7 +172,8 @@ meet_contract Meet_{i} P_{i} M_{i} {f} {hb} {pk} {ret} {i} "{fn}"
         return dict(row, cause='time limit')
     if r['rc']:
         return dict(row, cause=' '.join((errs[0] if errs else r['out'][-300:]).split())[:300])
-    v, r = judge(wasm, cdir, out, max(5, timeout - r['wall']))
+    with clock.stage('check'):
+        v, r = judge(wasm, cdir, out, clock=clock)
     open(os.path.join(out, 'check.log'), 'w').write(r['out'])
     row['seconds'] = round(row['seconds'] + r['wall'], 1)
     row['cpu'] = round(row['cpu'] + (r.get('cpu') or 0), 1)
@@ -141,13 +187,14 @@ meet_contract Meet_{i} P_{i} M_{i} {f} {hb} {pk} {ret} {i} "{fn}"
     return row
 
 
-def judge(wasm, cdir, out, timeout, refuted=False):
+def judge(wasm, cdir, out, timeout=300, refuted=False, clock=None):
     """What the compiled theorem in `out` claims, by CheckContract.lean, which loads nothing of the contract's syntax and has the
     kernel check it again.  Returns (label, premises, written ranges and axioms, or the reason of a refusal; the run).
     With `refuted` the theorem must be `<id>.refuted`, the negation, and the only label is `refuted`."""
+    clock = clock or Clock(timeout)
     sysroot = subprocess.run([lean_exe(), '--print-prefix'], cwd=LEAN_DIR, capture_output=True, text=True).stdout.strip()
-    r = run_lean(['-M', '5500', '-j', '2', '-s', '1000000', '--run', os.path.join(LEAN_DIR, 'CheckContract.lean'), os.path.join(sysroot, 'lib', 'lean'), LIB, out,
-                  os.path.abspath(wasm), os.path.join(cdir, 'contract.json')] + (['refuted'] if refuted else []), LEAN_DIR, LIB, timeout)
+    r = clock.lean(['-M', '5500', '-j', '2', '-s', '1000000', '--run', os.path.join(LEAN_DIR, 'CheckContract.lean'), os.path.join(sysroot, 'lib', 'lean'), LIB, out,
+                  os.path.abspath(wasm), os.path.join(cdir, 'contract.json')] + (['refuted'] if refuted else []), LEAN_DIR, LIB)
     lines = [l for l in r['out'].splitlines() if l.startswith('{')]
     v = json.loads(lines[-1]) if lines else {'refused': r['out'][-300:] or 'no answer'}
     if r['rc'] or v.get('label') not in (('refuted',) if refuted else ('unconditional', 'conditional')) or not set(v.get('axioms', ['?'])) <= STD_AXIOMS:
@@ -155,10 +202,12 @@ def judge(wasm, cdir, out, timeout, refuted=False):
     return v, r
 
 
-def refute(wasm, cdir, kit_lean, out, inp, timeout=300, verbose=False, options=''):
+def refute(wasm, cdir, kit_lean, out, inp, timeout=300, verbose=False, options='', clock=None):
     """A Lean proof that the function breaks its contract, from one input `(scalars, regions)`: scalars as numbers, regions as bytes.
     Writes `Proof.lean` with `refute_contract`, which runs the input in the kernel, and lets the separate check judge `<id>.refuted`.
-    Returns `lean_refuted` (the check accepted the theorem), `refute_seconds`, `refute_rss_mb`, and `refute_cause` when it did not."""
+    Returns `lean_refuted` (the check accepted the theorem), `refute_seconds`, `refute_rss_mb`, and `refute_cause` when it did not.
+    With `clock` it has what is left on it instead of `timeout`."""
+    clock = clock or Clock(timeout)
     data = open(wasm, 'rb').read()
     c = json.load(open(os.path.join(cdir, 'contract.json')))
     i = c['id']
@@ -184,7 +233,9 @@ def refute(wasm, cdir, kit_lean, out, inp, timeout=300, verbose=False, options='
     ret = 'none' if c['returns'] == 'void' else '(some %d)' % WIDTH[c['returns']]
     path = LIB + ':' + out
     for src, o in ((kit_lean, 'CC2Lean'), (os.path.join(cdir, 'Contract.lean'), 'Contract')):
-        r = run_lean(['-R', os.path.dirname(src), '-o', os.path.join(out, o + '.olean'), src], out, path, 120)
+        r = clock.lean(['-R', os.path.dirname(src), '-o', os.path.join(out, o + '.olean'), src], out, path, 120)
+        if r['timed_out']:
+            return dict(row, refute_cause='time limit')
         if r['rc']:
             return dict(row, refute_cause='the contract does not compile: ' + r['out'][-300:])
     body = re.sub(r'^import .*$', '', text, flags=re.M)
@@ -197,10 +248,9 @@ open Wasm2Lean Wasm2Lean.Contract
 -- `{i}.refuted`: the file with SHA-256 {hashlib.sha256(data).hexdigest()} breaks the contract {i} on the input below
 refute_contract R_{i} M_{i} "{os.path.abspath(wasm)}" {ex[fn][1]} {hb} {pk} {ret} {i} "{fn}" {lst(scalars)} [{', '.join(lst(x) for x in regions)}]{' +verbose' if verbose else ''}{options}
 '''
-    os.environ['W2L_LATER'] = '1'
     open(os.path.join(out, 'Proof.lean'), 'w').write(src)
-    # as in `prove`: the kernel checks everything in `judge`, and nothing that this process says counts
-    r = run_lean(['-M', '5500', '-j', '2', '-s', '1000000', '-o', os.path.join(out, 'Proof.olean'), os.path.join(out, 'Proof.lean')], out, path, timeout)
+    with clock.stage('refute'):
+        r = clock.lean(['-M', '5500', '-j', '2', '-s', '1000000', '-o', os.path.join(out, 'Proof.olean'), os.path.join(out, 'Proof.lean')], out, path, env=clock.prover())
     row['refute_seconds'] = round(r['wall'], 1)
     row['refute_rss_mb'] = r.get('rss_mb')
     open(os.path.join(out, 'lean.log'), 'w').write(r['out'])
@@ -209,7 +259,8 @@ refute_contract R_{i} M_{i} "{os.path.abspath(wasm)}" {ex[fn][1]} {hb} {pk} {ret
         return dict(row, refute_cause='time limit')
     if r['rc']:
         return dict(row, refute_cause=' '.join((errs[0] if errs else r['out'][-300:]).split())[:300])
-    v, r = judge(wasm, cdir, out, max(5, timeout - r['wall']), refuted=True)
+    with clock.stage('check'):
+        v, r = judge(wasm, cdir, out, refuted=True, clock=clock)
     open(os.path.join(out, 'check.log'), 'w').write(r['out'])
     row['refute_parts'] = {'proof': [row['refute_seconds'], row['refute_rss_mb']], 'check': [round(r['wall'], 1), r.get('rss_mb')]}
     row['refute_seconds'] = round(row['refute_seconds'] + r['wall'], 1)
@@ -254,7 +305,7 @@ def main(argv):
     ap.add_argument('contract', help='directory with contract.json and Contract.lean')
     ap.add_argument('--kit', help='CC2Lean.lean, the vocabulary of contracts (default: next to the contract, or the kit of its cohort)')
     ap.add_argument('-d', '--dir', help='where to write the Lean files')
-    ap.add_argument('--timeout', type=int, default=300)
+    ap.add_argument('--timeout', type=int, default=300, help='seconds for proof, search, refutation and the separate check together')
     ap.add_argument('--report')
     ap.add_argument('--no-search', action='store_true', help='do not look for a counterexample when the proof fails')
     ap.add_argument('-v', '--verbose', action='store_true')
@@ -268,18 +319,12 @@ def main(argv):
         ap.error('no CC2Lean.lean found; name it with --kit')
     build_prover()
     out = os.path.abspath(a.dir or 'proof-' + os.path.basename(cdir))
-    row = prove(a.wasm, cdir, os.path.abspath(kit), out, a.timeout, a.verbose)
-    if row['label'] == 'inconclusive' and not a.no_search:
-        from . import counterexample
-        r = counterexample.contradict(a.wasm, cdir, os.path.abspath(kit), os.path.join(out, 'search'), a.timeout)
-        if r and r['label'] == 'contradicted':
-            row = dict(row, **r)
-        elif r:
-            row['search'] = {k: r.get(k) for k in ('tested', 'intended', 'cause')}
+    from . import counterexample
+    row = counterexample.decide(a.wasm, cdir, os.path.abspath(kit), out, a.timeout, not a.no_search, a.verbose)
     print(json.dumps(row, indent=1))
     if a.report:
         json.dump(row, open(a.report, 'w'), indent=1)
-    if a.verbose:
+    if a.verbose and os.path.exists(os.path.join(out, 'lean.log')):      # no proof attempt, no log
         print(open(os.path.join(out, 'lean.log')).read()[:20000])
     return 0 if row['label'] == 'unconditional' else 1
 

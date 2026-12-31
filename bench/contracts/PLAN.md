@@ -25,7 +25,8 @@ itself, compares the exact type of the theorem with the file and `contract.json`
 ## Design
 1. `build.py` compiles the shims with the flags of the cohort's kit; `run.py` measures (5 min, 6 GB, no retries; one `lean` uses up
    to two cores, so `-j 1` on a shared machine); `search.py` looks for counterexamples; `agree.py` compares model and Node on the
-   frozen samples; `results.py` writes the scorecard row. Rows hold ids and kinds of failure only. What the prover said and any input that
+   frozen samples; `results.py` writes the scorecard row. The 5 minutes hold for all stages of a function together (`contract.Clock`,
+   `counterexample.decide`); `run.py` does them all, `search.py` alone is for a search without a proof attempt. Rows hold ids and kinds of failure only. What the prover said and any input that
    breaks a contract stay in the output folder: keep that outside the repository.
 2. `Contract/Term, Ops`: terms that denote numbers, simplifying constructors with proofs. `Mem`: the module's own memory plus
    regions at unknown addresses. `Exec`: symbolic executor that mirrors `execK`. `Sound*`: `sinv_ok`, its tree describes every

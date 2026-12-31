@@ -1370,6 +1370,17 @@ def relN (wide : Bool) (op a b : Expr) : L (Option (Expr × Expr)) := do
   let some (A, ha) ← boundOf? a | return none
   let some (B, hb) ← boundOf? b | return none
   unless A < M && B < M do return none
+  -- the sign of a word
+  if !wide then
+    let half := natE (2 ^ 31)
+    let sign : Option (Expr × Name) := match op.constName!, lit? b with
+      | ``IRelOp.ltS, some 0 => some (leE half a, ``rel32_neg)
+      | ``IRelOp.geS, some 0 => some (ltE a half, ``rel32_geS0)
+      | ``IRelOp.gtS, some 4294967295 => some (ltE a half, ``rel32_pos)
+      | ``IRelOp.leS, some 4294967295 => some (leE half a, ``rel32_leSm)
+      | _, _ => none
+    if let some (P, n) := sign then
+      return some (P, mkApp2 (mkConst n) a (mkApp5 (mkConst ``lt_of_ub) a (natE A) (natE M) ha (← mkDecideProof (ltE (natE A) (natE M)))))
   let some (P, n, n') := (match op.constName! with
     | ``IRelOp.eq => some (eqE a b, ``rel64_eq, ``rel32_eq)
     | ``IRelOp.ne => some (mkApp (mkConst ``Not) (eqE a b), ``rel64_ne, ``rel32_ne)
@@ -2910,6 +2921,24 @@ def core (inp : Input) (g : MVarId) (subH : Expr) (need : IO.Ref (Option (Option
       let walk ← if inp.rounds then some <$> walkOf inp say else pure none
       let cx := { cx with walk := walk }
       let cx := { cx with fin := finish inp rs cx }
+      -- by rounds the arguments have names from the start: numbers with the bound of their width
+      let rec args (g : MVarId) (k : Nat) (ps : List PK) (loc : Array Expr) : L Unit := g.withContext do
+        match ps with
+        | [] => go (← changeTo g (mkApp5 (mkConst ``W) σ C (← whnf b) { S with loc := loc }.toE Q))
+        | .reg :: r => args g (k+1) r loc
+        | .sc w _ :: r =>
+          let (wide, x) ← valOf loc[k]!
+          let some h ← om (leE x (natE (2 ^ w - 1))) | args g (k+1) r loc
+          giveName g x (2 ^ w - 1) h fun g y hy => do
+            let e := mkApp4 (mkConst ``Nm.val) y x (natE (2 ^ w - 1)) hy
+            -- the state with the name in place of the argument
+            let P ← withLocalDeclD `z NatT fun z => do mkLambdaFVars #[z] (mkApp5 (mkConst ``W) σ C (← whnf b) { S with loc := loc.set! k (avE wide z) }.toE Q)
+            let m ← mkFreshExprSyntheticOpaqueMVar (P.beta #[y])
+            g.assign (← mkExpectedTypeHint (← mkEqMP (← mkCongrArg P e) m) (← g.getType))
+            args m.mvarId! (k+1) r (loc.set! k (avE wide y))
+      if inp.rounds then
+        (args g 0 inp.pk S.loc).run cx
+      else
       (go g).run cx
       let ranges := merge (← own.get)
       say m!"clock {(← clock.get).toList}"

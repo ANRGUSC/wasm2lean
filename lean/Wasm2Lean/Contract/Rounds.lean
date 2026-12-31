@@ -26,6 +26,11 @@ theorem Kept.step {p q : Prop} (h : Kept p) (e : p = q) : Kept q := e ▸ h
 theorem case_yes {α : Sort u} {c : Prop} {d : Decidable c} (a b : α) (h : c = True) : (if c then a else b) = a := by subst h; simp
 theorem case_no {α : Sort u} {c : Prop} {d : Decidable c} (a b : α) (h : c = False) : (if c then a else b) = b := by subst h; simp
 
+theorem or_yes {a b : Bool} (h : a = true) : (a || b) = true := by rw [h]; rfl
+theorem or_no {a b : Bool} (h : a = false) : (a || b) = b := by rw [h]; rfl
+theorem and_yes {a b : Bool} (h : a = true) : (a && b) = b := by rw [h]; rfl
+theorem and_no {a b : Bool} (h : a = false) : (a && b) = false := by rw [h]; rfl
+
 namespace Rounds
 
 private def NatT : Expr := mkConst ``Nat
@@ -206,6 +211,10 @@ def roundFacts : MetaM (Array Expr) := do
       out := out.push (carry.getD (mkApp6 (mkConst ``ite_cases) p d n.x a b e))
     | (f, #[_, _, _, _, a, b]) =>
       out := out.push e
+      -- a product of two unknowns, in either order
+      for t in [n.v, a, b] do
+        if let (``HMul.hMul, #[_, _, _, _, c, d]) := t.getAppFnArgs then
+          if (lit? c).isNone && (lit? d).isNone then out := out.push (mkApp2 (mkConst ``Nat.mul_comm) c d)
       if f == ``HXor.hXor then out := out.push (mkApp2 (mkConst ``Nat.xor_comm) a b)
       if f == ``HAnd.hAnd then out := out.push (mkApp2 (mkConst ``Nat.and_comm) a b)
       if f == ``HOr.hOr then out := out.push (mkApp2 (mkConst ``Nat.or_comm) a b)
@@ -388,7 +397,30 @@ def evaluate (cx : Walk) (e : Expr) : MetaM Simp.Result := do
     let r ← decide? ns c
     asked.modify (·.insert c r)
     return r
+  let walks (x : Expr) : Bool := (x.find? fun u => u.isConst && cx.defs.contains u.constName!).isSome
   let pre (e : Expr) : SimpM Simp.Step := do
+    -- `a || b`, `a && b` where `b` walks on: only if `a` leaves it open
+    if (e.isAppOfArity ``or 2 || e.isAppOfArity ``and 2) && !e.hasLooseBVars && walks e.appArg! then
+      let a := e.appFn!.appArg!
+      let b := e.appArg!
+      let r ← Simp.simp a
+      let bool (v : Bool) := mkConst (if v then ``Bool.true else ``Bool.false)
+      let ans? : Option (Bool × Expr) ← if r.expr.isConstOf ``Bool.true then pure (some (true, ← r.getProof)) else if r.expr.isConstOf ``Bool.false then pure (some (false, ← r.getProof)) else
+        match r.expr.getAppFnArgs with
+        | (``Decidable.decide, #[p, i]) => (← decided p).mapM fun (v, h) => do
+            -- `h : p = True` or `p = False`
+            let h ← if v then mkAppOptM ``decide_eq_true #[p, i, ← mkOfEqTrue h] else mkAppOptM ``decide_eq_false #[p, i, ← mkOfEqFalse h]
+            return (v, ← mkEqTrans (← r.getProof) h)
+        | _ => pure none
+      let or := e.isAppOfArity ``or 2
+      match ans? with
+      | some (v, h) =>
+        let pf := mkApp3 (mkConst (match or, v with | true, true => ``or_yes | true, false => ``or_no | false, true => ``and_yes | false, false => ``and_no)) a b h
+        if v == or then return .done { expr := bool v, proof? := some pf }
+        return .visit { expr := b, proof? := some pf }
+      | none =>
+        stuck.modify (·.insert e)
+        return .done { expr := e }
     if e.isAppOfArity ``ite 5 && !e.hasLooseBVars then
       let #[α, c, d, a, b] := e.getAppArgs | return .continue
       do
@@ -401,7 +433,7 @@ def evaluate (cx : Walk) (e : Expr) : MetaM Simp.Result := do
         | some (false, h) => return .visit { expr := b, proof? := some (mkAppN (mkConst ``case_no us) #[α, c, d, a, b, h]) }
         | none =>
           -- a value with a condition, such as a character by its number, is looked at whole; not so one that walks on
-          unless simple α && ([a, b].all fun x => (x.find? fun u => u.isConst && cx.defs.contains u.constName!).isNone) do
+          unless simple α && !walks a && !walks b do
             stuck.modify (·.insert e)
             return .done { expr := e }
     base.pre e

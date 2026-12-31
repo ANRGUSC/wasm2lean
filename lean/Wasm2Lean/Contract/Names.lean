@@ -246,6 +246,16 @@ theorem rel32_geU (ha : a < 4294967296) (hb : b < 4294967296) : relP32 .geU a b 
   simp only [relP32, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb]
 end
 
+/-! the sign of a word -/
+theorem rel32_neg {a : Nat} (ha : a < 4294967296) : relP32 .ltS a 0 ↔ 2147483648 ≤ a := by
+  simp only [relP32, Nat.mod_eq_of_lt ha]; split <;> simp <;> omega
+theorem rel32_pos {a : Nat} (ha : a < 4294967296) : relP32 .gtS a 4294967295 ↔ a < 2147483648 := by
+  simp only [relP32, Nat.mod_eq_of_lt ha]; split <;> simp <;> omega
+theorem rel32_geS0 {a : Nat} (ha : a < 4294967296) : relP32 .geS a 0 ↔ a < 2147483648 := by
+  simp only [relP32, Nat.mod_eq_of_lt ha]; split <;> simp <;> omega
+theorem rel32_leSm {a : Nat} (ha : a < 4294967296) : relP32 .leS a 4294967295 ↔ 2147483648 ≤ a := by
+  simp only [relP32, Nat.mod_eq_of_lt ha]; split <;> simp <;> omega
+
 variable {σ : Type} {C : Cx σ} {Q : Rs → Prop} {stk loc glo : List AV} {f : Nat → Nat}
 
 theorem isZero64 (q : Nat) : I64.isZero (.ofNat 64 q) = decide (q % 18446744073709551616 = 0) := by

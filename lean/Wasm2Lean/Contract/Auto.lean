@@ -3508,6 +3508,23 @@ def defsOf (ns : Name) : MetaM (Array Name) := do
   let r := env.constants.map₁.fold step #[]
   return env.constants.map₂.foldl step r
 
+/-- does the precondition of the contract use a recursive definition of its own?  Only such a one can bound the rounds of a loop that ends on its data. -/
+def recursivePre (unf : Array Name) : MetaM Bool := do
+  let some c := unf.find? fun n => n.getString! == "contract" | return false
+  let some v := (← getConstInfo c).value? | return false
+  let #[pre, _] := v.getAppArgs | return false
+  let mut todo := pre.getUsedConstants
+  let mut seen : NameSet := {}
+  while !todo.isEmpty do
+    let n := todo.back!
+    todo := todo.pop
+    if seen.contains n || !unf.contains n then continue
+    seen := seen.insert n
+    if ← isRecursiveDefinition n then return true
+    -- the equations, not the compiled value, name the definitions that it uses
+    if let some v := (← getConstInfo n).value? then todo := todo ++ v.getUsedConstants
+  return false
+
 /-- `prove_contract T M f hb [params] ret C`: the function with index `f` of the lifted module `M`
     fulfils the contract `C.contract`; `hb` is the end of the module's own memory. -/
 syntax (name := proveContract) "prove_contract " ident ident str num num term:max term:max ident (" +verbose")? (" +select")? : command
@@ -3635,6 +3652,7 @@ unsafe def runJob (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat))) 
         J.need.set (some i)
         throw e
       return false
+  let walks ← recursivePre unf
   let mode ← IO.getEnv "W2L_LOOPS"       -- for debugging: `only` or `never`, or `rounds`
   -- the cases first
   let both (g : MVarId) : MetaM Unit := do
@@ -3653,7 +3671,7 @@ unsafe def runJob (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat))) 
       J.own.set own'
       return false
     let tried ← IO.mkRef false
-    let J := if mode == some "never" then J else { J with whole := whole, tried := some tried, rounds := rounds, start := t0 }
+    let J := if mode == some "never" then J else { J with whole := whole, tried := some tried, rounds := if walks then rounds else fun _ => return false, start := t0 }
     try solve J g 12 []
     catch e =>
       if let some s := (← found.get) then s.restore; return

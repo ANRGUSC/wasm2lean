@@ -1,5 +1,5 @@
 # the time limit of the trial cases, old and new rule: which answer does the log give?
-for n in tr_excluded tr_masked; do for ms in 20 40 60 80 100 130 160 200 300 10000; do for old in no yes; do
+for n in tr_excluded tr_masked; do for ms in 22 24 26 28 30 32 34 36 38; do for old in no yes; do
   export W2L_TRIAL_MS=$ms; if [ $old = yes ]; then export W2L_OLD_TRIAL=1; else unset W2L_OLD_TRIAL; fi
   python3 - $n $ms $old <<'P'
 import os, sys, re

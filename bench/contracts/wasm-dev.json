@@ -3,7 +3,7 @@
  "scorecard_adopted": "2026-12-31",
  "scorecard_note": "version 1.1 added the class start-data after development results had been seen",
  "classes": {
-  "unconditional": 25,
+  "unconditional": 26,
   "start-data": 7,
   "refuted in Lean": 5,
   "not counted: conditional": 0
@@ -11,7 +11,7 @@
  "tool": "Wasm2Lean",
  "profile": "Wasm core 1.0",
  "side": "development",
- "commit": "00515180f7f8bc9f2c9bd87f4fc8751195833536",
+ "commit": "0e1578f01f1fadaa5daba3bcafffc46c424bf03f",
  "limit_seconds": 300,
  "limit_holds_for": "proof, search, refutation and the separate check together",
  "command": "CC2LEAN_COUNTEREXAMPLES=FILE python3 bench/contracts/run.py",
@@ -22,14 +22,14 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 136.0,
+   "seconds": 167.8,
    "stages": {
-    "prove": 127.2,
-    "check": 8.8,
-    "prepare": 0.4
+    "prove": 158.1,
+    "check": 9.7,
+    "prepare": 0.5
    },
-   "together": 136.4,
-   "peak_mb": 3019.54296875,
+   "together": 168.3,
+   "peak_mb": 3020.8671875,
    "premises": [
     "global 0 (the stack pointer) has its start value 66640; every function of the module puts it back before it returns, but a call that traps may not"
    ],
@@ -54,14 +54,14 @@
    "admitted": 0,
    "label": "start-data",
    "cause": "",
-   "seconds": 91.8,
+   "seconds": 64.8,
    "stages": {
-    "prove": 79.7,
-    "check": 12.1,
-    "prepare": 0.5
+    "prove": 54.6,
+    "check": 10.2,
+    "prepare": 0.3
    },
-   "together": 92.3,
-   "peak_mb": 3197.48828125,
+   "together": 65.1,
+   "peak_mb": 3209.6484375,
    "premises": [
     "global 0 (the stack pointer) has its start value 66912; every function of the module puts it back before it returns, but a call that traps may not",
     "the data segments are in memory as in the file, which an earlier call or the host can change"
@@ -95,31 +95,42 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 2.1,
+   "seconds": 2.3,
    "stages": {
-    "prove": 0.9,
+    "prove": 1.0,
     "check": 1.3,
     "prepare": 0.3
    },
-   "together": 2.5,
-   "peak_mb": 1911.38671875,
+   "together": 2.6,
+   "peak_mb": 1920.87109375,
    "premises": [],
    "written": []
   },
   "D04": {
    "import": true,
    "agree": 200,
-   "admitted": 0,
-   "label": "inconclusive",
-   "cause": "time limit",
-   "seconds": 282.1,
+   "admitted": 200,
+   "label": "unconditional",
+   "cause": "",
+   "seconds": 16.8,
    "stages": {
-    "prove": 282.1,
-    "search": 14.2,
-    "prepare": 0.3
+    "prove": 13.6,
+    "check": 3.2,
+    "prepare": 0.4
    },
-   "together": 296.6,
-   "peak_mb": 3410.25
+   "together": 17.2,
+   "peak_mb": 2261.390625,
+   "premises": [],
+   "written": [
+    [
+     1024,
+     1039
+    ],
+    [
+     1040,
+     1154
+    ]
+   ]
   },
   "D05": {
    "import": true,
@@ -127,14 +138,14 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 3.3,
+   "seconds": 2.8,
    "stages": {
-    "prove": 1.7,
-    "check": 1.6,
+    "prove": 1.4,
+    "check": 1.4,
     "prepare": 0.5
    },
-   "together": 3.8,
-   "peak_mb": 1941.59375,
+   "together": 3.3,
+   "peak_mb": 1958.98046875,
    "premises": [],
    "written": []
   },
@@ -144,14 +155,14 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 113.5,
+   "seconds": 60.0,
    "stages": {
-    "prove": 90.5,
-    "check": 23.0,
-    "prepare": 0.4
+    "prove": 46.0,
+    "check": 14.1,
+    "prepare": 0.2
    },
-   "together": 113.9,
-   "peak_mb": 3473.55859375,
+   "together": 60.3,
+   "peak_mb": 3476.84765625,
    "premises": [],
    "written": []
   },
@@ -161,14 +172,14 @@
    "admitted": 0,
    "label": "inconclusive",
    "cause": "too many splits",
-   "seconds": 6.3,
+   "seconds": 11.2,
    "stages": {
-    "prove": 6.3,
-    "search": 290.0,
-    "prepare": 0.5
+    "prove": 11.2,
+    "search": 211.6,
+    "prepare": 0.3
    },
-   "together": 296.8,
-   "peak_mb": 1985.92578125
+   "together": 223.1,
+   "peak_mb": 2397.84375
   },
   "D08": {
    "import": true,
@@ -176,14 +187,14 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 11.3,
+   "seconds": 10.3,
    "stages": {
-    "prove": 9.1,
+    "prove": 8.2,
     "check": 2.2,
     "prepare": 0.3
    },
-   "together": 11.6,
-   "peak_mb": 2180.49609375,
+   "together": 10.7,
+   "peak_mb": 2190.96875,
    "premises": [
     "global 0 (the stack pointer) has its start value 67104; every function of the module puts it back before it returns, but a call that traps may not"
    ],
@@ -208,14 +219,14 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 3.6,
+   "seconds": 3.5,
    "stages": {
     "prove": 1.7,
-    "check": 2.0,
-    "prepare": 0.4
+    "check": 1.9,
+    "prepare": 0.3
    },
-   "together": 4.1,
-   "peak_mb": 1947.390625,
+   "together": 3.9,
+   "peak_mb": 1960.98828125,
    "premises": [],
    "written": []
   },
@@ -225,14 +236,14 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 31.1,
+   "seconds": 35.4,
    "stages": {
-    "prove": 15.9,
-    "check": 15.2,
-    "prepare": 0.3
+    "prove": 18.2,
+    "check": 17.2,
+    "prepare": 0.4
    },
-   "together": 31.4,
-   "peak_mb": 2122.0078125,
+   "together": 35.8,
+   "peak_mb": 2139.5703125,
    "premises": [],
    "written": [
     [
@@ -247,14 +258,14 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 2.1,
+   "seconds": 2.2,
    "stages": {
-    "prove": 0.9,
+    "prove": 1.0,
     "check": 1.2,
     "prepare": 0.3
    },
-   "together": 2.4,
-   "peak_mb": 1930.90234375,
+   "together": 2.5,
+   "peak_mb": 1942.48046875,
    "premises": [
     "global 0 (the stack pointer) has its start value 66560; every function of the module puts it back before it returns, but a call that traps may not"
    ],
@@ -275,17 +286,17 @@
    "admitted": 0,
    "label": "contradicted",
    "cause": "the original code breaks its documentation on an intended input; Lean proves the negation of the contract",
-   "seconds": 15.2,
+   "seconds": 10.4,
    "stages": {
-    "refute": 6.0,
-    "check": 8.3,
-    "prepare": 0.9
+    "refute": 3.8,
+    "check": 5.9,
+    "prepare": 0.7
    },
-   "together": 15.2,
-   "peak_mb": 2622.51171875,
+   "together": 10.4,
+   "peak_mb": 2661.15625,
    "lean_refuted": true,
-   "refute_seconds": 14.3,
-   "refute_mb": 2622.51171875,
+   "refute_seconds": 9.7,
+   "refute_mb": 2661.15625,
    "input": "given"
   },
   "D13": {
@@ -294,17 +305,17 @@
    "admitted": 0,
    "label": "contradicted",
    "cause": "the original code breaks its documentation on an intended input; Lean proves the negation of the contract",
-   "seconds": 8.7,
+   "seconds": 6.5,
    "stages": {
-    "refute": 3.9,
-    "check": 4.0,
-    "prepare": 0.8
+    "refute": 2.7,
+    "check": 3.2,
+    "prepare": 0.6
    },
-   "together": 8.7,
-   "peak_mb": 1980.01171875,
+   "together": 6.5,
+   "peak_mb": 2017.11328125,
    "lean_refuted": true,
-   "refute_seconds": 7.9,
-   "refute_mb": 1980.01171875,
+   "refute_seconds": 5.8,
+   "refute_mb": 2017.11328125,
    "input": "given"
   },
   "D14": {
@@ -313,17 +324,17 @@
    "admitted": 0,
    "label": "contradicted",
    "cause": "the original code breaks its documentation on an intended input; Lean proves the negation of the contract",
-   "seconds": 12.7,
+   "seconds": 9.5,
    "stages": {
-    "refute": 4.5,
-    "check": 7.4,
-    "prepare": 0.8
+    "refute": 3.3,
+    "check": 5.6,
+    "prepare": 0.6
    },
-   "together": 12.7,
-   "peak_mb": 2486.71875,
+   "together": 9.5,
+   "peak_mb": 2513.4765625,
    "lean_refuted": true,
-   "refute_seconds": 11.9,
-   "refute_mb": 2486.71875,
+   "refute_seconds": 8.9,
+   "refute_mb": 2513.4765625,
    "input": "given"
   },
   "D15": {
@@ -332,17 +343,17 @@
    "admitted": 0,
    "label": "contradicted",
    "cause": "the original code breaks its documentation on an intended input; Lean proves the negation of the contract",
-   "seconds": 9.7,
+   "seconds": 8.0,
    "stages": {
-    "refute": 3.1,
-    "check": 6.0,
-    "prepare": 0.6
+    "refute": 2.5,
+    "check": 5.0,
+    "prepare": 0.5
    },
-   "together": 9.7,
-   "peak_mb": 2285.57421875,
+   "together": 8.0,
+   "peak_mb": 2347.96484375,
    "lean_refuted": true,
-   "refute_seconds": 9.0,
-   "refute_mb": 2285.57421875,
+   "refute_seconds": 7.5,
+   "refute_mb": 2347.96484375,
    "input": "given"
   },
   "D16": {
@@ -351,14 +362,14 @@
    "admitted": 0,
    "label": "inconclusive",
    "cause": "a case stays open",
-   "seconds": 27.0,
+   "seconds": 24.5,
    "stages": {
-    "prove": 27.0,
-    "search": 270.4,
-    "prepare": 0.4
+    "prove": 24.5,
+    "search": 275.4,
+    "prepare": 0.3
    },
-   "together": 297.8,
-   "peak_mb": 2794.484375
+   "together": 300.2,
+   "peak_mb": 2807.59765625
   },
   "D17": {
    "import": true,
@@ -366,14 +377,14 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 85.6,
+   "seconds": 74.9,
    "stages": {
-    "prove": 82.6,
-    "check": 3.0,
+    "prove": 72.5,
+    "check": 2.4,
     "prepare": 0.4
    },
-   "together": 86.0,
-   "peak_mb": 3330.8046875,
+   "together": 75.3,
+   "peak_mb": 3352.09765625,
    "premises": [],
    "written": []
   },
@@ -383,14 +394,14 @@
    "admitted": 0,
    "label": "inconclusive",
    "cause": "too many splits",
-   "seconds": 11.5,
+   "seconds": 16.7,
    "stages": {
-    "prove": 11.5,
-    "search": 158.2,
-    "prepare": 0.4
+    "prove": 16.7,
+    "search": 143.9,
+    "prepare": 0.3
    },
-   "together": 170.1,
-   "peak_mb": 2359.71484375
+   "together": 160.9,
+   "peak_mb": 2378.5859375
   },
   "D19": {
    "import": true,
@@ -398,13 +409,13 @@
    "admitted": 0,
    "label": "inconclusive",
    "cause": "time limit",
-   "seconds": 299.7,
+   "seconds": 299.8,
    "stages": {
-    "prove": 299.7,
-    "prepare": 0.4
+    "prove": 299.8,
+    "prepare": 0.3
    },
    "together": 300.1,
-   "peak_mb": 2445.984375
+   "peak_mb": 2485.078125
   },
   "D20": {
    "import": true,
@@ -412,14 +423,14 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 2.5,
+   "seconds": 2.4,
    "stages": {
     "prove": 1.2,
     "check": 1.3,
-    "prepare": 0.4
+    "prepare": 0.3
    },
-   "together": 2.9,
-   "peak_mb": 1933.68359375,
+   "together": 2.8,
+   "peak_mb": 1944.90234375,
    "premises": [
     "global 0 (the stack pointer) has its start value 66560; every function of the module puts it back before it returns, but a call that traps may not"
    ],
@@ -444,14 +455,14 @@
    "admitted": 0,
    "label": "inconclusive",
    "cause": "too many splits",
-   "seconds": 4.7,
+   "seconds": 7.8,
    "stages": {
-    "prove": 4.7,
-    "search": 147.2,
-    "prepare": 0.3
+    "prove": 7.8,
+    "search": 205.3,
+    "prepare": 0.5
    },
-   "together": 152.2,
-   "peak_mb": 2053.1015625
+   "together": 213.6,
+   "peak_mb": 2030.80078125
   },
   "D22": {
    "import": true,
@@ -461,12 +472,12 @@
    "cause": "time limit",
    "seconds": 299.7,
    "stages": {
-    "prove": 230.2,
-    "check": 69.5,
-    "prepare": 0.5
+    "prove": 187.6,
+    "check": 112.1,
+    "prepare": 0.4
    },
-   "together": 300.2,
-   "peak_mb": 2928.83203125
+   "together": 300.1,
+   "peak_mb": 2937.15234375
   },
   "D23": {
    "import": true,
@@ -474,14 +485,14 @@
    "admitted": 0,
    "label": "start-data",
    "cause": "",
-   "seconds": 8.6,
+   "seconds": 6.7,
    "stages": {
-    "prove": 3.9,
-    "check": 4.7,
-    "prepare": 0.4
+    "prove": 2.9,
+    "check": 3.8,
+    "prepare": 0.3
    },
-   "together": 9.0,
-   "peak_mb": 1974.90625,
+   "together": 7.0,
+   "peak_mb": 1982.22265625,
    "premises": [
     "the data segments are in memory as in the file, which an earlier call or the host can change"
    ],
@@ -496,10 +507,10 @@
    "seconds": 299.3,
    "stages": {
     "prove": 299.3,
-    "prepare": 0.7
+    "prepare": 0.8
    },
-   "together": 300.0,
-   "peak_mb": 2811.65234375
+   "together": 300.1,
+   "peak_mb": 2768.74609375
   },
   "D25": {
    "import": true,
@@ -507,14 +518,14 @@
    "admitted": 0,
    "label": "inconclusive",
    "cause": "time limit",
-   "seconds": 282.5,
+   "seconds": 286.5,
    "stages": {
-    "prove": 282.6,
-    "search": 14.1,
+    "prove": 286.5,
+    "search": 13.2,
     "prepare": 0.5
    },
-   "together": 297.2,
-   "peak_mb": 2267.86328125
+   "together": 300.2,
+   "peak_mb": 2315.21875
   },
   "D26": {
    "import": true,
@@ -522,14 +533,14 @@
    "admitted": 0,
    "label": "start-data",
    "cause": "",
-   "seconds": 13.3,
+   "seconds": 10.2,
    "stages": {
-    "prove": 8.0,
-    "check": 5.3,
-    "prepare": 0.5
+    "prove": 5.5,
+    "check": 4.7,
+    "prepare": 0.3
    },
-   "together": 13.8,
-   "peak_mb": 2389.671875,
+   "together": 10.5,
+   "peak_mb": 2393.1171875,
    "premises": [
     "global 0 (the stack pointer) has its start value 67136; every function of the module puts it back before it returns, but a call that traps may not",
     "the data segments are in memory as in the file, which an earlier call or the host can change"
@@ -551,14 +562,14 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 3.6,
+   "seconds": 3.4,
    "stages": {
-    "prove": 2.1,
-    "check": 1.6,
-    "prepare": 0.4
+    "prove": 2.0,
+    "check": 1.5,
+    "prepare": 0.3
    },
-   "together": 4.1,
-   "peak_mb": 1926.265625,
+   "together": 3.8,
+   "peak_mb": 1933.953125,
    "premises": [],
    "written": [
     [
@@ -581,14 +592,14 @@
    "admitted": 0,
    "label": "inconclusive",
    "cause": "too many splits",
-   "seconds": 19.9,
+   "seconds": 35.1,
    "stages": {
-    "prove": 19.9,
-    "search": 279.5,
-    "prepare": 0.6
+    "prove": 35.1,
+    "search": 263.2,
+    "prepare": 0.7
    },
-   "together": 300.0,
-   "peak_mb": 2260.18359375
+   "together": 299.0,
+   "peak_mb": 2324.4375
   },
   "D29": {
    "import": true,
@@ -596,14 +607,14 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 3.6,
+   "seconds": 3.1,
    "stages": {
-    "prove": 1.7,
-    "check": 2.0,
-    "prepare": 0.4
+    "prove": 1.5,
+    "check": 1.7,
+    "prepare": 0.3
    },
-   "together": 4.1,
-   "peak_mb": 1942.203125,
+   "together": 3.5,
+   "peak_mb": 1950.35546875,
    "premises": [
     "global 0 (the stack pointer) has its start value 66576; every function of the module puts it back before it returns, but a call that traps may not"
    ],
@@ -628,14 +639,14 @@
    "admitted": 0,
    "label": "start-data",
    "cause": "",
-   "seconds": 29.7,
+   "seconds": 23.0,
    "stages": {
-    "prove": 8.0,
-    "check": 21.8,
+    "prove": 5.7,
+    "check": 17.3,
     "prepare": 0.3
    },
-   "together": 30.1,
-   "peak_mb": 5599.51953125,
+   "together": 23.3,
+   "peak_mb": 5609.9765625,
    "premises": [
     "the data segments are in memory as in the file, which an earlier call or the host can change"
    ],
@@ -647,14 +658,14 @@
    "admitted": 0,
    "label": "inconclusive",
    "cause": "time limit",
-   "seconds": 280.5,
+   "seconds": 285.1,
    "stages": {
-    "prove": 280.5,
-    "search": 16.6,
+    "prove": 285.1,
+    "search": 8.8,
     "prepare": 1.3
    },
-   "together": 298.4,
-   "peak_mb": 2324.5
+   "together": 295.2,
+   "peak_mb": 2341.13671875
   },
   "D32": {
    "import": true,
@@ -662,14 +673,14 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 116.8,
+   "seconds": 99.4,
    "stages": {
-    "prove": 114.7,
-    "check": 2.1,
-    "prepare": 0.5
+    "prove": 97.9,
+    "check": 1.6,
+    "prepare": 0.3
    },
-   "together": 117.3,
-   "peak_mb": 2940.94140625,
+   "together": 99.8,
+   "peak_mb": 2949.578125,
    "premises": [
     "global 0 (the stack pointer) has its start value 66640; every function of the module puts it back before it returns, but a call that traps may not"
    ],
@@ -704,7 +715,7 @@
     "prepare": 0.4
    },
    "together": 300.1,
-   "peak_mb": 3406.859375
+   "peak_mb": 3441.44140625
   },
   "D34": {
    "import": true,
@@ -712,14 +723,14 @@
    "admitted": 0,
    "label": "start-data",
    "cause": "",
-   "seconds": 114.0,
+   "seconds": 157.6,
    "stages": {
-    "prove": 50.1,
-    "check": 63.9,
+    "prove": 69.0,
+    "check": 88.7,
     "prepare": 0.3
    },
-   "together": 114.3,
-   "peak_mb": 3070.4921875,
+   "together": 158.0,
+   "peak_mb": 3077.203125,
    "premises": [
     "the data segments are in memory as in the file, which an earlier call or the host can change"
    ],
@@ -744,19 +755,19 @@
    "admitted": 0,
    "label": "contradicted",
    "cause": "the original code breaks its documentation on an intended input; Lean proves the negation of the contract",
-   "seconds": 9.5,
+   "seconds": 10.9,
    "stages": {
-    "prove": 1.2,
+    "prove": 3.6,
     "search": 4.8,
-    "refute": 0.8,
-    "check": 1.8,
-    "prepare": 0.9
+    "refute": 0.6,
+    "check": 1.4,
+    "prepare": 0.5
    },
-   "together": 9.5,
-   "peak_mb": 1919.6875,
+   "together": 10.9,
+   "peak_mb": 2089.203125,
    "lean_refuted": true,
-   "refute_seconds": 2.5,
-   "refute_mb": 1791.19140625,
+   "refute_seconds": 1.9,
+   "refute_mb": 1795.296875,
    "input": "search"
   },
   "D36": {
@@ -765,14 +776,14 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 41.7,
+   "seconds": 31.3,
    "stages": {
-    "prove": 35.8,
-    "check": 5.9,
-    "prepare": 0.5
+    "prove": 26.9,
+    "check": 4.4,
+    "prepare": 0.4
    },
-   "together": 42.2,
-   "peak_mb": 2769.91796875,
+   "together": 31.7,
+   "peak_mb": 2779.3515625,
    "premises": [
     "global 0 (the stack pointer) has its start value 66688; every function of the module puts it back before it returns, but a call that traps may not"
    ],
@@ -784,14 +795,14 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 2.4,
+   "seconds": 2.2,
    "stages": {
-    "prove": 1.1,
-    "check": 1.4,
+    "prove": 1.0,
+    "check": 1.3,
     "prepare": 0.3
    },
-   "together": 2.8,
-   "peak_mb": 1915.1796875,
+   "together": 2.6,
+   "peak_mb": 1926.44921875,
    "premises": [],
    "written": []
   },
@@ -801,14 +812,14 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 10.1,
+   "seconds": 10.3,
    "stages": {
-    "prove": 8.7,
+    "prove": 8.9,
     "check": 1.4,
     "prepare": 0.3
    },
-   "together": 10.4,
-   "peak_mb": 1952.78125,
+   "together": 10.6,
+   "peak_mb": 1959.3984375,
    "premises": [],
    "written": []
   },
@@ -818,14 +829,14 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 4.1,
+   "seconds": 4.0,
    "stages": {
-    "prove": 2.1,
-    "check": 2.1,
-    "prepare": 0.4
+    "prove": 2.2,
+    "check": 1.8,
+    "prepare": 0.3
    },
-   "together": 4.6,
-   "peak_mb": 2003.56640625,
+   "together": 4.3,
+   "peak_mb": 1998.0625,
    "premises": [],
    "written": []
   },
@@ -835,14 +846,14 @@
    "admitted": 0,
    "label": "start-data",
    "cause": "",
-   "seconds": 13.2,
+   "seconds": 12.6,
    "stages": {
-    "prove": 3.3,
-    "check": 10.0,
-    "prepare": 0.3
+    "prove": 3.2,
+    "check": 9.4,
+    "prepare": 0.4
    },
-   "together": 13.6,
-   "peak_mb": 3585.8671875,
+   "together": 13.0,
+   "peak_mb": 3592.6171875,
    "premises": [
     "the data segments are in memory as in the file, which an earlier call or the host can change"
    ],
@@ -854,14 +865,14 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 6.9,
+   "seconds": 7.9,
    "stages": {
-    "prove": 3.2,
-    "check": 3.7,
+    "prove": 3.8,
+    "check": 4.1,
     "prepare": 0.4
    },
-   "together": 7.3,
-   "peak_mb": 2001.68359375,
+   "together": 8.3,
+   "peak_mb": 2042.2734375,
    "premises": [
     "global 0 (the stack pointer) has its start value 66944; every function of the module puts it back before it returns, but a call that traps may not"
    ],
@@ -878,14 +889,14 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 30.6,
+   "seconds": 15.7,
    "stages": {
-    "prove": 21.5,
-    "check": 9.2,
-    "prepare": 0.4
+    "prove": 10.5,
+    "check": 5.3,
+    "prepare": 0.3
    },
-   "together": 31.1,
-   "peak_mb": 2487.4453125,
+   "together": 16.1,
+   "peak_mb": 2496.46484375,
    "premises": [
     "global 0 (the stack pointer) has its start value 66944; every function of the module puts it back before it returns, but a call that traps may not"
    ],
@@ -902,14 +913,14 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 4.1,
+   "seconds": 3.0,
    "stages": {
-    "prove": 2.2,
-    "check": 1.9,
-    "prepare": 0.4
+    "prove": 1.6,
+    "check": 1.5,
+    "prepare": 0.2
    },
-   "together": 4.5,
-   "peak_mb": 1991.28515625,
+   "together": 3.3,
+   "peak_mb": 1978.8828125,
    "premises": [],
    "written": []
   },
@@ -919,14 +930,14 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 1.8,
+   "seconds": 2.1,
    "stages": {
-    "prove": 0.8,
-    "check": 1.1,
-    "prepare": 0.2
+    "prove": 0.9,
+    "check": 1.2,
+    "prepare": 0.4
    },
-   "together": 2.1,
-   "peak_mb": 1911.44921875,
+   "together": 2.5,
+   "peak_mb": 1922.75390625,
    "premises": [],
    "written": []
   },
@@ -942,7 +953,7 @@
     "prepare": 0.5
    },
    "together": 300.1,
-   "peak_mb": 1915.96875
+   "peak_mb": 1926.11328125
   },
   "D46": {
    "import": true,
@@ -950,14 +961,14 @@
    "admitted": 0,
    "label": "start-data",
    "cause": "",
-   "seconds": 6.9,
+   "seconds": 6.1,
    "stages": {
-    "prove": 3.3,
-    "check": 3.6,
-    "prepare": 0.5
+    "prove": 2.9,
+    "check": 3.3,
+    "prepare": 0.3
    },
-   "together": 7.4,
-   "peak_mb": 2114.41796875,
+   "together": 6.5,
+   "peak_mb": 2121.171875,
    "premises": [
     "the data segments are in memory as in the file, which an earlier call or the host can change"
    ],
@@ -969,14 +980,14 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 9.7,
+   "seconds": 7.3,
    "stages": {
-    "prove": 6.6,
-    "check": 3.2,
+    "prove": 4.9,
+    "check": 2.4,
     "prepare": 0.3
    },
-   "together": 10.1,
-   "peak_mb": 2131.1796875,
+   "together": 7.6,
+   "peak_mb": 2144.7265625,
    "premises": [
     "global 0 (the stack pointer) has its start value 66560; every function of the module puts it back before it returns, but a call that traps may not"
    ],
@@ -993,14 +1004,14 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 6.2,
+   "seconds": 6.8,
    "stages": {
-    "prove": 3.8,
-    "check": 2.4,
-    "prepare": 0.4
+    "prove": 4.3,
+    "check": 2.5,
+    "prepare": 0.3
    },
-   "together": 6.6,
-   "peak_mb": 2057.1875,
+   "together": 7.1,
+   "peak_mb": 2064.8203125,
    "premises": [
     "global 0 (the stack pointer) has its start value 66752; every function of the module puts it back before it returns, but a call that traps may not"
    ],
@@ -1017,14 +1028,14 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 4.6,
+   "seconds": 3.8,
    "stages": {
-    "prove": 2.5,
-    "check": 2.2,
+    "prove": 2.1,
+    "check": 1.8,
     "prepare": 0.3
    },
-   "together": 5.0,
-   "peak_mb": 1969.27734375,
+   "together": 4.2,
+   "peak_mb": 1980.09765625,
    "premises": [
     "global 0 (the stack pointer) has its start value 66704; every function of the module puts it back before it returns, but a call that traps may not"
    ],
@@ -1041,14 +1052,14 @@
    "admitted": 200,
    "label": "unconditional",
    "cause": "",
-   "seconds": 3.7,
+   "seconds": 3.4,
    "stages": {
-    "prove": 2.3,
-    "check": 1.5,
+    "prove": 2.1,
+    "check": 1.3,
     "prepare": 0.3
    },
-   "together": 4.1,
-   "peak_mb": 1945.9609375,
+   "together": 3.7,
+   "peak_mb": 1955.0078125,
    "premises": [],
    "written": []
   }

@@ -1566,9 +1566,7 @@ partial def byteGoal (g : MVarId) (mem x rhs : Expr) : L Unit := g.withContext d
               return ← mkEqTrans h9 (← mkExpectedTypeHint (← mkCongrArg f hi) (← mkEq e r))
           | _, _ => pure ()
         let m ← mkFreshExprSyntheticOpaqueMVar (← mkEq l r)
-        if ← byTac m.mvarId! (← `(tactic| first | rfl | bv_omega | (simp; done) | (simp_all; done) | (simp_all; bv_omega)
-          | (apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_and, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, msk1, msk2, msk3, msk4, msk5, msk6, msk7]; done)
-          | (apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_and, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, msk1, msk2, msk3, msk4, msk5, msk6, msk7]; omega))) then return ← instantiateMVars m
+        if ← byTac m.mvarId! (← `(tactic| first | rfl | bv_omega | (simp; done) | (simp_all; done) | (simp_all; bv_omega) | (apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_and, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, msk1, msk2, msk3, msk4, msk5, msk6, msk7]; done) | (apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_and, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, msk1, msk2, msk3, msk4, msk5, msk6, msk7]; omega))) then return ← instantiateMVars m
         throwError "a byte of the result: {l} = {r}")
       g.assign (← mkEqTrans h1 (← mkEqTrans h2 (← mkEqSymm pf)))
 

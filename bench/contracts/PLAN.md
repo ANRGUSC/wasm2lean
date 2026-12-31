@@ -95,7 +95,7 @@ Measured on 26 December 2026, all 50 at 69f617b, 5 minutes and 6 GB each, two at
 | Functions | What is missing |
 |---|---|
 | D22 | Little. The driver finishes all 130 cases, but the kernel needs 2 to 3 s for each and is not done after 5 minutes. A cheaper kernel run, or one proof for all lengths |
-| D04 D16 D19 | Two lengths that vary independently: about 5,700 cases (D04) and 4,200 (D19). D16 has eight lengths with a sum of at most 128, which no number of cases covers, and stops earlier at a leaf that compares 256 bytes. They need regions of symbolic length, see below |
+| D04 D16 D19 (D04 is proved since, see step 1 below) | Two lengths that vary independently: about 5,700 cases (D04) and 4,200 (D19). D16 has eight lengths with a sum of at most 128, which no number of cases covers, and stops earlier at a leaf that compares 256 bytes. They need regions of symbolic length, see below |
 | D07 D18 D21 D24 D28 D33 | They free, parse or search linked data (JSON values and text, the lists of a CAN node, trees). The contracts do bound the structures (8 nodes, 16 elements), but the number of shapes within the bound is combinatorial, so unrolling does not reach it. They need an invariant on the shape of the heap |
 | D25 D31 | Tables of 300 kB read at an index that a path condition bounds. `Lay.tabAt` takes a bound from the form of the address only. Not measured since tables became terms |
 | D45 | The search does not finish: terms of repeated 64-bit products grow without sharing. They need names in the executor, as `nameAll` gives them to the leaves |
@@ -108,10 +108,11 @@ D01 (`unconditional`) and D30 (`start-data`, because its result is read from a t
 - D30: constant tables at an unknown index (`T.rd`, `Lay.tabAt`, `tab_ok`) and truth tables at the leaf (`truthLeaf`). The table is linear over exclusive or, which `TV.tabLin` uses.
 
 ## Next steps, by yield
-1. **Regions of symbolic length, then loop induction (D04 D16 D19 D22, and time for D34 D06).** Not started. In `Mem` a region is a list of known
-   length, so a loop cut at its header cannot say "copied up to i". It needs a region with a symbolic split point, a variable for the
-   round in `rho`, a guess for every local (`a + s * i`) checked by one more symbolic run, and a rule for `loopS` in `Sound3`. State
-   merging at joins needs the same memory model, and was not tried for that reason.
+1. **More loops for all lengths (D16 D19 D22, and time for D34 D06).** The rule and the tactic exist (`Loop`, `LoopTac`, see "Loops of any length" in the guide):
+   a second, shallow prover beside the executor, because a region of `Lay` is a list of known length. Memory is a function from addresses to bytes there
+   (`ups` one store, `fil` a filled part of symbolic length). `Auto` calls it when the splits on the way to a goal make more than `manyCases`, and
+   after a failure. D04 proves this way. Missing for others: calls through the table and more operations in `LoopTac.goI`, stores of words, exits that depend
+   on data (`leaveLoop` keeps the index then, but `planLoop` finds no value that is a function of it alone), accumulators, `A.dat`.
 2. **Tables with an index bounded by the path (D25 D31).** `ub` needs the conditions of the path, and the leaf more than 24 bits.
 
 ## Traps on the way
@@ -126,5 +127,6 @@ D01 (`unconditional`) and D30 (`start-data`, because its result is read from a t
 - `instantiateMVars` reduces `(?m := fun x => p) e` and puts `e` back everywhere. `nameAll` keeps its names behind `id`.
 - A `match` on some constructors costs the kernel three times as much as the recursor (`pop32`, `getR` in `Fast`).
 - `g.rewrite` and `g.generalize` compare up to computation and can hang on sums of bytes: `rwSyn`, `nameAll` compare the form only.
+- `omega` knows no sign of `2 ^ k` for an unknown `k`: `LoopTac` adds `0 < 2 ^ k` for each one. `W2L_LOOPS=only` and `never` choose the route.
 - Debugging: `W2L_LOG=file` writes notes as they happen, `W2L_GOALS=1` the goals too, `W2L_TRACE=file` holds the goal of the running tactic, `W2L_TMAX` is the
   driver's own limit in seconds. The line `steps [...]` in `lean.log` says where the time went.

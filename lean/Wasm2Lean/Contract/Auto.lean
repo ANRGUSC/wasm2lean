@@ -3111,13 +3111,14 @@ unsafe def runJob (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat))) 
     ids.foldlM (init := g) fun g f => g.clear f
   let some g ← simpHyps J g (fun _ _ => return true) #[``Bool.and_eq_true, ``beq_iff_eq, ``decide_eq_true_eq] J.unf | throwError "the precondition is impossible"
   -- all lengths at once, loops by induction: only where the cases are too many or their proof has failed
-  let loops (g : MVarId) : MetaM Bool := do
+  let loops (g : MVarId) (seconds : Nat := 300) : MetaM Bool := do
     let st ← saveState
     let own ← J.own.get
     let need ← IO.mkRef none
     let unf' := unf ++ (← #[`CC2Lean.le, `CC2Lean.bytes, `CC2Lean.slice, `CC2Lean.splice].filterM fun n => return (← getEnv).contains n)
     try
-      let r ← J.timed "loops" <| Lp.run { M := mE, m := m, f := f, hb := hb, A := A, pk := pk, ret := ret, tmax := J.tmax, unf := unf' } g ownM need (fun s => J.log s)
+      let r ← J.timed "loops" <| Lp.run { M := mE, m := m, f := f, hb := hb, A := A, pk := pk, ret := ret, tmax := min J.tmax ((← IO.monoMsNow) + seconds * 1000), unf := unf' } g ownM need (fun s => J.log s)
+      IO.println "proved for all lengths at once"
       J.own.set (if own.isEmpty then r else unionR own r)
       return true
     catch e =>
@@ -3140,7 +3141,8 @@ unsafe def runJob (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat))) 
       J.log m!"{if many then "many cases" else "failed"}, now all lengths at once"
       st.restore
       J.own.set own
-      if ← loops g then return
+      -- where the cases may still do it, they keep most of the time
+      if ← loops g (if many then 60 else 300) then return
       if many then solve J g 12 [] else throw e
   try
     splitMatches J g fun g => do

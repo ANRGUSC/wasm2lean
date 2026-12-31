@@ -169,6 +169,7 @@ meet_contract Meet_{i} P_{i} M_{i} {f} {hb} {pk} {ret} {i} "{fn}"
     row['cpu'] = round(r.get('cpu') or 0, 1)
     row['rss_mb'] = r.get('rss_mb')
     open(os.path.join(out, 'lean.log'), 'w').write(r['out'])
+    row['all_lengths'] = 'proved for all lengths at once' in r['out']      # by induction over loops, not case by case
     errs = re.findall(r'error[^:]*: (.*?)(?=\n\S*Proof.lean|\Z)', r['out'], re.S)
     if r.get('timed_out'):
         return dict(row, cause='time limit')

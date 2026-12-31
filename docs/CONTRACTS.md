@@ -187,12 +187,26 @@ input (`Contract/Truth.lean`, from ARM2Lean), up to 24 input bits. Such a proof 
 exit for each round, up to 320 rounds.
 
 It usually fails on these:
-- two or more lengths that vary independently, where the number of cases is the product
+- two or more lengths that vary independently, where the number of cases is the product, unless the next section applies
 - one length with many values, when every case is slow
 - lists, trees and other linked data
 - tables read at a place that depends on the input, when the result depends on more than 24 input bits, or when the read address has no small bound by its form
 - loops with nonlinear arithmetic in every round
 - floating-point arithmetic, imported functions and `memory.grow`
+
+### Loops of any length
+Where the cases are too many (more than about 2,000), or their proof has failed, one run for all lengths at once is tried. It proves a loop by induction over
+its iterations (`Contract/Loop.lean`, `WI.loop`; the tactic is `Contract/LoopTac.lean`). [`bench/contracts/example-lengths`](../bench/contracts/example-lengths)
+has functions with lengths of thousands of values, or of any value that fits into the memory, and `bench/test_loops.py` their contracts. A loop is covered if
+- every local that lasts from one iteration to the next grows or shrinks by a constant;
+- the iterations store bytes one next to the other, upwards, in one or more places, and each byte is a function of the iteration and of what was in memory before the loop;
+- a comparison that is linear in the iteration, with step 1, leads back to the head and so bounds the number of iterations;
+- the body has no call and no other loop.
+
+The shape is guessed from trial runs, which are thrown away. Then it is proved: the state after each iteration, that no address leaves the memory, and that the loop
+ends. A wrong guess ends without a proof. Not covered: sums and checksums over a buffer, loops that store words or skip bytes, fills from the end downwards,
+64-bit arithmetic other than moving values, signed loads, and contracts that need the data segments. The theorem and the separate check are the same as for
+a proof by cases. A row has `"all_lengths": true` when a proof came about this way.
 
 On the 50 development functions of the shared cohort, the results and the causes of failure are in
 [`bench/contracts/PLAN.md`](../bench/contracts/PLAN.md) and `bench/contracts/wasm-dev.json`.

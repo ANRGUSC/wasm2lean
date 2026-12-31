@@ -69,20 +69,22 @@ rounds equals `loopS` with `f` rounds from the state after `n` rounds that end i
 outcome like any other. Also not built: a run that traps, and a run that depends on the placement (the proof is for all placements).
 
 ## State
-Row: `wasm-dev.json`, scorecard 1.1, commit 0051518 (the same tree as d25ef4f on `multi-agent`), 31 December 2026: 300 s for all stages together, 6 GB, 2 cores, one
-attempt, the separate check included. 46 functions ran on hosted runners ([run](https://github.com/ANRGUSC/formal-verification/actions/runs/52899277266)); D12 to D15
-ran on another machine at the same commit from given inputs, which the hosted run did not have. Seconds of the two are from different CPUs.
+Row: `wasm-dev.json`, scorecard 1.1, commit 0e1578f of `multi-agent`, 31 December 2026: 300 s for all stages together, 6 GB, 2 cores, one
+attempt, the separate check included. All 50 functions ran on hosted runners ([run](https://github.com/bkrishnamachari/cc2lean-runs-dec26/actions/runs/52961843624)), D12 to D15
+from given inputs.
 
 | Label | Functions | Count |
 |---|---|---|
-| Unconditional | D01 D03 D05 D06 D08 D09 D10 D11 D17 D20 D27 D29 D32 D36 D37 D38 D39 D41 D42 D43 D44 D47 D48 D49 D50 | 25 |
+| Unconditional | D01 D03 D04 D05 D06 D08 D09 D10 D11 D17 D20 D27 D29 D32 D36 D37 D38 D39 D41 D42 D43 D44 D47 D48 D49 D50 | 26 |
 | Start-data: the data segments are in memory as in the file | D02 D23 D26 D30 D34 D40 D46 | 7 |
 | Contradicted, the negation proved in Lean | D12 D13 D14 D15 D35 | 5 |
-| Inconclusive | D04 D07 D16 D18 D19 D21 D22 D24 D25 D28 D31 D33 D45 | 13 |
+| Inconclusive | D07 D16 D18 D19 D21 D22 D24 D25 D28 D31 D33 D45 | 12 |
 | Conditional, restricted, unsupported | none | 0 |
 
-- 12 of the 25 unconditional ones have one premise, that the stack pointer has its start value: D01 D08 D11 D20 D29 D32 D36 D41 D42 D47 D48 D49. The others have none.
-- Slowest proofs: D01 136 s, D32 117 s, D34 114 s, D06 114 s, D02 92 s. Closest to the memory limit: D30, 5,600 MB of 6,144.
+- 12 of the 26 unconditional ones have one premise, that the stack pointer has its start value: D01 D08 D11 D20 D29 D32 D36 D41 D42 D47 D48 D49. The others have none.
+- Slowest proofs: D01 168 s, D34 158 s, D32 99 s, D17 75 s, D02 65 s. Closest to the memory limit: D30, 5,610 MB of 6,144 here and up to 6,113 in other runs.
+- D19 and D22 are open in this row. With the prover of the next step (d6c96f8) they are proved for all lengths at once, D19 `unconditional` and D22 `start-data`, and no other label
+  changes ([run of all 50](https://github.com/bkrishnamachari/cc2lean-runs-dec26/actions/runs/52957275804)). The row is measured again after the merge.
 - `agree` is copied from the older row, see its last point.
 
 ### The older row
@@ -100,8 +102,7 @@ The row before this one was measured on 26 December 2026 at 69f617b (24 uncondit
 ## What stops the others
 | Functions | What is missing |
 |---|---|
-| D22 | Little. The driver finishes all 130 cases, but the kernel needs 2 to 3 s for each and is not done after 5 minutes. A cheaper kernel run, or one proof for all lengths |
-| D04 D16 D19 (D04 is proved since, see step 1 below) | Two lengths that vary independently: about 5,700 cases (D04) and 4,200 (D19). D16 has eight lengths with a sum of at most 128, which no number of cases covers, and stops earlier at a leaf that compares 256 bytes. They need regions of symbolic length, see below |
+| D16 | Eight lengths with a sum of at most 128, which no number of cases covers. It stops earlier, at a leaf that compares 256 bytes. D04, D19 and D22 stood here for their lengths too; see step 1 below |
 | D07 D18 D21 D24 D28 D33 | They free, parse or search linked data (JSON values and text, the lists of a CAN node, trees). The contracts do bound the structures (8 nodes, 16 elements), but the number of shapes within the bound is combinatorial, so unrolling does not reach it. They need an invariant on the shape of the heap |
 | D25 D31 | Tables of 300 kB read at an index that a path condition bounds. `Lay.tabAt` takes a bound from the form of the address only. Not measured since tables became terms |
 | D45 | The search does not finish: terms of repeated 64-bit products grow without sharing. They need names in the executor, as `nameAll` gives them to the leaves |
@@ -114,11 +115,10 @@ D01 (`unconditional`) and D30 (`start-data`, because its result is read from a t
 - D30: constant tables at an unknown index (`T.rd`, `Lay.tabAt`, `tab_ok`) and truth tables at the leaf (`truthLeaf`). The table is linear over exclusive or, which `TV.tabLin` uses.
 
 ## Next steps, by yield
-1. **More loops for all lengths (D16 D19 D22, and time for D34 D06).** The rule and the tactic exist (`Loop`, `LoopTac`, see "Loops of any length" in the guide):
+1. **More loops for all lengths (D16, and time for D34 D06).** The rule and the tactic exist (`Loop`, `LoopTac`, see "Loops of any length" in the guide):
    a second, shallow prover beside the executor, because a region of `Lay` is a list of known length. Memory is a function from addresses to bytes there
-   (`ups` one store, `fil` a filled part of symbolic length). `Auto` calls it when the splits on the way to a goal make more than `manyCases`, and
-   after a failure. D04 proves this way. Missing for others: calls through the table and more operations in `LoopTac.goI`, stores of words, exits that depend
-   on data (`leaveLoop` keeps the index then, but `planLoop` finds no value that is a function of it alone), accumulators, `A.dat`.
+   (`ups` one store, `fil` a filled part of symbolic length). `Auto` calls it through `Job.tryWhole`: too many cases (`manyCases`), slow cases, or a failure. D04, D19 and D22 prove this way,
+   D22 with a scan (`List.idxOf` is the bound, `firstOf?`) and its data segment as facts. Missing for others: stores of words, accumulators, scans for several marks.
 2. **Tables with an index bounded by the path (D25 D31).** `ub` needs the conditions of the path, and the leaf more than 24 bits.
 
 ## Traps on the way
@@ -133,6 +133,9 @@ D01 (`unconditional`) and D30 (`start-data`, because its result is read from a t
 - `instantiateMVars` reduces `(?m := fun x => p) e` and puts `e` back everywhere. `nameAll` keeps its names behind `id`.
 - A `match` on some constructors costs the kernel three times as much as the recursor (`pop32`, `getR` in `Fast`).
 - `g.rewrite` and `g.generalize` compare up to computation and can hang on sums of bytes: `rwSyn`, `nameAll` compare the form only.
+- A proof kept for later use (`known` in `LoopTac.om`) can name an auxiliary theorem that went away with a trial run. The separate check then refuses the whole proof. A cached proof is used only while its theorems exist.
+- In a `do` block, `if c then a; b` puts `b` under the condition. This hid a failed loop summary (the loop was unrolled instead, up to 4 GB) and lost a case. One statement a line.
+- Disequalities of the path (`n ≠ 1`, `n ≠ 2`, ...) double the time of `omega` each: unrolling a loop with an open length ends after about ten rounds.
 - `omega` knows no sign of `2 ^ k` for an unknown `k`: `LoopTac` adds `0 < 2 ^ k` for each one. `W2L_LOOPS=only` and `never` choose the route.
 - Debugging: `W2L_LOG=file` writes notes as they happen, `W2L_GOALS=1` the goals too, `W2L_TRACE=file` holds the goal of the running tactic, `W2L_TMAX` is the
   driver's own limit in seconds. The line `steps [...]` in `lean.log` says where the time went.

@@ -86,7 +86,8 @@ avoids that. A given input is yours: how you came by it is not on this clock, so
 that the command searches for is on the clock. The samples of the contract are not run before the proof, because that would cost every proved function
 time. The report has the seconds of each stage under `stages` (`refute`, `prove`, `check`, `search`, and `prepare` for the rest), their sum under
 `together`, and the largest memory use of a Lean process under `peak_mb`. `seconds` is the proof attempt with its check, or the sum if the
-contract is contradicted. `bench/contracts/run.py` writes the same fields into the rows of a cohort.
+contract is contradicted. `bench/contracts/run.py` writes the same fields into the rows of a cohort, and a scorecard
+of `bench/contracts/results.py` lists the functions that were refuted from a given input under `given_inputs`.
 
 ### What a refutation says
 There are two theorems in the `Proof.lean` of the folder `search/refute`, with their statements in `lean/Wasm2Lean/Contract/Refuted.lean`.

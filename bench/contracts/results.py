@@ -51,7 +51,7 @@ for i in sorted(os.listdir(os.path.join(a.cohort, 'contracts', a.side))):
     good = r['label'] in ('unconditional', 'conditional')
     f[i] = {'import': r['label'] != 'unsupported', 'agree': agree.get(i), 'admitted': 200 if r['label'] == 'unconditional' else 0, 'label': r['label'],
             'cause': '' if good else r['cause'], 'seconds': r.get('seconds')}
-    s = search.get(i) or (r if r['label'] == 'contradicted' else {})
+    s = r if r['label'] == 'contradicted' and search.get(i, {}).get('label') != 'contradicted' else search.get(i, {})
     if 'commit' in r and not r['cause'].startswith('error'):
         f[i].update(stages=r['stages'], together=together(r), peak_mb=r.get('peak_mb'))
     if good:
@@ -66,15 +66,19 @@ for i in sorted(os.listdir(os.path.join(a.cohort, 'contracts', a.side))):
             if t > limit:
                 f[i].update(label='inconclusive', cause='time limit: a contradiction was found, but proof attempt and search together are over it')
                 continue
-        f[i].update(label='contradicted', admitted=0, lean_refuted=bool(s.get('lean_refuted')), refute_seconds=s.get('refute_seconds'), refute_mb=s.get('refute_rss_mb'),
+        f[i].update(label='contradicted', admitted=0, lean_refuted=bool(s.get('lean_refuted')), refute_seconds=s.get('refute_seconds'), refute_mb=s.get('refute_rss_mb'), input=s.get('input'),
                     cause='the original code breaks its documentation on an intended input; ' + (
                         'Lean proves the negation of the contract' if s.get('lean_refuted') else 'confirmed in Node and in the model, no Lean proof of the negation'))
+supplied = sorted(i for i, r in f.items() if r.get('input') == 'given')
 n = {}
 for r in f.values():
     n[r['label']] = n.get(r['label'], 0) + 1
 row = {'scorecard': 1, 'tool': 'Wasm2Lean', 'profile': 'Wasm core 1.0', 'side': 'development' if a.side == 'dev' else a.side, 'commit': list(revs)[0][0],
        'limit_seconds': limit, 'limit_holds_for': 'proof, search, refutation and the separate check together',
-       'command': 'python3 bench/contracts/run.py' + ('; python3 bench/contracts/search.py' if search else ''), 'functions': f}
+       'command': ('CC2LEAN_COUNTEREXAMPLES=FILE ' if supplied else '') + 'python3 bench/contracts/run.py' + ('; python3 bench/contracts/search.py' if search else ''), 'functions': f}
 row['agree_commit'] = a.agree_commit
+if supplied:
+    row['given_inputs'] = {'functions': supplied, 'note': 'These were refuted from an input that was supplied in FILE (`input` is `given`). How that input was found is not on '
+                                                          'the clock, and without FILE the result can differ. An input with `search` was found inside the limit.'}
 json.dump(row, open(a.out, 'w'), indent=1)
 print(n)

@@ -195,7 +195,7 @@ class RowClock(unittest.TestCase):
             return subprocess.run([sys.executable, os.path.join(ROOT, 'bench', 'contracts', 'results.py'), os.path.join(self.tmp, 'cohort'), p[2], '--proofs', p[0],
                                    '--search', p[1], '--agree-commit', 'abc'], capture_output=True, text=True), p[2]
         proof = dict(base, stages={'prove': 250.0, 'prepare': 1.0}, together=251.0)
-        look = lambda s: dict(base, label='contradicted', lean_refuted=True, cause='', stages={'search': s, 'prepare': 1.0}, together=s + 1)
+        look = lambda s: dict(base, label='contradicted', lean_refuted=True, cause='', input='search', stages={'search': s, 'prepare': 1.0}, together=s + 1)
         r, out = merge(proof, look(100.0))
         self.assertEqual(r.returncode, 0, r.stderr)
         f = json.load(open(out))['functions']['Clamp']
@@ -206,6 +206,17 @@ class RowClock(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         f = json.load(open(out))['functions']['Clamp']
         self.assertEqual((f['label'], f['together'], f['stages']), ('contradicted', 292.0, {'prove': 250.0, 'prepare': 2.0, 'search': 40.0}))
+        self.assertEqual((f['input'], 'given_inputs' in json.load(open(out)), 'COUNTEREXAMPLES' in json.load(open(out))['command']), ('search', False, False))
+        # an input that was supplied is named as such: the time to find it is on no clock
+        given = dict(base, label='contradicted', lean_refuted=True, cause='', input='given', stages={'refute': 9.0, 'prepare': 1.0}, together=10.0)
+        for other in (look(1.0), dict(look(1.0), label='inconclusive')):
+            r, out = merge(given, dict(other, input='given') if other['label'] == 'contradicted' else other)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            card = json.load(open(out))
+            f = card['functions']['Clamp']
+            self.assertEqual((f['label'], f['lean_refuted'], f['input'], card['given_inputs']['functions']), ('contradicted', True, 'given', ['Clamp']))
+            self.assertIn('not on the clock', card['given_inputs']['note'])
+            self.assertTrue(card['command'].startswith('CC2LEAN_COUNTEREXAMPLES=FILE '))
 
 
 class ContractProver(unittest.TestCase):

@@ -11,6 +11,8 @@ import contextlib, hashlib, json, os, re, shutil, subprocess, sys, time
 from . import lift as _lift
 from .check import run_lean, lean_exe, LIB, LEAN_DIR, STD_AXIOMS
 
+# the labels of a proof that the separate check accepted; only the first says that the contract holds at every call
+PROVED = ('unconditional', 'start-data', 'conditional')
 WIDTH = {'u8': 8, 'u16': 16, 'u32': 32, 'u64': 64, 'i8': 8, 'i16': 16, 'i32': 32, 'i64': 64}
 
 
@@ -190,6 +192,7 @@ meet_contract Meet_{i} P_{i} M_{i} {f} {hb} {pk} {ret} {i} "{fn}"
 def judge(wasm, cdir, out, timeout=300, refuted=False, clock=None):
     """What the compiled theorem in `out` claims, by CheckContract.lean, which loads nothing of the contract's syntax and has the
     kernel check it again.  Returns (label, premises, written ranges and axioms, or the reason of a refusal; the run).
+    A `conditional` answer also has `not_start_data`, why the theorem is not in the class `start-data`.
     With `refuted` the theorem must be `<id>.refuted`, the negation, and the only label is `refuted`."""
     clock = clock or Clock(timeout)
     sysroot = subprocess.run([lean_exe(), '--print-prefix'], cwd=LEAN_DIR, capture_output=True, text=True).stdout.strip()
@@ -197,7 +200,7 @@ def judge(wasm, cdir, out, timeout=300, refuted=False, clock=None):
                   os.path.abspath(wasm), os.path.join(cdir, 'contract.json')] + (['refuted'] if refuted else []), LEAN_DIR, LIB)
     lines = [l for l in r['out'].splitlines() if l.startswith('{')]
     v = json.loads(lines[-1]) if lines else {'refused': r['out'][-300:] or 'no answer'}
-    if r['rc'] or v.get('label') not in (('refuted',) if refuted else ('unconditional', 'conditional')) or not set(v.get('axioms', ['?'])) <= STD_AXIOMS:
+    if r['rc'] or v.get('label') not in (('refuted',) if refuted else PROVED) or not set(v.get('axioms', ['?'])) <= STD_AXIOMS:
         v = {'refused': v.get('refused', 'unexpected answer')}
     return v, r
 

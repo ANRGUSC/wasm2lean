@@ -13,8 +13,9 @@ outside the regions and outside the listed parts of the module's own memory are 
 
 `Ready` has a parameter `Assume`: the mutable globals and whether the data segments have to hold their start values. Everything not named there is an
 unknown of the run. The driver starts with nothing assumed. When the symbolic run meets an unknown start value, it adds that one and starts again (`needOf`,
-`checkNeed` in `Auto`). A needed data segment makes the row `conditional`; so does a global, unless it is a stack pointer that
-every function puts back (`restores` in `Contract/Check.lean`). The row lists the premises.
+`checkNeed` in `Auto`). A needed data segment makes the row `start-data`; a global makes it `conditional`, unless it is a stack pointer that
+every function puts back (`restores` in `Contract/Check.lean`). The row lists the premises. `outside` in the same file decides what the class
+`start-data` refuses, and a `conditional` row has its reasons under `not_start_data`. The driver doesn't know the class: it is a reading of `Assume`.
 
 The label comes from `lean/CheckContract.lean` (`Contract/Check.lean`), a second process that loads nothing of the contract's syntax. It decodes the file
 itself, compares the exact type of the theorem with the file and `contract.json`, has the kernel check every constant, and collects the axioms.
@@ -68,6 +69,8 @@ rounds equals `loopS` with `f` rounds from the state after `n` rounds that end i
 outcome like any other. Also not built: a run that traps, and a run that depends on the placement (the proof is for all placements).
 
 ## State
+This row is older than the label `start-data` (scorecard 1.1, 31 December 2026) and says `conditional` where the check now says `start-data`.
+
 Measured on 26 December 2026, all 50 at 69f617b, 5 minutes and 6 GB each, two at a time, one attempt. The time includes the separate check. Row: `wasm-dev.json`.
 
 | Label | Functions | Count |

@@ -2224,6 +2224,7 @@ partial def finish (inp : Input) (rs : Expr) (c : Rc) (g : MVarId) : MetaM Unit 
   let (``And, #[a1, r1]) := t1.headBeta.getAppFnArgs | throwError "return"
   let (``And, #[a2, a3]) := r1.getAppFnArgs | throwError "return"
   let act : L Unit := do
+    c.say "a return"
     let wr ← IO.mkRef #[]
     ownRanges S.mem wr
     let wr := merge (← wr.get)
@@ -2303,10 +2304,14 @@ where
           let g ← changeTo g (← instantiateMVars (← g.getType)).headBeta
           regions mem (ls.set! k (.fvar fs[0]!)) P0 g (k+1) (outs.push { list := .fvar fs[0]!, get := .fvar fs[2]!, mem, addr := r.addr })
     else
+      (← read).say "regions done"
       let some g ← timed "simp post" (postGoal.simpWith g #[``Bool.and_eq_true, ``beq_iff_eq, ``decide_eq_true_eq] inp.unf) | return
+      (← read).say "simp done"
       let g ← decided g
       let some g ← timed "simp post 2" (postGoal.simpWith g #[] #[]) | return
+      (← read).say "simp 2 done"
       timed "post" (postGoal g outs)
+      (← read).say "return done"
 
 /-- `Res …` for all lengths at once.  The hypotheses are the precondition after `simp`, scalars and regions are variables. -/
 def core (inp : Input) (g : MVarId) (subH : Expr) (need : IO.Ref (Option (Option Nat))) (say : MessageData → MetaM Unit) : MetaM (List (Nat × Nat)) :=

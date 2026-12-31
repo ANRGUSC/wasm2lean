@@ -23,7 +23,7 @@ for i in ids:
     print(i, r['label'], r.get('seconds'), 'seconds', r.get('rss_mb'), 'MB', r.get('stages'), flush=True)
     lines, t0 = [], None
     for l in open(log) if os.path.exists(log) else []:
-        m = re.match(r'(\d{7,}) (note .*)', l)
+        m = re.match(r'(\d{3,}) (note .*)', l)
         if not m:
             if not coh: lines.append(l.rstrip())
             elif re.match(r' ?\(?[a-z ]+, \(\d+, \d+\)\)', l.strip()): lines.append('  ' + l.strip())

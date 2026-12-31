@@ -1051,15 +1051,21 @@ def checkPart (g : MVarId) (pf : Expr) : L Unit := g.withContext do
   if (← IO.getEnv "W2L_CHECK").isNone || (← read).loose || (← read).back.isSome then return
   let say (s : String) : L Unit := do (← read).say m!"refused {s}"; throwError "the kernel refuses a part"
   let ty ← instantiateMVars (← g.getType)
-  match Kernel.check (← getEnv) (← getLCtx) pf with
+  let lc ← instantiateLCtxMVars (← getLCtx)
+  match Kernel.check (← getEnv) lc pf with
   | .ok t =>
-    match Kernel.isDefEq (← getEnv) (← getLCtx) t ty with
+    match Kernel.isDefEq (← getEnv) lc t ty with
     | .ok true => return
     | _ => say s!"type of a part: {ty.getAppFn.constName?}"
   | .error (.appTypeMismatch _ _ e _ _) => say s!"argument {e.getAppNumArgs} of {e.getAppFn.constName?}"
   | .error (.declTypeMismatch ..) => say "declaration"
   | .error (.deterministicTimeout) => say "timeout"
-  | .error _ => say "other"
+  | .error (.unknownConstant _ n) => say s!"constant {n}"
+  | .error (.other m) => say s!"other {m}"
+  | .error .deepRecursion => say "recursion"
+  | .error (.exprTypeMismatch ..) => say "expression"
+  | .error (.funExpected ..) => say "function expected"
+  | .error _ => say "something else"
 
 /-- Proves `g` by `act`, and keeps of all metavariables made on the way only those that are still open.  A path of a run makes thousands, each
     with its context; without this the memory grows with the number of paths. -/

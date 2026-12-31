@@ -59,19 +59,19 @@ theorem lists_eq {a b : Bs} (hl : a.length = b.length) (h : ∀ i, i < a.length 
     rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, List.getElem?_eq_getElem (hl ▸ hi)] at this
     rw [List.getElem?_eq_getElem hi, List.getElem?_eq_getElem (hl ▸ hi)]; exact congrArg some this
   · rw [List.getElem?_eq_none (by omega), List.getElem?_eq_none (by omega)]
-theorem getD_app (a b : Bs) (i : Nat) : (a ++ b).getD i 0 = if i < a.length then a.getD i 0 else b.getD (i - a.length) 0 := by
+theorem getD_app (a b : Bs) (i : Nat) (d : BitVec 8) : (a ++ b).getD i d = if i < a.length then a.getD i d else b.getD (i - a.length) d := by
   simp only [List.getD_eq_getElem?_getD, List.getElem?_append]; split <;> rfl
-theorem getD_rep (n i : Nat) (x : BitVec 8) : (List.replicate n x).getD i 0 = if i < n then x else 0 := by
+theorem getD_rep (n i : Nat) (x : BitVec 8) (d : BitVec 8) : (List.replicate n x).getD i d = if i < n then x else d := by
   simp only [List.getD_eq_getElem?_getD, List.getElem?_replicate]; split <;> rfl
-theorem getD_take (l : Bs) (n i : Nat) : (l.take n).getD i 0 = if i < n then l.getD i 0 else 0 := by
+theorem getD_take (l : Bs) (n i : Nat) (d : BitVec 8) : (l.take n).getD i d = if i < n then l.getD i d else d := by
   simp only [List.getD_eq_getElem?_getD, List.getElem?_take]; split <;> rfl
-theorem getD_drop (l : Bs) (n i : Nat) : (l.drop n).getD i 0 = l.getD (n + i) 0 := by
+theorem getD_drop (l : Bs) (n i : Nat) (d : BitVec 8) : (l.drop n).getD i d = l.getD (n + i) d := by
   simp only [List.getD_eq_getElem?_getD, List.getElem?_drop]
-theorem getD_cons (x : BitVec 8) (l : Bs) (i : Nat) : (x :: l).getD i 0 = if i = 0 then x else l.getD (i - 1) 0 := by
+theorem getD_cons (x : BitVec 8) (l : Bs) (i : Nat) (d : BitVec 8) : (x :: l).getD i d = if i = 0 then x else l.getD (i - 1) d := by
   cases i with
   | zero => rfl
   | succ i => simp
-theorem getD_map (l : Bs) (h : BitVec 8 → BitVec 8) (i : Nat) : (l.map h).getD i 0 = if i < l.length then h (l.getD i 0) else 0 := by
+theorem getD_map (l : Bs) (h : BitVec 8 → BitVec 8) (i : Nat) (d : BitVec 8) : (l.map h).getD i d = if i < l.length then h (l.getD i d) else d := by
   simp only [List.getD_eq_getElem?_getD, List.getElem?_map]
   by_cases c : i < l.length
   · rw [if_pos c, List.getElem?_eq_getElem c]; rfl
@@ -381,10 +381,11 @@ def binV (op : Expr) (a b : Expr) : L (Expr × Expr × Array (Expr × Expr)) := 
       let fact := (ltE p (natE M32), mkApp2 (mkConst ``pow_lt32) k hk)
       let v := match (lin a).const? with | some c => ((lin p).scale c).toE | none => mkNatMul a p
       -- the fact is needed for the value
-      let r ← withLocalDeclD `hf fact.1 fun hf => do
+      let r ← withLocalDeclD `hf fact.1 fun hf => withLocalDeclD `hp (ltE (natE 0) p) fun hp => do
         let (r, h, _) ← ends (mkAppN (mkConst ``shl32_at) #[a, b, k, p, hb, ← mkEqRefl p]) [v]
-        return (r, (← mkLambdaFVars #[hf] h).beta #[fact.2])
-      return (r.1, r.2, #[fact])
+        return (r, (← mkLambdaFVars #[hf, hp] h).beta #[fact.2, mkApp (mkConst ``Nat.two_pow_pos) k])
+      -- `omega` knows no sign of a power
+      return (r.1, r.2, #[fact, (ltE (natE 0) p, mkApp (mkConst ``Nat.two_pow_pos) k)])
   | ``IBinOp.and =>
     let (a, b, sw) := if (lit? a).isSome then (b, a, true) else (a, b, false)
     match lit? b with
@@ -1715,7 +1716,8 @@ where
 def run (inp : Input) (g : MVarId) (ownM : Expr) (need : IO.Ref (Option Nat)) (say : MessageData → MetaM Unit) : MetaM (List (Nat × Nat)) := g.withContext do
   -- regions of a small known length are written out
   let mut g := g
-  let t ← instantiateMVars (← g.getType)
+  let t := (← instantiateMVars (← g.getType)).consumeMData
+  unless t.isAppOfArity ``Res 10 do throwError "not a goal of the prover: {t}"
   let rs0 := t.getAppArgs[9]!
   for r in ← listElems rs0 do
     g ← g.withContext do
@@ -1741,8 +1743,11 @@ def run (inp : Input) (g : MVarId) (ownM : Expr) (need : IO.Ref (Option Nat)) (s
         subst g f'
   let some g1 ← simpAt g inp.unf | return []
   g := g1
+  -- `omega` knows no sign of a power
+  for p in ← g.withContext powers do
+    g ← g.withContext do addFact g (ltE (natE 0) p) (mkApp (mkConst ``Nat.two_pow_pos) p.appArg!)
   g.withContext do
-    let t ← instantiateMVars (← g.getType)
+    let t := (← instantiateMVars (← g.getType)).consumeMData
     let a := t.getAppArgs
     let xs := a[8]!
     let rs := a[9]!
@@ -1836,6 +1841,16 @@ def run (inp : Input) (g : MVarId) (ownM : Expr) (need : IO.Ref (Option Nat)) (s
       say m!"loops: {← cx.used.get} summaries, {← cx.trials.get} trial runs, {← cx.rounds.get} rounds unrolled, {← cx.steps.get} steps"
       return ranges
 where
+  /-- the powers of two with an unknown exponent in the hypotheses -/
+  powers : MetaM (Array Expr) := do
+    let mut out := #[]
+    for d in ← getLCtx do
+      if d.isImplementationDetail then continue
+      let t ← instantiateMVars d.type
+      if ← isProp t then out := (t.foldlM (m := Id) (init := out) fun out e => match e.getAppFnArgs with
+        | (``HPow.hPow, #[ty, _, _, _, a, k]) => if ty.isConstOf ``Nat && lit? a == some 2 && (lit? k).isNone && !k.hasLooseBVars && !out.contains e then out.push e else out
+        | _ => out)
+    return out
   simpAt (g : MVarId) (unf : Array Name) : MetaM (Option MVarId) := g.withContext do
     let mut ids := #[]
     for d in ← getLCtx do

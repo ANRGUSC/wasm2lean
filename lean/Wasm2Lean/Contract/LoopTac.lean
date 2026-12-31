@@ -2918,7 +2918,7 @@ def core (inp : Input) (g : MVarId) (subH : Expr) (need : IO.Ref (Option (Option
 where
   walkOf (inp : Input) (say : MessageData → MetaM Unit) : MetaM Rounds.Walk := do
     let mut s ← getSimpTheorems
-    for n in [``Bool.and_eq_true, ``beq_iff_eq, ``decide_eq_true_eq] do s ← s.addConst n
+    for n in [``Bool.and_eq_true, ``beq_iff_eq, ``decide_eq_true_eq, ``Nat.div_div_eq_div_mul] do s ← s.addConst n
     for n in inp.unf do s ← s.addDeclToUnfold n
     let c ← Simp.mkContext (config := { failIfUnchanged := false }) (simpTheorems := #[s]) (congrTheorems := ← getSimpCongrTheorems)
     return { simp := c, procs := #[← Simp.getSimprocs], defs := inp.unf, say := say }

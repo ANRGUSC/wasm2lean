@@ -2650,7 +2650,7 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
     | .byte _ _ => 255
     | .region _ => 0
   let search (L : Lay) : MetaM (Tree Out) := J.timed "search" do
-    let run := runL L
+    let run (n : Nat) : Tree Out := runL L n
     let mut t := run 4
     let mut last := 4
     checkNeed J t

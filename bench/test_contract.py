@@ -13,7 +13,7 @@ EX = os.path.join(ROOT, 'bench', 'contracts', 'example')
 KIT = os.path.join(EX, 'CC2Lean.lean')
 WASM = os.path.join(EX, 'clamp.wasm')
 EXL = os.path.join(ROOT, 'bench', 'contracts', 'example-loop')      # three loops of 256 rounds: a run of 12,583 instructions
-EXT = os.path.join(ROOT, 'bench', 'contracts', 'example-table')      # a table of 256 bytes at an index that depends on both inputs
+EXT = os.path.join(ROOT, 'bench', 'contracts', 'example-table')      # a table of 256 bytes at the index of the input
 STD = {'propext', 'Classical.choice', 'Quot.sound'}
 # the example contract, wrong: it counts the bytes equal to the limit too
 WRONG = ('o.ret.toNat == b.countP (fun x => t < x)', 'o.ret.toNat == b.countP (fun x => t ≤ x)')
@@ -242,14 +242,14 @@ class ContractProver(unittest.TestCase):
     def prove(self, wasm=WASM, cdir=EX):
         return contract.prove(wasm, cdir, KIT, os.path.join(self.tmp, 'out'), 120)
 
-    def label(self, module, result, before='', after='', kind='u32', pre='true'):
+    def label(self, module, result, before='', after='', kind='u32', pre='true', witness=9):
         """the row of `result = ...` for the function `cc2lean_T` with one parameter `a`"""
         d = os.path.join(self.tmp, 'c')
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, 'contract.json'), 'w') as f:
             json.dump({'id': 'T', 'params': [{'name': 'a', 'kind': kind}], 'returns': 'u32'}, f)
         with open(os.path.join(d, 'Contract.lean'), 'w') as f:
-            f.write((RESULT % (before, result, after)).replace('| [_], [] => true', '| [a], [] => ' + pre))
+            f.write((RESULT % (before, result, after)).replace('| [_], [] => true', '| [a], [] => ' + pre).replace('⟨⟨[9]', '⟨⟨[%d]' % witness))
         w = os.path.join(self.tmp, 't.wasm')
         with open(w, 'wb') as f:
             f.write(module)
@@ -330,16 +330,17 @@ class ContractProver(unittest.TestCase):
     # a constant table at an unknown index
 
     def test_table(self):
-        w = os.path.join(EXT, 'crc8.wasm')
+        w = os.path.join(EXT, 'side.wasm')
         r = self.prove(w, EXT)
         # the table is in a data segment, which the host can write to
         self.assertEqual(r['label'], 'conditional', r)
         self.assertEqual(len(r['premises']), 1)
         self.assertIn('data segments', r['premises'][0])
-        # control: one bit of one entry
+        # control: one entry too large, that of 80 (8 x 8 = 64 fits, 9 x 9 = 81 does not)
         data = bytearray(open(w, 'rb').read())
-        k = bytes(data).index(bytes([0x00, 0x07, 0x0e, 0x09]))
-        data[k + 0x93] ^= 0x10
+        k = bytes(data).index(bytes([0, 1, 1, 1, 2, 2, 2, 2, 2, 3]))
+        self.assertEqual(data[k + 80], 8)
+        data[k + 80] = 9
         p = os.path.join(self.tmp, 'bad.wasm')
         with open(p, 'wb') as f:
             f.write(data)
@@ -362,12 +363,11 @@ class ContractProver(unittest.TestCase):
         m = wasm([('cc2lean_T', 1, 1, 1, b'\x03\x40' + GET(1) + const(1) + ADD + TEE(1) + GET(0) + b'\x47\x0d\x00\x0b' + GET(1))])
         self.assertEqual(self.label(m, 'a.toNat', kind='u8', pre='(a != 0 && a.toNat ≤ 64)').get('label'), 'unconditional')
 
-    def test_one_large_value(self):
-        # if (a == -1) return 7;  for (n = 0; n != a; n++);  return n;   where a is below 10 or -1
-        m = wasm([('cc2lean_T', 1, 1, 1, GET(0) + const(-1) + b'\x46\x04\x40' + const(7) + b'\x0f\x0b\x02\x40\x03\x40' + GET(1) + GET(0) + b'\x46\x0d\x01'
-                   + GET(1) + const(1) + ADD + SET(1) + b'\x0c\x00\x0b\x0b' + GET(1))])
-        r = self.label(m, 'if a.toNat < 10 then a.toNat else 7', pre='(a.toNat < 10 || a.toNat == 2 ^ 32 - 1)')
-        self.assertEqual(r['label'], 'unconditional', r)
+    def test_pinned_scalar(self):
+        # mem[a - 38976] = 90; return mem[1024];   an address that only the two bounds of `a` together fix
+        m = wasm([('cc2lean_T', 1, 1, 0, GET(0) + const(38976) + SUB + const(90) + b'\x3a\x00\x00' + const(0) + b'\x2d\x00' + leb(1024))])
+        r = self.label(m, '90', pre='(40000 ≤ a.toNat && a.toNat ≤ 40000)', witness=40000)
+        self.assertEqual((r['label'], r['written']), ('unconditional', [[1024, 1028]]), r)
 
     # a contract file that changes what the proof file means
 

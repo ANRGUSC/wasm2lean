@@ -1,1 +1,1 @@
-{"id": "Crc8", "params": [{"name": "crc", "kind": "u8"}, {"name": "byte", "kind": "u8"}], "returns": "u32"}
+{"id": "Side", "params": [{"name": "area", "kind": "u8"}], "returns": "u32"}

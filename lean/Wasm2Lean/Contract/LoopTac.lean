@@ -1308,6 +1308,8 @@ def opN (wide : Bool) (op a b : Expr) : L Val := do
   | ``IBinOp.xor =>
     let e := mkApp4 (mkConst (nm ``xor64_n ``xor32_n)) a b (← lt a A ha M) (← lt b B hb M)
     if lit? b == some 0 then return .old a (← hint e a)
+    if lit? b == some (M-1) then
+      return .new (mkNatSub b a) (M-1) (mkApp2 (mkConst ``Nat.sub_le) b a) (mkApp2 (mkConst (nm ``xor64_ones ``xor32_ones)) a (← lt a A ha M))
     let k := max (bits A) (bits B)
     return .new (← mkAppM ``HXor.hXor #[a, b]) (2^k - 1) (← bitsProof ``ub_xor a b A B k ha hb) e
   | ``IBinOp.shl | ``IBinOp.shrU =>

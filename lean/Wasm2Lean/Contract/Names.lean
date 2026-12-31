@@ -128,6 +128,19 @@ theorem sub64_n (hb : b < 18446744073709551616) :
     (bin64 .sub (.ofNat 64 a) (.ofNat 64 b)).toNat = (a + (18446744073709551616 - b)) % 18446744073709551616 := by rw [b64_sub, Nat.mod_eq_of_lt hb]
 theorem sub32_n (hb : b < 4294967296) :
     (bin32 .sub (.ofNat 32 a) (.ofNat 32 b)).toNat = (a + (4294967296 - b)) % 4294967296 := by rw [b32_sub, Nat.mod_eq_of_lt hb]
+/-- the complement of a word -/
+theorem xor64_ones (ha : a < 18446744073709551616) :
+    (bin64 .xor (.ofNat 64 a) (.ofNat 64 18446744073709551615)).toNat = (18446744073709551615 - a) % 18446744073709551616 := by
+  have h : bin64 .xor (.ofNat 64 a) (.ofNat 64 18446744073709551615) = ~~~ (BitVec.ofNat 64 a) := by
+    show BitVec.ofNat 64 a ^^^ BitVec.ofNat 64 18446744073709551615 = _
+    exact BitVec.xor_allOnes
+  rw [h, BitVec.toNat_not, BitVec.toNat_ofNat, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt (a := 18446744073709551615 - a) (by omega)]
+theorem xor32_ones (ha : a < 4294967296) :
+    (bin32 .xor (.ofNat 32 a) (.ofNat 32 4294967295)).toNat = (4294967295 - a) % 4294967296 := by
+  have h : bin32 .xor (.ofNat 32 a) (.ofNat 32 4294967295) = ~~~ (BitVec.ofNat 32 a) := by
+    show BitVec.ofNat 32 a ^^^ BitVec.ofNat 32 4294967295 = _
+    exact BitVec.xor_allOnes
+  rw [h, BitVec.toNat_not, BitVec.toNat_ofNat, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt (a := 4294967295 - a) (by omega)]
 theorem sub64_z (h : b = 0) : (bin64 .sub (.ofNat 64 a) (.ofNat 64 b)).toNat = a % 18446744073709551616 := by
   subst h; rw [b64_sub]; exact Nat.add_mod_right _ _
 theorem sub32_z (h : b = 0) : (bin32 .sub (.ofNat 32 a) (.ofNat 32 b)).toNat = a % 4294967296 := by

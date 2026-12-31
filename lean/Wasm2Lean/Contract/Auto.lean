@@ -3531,7 +3531,7 @@ unsafe def runJob (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat))) 
     let ids := (← getLCtx).foldl (init := #[]) fun a d => if d.type.isAppOf ``Typed then a.push d.fvarId else a
     ids.foldlM (init := g) fun g f => g.clear f
   let g0 := g
-  let atStart ← saveState
+  let atStart ← (saveState : MetaM Meta.SavedState)
   let some g ← simpHyps J g (fun _ _ => return true) #[``Bool.and_eq_true, ``beq_iff_eq, ``decide_eq_true_eq] J.unf | throwError "the precondition is impossible"
   -- all lengths at once, loops by induction: only where the cases are too many or their proof has failed
   let loops (g : MVarId) (seconds : Nat := 300) : MetaM Bool := do

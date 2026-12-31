@@ -90,8 +90,16 @@ contract is contradicted. `bench/contracts/run.py` writes the same fields into t
 of `bench/contracts/results.py` lists the functions that were refuted from a given input under `given_inputs`.
 
 ### What a refutation says
-The theorem is `<id>.refuted` in the `Proof.lean` of the folder `search/refute`. Its statement is `Refuted` in
-`lean/Wasm2Lean/Contract/Refuted.lean`:
+There are two theorems in the `Proof.lean` of the folder `search/refute`, with their statements in `lean/Wasm2Lean/Contract/Refuted.lean`.
+The separate check requires both.
+
+**`<id>.breaks`: the function gives a wrong result.** Its statement is `Breaks`: the bytes of your file decode to the module in the theorem,
+the module has no start function, and the export has the function index in it. And there are an input that meets `pre`, with scalars that fit their
+types and as many regions as `contract.json` lists, a new instance (every global at its start value, the data segments and otherwise zeros below
+`__heap_base`, whole pages; whether they are at least as many as the module declares is not said) and places for the regions, such that the call returns and `post` is **false** of the result and the regions
+afterwards. This is what `"lean_refuted": true` stands for. The input itself is in the proof, not in the statement.
+
+**`<id>.refuted`: no proof of the contract can exist.** It follows from the first (`Breaks.refuted`). Its statement is `Refuted`:
 
 1. The bytes of your file decode to the module in the theorem, the module has no start function, and the export has the function
    index in it. These are the first parts of a proof, word for word.
@@ -101,8 +109,11 @@ The theorem is `<id>.refuted` in the `Proof.lean` of the folder `search/refute`.
 So no theorem `<id>.fulfilled` can be true for this file and this contract. The statement is not `¬ Fulfilled …`: that would also be true
 of a file that does not decode or exports another function, and would say nothing about the code.
 
+`Refuted` alone would say too little for a label: it is also true when an admitted call traps, does not return, or changes memory that `Holds`
+protects, although no result is wrong. So the check refuses a file with `<id>.refuted` and without `<id>.breaks`.
+
 `Holds` says: for every admitted call there is a bound from which on every fuel gives the same return with `post` true. Its negation is
-proved from that sentence itself, not from one run with one fuel value. The proof (`not_holds`) takes one admitted call: your input, a
+proved from that sentence itself, not from one run with one fuel value. The proof (`Breaks.refuted`) takes one admitted call: your input, a
 host that offers nothing, and a **new instance** with whole pages of memory, every global and data segment at its start value and the
 regions behind `__heap_base`. On this call Lean proves that the function returns from some bound on with a result and regions on which
 `post` is false. If the contract held, the same call would return from some bound on with `post` true. At the larger of the two bounds
@@ -112,9 +123,11 @@ both are the same run, and the regions afterwards are fixed by the memory. The t
 ### How it is proved, and how far that goes
 Lean's kernel runs the function on the input, with the executor that it uses for every case of a proof (`runF`), and then computes
 your `post` on the outcome. Nothing is searched in Lean. No `native_decide`, no `bv_decide`, the three standard axioms only.
-The separate check accepts a refutation the way it accepts a proof (`lean --run CheckContract.lean … refuted`): it compares the exact type
-with `Refuted` of the file's bytes, the export and `contract.json`, has the kernel check every constant again and collects the axioms.
-It refuses a refutation of a true contract, one whose input does not meet `pre`, and one for other bytes; `bench/test_contract.py` tests all three.
+The separate check accepts a refutation the way it accepts a proof (`lean --run CheckContract.lean … refuted`): it compares the exact types
+of `<id>.breaks` and `<id>.refuted` with `Breaks` and `Refuted` of the file's bytes, the export and `contract.json`, has the kernel check every constant again and collects the axioms.
+It refuses a refutation of a true contract, one whose input does not meet `pre`, one for other bytes, and one
+without `<id>.breaks`; `bench/test_contract.py` tests all four. The commands build the prover and the check from their sources before they start, so that
+an updated checkout doesn't go on with an older check.
 
 The whole run is one computation of the kernel. Measured on `bench/contracts/example-loop` (byte loops, a call, a stack frame), with
 both processes: 3,175 instructions take 6 s and 1.8 GB, 12,583 take 13 s and 2.6 GB, and 50,215 need more than the 5.5 GB that the

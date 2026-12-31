@@ -10,7 +10,7 @@ The inputs that were found are in OUT_DIR/ID/row.json only.  Keep that folder ou
 import argparse, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from run import each
-from wasm2lean import counterexample
+from wasm2lean import contract, counterexample
 
 
 def main():
@@ -19,6 +19,7 @@ def main():
     ap.add_argument('-j', type=int, default=2); ap.add_argument('-t', type=int, default=300); ap.add_argument('-n', type=int, default=20000); ap.add_argument('--json')
     ap.add_argument('--side', default='dev', help='folder below contracts/')
     a = ap.parse_args()
+    contract.build_prover()
     each(a.ids or sorted(os.listdir(os.path.join(a.cohort, 'contracts', a.side))),
          lambda i: counterexample.contradict(os.path.abspath(os.path.join(a.wasm, i + '.wasm')), os.path.abspath(os.path.join(a.cohort, 'contracts', a.side, i)),
                                        os.path.abspath(os.path.join(a.cohort, 'kit', 'lean', 'CC2Lean.lean')), os.path.abspath(os.path.join(a.out, i)), a.t, a.n),

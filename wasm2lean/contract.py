@@ -275,15 +275,15 @@ refute_contract R_{i} M_{i} "{os.path.abspath(wasm)}" {ex[fn][1]} {hb} {pk} {ret
 
 
 def build_prover():
-    """compile the prover's own Lean files if they are not there yet"""
+    """Bring the compiled prover and the separate check up to date with their sources.  Lake compares them and builds what differs, which takes about a
+    second when nothing does.  That compiled files exist is not enough: a check that was built from older sources asks for less."""
     want = [os.path.join(LIB, 'Wasm2Lean', 'Contract', f) for f in ('Auto.olean', 'Check.olean', 'Refute.olean')]
-    if all(map(os.path.exists, want)):
-        return
     pool = os.environ.get('LEAN_BIN')
     lake = os.path.join(pool, 'lake') if pool else shutil.which('lake')
     if not lake:
         sys.exit('wasm2lean: `lake` not found; install elan and run `wasm2lean setup`')
-    print('building the contract prover (once, about two minutes)', file=sys.stderr)
+    if not all(map(os.path.exists, want)):
+        print('building the contract prover (once, about two minutes)', file=sys.stderr)
     r = subprocess.run([lake, 'build', 'Wasm2Lean', 'Wasm2Lean.Contract.Auto', 'Wasm2Lean.Contract.Check', 'Wasm2Lean.Contract.Refute'], cwd=LEAN_DIR,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     if r.returncode:

@@ -97,15 +97,20 @@ theorem gloOk0 (keep : List Nat) : ∀ (l : List Global) (i : Nat), GloOk keep i
     · exact sameKind_refl _
     · rfl
 
-/-- **An instance ready for the call with these regions exists**, with a memory of whole pages.  It is the new instance: every
-    global and every data segment has its start value, so it is ready whatever a theorem assumes (`A`). -/
+/-- a store as instantiation makes it, below `hb`: whole pages, every global at its start value, the bytes of the data segments, and
+    zero elsewhere.  Above `hb` it says nothing. -/
+def NewInstance (m : Module) (hb : Nat) (st : Store Unit) : Prop :=
+  st.globals = globals0 m ∧ st.mem.size % 65536 = 0 ∧ ∀ a, a < hb → (st.mem.byte a).toNat = ((romB (romOf m) a).getD 0) % 256
+
+/-- **An instance ready for the call with these regions exists**, and it is the new instance, so it is ready whatever a theorem
+    assumes (`A`). -/
 theorem ready_exists_all (m : Module) (hb : Nat) (hc : datChk m hb = true) (rs : List Bs) (h : hb + total rs < 2 ^ 32) :
-    ∃ (st : Store Unit) (ps : List (BitVec 32)), (∀ A, Ready m hb A st) ∧ Placed hb st.mem ps rs ∧ st.mem.size % 65536 = 0 := by
+    ∃ (st : Store Unit) (ps : List (BitVec 32)), (∀ A, Ready m hb A st) ∧ Placed hb st.mem ps rs ∧ NewInstance m hb st := by
   let N := 65536 * ((hb + total rs + 65535) / 65536)
   have hN : hb + total rs ≤ N ∧ N ≤ 2 ^ 32 ∧ N % 65536 = 0 := by
     refine ⟨?_, ?_, ?_⟩ <;> simp only [N] <;> omega
   let f : Nat → UInt8 := fun a => if a < hb then UInt8.ofNat ((romB (romOf m) a).getD 0) else UInt8.ofBitVec (rs.flatten.getD (a - hb) 0)
-  refine ⟨⟨memOf N f, globals0 m, ⟨(), []⟩⟩, addrs hb rs, fun A => ⟨gloOk0 _ _ _, ?_, ?_, ?_⟩, ⟨addrs_len rs hb, ?_, ?_, ?_, ?_⟩, ?_⟩
+  refine ⟨⟨memOf N f, globals0 m, ⟨(), []⟩⟩, addrs hb rs, fun A => ⟨gloOk0 _ _ _, ?_, ?_, ?_⟩, ⟨addrs_len rs hb, ?_, ?_, ?_, ?_⟩, rfl, ?_, ?_⟩
   · show hb ≤ (memOf N f).size; rw [size_memOf]; omega
   · show (memOf N f).size ≤ _; rw [size_memOf]; exact hN.2.1
   · intro _ d hd i o hm j b hb'
@@ -132,10 +137,14 @@ theorem ready_exists_all (m : Module) (hb : Nat) (hc : datChk m hb = true) (rs :
     · left; have := off_apart rs j k e hk; omega
     · right; have := off_apart rs k j e hj; omega
   · show (memOf N f).size % _ = 0; rw [size_memOf]; exact hN.2.2
+  · intro a ha
+    show ((memOf N f).byte a).toNat = _
+    rw [byte_memOf (by omega)]
+    simp only [f, ha, ite_true, UInt8.toNat_ofNat']
 theorem ready_exists (m : Module) (hb : Nat) (A : Assume) (hc : datChk m hb = true) (rs : List Bs) (h : hb + total rs < 2 ^ 32) :
     ∃ (st : Store Unit) (ps : List (BitVec 32)), Ready m hb A st ∧ Placed hb st.mem ps rs ∧ st.mem.size % 65536 = 0 := by
   obtain ⟨st, ps, h1, h2⟩ := ready_exists_all m hb hc rs h
-  exact ⟨st, ps, h1 A, h2⟩
+  exact ⟨st, ps, h1 A, h2.1, h2.2.2.1⟩
 
 /-- scalars fit their declared width, computed -/
 def typedB : List PK → List (BitVec 64) → Bool

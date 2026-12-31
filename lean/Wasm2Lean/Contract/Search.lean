@@ -104,6 +104,7 @@ def feas (H : Hints) (n : Nat) (pc : List (T × Bool)) (t : T) : Nat :=
 
 def Tree.dec {α : Type} : Tree α → Dec
   | .br _ l .dead => .tt l.dec
+  | .br _ l (.bad 12 _) => l.dec      -- the condition of a table read takes no decision
   | .br _ .dead r => .ff r.dec
   | .br _ l r => .bo l.dec r.dec
   | _ => .no
@@ -117,6 +118,22 @@ partial def Tree.bads {α : Type} : Tree α → List (Nat × T)
   | _ => []
 
 def bigLE (bs : List Nat) : Nat := bs.foldr (fun b r => b + 256 * r) 0
+/-- the same, halves first: byte by byte it is quadratic -/
+def bigLEF : Nat → List Nat → Nat
+  | 0, bs => bs.foldr (fun b r => b + 256 * r) 0
+  | k+1, bs => bigLEF k (bs.take (2 ^ (k + 6))) + 256 ^ (bs.take (2 ^ (k + 6))).length * bigLEF k (bs.drop (2 ^ (k + 6)))
+def bigLEfast (bs : List Nat) : Nat := bigLEF 16 bs
+theorem bigLE_app : ∀ a b : List Nat, bigLE (a ++ b) = bigLE a + 256 ^ a.length * bigLE b
+  | [], b => by simp [bigLE]
+  | x :: a, b => by
+    have := bigLE_app a b
+    simp only [bigLE, List.cons_append, List.foldr_cons, List.length_cons] at this ⊢
+    rw [this, Nat.pow_succ', Nat.mul_add, Nat.mul_assoc]; omega
+theorem bigLEF_eq : ∀ (k : Nat) (bs : List Nat), bigLEF k bs = bigLE bs
+  | 0, _ => rfl
+  | k+1, bs => by
+    rw [bigLEF, bigLEF_eq k, bigLEF_eq k, ← bigLE_app, List.take_append_drop]
+@[csimp] theorem bigLE_fast : @bigLE = @bigLEfast := by funext bs; exact (bigLEF_eq 16 bs).symm
 def romOf (m : Module) : List (Nat × Nat × Nat) :=
   m.datas.filterMap fun d => match d.mode with
     | .active _ (.cons (.i32Const o) .nil) => some (o.toNat, d.bytes.length, bigLE d.bytes)

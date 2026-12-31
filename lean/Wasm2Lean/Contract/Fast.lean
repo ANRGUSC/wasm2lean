@@ -223,7 +223,9 @@ def ldC (L : Lay) (n off : Nat) (f : T → SV) : Clo α := ⟨fun stk loc glo me
   pop32 stk fun a stk => @Option.rec (Nat × Nat) (fun _ => Tree α)
     (match L.tabAt mem a off n with
       | some (x, y) => k (f (fuse (Lay.tabB x y n 0)) :: stk) loc glo mem dec
-      | none => .bad 2 a)
+      | none => match L.tabG mem a off n with
+        | some (x, y, b) => .br (.r32 .leU x (.c b)) (k (f (fuse (Lay.tabB x y n 0)) :: stk) loc glo mem dec) (.bad 12 a)
+        | none => .bad 2 a)
     (fun p => @Prod.rec Nat Nat (fun _ => Tree α) (fun sp o => k (f (fuse (rdNF L mem sp n o)) :: stk) loc glo mem dec) p) (resolve L a off n)⟩
 def st32C (L : Lay) (n off : Nat) : Clo α := ⟨fun stk loc glo mem dec k _ =>
   pop32 stk fun x stk => pop32 stk fun a stk => atP (resolve L a off n) a fun sp o => k stk loc glo (wrNF L mem sp (bys n x) o) dec⟩
@@ -312,7 +314,7 @@ theorem plC_eq (i : Instr) (C : Cfg) (call : Cal α) (stk loc glo mem dec) (k : 
              generalize resolve C.L a off _ = r
              cases r with
              | some r => rfl
-             | none => cases C.L.tabAt mem a off _ <;> rfl))
+             | none => cases C.L.tabAt mem a off _ <;> first | rfl | (cases C.L.tabG mem a off _ <;> rfl)))
   | store op al off =>
     cases op <;> first
       | rfl

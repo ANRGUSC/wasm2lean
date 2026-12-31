@@ -190,6 +190,50 @@ theorem tab_ok {L : Lay} {op : LoadOp} {t : Tr} {m : Mem} {a x : T} {off v : Nat
     exact load_bytes ha (p := off + k + ev ρ x + 0) (by omega) (by omega) hB hv ok trap
   · cases hr
 
+/-- as `tab_ok`, on the path where the index is at most the bound -/
+theorem tabG_ok {L : Lay} {op : LoadOp} {t : Tr} {m : Mem} {a x : T} {off v b : Nat} (P : Place ρ L m0) (R : MRel ρ L m0 t m)
+    (ha : ev ρ a < 2 ^ 32) (hr : L.tabG t a off (ldSize op) = some (x, v, b)) (hb : ev ρ (.r32 .leU x (.c b)) ≠ 0) (ok : Value → FRes σ) (trap : FRes σ) :
+    loadK op m ((BitVec.ofNat 32 (ev ρ a)).toNat + off) ok trap = ok ((ldVal op (fuse (Lay.tabB x v (ldSize op) 0))).con ρ) ∧
+      (ldVal op (fuse (Lay.tabB x v (ldSize op) 0))).ok ρ := by
+  unfold Lay.tabG at hr
+  cases ht : L.grd
+  · rw [ht] at hr; cases hr
+  rw [ht] at hr
+  have hp : ev ρ a = (ev ρ (peelG a).1 + (peelG a).2) % 2 ^ 32 := by
+    unfold peelG
+    split
+    · rename_i y k
+      show (BitVec.ofNat 32 (ev ρ y) + BitVec.ofNat 32 k).toNat = (ev ρ y + k) % 2 ^ 32
+      rw [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat]; omega
+    · exact (Nat.mod_eq_of_lt ha).symm
+  generalize peelG a = q at hr hp
+  obtain ⟨y, k⟩ := q
+  simp only [Bool.cond_true] at hr hp
+  generalize hl : romE L.rom (Nat.add off k) = len at hr
+  cases hc : (Nat.ble (ldSize op) len && Nat.ble (wd y) 32 && Nat.ble (Nat.add (Nat.add off k) len) L.hb && Nat.blt (Nat.add (Nat.add off k) len) 4294967296 &&
+      clr (t.keys []) (Nat.add off k) (Nat.add (Nat.add off k) len))
+  · rw [hc] at hr; cases hr
+  rw [hc] at hr
+  simp only [Bool.cond_true] at hr
+  split at hr
+  · rename_i w hw
+    cases hr
+    simp only [Bool.and_eq_true] at hc
+    have h0 : ldSize op ≤ len := Nat.le_of_ble_eq_true hc.1.1.1.1
+    have h1 : off + k + len ≤ L.hb := Nat.le_of_ble_eq_true hc.1.1.2
+    have h2 : off + k + len < 4294967296 := Nat.le_of_ble_eq_true hc.1.2
+    have hx : ev ρ x < 2 ^ 32 := ev_lt_of_wd (Nat.le_of_ble_eq_true hc.1.1.1.2)
+    have hs : 0 < ldSize op := by cases op <;> decide
+    have hu : ev ρ x ≤ len - ldSize op := by
+      apply Classical.byContradiction; intro hn
+      apply hb
+      show b2n (decide ((BitVec.ofNat 32 (ev ρ x)).toNat ≤ (BitVec.ofNat 32 (len - ldSize op)).toNat)) = 0
+      rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hx, Nat.mod_eq_of_lt (by omega), decide_eq_false hn]; rfl
+    obtain ⟨hB, hv⟩ := tabB_ok (x := x) P R h1 hc.2 hw (ldSize op) 0 (by omega)
+    have hfit : 0 + L.hb ≤ m.size := by have h := P.fit 0 (Nat.zero_le _); rw [← R.size] at h; exact h
+    exact load_bytes ha (p := off + k + ev ρ x + 0) (by omega) (by omega) hB hv ok trap
+  · cases hr
+
 theorem store_ok {L : Lay} {op : StoreOp} {t : Tr} {m : Mem} {x : SV} {l : List T} {a : T} {off sp o : Nat} (P : Place ρ L m0) (R : MRel ρ L m0 t m)
     (ha : ev ρ a < 2 ^ 32) (hx : x.ok ρ) (hl : stBytes op x = some l) (hr : resolve L a off l.length = some (sp, o))
     (ok : Mem → FRes σ) (trap inv : FRes σ) :
@@ -465,7 +509,16 @@ theorem splain_ok (P : Place ρ C.L m0) {call : Nat → List SV → List SV → 
     | none =>
       simp only []
       cases ht : C.L.tabAt t a off (ldSize op) with
-      | none => trivial
+      | none =>
+        simp only []
+        cases hg : C.L.tabG t a off (ldSize op) with
+        | none => trivial
+        | some p =>
+          obtain ⟨x, v, b⟩ := p
+          refine ⟨fun hb => ?_, fun _ => trivial⟩
+          obtain ⟨h1, h2⟩ := tabG_ok P g4 ha hg hb (fun v => k (.ok ⟨v :: con ρ stk, con ρ loc, ⟨m, con ρ glo, w⟩⟩)) (k (.trap ⟨m, con ρ glo, w⟩))
+          refine Eq.mpr (congrArg (fun z => Sat ρ _ (Φ z)) h1) ?_
+          exact fin (.cons h2 g1.tl) g2 g3 g4
       | some p =>
         obtain ⟨x, v⟩ := p
         obtain ⟨h1, h2⟩ := tab_ok P g4 ha ht (fun v => k (.ok ⟨v :: con ρ stk, con ρ loc, ⟨m, con ρ glo, w⟩⟩)) (k (.trap ⟨m, con ρ glo, w⟩))

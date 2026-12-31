@@ -9,6 +9,7 @@ import Wasm2Lean.Contract.Arith
 import Wasm2Lean.Contract.Fast
 import Wasm2Lean.Contract.Enum
 import Wasm2Lean.Contract.TruthTac
+import Wasm2Lean.Contract.BigData
 import Wasm2Lean.Contract.Claim
 import Wasm2Lean.Contract.LoopTac
 import Lean
@@ -65,6 +66,10 @@ structure Job where
   closed : Bool := false
   /-- tests of the separate check only: state such a leaf without computing it here -/
   unchecked : Bool := false
+  /-- tables are read under conditions of the path (`Lay.grd`): their values and the bounds of the inputs go to the block rule first -/
+  grd : Bool := false
+  /-- only the cases: no tables under conditions of the path -/
+  noGrd : Bool := false
   /-- how many cases the splits on the way to this goal make, about -/
   cases : Nat := 1
   /-- a proof for all lengths at once instead of the cases (`LoopTac`), with a number of seconds; `true`: found, and the rest is not needed.
@@ -417,6 +422,93 @@ def addDefn (n : Name) (ty val : Expr) : MetaM Expr := do
   addDecl (.defnDecl { name := n, levelParams := [], type := ty, value := val, hints := .abbrev, safety := .safe })
   return mkConst n
 
+/-! ### large data segments -/
+
+/-- one active data segment at a constant address whose bytes are the range `[a, b)` of the module file: memory index, address, file, `a`, `b`,
+    the theorem about its number (`slx_big`), and the number -/
+structure Seg where
+  i : Expr
+  o : Expr
+  bytes : Expr
+  len : Nat
+  thm : Expr
+  V : Nat
+
+/-- With this many bytes of data in the module the facts about them come from `BigData`; below, the kernel computes them byte by byte. -/
+def bigData : Nat := 8192
+
+/-- the segments of the module `M`, if all have that form; `vals` are their numbers, or the theorems are there already -/
+def segsOf (M : Name) (vals : Option (List Nat)) : MetaM (Option (List Seg)) := do
+  let env ← getEnv
+  let whnfK (e : Expr) : MetaM Expr := do match Kernel.whnf env {} e with | .ok e => return e | .error _ => throwError "no value"
+  let mut l ← whnfK (mkApp (mkConst ``Module.datas) (mkConst (M ++ `module)))
+  let mut out := []
+  let mut k := 0
+  while true do
+    match l.getAppFnArgs with
+    | (``List.nil, _) => break
+    | (``List.cons, #[_, d, r]) =>
+      l ← whnfK r
+      let (``Data.mk, #[md, bytes]) := (← whnfK d).getAppFnArgs | return none
+      let (``SegMode.active, #[i, is]) := (← whnfK md).getAppFnArgs | return none
+      let (``Instrs.cons, #[x, rest]) := (← whnfK is).getAppFnArgs | return none
+      let (``Instr.i32Const, #[o]) := (← whnfK x).getAppFnArgs | return none
+      unless (← whnfK rest).isConstOf ``Instrs.nil do return none
+      let (``Decode.File.slx, #[F, aE, bE, nil]) := bytes.getAppFnArgs | return none
+      unless nil.isAppOf ``List.nil do return none
+      let (some a, some b) := (lit? aE, lit? bE) | return none
+      if b < a then return none
+      let nm := M ++ Name.mkSimple s!"segment_{k}"
+      let numE := mkApp (mkConst ``bigLE) bytes
+      let V ← (match vals with
+        | some vs => return vs.getD k 0
+        | none => do
+          let some (.thmInfo t) := env.find? nm | throwError "segment"
+          let (``And, #[e, _]) := t.type.getAppFnArgs | throwError "segment"
+          let some (_, _, v) := e.eq? | throwError "segment"
+          let some v := lit? v | throwError "segment"
+          return v : MetaM Nat)
+      let thm ← if (env.find? nm).isSome then pure (mkConst nm) else do
+        let mut n := 0
+        while 256 * 2 ^ n < a % 256 + (b - a) do n := n + 1
+        let lenE := mkApp2 (mkConst ``List.length [0]) (mkConst ``Nat) bytes
+        let ty := mkApp2 (mkConst ``And) (← mkEq numE (mkRawNatLit V)) (mkApp2 (mkConst ``And) (← mkEq lenE (mkNatLit (b - a))) (mkBTrue (mkApp (mkConst ``small) bytes)))
+        addThm nm ty (mkAppN (mkConst ``slx_big) #[F, aE, bE, mkRawNatLit n, mkRawNatLit V, eqReflB, eqReflB])
+      out := { i, o, bytes, len := b - a, thm, V } :: out
+      k := k + 1
+    | _ => return none
+  return some out.reverse
+
+/-- the three facts about the data of `M` from its segments: `romL datas = rom`, all bytes are bytes, and the start memory holds them -/
+def segFacts (M : Name) (segs : List Seg) (romE : Expr) (hb : Option Nat) : MetaM (Expr × Expr × Option Expr) := do
+  let dT := mkConst ``Data
+  let datas := mkApp (mkConst ``Module.datas) (mkConst (M ++ `module))
+  let romT := toTypeExpr (List (Nat × Nat × Nat))
+  let mut dsE := mkApp (mkConst ``List.nil [0]) dT
+  let mut rE := toExpr ([] : List (Nat × Nat × Nat))
+  let mut h1 := mkConst ``romL_nil
+  let mut h2 := mkConst ``small_nil
+  let mut h3 := hb.map fun hb => mkApp2 (mkConst ``chkL_nil) romE (mkNatLit hb)
+  for s in segs.reverse do
+    let nE := mkNatLit s.len; let vE := mkRawNatLit s.V
+    let a1 ← mkEq (mkApp (mkConst ``bigLE) s.bytes) vE
+    let a2 ← mkEq (mkApp2 (mkConst ``List.length [0]) (mkConst ``Nat) s.bytes) nE
+    let a3 := mkBTrue (mkApp (mkConst ``small) s.bytes)
+    let p1 := mkApp3 (mkConst ``And.left) a1 (mkApp2 (mkConst ``And) a2 a3) s.thm
+    let p := mkApp3 (mkConst ``And.right) a1 (mkApp2 (mkConst ``And) a2 a3) s.thm
+    let p2 := mkApp3 (mkConst ``And.left) a2 a3 p
+    let p3 := mkApp3 (mkConst ``And.right) a2 a3 p
+    let md := mkApp2 (mkConst ``SegMode.active) s.i (mkApp2 (mkConst ``Instrs.cons) (mkApp (mkConst ``Instr.i32Const) s.o) (mkConst ``Instrs.nil))
+    h1 := mkAppN (mkConst ``romL_cons) #[s.i, s.o, s.bytes, dsE, rE, nE, vE, p1, p2, h1]
+    h2 := mkAppN (mkConst ``small_cons) #[md, s.bytes, dsE, p3, h2]
+    if let some h := h3 then h3 := some (mkAppN (mkConst ``chkL_cons) #[romE, mkNatLit (hb.getD 0), s.i, s.o, s.bytes, dsE, nE, vE, p1, p2, p3, eqReflB, eqReflB, h])
+    dsE := mkApp3 (mkConst ``List.cons [0]) dT (mkApp2 (mkConst ``Data.mk) md s.bytes) dsE
+    let pair (α β : Expr) (a b : Expr) := mkApp4 (mkConst ``Prod.mk [0, 0]) α β a b
+    let nT := mkConst ``Nat; let nn := mkApp2 (mkConst ``Prod [0, 0]) nT nT
+    rE := mkApp3 (mkConst ``List.cons [0]) (mkApp2 (mkConst ``Prod [0, 0]) nT nn) (pair nT nn (mkApp2 (mkConst ``BitVec.toNat) (mkNatLit 32) s.o) (pair nT nT nE vE)) rE
+  let e1 := mkApp3 (mkConst ``Eq [1]) romT (mkApp (mkConst ``romL) datas) romE
+  return (mkExpectedPropHint h1 e1, h2, h3.map fun h => mkAppN (mkConst ``datChk_of) #[mkConst (M ++ `module), mkNatLit (hb.getD 0), romE, mkExpectedPropHint h1 e1,
+    mkExpectedPropHint h (mkBTrue (mkApp3 (mkConst ``chkL) romE (mkNatLit (hb.getD 0)) datas))])
 
 /-! ### leaves -/
 
@@ -2067,9 +2159,160 @@ def truthLeaf (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
   goal.assign h
   return true
 
+/-- the conditions of the path that compare a word with a literal, as bounds of numbers -/
+def pathFacts : MetaM (Array Expr) := do
+  let mut out := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let t ← instantiateMVars d.type
+    let (neg, t) := match t.getAppFnArgs with | (``Not, #[p]) => (true, p) | _ => (false, t)
+    let some (_, l, z) := t.eq? | continue
+    unless lit? z == some 0 do continue
+    let (``b2n, #[r]) := l.getAppFnArgs | continue
+    let (``I32.rel, #[op, x, y]) := r.getAppFnArgs | continue
+    let (``BitVec.ofNat, #[_, a]) := x.getAppFnArgs | continue
+    let (``BitVec.ofNat, #[_, b]) := y.getAppFnArgs | continue
+    unless (lit? a).isSome || (lit? b).isSome do continue
+    let some lem := (match op.constName?, neg with
+      | some ``IRelOp.ltU, true => some ``Truth.pc_ltU_t | some ``IRelOp.ltU, false => some ``Truth.pc_ltU_f
+      | some ``IRelOp.gtU, true => some ``Truth.pc_gtU_t | some ``IRelOp.gtU, false => some ``Truth.pc_gtU_f
+      | some ``IRelOp.leU, true => some ``Truth.pc_leU_t | some ``IRelOp.leU, false => some ``Truth.pc_leU_f
+      | some ``IRelOp.geU, true => some ``Truth.pc_geU_t | some ``IRelOp.geU, false => some ``Truth.pc_geU_f
+      | _, _ => none) | continue
+    let h := mkApp3 (mkConst lem) a b d.toExpr
+    let ty ← inferType h
+    let args := ty.getAppArgs
+    if args.size != 4 then continue
+    let isLe := ty.isAppOf ``LE.le
+    -- the literal as a number, and the other side without a second remainder
+    let side (e : Expr) : Option Nat := match e.getAppFnArgs with | (``HMod.hMod, #[_, _, _, _, v, _]) => (lit? v).map (· % 4294967296) | _ => none
+    let inner (e : Expr) : Option (Expr × Expr) := match e.getAppFnArgs with
+      | (``HMod.hMod, #[_, _, _, _, v, m]) => match v.getAppFnArgs with
+        | (``HMod.hMod, #[_, _, _, _, u, m']) => if lit? m == lit? m' then some (u, m) else none
+        | _ => none
+      | _ => none
+    let mk (l r : Expr) : Expr := mkAppN ty.getAppFn #[args[0]!, args[1]!, l, r]
+    if let some n := side args[3]! then
+      let h := mkExpectedPropHint h (mk args[2]! (mkNatLit n))
+      out := out.push h
+      if let some (u, m) := inner args[2]! then
+        out := out.push (mkExpectedPropHint (mkApp4 (mkConst (if isLe then ``Truth.mm_le else ``Truth.mm_lt)) u m (mkNatLit n) h) (mk args[2]!.appFn!.appArg! (mkNatLit n)))
+    else if let some n := side args[2]! then
+      let h := mkExpectedPropHint h (mk (mkNatLit n) args[3]!)
+      out := out.push h
+      if let some (u, m) := inner args[3]! then
+        out := out.push (mkExpectedPropHint (mkApp4 (mkConst (if isLe then ``Truth.le_mm else ``Truth.lt_mm)) u m (mkNatLit n) h) (mk (mkNatLit n) args[3]!.appFn!.appArg!))
+  return out
+
+/-- the condition of a table read cannot fail: a bound of the index from the bounds of its parts, among them the largest entries of tables -/
+def guardAbsurd (J : Job) (g : MVarId) : MetaM Bool := J.timed "table bound" <| g.withContext do
+  let mut last : Option (Expr × Expr × Expr) := none
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let some (_, l, z) := (← instantiateMVars d.type).eq? | continue
+    unless lit? z == some 0 do continue
+    let (``b2n, #[r]) := l.getAppFnArgs | continue
+    let (``I32.rel, #[op, x, y]) := r.getAppFnArgs | continue
+    unless op.isConstOf ``IRelOp.leU do continue
+    let (``BitVec.ofNat, #[_, a]) := x.getAppFnArgs | continue
+    let (``BitVec.ofNat, #[_, b]) := y.getAppFnArgs | continue
+    last := some (a, b, d.toExpr)
+  let some (x, bE, h) := last | return false
+  let some B := lit? bE | return false
+  let some (U, hU) ← Truth.numberUpper x (← pathFacts) | J.log m!"no bound of a table index"; return false
+  J.log m!"table index: at most {U}, table to {B}"
+  unless U ≤ B % 4294967296 do return false
+  g.assign (mkAppN (mkConst ``Truth.guard_ok) #[x, bE, mkNatLit U, h, hU, eqReflB])
+  return true
+
+/-- A goal about one word that holds a table read at an index of many bits: the word gets the width that the path leaves it, and the block
+    rule of `TruthTac` makes the truth table. -/
+def tableLeaf (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
+  let fs ← pathFacts
+  let mut facts := fs
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let t ← instantiateMVars d.type
+    if (t.isAppOf ``LT.lt || t.isAppOf ``LE.le) && t.getAppArgs[0]!.isConstOf ``Nat then facts := facts.push d.toExpr
+  -- upper bounds that the path names
+  let mut ns : Array Nat := #[]
+  for h in facts do
+    let t ← instantiateMVars (← inferType h)
+    if let some n := lit? t.appArg! then
+      let n := if t.isAppOf ``LE.le then n else n - 1
+      unless ns.contains n do ns := ns.push n
+  ns := ns.qsort (· < ·)
+  let mut goal := g
+  let mut widths : Array (Nat × Nat) := #[]
+  for a in ← atomsOf (← instantiateMVars (← g.getType)) do
+    let .fvar _ := a | return false
+    let (``BitVec, #[wE]) := (← inferType a).getAppFnArgs | return false
+    let some w := lit? wE | return false
+    let aN := mkApp2 (mkConst ``BitVec.toNat) wE a
+    let mut found : Option (Nat × Expr) := none
+    for n in ns do
+      if found.isSome || n ≥ 2 ^ 24 then break
+      if let some h ← Truth.omegaFacts facts (← mkAppM ``LE.le #[aN, mkNatLit n]) then found := some (n, h)
+    let some (n, h) := found | return false
+    let v := if n == 0 then 1 else n.log2 + 1
+    unless v < w do return false
+    goal ← goal.withContext do
+      let le ← mkAppM ``LE.le #[aN, mkNatLit n]
+      let T ← mkArrow le (← instantiateMVars (← goal.getType))
+      let hv ← mkExpectedTypeHint (← mkAppM ``Nat.lt_of_le_of_lt #[h, ← mkDecideProof (← mkAppM ``LT.lt #[mkNatLit n, ← mkAppM ``HPow.hPow #[mkNatLit 2, mkNatLit v]])])
+        (← mkAppM ``LT.lt #[aN, ← mkAppM ``HPow.hPow #[mkNatLit 2, mkNatLit v]])
+      let P ← mkLambdaFVars #[a] T
+      let H ← mkFreshExprSyntheticOpaqueMVar (← withLocalDeclD `y (mkApp (mkConst ``BitVec) (mkNatLit v)) fun y => do
+        mkForallFVars #[y] (P.beta #[← mkAppM ``BitVec.setWidth #[mkNatLit w, y]]))
+      goal.assign (mkApp (mkAppN (mkConst ``Truth.narrowW) #[mkNatLit w, mkNatLit v, a, hv, P, H]) h)
+      return (← H.mvarId!.introN 2).2
+    widths := widths.push (v, w)
+  goal.withContext do
+  let bits := widths.foldl (fun n x => n + x.1) 0
+  J.log m!"block rule: {bits} bits"
+  if bits > 22 || widths.isEmpty then return false
+  -- the bounds, for the narrow words
+  let mut hyps := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    if let (``LE.le, #[_, _, l, nE]) := (← instantiateMVars d.type).getAppFnArgs then
+      if let (``BitVec.toNat, #[wE, x]) := l.getAppFnArgs then
+        if let (``BitVec.setWidth, #[vE, _, y]) := x.getAppFnArgs then
+          if y.isFVar && (lit? nE).isSome then hyps := hyps.push (mkAppN (mkConst ``Truth.setw_le) #[vE, wE, nE, y, eqReflB, d.toExpr])
+  let some h ← Truth.truthProve (← instantiateMVars (← goal.getType)) hyps (maxBits := 22) (blk := true) | return false
+  goal.assign h
+  return true
+
+/-- the postcondition evaluated as it stands, where every comparison with a literal is decided by the bounds of the path -/
+def boundsLeaf (_ : Job) (g : MVarId) : MetaM Bool := g.withContext do
+  let mut hyps ← pathFacts
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    let t ← instantiateMVars d.type
+    if t.isAppOf ``LT.lt || t.isAppOf ``LE.le then hyps := hyps.push d.toExpr
+  match ← Truth.boundsDecide (← instantiateMVars (← g.getType)) hyps with
+  | some (true, h) => g.assign h; return true
+  | _ => return false
+
+/-- a leaf that failed: for a table at an index of many bits -/
+def lastLeaf (J : Job) (g : MVarId) : MetaM Bool := g.withContext do
+  if wantsTruth (← instantiateMVars (← g.getType)) then
+    let st ← saveState
+    try if ← J.timed "block rule" <| tableLeaf J g then return true
+    catch e => J.log m!"block rule: {e.toMessageData}"
+    st.restore
+  return false
+
 def leaf (J : Job) (g : MVarId) : MetaM Bool := J.timed "leaf" <| g.withContext do
   let t ← instantiateMVars (← g.getType)
-  if wantsTruth t then
+  if J.grd then
+    if ← lastLeaf J g then return true
+    if wantsTruth t then return false      -- nothing else looks into such tables
+    let st ← saveState
+    if ← J.timed "bounds of the input" <| boundsLeaf J g then return true
+    st.restore
+  let g0 := g
+  if wantsTruth t && !J.grd then
     let st ← saveState
     try if ← J.timed "truth" <| truthLeaf J g then return true
     catch e => J.log m!"truth: {e.toMessageData}"
@@ -2104,6 +2347,8 @@ def leaf (J : Job) (g : MVarId) : MetaM Bool := J.timed "leaf" <| g.withContext 
   if ← J.timed "splitGoal" <| splitGoal J g 12 then return true
   st.restore
   if ← absurdT J g then return true
+  st.restore
+  unless J.grd do return ← lastLeaf J g0
   return false
 
 /-! ### one case: run, kernel check, leaves -/
@@ -2203,7 +2448,7 @@ partial def proveLeaves (J : Job) (rhoE Q : Expr) (ev : T → Expr) (tb : T → 
     let ob (e : Expr) := mkApp4 (mkConst ``Obl) (mkConst ``Out) rhoE Q e
     -- a condition whose other side is impossible follows from the hypotheses: it is of no news
     let side (ty : Expr) (v : Bool) (t : Tree Out) : MetaM (Expr × Expr) := do
-      let nm := if (if v then r else l) matches .dead then `hpf else `hpc
+      let nm := if (if v then r else l) matches .dead | .bad 12 _ then `hpf else `hpc
       match known.find? (·.1 == E) with
       | some (_, v', h') =>
         if v == v' then
@@ -2218,8 +2463,10 @@ partial def proveLeaves (J : Job) (rhoE Q : Expr) (ev : T → Expr) (tb : T → 
       | none => withLocalDeclD (if t matches .dead then `hpc else nm) ty fun h => do
         let (e, p) ← proveLeaves J rhoE Q ev tb xsE rsE tails (known.push (E, v, h)) t
         return (e, ← mkLambdaFVars #[h] (← instantiateMVars p))
+    -- the condition of a table read first: without it the values that are read mean nothing
+    let first? ← if r matches .bad 12 _ then some <$> side eq0 false r else pure none
     let (l', p1) ← side ne0 true l
-    let (r', p2) ← side eq0 false r
+    let (r', p2) ← match first? with | some x => pure x | none => side eq0 false r
     let a := mkForall `h .default ne0 (ob l')
     let b := mkForall `h .default eq0 (ob r')
     return (mkApp4 (mkConst ``Tree.br) (mkConst ``Out) (toExpr t) l' r', mkApp4 (mkConst ``And.intro) a b p1 p2)
@@ -2279,7 +2526,8 @@ partial def proveLeaves (J : Job) (rhoE Q : Expr) (ev : T → Expr) (tb : T → 
     return (oE, mkApp4 (mkConst ``Exists.intro [1]) bv64 p rE (mkApp4 (mkConst ``And.intro) a b h1 pf))
   | .bad n t => do
     let g ← mkFreshExprSyntheticOpaqueMVar (mkConst ``False)
-    unless ← absurdP J g.mvarId! do throwError "path not excluded (code {n}, {repr t}): {g.mvarId!}"
+    unless ← (do if n == 12 then if ← guardAbsurd J g.mvarId! then return true
+                 absurdP J g.mvarId!) do throwError "path not excluded (code {n}, {repr t}): {g.mvarId!}"
     return (treeE (.bad n t), ← instantiateMVars g)
   | .dead => do
     let g ← mkFreshExprSyntheticOpaqueMVar (mkConst ``False)
@@ -2323,7 +2571,7 @@ def finishPf (J : Job) (g : MVarId) (L : Lay) (tree : Tree Out) : MetaM Expr := 
   let xsE := listE bv64 V.xs.toList
   let gsE := listE (mkConst ``Rg) gsL.toList
   let rsE := listE (mkConst ``Bs) V.rs.toList
-  let LE := mkApp6 (mkConst ``Lay.mk) (toExpr L.hb) (toExpr L.lens) J.romE (toExpr L.fix) (toExpr L.glo) (toExpr L.tab)
+  let LE := mkAppN (mkConst ``Lay.mk) #[toExpr L.hb, toExpr L.lens, J.romE, toExpr L.fix, toExpr L.glo, toExpr L.tab, toExpr L.grd]
   let cfg := mkApp4 (mkConst ``Cfg.mk) J.mE LE (toExpr J.sel) (mkConst ``noFeas)
   let d := tree.dec
   let treeC ← addDefn (nm "tree") (mkApp (mkConst ``Tree) (mkConst ``Out)) (treeE tree)
@@ -2533,13 +2781,65 @@ partial def ends : Tree Out → Option (List String)
   | .done o => some [toString (repr o)]
 /-- The bytes of the data segments may choose the way, but every way that they choose ends in the same outcomes: whatever they are, the
     postcondition is the same question. -/
-partial def steersOnly (m : Module) : Tree Out → Bool
-  | .br q l r => (!onData m q || l matches .dead || r matches .dead || (match ends l, ends r with
+partial def steersOnlyP (on : T → Bool) : Tree Out → Bool
+  | .br q l r => (!on q || l matches .dead || r matches .dead || (match ends l, ends r with
       | some a, some b => a.all b.contains && b.all a.contains
-      | _, _ => false)) && steersOnly m l && steersOnly m r
+      | _, _ => false)) && steersOnlyP on l && steersOnlyP on r
   | .dead => true
-  | .bad _ t => !onData m t
-  | .done o => !(o.res.any fun | .i32 t | .i64 t | .f32 t | .f64 t => onData m t) && !o.regs.any (·.any (onData m))
+  | .bad _ t => !on t
+  | .done o => !(o.res.any fun | .i32 t | .i64 t | .f32 t | .f64 t => on t) && !o.regs.any (·.any on)
+def steersOnly (m : Module) (t : Tree Out) : Bool := steersOnlyP (onData m) t
+/-- does a term hold a value read from a constant table? -/
+partial def onTable : T → Bool
+  | .rd _ _ => true
+  | .c _ | .v _ _ => false
+  | .o32 _ a b | .o64 _ a b | .r32 _ a b | .r64 _ a b | .cat a b => onTable a || onTable b
+  | .u32 _ a | .u64 _ a | .sx _ _ a | .by8 _ a | .tr a => onTable a
+  | .ite q a b => onTable q || onTable a || onTable b
+
+/-- does an end of the run hold a value read from a constant table?  Asked before `steersOnlyP`, which prints the ends to compare them: a large
+    table is a number that takes minutes to print. -/
+partial def endsHoldTable : Tree Out → Bool
+  | .br _ l r => endsHoldTable l || endsHoldTable r
+  | .dead => false
+  | .bad _ t => onTable t
+  | .done o => (o.res ++ o.glo).any (fun | .i32 t | .i64 t | .f32 t | .f64 t => onTable t) || o.regs.any (·.any onTable)
+
+/-- At most how many values of the input `i` lead to this value of `t`, as far as the bounds of `t` and its parts under the conditions `pc` say.
+    `none`: the input does not occur.  Only a choice between two ways of proof depends on it. -/
+partial def valuesAt (H : Hints) (pc : List (T × Bool)) (i : Nat) (t : T) : Option Nat :=
+  let r := bnd H pc t
+  let here := r.2 + 1 - r.1
+  let least (l : List T) : Option Nat := (l.filterMap (valuesAt H pc i)).foldl (fun a n => some (match a with | some a => min a n | none => n)) none
+  match t with
+  | .c _ => none
+  | .v _ j => if i == j then some here else none
+  -- different inputs give different results
+  | .tr a | .o32 .add a (.c _) | .o32 .sub a (.c _) | .o32 .xor a (.c _) => (valuesAt H pc i a).map (min here)
+  | .o32 _ a b | .o64 _ a b | .r32 _ a b | .r64 _ a b | .cat a b => least [a, b]
+  | .u32 _ a | .u64 _ a | .sx _ _ a | .by8 _ a | .rd a _ => valuesAt H pc i a
+  | .ite q a b => least [q, a, b]
+/-- the largest number of values of the input `i` with which the run comes to one of the table reads that have a condition (`Lay.tabG`) -/
+partial def valuesOfReads (H : Hints) (i : Nat) (t : Tree Out) (pc : List (T × Bool) := []) : Nat :=
+  match t with
+  | .br q l r =>
+    let pc' := (q, true) :: pc
+    let here := match q, r with
+      | .r32 .leU x _, .bad 12 _ => (valuesAt H pc' i x).getD 0
+      | _, _ => 0
+    max here (max (valuesOfReads H i l pc') (valuesOfReads H i r ((q, false) :: pc)))
+  | _ => 0
+/-- the numbers with which the code compares -/
+partial def condConsts (t : Tree Out) : List Nat := (go t).eraseDups
+where
+  one : T → List Nat
+    | .r32 _ a b | .r64 _ a b => (match a, b with | .c n, _ | _, .c n => [n] | _, _ => []) ++ one a ++ one b
+    | .o32 _ a b | .o64 _ a b => one a ++ one b
+    | .tr a | .u32 _ a | .u64 _ a => one a
+    | _ => []
+  go : Tree Out → List Nat
+    | .br q l r => one q ++ go l ++ go r
+    | _ => []
 /-- the first condition on data segments that changes how the run ends, for the log -/
 partial def blame (m : Module) : Tree Out → Option String
   | .br q l r =>
@@ -2669,7 +2969,7 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
       for (b', i, x, _) in bvals do if b' == b then fix := (bvar (k+1) i, x) :: fix
       for (key, bd) in F do
         if let .byte b' i := key then if b' == b then rng := (bvar (k+1) i, bd.lo, bd.hi.getD 255) :: rng
-  let L : Lay := ⟨J.hb, lens.toList, romA J.A J.m, fix, J.A.glo, false⟩
+  let L : Lay := ⟨J.hb, lens.toList, romA J.A J.m, fix, J.A.glo, false, false⟩
   -- the splits are chosen with the data segments as in the file, also when the theorem does not assume them
   let L0 := L
   let L := if J.A.dat then L else { L with rom := romOf J.m }
@@ -2743,6 +3043,47 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
         if let some (.fvar f) := V.xs[j]? then
           if (F.get (.sc f)).lo == 0 && (F.get (.sc f)).hi != some 0 && !rem.contains (.scalar j) && w != .scalar j then
             return ← zeroSplit J g (.fvar f) depth rem
+  -- an input with too many values for cases, in the address of a constant table: is the index bounded by the path or by the entries of another table?
+  if let w :: _ := ws then
+    if !J.noGrd && vals w > manyCases && bads.any (·.1 == 2) then
+      let L' := { L with tab := true, grd := true, rom := romOf J.m }
+      let t' ← search L'
+      if t'.bads.all fun (n, _) => n == 1 || n == 4 || n == 11 || n == 12 then
+        -- few values come to the tables, or the theorem may hold whatever is in them: the cases first
+        let few ← (do
+          for (x, j) in V.xs.zipIdx do
+            if let .fvar f := x then
+              if valuesOfReads { rng := rng } (svar j) t' > manyCases then
+                -- a bound that several hypotheses give together
+                let e := mkApp2 (mkConst ``BitVec.toNat) (mkNatLit 64) x
+                if (← byOmegaB (← mkAppM ``LE.le #[e, mkNatLit ((F.get (.sc f)).lo + manyCases)])).isNone then return false
+          return true)
+        let first ← if few || J.A.dat then pure few else if !endsHoldTable t' && steersOnlyP onTable t' then pure true else do
+          let .scalar j := w | pure true
+          let b := match V.xs[j]! with | .fvar f => F.get (.sc f) | _ => {}
+          let cs := [b.lo, b.lo + 1] ++ (condConsts t').flatMap fun c => [c - 1, c, c + 1, c / 2]
+          let cs := (cs.filter fun c => b.lo ≤ c && (match b.hi with | some h => decide (c ≤ h) | none => true)).eraseDups
+          pure !(← oneNeeds J g V.xs[j]! (cs.take 16) depth rem)
+        if first then
+          J.log m!"tables: the cases first (few values: {few})"
+          let st ← saveState
+          let own ← J.own.get
+          try return ← solve { J with noGrd := true } g depth rem
+          catch e =>
+            if (← J.need.get).isSome || (← e.toMessageData.toString) == wholeMsg || (← IO.monoMsNow) > J.tmax then throw e
+            J.log m!"tables: no proof by cases: {e.toMessageData}"
+            st.restore
+            J.own.set own
+        unless J.A.dat do
+          J.need.set (some none)
+          throwError "needs a start value: the data segments, for a table"
+        J.log m!"constant tables under conditions of the path: {t'.leaves} leaves"
+        let st ← saveState
+        try return ← finish { J with grd := true } g L' t'
+        catch e =>
+          J.log m!"tables: {e.toMessageData}"
+          if first then throw e
+          st.restore
   match ws with
   | [] =>
     -- no input to split on: whatever is bad must be impossible
@@ -2798,6 +3139,25 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
         if let some j := (cs.toArray.qsort fun a b => hi a < hi b)[0]? then
           return ← splitVar J g V.xs[j]! 64 F depth rem (.scalar j)
         throwError "region {k} is too short: {repr bads}, {lens}, ranges {rng}, fixed {fix}"
+
+/-- Is there a case `x = v` among these that cannot be proved without the start values of the data segments?  Then the proof by cases for any
+    data fails as well, and there is no need to try all of it.  Each case is tried as `casesDown` would; the proofs are not kept. -/
+partial def oneNeeds (J : Job) (g : MVarId) (x : Expr) (vs : List Nat) (depth : Nat) (rem : List Want) : MetaM Bool := g.withContext do
+  let J := { J with noGrd := true, whole := fun _ => return false, tried := none, tmax := min J.tmax ((← IO.monoMsNow) + 10000) }
+  for v in vs do
+    if (← IO.monoMsNow) > J.tmax then return false
+    let st ← saveState
+    let own ← J.own.get
+    let e := mkApp2 (mkConst ``BitVec.toNat) (mkNatLit 64) x
+    let m ← mkFreshExprSyntheticOpaqueMVar (mkForall `hv .default (mkApp3 (mkConst ``Eq [1]) (mkConst ``Nat) e (mkNatLit v)) (← instantiateMVars (← g.getType)))
+    let (f, g') ← m.mvarId!.intro `hv
+    try fixScalar J g' x f depth rem catch _ => pure ()
+    st.restore
+    J.own.set own
+    if (← J.need.get).isSome then
+      J.log m!"the case {v} needs the data segments"
+      return true
+  return false
 
 /-- the scalar `x` has the value that `f` says -/
 partial def fixScalar (J : Job) (g : MVarId) (x : Expr) (f : FVarId) (depth : Nat) (rem : List Want) : MetaM Unit := g.withContext do
@@ -3087,9 +3447,14 @@ unsafe def runJob (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat))) 
   let rom := romA A m
   let romT := toTypeExpr (List (Nat × Nat × Nat))
   let romE ← addDefn (T ++ `rom) romT (toExpr rom)
-  let romP ← addThm (T ++ `rom_eq) (mkApp3 (mkConst ``Eq [1]) romT romE (mkApp2 (mkConst ``romA) (toExpr A) mE)) (mkApp2 (mkConst ``Eq.refl [1]) romT romE)
+  let segs? ← if (m.datas.foldl (fun n d => n + d.bytes.length) 0) < bigData then pure none else
+    (try segsOf M (some ((romOf m).map (·.2.2))) catch _ => pure none)
+  let big? ← segs?.mapM fun segs => segFacts M segs romE none
+  let romP ← addThm (T ++ `rom_eq) (mkApp3 (mkConst ``Eq [1]) romT romE (mkApp2 (mkConst ``romA) (toExpr A) mE)) <| match big?, A.dat with
+    | some (h, _, _), true => mkApp4 (mkConst ``romA_true) (toExpr A.glo) mE romE h
+    | _, _ => mkApp2 (mkConst ``Eq.refl [1]) romT romE
   let datStmt ← Term.elabTerm (← `(($(mkIdent (M ++ `module)).datas.all fun d => d.bytes.all fun x => Nat.blt x 256) = true)) none
-  let datP ← addThm (T ++ `data_bytes) (← instantiateMVars datStmt) eqReflB
+  let datP ← addThm (T ++ `data_bytes) (← instantiateMVars datStmt) (match big? with | some (_, h, _) => h | none => eqReflB)
   let unf ← defsOf C
   env0Ref.set (← getEnv)
   Truth.envRef.set (← getEnv)
@@ -3234,7 +3599,15 @@ unsafe def runMeet (T P M C : Name) (f hb : Nat) (pkS retS : Syntax) (exp : Stri
   let rs ← whnf (mkApp (mkConst `CC2Lean.In.regions) i)
   let pre := mkLambda `xs .default lx <| mkLambda `rs .default lbs <| mkApp2 (mkConst `CC2Lean.Contract.pre) (mkConst (C ++ `contract)) (mkApp2 (mkConst `CC2Lean.In.mk) (.bvar 1) (.bvar 0))
   let mE := mkConst (M ++ `module)
-  let hc ← addThm (T ++ `data_ok) (mkBTrue (mkApp2 (mkConst ``datChk) mE (mkNatLit hb))) eqReflB
+  -- the segments of large data have their theorems from `prove_contract`
+  let hc? ← if ((← getEnv).find? (M ++ `segment_0)).isNone then pure none else (try
+      let some segs ← segsOf M none | throwError "segments"
+      let romE ← addDefn (T ++ `rom) (toTypeExpr (List (Nat × Nat × Nat))) (toExpr (← segs.mapM fun s => do
+        let some o := (match Kernel.whnf (← getEnv) {} (mkApp2 (mkConst ``BitVec.toNat) (mkNatLit 32) s.o) with | .ok e => lit? e | .error _ => none) | throwError "address"
+        return (o, s.len, s.V)))
+      return (← segFacts M segs romE (some hb)).2.2
+    catch _ => pure none)
+  let hc ← addThm (T ++ `data_ok) (mkBTrue (mkApp2 (mkConst ``datChk) mE (mkNatLit hb))) (hc?.getD eqReflB)
   let stmt := mkApp5 (mkConst ``Meetable) mE (mkNatLit hb) pa[3]! (toExpr pk) pre
   let mt ← addThm T stmt (mkAppN (mkConst ``meetable) #[mE, mkNatLit hb, pa[3]!, toExpr pk, pre, hc, xs, rs, eqReflB])
   let name := exp.toUTF8.toList.map (·.toNat)

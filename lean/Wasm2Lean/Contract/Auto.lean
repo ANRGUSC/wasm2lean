@@ -99,7 +99,7 @@ def Job.tryWhole (J : Job) (why : String) (seconds : Nat) : MetaM Unit := do
 /-- one more split into `n` cases -/
 def Job.more (J : Job) (n : Nat) : MetaM Job := do
   let c := J.cases * max n 1
-  if c > manyCases then J.tryWhole "many cases" 60
+  if c > manyCases then J.tryWhole "many cases" 200
   return { J with cases := c }
 
 /-! ### reading the hypotheses -/
@@ -2568,7 +2568,7 @@ partial def casesDown (J : Job) (g : MVarId) (e : Expr) (n : Nat) (h : Expr) (k 
   let (t0, n0) := J.split.getD (now, n)
   let J := { J with split := some (t0, n0) }
   let done := n0 - n
-  if done ≥ 8 && now - t0 > 15000 && (now - t0) / done * (n0 + 1) > (J.tmax - J.start) * 3 / 5 then J.tryWhole "slow cases" 40
+  if done ≥ 8 && now - t0 > 15000 && (now - t0) / done * (n0 + 1) > (J.tmax - J.start) * 2 / 5 then J.tryWhole "slow cases" 120
   let P ← instantiateMVars (← g.getType)
   let eqn (v : Nat) := mkApp3 (mkConst ``Eq [1]) (mkConst ``Nat) e (mkNatLit v)
   let one (v : Nat) : MetaM Expr := do

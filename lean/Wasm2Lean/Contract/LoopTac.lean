@@ -312,7 +312,47 @@ def timed {α} (what : String) (x : L α) : L α := do
   let t1 ← IO.monoNanosNow
   clock.modify fun m => m.insert what (((m.getD what (0, 0)).1 + 1), (m.getD what (0, 0)).2 + (t1 - t0) / 1000)
   return r
-def om (p : Expr) : L (Option Expr) := timed "omega" (byOmega p)
+/-- `p` from the hypotheses `hs` by linear arithmetic: `omega` without the tactic around it, which looks at the whole context -/
+def omWith (hs : Array Expr) (p : Expr) : MetaM (Option Expr) := do
+  let g ← mkFreshExprSyntheticOpaqueMVar p
+  let st ← saveState
+  try
+    let n := (← getLCtx).numIndices
+    if let some g' ← g.mvarId!.falseOrByContra then
+      g'.withContext do
+        let mut hs := hs.toList
+        for d in ← getLCtx do if d.index ≥ n && !d.isImplementationDetail then hs := d.toExpr :: hs
+        let m ← mkFreshExprSyntheticOpaqueMVar (← g'.getType)
+        Tactic.Omega.omega hs m.mvarId!
+        -- a theorem of its own, because these proofs are long
+        g'.assign (← mkAuxTheorem (← g'.getType) (← instantiateMVars m) (zetaDelta := true))
+    return some (← instantiateMVars g)
+  catch _ => st.restore; return none
+
+/-- Linear arithmetic, first with the hypotheses that speak about the same numbers and have no alternatives, then with all. -/
+def om (p : Expr) : L (Option Expr) := do
+  let p ← instantiateMVars p
+  if p.hasMVar then return none
+  let mut near := #[]
+  let mut all := #[]
+  let vars := (collectFVars {} p).fvarSet
+  for d in ← getLCtx do
+    if d.isImplementationDetail || d.type.isForall then continue
+    let t ← instantiateMVars d.type
+    let u := match t.getAppFnArgs with | (``Not, #[u]) => u | _ => t
+    unless u.isAppOf ``Eq || u.isAppOf ``LE.le || u.isAppOf ``LT.lt || u.isAppOf ``Or || u.isAppOf ``And do continue
+    if t.isAppOf ``Or then
+      -- two regions are apart: of use only for a statement about both, and each alternative costs a case
+      unless (← read).regs.all fun r => (t.find? (· == r.addr)).isNone || (p.find? (· == r.addr)).isSome || p.isConstOf ``False do continue
+      all := all.push d.toExpr
+      continue
+    all := all.push d.toExpr
+    if t.hasAnyFVar vars.contains || t.isConstOf ``False then near := near.push d.toExpr
+  let r ← timed "omega near" (omWith near p)
+  if r.isSome || near.size == all.size then return r
+  let r ← timed "omega all" (omWith all p)
+  if r.isNone then clock.modify fun m => m.insert "omega no" ((m.getD "omega no" (0, 0)).1 + 1, 0)
+  return r
 
 def sorryP (p : Expr) : MetaM Expr := mkSorry p true
 /-- proof of a statement about numbers, if there is one -/

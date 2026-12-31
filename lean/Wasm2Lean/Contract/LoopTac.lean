@@ -329,10 +329,51 @@ def omWith (hs : Array Expr) (p : Expr) : MetaM (Option Expr) := do
     return some (← instantiateMVars g)
   catch _ => st.restore; return none
 
+/-- the value of a statement about numbers without variables -/
+partial def evalP? (p : Expr) : Option Bool := do
+  match p.getAppFnArgs with
+  | (``Eq, #[_, a, b]) => return (← num a) == (← num b)
+  | (``LE.le, #[_, _, a, b]) => return (← num a) ≤ (← num b)
+  | (``LT.lt, #[_, _, a, b]) => return (← num a) < (← num b)
+  | (``Not, #[q]) => return !(← evalP? q)
+  | (``Or, #[a, b]) => return (← evalP? a) || (← evalP? b)
+  | (``Iff, #[a, b]) => return (← evalP? a) == (← evalP? b)
+  | _ => none
+where
+  num (e : Expr) : Option Nat := do
+    if let some n := lit? e then return n
+    match e.getAppFnArgs with
+    | (``HAdd.hAdd, #[_, _, _, _, a, b]) => return (← num a) + (← num b)
+    | (``HSub.hSub, #[_, _, _, _, a, b]) => return (← num a) - (← num b)
+    | (``HMul.hMul, #[_, _, _, _, a, b]) => return (← num a) * (← num b)
+    | (``HMod.hMod, #[_, _, _, _, a, b]) => return (← num a) % (← num b)
+    | (``HDiv.hDiv, #[_, _, _, _, a, b]) => return (← num a) / (← num b)
+    | _ => none
+
+/-- Statements proved so far, and statements that did not follow, with the last hypothesis at that time.  A proof is used again where its
+    hypotheses are there. -/
+initialize known : IO.Ref (Std.HashMap Expr Expr) ← IO.mkRef {}
+initialize unknown_ : IO.Ref (Std.HashMap Expr FVarId) ← IO.mkRef {}
+
 /-- Linear arithmetic, first with the hypotheses that speak about the same numbers and have no alternatives, then with all. -/
-def om (p : Expr) : L (Option Expr) := do
+partial def om (p : Expr) : L (Option Expr) := do
   let p ← instantiateMVars p
   if p.hasMVar then return none
+  if !p.hasFVar then if let some b := evalP? p then
+    if !b then return none
+    let i ← synthInstance (mkApp (mkConst ``Decidable) p)
+    return some (mkApp3 (mkConst ``of_decide_eq_true) p i (mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true)))
+  let l ← getLCtx
+  if let some h := (← known.get)[p]? then
+    if !h.hasAnyFVar fun f => !l.contains f then return some h
+  let some last := l.lastDecl | return none
+  if (← unknown_.get)[p]? == some last.fvarId then return none
+  let r ← om' p
+  match r with
+  | some h => known.modify (·.insert p h)
+  | none => unknown_.modify (·.insert p last.fvarId)
+  return r
+where om' (p : Expr) : L (Option Expr) := do
   let mut near := #[]
   let mut all := #[]
   let vars := (collectFVars {} p).fvarSet
@@ -1430,10 +1471,13 @@ partial def goI (g : MVarId) : L Unit := g.withContext do
     let l ← ty ``AV.i32
     let r ← ty ``AV.i64
     let ex (T : Expr) : MetaM Expr := do
-      let m ← mkFreshExprSyntheticOpaqueMVar T
-      let rs ← (Term.withoutErrToSorry <| Tactic.run m.mvarId! (Tactic.evalTactic (← `(tactic| exact ⟨_, _, rfl, rfl⟩)))).run'
-      unless rs.isEmpty do throwError "select"
-      instantiateMVars m
+      -- `⟨a, b, rfl, rfl⟩`
+      let (``Exists, #[t1, f1]) := T.getAppFnArgs | throwError "select"
+      let T2 := (Expr.app f1 a).headBeta
+      let (``Exists, #[t2, f2]) := T2.getAppFnArgs | throwError "select"
+      let (``And, #[e1, e2]) := (Expr.app f2 b).headBeta.getAppFnArgs | throwError "select"
+      let h := mkApp4 (mkConst ``And.intro) e1 e2 (← mkEqRefl x) (← mkEqRefl y)
+      return mkApp4 (mkConst ``Exists.intro [1]) t1 f1 a (mkApp4 (mkConst ``Exists.intro [1]) t2 f2 b h)
     let hk ← if w then mkAppOptM ``Or.inr #[l, r, ← ex r] else mkAppOptM ``Or.inl #[l, r, ← ex l]
     let r ← rule g ``WI.select [(`x, x), (`y, y), (`hk, hk)]
     ways (← r `h1) (← r `h2) v goQ
@@ -2307,6 +2351,8 @@ def core (inp : Input) (g : MVarId) (subH : Expr) (need : IO.Ref (Option (Option
       let S : MS := ⟨#[], args ++ (← listElems zs), glo.toArray, f0⟩
       let g ← changeTo g (mkApp5 (mkConst ``W) σ C (← whnf b) S.toE Q)
       let own ← IO.mkRef #[]
+      known.set {}
+      unknown_.set {}
       let cx : Rc := { M := inp.M, hb := inp.hb, regs := rgs, f0 := f0, sz := sz, tmax := inp.tmax, own := own, sub := subH, fin := (fun _ => pure ()), used := ← IO.mkRef 0, trials := ← IO.mkRef 0, steps := ← IO.mkRef 0, rounds := ← IO.mkRef 0, need := need, gfun := G, glo0 := glo.toArray, dat := inp.m.datas.filterMap (fun d => match d.mode with | .active _ (.cons (.i32Const o) .nil) => some (o.toNat, d.bytes.length) | _ => none), rom := romA inp.A inp.m, datP := .fvar fs[10]!, tabP := .fvar fs[9]!, say := say }
       let cx := { cx with fin := finish inp rs cx }
       (go g).run cx

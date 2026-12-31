@@ -1540,6 +1540,36 @@ def bIte {β : Type} [BEq β] (cx : BCx) (α c inst a b : Expr) (decide? : BCx �
     unless v == v' do return none
     return some (v, mkAppN (mkConst ``ite_val_same) #[α, c, inst, a, b, toE v, ha, hb])
 
+/-- The number of a fold over many runs where the facts bound the argument and no run starts between the bounds. -/
+def betweenRuns (cx : BCx) (e c : Expr) (f : RunsFold) : MetaM (Option (Nat × Expr)) := do
+  let (lo, hi) ← termBounds c cx.hyps
+  let some (B, hB) := hi | return none
+  let (A, hA) := lo.getD (0, mkApp (mkConst ``Nat.zero_le) c)
+  let some k0 ← closedNat? f.k0 | return none
+  let boolT := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``true)
+  -- the value after each stretch
+  let mut ks := #[k0]
+  for (C, _, _) in f.parts do
+    let step := mkAppN (mkConst ``runStep) #[f.α, f.lo, f.v, mkRawNatLit A]
+    match ← quickWhnf (mkApp4 (mkConst ``apart) f.α f.lo (mkRawNatLit A) (mkRawNatLit B) |> (mkApp · C)) with
+    | .ok r => unless r.isConstOf ``Bool.true do
+      ttLog fun _ => return s!"bounds: runs start between {A} and {B}"
+      return none
+    | .error _ => return none
+    ks := ks.push (← kernelNat (mkAppN (mkConst ``List.foldl [Level.zero, Level.zero]) #[mkConst ``Nat, f.α, step, mkRawNatLit ks.back!, C]))
+  let n := ks.back!
+  let ty (k : Nat) (L : Expr) : Expr := mkAppN (mkConst ``RunsBetw) #[f.α, f.lo, f.v, mkRawNatLit A, mkRawNatLit B, mkRawNatLit k, mkRawNatLit n, L]
+  let nil := mkApp (mkConst ``List.nil [Level.zero]) f.α
+  let mut h := mkExpectedPropHint (mkAppN (mkConst ``RunsBetw.nil) #[f.α, f.lo, f.v, mkRawNatLit A, mkRawNatLit B, mkRawNatLit n]) (ty n nil)
+  for i in (List.range f.parts.size).reverse do
+    let (C, R, W) := f.parts[i]!
+    let R := if i + 1 < f.parts.size then R else nil
+    let r := mkAppN (mkConst ``RunsBetw.more) #[f.α, f.lo, f.v, mkRawNatLit A, mkRawNatLit B, mkRawNatLit ks[i]!, mkRawNatLit ks[i + 1]!, mkRawNatLit n, C, R, boolT, h]
+    let r ← auxThm "runs between bounds" (ty ks[i]! W) r
+    h := r
+  let hAll := mkExpectedPropHint h (ty k0 f.L)
+  return some (n, mkExpectedPropHint (← mkEqTrans f.prf (mkApp3 hAll c hA hB)) (← mkEq e (mkNatLit n)))
+
 mutual
 /-- A proposition that bounds decide: `(true, proof)` or `(false, proof of the negation)`. -/
 partial def bProp (cx : BCx) (p : Expr) : MetaM (Option (Bool × Expr)) := do
@@ -1728,33 +1758,8 @@ partial def bNat (cx : BCx) (e : Expr) : MetaM (Option (Nat × Expr)) := do
       return some (v, mkExpectedPropHint h (← mkEq e (mkNatLit v)))
     -- a fold over many runs: its value at the lower bound of the argument, if no run starts between the bounds
     let some (c, f) ← runsTerm? e 256 | one e
-    let (lo, hi) ← termBounds c cx.hyps
-    let some (B, hB) := hi | return none
-    let (A, hA) := lo.getD (0, mkApp (mkConst ``Nat.zero_le) c)
-    let some k0 ← closedNat? f.k0 | return none
-    let boolT := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``true)
-    -- the value after each stretch
-    let mut ks := #[k0]
-    for (C, _, _) in f.parts do
-      let step := mkAppN (mkConst ``runStep) #[f.α, f.lo, f.v, mkRawNatLit A]
-      match ← quickWhnf (mkApp4 (mkConst ``apart) f.α f.lo (mkRawNatLit A) (mkRawNatLit B) |> (mkApp · C)) with
-      | .ok r => unless r.isConstOf ``Bool.true do
-        ttLog fun _ => return s!"bounds: runs start between {A} and {B}"
-        return none
-      | .error _ => return none
-      ks := ks.push (← kernelNat (mkAppN (mkConst ``List.foldl [Level.zero, Level.zero]) #[mkConst ``Nat, f.α, step, mkRawNatLit ks.back!, C]))
-    let n := ks.back!
-    let ty (k : Nat) (L : Expr) : Expr := mkAppN (mkConst ``RunsBetw) #[f.α, f.lo, f.v, mkRawNatLit A, mkRawNatLit B, mkRawNatLit k, mkRawNatLit n, L]
-    let nil := mkApp (mkConst ``List.nil [Level.zero]) f.α
-    let mut h := mkExpectedPropHint (mkAppN (mkConst ``RunsBetw.nil) #[f.α, f.lo, f.v, mkRawNatLit A, mkRawNatLit B, mkRawNatLit n]) (ty n nil)
-    for i in (List.range f.parts.size).reverse do
-      let (C, R, W) := f.parts[i]!
-      let R := if i + 1 < f.parts.size then R else nil
-      let r := mkAppN (mkConst ``RunsBetw.more) #[f.α, f.lo, f.v, mkRawNatLit A, mkRawNatLit B, mkRawNatLit ks[i]!, mkRawNatLit ks[i + 1]!, mkRawNatLit n, C, R, boolT, h]
-      let r ← auxThm "runs between bounds" (ty ks[i]! W) r
-      h := r
-    let hAll := mkExpectedPropHint h (ty k0 f.L)
-    return some (n, mkExpectedPropHint (← mkEqTrans f.prf (mkApp3 hAll c hA hB)) (← mkEq e (mkNatLit n)))
+    if let some r ← betweenRuns cx e c f then return some r
+    one e
   | _ =>
     let some e' ← tStep? e | return none
     let some (v, h) ← bNat cx e' | return none
@@ -1769,11 +1774,18 @@ def boundsDecide (c : Expr) (hyps : Array Expr) : MetaM (Option (Bool × Expr)) 
 With `free` the facts may bring inputs of their own. `narrow e` gives a bound `e < 2 ^ k` that is better than the width. -/
 partial def truthProve (P : Expr) (hyps : Array Expr) (narrow : Expr → MetaM (Option (Nat × Expr)) := fun _ => return none) (maxBits : Nat := 20)
     (free : Bool := false) (blk : Bool := false) : MetaM (Option Expr) := do
-  try core P hyps narrow maxBits free blk catch ex => do
-    ttLog fun _ => return s!"tt: {← ex.toMessageData.toString}"
-    return none
+  let saved ← saveState
+  try core P hyps narrow maxBits free blk blk catch ex => do
+    let msg ← ex.toMessageData.toString
+    ttLog fun _ => return s!"tt: {msg}"
+    -- sorted runs that are no step function of the input itself: each step of the fold on its own, as without that rule
+    unless blk && msg.startsWith "runs:" do return none
+    saved.restore
+    try core P hyps narrow maxBits free blk false catch ex => do
+      ttLog fun _ => return s!"tt: {← ex.toMessageData.toString}"
+      return none
 where
- core (P : Expr) (hyps : Array Expr) (narrow : Expr → MetaM (Option (Nat × Expr))) (maxBits : Nat) (free : Bool) (blk : Bool) : MetaM (Option Expr) := do
+ core (P : Expr) (hyps : Array Expr) (narrow : Expr → MetaM (Option (Nat × Expr))) (maxBits : Nat) (free : Bool) (blk : Bool) (runs : Bool) : MetaM (Option Expr) := do
   let trace := (← IO.getEnv "W2L_TT").isSome
   let act : TM (Nat × Array (Nat × Expr)) := do
     let g ← rProp P
@@ -1786,7 +1798,7 @@ where
       if blk && (ty.find? fun s => s.isConstOf ``Nat.shiftRight || s.isConstOf ``rdP).isSome then continue
       try hs := hs.push (← rProp ty, h) catch _ => set saved
     return (g, hs)
-  let r ← try some <$> act.run { narrow, limit := maxBits, packed := blk, runs := blk, prove := fun p => do
+  let r ← try some <$> act.run { narrow, limit := maxBits, packed := blk, runs, prove := fun p => do
     if maxBits ≤ 16 then return none
     if let some h ← truthProve p #[] narrow 16 then return some h
     let vs := (collectFVars {} (← instantiateMVars p)).fvarSet
@@ -1794,7 +1806,9 @@ where
       let ws := (collectFVars {} (← instantiateMVars (← inferType h))).fvarIds
       return ws.size > 0 && ws.all vs.contains
     if near.isEmpty then return none else truthProve p near narrow 16 } catch ex => do
-    ttLog fun _ => return s!"tt: {← ex.toMessageData.toString}"
+    let msg ← ex.toMessageData.toString
+    if msg.startsWith "runs:" then throw ex
+    ttLog fun _ => return s!"tt: {msg}"
     pure none
   let some ((g, hs), st) := r | return none
   let N := st.bits

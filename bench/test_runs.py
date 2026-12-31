@@ -65,6 +65,10 @@ class Runs(unittest.TestCase):
     def test_label_small_table(self):
         self.start_data(self.prove('ctl_small')[0])
 
+    def test_runs_beyond_the_inputs(self):
+        # the last runs start above every input that comes to the table: no step function of these inputs, and each run is compared as before
+        self.start_data(self.prove('west_class')[0])
+
     def test_label_masked_index(self):
         self.start_data(self.prove('ctl_mask')[0])
 

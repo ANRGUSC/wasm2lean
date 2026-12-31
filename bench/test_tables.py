@@ -73,7 +73,10 @@ class Tables(unittest.TestCase):
         self.assertIn('which an earlier call or the host can change', r['premises'][0])
 
     def test_table_that_the_function_changes(self):
-        self.refused(*self.prove(OPEN, 'Late', limit=60), r'path not excluded \(code 2,')
+        # the entry that it writes is that of code 5: the table is not taken for constant, and that code fails
+        r, log = self.prove(OPEN, 'Late', limit=60)
+        self.refused(r, log, r'leaf open: Late.contract.post \{ scalars := \[5#64\]')
+        self.assertNotIn('constant tables under conditions', log)
 
     def test_index_past_the_table(self):
         self.refused(*self.prove(OPEN, 'Past', limit=60), r'note table index: at most 574, table to 526\n(.|\n)*note tables: path not excluded \(code 12')

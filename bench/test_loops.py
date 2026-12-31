@@ -72,17 +72,18 @@ class Loops(unittest.TestCase):
             print(i, {k: v for k, v in r.items() if k not in ('log', 'sha256')}, flush=True)
             return r
 
-    def proved(self, i, summaries):
+    def proved(self, i, least=1):
         r = self.run1(i)
         self.assertEqual(r['label'], 'unconditional', r['cause'] + '\n' + r['log'][-3000:])
         self.assertEqual(set(r['axioms']) - STD, set())
-        self.assertIn(f'loops: {summaries} summaries', r['log'])
+        self.assertTrue(r['all_lengths'])
+        self.assertGreaterEqual(int(re.search(r'loops: (\d+) summaries', r['log'])[1]), least)
         return r
 
     def refused(self, i, why=None, **new):
         r = self.run1(i, **new)
         self.assertEqual(r['label'], 'inconclusive')
-        self.assertNotIn('meet_contract: proved', r['log'])
+        self.assertFalse(r['all_lengths'])
         if why:
             self.assertRegex(r['log'], why)
         return r

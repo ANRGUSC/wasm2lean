@@ -1046,8 +1046,6 @@ def propsFrom (base : Nat) : MetaM (Array Expr) := do
     if ← isProp t then out := out.push t
   return out
 
-/-- Proves `g` by `act`, and keeps of all metavariables made on the way only those that are still open.  A path of a run makes thousands, each
-    with its context; without this the memory grows with the number of paths. -/
 /-- For debugging (`W2L_CHECK=1`): the kernel checks a part of the proof at once, and the note names the theorem whose argument it refuses. -/
 def checkPart (g : MVarId) (pf : Expr) : L Unit := g.withContext do
   if (← IO.getEnv "W2L_CHECK").isNone || (← read).loose || (← read).back.isSome then return
@@ -1063,6 +1061,8 @@ def checkPart (g : MVarId) (pf : Expr) : L Unit := g.withContext do
   | .error (.deterministicTimeout) => say "timeout"
   | .error _ => say "other"
 
+/-- Proves `g` by `act`, and keeps of all metavariables made on the way only those that are still open.  A path of a run makes thousands, each
+    with its context; without this the memory grows with the number of paths. -/
 def alone (g : MVarId) (act : L Unit) : L Unit := do
   let before ← getMCtx
   act

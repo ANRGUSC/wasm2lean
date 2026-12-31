@@ -21,7 +21,7 @@ for i in ids:
     os.environ['W2L_LOG'] = log
     r = contract.prove(w, c, kit, d + '/out', timeout=300, verbose=True)
     print(i, r['label'], r.get('seconds'), 'seconds', r.get('rss_mb'), 'MB', r.get('stages'), flush=True)
-    lines, t0 = [], None
+    lines, t0 = [] if coh else ['cause ' + r['cause'][:1500]], None
     for l in open(log) if os.path.exists(log) else []:
         m = re.match(r'(\d{3,}) (note .*)', l)
         if not m:

@@ -2507,7 +2507,7 @@ partial def ends : Tree Out → Option (List String)
 /-- The bytes of the data segments may choose the way, but every way that they choose ends in the same outcomes: whatever they are, the
     postcondition is the same question. -/
 partial def steersOnly (m : Module) : Tree Out → Bool
-  | .br q l r => (!onData m q || (match ends l, ends r with
+  | .br q l r => (!onData m q || l matches .dead || r matches .dead || (match ends l, ends r with
       | some a, some b => a.all b.contains && b.all a.contains
       | _, _ => false)) && steersOnly m l && steersOnly m r
   | .dead => true
@@ -2644,6 +2644,11 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
   let gaveUp (t : Tree Out) : Bool := t.bads.any (·.1 == 9)
   -- more and more two-sided branches on a path, as long as the tree stays small
   let width ← IO.mkRef J.maxBr      -- the two-sided branches on a path that the last search allowed
+  let isFix i := (look fix i).isSome
+  let vals (w : Want) : Nat := match w with
+    | .scalar j => match V.xs[j]? with | some (.fvar f) => ((F.get (.sc f)).hi).getD (2^64) | _ => 0
+    | .byte _ _ => 255
+    | .region _ => 0
   let search (L : Lay) : MetaM (Tree Out) := J.timed "search" do
     let run := runL L
     let mut t := run 4
@@ -2654,8 +2659,9 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
       let t' := run n
       if t'.leaves > 200 then break
       t := t'; last := n
-    -- a loop that waits for a number: one more branch and one more leaf for each round
-    if gaveUp t && last == J.maxBr && t.leaves ≤ 80 then
+    -- a loop that waits for a number: one more branch and one more leaf for each round, if the number has so few values that the loop can end
+    let few := t.bads.any fun (n, q) => n == 9 && (wants isFix n q).any fun w => vals w ≤ 320
+    if gaveUp t && few && last == J.maxBr && t.leaves ≤ 80 then
       let mut a := J.maxBr
       let mut q := (run (a - 4)).leaves
       for n in [48, 80, 160, 320] do
@@ -2670,11 +2676,6 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
     if t.leaves == 0 then J.log "no path"
     return t
   let tree ← search L
-  let isFix i := (look fix i).isSome
-  let vals (w : Want) : Nat := match w with
-    | .scalar j => match V.xs[j]? with | some (.fvar f) => ((F.get (.sc f)).hi).getD (2^64) | _ => 0
-    | .byte _ _ => 255
-    | .region _ => 0
   -- an address that depends on an input with many values: is it an index into a constant table?
   let addrs (t : Tree Out) : List T := (t.bads.filter (·.1 == 2)).map (·.2)
   let (L, tree) ← (do
@@ -2728,7 +2729,10 @@ partial def solve (J : Job) (g : MVarId) (depth : Nat) (rem : List Want) : MetaM
       J.need.set (some none)
       throwError "needs a start value: the data segments"
     checkNeedG J any
-    finish J g L0 any
+    try finish J g L0 any
+    catch e =>
+      if (← J.need.get).isNone then J.need.set (some none)      -- with the premise it may still go
+      throw e
   | w :: _ =>
     if depth == 0 then throwError "too many splits"
     J.log m!"split {repr ws.eraseDups} (bad {bads.length}, leaves {tree.leaves})"

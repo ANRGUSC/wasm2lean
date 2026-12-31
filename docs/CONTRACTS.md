@@ -86,7 +86,8 @@ avoids that. A given input is yours: how you came by it is not on this clock, so
 that the command searches for is on the clock. The samples of the contract are not run before the proof, because that would cost every proved function
 time. The report has the seconds of each stage under `stages` (`refute`, `prove`, `check`, `search`, and `prepare` for the rest), their sum under
 `together`, and the largest memory use of a Lean process under `peak_mb`. `seconds` is the proof attempt with its check, or the sum if the
-contract is contradicted. `bench/contracts/run.py` writes the same fields into the rows of a cohort.
+contract is contradicted. `bench/contracts/run.py` writes the same fields into the rows of a cohort, and a scorecard
+of `bench/contracts/results.py` lists the functions that were refuted from a given input under `given_inputs`.
 
 ### What a refutation says
 There are two theorems in the `Proof.lean` of the folder `search/refute`, with their statements in `lean/Wasm2Lean/Contract/Refuted.lean`.
@@ -95,7 +96,7 @@ The separate check requires both.
 **`<id>.breaks`: the function gives a wrong result.** Its statement is `Breaks`: the bytes of your file decode to the module in the theorem,
 the module has no start function, and the export has the function index in it. And there are an input that meets `pre`, with scalars that fit their
 types and as many regions as `contract.json` lists, a new instance (every global at its start value, the data segments and otherwise zeros below
-`__heap_base`, whole pages) and places for the regions, such that the call returns and `post` is **false** of the result and the regions
+`__heap_base`, whole pages; whether they are at least as many as the module declares is not said) and places for the regions, such that the call returns and `post` is **false** of the result and the regions
 afterwards. This is what `"lean_refuted": true` stands for. The input itself is in the proof, not in the statement.
 
 **`<id>.refuted`: no proof of the contract can exist.** It follows from the first (`Breaks.refuted`). Its statement is `Refuted`:
@@ -122,9 +123,11 @@ both are the same run, and the regions afterwards are fixed by the memory. The t
 ### How it is proved, and how far that goes
 Lean's kernel runs the function on the input, with the executor that it uses for every case of a proof (`runF`), and then computes
 your `post` on the outcome. Nothing is searched in Lean. No `native_decide`, no `bv_decide`, the three standard axioms only.
-The separate check accepts a refutation the way it accepts a proof (`lean --run CheckContract.lean … refuted`): it compares the exact type
-with `Refuted` of the file's bytes, the export and `contract.json`, has the kernel check every constant again and collects the axioms.
-It refuses a refutation of a true contract, one whose input does not meet `pre`, and one for other bytes; `bench/test_contract.py` tests all three.
+The separate check accepts a refutation the way it accepts a proof (`lean --run CheckContract.lean … refuted`): it compares the exact types
+of `<id>.breaks` and `<id>.refuted` with `Breaks` and `Refuted` of the file's bytes, the export and `contract.json`, has the kernel check every constant again and collects the axioms.
+It refuses a refutation of a true contract, one whose input does not meet `pre`, one for other bytes, and one
+without `<id>.breaks`; `bench/test_contract.py` tests all four. The commands build the prover and the check from their sources before they start, so that
+an updated checkout doesn't go on with an older check.
 
 The whole run is one computation of the kernel. Measured on `bench/contracts/example-loop` (byte loops, a call, a stack frame), with
 both processes: 3,175 instructions take 6 s and 1.8 GB, 12,583 take 13 s and 2.6 GB, and 50,215 need more than the 5.5 GB that the
@@ -157,11 +160,17 @@ It runs the function on unknown inputs and splits them into cases until no loop 
 for functions whose lengths have a small bound (at most 256 bytes in what is proved so far, mostly under 100), and for arithmetic with shifts, masks, carries,
 products by constants and divisions, including a division by an unknown.
 
+A constant table read at an unknown index is one term, not a case for each index, if the index has more than 32 values, its bound follows from the form of
+the address, and the run has written nothing to the table. A postcondition over such a read is checked for all inputs at once by a truth table with a bit for every
+input (`Contract/Truth.lean`, from ARM2Lean), up to 24 input bits. Such a proof needs the data segment, so its label is `conditional`.
+[`bench/contracts/example-table`](../bench/contracts/example-table) is one step of CRC-8. A loop that waits until a counter meets an input is run once, with one
+exit for each round, up to 320 rounds.
+
 It usually fails on these:
 - two or more lengths that vary independently, where the number of cases is the product
 - one length with many values, when every case is slow
 - lists, trees and other linked data
-- tables read at a place that depends on the input
+- tables read at a place that depends on the input, when the result depends on more than 24 input bits, or when the read address has no small bound by its form
 - loops with nonlinear arithmetic in every round
 - floating-point arithmetic, imported functions and `memory.grow`
 

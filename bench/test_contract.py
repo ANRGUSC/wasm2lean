@@ -169,6 +169,20 @@ class RowClock(unittest.TestCase):
         r = self.row((270, 1, True), given=True, refute=[(20, 0, False)])
         self.assertEqual((r['label'], r['lean_refuted'], r['together']), ('unconditional', False, 291))
 
+    def test_build_is_never_skipped(self):
+        # compiled files of older sources are not taken for the prover and the check: lake decides, whatever exists
+        done = lambda rc: subprocess.CompletedProcess([], rc, stdout='broken')
+        with mock.patch.object(contract.os.path, 'exists', lambda p: True), mock.patch.object(contract.shutil, 'which', lambda n: '/x/' + n), \
+                mock.patch.object(contract.subprocess, 'run', return_value=done(0)) as run:
+            contract.build_prover()
+            args = run.call_args[0][0]
+            self.assertEqual(args[1], 'build')
+            for m in ('Auto', 'Check', 'Refute'):
+                self.assertIn('Wasm2Lean.Contract.' + m, args)
+            run.return_value = done(1)
+            with self.assertRaises(SystemExit):
+                contract.build_prover()
+
     def test_scorecard_sums_two_rows(self):
         c = os.path.join(self.tmp, 'cohort', 'contracts', 'dev', 'Clamp')
         os.makedirs(c)
@@ -182,7 +196,7 @@ class RowClock(unittest.TestCase):
             return subprocess.run([sys.executable, os.path.join(ROOT, 'bench', 'contracts', 'results.py'), os.path.join(self.tmp, 'cohort'), p[2], '--proofs', p[0],
                                    '--search', p[1], '--agree-commit', 'abc'], capture_output=True, text=True), p[2]
         proof = dict(base, stages={'prove': 250.0, 'prepare': 1.0}, together=251.0)
-        look = lambda s: dict(base, label='contradicted', lean_refuted=True, cause='', stages={'search': s, 'prepare': 1.0}, together=s + 1)
+        look = lambda s: dict(base, label='contradicted', lean_refuted=True, cause='', input='search', stages={'search': s, 'prepare': 1.0}, together=s + 1)
         r, out = merge(proof, look(100.0))
         self.assertEqual(r.returncode, 0, r.stderr)
         f = json.load(open(out))['functions']['Clamp']
@@ -193,6 +207,17 @@ class RowClock(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         f = json.load(open(out))['functions']['Clamp']
         self.assertEqual((f['label'], f['together'], f['stages']), ('contradicted', 292.0, {'prove': 250.0, 'prepare': 2.0, 'search': 40.0}))
+        self.assertEqual((f['input'], 'given_inputs' in json.load(open(out)), 'COUNTEREXAMPLES' in json.load(open(out))['command']), ('search', False, False))
+        # an input that was supplied is named as such: the time to find it is on no clock
+        given = dict(base, label='contradicted', lean_refuted=True, cause='', input='given', stages={'refute': 9.0, 'prepare': 1.0}, together=10.0)
+        for other in (look(1.0), dict(look(1.0), label='inconclusive')):
+            r, out = merge(given, dict(other, input='given') if other['label'] == 'contradicted' else other)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            card = json.load(open(out))
+            f = card['functions']['Clamp']
+            self.assertEqual((f['label'], f['lean_refuted'], f['input'], card['given_inputs']['functions']), ('contradicted', True, 'given', ['Clamp']))
+            self.assertIn('not on the clock', card['given_inputs']['note'])
+            self.assertTrue(card['command'].startswith('CC2LEAN_COUNTEREXAMPLES=FILE '))
 
 
 class ContractProver(unittest.TestCase):
@@ -217,14 +242,14 @@ class ContractProver(unittest.TestCase):
     def prove(self, wasm=WASM, cdir=EX):
         return contract.prove(wasm, cdir, KIT, os.path.join(self.tmp, 'out'), 120)
 
-    def label(self, module, result, before='', after='', kind='u32'):
+    def label(self, module, result, before='', after='', kind='u32', pre='true'):
         """the row of `result = ...` for the function `cc2lean_T` with one parameter `a`"""
         d = os.path.join(self.tmp, 'c')
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, 'contract.json'), 'w') as f:
             json.dump({'id': 'T', 'params': [{'name': 'a', 'kind': kind}], 'returns': 'u32'}, f)
         with open(os.path.join(d, 'Contract.lean'), 'w') as f:
-            f.write(RESULT % (before, result, after))
+            f.write((RESULT % (before, result, after)).replace('| [_], [] => true', '| [a], [] => ' + pre))
         w = os.path.join(self.tmp, 't.wasm')
         with open(w, 'wb') as f:
             f.write(module)
@@ -329,6 +354,20 @@ class ContractProver(unittest.TestCase):
         # a table that the function has written to before the read is not taken for constant
         m = wasm([('cc2lean_T', 1, 1, 0, const(0) + const(9) + b'\x3a\x00' + leb(1028) + GET(0) + b'\x2d\x00' + leb(1024))], data=[(1024, count)])
         self.assertEqual(self.label(m, bits, kind='u8')['label'], 'inconclusive')
+
+    # splits
+
+    def test_wait_loop(self):
+        # do n++; while (n != a);   64 exits
+        m = wasm([('cc2lean_T', 1, 1, 1, b'\x03\x40' + GET(1) + const(1) + ADD + TEE(1) + GET(0) + b'\x47\x0d\x00\x0b' + GET(1))])
+        self.assertEqual(self.label(m, 'a.toNat', kind='u8', pre='(a != 0 && a.toNat ≤ 64)').get('label'), 'unconditional')
+
+    def test_one_large_value(self):
+        # if (a == -1) return 7;  for (n = 0; n != a; n++);  return n;   where a is below 10 or -1
+        m = wasm([('cc2lean_T', 1, 1, 1, GET(0) + const(-1) + b'\x46\x04\x40' + const(7) + b'\x0f\x0b\x02\x40\x03\x40' + GET(1) + GET(0) + b'\x46\x0d\x01'
+                   + GET(1) + const(1) + ADD + SET(1) + b'\x0c\x00\x0b\x0b' + GET(1))])
+        r = self.label(m, 'if a.toNat < 10 then a.toNat else 7', pre='(a.toNat < 10 || a.toNat == 2 ^ 32 - 1)')
+        self.assertEqual(r['label'], 'unconditional', r)
 
     # a contract file that changes what the proof file means
 

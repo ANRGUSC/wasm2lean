@@ -304,7 +304,7 @@ def runs : List (Nat × Nat) := [
   (1404480, 22), (1404528, 23), (1404544, 15), (1404568, 1), (1404584, 11), (1406216, 25), (1407712, 29), (1410416, 20), (1410440, 6), (1410456, 0),
   (1410488, 3), (1410512, 14), (1410528, 7), (1410632, 22), (1410656, 0), (1410680, 21), (1410688, 15), (1410704, 8), (1410736, 27), (1410760, 23)]
 /-- the soil class of a valve: 11 before the first run, 31 for a number that is no valve -/
-def soil (valve : Nat) : Nat := if valve ≤ 1411203 then runs.foldl (fun c r => if r.1 ≤ valve then r.2 else c) 11 else 31
+def soil (valve : Nat) : Nat := if valve ≤ 1411203 then ((runs.reverse.find? (fun r => decide (r.1 ≤ valve))).map Prod.snd).getD 11 else 31
 /-- how long the valve is pulsed -/
 def pulse (valve : Nat) : Nat := 120 + 35 * soil valve
 def first (valve : Nat) : Nat := 8 * soil valve + valve % 8

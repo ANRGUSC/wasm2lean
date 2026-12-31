@@ -43,7 +43,7 @@ private def eqE (a b : Expr) : Expr := mkApp3 (mkConst ``Eq [1]) NatT a b
 structure Walk where
   simp : Simp.Context
   procs : Simp.SimprocsArray
-  /-- the definitions of the contract -/
+  /-- the recursive definitions of the contract: a value under a condition that is open is not looked at if it calls one -/
   defs : Array Name
   /-- for the log -/
   say : MessageData → MetaM Unit

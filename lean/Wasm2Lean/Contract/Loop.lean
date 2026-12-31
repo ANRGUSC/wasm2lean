@@ -61,7 +61,7 @@ structure IsM (C : Cx σ) (μ : Mem) (f : Nat → Nat) : Prop where
   byte : ∀ a, (μ.byte a).toNat = f a
 
 def conc (C : Cx σ) (s : St) (μ : Mem) : Config σ := ⟨s.stk.map AV.con, s.loc.map AV.con, ⟨μ, s.glo.map AV.con, C.w⟩⟩
-def concR (C : Cx σ) (r : Rs) (μ : Mem) : Res σ := match r with
+def concR (C : Cx σ) (r : Rs) (μ : Mem) : Wasm2Lean.Res σ := match r with
   | .ok s => .ok (conc C s μ)
   | .br l s => .br l (conc C s μ)
   | .ret s => .ret (conc C s μ)
@@ -174,7 +174,7 @@ theorem WI.loop {τ : Type} (S : Nat → τ → St) (N : Nat) (t0 : τ) {bt body
     | succ n ih =>
       intro i t h1 h2 μ hμ
       obtain ⟨F, r, μ', hq, hm', he⟩ := hb i t h2 μ hμ
-      have fin : ∀ r', (∀ again k, loopStepK again 0 (C.m.blockResults bt) (stk.map AV.con) k (concR C r μ') = k (concR C r' μ')) →
+      have fin : ∀ r', (∀ (again : Config σ → FRes σ) (k : Kont σ), loopStepK again 0 (C.m.blockResults bt) (stk.map AV.con) k (concR C r μ') = k (concR C r' μ')) →
           Q r' → IsM C μ' r'.st.mem → ∃ F r μ', Q r ∧ IsM C μ' r.st.mem ∧
             ∀ fuel, F ≤ fuel → ∀ g, n + 1 ≤ g → ∀ k, loopK (fun c' k' => execK body (mkEnv C.m C.host fuel) c' k') 0 (C.m.blockResults bt) (stk.map AV.con) k g
               (conc C (S i t) μ) = k (concR C r μ') := by
@@ -198,7 +198,8 @@ theorem WI.loop {τ : Type} (S : Nat → τ → St) (N : Nat) (t0 : τ) {bt body
           refine (he fuel (Nat.le_trans (Nat.le_max_left ..) hf) _).trans ?_
           have := he' fuel (Nat.le_trans (Nat.le_max_right ..) hf) g (by omega) k
           rw [← this]
-          simp only [concR, conc, hS, e1, e2, List.take_zero, List.map_nil]
+          simp only [concR, conc, hS, e1, e2, List.map_nil]
+          rfl
   intro μ hμ
   obtain ⟨F, r, μ', hq, hm', he⟩ := key N 0 t0 (by omega) hN μ (hm ▸ hμ)
   refine ⟨max F N, r, μ', hq, hm', fun fuel hf k => ?_⟩
@@ -222,7 +223,7 @@ theorem WI.unroll {bt body nr} (hp : C.m.blockParams bt = 0) (h3 : C.m.blockResu
 theorem WL.round {body nr} {s : St} (h : W C body ⟨[], s.loc, s.glo, s.mem⟩ (loopQ (fun s' => WL C body nr stk s' Q) nr stk Q)) : WL C body nr stk s Q := by
   intro μ hμ
   obtain ⟨F, r, μ', hq, hm, he⟩ := h μ hμ
-  have fin : ∀ r', (∀ again k, loopStepK again 0 nr (stk.map AV.con) k (concR C r μ') = k (concR C r' μ')) →
+  have fin : ∀ r', (∀ (again : Config σ → FRes σ) (k : Kont σ), loopStepK again 0 nr (stk.map AV.con) k (concR C r μ') = k (concR C r' μ')) →
       Q r' → IsM C μ' r'.st.mem → ∃ F r μ', Q r ∧ IsM C μ' r.st.mem ∧ ∀ fuel, F ≤ fuel → ∀ g, F ≤ g → ∀ k,
         loopK (fun c' k' => execK body (mkEnv C.m C.host fuel) c' k') 0 nr (stk.map AV.con) k g ⟨[], s.loc.map AV.con, ⟨μ, s.glo.map AV.con, C.w⟩⟩ = k (concR C r μ') := by
     intro r' hr hq' hmm
@@ -242,7 +243,7 @@ theorem WL.round {body nr} {s : St} (h : W C body ⟨[], s.loc, s.glo, s.mem⟩ 
       obtain ⟨g, rfl⟩ : ∃ g', g = g' + 1 := ⟨g - 1, by omega⟩
       refine (he fuel (by omega) _).trans ?_
       rw [← he' fuel (by omega) g (by omega) k]
-      simp only [concR, conc, List.take_zero]
+      rfl
 
 /-! ### plain instructions -/
 
@@ -281,7 +282,8 @@ theorem WI.globalSet {i x glo'} (hx : glo.set i x = glo') (h : Q (.ok ⟨stk, lo
   subst hx
   refine WI.pure (s' := ⟨stk, loc, glo.set i x, f⟩) rfl (fun fuel μ k => ?_) h
   simp only [execInstrK, plainStep, conc, List.map_set, List.map_cons]
-theorem WI.drop {x} (h : Q (.ok ⟨stk, loc, glo, f⟩)) : WI C .drop ⟨x :: stk, loc, glo, f⟩ Q := WI.pure rfl (fun _ _ _ => rfl) h
+theorem WI.drop {x} (h : Q (.ok ⟨stk, loc, glo, f⟩)) : WI C .drop ⟨x :: stk, loc, glo, f⟩ Q :=
+  WI.pure (s' := ⟨stk, loc, glo, f⟩) rfl (fun _ _ _ => rfl) h
 
 theorem WI.brIf {l q} (h1 : q % 4294967296 ≠ 0 → Q (.br l ⟨stk, loc, glo, f⟩)) (h2 : q % 4294967296 = 0 → Q (.ok ⟨stk, loc, glo, f⟩)) :
     WI C (.brIf l) ⟨.i32 q :: stk, loc, glo, f⟩ Q := by
@@ -315,25 +317,25 @@ theorem val32 {x : BitVec 32} {r : Nat} (h : x.toNat = r % 4294967296) : x = .of
 theorem val64 {x : BitVec 64} {r : Nat} (h : x.toNat = r % 18446744073709551616) : x = .ofNat 64 r :=
   BitVec.eq_of_toNat_eq (by rw [h, BitVec.toNat_ofNat])
 
-theorem WI.bin32 {op a b r} (ht : total op = true) (h : (bin32 op (.ofNat 32 a) (.ofNat 32 b)).toNat = r % 4294967296)
+theorem WI.bin32 {op : IBinOp} {a b r} (ht : total op = true) (h : (bin32 op (.ofNat 32 a) (.ofNat 32 b)).toNat = r % 4294967296)
     (hQ : Q (.ok ⟨.i32 r :: stk, loc, glo, f⟩)) : WI C (.ibinop .w32 op) ⟨.i32 b :: .i32 a :: stk, loc, glo, f⟩ Q := by
   refine WI.pure (s' := ⟨.i32 r :: stk, loc, glo, f⟩) rfl (fun fuel μ k => ?_) hQ
   simp only [execInstrK, plainStep, conc, List.map_cons, AV.con]
   rw [← val32 h]
   cases op <;> first | rfl | cases ht
-theorem WI.bin64 {op a b r} (ht : total op = true) (h : (bin64 op (.ofNat 64 a) (.ofNat 64 b)).toNat = r % 18446744073709551616)
+theorem WI.bin64 {op : IBinOp} {a b r} (ht : total op = true) (h : (bin64 op (.ofNat 64 a) (.ofNat 64 b)).toNat = r % 18446744073709551616)
     (hQ : Q (.ok ⟨.i64 r :: stk, loc, glo, f⟩)) : WI C (.ibinop .w64 op) ⟨.i64 b :: .i64 a :: stk, loc, glo, f⟩ Q := by
   refine WI.pure (s' := ⟨.i64 r :: stk, loc, glo, f⟩) rfl (fun fuel μ k => ?_) hQ
   simp only [execInstrK, plainStep, conc, List.map_cons, AV.con]
   rw [← val64 h]
   cases op <;> first | rfl | cases ht
 /-- unsigned division and remainder by a number that is not zero -/
-theorem WI.div32 {op a b r} (ho : op = .divU ∨ op = .remU) (hb : b % 4294967296 ≠ 0) (h : (bin32 op (.ofNat 32 a) (.ofNat 32 b)).toNat = r % 4294967296)
+theorem WI.div32 {op : IBinOp} {a b r} (ho : op = .divU ∨ op = .remU) (hb : b % 4294967296 ≠ 0) (h : (Contract.bin32 op (.ofNat 32 a) (.ofNat 32 b)).toNat = r % 4294967296)
     (hQ : Q (.ok ⟨.i32 r :: stk, loc, glo, f⟩)) : WI C (.ibinop .w32 op) ⟨.i32 b :: .i32 a :: stk, loc, glo, f⟩ Q := by
   refine WI.pure (s' := ⟨.i32 r :: stk, loc, glo, f⟩) rfl (fun fuel μ k => ?_) hQ
   simp only [execInstrK, plainStep, conc, List.map_cons, AV.con]
   rw [← val32 h]
-  rcases ho with rfl | rfl <;> simp only [I32.binopK, isZero32, decide_eq_false hb, cond_false, bin32]
+  rcases ho with rfl | rfl <;> simp only [I32.binopK, isZero32, decide_eq_false hb, cond_false, Contract.bin32]
 
 /-- a comparison of two numbers read as words -/
 def relP32 (op : IRelOp) (a b : Nat) : Prop := match op with
@@ -355,10 +357,10 @@ theorem rel32_iff (op : IRelOp) (a b : Nat) : I32.rel op (.ofNat 32 a) (.ofNat 3
   cases op <;> first
     | (rw [r32_eq]; simp only [decide_eq_true_eq, relP32]; done)
     | (rw [r32_ne]; simp only [Bool.not_eq_true', decide_eq_false_iff_not, relP32, ne_eq]; done)
-    | (rw [r32_ltS]; simp only [decide_eq_true_eq, relP32, sg32]; omega)
-    | (rw [r32_gtS]; simp only [decide_eq_true_eq, relP32, sg32]; omega)
-    | (rw [r32_leS]; simp only [decide_eq_true_eq, relP32, sg32]; omega)
-    | (rw [r32_geS]; simp only [decide_eq_true_eq, relP32, sg32]; omega)
+    | (rw [r32_ltS]; exact decide_eq_true_iff)
+    | (rw [r32_gtS]; exact decide_eq_true_iff)
+    | (rw [r32_leS]; exact decide_eq_true_iff)
+    | (rw [r32_geS]; exact decide_eq_true_iff)
     | (rw [r32_ltU]; simp only [decide_eq_true_eq, relP32])
     | (rw [r32_gtU]; simp only [decide_eq_true_eq, relP32])
     | (rw [r32_leU]; simp only [decide_eq_true_eq, relP32])
@@ -431,7 +433,7 @@ theorem fil_snoc {f g : Nat → Nat} {b n n' a : Nat} {vs : List Nat} (ha : a = 
     · rw [if_neg h2, if_neg (by omega)]
 theorem ups_ups_comm {f : Nat → Nat} {a b : Nat} {vs ws : List Nat} (h : a + vs.length ≤ b ∨ b + ws.length ≤ a) :
     ups (ups f a vs) b ws = ups (ups f b ws) a vs := by
-  funext x; unfold ups
+  funext x; unfold ups; try dsimp only
   by_cases h1 : b ≤ x ∧ x < b + ws.length
   · rw [if_pos h1, if_neg (by omega), if_pos h1]
   · rw [if_neg h1]
@@ -440,7 +442,7 @@ theorem ups_ups_comm {f : Nat → Nat} {a b : Nat} {vs ws : List Nat} (h : a + v
     · rw [if_neg h2, if_neg h2, if_neg h1]
 theorem fil_ups_comm {f g : Nat → Nat} {b n a : Nat} {vs : List Nat} (h : a + vs.length ≤ b ∨ b + n ≤ a) :
     ups (fil f b n g) a vs = fil (ups f a vs) b n g := by
-  funext x; unfold ups fil
+  funext x; unfold ups fil; try dsimp only
   by_cases h1 : a ≤ x ∧ x < a + vs.length
   · rw [if_pos h1, if_neg (by omega), if_pos h1]
   · rw [if_neg h1]
@@ -708,8 +710,8 @@ theorem args_ok (ps : List (BitVec 32)) : ∀ (pk : List PK) (xs : List (BitVec 
       by_cases hs : sg = true ∧ w < 32
       · rw [if_pos hs, if_pos hs, ofNat_self]
       · rw [if_neg hs, if_neg hs]
-        congr 1; apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_ofNat, BitVec.toNat_setWidth]
-    · rw [if_neg hw, if_neg hw]; simp only [AV.con, ofNat_self]
+        exact congrArg Value.i32 (BitVec.eq_of_toNat_eq (by simp only [BitVec.toNat_ofNat, BitVec.toNat_setWidth]))
+    · rw [if_neg hw, if_neg hw]; exact congrArg Value.i64 (ofNat_self _)
 
 theorem gloA_ok (keep : List Nat) (G : Nat → Nat) : ∀ (l : List Global) (i : Nat) (vs : List Value),
     (l.all fun g => match g.init with

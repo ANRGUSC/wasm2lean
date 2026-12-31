@@ -11,6 +11,7 @@
 -/
 import Wasm2Lean.Contract.Loop
 import Wasm2Lean.Contract.Arith
+import Wasm2Lean.Contract.Claim
 import Lean
 open Lean Meta Elab
 namespace Wasm2Lean.Contract.Lp
@@ -111,7 +112,7 @@ def modE (a : Expr) (m : Nat) : Expr := mkApp6 (mkConst ``HMod.hMod [0,0,0]) Nat
 def divE (a : Expr) (m : Nat) : Expr := mkApp6 (mkConst ``HDiv.hDiv [0,0,0]) NatT NatT NatT (mkApp2 (mkConst ``instHDiv [0]) NatT (mkConst ``Nat.instDiv)) a (natE m)
 def eqE (a b : Expr) : Expr := mkApp3 (mkConst ``Eq [1]) NatT a b
 def leE (a b : Expr) : Expr := mkNatLE a b
-def ltE (a b : Expr) : Expr := mkNatLT a b
+def ltE (a b : Expr) : Expr := mkApp4 (mkConst ``LT.lt [0]) (mkConst ``Nat) (mkConst ``instLTNat) a b
 def orE (a b : Expr) : Expr := mkApp2 (mkConst ``Or) a b
 def notE (a : Expr) : Expr := match a.getAppFnArgs with | (``Not, #[p]) => p | _ => mkApp (mkConst ``Not) a
 
@@ -190,8 +191,9 @@ structure Back where
   glo : Array Expr
   mem : Expr
   hyps : Array Expr
+  deriving Inhabited
 
-structure Cx where
+structure Rc where
   M : Expr
   hb : Nat
   regs : Array Reg
@@ -218,7 +220,7 @@ structure Cx where
   /-- `G i` is the unknown start value of global `i` -/
   gfun : Expr
   say : MessageData → MetaM Unit
-abbrev L := ReaderT Cx MetaM
+abbrev L := ReaderT Rc MetaM
 
 def sorryP (p : Expr) : MetaM Expr := mkSorry p true
 /-- proof of a statement about numbers, if there is one -/
@@ -243,28 +245,33 @@ def tick : L Unit := do
   if (← IO.monoMsNow) > (← read).tmax then throwError "time limit"
 
 /-- Applies a theorem: arguments are given by name, the others are unified or come back by name. -/
-def rule (g : MVarId) (thm : Name) (given : List (Name × Expr)) : MetaM (Name → MetaM MVarId) := g.withContext do
-  let info ← getConstInfo thm
+def rule (g : MVarId) (nm : Name) (args : List (Name × Expr)) : MetaM (Name → MetaM MVarId) := g.withContext do
+  let info ← getConstInfo nm
   let ls ← mkFreshLevelMVars info.levelParams.length
-  let c := mkConst thm ls
+  let c := mkConst nm ls
   let (ms, bis, concl) ← forallMetaTelescope (info.type.instantiateLevelParams info.levelParams ls)
   let mut names := #[]
   for m in ms do names := names.push (← m.mvarId!.getDecl).userName
   let find (n : Name) : Option Nat := names.findIdx? (· == n)
-  let pre := given.filter fun (n, _) => match find n with | some i => !(bis[i]! == .default && i > 0 && (n.toString.startsWith "h")) | none => false
+  let pre := args.filter fun (n, _) => match find n with | some i => !(bis[i]! == .default && i > 0 && (n.toString.startsWith "h")) | none => false
   for (n, v) in pre do
-    let some i := find n | throwError "{thm} has no {n}"
-    unless ← isDefEq ms[i]! v do throwError "{thm}: {n}"
-  unless ← isDefEq concl (← g.getType) do throwError "{thm} does not apply"
-  for (n, v) in given do
-    let some i := find n | throwError "{thm} has no {n}"
+    let some i := find n | throwError "{nm} has no {n}"
+    unless ← isDefEq ms[i]! v do throwError "{nm}: {n}"
+  unless ← isDefEq concl (← g.getType) do throwError "{nm} does not apply"
+  for (n, v) in args do
+    let some i := find n | throwError "{nm} has no {n}"
     unless ← ms[i]!.mvarId!.isAssigned do ms[i]!.mvarId!.assign v
   for (m, bi) in ms.zip bis do
     if bi.isInstImplicit then unless ← m.mvarId!.isAssigned do m.mvarId!.assign (← synthInstance (← instantiateMVars (← m.mvarId!.getType)))
   g.assign (mkAppN c ms)
   return fun n => match find n with
     | some i => pure ms[i]!.mvarId!
-    | none => throwError "{thm} has no {n}"
+    | none => throwError "{nm} has no {n}"
+
+def litW (e : Expr) : MetaM Nat := do
+  match lit? (← whnf e) with
+  | some n => return n
+  | none => throwError "literal {e}"
 
 partial def listElems (e : Expr) : MetaM (Array Expr) := do
   let mut e := e
@@ -306,13 +313,12 @@ def msOf (e : Expr) : MetaM MS := do
   return ⟨← vals a, ← vals b, ← vals c, ← memOf d⟩
 where
   memOf (d : Expr) : MetaM Expr := do
-    let d := d.headBeta
-    match d with
-    | .proj .. => return (← whnfCore d).headBeta
-    | _ => if d.isAppOf ``St.mem then
-        let s ← whnf d.appArg!
-        if s.isAppOfArity ``St.mk 4 then memOf s.appArg! else throwError "memory"
-      else return d
+    let mut d := d.headBeta
+    while d.isAppOf ``St.mem do
+      let s ← whnf d.appArg!
+      unless s.isAppOfArity ``St.mk 4 do throwError "memory"
+      d := s.appArg!.headBeta
+    return d
 
 def changeTo (g : MVarId) (t : Expr) : MetaM MVarId := g.replaceTargetDefEq t
 def addFact (g : MVarId) (p pf : Expr) : MetaM MVarId := do return (← (← g.assert `hf p pf).intro1P).2
@@ -796,9 +802,9 @@ partial def goQ (g : MVarId) : L Unit := g.withContext do
     if t.isConstOf ``True then g.assign (mkConst ``True.intro); return
     let g ← changeTo g t
     return ← go g
-  let (kind, l, s) ← match r.getAppFnArgs with
+  let (kind, l, s) : Nat × Nat × Expr ← match r.getAppFnArgs with
     | (``Rs.ok, #[s]) => pure (0, 0, s)
-    | (``Rs.br, #[l, s]) => pure (1, ← (do let some l := lit? (← whnf l) | throwError "label"; return l), s)
+    | (``Rs.br, #[l, s]) => pure (1, ← litW l, s)
     | (``Rs.ret, #[s]) => pure (2, 0, s)
     | _ => throwError "outcome: {r}"
   let S ← msOf s
@@ -807,7 +813,7 @@ partial def goQ (g : MVarId) : L Unit := g.withContext do
   let outOf (Q' : Expr) (nr below : Expr) : L Unit := do
     let some n := lit? (← whnf nr) | throwError "arity"
     let below ← listElems below
-    goQ (← changeTo g (.app Q' (rsOk { S with stk := S.stk.extract 0 n ++ below }.toE)))
+    goQ (← changeTo g (.app Q' (rsOk (MS.toE { S with stk := S.stk.extract 0 n ++ below }))))
   match Q.getAppFnArgs with
   | (``seqQ, #[σ, C, is, Q']) =>
     if kind == 0 then go (← changeTo g (mkApp5 (mkConst ``W) σ C is sE Q'))
@@ -830,13 +836,13 @@ partial def goQ (g : MVarId) : L Unit := g.withContext do
       let go' (g : MVarId) (S : MS) : L Unit := g.withContext do
         if kind == 0 then
           let some n := lit? (← whnf nr) | throwError "arity"
-          goQ (← changeTo g (.app Q' (rsOk { S with stk := S.stk.extract 0 n ++ (← listElems below) }.toE)))
+          goQ (← changeTo g (.app Q' (rsOk (MS.toE { S with stk := S.stk.extract 0 n ++ (← listElems below) }))))
         else goQ (← changeTo g (.app Q' (rE kind (l-1) S.toE)))
       if B.isLambda && B.bindingBody!.isAppOf ``And then leaveLoop g S B kind l go' else go' g S
   | (``callQ, #[σ, C, rts, below, loc, Q']) =>
     if kind == 1 && l > 0 then throwError "label"
     let n := (← listElems rts).size
-    let Q'' := Expr.app Q' (rsOk ⟨S.stk.extract 0 n ++ (← listElems below), ← listElems loc, S.glo, S.mem⟩.toE)
+    let Q'' := Expr.app Q' (rsOk (MS.toE ⟨S.stk.extract 0 n ++ (← listElems below), ← listElems loc, S.glo, S.mem⟩))
     let top := mkApp2 (mkConst ``List.reverse [0]) avT (mkL avT (S.stk.extract 0 n))
     let b1 := mkApp3 (mkConst ``Eq [1]) (mkConst ``Bool) (mkApp2 (mkConst ``tyA) rts top) (mkConst ``Bool.true)
     let gt ← mkAppM ``Module.globalTypes #[c.M]
@@ -951,7 +957,7 @@ partial def leaveLoop (g : MVarId) (S : MS) (B : Expr) (kind l : Nat) (k : MVarI
       let t ← instantiateMVars (← g.getType)
       let S ← msOf t.appArg!.appArg!
       -- one form for the numbers
-      let nf (v : Expr) : MetaM Expr := do let (w, n) ← valOf v; return avE w (cn n)
+      let nf (v : Expr) : L Expr := do let (w, n) ← valOf v; return avE w (cn n)
       let S' : MS := ⟨← S.stk.mapM nf, ← S.loc.mapM nf, ← S.glo.mapM nf, ← nfMem S.mem⟩
       let h := sts S S' (← listEq S.stk S'.stk) (← listEq S.loc S'.loc) (← listEq S.glo S'.glo) (← memEq S.mem S'.mem)
       k (← retype g S S' h) S'
@@ -1239,14 +1245,14 @@ where
 partial def loop (g : MVarId) (S : MS) (body : Expr) (nr : Nat) : L Unit := g.withContext do
   let c ← read
   let plan ← (do
-    let st ← saveState
+    let st ← (saveState : MetaM _)
     try
       let r ← planLoop g S body nr
-      st.restore
+      (st.restore : MetaM Unit)
       return r
     catch e =>
       let m ← e.toMessageData.toString
-      st.restore
+      (st.restore : MetaM Unit)
       if (← c.need.get).isSome then throw e
       if (← IO.monoMsNow) > c.tmax then throw e
       c.say m!"no summary: {m}"
@@ -1277,13 +1283,13 @@ partial def loop (g : MVarId) (S : MS) (body : Expr) (nr : Nat) : L Unit := g.wi
       return avE w n
     let hl ← mkExpectedTypeHint (← listEq ls0 S.loc) (← mkEq (mkApp (mkConst ``St.loc) (mkApp2 SE (natE 0) t0)) (mkL avT S.loc))
     let hg ← mkExpectedTypeHint (mkApp2 (mkConst ``Eq.refl [1]) (mkApp (mkConst ``List [0]) avT) (mkL avT S.glo)) (← mkEq (mkApp (mkConst ``St.glo) (mkApp2 SE (natE 0) t0)) (mkL avT S.glo))
-    let mut hm := refl S.mem
+    let mut hm0 := refl S.mem
     let mut m := S.mem
     for (b, gf) in p.segs.zip p.gens do
       let m' := mkApp4 (mkConst ``fil) m b (natE 0) gf
-      hm := trans m' m S.mem (mkAppN (mkConst ``fil_nil) #[m, gf, b, natE 0, ← mkEqRefl (natE 0)]) hm
+      hm0 := trans m' m S.mem (mkAppN (mkConst ``fil_nil) #[m, gf, b, natE 0, ← mkEqRefl (natE 0)]) hm0
       m := m'
-    let hm ← mkExpectedTypeHint hm (← mkEq (mkApp (mkConst ``St.mem) (mkApp2 SE (natE 0) t0)) S.mem)
+    let hm ← mkExpectedTypeHint hm0 (← mkEq (mkApp (mkConst ``St.mem) (mkApp2 SE (natE 0) t0)) S.mem)
     let hS ← withLocalDeclD `i NatT fun i => withLocalDeclD `t tauT fun t => do
       let nil := mkL avT #[]
       let e ← mkEq (mkApp (mkConst ``St.stk) (mkApp2 SE i t)) nil
@@ -1309,7 +1315,7 @@ partial def planLoop (g : MVarId) (S : MS) (body : Expr) (nr : Nat) : L (Option 
     return (← mkFreshExprSyntheticOpaqueMVar (mkApp5 (mkConst ``W) σ C body s.toE lq)).mvarId!
   c.trials.modify (· + 1)
   -- 1. from unknown locals and an unknown memory
-  let decls := (Array.range S.loc.size).map fun k => (Name.mkSimple s!"x{k}", fun (_ : Array Expr) => (pure NatT : MetaM Expr))
+  let decls := (Array.range S.loc.size).map fun k => (Name.mkSimple s!"x{k}", fun (_ : Array Expr) => (pure NatT : L Expr))
   let p : Plan ← withLocalDeclsD decls fun xs => withLocalDeclD `mem memT fun fh => do
     let mut loc := #[]
     for k in [0:S.loc.size] do
@@ -1374,11 +1380,11 @@ partial def planLoop (g : MVarId) (S : MS) (body : Expr) (nr : Nat) : L (Option 
   -- 2. from the state of iteration `i`, for the bytes; the first bound that is proved to hold
   let mut last : Option Exception := none
   for N in p.bounds do
-    let st ← saveState
+    let st ← (saveState : MetaM _)
     try
       let r ← withLocalDeclD `i NatT fun i => withLocalDeclD `t tauT fun t => withLocalDeclD `hi (ltE i N) fun _ => do
         discard <| must (ltE (natE 0) N) "a loop that may not run"
-        let gs := p.segs.mapIdx fun k _ => (Name.mkSimple s!"g{k}", fun (_ : Array Expr) => (pure memT : MetaM Expr))
+        let gs := p.segs.mapIdx fun k _ => (Name.mkSimple s!"g{k}", fun (_ : Array Expr) => (pure memT : L Expr))
         withLocalDeclsD gs fun gs => do
           let ref ← IO.mkRef #[]
           let base := (← getLCtx).numIndices
@@ -1395,7 +1401,7 @@ partial def planLoop (g : MVarId) (S : MS) (body : Expr) (nr : Nat) : L (Option 
             else unless gens == vals do throwError "the stored values differ from path to path"
           return { p with bounds := #[N], gens := gens }
       return some r
-    catch e => st.restore; if (← c.need.get).isSome then throw e; last := some e
+    catch e => (st.restore : MetaM Unit); if (← c.need.get).isSome then throw e; last := some e
   match last with | some e => throw e | none => return none
 end
 
@@ -1407,11 +1413,11 @@ def bvE (n : Expr) : Expr := mkApp2 (mkConst ``BitVec.ofNat) (natE 8) n
 def runTac (g : MVarId) (s : TSyntax `tactic) : MetaM (List MVarId) :=
   (Term.withoutErrToSorry <| Tactic.run g (Tactic.withoutRecover (Tactic.evalTactic s))).run'
 def byTac (g : MVarId) (s : TSyntax `tactic) : MetaM Bool := do
-  let st ← saveState
+  let st ← (saveState : MetaM _)
   try
     if (← runTac g s).isEmpty then return true
-    st.restore; return false
-  catch _ => st.restore; return false
+    (st.restore : MetaM Unit); return false
+  catch _ => (st.restore : MetaM Unit); return false
 
 /-- the parts of the module's own memory that were written -/
 partial def ownRanges (m : Expr) : L Unit := do
@@ -1617,7 +1623,7 @@ structure Input where
   tmax : Nat
 
 /-- the obligation at a return -/
-partial def finish (inp : Input) (rs P : Expr) (c : Cx) (g : MVarId) : MetaM Unit := g.withContext do
+partial def finish (inp : Input) (rs P : Expr) (c : Rc) (g : MVarId) : MetaM Unit := g.withContext do
   let t ← instantiateMVars (← g.getType)
   let (``FinP, #[own, ret, nr, post, xs, _, _, _, g0, s]) := t.getAppFnArgs | throwError "return"
   let S ← msOf s
@@ -1820,8 +1826,7 @@ def run (inp : Input) (g : MVarId) (ownM : Expr) (need : IO.Ref (Option Nat)) (s
       let g ← changeTo g (mkApp5 (mkConst ``W) σ C (← whnf b) S.toE Q)
       let own ← IO.mkRef #[]
       let later ← IO.mkRef #[]
-      let cx : Cx := { M := inp.M, hb := inp.hb, regs := rgs, f0 := f0, sz := sz, tmax := inp.tmax, own := own, later := later, fin := fun _ => pure (),
-        used := ← IO.mkRef 0, trials := ← IO.mkRef 0, steps := ← IO.mkRef 0, rounds := ← IO.mkRef 0, need := need, gfun := G, glo0 := glo.toArray, say := say }
+      let cx : Rc := { M := inp.M, hb := inp.hb, regs := rgs, f0 := f0, sz := sz, tmax := inp.tmax, own := own, later := later, fin := (fun _ => pure ()), used := ← IO.mkRef 0, trials := ← IO.mkRef 0, steps := ← IO.mkRef 0, rounds := ← IO.mkRef 0, need := need, gfun := G, glo0 := glo.toArray, say := say }
       let cx := { cx with fin := finish inp rs P cx }
       (go g).run cx
       let ranges := merge (← own.get)

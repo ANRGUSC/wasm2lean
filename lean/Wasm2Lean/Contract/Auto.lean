@@ -3115,9 +3115,9 @@ unsafe def runJob (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat))) 
     let st ← saveState
     let own ← J.own.get
     let need ← IO.mkRef none
+    let unf' := unf ++ (← #[`CC2Lean.le, `CC2Lean.bytes, `CC2Lean.slice, `CC2Lean.splice].filterM fun n => return (← getEnv).contains n)
     try
-      let r ← J.timed "loops" <| Lp.run { M := mE, m := m, f := f, hb := hb, A := A, pk := pk, ret := ret, tmax := J.tmax,
-        unf := unf ++ (← #[`CC2Lean.le, `CC2Lean.bytes, `CC2Lean.slice, `CC2Lean.splice].filterM fun n => return (← getEnv).contains n) } g ownM need (fun s => J.log s)
+      let r ← J.timed "loops" <| Lp.run { M := mE, m := m, f := f, hb := hb, A := A, pk := pk, ret := ret, tmax := J.tmax, unf := unf' } g ownM need (fun s => J.log s)
       J.own.set (unionR own r)
       return true
     catch e =>
@@ -3129,23 +3129,26 @@ unsafe def runJob (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat))) 
         throw e
       return false
   let mode ← IO.getEnv "W2L_LOOPS"       -- for debugging: `only` or `never`
+  -- the cases first
+  let both (g : MVarId) : MetaM Unit := do
+    let st ← saveState
+    let own ← J.own.get
+    try solve { J with giveUp := mode != some "never" } g 12 []
+    catch e =>
+      if (← J.need.get).isSome || mode == some "never" || (← IO.monoMsNow) > J.tmax then throw e
+      let many := (← e.toMessageData.toString) == manyMsg
+      J.log m!"{if many then "many cases" else "failed"}, now all lengths at once"
+      st.restore
+      J.own.set own
+      if ← loops g then return
+      if many then solve J g 12 [] else throw e
   try
     splitMatches J g fun g => do
       if ← tryTac g (← `(tactic| (exfalso; omega))) then return
       if mode == some "only" then
         unless ← loops g do throwError "no proof with loops"
         return
-      let st ← saveState
-      let own ← J.own.get
-      try solve { J with giveUp := mode != some "never" } g 12 []
-      catch e =>
-        if (← J.need.get).isSome || mode == some "never" || (← IO.monoMsNow) > J.tmax then throw e
-        let many := (← e.toMessageData.toString) == manyMsg
-        J.log m!"{if many then "many cases" else "failed"}, now all lengths at once"
-        st.restore
-        J.own.set own
-        if ← loops g then return
-        if many then solve J g 12 [] else throw e
+      both g
   catch e =>
     IO.println s!"steps {(← tms.get).toList}"
     if verbose then for n in ← notes.get do IO.println s!"note {n}"

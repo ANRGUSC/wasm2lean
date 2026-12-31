@@ -50,6 +50,7 @@ python3 bench/test_contract.py || fail=1     # builds the contract prover first
 python3 bench/test_loops.py || fail=1        # contracts on loops of any length
 python3 bench/test_tables.py || fail=1       # contracts on constant tables at an index of many bits
 python3 bench/test_runs.py || fail=1         # contracts that give a number by a long list of sorted runs
+python3 bench/test_rounds.py || fail=1       # contracts on loops that repeat a step until a test succeeds, round by round
 sh bench/loop-bytes/run.sh || fail=1
 python3 bench/ci_build.py || fail=1          # the five corpus binaries the controls mutate
 python3 bench/spec.py fetch || fail=1

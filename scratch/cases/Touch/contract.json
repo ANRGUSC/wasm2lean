@@ -1,0 +1,1 @@
+{"id": "Touch", "params": [{"name": "key", "kind": "u32"}], "returns": "u32", "result": "an eighth of the key"}

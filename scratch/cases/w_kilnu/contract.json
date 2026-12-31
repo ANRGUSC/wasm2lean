@@ -1,0 +1,1 @@
+{"id": "w_kilnu", "params": [{"name": "x", "kind": "i32"}, {"name": "out", "kind": "region", "mode": "inout"}], "returns": "u32", "result": "x"}

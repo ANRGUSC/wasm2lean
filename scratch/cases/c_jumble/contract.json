@@ -1,0 +1,1 @@
+{"id": "c_jumble", "params": [{"name": "x", "kind": "u32"}], "returns": "u32", "result": "x"}

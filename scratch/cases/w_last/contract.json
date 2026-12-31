@@ -1,0 +1,1 @@
+{"id": "w_last", "params": [{"name": "x", "kind": "u32"}], "returns": "u32", "result": "x"}

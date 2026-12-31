@@ -337,6 +337,14 @@ theorem pc_geU_t {a b : Nat} (h : ¬ b2n (I32.rel .geU (.ofNat 32 a) (.ofNat 32 
   rw [b2n_ne', r32_geU, decide_eq_true_eq] at h; exact h
 theorem pc_geU_f {a b : Nat} (h : b2n (I32.rel .geU (.ofNat 32 a) (.ofNat 32 b)) = 0) : a % 4294967296 < b % 4294967296 := by
   rw [b2n_eq, r32_geU, decide_eq_false_iff_not] at h; omega
+theorem mm_le {y m n : Nat} (h : y % m % m ≤ n) : y % m ≤ n := by rwa [Nat.mod_mod] at h
+theorem mm_lt {y m n : Nat} (h : y % m % m < n) : y % m < n := by rwa [Nat.mod_mod] at h
+theorem le_mm {y m n : Nat} (h : n ≤ y % m % m) : n ≤ y % m := by rwa [Nat.mod_mod] at h
+theorem lt_mm {y m n : Nat} (h : n < y % m % m) : n < y % m := by rwa [Nat.mod_mod] at h
+/-- a bound of a word is one of the narrower word that it was made from -/
+theorem setw_le {v w n : Nat} (y : BitVec v) (hv : Nat.ble v w = true) (h : (y.setWidth w).toNat ≤ n) : y.toNat ≤ n := by
+  have := Nat.le_of_ble_eq_true hv
+  rwa [BitVec.toNat_setWidth, Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le y.isLt (Nat.pow_le_pow_right (by decide) this))] at h
 /-- the condition of a table read cannot fail -/
 theorem guard_ok {x B U : Nat} (h : b2n (I32.rel .leU (.ofNat 32 x) (.ofNat 32 B)) = 0) (hx : x ≤ U) (hU : Nat.ble U (B % 4294967296) = true) : False := by
   have h1 := pc_leU_f h

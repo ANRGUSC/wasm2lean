@@ -506,6 +506,8 @@ structure Aff where
   cr : Nat := 0
   r : Option Nat := none
   rm : Nat := 0
+  /-- not 0: the number is `t / 2 ^ sh` instead, on the way to `t / 2 ^ o` -/
+  sh : Nat := 0
   deriving Inhabited
 
 /-- The shape `fun i => rdP T i n` of a read from a table: the number `T` and how many bytes are read. -/
@@ -521,10 +523,11 @@ def romTable? (f : Expr) : Option (Expr × Nat) :=
 def affOf (st : TSt) (N o : Nat) : Array (Option Aff) := Id.run do
   let two := 2 ^ o
   let ub (f : Aff) : Nat := f.c + f.ch * (2 ^ (N - o) - 1) + f.cl * (two - 1) + f.cr * f.rm
-  let isConst (f : Aff) : Bool := f.ch == 0 && f.cl == 0 && f.cr == 0
+  let isConst (f : Aff) : Bool := f.ch == 0 && f.cl == 0 && f.cr == 0 && f.sh == 0
   let isAtom (f : Aff) : Bool := f.c == 0 && f.ch == two && f.cl == 1 && f.cr == 0
   let scale (m : Nat) (f : Aff) : Aff := { f with c := m * f.c, ch := m * f.ch, cl := m * f.cl, cr := m * f.cr }
   let modk (k : Nat) (f : Aff) : Option Aff :=
+    if f.sh != 0 then (if N - f.sh ≤ k then some f else none) else
     if ub f < 2 ^ k then some f else if isAtom f && k == o then some { cl := 1 } else none
   let mut out : Array (Option Aff) := #[]
   for i in [0:st.nodes.size] do
@@ -538,17 +541,19 @@ def affOf (st : TSt) (N o : Nat) : Array (Option Aff) := Id.run do
       | .add =>
         match arg 0, arg 1 with
         | some x, some y =>
-          if x.cr != 0 && y.cr != 0 && x.r != y.r then none
+          if x.sh != 0 || y.sh != 0 || (x.cr != 0 && y.cr != 0 && x.r != y.r) then none
           else some { c := x.c + y.c, ch := x.ch + y.ch, cl := x.cl + y.cl, cr := x.cr + y.cr, r := x.r <|> y.r, rm := max x.rm y.rm }
         | _, _ => none
       | .mul =>
         match arg 0, arg 1 with
-        | some x, some y => if isConst x then some (scale x.c y) else if isConst y then some (scale y.c x) else none
+        | some x, some y => if x.sh != 0 || y.sh != 0 then none else if isConst x then some (scale x.c y) else if isConst y then some (scale y.c x) else none
         | _, _ => none
       | .mod k => (arg 0).bind (modk k)
       | .div k =>
         match arg 0 with
-        | some x => if isAtom x && k == o then some { ch := 1 } else if isConst x then some { c := x.c / 2 ^ k } else none
+        | some x =>
+          let below := if x.sh != 0 then some x.sh else if isAtom x then some 0 else none
+          if let some j := below then (if j + k == o then some { ch := 1 } else if j + k < o then some { sh := j + k } else none) else if isConst x then some { c := x.c / 2 ^ k } else none
         | none => none
       | .and =>
         match arg 0, arg 1 with
@@ -559,11 +564,32 @@ def affOf (st : TSt) (N o : Nat) : Array (Option Aff) := Id.run do
       | .tab f _ _ _ _ =>
         match arg 0, romTable? f with
         | some x, some (_, sz) =>
-          if x.cl != 0 || x.cr != 0 then none else some { cr := 1, r := some i, rm := 2 ^ (8 * sz) - 1 }
+          if x.cl != 0 || x.cr != 0 || x.sh != 0 then none else some { cr := 1, r := some i, rm := 2 ^ (8 * sz) - 1 }
         | _, _ => none
       | _ => none
     out := out.push r
   return out
+
+/-- `f₁ → … → goal` by linear arithmetic, for `n` facts. -/
+def omegaArrow (n : Nat) (ty : Expr) : MetaM Expr := do
+  let m ← mkFreshExprMVar ty
+  let known := (← getLCtx).getFVarIds
+  let (_, g) ← m.mvarId!.introN n
+  let g? ← g.withContext g.falseOrByContra
+  if let some g := g? then
+    let new ← g.withContext do return (← getLCtx).foldl (init := []) fun l d => if known.contains d.fvarId then l else d.toExpr :: l
+    g.withContext do Lean.Elab.Tactic.Omega.omega new g {}
+  instantiateMVars m
+
+/-- The same with the signed values (`BitVec.toInt`) and their numbers (`Int.toNat`) as unknowns: `omega` has rules of its own for them,
+and with several cases it loses facts. -/
+partial def omegaGen (n : Nat) (ty : Expr) : MetaM Expr := do
+  for (nm, k, α) in [(``Int.toNat, 1, mkConst ``Nat), (``BitVec.toInt, 2, mkConst ``Int)] do
+    if let some t := ty.find? fun t => t.isAppOfArity nm k && !t.hasLooseBVars then
+      let h ← withLocalDeclD `n α fun x => do
+        mkLambdaFVars #[x] (← omegaGen n (ty.replace fun u => if u == t then some x else none))
+      return mkApp h t
+  omegaArrow n ty
 
 /-- Linear arithmetic over the given facts only. -/
 def omegaFacts (facts : Array Expr) (goal : Expr) : MetaM (Option Expr) := do
@@ -571,18 +597,13 @@ def omegaFacts (facts : Array Expr) (goal : Expr) : MetaM (Option Expr) := do
   try
     let tys ← facts.mapM fun f => do instantiateMVars (← inferType f)
     let ty ← tys.foldrM (fun t ty => mkArrow t ty) goal
-    let m ← mkFreshExprMVar ty
-    let known := (← getLCtx).getFVarIds
-    let (_, g) ← m.mvarId!.introN facts.size
-    let g? ← g.withContext g.falseOrByContra
-    if let some g := g? then
-      let new ← g.withContext do return (← getLCtx).foldl (init := []) fun l d => if known.contains d.fvarId then l else d.toExpr :: l
-      g.withContext do Lean.Elab.Tactic.Omega.omega new g {}
-    return some (mkAppN (← instantiateMVars m) facts)
+    let signed := (ty.find? fun t => t.isAppOfArity ``BitVec.toInt 2).isSome
+    let h ← if signed then (try omegaGen facts.size ty catch _ => do saved.restore; omegaArrow facts.size ty) else omegaArrow facts.size ty
+    return some (mkAppN h facts)
   catch ex =>
     saved.restore
     if (← IO.getEnv "W2L_SYNC").isSome then
-      ttLog fun _ => return s!"omega over facts: {((← ex.toMessageData.toString).replace "\n" " ").take 500}"
+      ttLog fun _ => return s!"omega over facts: {((← ex.toMessageData.toString).replace "\n" " ").take 1500}"
     return none
 
 /-- For linear arithmetic: a remainder that changes nothing is said so. The node facts `l = r % m` (a node before its
@@ -671,7 +692,8 @@ partial def nodeFacts (st : TSt) (root : Nat) : MetaM (Array Expr) := do
       if let some (T, sz) := romTable? f then
         out := out.push (mkExpectedPropHint (mkApp3 (mkConst ``rdP_lt) T (ce 0) (mkNatLit sz)) (← mkAppM ``LT.lt #[n.e, mkNatLit (2 ^ (8 * sz))]))
     | .cast h =>
-      out := out.push h
+      -- the equation about the node as it is written: linear arithmetic compares terms by their form
+      out := out.push (mkExpectedPropHint h (← mkEq n.e (ce 0)))
       todo := todo.push n.args[0]!
     | .same =>
       out := out.push (mkExpectedPropHint (← mkEqRefl n.e) (← mkEq n.e (ce 0)))
@@ -790,10 +812,14 @@ def blockVals (st : TSt) (N : Nat) (a hN hat : Expr) (hyps : Array Expr) (roots 
     match n.k with
     | .div k => if 0 < k && k < N && !cands.contains k then cands := cands.push k
     | .mod k => if 0 < k && k < N && !cands.contains k then cands := cands.push k
+    | .and =>
+      if let .lit c := st.nodes[n.args[1]!]!.k then
+        if let some k := log2? (c + 1) then if 0 < k && k < N && !cands.contains k then cands := cands.push k
     | _ => pure ()
   if 8 < N && !cands.contains 8 then cands := cands.push 8
   let tRfl' := mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``true)
   let mut planned : Std.HashSet Nat := {}
+  ttLog fun _ => return s!"tt: block: {need0.size} nodes, stretches {cands}, tables {(st.nodes.zipIdx.filter (·.1.k matches .tab ..)).map (·.2)}"
   for o in cands do
     let aff := affOf st N o
     for ti in [0:st.nodes.size] do
@@ -802,7 +828,8 @@ def blockVals (st : TSt) (N : Nat) (a hN hat : Expr) (hyps : Array Expr) (roots 
       let .tab f _ _ _ _ := st.nodes[ti]!.k | continue
       let idxN := st.nodes[ti]!.args[0]!
       let some ix := aff[idxN]! | continue
-      if ix.cl == 0 || (ix.cr == 0 && ix.ch == 0) then continue
+      ttLog fun _ => return s!"tt: block: 2^{o}, table {ti}: index {ix.c} + {ix.ch} high + {ix.cl} low + {ix.cr} entry, shift {ix.sh}"
+      if ix.sh != 0 || ix.cl == 0 || (ix.cr == 0 && ix.ch == 0) then continue
       let S := ix.cl
       if ix.cr % S != 0 || ix.ch % S != 0 then continue
       let some (U2, bytes) := romTable? f | continue
@@ -1200,6 +1227,11 @@ def termBounds (t : Expr) (hyps : Array Expr) : MetaM (Option (Nat × Expr) × O
         if any then facts := facts.push h
         continue
       if lty.isConstOf ``Nat then facts := facts.push h
+      -- a literal of a fact may bound the number itself
+      let strict := body.isAppOf ``LT.lt
+      if lty.isConstOf ``Nat && (ty.not?).isNone then
+        if let some n := lhs.nat? <|> lhs.rawNatLit? then los := los.push (if strict then n + 1 else n)
+        if let some n := rhs.nat? <|> rhs.rawNatLit? then if n > 0 || !strict then his := his.push (if strict then n - 1 else n)
     ttLog fun _ => return s!"bounds: {facts.size} facts, lower {los}, upper {his}, of {((toString (← ppExpr t)).replace "\n" " ").take 120}"
     if (← IO.getEnv "W2L_SYNC").isSome then
       for f in facts do ttLog fun _ => return s!"bounds fact: {((toString (← ppExpr (← inferType f))).replace "\n" " ").take 300}"

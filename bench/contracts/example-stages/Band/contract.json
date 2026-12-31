@@ -1,0 +1,1 @@
+{"id": "Band", "params": [{"name": "code", "kind": "i32"}], "returns": "u32", "result": "the band of the code"}

@@ -724,8 +724,8 @@ partial def readAt0 (f b : Expr) : L Rd := do
         let v := (Expr.app gf d).headBeta
         let v := if v.isApp then cn v else v
         let hv ← mkExpectedTypeHint (← mkEqRefl v) (eqE (.app gf d) v)
-        -- the normal form of the value must be the same by computation; otherwise the value as it is
-        if ← isDefEq v (Expr.app gf d).headBeta then return .val v (mkAppN (mkConst ``fil_in) #[f', gf, a, n, b, d, v, h1, h2, hv])
+        -- the normal form of the value, if it is the same term or proved equal; otherwise the value as it is
+        if v == (Expr.app gf d).headBeta then return .val v (mkAppN (mkConst ``fil_in) #[f', gf, a, n, b, d, v, h1, h2, hv])
         let w := v
         let v := (Expr.app gf d).headBeta
         if let some h ← eqN? v w then return .val w (mkAppN (mkConst ``fil_in) #[f', gf, a, n, b, d, w, h1, h2, h])
@@ -872,7 +872,7 @@ partial def sink (m a vs : Expr) : L (Option (Expr × Expr)) := do
       if let some ha ← try? (eqE a (addE b n)) then
         let v := es[0]!
         let gn := (Expr.app g n).headBeta
-        let hv? ← if v == gn || cn v == cn gn then (do if ← isDefEq v gn then return some (← mkEqRefl v) else eqN? v gn) else eqN? v gn
+        let hv? ← if v == gn || cn v == cn gn then eqN? v gn else eqN? v gn
         if let some hv := hv? then
           let n' := cn (addE n (natE 1))
           let hn ← must (eqE n' (addE n (natE 1))) "length"
@@ -919,7 +919,7 @@ partial def memEq (m m' : Expr) : L Expr := do
     let hg ← withLocalDeclD `j NatT fun x => withLocalDeclD `hj (ltE x n) fun h => do
       let u := (Expr.app g x).headBeta
       let v := (Expr.app g' x).headBeta
-      let p ← if ← isDefEq u v then mkEqRefl u else (do if let some h ← eqN? u v then return h else must (eqE u v) "stored value")
+      let p ← if u == v then mkEqRefl u else (do if let some h ← eqN? u v then return h else must (eqE u v) "stored value")
       mkLambdaFVars #[x, h] p
     return mkAppN (mkConst ``fil_congr) #[f, f', g, g', b, b', n, n', hf, hb, hn, hg]
   | (``ups, #[f, a, vs]), (``ups, #[f', a', vs']) =>
@@ -1055,6 +1055,11 @@ def alone (g : MVarId) (act : L Unit) : L Unit := do
   let pf ← instantiateMVars (.mvar g)
   clock.modify fun m => m.insert "close" ((m.getD "close" (0, 0)).1 + 1, (m.getD "close" (0, 0)).2)
   let open_ := (← getMVars pf)
+  if let some m := open_[0]? then
+    let last := open_.back!
+    let nm (m : MVarId) : MetaM String := do try return s!"{(← m.getType).getAppFn} {(← m.getType).getAppNumArgs}" catch _ => return "none"
+    (← read).say m!"open after a part: {open_.size}, first {← nm m}, last {← nm last}, decided part {← nm g}"
+    throwError "open part"
   let mctx ← getMCtx
   let decls := open_.filterMap fun m => (mctx.decls.find? m).map fun d => (m, d)
   setMCtx before

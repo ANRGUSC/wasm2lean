@@ -148,6 +148,20 @@ theorem xor64_n (ha : a < 18446744073709551616) (hb : b < 18446744073709551616) 
 theorem xor32_n (ha : a < 4294967296) (hb : b < 4294967296) :
     (bin32 .xor (.ofNat 32 a) (.ofNat 32 b)).toNat = (a ^^^ b) % 4294967296 := by
   rw [b32_xor, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb, Nat.mod_eq_of_lt (Nat.xor_lt_two_pow (n := 32) ha hb)]
+/-- a mask, run of bits by run of bits: what is below bit `j` and what is above -/
+theorem and_split (a K j : Nat) : a &&& K = (a % 2 ^ j &&& K % 2 ^ j) + 2 ^ j * (a / 2 ^ j &&& K / 2 ^ j) := by
+  rw [← Nat.and_mod_two_pow, ← Nat.and_div_two_pow]; exact (Nat.mod_add_div _ _).symm
+theorem and_ones {a K p j : Nat} (hp : 2 ^ j = p) (hK : K = p - 1) : a &&& K = a % p := by
+  subst hp hK; exact Nat.and_two_pow_sub_one_eq_mod a j
+/-- the run at the bottom is ones -/
+theorem and_run1 {a K H p j v : Nat} (hp : 2 ^ j = p) (hl : K % p = p - 1) (hh : K / p = H) (hv : a / p &&& H = v) : a &&& K = a % p + p * v := by
+  subst hp hh hv
+  rw [and_split a K j, hl, Nat.and_two_pow_sub_one_eq_mod, Nat.mod_mod]
+/-- the run at the bottom is zeros -/
+theorem and_run0 {a K H p j v : Nat} (hp : 2 ^ j = p) (hl : K % p = 0) (hh : K / p = H) (hv : a / p &&& H = v) : a &&& K = p * v := by
+  subst hp hh hv
+  rw [and_split a K j, hl, Nat.and_zero, Nat.zero_add]
+theorem ub_of_eq {u v B : Nat} (h : u = v) (hu : u ≤ B) : v ≤ B := h ▸ hu
 /-- an `or` of two parts without a common bit is a sum -/
 theorem or_sum {a b c p k : Nat} (hp : 2 ^ k = p) (ha : a = c * p) (hb : b < p) : a ||| b = a + b := by
   subst hp ha; rw [Nat.mul_comm]; exact (Nat.two_pow_add_eq_or_of_lt hb c).symm

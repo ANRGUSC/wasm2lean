@@ -281,6 +281,8 @@ def share (ns : Array Name1) (goal : Expr) (plain : FVarIdSet) (path : Bool := f
     else
       hyps := hyps.push (mkApp3 (mkConst ``Nm) n.x n.v n.B, n.h)
       for y in (collectFVars {} n.v).fvarIds do seen := seen.insert y
+  -- more than a few rounds at once: linear arithmetic would not come back
+  if hyps.size > 40 then return none
   if path then
     let n := hyps.size
     for d in ← getLCtx do
@@ -346,40 +348,58 @@ def isNumber (e : Expr) : Bool :=
   [``HAdd.hAdd, ``HMul.hMul, ``HMod.hMod, ``HDiv.hDiv, ``HSub.hSub, ``HXor.hXor, ``HAnd.hAnd, ``HOr.hOr, ``HShiftRight.hShiftRight, ``HShiftLeft.hShiftLeft].any
     fun c => e.isAppOfArity c 6
 
-/-- a proof of `c = True` or of `c = False` from the conditions of the path about the same numbers and the bounds of the names in them -/
-def decide? (ns : Array Name1) (c : Expr) : MetaM (Option (Bool × Expr)) := do
-  let q := match c.getAppFnArgs with | (``Not, #[q]) => q | _ => c
-  let ok := match q.getAppFnArgs with
-    | (``LE.le, #[t, _, _, _]) | (``LT.lt, #[t, _, _, _]) | (``Eq, #[t, _, _]) => t.isConstOf ``Nat
-    | _ => false
-  unless ok do return none
-  let mut vars := (collectFVars {} c).fvarSet
-  let mut hs := #[]
-  for d in ← getLCtx do
-    if d.isImplementationDetail then continue
+/-- A proof of `c = True` or of `c = False` from the conditions of the path about the same numbers and the bounds of the names in them; then also from
+    conditions about names that are one operation away from these numbers, and about names of the same value (`same`). -/
+def decide? (ns : Array Name1) (same : Expr → MetaM (Array (Expr × Expr))) (c : Expr) : MetaM (Option (Bool × Expr)) := do
+  unless isComparison c do return none
+  let tests ← (← getLCtx).foldlM (init := #[]) fun a d => do
+    if d.isImplementationDetail then return a
     let t ← instantiateMVars d.type
-    let u := match t.getAppFnArgs with | (``Not, #[u]) => u | _ => t
-    unless u.isAppOf ``Eq || u.isAppOf ``LE.le || u.isAppOf ``LT.lt do continue
-    if t.hasAnyFVar vars.contains then
-      hs := hs.push d.toExpr
-      for y in (collectFVars {} t).fvarIds do vars := vars.insert y
-  for n in ns do if vars.contains n.x.fvarId! then hs := hs.push (mkApp4 (mkConst ``Nm.ub) n.x n.v n.B n.h)
-  if let some h ← linear hs c then return some (true, ← mkEqTrue h)
-  if let some h ← linear hs (mkApp (mkConst ``Not) c) then return some (false, ← mkEqFalse h)
-  return none
+    return if isComparison t then a.push (t, d.toExpr) else a
+  let ask (vars : FVarIdSet) (more : Array Expr) : MetaM (Option (Bool × Expr)) := do
+    let mut vars := vars
+    let mut hs := more
+    for (t, h) in tests do
+      if t.hasAnyFVar vars.contains then
+        hs := hs.push h
+        for y in (collectFVars {} t).fvarIds do vars := vars.insert y
+    for n in ns do if vars.contains n.x.fvarId! then hs := hs.push (mkApp4 (mkConst ``Nm.ub) n.x n.v n.B n.h)
+    if let some h ← linear hs c then return some (true, ← mkEqTrue h)
+    if let some h ← linear hs (mkApp (mkConst ``Not) c) then return some (false, ← mkEqFalse h)
+    return none
+  let vars := (collectFVars {} c).fvarSet
+  if let some r ← ask vars #[] then return some r
+  let mut more := #[]
+  let mut vars' := vars
+  for n in ns do
+    if vars.contains n.x.fvarId! then
+      for (y, h) in ← same n.x do
+        more := more.push h
+        vars' := vars'.insert y.fvarId!
+  for n in ns do
+    unless vars'.contains n.x.fvarId! || !n.v.hasFVar || n.v.hasAnyFVar (fun f => !vars'.contains f) do
+      if tests.any fun (t, _) => t.containsFVar n.x.fvarId! then
+        more := more.push (mkApp4 (mkConst ``Nm.val) n.x n.v n.B n.h)
+  if more.isEmpty then return none
+  ask vars' more
 
 /-- An equation between numbers: about one round, where the names that the contract's side speaks of are plain unknowns, then with the conditions of
     the path, then with all that is known of every name. -/
 def equal? (ns : Array Name1) (p : Expr) : MetaM (Option Expr) := do
   let plain := (collectFVars {} (p.getArg! 1)).fvarSet
   if let some h ← share ns p plain then return some h
-  if let some h ← share ns p plain true then return some h
+  -- a part of another name in it keeps what it stands for: `x / 8` beside `x`
+  let parts := ns.filter fun n => plain.contains n.x.fvarId! && n.v.hasFVar && !(n.v.hasAnyFVar fun f => !plain.contains f)
+  let rest := parts.foldl (init := plain) fun s n => s.erase n.x.fvarId!
+  if !parts.isEmpty then if let some h ← share ns p rest then return some h
+  if let some h ← share ns p rest true then return some h
   unless ns.any fun n => plain.contains n.x.fvarId! do return none
   if let some h ← share ns p {} then return some h
   share ns p {} true
 
-/-- A statement of a contract, evaluated as far as the facts go. -/
-def evaluate (cx : Walk) (e : Expr) : MetaM Simp.Result := do
+/-- A statement of a contract, evaluated as far as the facts go.  With `tests` every comparison of numbers in it is decided, not only those that a
+    conditional waits for. -/
+def evaluate (cx : Walk) (e : Expr) (tests : Bool := false) : MetaM Simp.Result := do
   let ns ← names
   let (xs, vals) ← inputs ns
   -- the later one of two names with the same values first: an earlier one may lack a carry
@@ -388,13 +408,19 @@ def evaluate (cx : Walk) (e : Expr) : MetaM Simp.Result := do
     let some v ← values xs vals n.x | continue
     words := words.alter v fun a => let a := a.getD #[]; some (if a.size < 4 then a.push n else a)
   let table := words
+  let same (x : Expr) : MetaM (Array (Expr × Expr)) := do
+    let some v ← values xs vals x | return #[]
+    let mut out := #[]
+    for n in (table[v]?).getD #[] do
+      if n.x != x then if let some h ← share ns (eqE x n.x) {} then out := out.push (n.x, h)
+    return out
   let stuck ← IO.mkRef ({} : Std.HashSet Expr)
   let asked ← IO.mkRef ({} : Std.HashMap Expr (Option (Bool × Expr)))
   let base := Simp.mkDefaultMethodsCore cx.procs
   let simple (α : Expr) : Bool := α.isConstOf ``Nat || α.isAppOf ``BitVec || α.isConstOf ``Int
   let decided (c : Expr) : SimpM (Option (Bool × Expr)) := do
     if let some r := (← asked.get)[c]? then return r
-    let r ← decide? ns c
+    let r ← decide? ns same c
     asked.modify (·.insert c r)
     return r
   let walks (x : Expr) : Bool := (x.find? fun u => u.isConst && cx.defs.contains u.constName!).isSome
@@ -451,6 +477,8 @@ def evaluate (cx : Walk) (e : Expr) : MetaM Simp.Result := do
         for n in (table[v]?).getD #[] do
           if let some h ← equal? ns (eqE e n.x) then return .done { expr := n.x, proof? := some h }
         if table.contains v then cx.say m!"rounds: a value of the code that was not proved: {← failed.get}"
+    if tests && isComparison e && e.hasFVar && !e.hasLooseBVars then
+      if let some (v, h) ← decided e then return .done { expr := mkConst (if v then ``True else ``False), proof? := some h }
     base.post e
   let (r, _) ← Simp.main e cx.simp (methods := { base with pre, post })
   return r
@@ -463,7 +491,8 @@ def head (cx : Walk) (g : MVarId) : MetaM (Option MVarId) := g.withContext do
     let t ← instantiateMVars d.type
     if t.isAppOfArity ``Kept 1 then last? := some (d, t.appArg!)
   let some (d, p) := last? | return some g
-  let r ← evaluate cx p
+  let r ← evaluate cx p true
+  if (← IO.getEnv "W2L_GOALS").isSome then cx.say m!"left: {r.expr} {(← getLCtx).foldl (init := #[]) fun a d => if isComparison d.type || d.type.isAppOf ``Nm then a.push d.type else a}"
   if r.expr.isConstOf ``False then
     let h := mkApp4 (mkConst ``Kept.step) p r.expr d.toExpr (← r.getProof)
     g.assign (← mkFalseElim (← g.getType) h)

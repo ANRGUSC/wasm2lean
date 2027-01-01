@@ -1306,6 +1306,10 @@ def opN (wide : Bool) (op a b : Expr) : L Val := do
         return .new (modE a (m+1)) m (mkApp4 (mkConst ``ub_mod) a p (natE m) (← rfl' p (addE (natE m) (natE 1)))) e
     let u ← mkAppM ``HAnd.hAnd #[a, b]
     let e := mkApp4 (mkConst (nm ``and64_n ``and32_n)) a b (← lt a A ha M) (← lt b B hb M)
+    -- a mask of few runs of bits: a sum of digits
+    if let some m := lit? b then
+      if let some (v, h) ← runs a m 4 then
+        return .new v m (mkAppN (mkConst ``ub_of_eq) #[u, v, natE m, h, mkApp4 (mkConst ``ub_and') a b (natE m) (mkApp (mkConst ``Nat.le_refl) b)]) (same u v e h)
     if A ≤ B then return .new u A (mkApp4 (mkConst ``ub_and) a b (natE A) ha) e
     return .new u B (mkApp4 (mkConst ``ub_and') a b (natE B) hb) e
   | ``IBinOp.or =>
@@ -1358,6 +1362,25 @@ def opN (wide : Bool) (op a b : Expr) : L Val := do
   | _ => opq
 where
   bits (n : Nat) : Nat := if n == 0 then 0 else Nat.log2 n + 1
+  /-- `(v, proof of a &&& K = v)` for a mask of at most `n` runs of bits -/
+  runs (a : Expr) (K n : Nat) : MetaM (Option (Expr × Expr)) := do
+    let refl (l r : Expr) : MetaM Expr := do mkExpectedTypeHint (← mkEqRefl r) (eqE l r)
+    let pw (j : Nat) : MetaM Expr := mkAppM ``HPow.hPow #[natE 2, natE j]
+    match n with
+    | 0 => return none
+    | n+1 =>
+      if K == 0 then return none
+      if let some j := powOf? (K+1) then
+        let p := natE (2^j)
+        return some (modE a (2^j), mkAppN (mkConst ``and_ones) #[a, natE K, p, natE j, ← refl (← pw j) p, ← refl (natE K) (mkNatSub p (natE 1))])
+      let one := K % 2 == 1
+      let j := ((List.range 64).find? fun i => (K >>> i) % 2 != K % 2).getD 64
+      let p := natE (2^j)
+      let H := K / 2^j
+      let some (v, hv) ← runs (divE a (2^j)) H n | return none
+      let args := #[a, natE K, natE H, p, natE j, v, ← refl (← pw j) p, ← refl (modE (natE K) (2^j)) (if one then mkNatSub p (natE 1) else natE 0), ← refl (divE (natE K) (2^j)) (natE H), hv]
+      if one then return some (addE (modE a (2^j)) (mkNatMul p v), mkAppN (mkConst ``and_run1) args)
+      return some (mkNatMul p v, mkAppN (mkConst ``and_run0) args)
   bitsProof (n : Name) (a b : Expr) (A B k : Nat) (ha hb : Expr) : L Expr := do
     let pw ← mkAppM ``HPow.hPow #[natE 2, natE k]
     let S := 2^k - 1

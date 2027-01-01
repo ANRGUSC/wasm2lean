@@ -42,16 +42,22 @@ def vec(xs):
     return leb(len(xs)) + b''.join(xs)
 
 
-def wasm(funcs, glob=(), data=(), start=None, exports=(), table=()):
+def wasm(funcs, glob=(), data=(), start=None, exports=(), table=(), imports=()):
     """A module with one page of memory.  `funcs`: (export name or None, parameters, results, number of locals, code); all numbers are
     i32.  `glob`: start values of mutable globals; `__heap_base` = 4096 comes after them.  `exports`: more (name, kind, index).
-    `data`: (address, bytes), where the address may be the code of an expression.  `table`: the functions in the table."""
+    `data`: (address, bytes), where the address may be the code of an expression.  `table`: the functions in the table.
+    `imports`: (module, name) of functions the module imports, each with no parameters and no results.  They take the function
+    indices before the functions defined here."""
     name = lambda n: leb(len(n)) + n.encode()
     sec = lambda i, b: bytes([i]) + leb(len(b)) + b
+    nimp = len(imports)
     ex = [name('memory') + b'\x02\x00', name('__heap_base') + b'\x03' + leb(len(glob))]
-    ex += [name(f[0]) + b'\x00' + leb(k) for k, f in enumerate(funcs) if f[0]] + [name(n) + bytes([k]) + leb(i) for n, k, i in exports]
+    ex += [name(f[0]) + b'\x00' + leb(nimp + k) for k, f in enumerate(funcs) if f[0]] + [name(n) + bytes([k]) + leb(i) for n, k, i in exports]
     code = lambda f: (lambda b: leb(len(b)) + b)((b'\x01' + leb(f[3]) + b'\x7f' if f[3] else b'\x00') + f[4] + b'\x0b')
-    out = b'\0asm\1\0\0\0' + sec(1, vec([b'\x60' + vec([b'\x7f'] * f[1]) + vec([b'\x7f'] * f[2]) for f in funcs]))
+    types = [b'\x60' + vec([b'\x7f'] * f[1]) + vec([b'\x7f'] * f[2]) for f in funcs] + [b'\x60\x00\x00' for _ in imports]
+    out = b'\0asm\1\0\0\0' + sec(1, vec(types))
+    if imports:
+        out += sec(2, vec([name(m) + name(n) + b'\x00' + leb(len(funcs) + j) for j, (m, n) in enumerate(imports)]))
     out += sec(3, vec([leb(k) for k in range(len(funcs))])) + (sec(4, b'\x01\x70\x00' + leb(len(table))) if table else b'') + sec(5, b'\x01\x00\x01')
     out += sec(6, vec([b'\x7f\x01\x41' + sleb(g) + b'\x0b' for g in glob] + [b'\x7f\x00\x41' + sleb(4096) + b'\x0b'])) + sec(7, vec(ex))
     out += (sec(8, leb(start)) if start is not None else b'') + (sec(9, b'\x01\x00\x41\x00\x0b' + vec([leb(k) for k in table])) if table else b'') + sec(10, vec([code(f) for f in funcs]))
@@ -361,6 +367,19 @@ class ContractProver(unittest.TestCase):
         self.assertEqual(len(r['premises']), 1)
         self.assertIn('stack pointer', r['premises'][0])
         self.assertEqual(r['written'], [[4092, 4096]])
+
+    def test_stack_pointer_import(self):
+        # the same frame, and a function the module imports but does not call: an import can call back while the pointer is lower,
+        # which the check does not follow, so it refuses the stack-pointer exemption
+        body = (GGET(0) + const(16) + SUB + TEE(1) + GSET(0) + GET(1) + GET(0) + b'\x36\x02\x0c' + GET(1) + b'\x28\x02\x0c'
+                + GET(1) + const(16) + ADD + GSET(0))
+        m = wasm([('cc2lean_T', 1, 1, 1, body)], glob=[4096], imports=[('env', 'cb')])
+        r = self.label(m, 'a.toNat % 2 ^ 32')
+        self.assertEqual(r['label'], 'conditional', r)
+        self.assertEqual(len(r['premises']), 1)
+        self.assertNotIn('stack pointer', r['premises'][0])
+        self.assertIn('global 0', r['premises'][0])
+        self.assertEqual(r['not_start_data'], ['global 0 is not part of the fixed premise'])
 
     def test_start_function(self):
         # the start function sets the global to 11 before the first call

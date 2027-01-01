@@ -236,9 +236,12 @@ where
     | .fnum _ | .other .. => return (some { s with stk := [] }, [])
 
 /-- Every function of the module puts global `g` back to its start value before it returns, as compilers
-    do with the stack pointer, and nothing outside the module can write it. -/
+    do with the stack pointer, and nothing outside the module can write it.  An imported function can call
+    back while the pointer is lower, which this walk does not follow, so a module that imports a function
+    does not get the exemption. -/
 def restores (m : Module) (g : Nat) : Bool :=
   !(m.exports.any fun e => e.kind == 3 && e.idx == g) && m.importedGlobalTypes.isEmpty &&
+  m.importedFuncTypes.isEmpty &&
   m.funcs.all fun f =>
     let n := match m.types[f.type]? with | some t => t.params.length | none => 0
     !(anyIs (fun i => match i with | .globalSet j => j == g | _ => false) f.body) ||

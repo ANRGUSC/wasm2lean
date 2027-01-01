@@ -51,8 +51,8 @@ over a text whose end is ensured by a byte that the function has set, for exampl
   instruction to write memory and doesn't share its memory with the host.
 - **Another global holds its start value.** This makes the label `conditional`.
 - **The stack pointer holds its start value.** The label can stay `unconditional`, and the premise is in the report. A global counts as a stack
-  pointer only if nothing outside the module can write it and every function of the module that sets it puts it back on every path on which it
-  returns. A call that ended in a trap may have left it lower. Then use a new instance.
+  pointer only if nothing outside the module can write it, the module imports no function, and every function of the module that sets it puts it back on every path on which it
+  returns. An import can call back while the pointer is lower, and the check does not follow that call, so it refuses the exemption. A call that ended in a trap may have left it lower. Then use a new instance.
 
 ### The class `start-data`
 A theorem in this class has the statement of an `unconditional` one and exactly one more premise: every active data segment holds the bytes of the
@@ -60,7 +60,7 @@ file when the call begins. The premise comes from the module alone and is the sa
 in this class. Any other global, or a function table that the module or the host can change, makes the label `conditional`. So does a data segment
 whose address is not a constant, because the premise says nothing about it. The report then says why under `not_start_data`, for example
 `global 1 is not part of the fixed premise`. The start value of a stack pointer is not part of the class: it is a condition on every
-entry, in an `unconditional` theorem too.
+entry. Unconditional Wasm rows assume one stack-pointer value. 11 of 24 unconditional rows assume that.
 
 - It covers a call while the module's initialised memory is as in the file. A program that has changed that memory is outside the theorem, and the
   function itself may change it: compare `written` with the data segments.

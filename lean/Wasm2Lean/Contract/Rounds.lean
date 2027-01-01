@@ -395,6 +395,19 @@ def decide? (ns : Array Name1) (same : Expr → MetaM (Array (Expr × Expr))) (c
   if more.isEmpty then return none
   ask vars' more
 
+/-- the names that `p` reaches in `d` steps from a name to what it stands for: they stay plain numbers, those before them keep their equations -/
+def beyond (ns : Array Name1) (p : Expr) (d : Nat) : FVarIdSet := Id.run do
+  let mut seen := (collectFVars {} p).fvarSet
+  let mut last := seen
+  for _ in [0:d] do
+    let mut next : FVarIdSet := {}
+    for n in ns do
+      if last.contains n.x.fvarId! then
+        for y in (collectFVars {} n.v).fvarIds do
+          unless seen.contains y do next := next.insert y; seen := seen.insert y
+    last := next
+  return last
+
 /-- An equation between numbers: about one round, where the names that the contract's side speaks of are plain unknowns, then with the conditions of
     the path, then with all that is known of every name. -/
 def equal? (ns : Array Name1) (p : Expr) : MetaM (Option Expr) := do
@@ -406,6 +419,8 @@ def equal? (ns : Array Name1) (p : Expr) : MetaM (Option Expr) := do
   if !parts.isEmpty then if let some h ← share ns p rest then return some h
   if let some h ← share ns p rest true then return some h
   unless ns.any fun n => plain.contains n.x.fvarId! do return none
+  -- two names of one value can come from a third: what the names stand for, a few steps back
+  for d in [2, 5] do if let some h ← share ns p (beyond ns p d) then return some h
   if let some h ← share ns p {} then return some h
   share ns p {} true
 
@@ -424,7 +439,7 @@ def evaluate (cx : Walk) (e : Expr) (tests : Bool := false) : MetaM Simp.Result 
     let some v ← values xs vals x | return #[]
     let mut out := #[]
     for n in (table[v]?).getD #[] do
-      if n.x != x then if let some h ← share ns (eqE x n.x) {} then out := out.push (n.x, h)
+      if n.x != x then if let some h ← equal? ns (eqE x n.x) then out := out.push (n.x, h)
     return out
   let stuck ← IO.mkRef ({} : Std.HashSet Expr)
   let asked ← IO.mkRef ({} : Std.HashMap Expr (Option (Bool × Expr)))
@@ -444,6 +459,9 @@ def evaluate (cx : Walk) (e : Expr) (tests : Bool := false) : MetaM Simp.Result 
     for n in (table[v]?).getD #[] do
       if let some h ← equal? ns (eqE e n.x) then return some { expr := n.x, proof? := some h }
     if table.contains v then cx.say m!"rounds: a value of the code that was not proved: {← failed.get}"
+    if table.contains v && (← IO.getEnv "W2L_GOALS").isSome then
+      let plain := (collectFVars {} e).fvarSet
+      cx.say m!"candidates {(table[v]?.getD #[]).map (·.x)} for {e}, where {(ns.filter fun n => plain.contains n.x.fvarId!).map fun n => (n.x, n.v)}"
     return none
   let pre (e : Expr) : SimpM Simp.Step := do
     -- `a || b`, `a && b` where `b` walks on: only if `a` leaves it open

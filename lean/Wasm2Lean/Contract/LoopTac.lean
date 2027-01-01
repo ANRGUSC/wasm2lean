@@ -3028,7 +3028,8 @@ def run (inp : Input) (g : MVarId) (ownM : Expr) (need : IO.Ref (Option (Option 
       let pf := pf.replace fun e => if e.isApp && e.appFn! == sub then
           some (mkApp2 (mkConst ``id [0]) (mkApp3 (mkConst ``Eq [1]) (mkConst ``Bool) (mkApp2 (mkConst ``within) e.appArg! o) (mkConst ``Bool.true)) tr) else none
       let pf := pf.replaceFVar own o
-      if pf.containsFVar sub.fvarId! then throwError "written ranges"
+      -- `find?` visits shared parts once
+      if (pf.find? (· == sub)).isSome then throwError "written ranges"
       return (pf, ranges)
   unless ← isDefEq ownM (toExpr ranges) do throwError "written ranges"
   g.assign pf

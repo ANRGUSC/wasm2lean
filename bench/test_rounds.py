@@ -105,10 +105,15 @@ class Rounds(unittest.TestCase):
     def by_rounds(self, i): self.assertTrue(self.proved(i)['by_rounds'])
 
     def refused(self, i, **new):
-        """refused for its proof: not for a mistake in the contract's text, and not because the time was over"""
-        r = self.run1(i, **new)
+        """refused for its proof: not for a mistake in the contract's text, and not because the time was over.  Only the run by rounds is asked, which
+        ends by itself; the cases after it would use up the time and show nothing."""
+        os.environ['W2L_LOOPS'] = 'rounds'
+        try:
+            r = self.run1(i, **new)
+        finally:
+            del os.environ['W2L_LOOPS']
         self.assertEqual(r['label'], 'inconclusive')
-        self.assertNotRegex(r['cause'], 'does not compile|time limit')
+        self.assertRegex(r['cause'], 'no proof by rounds')
         self.assertFalse(r['by_rounds'])
         return r
 

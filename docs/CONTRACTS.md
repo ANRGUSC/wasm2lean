@@ -255,6 +255,15 @@ has functions with lengths of thousands of values, or of any value that fits int
 Outside the loops, calls are followed into the callee, also through the module's own fixed table when the entry is a number at that point of the run. A loop with a literal count of at
 most 16 is unrolled. A constant text in the data segments can be read; the label is then `start-data`.
 
+The shape is guessed from trial runs, which are thrown away. Then it is proved: the state after each iteration, that no address leaves the memory, and that the loop
+ends. A wrong guess ends without a proof. Not covered: sums and checksums over a buffer, a scan for one of several marks, loops that store words or skip bytes, fills from the end downwards,
+64-bit arithmetic other than moving values, and signed loads. The theorem and the separate check are the same as for
+a proof by cases. A row has `"all_lengths": true` when a proof came about this way.
+
+An attempt that fails costs up to 200 s in the first situation and 120 s in the second. So a function whose cases alone would have ended just within the limit can lose its proof to
+a failing attempt; none of the development functions does. The attempt has limits on steps, case distinctions and unrolled rounds, but none on memory. A process that runs out of
+memory gives no proof and no label.
+
 ### Loops that end when a test succeeds
 Some loops repeat a step until a test on the state succeeds, and only the precondition says that this happens within so many rounds. The proof by cases follows them round by round, but
 where the new state uses the old one several times, its terms grow by a factor with every round and the search does not end. For these there is a run by rounds
@@ -264,21 +273,16 @@ where the new state uses the old one several times, its terms grow by a factor w
   by the name of a value of the code that is equal on eight made-up inputs, after the equation is proved: as a closed theorem about one round, which later rounds and all exits use again.
 - At the head of each round the precondition is evaluated one round further. When it becomes false, the bound is reached and the path ends.
 
-It is tried only if the precondition uses a recursive definition of the contract; no other precondition can bound such a loop. It is tried once, for at most 60 seconds, where the size of the conditions predicts that the next stage of the search meets more than about 4 million nodes; if it fails, the search goes on.
-It is also tried when everything else has failed. [`bench/contracts/example-rounds`](../bench/contracts/example-rounds) has functions of this kind, and `bench/test_rounds.py` their contracts. Limits:
+Only a contract whose precondition uses a recursive definition of its own can bound such a loop, so only there is this run tried. For those contracts the cases come first, with a budget of 40 seconds and
+3,000 MB; then one run by rounds of at most 60 seconds; if that fails, the cases again with all the time that is left. There is one exception to this order: the search for the cases cannot be
+interrupted, so where the size of its conditions predicts more than about 4 million nodes at its next stage, the run by rounds starts at that point, and the search goes on if it fails.
+For all other contracts nothing changes.
+
+[`bench/contracts/example-rounds`](../bench/contracts/example-rounds) has functions of this kind, and `bench/test_rounds.py` their contracts. Limits:
 - divisions by unknowns, signed 64-bit comparisons, signed loads and memory that is copied or filled in one instruction stop the run;
-- a loop may take 40 rounds, and each two-sided branch in it doubles the paths (a `select` does not);
+- a loop may take 40 rounds, and each two-sided branch in it doubles the paths; a `select`, which the compiler prefers for short branches, does not;
 - an equation must follow by linear arithmetic from the operations of the code, one by one: a product of two unknowns, or the high word of a product in the middle of a longer sum, may stay open;
 - a table in the data segments is read a byte at a time at an index with a bound of at most 4,096; the label is then `start-data`.
-
-The shape is guessed from trial runs, which are thrown away. Then it is proved: the state after each iteration, that no address leaves the memory, and that the loop
-ends. A wrong guess ends without a proof. Not covered: sums and checksums over a buffer, a scan for one of several marks, loops that store words or skip bytes, fills from the end downwards,
-64-bit arithmetic other than moving values, and signed loads. The theorem and the separate check are the same as for
-a proof by cases. A row has `"all_lengths": true` when a proof came about this way.
-
-An attempt that fails costs up to 200 s in the first situation and 120 s in the second. So a function whose cases alone would have ended just within the limit can lose its proof to
-a failing attempt; none of the development functions does. The attempt has limits on steps, case distinctions and unrolled rounds, but none on memory. A process that runs out of
-memory gives no proof and no label.
 
 On the 50 development functions of the shared cohort, the results and the causes of failure are in
 [`bench/contracts/PLAN.md`](../bench/contracts/PLAN.md) and `bench/contracts/wasm-dev.json`.

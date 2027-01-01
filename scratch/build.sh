@@ -1,1 +1,0 @@
-(cd lean; lake build Wasm2Lean Wasm2Lean.Contract.Auto Wasm2Lean.Contract.Check Wasm2Lean.Contract.Refute) > /tmp/build.txt 2>&1; r=$?; grep -A10 "^error" /tmp/build.txt | cut -c1-700 | head -200 > "$ADHOC_OUT/errors.txt"; exit $r

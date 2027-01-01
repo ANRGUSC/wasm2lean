@@ -69,9 +69,6 @@ def names : MetaM (Array Name1) := do
 /-- Equations between a number of the contract and a name that are proved, and other goals of this kind, as closed statements; `none`: not proved. -/
 initialize proved : IO.Ref (Std.HashMap Expr (Option Name)) ← IO.mkRef {}
 
-/-- the statement that was not proved last, for the log -/
-initialize failed : IO.Ref Expr ← IO.mkRef default
-
 /-- linear arithmetic with the facts `hs` alone -/
 def linear (hs : Array Expr) (p : Expr) : MetaM (Option Expr) := do
   let g ← mkFreshExprSyntheticOpaqueMVar p
@@ -351,7 +348,6 @@ def share (ns : Array Name1) (goal : Expr) (plain : FVarIdSet) (path : Bool := f
   let some h := r | do
     saved.restore
     proved.modify (·.insert stmt none)
-    failed.set stmt
     return none
   let c ← mkAuxTheorem stmt h (zetaDelta := true)
   let some c := c.getAppFn.constName? | return none
@@ -465,10 +461,7 @@ def evaluate (cx : Walk) (e : Expr) (tests : Bool := false) : MetaM Simp.Result 
     let some v ← values xs vals e | return none
     for n in (table[v]?).getD #[] do
       if let some h ← equal? ns (eqE e n.x) then return some { expr := n.x, proof? := some h }
-    if table.contains v then cx.say m!"rounds: a value of the code that was not proved: {← failed.get}"
-    if table.contains v && (← IO.getEnv "W2L_GOALS").isSome then
-      let plain := (collectFVars {} e).fvarSet
-      cx.say m!"candidates {(table[v]?.getD #[]).map (·.x)} for {e}, where {(ns.filter fun n => plain.contains n.x.fvarId!).map fun n => (n.x, n.v)}"
+    if table.contains v then cx.say m!"rounds: a value of the code that was not proved"
     return none
   let bool (v : Bool) := mkConst (if v then ``Bool.true else ``Bool.false)
   -- `(v, proof of a = v)` for a test of the contract that the path decides
@@ -553,7 +546,6 @@ def head (cx : Walk) (g : MVarId) : MetaM (Option MVarId) := g.withContext do
     if t.isAppOfArity ``Kept 1 then last? := some (d, t.appArg!)
   let some (d, p) := last? | return some g
   let r ← evaluate cx p true
-  if (← IO.getEnv "W2L_GOALS").isSome then cx.say m!"left: {r.expr} {(← getLCtx).foldl (init := #[]) fun a d => if isComparison d.type || d.type.isAppOf ``Nm then a.push d.type else a}"
   if r.expr.isConstOf ``False then
     let h := mkApp4 (mkConst ``Kept.step) p r.expr d.toExpr (← r.getProof)
     g.assign (← mkFalseElim (← g.getType) h)

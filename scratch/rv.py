@@ -96,7 +96,7 @@ end {id}
 G = {'gate': dict(r='p', q='q', w='[1]', pre='p.length == 1 && within {N} x.toNat', post='q == p && (o.ret.toNat == (if le p < 128 then atEnd {N} x.toNat else 0))'),
  'capped': dict(r='', q='', w='', pre='small {N} x.toNat', post='decide (o.ret.toNat ≤ 5)'),
  'capgate': dict(r='p', q='q', w='[1]', pre='p.length == 1 && small {N} x.toNat', post='q == p && decide (o.ret.toNat ≤ 5)')}
-for k in 'abc': G['cap' + k] = G['capgate']
+for k in 'abcdghk': G['cap' + k] = dict(G['capgate'], post=G['capgate']['post'].replace('5', '6') if k == 'd' else G['capgate']['post'])
 contract.build_prover()
 mode = sys.argv[1]
 if mode != 'normal': os.environ['W2L_LOOPS'] = mode

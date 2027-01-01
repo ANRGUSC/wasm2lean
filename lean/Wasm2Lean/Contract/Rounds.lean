@@ -378,9 +378,11 @@ def decide? (ns : Array Name1) (same : Expr → MetaM (Array (Expr × Expr))) (c
       for (y, h) in ← same n.x do
         more := more.push h
         vars' := vars'.insert y.fvarId!
+  let near := vars'
   for n in ns do
-    unless vars'.contains n.x.fvarId! || !n.v.hasFVar || n.v.hasAnyFVar (fun f => !vars'.contains f) do
+    unless near.contains n.x.fvarId! || !n.v.hasFVar || n.v.hasAnyFVar (fun f => !near.contains f) do
       if tests.any fun (t, _) => t.containsFVar n.x.fvarId! then
+        vars' := vars'.insert n.x.fvarId!
         more := more.push (mkApp4 (mkConst ``Nm.val) n.x n.v n.B n.h)
   if more.isEmpty then return none
   ask vars' more
@@ -426,7 +428,19 @@ def evaluate (cx : Walk) (e : Expr) (tests : Bool := false) : MetaM Simp.Result 
     asked.modify (·.insert c r)
     return r
   let walks (x : Expr) : Bool := (x.find? fun u => u.isConst && cx.defs.contains u.constName!).isSome
+  -- the name of a number of the contract
+  let named (e : Expr) : SimpM (Option Simp.Result) := do
+    let word := e.isAppOfArity ``BitVec.toNat 2 && e.appArg!.isFVar      -- an argument, which has a name in the run
+    unless word || (isNumber e && e.hasFVar && !e.hasLooseBVars && (e.getArg! 2).isConstOf ``Nat) do return none
+    let some v ← values xs vals e | return none
+    for n in (table[v]?).getD #[] do
+      if let some h ← equal? ns (eqE e n.x) then return some { expr := n.x, proof? := some h }
+    if table.contains v then cx.say m!"rounds: a value of the code that was not proved: {← failed.get}"
+    return none
+  let inputOnly (e : Expr) : Bool := !(e.hasAnyFVar fun f => ns.any (·.x.fvarId! == f))
   let pre (e : Expr) : SimpM Simp.Step := do
+    -- a word that is read from the input: as a whole, before its halves
+    if inputOnly e then if let some r ← named e then return .done r
     -- `a || b`, `a && b` where `b` walks on: only if `a` leaves it open
     if (e.isAppOfArity ``or 2 || e.isAppOfArity ``and 2) && !e.hasLooseBVars && walks e.appArg! then
       let a := e.appFn!.appArg!
@@ -473,12 +487,7 @@ def evaluate (cx : Walk) (e : Expr) (tests : Bool := false) : MetaM Simp.Result 
       if e.isApp && !(e.getAppFn.constName?.any logic.contains) && e.getAppArgs.any st.contains then
         stuck.modify (·.insert e)
         return .done { expr := e }
-    let word := e.isAppOfArity ``BitVec.toNat 2 && e.appArg!.isFVar      -- an argument, which has a name in the run
-    if word || (isNumber e && e.hasFVar && !e.hasLooseBVars && (e.getArg! 2).isConstOf ``Nat) then
-      if let some v ← values xs vals e then
-        for n in (table[v]?).getD #[] do
-          if let some h ← equal? ns (eqE e n.x) then return .done { expr := n.x, proof? := some h }
-        if table.contains v then cx.say m!"rounds: a value of the code that was not proved: {← failed.get}"
+    if let some r ← named e then return .done r
     if tests && isComparison e && e.hasFVar && !e.hasLooseBVars then
       if let some (v, h) ← decided e then return .done { expr := mkConst (if v then ``True else ``False), proof? := some h }
     base.post e

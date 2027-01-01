@@ -21,3 +21,10 @@ uint32_t cc2lean_sharecoin(uint32_t x, uint32_t d) {
   return x; }
 /* the largest of four small bytes */
 uint32_t cc2lean_tallest(const uint8_t *p) { uint32_t m = 0; for (int i = 0; i < 4; i++) if (p[i] > m) m = p[i]; return m; }
+/* strip low ones of x, unless the flag byte is negative; the signed load is something the run by rounds does not do */
+uint32_t cc2lean_gate(const int8_t *p, uint32_t x) { if (*p < 0) return 0; while (x & 1) x >>= 1; return x; }
+/* at most five coins, counted: the terms grow for five rounds and then the code ends by itself */
+uint32_t cc2lean_capped(uint32_t x) { uint32_t i = 0;
+  while (i < 5 && x >= 1000) { uint32_t y = x | x >> 1; y |= y >> 2; y |= y >> 4; x = x - (y - (y >> 1)); i++; } return i; }
+uint32_t cc2lean_capgate(const int8_t *p, uint32_t x) { if (*p < 0) return 0; uint32_t i = 0;
+  while (i < 5 && x >= 1000) { uint32_t y = x | x >> 1; y |= y >> 2; y |= y >> 4; x = x - (y - (y >> 1)); i++; } return i; }

@@ -166,6 +166,11 @@ def isComparison (t : Expr) : Bool :=
   match u.getAppFnArgs with
   | (``LE.le, #[ty, _, _, _]) | (``LT.lt, #[ty, _, _, _]) | (``Eq, #[ty, _, _]) => ty.isConstOf ``Nat
   | _ => false
+/-- comparisons put together -/
+partial def isTest (t : Expr) : Bool := match t.getAppFnArgs with
+  | (``And, #[a, b]) | (``Or, #[a, b]) => isTest a && isTest b
+  | (``Not, #[a]) => isTest a
+  | _ => isComparison t
 /-- facts for linear arithmetic from the names in the context: a comparison that only finds a carry is an equation without a case -/
 def roundFacts : MetaM (Array Expr) := do
   let ns ← names
@@ -356,7 +361,7 @@ def isNumber (e : Expr) : Bool :=
 /-- A proof of `c = True` or of `c = False` from the conditions of the path about the same numbers and the bounds of the names in them; then also from
     conditions about names that are one operation away from these numbers, and about names of the same value (`same`). -/
 def decide? (ns : Array Name1) (same : Expr → MetaM (Array (Expr × Expr))) (c : Expr) : MetaM (Option (Bool × Expr)) := do
-  unless isComparison c do return none
+  unless isTest c do return none
   let tests ← (← getLCtx).foldlM (init := #[]) fun a d => do
     if d.isImplementationDetail then return a
     let t ← instantiateMVars d.type

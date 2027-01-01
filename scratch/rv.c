@@ -34,3 +34,9 @@ uint32_t cc2lean_capgate(const int8_t *p, uint32_t x) { if (*p < 0) return 0; ui
 CG(capa, ^ (x >> 13))
 CG(capb, ^ (x >> 13) ^ (x >> 7))
 CG(capc, ^ (x >> 13) ^ (x >> 7) ^ (x >> 19))
+CG(capg, + (x >> 13))
+CG(caph, + (x >> 13) + (x >> 7))
+CG(capk, + (x >> 13) - (x >> 7) + (x >> 19))
+#define CH(N, R) uint32_t cc2lean_##N(const int8_t *p, uint32_t x) { if (*p < 0) return 0; uint32_t i = 0; \
+  while (i < R && x >= 1000) { uint32_t y = x | x >> 1; y |= y >> 2; y |= y >> 4; x = x - (y - (y >> 1)); i++; } return i; }
+CH(capd, 6)

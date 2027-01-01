@@ -264,6 +264,26 @@ An attempt that fails costs up to 200 s in the first situation and 120 s in the 
 a failing attempt; none of the development functions does. The attempt has limits on steps, case distinctions and unrolled rounds, but none on memory. A process that runs out of
 memory gives no proof and no label.
 
+### Loops that end when a test succeeds
+Some loops repeat a step until a test on the state succeeds, and only the precondition says that this happens within so many rounds. The proof by cases follows them round by round, but
+where the new state uses the old one several times, its terms grow by a factor with every round and the search does not end. For these there is a run by rounds
+(`Contract/Names.lean`, `Contract/Rounds.lean`, and the field `walk` in `Contract/LoopTac.lean`):
+- Every computed word gets a name: a new number with a bound and one equation over earlier names. A round is then a short list of equations, whatever came before it.
+- The contract is not unfolded. It is evaluated along the path, outermost condition first, and only as far as the conditions of the path decide it. A number of the contract is replaced
+  by the name of a value of the code that is equal on eight made-up inputs, after the equation is proved: as a closed theorem about one round, which later rounds and all exits use again.
+- At the head of each round the precondition is evaluated one round further. When it becomes false, the bound is reached and the path ends.
+
+Only a contract whose precondition uses a recursive definition of its own can bound such a loop, so only there is this run tried. For those contracts the cases come first, with a budget of 40 seconds and
+3,000 MB; then one run by rounds of at most 60 seconds; if that fails, the cases again with all the time that is left. There is one exception to this order: the search for the cases cannot be
+interrupted, so where the size of its conditions predicts more than about 4 million nodes at its next stage, the run by rounds starts at that point, and the search goes on if it fails.
+For all other contracts nothing changes.
+
+[`bench/contracts/example-rounds`](../bench/contracts/example-rounds) has functions of this kind, and `bench/test_rounds.py` their contracts. Limits:
+- divisions by unknowns, signed 64-bit comparisons, signed loads and memory that is copied or filled in one instruction stop the run;
+- a loop may take 40 rounds, and each two-sided branch in it doubles the paths; a `select`, which the compiler prefers for short branches, does not;
+- an equation must follow by linear arithmetic from the operations of the code, one by one: a product of two unknowns, or the high word of a product in the middle of a longer sum, may stay open;
+- a table in the data segments is read a byte at a time at an index with a bound of at most 4,096; the label is then `start-data`.
+
 On the 50 development functions of the shared cohort, the results and the causes of failure are in
 [`bench/contracts/PLAN.md`](../bench/contracts/PLAN.md) and `bench/contracts/wasm-dev.json`.
 

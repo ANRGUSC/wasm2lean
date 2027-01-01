@@ -28,3 +28,9 @@ uint32_t cc2lean_capped(uint32_t x) { uint32_t i = 0;
   while (i < 5 && x >= 1000) { uint32_t y = x | x >> 1; y |= y >> 2; y |= y >> 4; x = x - (y - (y >> 1)); i++; } return i; }
 uint32_t cc2lean_capgate(const int8_t *p, uint32_t x) { if (*p < 0) return 0; uint32_t i = 0;
   while (i < 5 && x >= 1000) { uint32_t y = x | x >> 1; y |= y >> 2; y |= y >> 4; x = x - (y - (y >> 1)); i++; } return i; }
+/* capgate with one, two and three more uses of the old value in a round */
+#define CG(N, X) uint32_t cc2lean_##N(const int8_t *p, uint32_t x) { if (*p < 0) return 0; uint32_t i = 0; \
+  while (i < 5 && x >= 1000) { uint32_t y = x | x >> 1; y |= y >> 2; y |= y >> 4; x = (x - (y - (y >> 1))) X; i++; } return i; }
+CG(capa, ^ (x >> 13))
+CG(capb, ^ (x >> 13) ^ (x >> 7))
+CG(capc, ^ (x >> 13) ^ (x >> 7) ^ (x >> 19))

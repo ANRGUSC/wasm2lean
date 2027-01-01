@@ -506,7 +506,7 @@ def evaluate (cx : Walk) (e : Expr) (tests : Bool := false) : MetaM Simp.Result 
         | some (true, h) => return .visit { expr := a, proof? := some (mkAppN (mkConst ``case_yes us) #[α, c, d, a, b, h]) }
         | some (false, h) => return .visit { expr := b, proof? := some (mkAppN (mkConst ``case_no us) #[α, c, d, a, b, h]) }
         | none =>
-          -- a value with a condition, such as a character by its number, is looked at whole, and so is a state; not so one that walks on
+          -- a value with a condition, such as a price by its step, is looked at whole, and so is a state; not so one that walks on
           if walks a || walks b || α.isAppOf ``Option then
             stuck.modify (·.insert e)
             return .done { expr := e }

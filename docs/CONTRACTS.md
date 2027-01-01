@@ -264,6 +264,26 @@ An attempt that fails costs up to 200 s in the first situation and 120 s in the 
 a failing attempt; none of the development functions does. The attempt has limits on steps, case distinctions and unrolled rounds, but none on memory. A process that runs out of
 memory gives no proof and no label.
 
+What such a run can pass on its way, besides loops ([`blocks.c`](../bench/contracts/example-lengths/blocks.c), `bench/test_blocks.py`):
+- **Calls through the function table.** A `call_indirect` is followed when the table is the module's own and fixed (`Module.staticTable`, and the host
+  has none of its own: `host.indirect = none` is part of the statement) and the entry is a number at that point of the run (`WI.callInd`). The usual case is a
+  function pointer that the same run stored in static memory and reads back: the run splits on the condition that chose the pointer, and on each side the
+  entry is a literal. An entry that is an input or is read from memory nothing is known of ends the run ("a call through the table at a place that is
+  not known"); for most values such a call traps, so a contract that allows them is false anyway.
+- **Space from a pool.** A pointer that is a static address plus a count kept in memory, counts rounded up to a power of two (`(n + 3) & -4`), and a
+  copy whose length is the smaller of two inputs are ordinary linear arithmetic for the run, with one case for each side of a comparison.
+- **Loops with a literal count** of at most 16 iterations (the four bytes of a word) are unrolled, and those of at most 40 if no summary is found.
+- **Words kept in static memory across a loop** are read back if the loop provably stores elsewhere.
+
+The theorem is about the module, not about C: a copy that runs past a static buffer into unused memory of the module's own part is a store like any
+other, and the theorem names the range (`written`). A copy that can reach the caller's buffers, or read behind its source, is not proved.
+
+The run for all lengths starts when the splits of the cases, counted with the ends of each run, pass about 2,000, when a split is so slow that it
+would take more than a third of the time, or when the cases have failed. If it fails, the cases go on where they were. Known weak points: where the run
+finds no summary for a loop and cannot give up early, it can use much memory before it ends (measured: 5.8 GB after 111 s on a copy inside one buffer
+whose source and destination may overlap, `test_overlap`, and the same on a copy that may reach the caller's buffers, `test_into_the_regions`); a
+process that runs out of memory cannot go back to the cases. Such a function gets no proof and no label; nothing wrong is accepted.
+
 ### Loops that end when a test succeeds
 Some loops repeat a step until a test on the state succeeds, and only the precondition says that this happens within so many rounds. The proof by cases follows them round by round, but
 where the new state uses the old one several times, its terms grow by a factor with every round and the search does not end. For these there is a run by rounds

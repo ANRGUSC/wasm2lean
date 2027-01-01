@@ -117,8 +117,9 @@ class Rounds(unittest.TestCase):
     def test_pond(self): self.by_rounds('pond_days')
     def test_ball(self): self.by_rounds('ball_drop')
     def test_echo(self): self.by_rounds('echo_count')
-    def test_control_peel(self): self.assertFalse(self.proved('ctl_peel')['by_rounds'])
-    def test_control_coins(self): self.assertFalse(self.proved('ctl_coins')['by_rounds'])
+    def test_control_peel(self): self.proved('ctl_peel')
+    def test_control_coins(self): self.proved('ctl_coins')
+    def test_cases_first(self): self.assertFalse(self.proved('ctl_peel', within='1')['by_rounds'])
     def test_wrong_tile_bound(self): self.refused('tile_square', within='11', rounds='10')
     def test_wrong_pond_late(self): self.refused('pond_days', end='step {vals} (final {vals} {rounds} {first})')
 

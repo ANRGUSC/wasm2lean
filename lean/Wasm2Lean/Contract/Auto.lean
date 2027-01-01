@@ -3508,6 +3508,32 @@ def defsOf (ns : Name) : MetaM (Array Name) := do
   let r := env.constants.map₁.fold step #[]
   return env.constants.map₂.foldl step r
 
+/-- `none`, or what ended `x`: also an interruption, which `try` lets through -/
+def ended (x : MetaM Unit) : MetaM (Option Exception) := fun c s cc ss => do
+  match ← (x c s cc ss).toBaseIO with
+  | .ok _ => return none
+  | .error e => return some e
+/-- the memory of this process in MB (Linux; elsewhere 0) -/
+def residentMB : BaseIO Nat := do
+  match ← (IO.FS.readFile "/proc/self/statm").toBaseIO with
+  | .ok t => return ((t.splitOn " ")[1]?.bind String.toNat?).getD 0 * 4 / 1024
+  | .error _ => return 0
+/-- `x` with a limit of seconds and of memory: `(what ended it, whether that was the limit)` -/
+def within (seconds mb : Nat) (x : MetaM Unit) : MetaM (Option Exception × Bool) := do
+  let tk ← IO.CancelToken.new
+  let over ← IO.mkRef false
+  let stop := (← IO.monoMsNow) + seconds * 1000
+  let _ ← BaseIO.asTask (prio := .dedicated) do
+    repeat
+      if ← over.get then break
+      if (← IO.monoMsNow) > stop || (← residentMB) > mb then
+        tk.set
+        break
+      IO.sleep 200
+  let r ← ended (withTheReader Core.Context ({ · with cancelTk? := some tk }) x)
+  over.set true
+  return (r, ← tk.isSet)
+
 /-- does the precondition of the contract use a recursive definition of its own?  Only such a one can bound the rounds of a loop that ends on its data. -/
 def recursivePre (unf : Array Name) : MetaM Bool := do
   let some c := unf.find? fun n => n.getString! == "contract" | return false
@@ -3622,7 +3648,7 @@ unsafe def runJob (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat))) 
   -- by rounds, on the goal as it was at the start: only where the search meets terms that grow with every round, or nothing else has worked
   let byRounds ← IO.mkRef none
   let triedR ← IO.mkRef false
-  let rounds (seconds : Nat) : MetaM Bool := do
+  let rounds (seconds : Nat) : MetaM Bool := withTheReader Core.Context ({ · with cancelTk? := none }) do
     if ← triedR.get then return false
     triedR.set true
     let cur ← saveState
@@ -3689,6 +3715,20 @@ unsafe def runJob (t0 : Nat) (A : Assume) (need : IO.Ref (Option (Option Nat))) 
       if mode == some "only" then
         unless ← loops g do throwError "no proof with loops"
         return
+      if !walks || mode.isSome then return ← both g
+      -- rounds can help: the cases get a budget, then the rounds, and if these fail the cases all that is left
+      let st ← saveState
+      let own ← J.own.get
+      let (r, cut) ← within 40 3000 (both g)
+      let some e := r | return
+      -- an interruption goes no further than this
+      if (← byRounds.get).isSome then throwError wholeMsg
+      if (← J.need.get).isSome then throwError "needs a start value"
+      if !cut then throw e
+      (st.restore : MetaM Unit)
+      J.own.set own
+      J.log "the cases have used their budget"
+      if ← rounds 60 then throwError wholeMsg
       both g
   catch e =>
     if let some s := (← byRounds.get) then s.restore      -- it proves the statement itself, whatever the cases have done

@@ -28,6 +28,8 @@ theorem case_no {α : Sort u} {c : Prop} {d : Decidable c} (a b : α) (h : c = F
 
 theorem or_yes {a b : Bool} (h : a = true) : (a || b) = true := by rw [h]; rfl
 theorem or_no {a b : Bool} (h : a = false) : (a || b) = b := by rw [h]; rfl
+theorem bool_ext {a b : Bool} (h : (a = true) = (b = true)) : a = b := by
+  cases a <;> cases b <;> simp_all
 theorem and_yes {a b : Bool} (h : a = true) : (a && b) = b := by rw [h]; rfl
 theorem and_no {a b : Bool} (h : a = false) : (a && b) = false := by rw [h]; rfl
 
@@ -319,7 +321,12 @@ def share (ns : Array Name1) (goal : Expr) (plain : FVarIdSet) (path : Bool := f
           -- the bytes of an input beside a name of its upper half
           if (t.find? fun e => e.isAppOfArity ``BitVec.toNat 2 && e.appArg!.isApp).isSome then if let some ds ← digitFacts true then
             if let some h ← linear (ds ++ (← roundFacts)) t then g.assign h; return true
-          if let some h ← linear (← roundFacts) t then g.assign h; return true
+          -- a number of the contract with a condition, as two cases
+          let mut two := #[]
+          for e in [t.getArg! 1, t.getArg! 2] do
+            if let (``ite, #[_, p, d, a, b]) := e.getAppFnArgs then
+              two := two.push (mkApp6 (mkConst ``ite_cases) p d e a b (← mkEqRefl e))
+          if let some h ← linear (two ++ (← roundFacts)) t then g.assign h; return true
         -- equal words: equal numbers
         if let (``Eq, #[ty, a, b]) := t.getAppFnArgs then
           if let some w := (ty.app1? ``BitVec).bind lit? then
@@ -355,8 +362,8 @@ def share (ns : Array Name1) (goal : Expr) (plain : FVarIdSet) (path : Bool := f
 
 /-- Numbers of a contract that may be the value of a word. -/
 def isNumber (e : Expr) : Bool :=
-  [``HAdd.hAdd, ``HMul.hMul, ``HMod.hMod, ``HDiv.hDiv, ``HSub.hSub, ``HXor.hXor, ``HAnd.hAnd, ``HOr.hOr, ``HShiftRight.hShiftRight, ``HShiftLeft.hShiftLeft].any
-    fun c => e.isAppOfArity c 6
+  [``HAdd.hAdd, ``HMul.hMul, ``HMod.hMod, ``HDiv.hDiv, ``HSub.hSub, ``HXor.hXor, ``HAnd.hAnd, ``HOr.hOr, ``HShiftRight.hShiftRight, ``HShiftLeft.hShiftLeft].any (e.isAppOfArity · 6) ||
+    (e.isAppOfArity ``ite 5 && (e.getArg! 0).isConstOf ``Nat)
 
 /-- A proof of `c = True` or of `c = False` from the conditions of the path about the same numbers and the bounds of the names in them; then also from
     conditions about names that are one operation away from these numbers, and about names of the same value (`same`). -/
@@ -454,7 +461,7 @@ def evaluate (cx : Walk) (e : Expr) (tests : Bool := false) : MetaM Simp.Result 
   -- the name of a number of the contract
   let named (e : Expr) : SimpM (Option Simp.Result) := do
     let word := e.isAppOfArity ``BitVec.toNat 2 && e.appArg!.isFVar      -- an argument, which has a name in the run
-    unless word || (isNumber e && e.hasFVar && !e.hasLooseBVars && (e.getArg! 2).isConstOf ``Nat) do return none
+    unless word || (isNumber e && e.hasFVar && !e.hasLooseBVars && (e.isAppOf ``ite || (e.getArg! 2).isConstOf ``Nat)) do return none
     let some v ← values xs vals e | return none
     for n in (table[v]?).getD #[] do
       if let some h ← equal? ns (eqE e n.x) then return some { expr := n.x, proof? := some h }
@@ -463,25 +470,34 @@ def evaluate (cx : Walk) (e : Expr) (tests : Bool := false) : MetaM Simp.Result 
       let plain := (collectFVars {} e).fvarSet
       cx.say m!"candidates {(table[v]?.getD #[]).map (·.x)} for {e}, where {(ns.filter fun n => plain.contains n.x.fvarId!).map fun n => (n.x, n.v)}"
     return none
+  let bool (v : Bool) := mkConst (if v then ``Bool.true else ``Bool.false)
+  -- `(v, proof of a = v)` for a test of the contract that the path decides
+  let truth' (r : Simp.Result) : SimpM (Option (Bool × Expr)) := do
+    let (v, h) ← if r.expr.isConstOf ``True then pure (true, ← r.getProof) else if r.expr.isConstOf ``False then pure (false, ← r.getProof) else
+      let some (v, h) ← decided r.expr | return none
+      pure (v, ← mkEqTrans (← r.getProof) h)
+    return some (v, ← if v then mkAppM ``of_eq_true #[h] else mkAppM ``eq_false_of_ne_true #[← mkAppM ``of_eq_false #[h]])
+  let truth (a : Expr) : SimpM (Option (Bool × Expr)) := do truth' (← Simp.simp (mkApp3 (mkConst ``Eq [1]) (mkConst ``Bool) a (bool true)))
   let pre (e : Expr) : SimpM Simp.Step := do
     -- `a || b`, `a && b` where `b` walks on: only if `a` leaves it open
     if (e.isAppOfArity ``or 2 || e.isAppOfArity ``and 2) && !e.hasLooseBVars && walks e.appArg! then
       let a := e.appFn!.appArg!
       let b := e.appArg!
-      let r ← Simp.simp a
-      let bool (v : Bool) := mkConst (if v then ``Bool.true else ``Bool.false)
-      let ans? : Option (Bool × Expr) ← if r.expr.isConstOf ``Bool.true then pure (some (true, ← r.getProof)) else if r.expr.isConstOf ``Bool.false then pure (some (false, ← r.getProof)) else
-        match r.expr.getAppFnArgs with
-        | (``Decidable.decide, #[p, i]) => (← decided p).mapM fun (v, h) => do
-            -- `h : p = True` or `p = False`
-            let h ← if v then mkAppOptM ``decide_eq_true #[p, i, ← mkOfEqTrue h] else mkAppOptM ``decide_eq_false #[p, i, ← mkOfEqFalse h]
-            return (v, ← mkEqTrans (← r.getProof) h)
-        | _ => pure none
+      let ans? ← truth a
       let or := e.isAppOfArity ``or 2
       match ans? with
       | some (v, h) =>
         let pf := mkApp3 (mkConst (match or, v with | true, true => ``or_yes | true, false => ``or_no | false, true => ``and_yes | false, false => ``and_no)) a b h
         if v == or then return .done { expr := bool v, proof? := some pf }
+        -- the next round of a premise: decided, or its part that is open, or as it is
+        if b.getAppFn.constName?.any cx.defs.contains then
+          -- once: each round inside is evaluated by the same call
+          let r ← Simp.simp (mkApp3 (mkConst ``Eq [1]) (mkConst ``Bool) b (bool true))
+          if let some (w, hb) ← truth' r then return .done { expr := bool w, proof? := some (← mkEqTrans pf hb) }
+          if let some (_, c, _) := r.expr.eq? then
+            if (← stuck.get).contains c then return .done { expr := c, proof? := some (← mkEqTrans pf (mkApp3 (mkConst ``bool_ext) b c (← r.getProof))) }
+          stuck.modify (·.insert b)
+          return .done { expr := b, proof? := some pf }
         return .visit { expr := b, proof? := some pf }
       | none =>
         stuck.modify (·.insert e)
@@ -497,17 +513,28 @@ def evaluate (cx : Walk) (e : Expr) (tests : Bool := false) : MetaM Simp.Result 
         | some (true, h) => return .visit { expr := a, proof? := some (mkAppN (mkConst ``case_yes us) #[α, c, d, a, b, h]) }
         | some (false, h) => return .visit { expr := b, proof? := some (mkAppN (mkConst ``case_no us) #[α, c, d, a, b, h]) }
         | none =>
-          -- a value with a condition, such as a character by its number, is looked at whole; not so one that walks on
-          unless simple α && !walks a && !walks b do
+          -- a value with a condition, such as a character by its number, is looked at whole, and so is a state; not so one that walks on
+          if walks a || walks b || α.isAppOf ``Option then
             stuck.modify (·.insert e)
             return .done { expr := e }
+    -- a component of a state with a condition is a number with a condition
+    if let some c := e.getAppFn.constName? then
+      if e.getAppNumArgs > 0 && e.appArg!.isAppOfArity ``ite 5 && !e.hasLooseBVars then
+        if let some info ← getProjectionFnInfo? c then
+          if e.getAppNumArgs == info.numParams + 1 && !info.fromClass then
+            let #[_, p, d, a, b] := e.appArg!.getAppArgs | return .continue
+            let h ← mkAppOptM ``apply_ite #[none, none, e.appFn!, p, d, a, b]
+            let some (_, _, r) := (← instantiateMVars (← inferType h)).eq? | return .continue
+            return .visit { expr := r, proof? := some h }
     base.pre e
   let logic : List Name := [``and, ``or, ``not, ``And, ``Or, ``Not, ``Eq]
   let post (e : Expr) : SimpM Simp.Step := do
     let st ← stuck.get
     if !st.isEmpty then
       if st.contains e then return .done { expr := e }
-      if e.isApp && !(e.getAppFn.constName?.any logic.contains) && e.getAppArgs.any st.contains then
+      -- what waits for a later round keeps its form: simplified, its numbers could not be recognized any more
+      let held := e.isAppOfArity ``Eq 3 && (e.getArg! 0).isConstOf ``Bool && st.contains (e.getArg! 1)
+      if held || (e.isApp && !(e.getAppFn.constName?.any logic.contains) && e.getAppArgs.any st.contains) then
         stuck.modify (·.insert e)
         return .done { expr := e }
     if let some r ← named e then return .done r

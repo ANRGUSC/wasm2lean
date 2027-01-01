@@ -109,10 +109,10 @@ def number? (e : Expr) : MetaM (Option Nat) := do
   return (← compute e).bind lit?
 
 /-- a made-up value for an input: a word, or the bytes of a region -/
-def input? (k i : Nat) (ty : Expr) : Option Expr :=
+def input? (k i : Nat) (ty : Expr) (B : Option Nat := none) : Option Expr :=
   let bv (w v : Expr) := mkApp2 (mkConst ``BitVec.ofNat) w v
   match ty with
-  | .app (.const ``BitVec _) w => (lit? w).map fun n => bv w (mkRawNatLit (madeUp k i n))
+  | .app (.const ``BitVec _) w => (lit? w).map fun n => bv w (mkRawNatLit (match B with | some b => madeUp k i n % (b+1) | none => madeUp k i n))
   | .forallE _ (.const ``Nat _) (.app (.const ``BitVec _) w) _ => (lit? w).map fun _ =>
     -- `fun j => (big >>> (8 * (j % 256))) % 2^w`
     .lam `j NatT (bv w (mkApp2 (mkConst ``Nat.shiftRight) (mkRawNatLit (madeUp k i 2048))
@@ -138,7 +138,9 @@ def inputs (ns : Array Name1) : MetaM (Array Expr × Array (Array Expr)) := do
       xs := xs.push d.toExpr
       vals := (vals.zip new).map fun (s, n) => s.push n
     else
-      let new := (Array.range samples).filterMap fun k => input? k xs.size ty
+      -- an argument of a narrow type keeps its bound
+      let B := (ns.find? fun n => n.v.isAppOfArity ``BitVec.toNat 2 && n.v.appArg! == d.toExpr).bind fun n => lit? n.B
+      let new := (Array.range samples).filterMap fun k => input? k xs.size ty B
       if new.size < samples then continue
       xs := xs.push d.toExpr
       vals := (vals.zip new).map fun (s, n) => s.push n

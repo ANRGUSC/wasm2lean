@@ -14,7 +14,7 @@ outside the regions and outside the listed parts of the module's own memory are 
 `Ready` has a parameter `Assume`: the mutable globals and whether the data segments have to hold their start values. Everything not named there is an
 unknown of the run. The driver starts with nothing assumed. When the symbolic run meets an unknown start value, it adds that one and starts again (`needOf`,
 `checkNeed` in `Auto`). A needed data segment makes the row `start-data`; a global makes it `conditional`, unless it is a stack pointer that
-every function puts back (`restores` in `Contract/Check.lean`). The row lists the premises. `outside` in the same file decides what the class
+every function puts back and the module imports no function (`restores` in `Contract/Check.lean`). An import can call back while the pointer is lower, which that walk does not follow. The row lists the premises. `outside` in the same file decides what the class
 `start-data` refuses, and a `conditional` row has its reasons under `not_start_data`. The driver doesn't know the class: it is a reading of `Assume`.
 
 The label comes from `lean/CheckContract.lean` (`Contract/Check.lean`), a second process that loads nothing of the contract's syntax. It decodes the file

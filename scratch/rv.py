@@ -68,6 +68,34 @@ WRONG = {  # each false for an input that the precondition admits
  'less': lambda c, n: 'decide (o.ret.toNat < 999)',
  'exact': lambda c, n: 'o.ret.toNat == (atEnd {N} ({first}) 0).1',      # true: the full claim instead of the weak one
 }
+
+GATE = """import CC2Lean
+open CC2Lean
+namespace {id}
+def ends (s : Nat) : Bool := s % 2 == 0
+def within : Nat → Nat → Bool
+  | 0, s => ends s
+  | n + 1, s => ends s || within n (s / 2)
+def atEnd : Nat → Nat → Nat
+  | 0, s => s
+  | n + 1, s => if ends s then s else atEnd n (s / 2)
+/-- a recursive way to say that a number is small -/
+def small : Nat → Nat → Bool
+  | 0, s => decide (s < 2 ^ 31)
+  | n + 1, s => small n s
+def pre (i : In) : Bool := match i.scalars, i.regions with
+  | [x], [{r}] => {pre}
+  | _, _ => false
+def post (i : In) (o : Out) : Bool := match i.scalars, i.regions, o.regions with
+  | [x], [{r}], [{q}] => {post}
+  | _, _, _ => false
+def contract : Contract := ⟨pre, post⟩
+theorem witness : ∃ i, contract.pre i = true := ⟨⟨[4], [{w}]⟩, by decide⟩
+end {id}
+"""
+G = {'gate': dict(r='p', q='q', w='[1]', pre='p.length == 1 && within {N} x.toNat', post='q == p && (o.ret.toNat == (if le p < 128 then atEnd {N} x.toNat else 0))'),
+ 'capped': dict(r='', q='', w='', pre='small {N} x.toNat', post='decide (o.ret.toNat ≤ 5)'),
+ 'capgate': dict(r='p', q='q', w='[1]', pre='p.length == 1 && small {N} x.toNat', post='q == p && decide (o.ret.toNat ≤ 5)')}
 contract.build_prover()
 mode = sys.argv[1]
 if mode != 'normal': os.environ['W2L_LOOPS'] = mode
@@ -75,6 +103,12 @@ for a in sys.argv[2:]:
     p = a.split(':'); i, n = p[0], p[1]; w = p[2] if len(p) > 2 else ''
     if i == 'tallest':
         text = TALL if not w else TALL.replace('== top p', '== top p + 1'); ps = [{'name': 'p', 'kind': 'region'}]
+    elif i in G:
+        text = GATE; g = dict(G[i])
+        if w: g['post'] = g['post'].replace('≤ 5', '≤ 4').replace('else 0', 'else 1')
+        for _ in range(2):
+            for k, v in dict(g, id=i, N=n).items(): text = text.replace('{%s}' % k, v)
+        ps = ([{'name': 'p', 'kind': 'region'}] if g['r'] else []) + [{'name': 'x', 'kind': 'u32'}]
     else:
         c = dict(dict(sc='x', first='x.toNat', extra='', wit='4', post=val), **F[i])
         if w: c['post'] = WRONG[w](c, int(n))

@@ -264,8 +264,8 @@ where the new state uses the old one several times, its terms grow by a factor w
   by the name of a value of the code that is equal on eight made-up inputs, after the equation is proved: as a closed theorem about one round, which later rounds and all exits use again.
 - At the head of each round the precondition is evaluated one round further. When it becomes false, the bound is reached and the path ends.
 
-It is tried, once and for at most 60 seconds, where the size of the conditions predicts that the next stage of the search meets more than about 4 million nodes; if it fails, the search goes on.
-It is also tried when everything else has failed. [`bench/contracts/example-rounds`](../bench/contracts/example-rounds) has three functions, and `bench/test_rounds.py` their contracts. Limits:
+It is tried only if the precondition uses a recursive definition of the contract; no other precondition can bound such a loop. It is tried once, for at most 60 seconds, where the size of the conditions predicts that the next stage of the search meets more than about 4 million nodes; if it fails, the search goes on.
+It is also tried when everything else has failed. [`bench/contracts/example-rounds`](../bench/contracts/example-rounds) has functions of this kind, and `bench/test_rounds.py` their contracts. Limits:
 - divisions by unknowns, signed 64-bit comparisons, signed loads and memory that is copied or filled in one instruction stop the run;
 - a loop may take 40 rounds, and each two-sided branch in it doubles the paths (a `select` does not);
 - an equation must follow by linear arithmetic from the operations of the code, one by one: a product of two unknowns, or the high word of a product in the middle of a longer sum, may stay open;

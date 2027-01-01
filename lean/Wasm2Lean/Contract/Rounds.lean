@@ -224,7 +224,7 @@ def roundFacts : MetaM (Array Expr) := do
   return out
 
 /-- the bytes of the words that were read from inputs; the words themselves are plain numbers here -/
-def digitFacts : MetaM (Option (Array Expr)) := do
+def digitFacts (tails : Bool := false) : MetaM (Option (Array Expr)) := do
   let mut out := #[]
   for n in ← names do
     let mut e := n.v
@@ -236,7 +236,7 @@ def digitFacts : MetaM (Option (Array Expr)) := do
       e := e.appFn!.appArg!
     unless e.isAppOfArity ``BitVec.toNat 2 do continue
     bs := (bs.push e.appArg!).reverse
-    let some l := (match bs.size with | 4 => some ``digits4 | 8 => some ``digits8 | _ => none) | continue
+    let some l := (match bs.size with | 4 => some (if tails then ``tails4 else ``digits4) | 8 => some (if tails then ``tails8 else ``digits8) | _ => none) | continue
     try
       let h ← mkAppM l #[mkApp4 (mkConst ``Nm.val) n.x n.v n.B n.h]
       out := out.push h
@@ -311,6 +311,9 @@ def share (ns : Array Name1) (goal : Expr) (plain : FVarIdSet) (path : Bool := f
       let ok ← g.withContext <| Core.withCurrHeartbeats <| withTheReader Core.Context ({ · with maxHeartbeats := 40000000 }) do
         let t ← instantiateMVars (← g.getType)
         if t.isAppOf ``Eq && (t.getArg! 0).isConstOf ``Nat then
+          -- the bytes of an input beside a name of its upper half
+          if (t.find? fun e => e.isAppOfArity ``BitVec.toNat 2 && e.appArg!.isApp).isSome then if let some ds ← digitFacts true then
+            if let some h ← linear (ds ++ (← roundFacts)) t then g.assign h; return true
           if let some h ← linear (← roundFacts) t then g.assign h; return true
         -- equal words: equal numbers
         if let (``Eq, #[ty, a, b]) := t.getAppFnArgs then
@@ -437,10 +440,7 @@ def evaluate (cx : Walk) (e : Expr) (tests : Bool := false) : MetaM Simp.Result 
       if let some h ← equal? ns (eqE e n.x) then return some { expr := n.x, proof? := some h }
     if table.contains v then cx.say m!"rounds: a value of the code that was not proved: {← failed.get}"
     return none
-  let inputOnly (e : Expr) : Bool := !(e.hasAnyFVar fun f => ns.any (·.x.fvarId! == f))
   let pre (e : Expr) : SimpM Simp.Step := do
-    -- a word that is read from the input: as a whole, before its halves
-    if inputOnly e then if let some r ← named e then return .done r
     -- `a || b`, `a && b` where `b` walks on: only if `a` leaves it open
     if (e.isAppOfArity ``or 2 || e.isAppOfArity ``and 2) && !e.hasLooseBVars && walks e.appArg! then
       let a := e.appFn!.appArg!

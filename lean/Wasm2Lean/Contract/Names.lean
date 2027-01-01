@@ -94,6 +94,26 @@ theorem digits8 {b0 b1 b2 b3 b4 b5 b6 b7 : BitVec 8} {x : Nat} (h : x = b0.toNat
     digit (lo := b0.toNat + 256 * b1.toNat + 65536 * b2.toNat + 16777216 * b3.toNat + 4294967296 * b4.toNat + 1099511627776 * b5.toNat) (hi := b7.toNat) (by omega) (by omega) (by omega),
     digit (lo := b0.toNat + 256 * b1.toNat + 65536 * b2.toNat + 16777216 * b3.toNat + 4294967296 * b4.toNat + 1099511627776 * b5.toNat + 281474976710656 * b6.toNat) (hi := 0) (by omega) (by omega) (by omega)⟩
 
+/-- what is left of a sum without its low digits -/
+theorem tail {x lo hi p : Nat} (h : x = lo + p * hi) (hl : lo < p) : x / p = hi := by
+  rw [h, Nat.add_mul_div_left _ _ (Nat.lt_of_le_of_lt (Nat.zero_le _) hl), Nat.div_eq_of_lt hl, Nat.zero_add]
+theorem tails4 {b0 b1 b2 b3 : BitVec 8} {x : Nat} (h : x = b0.toNat + 256 * b1.toNat + 65536 * b2.toNat + 16777216 * b3.toNat) :
+    x / 256 = b1.toNat + 256 * b2.toNat + 65536 * b3.toNat ∧ x / 65536 = b2.toNat + 256 * b3.toNat ∧ x / 16777216 = b3.toNat := by
+  have h0 := b0.isLt; have h1 := b1.isLt; have h2 := b2.isLt; have h3 := b3.isLt
+  exact ⟨tail (lo := b0.toNat) (by omega) (by omega),
+    tail (lo := b0.toNat + 256 * b1.toNat) (by omega) (by omega),
+    tail (lo := b0.toNat + 256 * b1.toNat + 65536 * b2.toNat) (by omega) (by omega)⟩
+theorem tails8 {b0 b1 b2 b3 b4 b5 b6 b7 : BitVec 8} {x : Nat} (h : x = b0.toNat + 256 * b1.toNat + 65536 * b2.toNat + 16777216 * b3.toNat + 4294967296 * b4.toNat + 1099511627776 * b5.toNat + 281474976710656 * b6.toNat + 72057594037927936 * b7.toNat) :
+    x / 256 = b1.toNat + 256 * b2.toNat + 65536 * b3.toNat + 16777216 * b4.toNat + 4294967296 * b5.toNat + 1099511627776 * b6.toNat + 281474976710656 * b7.toNat ∧ x / 65536 = b2.toNat + 256 * b3.toNat + 65536 * b4.toNat + 16777216 * b5.toNat + 4294967296 * b6.toNat + 1099511627776 * b7.toNat ∧ x / 16777216 = b3.toNat + 256 * b4.toNat + 65536 * b5.toNat + 16777216 * b6.toNat + 4294967296 * b7.toNat ∧ x / 4294967296 = b4.toNat + 256 * b5.toNat + 65536 * b6.toNat + 16777216 * b7.toNat ∧ x / 1099511627776 = b5.toNat + 256 * b6.toNat + 65536 * b7.toNat ∧ x / 281474976710656 = b6.toNat + 256 * b7.toNat ∧ x / 72057594037927936 = b7.toNat := by
+  have h0 := b0.isLt; have h1 := b1.isLt; have h2 := b2.isLt; have h3 := b3.isLt; have h4 := b4.isLt; have h5 := b5.isLt; have h6 := b6.isLt; have h7 := b7.isLt
+  exact ⟨tail (lo := b0.toNat) (by omega) (by omega),
+    tail (lo := b0.toNat + 256 * b1.toNat) (by omega) (by omega),
+    tail (lo := b0.toNat + 256 * b1.toNat + 65536 * b2.toNat) (by omega) (by omega),
+    tail (lo := b0.toNat + 256 * b1.toNat + 65536 * b2.toNat + 16777216 * b3.toNat) (by omega) (by omega),
+    tail (lo := b0.toNat + 256 * b1.toNat + 65536 * b2.toNat + 16777216 * b3.toNat + 4294967296 * b4.toNat) (by omega) (by omega),
+    tail (lo := b0.toNat + 256 * b1.toNat + 65536 * b2.toNat + 16777216 * b3.toNat + 4294967296 * b4.toNat + 1099511627776 * b5.toNat) (by omega) (by omega),
+    tail (lo := b0.toNat + 256 * b1.toNat + 65536 * b2.toNat + 16777216 * b3.toNat + 4294967296 * b4.toNat + 1099511627776 * b5.toNat + 281474976710656 * b6.toNat) (by omega) (by omega)⟩
+
 /-- `p 0`, …, `p (n-1)` -/
 def allUnder (p : Nat → Bool) : Nat → Bool
   | 0 => true
